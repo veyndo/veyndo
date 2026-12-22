@@ -871,6 +871,10 @@ it("publishes the tariff of a usage line and names no price when a period is bil
     [/further unit|weitere Einheit/, "2"],
   ] as const)
     fireEvent.change(fields.getByLabelText(label), { target: { value } });
+  fireEvent.change(
+    fields.getByLabelText(/Billing period|Abrechnungszeitraum/),
+    { target: { value: "month" } },
+  );
   fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
     target: { value: "messdienst" },
   });
@@ -894,11 +898,68 @@ it("publishes the tariff of a usage line and names no price when a period is bil
                 capMinor: undefined,
               },
             },
+            billingPeriods: { "usage-meter": "month" },
           }),
         ],
       }),
     ),
   );
+});
+
+it("states which part of a composition starts after another and drops it with the part", async () => {
+  const model = (id: string, commitment: string) => ({
+    id,
+    version: "1.0.0",
+    title: id,
+    offerPlan: {
+      authority: "declared_model",
+      lines: [{ lineId: "line", commitment, charge: "once" }],
+    },
+  });
+  const request = vi.fn(async (path: string) =>
+    path === "/store-api/commerce/models"
+      ? {
+          models: [model("goods", "deliver"), model("course", "grant_access")],
+        }
+      : { reviewedDigest: "reviewed", surfaces: [] },
+  );
+  render(
+    <LocaleProvider>
+      <ModularCommerceManager request={request as never} />
+    </LocaleProvider>,
+  );
+  const goods = await screen.findByRole("checkbox", { name: /deliver/ });
+  fireEvent.click(goods);
+  expect(screen.queryByRole("group", { name: /starts after/ })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /grant_access/ }));
+  const course = within(
+    screen.getByRole("group", { name: "course starts after" }),
+  );
+  fireEvent.click(course.getByLabelText("goods"));
+  // The other direction would be a circle.
+  const other = within(
+    screen.getByRole("group", { name: "goods starts after" }),
+  ).getByLabelText<HTMLInputElement>("course");
+  expect(other.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Model ID/i), {
+    target: { value: "bundle" },
+  });
+  const review = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: /Generate and review/ }),
+    );
+  const sent = (relations: unknown) =>
+    waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/models/compile",
+        expect.objectContaining({ relations }),
+      ),
+    );
+  review();
+  await sent([{ kind: "depends_on", from: "goods", to: "course" }]);
+  fireEvent.click(goods);
+  review();
+  await sent([]);
 });
 
 it("puts the published tariff into the cart line and into words", () => {

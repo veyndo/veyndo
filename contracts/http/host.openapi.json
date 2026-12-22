@@ -3937,7 +3937,7 @@
             "type": "string"
           },
           "terms": {
-            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
             "type": [
               "object",
               "null"

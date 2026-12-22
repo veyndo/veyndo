@@ -19,6 +19,7 @@
         "kernel_allocations",
         "kernel_amendments",
         "kernel_attestations",
+        "kernel_billing_schedule",
         "kernel_evaluator_registry",
         "kernel_ledger_accounts",
         "kernel_ledger_entries",
@@ -726,7 +727,10 @@
       "foreign_tables": {
         "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_billing_schedule": "read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)",
+        "kernel_meter_readings": "read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)",
         "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
+        "kernel_state_events": "read: how many billing periods of an agreement are closed, for rules and flows (owed_facts.rs)",
         "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
@@ -927,6 +931,7 @@
         "components/marketing"
       ],
       "tables": [
+        "automation_inputs",
         "channel_previews",
         "commerce_flows",
         "commerce_promotions",

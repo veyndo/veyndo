@@ -166,13 +166,13 @@ fn merchant_properties(name: &str) -> Option<Value> {
             json!({"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"data":{"type":"object"}})
         }
         "automation.save" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
         }
         "automation.delete" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
         }
         "automation.dependencies" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"}})
         }
         "automation.preview" | "automation.import" => json!({"condition":{"type":"object"}}),
         "automation.compare_history" => {

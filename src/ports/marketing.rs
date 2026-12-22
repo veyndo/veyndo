@@ -7,9 +7,11 @@ use veyndo_checkout::store::carts::{self, CartRow};
 use veyndo_core::{PortFuture, State};
 use veyndo_customers::store::rule_customers;
 use veyndo_intelligence::store::flow_tasks;
-use veyndo_marketing::ports::{CustomerOrders, Records, RuleCustomer, RuleEntity, TaskState};
+use veyndo_marketing::ports::{
+    AgreementFacts, CustomerOrders, Records, RuleCustomer, RuleEntity, TaskState,
+};
 use veyndo_marketing::store::catalog::ActiveApp;
-use veyndo_orders::store::rule_orders;
+use veyndo_orders::store::{owed_facts, rule_orders};
 use veyndo_shop::types::cart::StoredCart;
 
 /// The owners' stores behind the marketing records port.
@@ -210,6 +212,26 @@ impl Records for AutomationRecords {
         id: &'a str,
     ) -> PortFuture<'a, Vec<String>> {
         Box::pin(rule_orders::receipt_kinds(conn, tenant, id))
+    }
+    fn agreement_facts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: Option<&'a str>,
+        agreement: Option<&'a str>,
+    ) -> PortFuture<'a, Option<AgreementFacts>> {
+        Box::pin(async move {
+            let owed = owed_facts::owed(conn, tenant, order, agreement).await?;
+            Ok(owed.map(|owed| AgreementFacts {
+                model_id: owed.model_id,
+                model_version: owed.model_version,
+                open_steps: owed.open_steps,
+                overdue_steps: owed.overdue_steps,
+                rental_states: owed.rental_states,
+                open_units: owed.open_units,
+                closed_periods: owed.closed_periods,
+            }))
+        })
     }
     fn channel_usage<'a>(
         &'a self,

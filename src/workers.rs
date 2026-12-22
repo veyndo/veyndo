@@ -17,8 +17,8 @@ pub(crate) fn app_enabled(role: &str) -> bool {
         .expect("APP_WORKER_ENABLED accepts true or false only with PROCESS_ROLE=all")
 }
 
-/// Memory-worker projections: the storefront listing, product feeds, the overview order totals
-/// and the compaction of completed carts.
+/// Memory-worker projections: the storefront listing, product feeds, the overview order totals,
+/// what agreements made due and the compaction of completed carts.
 fn start_projections(a: &App) {
     if crate::project::process_includes("catalog") {
         // The storefront listing projection follows committed product changes and order sales.
@@ -62,6 +62,21 @@ fn start_projections(a: &App) {
                 }
             },
         ));
+    }
+    if crate::project::process_includes("orders") {
+        // Billing periods that are over are closed and late obligations marked, one shop after the other.
+        let due = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut ticks = work_signal::subscribe();
+            let mut turns = crate::modular_commerce::due::Turns::default();
+            loop {
+                ticks.tick().await;
+                match turns.once(&due).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => eprintln!("due work status={}", e.0.as_u16()),
+                }
+            }
+        });
     }
     if crate::project::process_includes("checkout") {
         // Completed carts drop their order copy in bounded batches (the order row keeps it); the

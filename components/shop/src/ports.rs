@@ -52,7 +52,7 @@ pub trait SettingsGuards: veyndo_pricing::ports::References {
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
     ) -> PortFuture<'a, ()>;
-    /// Checks the payment capture configuration of resolved settings.
+    /// Checks the payment capture configuration of resolved settings, and that a cart can answer the rules they name.
     fn capture<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

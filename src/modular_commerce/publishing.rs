@@ -6,7 +6,7 @@ use super::{
     KernelModelLock, KernelObligationNode, KernelObligationState, KernelOfferVersion,
     PgKernelStore, RequestContext, Result, State, Value, bad, build_custom_profile_from_stored,
     build_custom_profile_version, canonical_sha256, compiled_profile, composition_obligations,
-    conflict, json, load_builtin_profile, map_kernel_err, merchant, order_store,
+    conflict, json, load_builtin_profile, map_kernel_err, relations, merchant, order_store,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -101,7 +101,8 @@ fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
             parameters.insert(scoped, value.clone());
         }
     }
-    let obligations = if parameters.contains_key("composedOf") {
+    let composed = parameters.contains_key("composedOf");
+    let obligations = if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
         composition_obligations(
@@ -124,6 +125,11 @@ fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
             })
             .collect()
     };
+    let edges = if composed {
+        relations::edges(&parameters, &obligations)?
+    } else {
+        Vec::new()
+    };
     let required_capabilities: Vec<String> = compiled
         .entries
         .values()
@@ -143,7 +149,7 @@ fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
             required_capabilities,
             parameters,
             obligations,
-            edges: Vec::new(),
+            edges,
         },
     })
 }

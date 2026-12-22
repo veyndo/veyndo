@@ -2444,6 +2444,131 @@ await journey("offer-sections", "de-DE", async (page) => {
   assert.equal(await page.getByText(/“ wurde ausgeführt/).count(), 0);
 });
 
+// 27. A flow built in the Flow Builder: it starts with a fulfilled obligation and asks which one is still open; an
+//     order runs it once while the delivery is open. A customer group in it gets a name with a value in this shop.
+await journey("flow-on-open-obligation", "de-DE", async (page) => {
+  const shop = shops["flows"];
+  const definitions = () => api(page, shop, "/api/automation");
+  const stored = async () =>
+    (await definitions()).flows.find((flow) => flow.id === "unterwegs");
+  const runs = async () =>
+    (await api(page, shop, "/api/automation/executions")).jobs.filter(
+      (job) => job.flow === "unterwegs",
+    );
+  const order = await storeOrder(page, shop, "coat");
+  const move = async (kind, state) => {
+    const { revision } = await api(
+      page,
+      shop,
+      `/api/merchant/orders/${order.id}`,
+    );
+    await api(page, shop, `/api/merchant/orders/${order.id}/transition`, {
+      method: "POST",
+      data: { kind, state, revision, requestKey: crypto.randomUUID() },
+    });
+  };
+  // What the order fulfilled at checkout is told before the flow exists.
+  await eventually(
+    page,
+    async () =>
+      (await api(page, shop, "/api/automation/executions")).jobs.some(
+        (job) => job.state === "completed",
+      ),
+    Boolean,
+    "The first events of the order never arrived",
+  );
+
+  await signIn(page, shop, "automation");
+  await page
+    .getByRole("button", { name: "Ereignis-Flows", exact: true })
+    .click();
+  await page.getByRole("button", { name: "+ Neu anlegen" }).click();
+  await page.getByRole("textbox", { name: "Referenz" }).fill("unterwegs");
+  await page.getByRole("textbox", { name: "Titel" }).fill("Ware unterwegs");
+  await page
+    .getByRole("combobox", { name: "Wenn das passiert" })
+    .selectOption({ label: "Verpflichtung erfüllt" });
+  const fields = page.getByRole("combobox", { name: "Feld", exact: true });
+  await fields.first().selectOption({ label: "Shop- / Kundenfeld" });
+  await fields.nth(1).selectOption({ label: "Offene Verpflichtung" });
+  await page
+    .getByRole("combobox", { name: "Wert", exact: true })
+    .selectOption({ label: "Zustellung bestätigen" });
+  await page
+    .getByRole("textbox", { name: "Anweisung" })
+    .fill("Zustellung im Blick behalten");
+  await capture(page, "flow-open-obligation");
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  const saved = await eventually(page, stored, Boolean, "The flow was never saved");
+  assert.equal(saved.data.event, "obligation.satisfied");
+  assert.deepEqual(saved.data.condition, {
+    type: "contextField",
+    field: "obligation.openSteps",
+    operator: "contains",
+    value: "veyndo:attest:delivery",
+  });
+
+  // Paid and shipped are fulfilled one after the other, and the delivery is still open both times.
+  const completed = (count) =>
+    eventually(
+      page,
+      runs,
+      (jobs) =>
+        jobs.length === count && jobs.every((job) => job.state === "completed"),
+      `The flow did not run ${count} times while the delivery was open`,
+    );
+  await move("payment", "paid");
+  await completed(1);
+  await move("delivery", "shipped");
+  await completed(2);
+  await page
+    .getByRole("article")
+    .filter({ hasText: "unterwegs" })
+    .getByText("Zustellung im Blick behalten")
+    .first()
+    .waitFor();
+  await move("delivery", "delivered");
+  await eventually(
+    page,
+    () => api(page, shop, `/api/merchant/commerce/orders/${order.id}/obligations`),
+    (owed) => owed.obligations.every((one) => one.state === "satisfied"),
+    "The delivery stayed open",
+  );
+  await page.waitForTimeout(2000);
+  assert.equal((await runs()).length, 2, "Nothing was open any more");
+
+  // A customer group belongs to this shop: the flow names it, and its value stands below the definition.
+  await fields.first().selectOption({ label: "Kundengruppe" });
+  const value = page.getByRole("textbox", { name: "Wert", exact: true });
+  await value.fill("business");
+  await value.press("Enter");
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  await page.getByRole("button", { name: "group_business ×" }).waitFor();
+  const group = page
+    .getByRole("region", { name: "Werte in diesem Shop" })
+    .getByRole("textbox", { name: "group_business · Kundengruppe" });
+  await eventually(
+    page,
+    () => group.inputValue(),
+    (text) => text === "business",
+    "The value of the shop is not shown",
+  );
+  await capture(page, "flow-shop-values");
+  await group.fill("wholesale");
+  await page
+    .getByRole("button", { name: "Wert von group_business speichern" })
+    .click();
+  await eventually(
+    page,
+    async () => (await definitions()).inputs,
+    (inputs) => inputs[0]?.data.value === "wholesale",
+    "The value of the shop was never saved",
+  );
+  assert.deepEqual((await stored()).data.condition.values, [
+    "input:customerGroup:group_business",
+  ]);
+});
+
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.
 await journey(
   "deployed-storefront-cart",

@@ -12,6 +12,63 @@ Saved rules can be referenced with `{"type":"ruleReference","ruleId":"eligible"}
 
 ![Current native Flow canvas draft; this graph was not saved or enabled](assets/product-tour-20261102/flow-canvas.jpg)
 
+## What an order still owes
+
+Flows start with committed changes of agreements: `agreement.committed`, `obligation.satisfied`,
+`obligation.overdue`, `usage.period_closed`, `rental.handed_over`, `rental.returned`, `entitlement.changed` and
+`payout.released`. The database publishes each one in the transaction that makes the change, whoever makes it:
+checkout, Studio, an agent or the [worker](modular-business-models.md#billing-periods-and-late-obligations). An event
+names the agreement and its order, never a person.
+
+The condition **Shop / customer field** (`contextField`) asks about the agreement behind the event or its order:
+
+| Field | Answer | Operators |
+|---|---|---|
+| `agreement.exists` | yes or no | `=`, `!=` |
+| `model.id`, `model.version` | text | `=`, `!=`, `contains` |
+| `obligation.openCount`, `obligation.overdueCount` | number | `=`, `!=`, `>`, `>=`, `<`, `<=` |
+| `obligation.openSteps`, `obligation.overdueSteps` | obligation types, such as `veyndo:obligation:shipment` | `contains`, `empty` |
+| `rental.openCount`, `meter.openUnits`, `meter.closedPeriods` | number | as above |
+| `rental.states` | states of the rentals | `contains`, `empty` |
+
+Like every other fact of a flow, the answers are read when the worker takes up the event, shortly after the change, and
+then frozen: a delayed step decides by them, whatever has happened since. Without an agreement every
+question except `agreement.exists` is a missing fact: the job fails and names the field, also when the question stands
+under NOT. Before an order there is no agreement, so promotions, taxes, shipping and payment rules refuse these fields.
+
+A flow never fulfils or skips an obligation. **Set order state** uses the transition every other interface uses: an
+order with open obligations is not completed, the step fails and names them.
+
+## Values of one shop: named inputs
+
+A customer group, a product, an email address or a web address belongs to one shop. Rules and flows therefore write a
+name in its place, `input:<kind>:<name>`, and every shop keeps its own value under that name.
+
+- **Saving names the values.** `automation.save` and `PUT /api/automation/{rules,flows}/{id}` replace the literal
+  values, add the new names to the shop and return the stored definition in `data` and the new names in `inputs`. A
+  value the shop already has a name for gets that name. A definition nobody saves stays as it is written and keeps
+  running.
+- **Moving a flow.** Save the stored definition in another shop. Names unknown there are added without a value.
+- **Without a value it does not run.** The job of an event the flow asks for fails before its first step with
+  `Input without a value in this shop: <names>`. This includes inputs of rules the flow refers to.
+- **Values** are listed in `inputs` of `GET /api/automation` and written with `PUT /api/automation/inputs/{id}`
+  (`{"revision": 1, "data": {"kind": "mail", "value": "orders@example.test"}}`). Studio shows them below the rule or
+  flow. The value has to fit its kind, and the kind of a saved input stays. An input in use cannot be deleted. One that
+  a promotion or a setting needs through a rule cannot be emptied.
+- **Kinds:** `customerGroup`, `salesChannel`, `product`, `category`, `manufacturer`, `productStream`, `propertyGroup`,
+  `propertyOption`, `shippingMethod`, `paymentMethod`, `taxRate`, `knowledgeSource`, `mail`, `webhook` and `text`. The
+  catalog routes list them in `inputKinds`.
+
+What means the same in every shop stays literal: countries, currencies, languages, states, tags and the main channel
+`default`. So does text with a placeholder, and text with an address inside a sentence. In the arguments of an app
+action only complete email and web addresses are recognized, because an app does not say what its other arguments mean;
+write `input:text:<name>` yourself where one of them belongs to the shop. The task a repeated work flow refers to is not
+an input: it belongs to one person's private workspace.
+
+A release from a sandbox carries inputs as units of their own (`input:<name>`). A rule or flow whose names the live
+shop does not know is refused with the names that are missing. Erasing a customer takes their address out of every
+input and its history.
+
 ## Starting configuration and lifecycle
 
 Every newly provisioned merchant/operator shop has a persisted `default` storefront,
@@ -130,7 +187,7 @@ A delay stores the next cursor, trace and `available_at` in PostgreSQL and relea
 
 The native event catalog includes product create/update, order/payment/delivery,
 package/document, POS, B2B, source/claim/experiment, consent and consumer-request
-events, plus namespaced app events. The built-in names come from
+events, what agreements owe, plus namespaced app events. The built-in names come from
 `veyndo_flow_graph::catalog`. Core validates installed apps and their
 permissions. Customer/tag actions emit the events supported by Core.
 [Built-in catalog contract](automation-component.md#built-in-flow-catalog).
@@ -141,7 +198,7 @@ permissions. Customer/tag actions emit the events supported by Core.
 |---|---|---|
 | Catalog | `GET /api/automation/catalog` | `automation.catalog` |
 | Definitions and latest jobs | `GET /api/automation` (configuration), `GET /api/automation/executions` (bounded refreshed jobs) | `automation.list` (optional `kind` and `id` for one kind or one definition) |
-| Revision-bound configuration write | `PUT /api/automation/{rules,flows,promotions,channels}/{id}` | `automation.save` (`kind`, `id`, `revision`, `data`) |
+| Revision-bound configuration write | `PUT /api/automation/{rules,flows,promotions,channels,inputs}/{id}` | `automation.save` (`kind`, `id`, `revision`, `data`) |
 | Check a Flow draft without saving | `POST /api/automation/flows/{id}/validate` with `revision` and `data` | `automation.validate_flow` (`id`, `revision`, `data`) |
 | Dependencies | `GET /api/automation/{kind}/{id}/dependencies` | `automation.dependencies` (`kind`, `id`) |
 | Delete unused configuration | `DELETE /api/automation/{kind}/{id}` with `revision` | `automation.delete` (`kind`, `id`, `revision`) |
@@ -163,7 +220,7 @@ part of it, a person decides about the whole, even if the values mean the same i
 notation. A direct save (`PUT` or `automation.save`) with an old `revision` is refused
 with `409`, as is a proposal whose starting version is unknown.
 
-The two catalog routes expose `flowCatalogVersion` alongside the existing
+The two catalog routes expose the fields about agreements with their kind and operators in `fieldKinds`, and `flowCatalogVersion` alongside the existing
 `events` and `actions` arrays. The version describes the built-in identifiers.
 
 Rules/flows/promotions reads and previews require `automation.read`; writes,

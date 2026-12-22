@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_billing_schedule\n            SET period_key = $4, close_at = to_timestamp(($5::bigint)::double precision),\n                available_at = to_timestamp(($5::bigint)::double precision), attempts = 0, last_error = NULL\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e155ef53403c0122c3f48ba711c7b04aa37f6cebfd85562441b1b876fbef0ad8"
+}

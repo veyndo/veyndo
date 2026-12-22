@@ -1920,6 +1920,8 @@ export interface CommerceModelsCompileInputComposeProfilesItemTariffsValue {
 
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItem {
+  /** How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them. */
+  "billingPeriods"?: { [key: string]: "day" | "week" | "month" | "quarter" | "year" };
   "id": string;
   "products"?: { [key: string]: string };
   "resources"?: Array<CommerceModelsCompileInputComposeProfilesItemResourcesItem>;
@@ -1930,6 +1932,13 @@ export interface CommerceModelsCompileInputComposeProfilesItem {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputRelationsItem {
+  "from": string;
+  "kind": "depends_on" | "parallel";
+  "to": string;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
   /** Installed apps whose actions this model may use. Apps left out take no part in it. */
   "bindApps"?: Array<CommerceModelsCompileInputBindAppsItem>;
@@ -1937,6 +1946,8 @@ export interface CommerceModelsCompileInput {
   "definitions": Array<JsonValue>;
   /** Preview a composition and its four generated task plans without publishing. */
   "previewOnly"?: boolean;
+  /** How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other. */
+  "relations"?: Array<CommerceModelsCompileInputRelationsItem>;
   /** Bind publication to the reviewed preview. */
   "reviewedDigest"?: string;
   "rootId": string;
@@ -2350,10 +2361,10 @@ export interface AutomationCatalogOutput {
   "completeUpstreamConditionCatalog"?: boolean;
   "conditions": Array<string>;
   "events": Array<string>;
+  "fieldKinds"?: JsonValue;
   "fields"?: Array<string>;
   "flowCatalogVersion"?: number;
-  "kernelBridge"?: JsonValue;
-  "kernelLifecycleEvents"?: Array<JsonValue>;
+  "inputKinds"?: Array<string>;
   "pipelineContract"?: JsonValue;
   "rules"?: Array<JsonValue>;
   "sourceActions": Array<JsonValue>;
@@ -2372,8 +2383,10 @@ export interface AutomationListInput {
 
 /** Output of `automation.list`. */
 export interface AutomationListOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2385,15 +2398,17 @@ export interface AutomationListOutput {
 export interface AutomationSaveInput {
   "data": JsonValue;
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
   "revision": number;
   "validateOnly"?: boolean;
 }
 
 /** Output of `automation.save`. */
 export interface AutomationSaveOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2404,13 +2419,15 @@ export interface AutomationSaveOutput {
 /** Input of `automation.dependencies`. */
 export interface AutomationDependenciesInput {
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
 }
 
 /** Output of `automation.dependencies`. */
 export interface AutomationDependenciesOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2421,14 +2438,16 @@ export interface AutomationDependenciesOutput {
 /** Input of `automation.delete`. */
 export interface AutomationDeleteInput {
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
   "revision": number;
 }
 
 /** Output of `automation.delete`. */
 export interface AutomationDeleteOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2443,8 +2462,10 @@ export interface AutomationPreviewInput {
 
 /** Output of `automation.preview`. */
 export interface AutomationPreviewOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2459,8 +2480,10 @@ export interface AutomationImportInput {
 
 /** Output of `automation.import`. */
 export interface AutomationImportOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2479,8 +2502,10 @@ export interface AutomationCompareHistoryInput {
 
 /** Output of `automation.compare_history`. */
 export interface AutomationCompareHistoryOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -5374,7 +5399,7 @@ export interface KnowledgeCompileOutput {
 /** Input of `merchant.history`. */
 export interface MerchantHistoryInput {
   "before"?: number;
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
 }
 
@@ -5390,7 +5415,7 @@ export interface MerchantHistoryOutput {
 
 /** Input of `merchant.history.version`. */
 export interface MerchantHistoryVersionInput {
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
   "version": number;
 }
@@ -5408,7 +5433,7 @@ export interface MerchantHistoryVersionOutput {
 /** Input of `merchant.history.restore`. */
 export interface MerchantHistoryRestoreInput {
   "approve": true;
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
   "revision": number;
   "side": "before" | "after";
@@ -6170,7 +6195,7 @@ export interface CommerceEisProposeAmendmentInput {
   "deltaDag"?: JsonValue | null;
   "deltaLedger"?: JsonValue | null;
   "reason": string;
-  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms. */
+  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms. */
   "terms"?: JsonValue | null;
 }
 
@@ -7104,8 +7129,8 @@ export const toolCatalog = {
   "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
-  "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions and jobs" },
-  "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel or Flow write" },
+  "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs" },
+  "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only" },
   "automation.dependencies": { component: "marketing", readOnly: false, description: "Inspect tenant-owned references and durable uses before deletion" },
   "automation.delete": { component: "marketing", readOnly: false, description: "Revision-bound deletion of unused tenant configuration" },
   "automation.preview": { component: "marketing", readOnly: false, description: "Evaluate a rule against an authoritative cart without effects" },

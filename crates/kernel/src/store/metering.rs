@@ -25,6 +25,8 @@ pub struct PeriodClose<'a> {
     pub buyer: PeriodSide<'a>,
     pub seller: PeriodSide<'a>,
     pub idempotency_key: &'a str,
+    /// The principal who closes the period, or [`super::SHOP_WORKER`]. The history keeps it.
+    pub actor: &'a str,
 }
 
 /// Finds the price rule an agreement names, by its digest. It must fail when the code is missing.

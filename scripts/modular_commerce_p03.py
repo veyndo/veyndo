@@ -236,6 +236,24 @@ def verify_kernel_order(tenant, auth, public, suffix):
     assert evidence["state"] == revoked["state"] == "revoked", evidence
     check("K4 entitlement grant, renewal and revocation are attested; nothing settles before the payment")
 
+    def told(kind, field, name):
+        """What the shop told its subscribers about one record of the order, in order."""
+        return json.loads(database(tenant, f"SELECT COALESCE(jsonb_agg(data ORDER BY id), '[]') FROM outbox WHERE tenant=:'shop' AND kind='{kind}' "
+                                           f"AND data->>'orderId'='{order}' AND data->>'{field}'='{name}';"))
+
+    # Every change is told once with its own transaction; the steps refused above told nothing.
+    paid = {"orderId": order, "partyId": "seller-a", "releasedMinor": payout["releasedMinor"], "currency": "EUR", "last": False}
+    assert payout["releasedMinor"] == 7000 and told("payout.released", "partyId", "seller-a") == [paid]
+    lent = {"rentalId": f"rent-{suffix}", "orderId": order, "resourceKey": gear, "depositMinor": 5000, "depositCapturedMinor": 0}
+    for kind, answer in (("rental.handed_over", out), ("rental.returned", back)):
+        assert told(kind, "rentalId", f"rent-{suffix}") == [{**lent, "state": answer["rental"]["state"], "revision": answer["rental"]["revision"]}], kind
+    access = told("entitlement.changed", "entitlementId", f"ent-{suffix}")
+    assert [(event["change"], event["state"], event["revision"]) for event in access] == [
+        ("grant", grant["state"], grant["revision"]), ("renew", active["entitlement"]["state"], active["entitlement"]["revision"]),
+        ("revoke", "revoked", revoked["revision"])], access
+    assert access[1]["validUntil"] == 9999999 and not any("holderId" in event for event in access), access
+    check("K4 a payout, a handover, a return and every change of an access right are told once, without the holder")
+
     # Settling named obligations by order id
     parity = req(f"{commerce}/agreements/{order}", headers=auth)
     assert parity["parity"]["matches"] and parity["agreementId"] == f"agr_{order}", parity

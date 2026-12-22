@@ -77,9 +77,15 @@ const health = {
   ai: { usedToday: 450, dailyLimit: 500 },
   imports: { rowLimit: 2000000, active: 1, failed: 0 },
   background: { pending: 3, retrying: 0, quarantined: 0 },
+  due: {
+    billingPeriods: { due: 2, oldestSeconds: 7300, failing: 1 },
+    billingError: "price rule missing",
+    overdueMarks: { due: 0, oldestSeconds: null, failing: 0 },
+  },
   warnings: [
     { kind: "aiQuota", severity: "warning", value: 450, limit: 500 },
     { kind: "objectives", severity: "warning", value: 0, limit: 0 },
+    { kind: "billingPeriods", severity: "warning", value: 2, limit: 2 },
   ],
   objectives: {
     errorWarn: 0.001,
@@ -108,7 +114,15 @@ it("shows the shop's measured health, limits and warnings", async () => {
   expect(screen.getByText("0.20 %")).toBeTruthy();
   expect(screen.getByText(/Temporary limits until/)).toBeTruthy();
   const warnings = screen.getByTestId("shop-health-warnings");
-  expect(within(warnings).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(warnings).getAllByRole("listitem")).toHaveLength(3);
+  expect(
+    within(warnings).getByText(/^2 billing periods are over but not closed/),
+  ).toBeTruthy();
+  const due = screen.getByTestId("shop-health-due");
+  expect(
+    within(due).getByText("2 billing periods to close · 1 failing"),
+  ).toBeTruthy();
+  expect(within(due).getByText("Last reason: price rule missing")).toBeTruthy();
 });
 
 it("states a failed health read and retries", async () => {

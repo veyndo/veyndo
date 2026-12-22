@@ -28,6 +28,7 @@ use veyndo_kernel::algebra::AlgebraicBlueprint;
 use veyndo_kernel::allocation::{
     ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
 };
+use veyndo_kernel::billing::BillingInterval;
 use veyndo_kernel::binding::{
     Agreement as KernelAgreement, ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
@@ -80,6 +81,7 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod checkout;
+pub(crate) mod due;
 mod duties;
 pub(crate) mod figures;
 mod listing;
@@ -89,6 +91,7 @@ mod plans;
 mod published;
 mod publishing;
 mod records;
+mod relations;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
@@ -124,6 +127,9 @@ struct ProfileReference {
     /// What metered usage of a line costs, by line id.
     #[serde(default)]
     tariffs: BTreeMap<String, UsageTariff>,
+    /// How often such a line is billed, by line id. The merchant closes the periods of a line without one.
+    #[serde(default)]
+    billing_periods: BTreeMap<String, BillingInterval>,
 }
 
 #[derive(Deserialize)]
@@ -131,6 +137,9 @@ struct ProfileReference {
 struct CompileModelReq {
     #[serde(default)]
     compose_profiles: Vec<ProfileReference>,
+    /// How the parts of the composition follow each other.
+    #[serde(default)]
+    relations: Vec<veyndo_host::model_relations::ModelRelation>,
     #[serde(default)]
     preview_only: bool,
     #[serde(default)]
@@ -476,6 +485,26 @@ fn bind_tariffs(
     Ok(())
 }
 
+/// State how often the usage lines of a profile are billed, next to the tariffs [`bind_tariffs`] gave them.
+fn bind_billing_periods(
+    profile: &mut BusinessModelProfile,
+    periods: &BTreeMap<String, BillingInterval>,
+) -> Result<()> {
+    for (line_id, interval) in periods {
+        let line = profile
+            .commitments
+            .iter_mut()
+            .find(|line| line.line_id == *line_id && line.tariff.is_some())
+            .ok_or_else(|| {
+                bad(format!(
+                    "'{line_id}' has no tariff a period could be billed by"
+                ))
+            })?;
+        line.period = Some(interval.as_str().into());
+    }
+    Ok(())
+}
+
 async fn expand_composition(
     a: &App,
     t: &str,
@@ -483,6 +512,9 @@ async fn expand_composition(
     shop: &ShopCapabilities,
 ) -> Result<()> {
     if req.compose_profiles.is_empty() {
+        if !req.relations.is_empty() {
+            return Err(bad("relations require composeProfiles"));
+        }
         return Ok(());
     }
     if !req.definitions.is_empty() || req.compose_profiles.len() > 64 {
@@ -538,6 +570,7 @@ async fn expand_composition(
             &reference.tariffs,
             &settings.currencies.base_currency,
         )?;
+        bind_billing_periods(&mut profile, &reference.billing_periods)?;
         profiles.push(profile);
     }
     let inherited = inherited_apps(&profiles)?;
@@ -555,6 +588,7 @@ async fn expand_composition(
         def.values.insert("priceProducts".into(), json!(products));
     }
     bind_apps(&mut def, inherited, &req.bind_apps, shop)?;
+    relations::state(&mut def, &req.relations)?;
     req.definitions.push(def);
     Ok(())
 }
@@ -3710,7 +3744,8 @@ fn schema_core(name: &str) -> Option<Value> {
             "properties": {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
-                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"billingPeriods":{"type":"object","description":"How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.","additionalProperties":{"type":"string","enum":BillingInterval::ALL}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "relations":{"type":"array","maxItems":256,"description":"How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.","items":{"type":"object","properties":{"kind":{"type":"string","enum":["depends_on","parallel"]},"from":{"type":"string"},"to":{"type":"string"}},"required":["kind","from","to"],"additionalProperties":false}},
                 "bindApps":{"type":"array","maxItems":64,"description":"Installed apps whose actions this model may use. Apps left out take no part in it.","items":{"type":"object","properties":{"app":{"type":"string","minLength":1},"version":{"type":"string","description":"Accepted versions such as ^1.2; the installed one when left out."}},"required":["app"],"additionalProperties":false}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},

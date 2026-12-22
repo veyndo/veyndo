@@ -27,7 +27,8 @@ operator operations views with a confirmed cache purge, the merchant shop health
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
 used by a shopper, a rented machine that is returned and a partner's payout that is released from
-their lists, and the Studio navigation of a retail, rental, energy, marketplace and
+their lists, a flow built in the Flow Builder that reacts to an open obligation of an order and
+names a customer group of the shop, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
 
@@ -94,7 +95,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'deployed')
+            'imports', 'tree', 'offers', 'records', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -515,7 +516,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

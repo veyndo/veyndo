@@ -437,6 +437,16 @@ function Queues({ token }: { token: string }) {
                     : duration(b.data.appDeliveries.oldestDueSeconds)}
                 </dd>
               </div>
+              {(["billingPeriods", "overdueMarks"] as const).map((step) => (
+                <div key={step}>
+                  <dt>{o(step)}</dt>
+                  <dd>
+                    {b.data!.due[step].due === 0
+                      ? o("nothingDue")
+                      : `${number(b.data!.due[step].due)} · ${duration(b.data!.due[step].oldestSeconds)}`}
+                  </dd>
+                </div>
+              ))}
               <div>
                 <dt>{o("imports")}</dt>
                 <dd>

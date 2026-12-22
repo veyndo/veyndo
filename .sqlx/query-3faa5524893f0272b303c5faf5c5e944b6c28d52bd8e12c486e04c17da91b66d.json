@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM public.kernel_billing_schedule WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3faa5524893f0272b303c5faf5c5e944b6c28d52bd8e12c486e04c17da91b66d"
+}

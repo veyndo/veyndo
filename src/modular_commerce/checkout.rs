@@ -108,6 +108,23 @@ async fn hold_windows(
     Ok(windows)
 }
 
+/// The lines of a composed order that wait for another part, by the relations of its model. Access on such a line starts
+/// pending and is activated once its turn has come.
+async fn waiting_lines(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<BTreeSet<String>> {
+    let obligations = PgKernelStore::list_obligations_in_conn(tx, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(obligations
+        .into_iter()
+        .filter(|(_, node)| node.state == ObligationState::Pending)
+        .map(|(_, node)| node.node_key)
+        .collect())
+}
+
 /// Create the entitlements and rentals the lines start with, and attest them and the held windows.
 async fn attach_fulfilment_records(
     tx: &mut PgConnection,
@@ -118,6 +135,7 @@ async fn attach_fulfilment_records(
     windows: &Windows,
 ) -> Result<Vec<AttachedRecord>> {
     let order_id = order_of(agreement);
+    let waiting = waiting_lines(&mut *tx, tenant, agreement).await?;
     let mut records = Vec::new();
     for ob in obligations {
         let line = Some(ob.line_id.as_str());
@@ -134,7 +152,7 @@ async fn attach_fulfilment_records(
                     order_id,
                     &subject_key,
                     holder_id,
-                    true,
+                    !waiting.contains(&ob.line_id),
                     ob.term.map(|t| t.start_epoch_secs),
                     ob.term.map(|t| t.end_epoch_secs),
                     None,

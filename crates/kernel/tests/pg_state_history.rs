@@ -328,6 +328,7 @@ impl Shop {
                 buyer: side("receivable"),
                 seller: side("revenue"),
                 idempotency_key: key,
+                actor: "p-clerk",
             },
             &find_rule,
         )
@@ -717,6 +718,11 @@ fn both_migration_sets_carry_the_same_kernel() {
             include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
             include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
             60,
+        ),
+        (
+            include_str!("../../../migrations/kernel/0005-kernel-deadlines.sql"),
+            include_str!("../../../components/core/migrations/0029-kernel-deadlines.sql"),
+            15,
         ),
     ] {
         let standalone = body(standalone);

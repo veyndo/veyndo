@@ -3087,6 +3087,20 @@
           "composeProfiles": {
             "items": {
               "properties": {
+                "billingPeriods": {
+                  "additionalProperties": {
+                    "enum": [
+                      "day",
+                      "week",
+                      "month",
+                      "quarter",
+                      "year"
+                    ],
+                    "type": "string"
+                  },
+                  "description": "How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.",
+                  "type": "object"
+                },
                 "id": {
                   "type": "string"
                 },
@@ -3187,6 +3201,35 @@
           "previewOnly": {
             "description": "Preview a composition and its four generated task plans without publishing.",
             "type": "boolean"
+          },
+          "relations": {
+            "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "depends_on",
+                    "parallel"
+                  ],
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "maxItems": 256,
+            "type": "array"
           },
           "reviewedDigest": {
             "description": "Bind publication to the reviewed preview.",

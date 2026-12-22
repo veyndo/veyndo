@@ -5,15 +5,18 @@ use crate::terms::PeriodBill;
 use crate::traits::KernelError;
 use sqlx::PgConnection;
 
+/// Who acted when the shop did something by itself because its time had come. A person is named by their principal.
+pub const SHOP_WORKER: &str = "shop:worker";
+
 /// Appends the current row of each entity: the complete row as its first event, later only the columns that can change.
 macro_rules! append {
-    ($conn:expr, $tenant:expr, $ids:expr, $event:expr, $kind:literal, $table:literal, $agreement:literal, $changed:literal) => {
+    ($conn:expr, $tenant:expr, $ids:expr, $event:expr, $actor:expr, $kind:literal, $table:literal, $agreement:literal, $changed:literal) => {
         sqlx::query!(
-            "INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload) SELECT t.tenant, '"
+            "INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, actor, payload) SELECT t.tenant, '"
                 + $kind
                 + "', t.id, "
                 + $agreement
-                + ", $3, CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e WHERE e.tenant = t.tenant AND e.entity_kind = '"
+                + ", $3, $4, CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e WHERE e.tenant = t.tenant AND e.entity_kind = '"
                 + $kind
                 + "' AND e.entity_id = t.id) THEN jsonb_build_object("
                 + $changed
@@ -22,7 +25,8 @@ macro_rules! append {
                 + " t WHERE t.tenant = $1 AND t.id = ANY($2)",
             $tenant,
             $ids,
-            $event
+            $event,
+            $actor
         )
         .execute($conn)
         .await
@@ -60,12 +64,14 @@ async fn reserved(
     tenant: &str,
     ids: &[String],
     event: &str,
+    actor: Option<&str>,
 ) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
     append!(
         conn,
         tenant,
         ids,
         event,
+        actor,
         "mandate_spend",
         "kernel_mandate_spend",
         "NULL::text",
@@ -79,16 +85,39 @@ async fn approved(
     tenant: &str,
     ids: &[String],
     event: &str,
+    actor: Option<&str>,
 ) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
     append!(
         conn,
         tenant,
         ids,
         event,
+        actor,
         "mandate_approval",
         "kernel_mandate_approvals",
         "NULL::text",
         "'approver_principal_id', t.approver_principal_id, 'approver_mandate_id', t.approver_mandate_id, 'approved_at', t.approved_at, 'approved_reference', t.approved_reference, 'expires_at', t.expires_at, 'consumed_at', t.consumed_at, 'consumed_reference', t.consumed_reference"
+    )
+}
+
+/// Appends an effect on the outside world with its attempts and their result.
+async fn carried_out(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+    actor: Option<&str>,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    append!(
+        conn,
+        tenant,
+        ids,
+        event,
+        actor,
+        "effect",
+        "kernel_outbox_effects",
+        "t.agreement_id",
+        "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
     )
 }
 
@@ -102,6 +131,18 @@ pub(super) async fn record(
     ids: &[String],
     event: &str,
 ) -> Result<(), KernelError> {
+    record_by(conn, tenant, kind, ids, event, None).await
+}
+
+/// Record a change like [`record`] and name who made it.
+pub(super) async fn record_by(
+    conn: &mut PgConnection,
+    tenant: &str,
+    kind: EntityKind,
+    ids: &[String],
+    event: &str,
+    actor: Option<&str>,
+) -> Result<(), KernelError> {
     if ids.is_empty() {
         return Ok(());
     }
@@ -111,6 +152,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "principal",
             "kernel_principals",
             "NULL::text",
@@ -121,18 +163,20 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "mandate",
             "kernel_mandates",
             "NULL::text",
             "'role', t.role, 'scope', t.scope, 'delegated_from', t.delegated_from, 'approval_threshold_minor', t.approval_threshold_minor, 'budget_ceiling_minor', t.budget_ceiling_minor, 'budget_unit', t.budget_unit, 'spent_minor', t.spent_minor, 'expires_at', t.expires_at, 'active', t.active, 'revision', t.revision"
         ),
-        EntityKind::MandateSpend => reserved(conn, tenant, ids, event).await,
-        EntityKind::MandateApproval => approved(conn, tenant, ids, event).await,
+        EntityKind::MandateSpend => reserved(conn, tenant, ids, event, actor).await,
+        EntityKind::MandateApproval => approved(conn, tenant, ids, event, actor).await,
         EntityKind::ResourcePool => append!(
             conn,
             tenant,
             ids,
             event,
+            actor,
             "resource_pool",
             "kernel_resource_pools",
             "NULL::text",
@@ -143,6 +187,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "allocation",
             "kernel_allocations",
             "t.agreement_id",
@@ -153,6 +198,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "evaluator",
             "kernel_evaluator_registry",
             "NULL::text",
@@ -163,6 +209,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "model_lock",
             "kernel_model_locks",
             "NULL::text",
@@ -173,6 +220,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "offer",
             "kernel_offers",
             "NULL::text",
@@ -183,6 +231,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "quote",
             "kernel_quotes",
             "NULL::text",
@@ -193,6 +242,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "agreement",
             "kernel_agreements",
             "t.id",
@@ -203,6 +253,7 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "amendment",
             "kernel_amendments",
             "t.agreement_id",
@@ -213,21 +264,13 @@ pub(super) async fn record(
             tenant,
             ids,
             event,
+            actor,
             "obligation",
             "kernel_obligations",
             "t.agreement_id",
-            "'state', t.state, 'revision', t.revision"
+            "'state', t.state, 'overdue_at', t.overdue_at, 'revision', t.revision"
         ),
-        EntityKind::Effect => append!(
-            conn,
-            tenant,
-            ids,
-            event,
-            "effect",
-            "kernel_outbox_effects",
-            "t.agreement_id",
-            "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
-        ),
+        EntityKind::Effect => carried_out(conn, tenant, ids, event, actor).await,
         EntityKind::LedgerAccount => open_accounts(conn, tenant, ids, event).await,
         EntityKind::MeterPeriod => {
             return Err(KernelError::internal(
@@ -256,8 +299,8 @@ pub(super) async fn record_meter_close(
         .map_err(|e| KernelError::internal(format!("serialize period bill failed: {e}")))?;
     sqlx::query!(
         r#"
-        INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
-        SELECT m.tenant, 'meter_period', $4, m.agreement_id, 'meter.closed',
+        INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, actor, payload)
+        SELECT m.tenant, 'meter_period', $4, m.agreement_id, 'meter.closed', $8,
                jsonb_build_object('agreement_id', m.agreement_id, 'period_key', m.period_key,
                                   'quantity', SUM(m.quantity)::bigint, 'readings', count(*)::bigint,
                                   'total_minor', $5::bigint, 'idempotency_key', $6::text,
@@ -272,7 +315,8 @@ pub(super) async fn record_meter_close(
         meter_period_id(close.agreement_id, close.period_key),
         bill.total_minor,
         close.idempotency_key,
-        json
+        json,
+        close.actor
     )
     .execute(conn)
     .await

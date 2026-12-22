@@ -699,6 +699,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -775,6 +776,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -860,6 +862,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -2355,7 +2358,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               },
@@ -2423,7 +2427,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               }
@@ -2482,7 +2487,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               },
@@ -18153,6 +18159,20 @@
                               "composeProfiles": {
                                 "items": {
                                   "properties": {
+                                    "billingPeriods": {
+                                      "additionalProperties": {
+                                        "enum": [
+                                          "day",
+                                          "week",
+                                          "month",
+                                          "quarter",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "description": "How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.",
+                                      "type": "object"
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -18253,6 +18273,35 @@
                               "previewOnly": {
                                 "description": "Preview a composition and its four generated task plans without publishing.",
                                 "type": "boolean"
+                              },
+                              "relations": {
+                                "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "depends_on",
+                                        "parallel"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "to": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "from",
+                                    "to"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 256,
+                                "type": "array"
                               },
                               "reviewedDigest": {
                                 "description": "Bind publication to the reviewed preview.",
@@ -19946,7 +19995,7 @@
                                 "type": "string"
                               },
                               "terms": {
-                                "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+                                "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
                                 "type": [
                                   "object",
                                   "null"
@@ -21658,6 +21707,9 @@
                 },
                 "type": "array"
               },
+              "fieldKinds": {
+                "type": "object"
+              },
               "fields": {
                 "items": {
                   "type": "string"
@@ -21668,12 +21720,9 @@
                 "minimum": 1,
                 "type": "integer"
               },
-              "kernelBridge": {
-                "type": "object"
-              },
-              "kernelLifecycleEvents": {
+              "inputKinds": {
                 "items": {
-                  "type": "object"
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -21713,11 +21762,17 @@
           },
           "automation.list": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21737,11 +21792,17 @@
           },
           "automation.save": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21761,11 +21822,17 @@
           },
           "automation.dependencies": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21785,11 +21852,17 @@
           },
           "automation.delete": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21809,11 +21882,17 @@
           },
           "automation.preview": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21833,11 +21912,17 @@
           },
           "automation.import": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -27920,11 +28005,17 @@
           },
           "automation.compare_history": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"

@@ -20,6 +20,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An agreement was committed on a published model version, by a purchase or by the merchant; `orderId` is empty for one that belongs to no order.",
+      "file": "agreement.committed.v1.json",
+      "kind": "agreement.committed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "Autonomous price changes were reverted, by the merchant or automatically.",
@@ -674,6 +691,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An access right was granted, used, renewed, suspended or revoked. Its holder is not published.",
+      "file": "entitlement.changed.v1.json",
+      "kind": "entitlement.changed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "A merchant connected a frontend address to a sales channel.",
@@ -1045,6 +1079,40 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.overdue.v1.json",
+      "kind": "obligation.overdue",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.satisfied.v1.json",
+      "kind": "obligation.satisfied",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "The custom field values of a order or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
@@ -1307,6 +1375,23 @@
         "apps",
         "flows"
       ],
+      "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits.",
+      "file": "payout.released.v1.json",
+      "kind": "payout.released",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
       "description": "A cashier selected (or cleared, `customerId: null`) the customer of a register cart.",
       "file": "pos.customer_selected.v1.json",
       "kind": "pos.customer_selected",
@@ -1466,6 +1551,40 @@
       "kind": "projection.knowledge.requested",
       "producers": [
         "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.handed_over.v1.json",
+      "kind": "rental.handed_over",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.returned.v1.json",
+      "kind": "rental.returned",
+      "producers": [
+        "orders"
       ],
       "sources": [
         "rust"
@@ -1754,6 +1873,23 @@
       ],
       "sources": [
         "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A billing period of an agreement was closed and billed; `closedBy` is `shop` when it ended and nobody had closed it, else `member`.",
+      "file": "usage.period_closed.v1.json",
+      "kind": "usage.period_closed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
       ],
       "version": 1
     },

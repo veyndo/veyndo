@@ -24,7 +24,7 @@ mod flow_mutations;
 mod flow_text;
 mod flows;
 mod lifecycle;
-pub(crate) use lifecycle::lock as lock_config;
+pub(crate) use lifecycle::{answers_in_cart, lock as lock_config};
 mod pipeline_runtime;
 mod promotion_import;
 pub(crate) use promotion_import::import_promotion;

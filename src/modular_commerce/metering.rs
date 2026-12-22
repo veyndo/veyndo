@@ -11,8 +11,9 @@ use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::{AttestationMode, MeterReading};
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
 use veyndo_kernel::store::{
-    Binding, PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore, RuleLookup,
+    Binding, PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore, RuleLookup, SHOP_WORKER,
 };
+use veyndo_kernel::traits::VersionedPortId;
 use veyndo_orders::domain::kernel_steps::BILL_USAGE;
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, order_of};
 use veyndo_pricing::store::metering::{self as meters, StoredPeriodRating};
@@ -165,12 +166,16 @@ async fn close_in_kernel(
     conn: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
-    req: &RateMeterReq,
+    usage: &Usage<'_>,
     earlier_tariff: Option<&str>,
     rules: &RuleLookup<'_>,
 ) -> Result<Option<PeriodCloseReceipt>> {
-    let subscription = req.subscription_id.as_str();
-    let period = kernel_period(agreement, subscription, &req.period_key);
+    let Usage {
+        subscription,
+        period: period_key,
+        actor,
+    } = *usage;
+    let period = kernel_period(agreement, subscription, period_key);
     let (known, closed) =
         PgKernelStore::meter_period_in_conn(&mut *conn, tenant, &agreement.id, &period)
             .await
@@ -185,7 +190,7 @@ async fn close_in_kernel(
             tenant,
             agreement,
             subscription,
-            &req.period_key,
+            period_key,
             &period,
             known,
         )
@@ -206,6 +211,7 @@ async fn close_in_kernel(
                 holder: "seller",
             },
             idempotency_key: &key,
+            actor,
         },
         rules,
     )
@@ -228,7 +234,7 @@ async fn close_in_kernel(
                 event: "usage.period_billed",
                 evidence: json!({
                     "subscriptionId": subscription,
-                    "periodKey": req.period_key,
+                    "periodKey": period_key,
                     "units": receipt.units,
                     "totalMinor": receipt.bill.total_minor,
                     "currency": receipt.bill.currency,
@@ -247,6 +253,126 @@ fn tariff_version(agreement: &Agreement, terms_seq: i32) -> String {
         0 => agreement.model_lock_id.clone(),
         seq => format!("{}+amended.{seq}", agreement.model_lock_id),
     }
+}
+
+/// A period of a subscription and who closes it.
+#[derive(Clone, Copy)]
+pub(super) struct Usage<'a> {
+    pub(super) subscription: &'a str,
+    pub(super) period: &'a str,
+    /// The principal who asks, or the shop when the period is over.
+    pub(super) actor: &'a str,
+}
+
+/// A billed period: its invoiceable row and, for an agreement of the kernel, what closed it.
+pub(super) struct Billed {
+    stored: StoredPeriodRating,
+    closed: Option<PeriodCloseReceipt>,
+}
+
+/// Bill a period once. `billed` is its row if it has one; read it with [`meters::billed_period`] first, which holds the
+/// subscription.
+async fn bill(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&Agreement>,
+    usage: &Usage<'_>,
+    billed: Option<StoredPeriodRating>,
+    rules: &RuleLookup<'_>,
+) -> Result<Billed> {
+    let earlier_tariff = billed
+        .as_ref()
+        .filter(|row| !row.agreed)
+        .map(|row| row.tariff_version.clone());
+    let closed = match agreement {
+        Some(agreement) => {
+            close_in_kernel(
+                &mut *conn,
+                tenant,
+                agreement,
+                usage,
+                earlier_tariff.as_deref(),
+                rules,
+            )
+            .await?
+        }
+        None => None,
+    };
+    let stored = match (billed, agreement, &closed) {
+        (Some(row), _, _) => row,
+        (None, Some(agreement), Some(closed)) => {
+            meters::keep_billed_period(
+                conn,
+                tenant,
+                usage.subscription,
+                usage.period,
+                &tariff_version(agreement, closed.bill.terms_seq),
+                &closed.bill,
+            )
+            .await?
+        }
+        _ => {
+            return Err(conflict(
+                "The subscription has no agreement; a period is billed with the tariff its agreement carries",
+            ));
+        }
+    };
+    Ok(Billed { stored, closed })
+}
+
+/// The subscriptions a period of an agreement is billed for: every one that ever measured something, else the only one
+/// the order started, else the order itself. So a base fee is charged once per meter, also in a period without usage.
+async fn subscriptions(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<Vec<String>> {
+    let own = order_of(agreement);
+    let measured = PgKernelStore::metered_subjects_in_conn(&mut *conn, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    if !measured.is_empty() {
+        let named = measured.into_iter();
+        return Ok(named
+            .map(|name| if name.is_empty() { own.into() } else { name })
+            .collect());
+    }
+    let started = veyndo_payments::store::subscriptions::of_order(conn, tenant, own).await?;
+    Ok(match <[String; 1]>::try_from(started) {
+        Ok([only]) => vec![only],
+        Err(_) => vec![own.into()],
+    })
+}
+
+/// Bill a period that is over for the shop itself. One a person closed before stays as it is.
+pub(super) async fn bill_due_period(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement_id: &str,
+    period: &str,
+    rules: &RuleLookup<'_>,
+) -> Result<()> {
+    let agreement = PgKernelStore::get_agreement_in_conn(&mut *conn, tenant, agreement_id)
+        .await
+        .map_err(map_kernel_err)?;
+    for subscription in subscriptions(&mut *conn, tenant, &agreement).await? {
+        let usage = Usage {
+            subscription: &subscription,
+            period,
+            actor: SHOP_WORKER,
+        };
+        let billed =
+            meters::billed_period(&mut *conn, tenant, usage.subscription, usage.period).await?;
+        let named = kernel_period(&agreement, usage.subscription, usage.period);
+        let (_, closed) =
+            PgKernelStore::meter_period_in_conn(&mut *conn, tenant, agreement_id, &named)
+                .await
+                .map_err(map_kernel_err)?;
+        if !closed {
+            bill(&mut *conn, tenant, Some(&agreement), &usage, billed, rules).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Bill a period of a subscription, within the mandate of the person who asks if they hold one. The request names only
@@ -274,46 +400,17 @@ pub(super) async fn exec_rate_metering(
         "rate_metering",
         strict_kernel_only_enabled(),
     )?;
-    let earlier_tariff = billed
-        .as_ref()
-        .filter(|row| !row.agreed)
-        .map(|row| row.tariff_version.clone());
-    let closed = match &agreement {
-        Some(agreement) => {
-            close_in_kernel(
-                action.conn(),
-                t,
-                agreement,
-                &req,
-                earlier_tariff.as_deref(),
-                &|rule| {
-                    agreed_rule(host_kernel_registry(), t, rule)
-                        .map_err(|missing| loaded.as_ref().err().cloned().unwrap_or(missing))
-                },
-            )
-            .await?
-        }
-        None => None,
+    let usage = Usage {
+        subscription: &req.subscription_id,
+        period: &req.period_key,
+        actor: principal,
     };
-    let stored: StoredPeriodRating = match (billed, &agreement, &closed) {
-        (Some(row), _, _) => row,
-        (None, Some(agreement), Some(closed)) => {
-            meters::keep_billed_period(
-                action.conn(),
-                t,
-                &req.subscription_id,
-                &req.period_key,
-                &tariff_version(agreement, closed.bill.terms_seq),
-                &closed.bill,
-            )
-            .await?
-        }
-        _ => {
-            return Err(conflict(
-                "The subscription has no agreement; a period is billed with the tariff its agreement carries",
-            ));
-        }
+    let rules = |rule: &VersionedPortId| {
+        agreed_rule(host_kernel_registry(), t, rule)
+            .map_err(|missing| loaded.as_ref().err().cloned().unwrap_or(missing))
     };
+    let Billed { stored, closed } =
+        bill(action.conn(), t, agreement.as_ref(), &usage, billed, &rules).await?;
     if let (Some(agreement), Some(closed)) = (&agreement, &closed)
         && closed.created
     {

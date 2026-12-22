@@ -1,5 +1,7 @@
 //! Inspect tenant-owned definition references and durable uses before configuration deletion. Settings, frontend bindings and product visibility come from their owners' stores; orders, carts and customers through the records port, all on the caller's connection.
+use crate::domain::inputs;
 use crate::ports::records;
+use crate::store::inputs::of_shop;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_catalog::store::rule_products;
@@ -7,6 +9,7 @@ use veyndo_core::Result;
 use veyndo_core::document::view;
 use veyndo_shop::store::channel_settings;
 
+/// Whether a definition uses the record. The definition states values, so an input stands for what the shop gives it.
 pub fn references(v: &Value, kind: &str, id: &str) -> bool {
     match v {
         Value::Object(o) => {
@@ -48,7 +51,16 @@ pub async fn inspect(
     if kind == "channels" && id == "default" {
         deps.push(json!({"kind":"default_channel","id":id,"count":1}));
     }
-    if kind == "rules" || kind == "channels" {
+    if ["rules", "channels", "inputs"].contains(&kind) {
+        let values = of_shop(&mut *conn, t).await?;
+        let uses = |data: &Value| {
+            if kind == "inputs" {
+                return inputs::names(data, id);
+            }
+            let mut data = data.clone();
+            inputs::resolve(&mut data, &values);
+            references(&data, kind, id)
+        };
         let definitions = [
             (
                 "rules",
@@ -71,7 +83,7 @@ pub async fn inspect(
         ];
         for (other, rows) in definitions {
             for row in rows {
-                if !(other == kind && row.id == id) && references(&row.data, kind, id) {
+                if !(other == kind && row.id == id) && uses(&row.data) {
                     deps.push(json!({"kind":other,"id":row.id,"name":view::<Named>(&row.data).name,"count":1}));
                 }
             }
@@ -88,7 +100,7 @@ pub async fn inspect(
         ];
         for (scope, rows) in settings {
             for row in rows {
-                if references(&row.data, kind, id) {
+                if uses(&row.data) {
                     deps.push(json!({"kind":scope,"id":row.id,"count":1}));
                 }
             }

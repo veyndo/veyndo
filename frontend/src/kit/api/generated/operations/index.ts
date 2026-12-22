@@ -336,10 +336,10 @@ export interface OperationOutputs {
     completeUpstreamConditionCatalog?: boolean;
     conditions: Array<string>;
     events: Array<string>;
+    fieldKinds?: JsonValue;
     fields?: Array<string>;
     flowCatalogVersion?: number;
-    kernelBridge?: JsonValue;
-    kernelLifecycleEvents?: Array<JsonValue>;
+    inputKinds?: Array<string>;
     pipelineContract?: JsonValue;
     rules?: Array<JsonValue>;
     sourceActions: Array<JsonValue>;
@@ -347,48 +347,60 @@ export interface OperationOutputs {
     upstream?: string;
   } & Record<string, JsonValue>;
   "automation.list": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.save": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.dependencies": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.delete": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.preview": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.import": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
@@ -2150,8 +2162,10 @@ export interface OperationOutputs {
     unitId?: string;
   } & Record<string, JsonValue>;
   "automation.compare_history": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;

@@ -265,6 +265,7 @@ async fn publish_unit<H: ReleaseHost>(
             "rule" => "commerce_rules",
             "promotion" => "commerce_promotions",
             "flow" => "commerce_flows",
+            "input" => "automation_inputs",
             "channel" => "sales_channels",
             _ => return Err(bad("Unsupported release unit")),
         };

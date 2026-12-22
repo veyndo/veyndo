@@ -203,6 +203,7 @@ async fn close_period(
                     holder: "seller",
                 },
                 idempotency_key,
+                actor: "p-clerk",
             },
             &find_rule,
         )
