@@ -1,0 +1,379 @@
+"""The merchant's record lists over HTTP: exact totals, model and shop boundaries, offered steps by right and state, payouts and what an order still owes."""
+import json
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+COMMERCE = '/api/merchant/commerce'
+STEPS = {
+    'commerce.rentals.transition': '/rentals/transition', 'commerce.entitlements.transition': '/entitlements/transition',
+    'commerce.entitlements.grant': '/entitlements', 'commerce.capacity.release': '/capacity/release',
+    'commerce.capacity.reserve': '/capacity/reserve', 'commerce.capacity.pool.save': '/capacity/pools',
+    'commerce.metering.record': '/metering/record', 'commerce.metering.rate': '/metering/rate',
+    'commerce.splits.record': '/splits', 'commerce.splits.release': '/splits/release',
+    'commerce.splits.refund': '/splits/refund', 'commerce.agreements.settle': '/agreements/settle',
+    'commerce.rentals.create': '/rentals',
+}
+ADDRESS = {'name': 'Record Buyer', 'firstName': 'Record', 'lastName': 'Buyer', 'street': 'Hauptstr 1',
+           'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+
+
+def connect_payout_provider(sql, tenant, ready=True, pays_out=True):
+    """The rows a provider's onboarding leaves behind; `sql` runs as the owner of the isolated test database.
+    `pays_out=None` is an account whose provider does not say whether it pays out."""
+    manifest = json.loads((Path(__file__).parents[2] / 'extensions/apps/payment-provider/manifest.json').read_text())
+    manifest['id'] = 'payout_fixture'
+    status = {'status': {} if pays_out is None else {'payoutsEnabled': pays_out}}
+    sql(tenant, f"""INSERT INTO app_packages(tenant,id,version,manifest,digest) VALUES(:'shop','payout_fixture','1.0.0',$m${json.dumps(manifest)}$m$,'fixture')
+        ON CONFLICT(tenant,id) DO UPDATE SET active=true;
+        INSERT INTO payment_provider_accounts(tenant,app,channel,account_ref,environment,ready,data)
+        VALUES(:'shop','payout_fixture','default','acct-fixture','contract-fixture',{str(ready).lower()},'{json.dumps(status)}')
+        ON CONFLICT(tenant,app,channel) DO UPDATE SET ready=EXCLUDED.ready,data=EXCLUDED.data;""")
+
+
+class Shop:
+    """One shop of its own, so that every number in it is known."""
+
+    def __init__(self, req, name):
+        self.req, self.name = req, name
+        made = req('/api/auth/register', {'workspaceId': name, 'workspaceName': name, 'name': 'Record Owner',
+                                          'email': f'{name}@example.test', 'password': 'Synthetic-records-password-2026!'})
+        self.id = made['workspace']
+        self.owner = {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['token']}
+        self.public = {'x-tenant': self.id}
+
+    def key(self, *permissions):
+        made = self.req('/api/workspace/integrations', {'name': 'records', 'permissions': list(permissions), 'expiresInDays': 1}, headers=self.owner)
+        return {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['key']}
+
+    def records(self, kind, headers=None, expected=200, **filters):
+        query = '&'.join(f'{key}={value}' for key, value in filters.items())
+        return self.req(f'{COMMERCE}/records/{kind}?{query}', headers=headers or self.owner, expected=expected)
+
+    def post(self, path, body, headers=None, expected=200):
+        return self.req(COMMERCE + path, body, headers=headers or self.owner, expected=expected)
+
+    def run(self, offer, values=None, expected=200, headers=None):
+        """Runs an offered step exactly as offered, with the asked values in their places."""
+        body = json.loads(json.dumps(offer['arguments']))
+        for name, value in (values or {}).items():
+            assert name in {field['name'] for field in offer['fields']}, (name, offer)
+            *path, last = name.split('.')
+            place = body
+            for part in path:
+                place = place.setdefault(part, {})
+            place[last] = value
+        return self.post(STEPS[offer['operation']], body, headers=headers, expected=expected)
+
+    def product(self, label):
+        sku = str(uuid.uuid4())
+        self.req('/api/merchant/products', {
+            'id': sku, 'revision': 0,
+            'catalog': {'active': True, 'parentId': None, 'productNumber': f'REC-{sku[:8]}', 'options': {}, 'categoryIds': []},
+            'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+                         'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+            'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, headers=self.owner)
+        return sku
+
+    def publish(self, model, sku, resource):
+        """A published model that rents one resource out."""
+        body = {'rootId': model, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+            {'id': 'rental', 'version': '1.0.0', 'products': {'asset-loan': sku}, 'resources': [{'lineId': 'asset-loan', 'resourceKey': resource}]}]}
+        preview = self.post('/models/compile', {**body, 'previewOnly': True})
+        self.post('/models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']})
+        return preview['offerPlan']['lines'][0]
+
+    def activate(self, *models):
+        settings = self.req('/api/merchant/commerce', headers=self.owner)
+        settings['data']['activeBusinessModels'] = [{'id': model, 'version': '1.0.0'} for model in models]
+        self.req('/api/merchant/commerce', settings, headers=self.owner, method='PUT')
+
+    def order(self, item, key):
+        cart = self.req('/store-api/checkout/cart', {}, headers=self.public)
+        buyer = {**self.public, 'sw-context-token': cart['token']}
+        policy = self.req('/store-api/legal', headers=buyer)
+        self.req('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, headers=buyer, method='PUT')
+        cart = self.req('/store-api/checkout/cart/line-item', {'items': [item]}, headers=buyer)
+        chosen = {**cart['checkout'], 'customerEmail': f'{key}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+        cart = self.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, headers=buyer, method='PUT')
+        return self.req('/store-api/checkout/order', {}, headers={
+            **buyer, 'Idempotency-Key': key, 'x-commerce-cart-revision': str(cart['revision']),
+            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})['id']
+
+    def rent(self, model, line, sku, resource, term):
+        """Books the window and orders it under the published model, as the storefront does."""
+        held = self.req('/store-api/commerce/capacity/reserve', {'resourceKey': resource, 'startsAt': term[0], 'endsAt': term[1], 'quantity': 1}, headers=self.public)
+        return self.order({'referencedId': sku, 'quantity': 1, 'offer': {
+            'lineId': line['lineId'], 'offerId': f'offer:{model}@1.0.0', 'offerVersion': 1,
+            'subject': {'tenant': self.id, 'source': 'inventory', 'resourceType': 'capacity_window', 'id': 'alloc:' + held['id'], 'version': '1'},
+            'commitment': {'kind': 'loan_and_return'}, 'charge': {'kind': 'once'},
+            'term': {'startEpochSecs': term[0], 'endEpochSecs': term[1]}}}, f'{model}-order')
+
+
+def offered(row):
+    return [offer['id'] for offer in row['actions']]
+
+
+def pages(shop, kind, limit, **filters):
+    """Every record of a list, page by page; each page names the same total."""
+    rows, totals, after = [], set(), {}
+    while True:
+        page = shop.records(kind, limit=limit, **filters, **after)
+        assert len(page['elements']) <= limit, page
+        rows += page['elements']
+        totals.add(page['total'])
+        if not page['nextCursor']:
+            assert totals == {len(rows)}, (totals, len(rows))
+            return rows
+        after = {'after': page['nextCursor']}
+
+
+def verify(req, sql, check):
+    tag = uuid.uuid4().hex[:8]
+    shop, other = Shop(req, f'records-{tag}'), Shop(req, f'records-other-{tag}')
+    day, now = 86400, int(time.time())
+    tools, boats = f'tools-{tag}', f'boats-{tag}'
+    orders = {}
+    for model in (tools, boats):
+        sku, resource = shop.product(model), f'{model}-pool'
+        shop.post('/capacity/pools', {'resourceKey': resource, 'totalCapacity': 5, 'unit': 'device'})
+        line = shop.publish(model, sku, resource)
+        orders[model] = shop.rent(model, line, sku, resource, (now - 3 * day, now - day))
+    goods = shop.order({'referencedId': shop.product('Plain goods'), 'quantity': 1}, 'plain-goods-order')
+
+    # The checkout made one rental per model; the merchant records 29 more for one and two more for the other.
+    def add(order, n, target=shop, **more):
+        return target.post('/rentals', {'id': f'{order[:8]}-{n:02}', 'orderId': order, 'resourceKey': 'loan', 'depositMinor': 5000, **more})
+    for n in range(29):
+        add(orders[tools], n, startsAt=now - day, endsAt=now + (n + 1) * day)
+    for n in range(2):
+        add(orders[boats], n)
+    add(goods, 0)
+    for n in range(4):
+        add('foreign-order', n, target=other)
+
+    def ids(rows):
+        return [row['id'] for row in rows]
+    mine = pages(shop, 'rentals', 7, model=tools)
+    assert len(set(ids(mine))) == len(mine) == 30, ids(mine)
+    assert {row['orderId'] for row in mine} == {orders[tools]} and {row['model']['id'] for row in mine} == {tools}, mine[0]
+    assert ids(mine) == ids(sorted(mine, key=lambda row: (row['createdAt'], row['id']), reverse=True))[:30] or len({row['createdAt'] for row in mine}) < 30
+    theirs = pages(shop, 'rentals', 1, model=boats)
+    assert len(theirs) == 3 and {row['orderId'] for row in theirs} == {orders[boats]}, theirs
+    assert not {*ids(mine)} & {*ids(theirs)}
+    everything = pages(shop, 'rentals', 30)
+    assert len(everything) == 34 and len(pages(other, 'rentals', 30)) == 4
+    assert not {*ids(everything)} & {*ids(pages(other, 'rentals', 30))}
+    assert shop.req(COMMERCE + '/overview', headers=shop.owner)['totals']['rentals'] == 34
+    # The other shop reads neither the records nor what a foreign order owes.
+    assert other.records('rentals', model=tools)['total'] == 0 == other.records('rentals', order=orders[tools])['total']
+    other.req(f'{COMMERCE}/orders/{orders[tools]}/obligations', headers=other.owner, expected=404)
+    check('Thirty rentals of a model are counted as thirty over five pages; no page holds a record of another model or shop')
+
+    # The rental of the checkout names the booked resource and its window, not the reservation that holds it.
+    booked = next(row for row in mine if row['allocationId'])
+    assert (booked['resourceKey'], booked['startsAt'], booked['dueAt']) == (f'{tools}-pool', now - 3 * day, now - day), booked
+    assert shop.records('rentals', query=f'{tools}-pool')['total'] == 1
+
+    # A record whose order names no model belongs to the only active model that promises it, and to none when two do.
+    unnamed = pages(shop, 'rentals', 30, model='unassigned')
+    assert [row['orderId'] for row in unnamed] == [goods] and unnamed[0]['model'] is None, unnamed
+    shop.activate(tools)
+    assert shop.records('rentals', model=tools)['total'] == 31 and shop.records('rentals', model=tools)['includesUnassigned']
+    shop.activate(tools, boats)
+    assert shop.records('rentals', model=tools)['total'] == 30 and not shop.records('rentals', model=tools)['includesUnassigned']
+
+    # Filters narrow the page and the total alike; a filter the kind does not have is refused.
+    assert shop.records('rentals', order=orders[boats])['total'] == 3
+    assert shop.records('rentals', state='reserved', limit=2)['total'] == 34 and shop.records('rentals', state='closed')['total'] == 0
+    assert shop.records('rentals', query=orders[boats][:8].upper())['total'] == 3
+    due = pages(shop, 'rentals', 30, model=tools, endsBefore=now + 5 * day - 60)
+    assert len(due) == 5 and all(row['dueAt'] < now + 5 * day for row in due), [row['dueAt'] for row in due]
+    for wrong in ({'state': 'returnd'}, {'limit': 0}, {'limit': 101}, {'modell': tools}):
+        shop.records('rentals', expected=400, **wrong)
+    shop.records('pools', expected=400, model=tools)
+    shop.records('unknown', expected=400)
+    check('Model, state, order, text and due date narrow page and total alike; a mistyped filter is refused instead of ignored')
+
+    # Reading rights show the records without a single step; the step itself refuses the same member.
+    reader, clerk = shop.key('orders.read'), shop.key('orders.read', 'orders.write')
+    row = next(row for row in mine if row['dueAt'] and row['depositMinor'])
+    assert offered(row) == ['handover'], row
+    for kind in ('rentals', 'pools', 'agreements', 'reservations'):
+        seen = shop.records(kind, headers=reader)
+        assert seen['total'] == shop.records(kind)['total'] > 0 and seen['create'] == [], seen
+        assert all(element['actions'] == [] for element in seen['elements']), seen['elements'][0]
+    shop.run(row['actions'][0], headers=reader, expected=403)
+    shop.records('rentals', headers=shop.key('catalog.read'), expected=403)
+    shop.records('splits', headers=clerk, expected=403)
+    assert offered(shop.records('pools', headers=clerk)['elements'][0]) == ['reserve']
+    check('A member with reading rights gets every record and no step; the step itself refuses that member too')
+
+    # Whatever a list offers the server accepts, and whatever it leaves out the server refuses.
+    def rental(name):
+        return next(one for one in shop.records('rentals', query=name)['elements'] if one['id'] == name)
+    lives = {'plain': ['handover', 'return_clean', 'close'], 'damaged': ['handover', 'claim_damage', 'close']}
+    free = [one['id'] for one in mine if one['resourceKey'] == 'loan'][:len(lives)]
+    for name, life in zip(free, lives.values()):
+        for step in life:
+            now_open = rental(name)
+            for left_out in {'handover', 'return_clean', 'claim_damage', 'close'} - set(offered(now_open)):
+                shop.post('/rentals/transition', {'id': name, 'action': left_out, 'revision': now_open['revision'], 'damageMinor': 1}, expected=409)
+            offer = next(one for one in now_open['actions'] if one['id'] == step)
+            values = {field['name']: field['max'] for field in offer['fields']}
+            assert all(field['max'] == 5000 and field['currency'] == 'EUR' for field in offer['fields']), offer
+            shop.run(offer, values)
+            shop.run(offer, values, expected=409)
+        assert rental(name)['state'] == 'closed' and rental(name)['actions'] == []
+    assert rental(free[1])['depositCapturedMinor'] == 5000
+    check('Every offered rental step runs once with the revision of its record, and every step left out is refused')
+
+    verify_access_and_usage(shop, orders[tools], tools, now)
+    verify_payouts(shop, sql, orders[tools], clerk, check)
+    verify_duties(shop, orders[boats], reader, check)
+    verify_agents(shop, tools, reader, check)
+
+
+def verify_access_and_usage(shop, order, model, now):
+    """Access rights and metered periods in their lists, from the first step to the last."""
+    def access(name):
+        return shop.records('entitlements', query=name)['elements'][0]
+    shop.post('/entitlements', {'id': 'pass', 'orderId': order, 'subjectId': 'manual', 'holderId': 'holder', 'paid': False, 'maxUses': 1})
+    assert offered(access('pass')) == ['activate', 'renew', 'revoke'] and access('pass')['model']['id'] == model
+    shop.run(access('pass')['actions'][0])
+    assert offered(access('pass')) == ['redeem', 'renew', 'suspend', 'revoke']
+    shop.run(access('pass')['actions'][0])
+    assert offered(access('pass')) == ['renew', 'suspend', 'revoke'], 'the only use is taken'
+    renew = access('pass')['actions'][0]
+    shop.run(renew, {'newValidUntil': now - 1})
+    assert access('pass')['state'] == 'expired' and offered(access('pass')) == ['renew', 'revoke']
+    assert shop.records('entitlements', state='active')['total'] == 0 and shop.records('entitlements', state='expired')['total'] == 1
+    shop.run(access('pass')['actions'][0], {'newValidUntil': now + 3600})
+    assert access('pass')['state'] == 'active'
+
+    for n, units in enumerate((40, 2)):
+        shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': f'read-{n}', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': units, 'periodKey': '2026-11'})
+    shop.post('/metering/record', {'subscriptionId': 'loose', 'externalEventId': 'read', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': 7, 'periodKey': '2026-12'})
+    listed = pages(shop, 'usage', 1)
+    assert [(row['periodKey'], row['subscriptionId'], row['totalUnits']) for row in listed] == [('2026-12', 'loose', 7), ('2026-11', order, 42)], listed
+    assert shop.records('usage', model=model)['total'] == 1 == shop.records('usage', order=order)['total']
+    period = shop.records('usage', order=order)['elements'][0]
+    assert offered(period) == ['read', 'rate'] and period['state'] == 'open', period
+    for _ in range(2):
+        shop.run(period['actions'][0], {'quantity': 8})
+    assert shop.records('usage', order=order)['elements'][0]['totalUnits'] == 50, 'one offered reading counts once'
+    shop.run(period['actions'][1], {'tariffVersion': 'v1', 'currency': 'EUR', 'tariff.baseMinor': 100, 'tariff.includedUnits': 10, 'tariff.minorPerUnit': 2})
+    rated = shop.records('usage', state='rated')
+    assert rated['total'] == 1 and rated['elements'][0]['totalMinor'] == 180 and rated['elements'][0]['actions'] == [], rated
+    seen = shop.records('usage', headers=shop.key('orders.read'))
+    assert seen['withheld'] == ['amounts'] and all(row['totalMinor'] is None for row in seen['elements']), seen
+    shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': 'next', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': 1, 'periodKey': '2026-12'})
+    preset = {field['name']: field.get('value') for field in shop.records('usage', order=order, state='open')['elements'][0]['actions'][1]['fields']}
+    assert (preset['tariffVersion'], preset['currency'], preset['tariff.minorPerUnit']) == ('v1', 'EUR', 2), preset
+
+
+def verify_payouts(shop, sql, order, clerk, check):
+    """Only a provider the server finds releases a share."""
+    parties = {'seller': 7000, 'platform': 2000, 'installer': 1000}
+    shares = [{'partyId': party, 'role': 'executor', 'obligationId': party, 'shareMinor': minor, 'providerVerified': True} for party, minor in parties.items()]
+    split = shop.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': shares}})
+    assert [share['providerVerified'] for share in split['shares']] == [False] * 3, split
+
+    def listed():
+        page = shop.records('splits', state='open')
+        row = page['elements'][0]
+        return page['payoutProvider'], row, {share['partyId']: offered(share) for share in row['shares']}
+
+    def release(party, revision, expected=200, headers=None):
+        return shop.post('/splits/release', {'orderId': order, 'partyId': party, 'revision': revision}, headers=headers, expected=expected)
+    for connect in (None, {'ready': False}, {'pays_out': False}, {'pays_out': None}):
+        if connect:
+            connect_payout_provider(sql, shop.id, **connect)
+        assert listed()[0] is False and listed()[2] == dict.fromkeys(parties, []), listed()
+        refused = release('seller', split['revision'], expected=409)
+        assert 'no verified payout provider' in refused['errors'][0]['detail'], refused
+    connect_payout_provider(sql, shop.id)
+    sql(shop.id, "UPDATE app_packages SET active=false WHERE tenant=:'shop' AND id='payout_fixture';")
+    release('seller', split['revision'], expected=409)
+    connect_payout_provider(sql, shop.id)
+    provider, row, steps = listed()
+    assert provider and steps == dict.fromkeys(parties, ['release']) and offered(row) == ['refund'], (provider, steps)
+    release('seller', row['revision'], expected=403, headers=clerk)
+    # Two members press the same button: the share is paid once.
+    offer = row['shares'][0]['actions'][0]
+
+    def press(_):
+        try:
+            return shop.run(offer)['releasedMinor']
+        except AssertionError:
+            return shop.run(offer, expected=409) and 0
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(press, range(2))) == [0, 7000]
+    connect_payout_provider(sql, shop.id, ready=False)
+    release('platform', row['revision'] + 1, expected=409)
+    connect_payout_provider(sql, shop.id)
+    for party in ('platform', 'installer'):
+        shop.run(next(share for share in listed()[1]['shares'] if share['partyId'] == party)['actions'][0])
+    done = shop.records('splits', state='released')
+    assert done['total'] == 1 and shop.records('splits', state='open')['total'] == 0, done
+    assert all(share['released'] and share['actions'] == [] for share in done['elements'][0]['shares']), done
+    nodes = {node['nodeKey']: node['state'] for node in shop.req(f'{COMMERCE}/orders/{order}/obligations', headers=shop.owner)['obligations']}
+    assert nodes.get('settlement_1_pay_out', 'satisfied') == 'satisfied', nodes
+    check('A share is offered and paid once, only while the server finds a verified payout provider; the value a caller sends changes nothing')
+
+
+def verify_duties(shop, order, reader, check):
+    """What an order owes names state, party and next step, and ends when the offered steps are done."""
+    path = f'{COMMERCE}/orders/{order}/obligations'
+
+    def owed(headers=None):
+        return shop.req(path, headers=headers or shop.owner)
+    first = owed()
+    assert first['agreed'] and first['orderId'] == order and first['open'] > 0, first
+    assert first['open'] == sum(node['state'] in ('ready', 'pending') for node in first['obligations'])
+    for node in first['obligations']:
+        assert {node['debtor'], node['creditor']} == {'merchant', 'buyer'}, node
+        assert bool(node['waitsFor']) == (node['state'] == 'pending'), node
+        assert node['state'] == 'ready' or node['actions'] == [], node
+    # The rental obligation is due when the rental starts, and after the handover when it has to be back.
+    term = shop.records('rentals', order=order, query=order[:8].upper())['elements']
+    window = next(row for row in term if row['allocationId'])
+    duty = next(node for node in first['obligations'] if node['record'] and node['record']['id'] == window['id'])
+    assert duty['dueAt'] == window['startsAt'], (duty, window)
+    seen = owed(reader)
+    assert [node['state'] for node in seen['obligations']] == [node['state'] for node in first['obligations']]
+    assert seen['create'] == [] and all(node['actions'] == [] for node in seen['obligations']), seen
+    for _ in range(40):
+        duty = next((node for node in owed()['obligations'] if node['actions']), None)
+        if duty is None:
+            break
+        assert duty['record']['kind'] == 'rentals' and duty['record']['id'], duty
+        order_of_steps = ['handover', 'return_clean', 'close']
+        offer = min((one for one in duty['actions'] if one['id'] in order_of_steps), key=lambda one: order_of_steps.index(one['id']))
+        shop.run(offer)
+        if offer['id'] == 'handover' and duty['record']['id'] == window['id']:
+            assert next(node for node in owed()['obligations'] if node['nodeKey'] == duty['nodeKey'])['dueAt'] == window['dueAt']
+    last = owed()
+    assert shop.records('rentals', order=order, state='closed')['total'] == 3
+    left = {node['type'] for node in last['obligations'] if node['state'] in ('ready', 'pending')}
+    assert not any('rental' in kind or 'loan' in kind for kind in left), left
+    shop.req(f'{COMMERCE}/orders/no-such-order/obligations', headers=shop.owner, expected=404)
+    shop.req(path, headers=shop.key('catalog.read'), expected=403)
+    shop.req(path, headers=shop.public, expected=401)
+    check('An order names what it still owes with state, party and next step; the offered steps end every rental obligation')
+
+
+def verify_agents(shop, model, reader, check):
+    """Agents read the same page through the operation."""
+    def call(headers, arguments):
+        body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'commerce.records.list', 'arguments': arguments}}
+        return shop.req('/mcp', body, headers=headers)['result']
+    answer = call(shop.owner, {'kind': 'rentals', 'model': model, 'limit': 5})
+    assert not answer.get('isError'), answer
+    page = answer['structuredContent']
+    assert page['total'] == 30 and len(page['elements']) == 5 and page['nextCursor'], page
+    assert all(row['actions'] == [] for row in call(reader, {'kind': 'rentals'})['structuredContent']['elements'])
+    assert call(reader, {'kind': 'splits'}).get('isError'), 'splits need the payment right'
+    assert call(shop.owner, {'kind': 'rentals', 'state': 'gone'}).get('isError')
+    check('The operation commerce.records.list answers agents with the same totals, steps and rights')

@@ -237,7 +237,9 @@
         "core",
         "pricing"
       ],
-      "foreign_tables": {},
+      "foreign_tables": {
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -271,7 +273,10 @@
         "core",
         "identity"
       ],
-      "foreign_tables": {},
+      "foreign_tables": {
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -453,6 +458,10 @@
         "shop"
       ],
       "foreign_tables": {
+        "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
+        "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
         "sales_channels": "read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)"
@@ -524,6 +533,7 @@
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },

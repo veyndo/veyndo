@@ -20,5 +20,6 @@ pub mod risk;
 pub mod saved_instruments;
 pub mod settlement_splits;
 pub mod settlements;
+pub mod split_list;
 pub mod subscriptions;
 pub mod terminal_readers;

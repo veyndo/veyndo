@@ -18,15 +18,21 @@ pub struct StoredSettlementSplit {
     pub revision: i64,
 }
 
-/// Validate and persist a multi-provider split for `order_id`.
+/// Validate and persist a multi-provider split for `order_id`. Every share carries whether the server found a verified
+/// payout provider, for a release that still reads it from the row.
 pub async fn record_split(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
     split: &SettlementSplit,
+    provider_verified: bool,
 ) -> Result<StoredSettlementSplit> {
     split.validate()?;
-    let shares_val = serde_json::to_value(&split.shares).map_err(|e| bad(e.to_string()))?;
+    let mut shares = split.shares.clone();
+    for share in &mut shares {
+        share.provider_verified = provider_verified;
+    }
+    let shares_val = serde_json::to_value(shares).map_err(|e| bad(e.to_string()))?;
     let released_val = serde_json::json!([]);
     sqlx::query!(
         r#"INSERT INTO order_settlement_splits(
@@ -55,15 +61,24 @@ pub async fn record_split(
     .await?)
 }
 
-/// Release a payout to `party_id` only if `provider_verified` is true and it has not already been released.
-/// Returns `(currency, released_minor)`.
+/// A share that was paid out.
+#[derive(Clone, Debug)]
+pub struct PaidShare {
+    pub currency: String,
+    pub released_minor: i64,
+    /// No other share of the split waits to be paid out.
+    pub last: bool,
+}
+
+/// Release a payout to `party_id` only if the server found a verified payout provider and it has not already been released.
 pub async fn release_party_payout(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
     party_id: &str,
     revision: i64,
-) -> Result<(String, i64)> {
+    provider_verified: bool,
+) -> Result<PaidShare> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
         r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
@@ -85,7 +100,7 @@ pub async fn release_party_payout(
         gross_minor: row.gross_minor,
         shares: serde_json::from_value(row.shares.clone()).map_err(|e| bad(e.to_string()))?,
     };
-    let amount = split.release_payout(party_id)?;
+    let amount = split.release_payout(party_id, provider_verified)?;
 
     let mut released: Vec<String> =
         serde_json::from_value(row.released_parties.clone()).map_err(|e| bad(e.to_string()))?;
@@ -107,7 +122,14 @@ pub async fn release_party_payout(
     .execute(&mut *tx)
     .await?;
 
-    Ok((row.currency, amount))
+    Ok(PaidShare {
+        currency: row.currency,
+        released_minor: amount,
+        last: split
+            .shares
+            .iter()
+            .all(|share| share.share_minor == 0 || released.contains(&share.party_id)),
+    })
 }
 
 /// Allocate and record a proportional refund split across all beneficiaries without losing a cent.

@@ -9,6 +9,7 @@ import urllib.request
 import uuid
 from decimal import Decimal
 
+from testing import business_records
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 
@@ -1014,13 +1015,16 @@ def main():
         },
         headers=auth,
     )
-    # Unverified provider payout blocked
-    req(
-        "/api/merchant/commerce/splits/release",
-        {"orderId": "ord-mess-1", "partyId": "installer-b", "revision": split["revision"]},
-        headers=auth,
-        expected=409,
-    )
+    # The server decides: without a connected payout provider no share is paid, whatever the caller said about it.
+    assert [share["providerVerified"] for share in split["shares"]] == [False] * 3, split
+    for party in ("installer-b", "seller-a"):
+        req(
+            "/api/merchant/commerce/splits/release",
+            {"orderId": "ord-mess-1", "partyId": party, "revision": split["revision"]},
+            headers=auth,
+            expected=409,
+        )
+    business_records.connect_payout_provider(database, tenant)
     rel = req(
         "/api/merchant/commerce/splits/release",
         {"orderId": "ord-mess-1", "partyId": "seller-a", "revision": split["revision"]},
@@ -1299,6 +1303,9 @@ def main():
     verify_metered_billing(auth, suffix)
     verify_replay(tenant, auth, kernel, kernel_order)
     verify_authority(tenant)
+
+    # The merchant's lists, steps and payouts in shops of their own
+    business_records.verify(req, database, check)
 
     # 12. Cancelling any instance of a composed offer has exactly one outcome for every other instance.
     def effect(source, target, policy):

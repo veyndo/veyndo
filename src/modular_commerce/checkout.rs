@@ -174,8 +174,11 @@ async fn attach_fulfilment_records(
                     tenant,
                     &format!("rent_{}_{}", order_id, ob.line_id),
                     order_id,
-                    &ob.subject.id,
-                    windows.get(&ob.line_id).map(|window| window.id.as_str()),
+                    &order_store::Rented {
+                        resource_key: &ob.subject.id,
+                        allocation_id: windows.get(&ob.line_id).map(|window| window.id.as_str()),
+                        term: ob.term.map(|t| (t.start_epoch_secs, t.end_epoch_secs)),
+                    },
                     0,
                 )
                 .await?;

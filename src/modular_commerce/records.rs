@@ -422,6 +422,11 @@ async fn take_window(
 }
 
 pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
+    let term = match (req.starts_at, req.ends_at) {
+        (Some(starts_at), Some(ends_at)) => Some((starts_at, ends_at)),
+        (None, None) => None,
+        _ => return Err(bad("A rental term has a start and an end")),
+    };
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
     let agreement = agreement_for(&mut tx, t, &req.order_id, "create_rental").await?;
@@ -433,8 +438,11 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
         t,
         &id,
         agreement.as_ref().map_or(req.order_id.as_str(), order_of),
-        &req.resource_key,
-        req.allocation_id.as_deref(),
+        &rows::Rented {
+            resource_key: &req.resource_key,
+            allocation_id: req.allocation_id.as_deref(),
+            term,
+        },
         req.deposit_minor,
     )
     .await?;

@@ -120,6 +120,7 @@ fn assemble(
                     | "merchant.operations.list"
                     | "merchant.operations.check"
                     | "commerce.reconcile"
+                    | "commerce.records.list"
                     | "commerce.tasks.plan"
                     | "commerce.tools.discover"
                     | "commerce.eis.inspect_project_lock"

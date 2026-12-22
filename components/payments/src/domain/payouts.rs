@@ -271,6 +271,8 @@ pub struct BeneficiaryShare {
     pub role: String,
     pub obligation_id: String,
     pub share_minor: i64,
+    /// Written by the server when it stores the split. What a caller sends here has no effect.
+    #[serde(default)]
     pub provider_verified: bool,
 }
 
@@ -310,17 +312,18 @@ impl SettlementSplit {
         Ok(())
     }
 
-    /// Every real payout requires an approved/verified provider account (C09).
-    pub fn release_payout(&self, party_id: &str) -> Result<i64> {
+    /// Every real payout requires an approved/verified provider account (C09); `provider_verified` is what the server
+    /// found at this moment, not what the split was stored with.
+    pub fn release_payout(&self, party_id: &str, provider_verified: bool) -> Result<i64> {
         self.validate()?;
         let share = self
             .shares
             .iter()
             .find(|s| s.party_id == party_id)
             .ok_or_else(|| bad("Unknown beneficiary party"))?;
-        if !share.provider_verified {
+        if !provider_verified {
             return Err(veyndo_core::conflict(
-                "Payout refused: beneficiary provider is not verified",
+                "Payout refused: no verified payout provider is connected",
             ));
         }
         Ok(share.share_minor)
@@ -453,8 +456,10 @@ mod tests {
                 },
             ],
         };
-        assert_eq!(split.release_payout("seller-a").unwrap(), 7500);
-        assert!(split.release_payout("installer-b").is_err());
+        // Only what the server found decides: the stored flags of the shares say the opposite here.
+        assert_eq!(split.release_payout("installer-b", true).unwrap(), 1000);
+        assert!(split.release_payout("seller-a", false).is_err());
+        assert!(split.release_payout("nobody", true).is_err());
         let refund = split.split_refund(3333).unwrap();
         let sum: i64 = refund.iter().map(|(_, a)| *a).sum();
         assert_eq!(sum, 3333);

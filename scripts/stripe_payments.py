@@ -119,10 +119,17 @@ def public(pi):
     return stripe_fixture.view(state, pi)
 
 
+def pays_out(expected):
+    seen = call('/api/merchant/commerce/records/splits', h=ah)['payoutProvider']
+    assert seen is expected, f'payout provider verified: {seen}, expected {expected}'
+
+
 def onboard(ref_holder):
+    pays_out(False)
     start = {'operation': 'start', 'channel': 'default', 'country': 'DE', 'requestKey': uuid.uuid4().hex, 'approve': True}
     pending = call('/api/payment-providers/stripe/onboarding', start, ah)
     assert not pending['ready'] and pending['onboardingUrl'].startswith(conn + '/payments/stripe/connect/'), pending
+    pays_out(False)
     created = next(c for c in state.calls if c['path'] == '/v1/accounts')
     assert created['params']['type'] == 'express' and created['params']['metadata[veyndo_tenant]'] == 'workshop' and created['account'] is None
     assert created['auth'] == 'Bearer sk_fixture_synthetic' and created['version'] == '2025-09-30.clover'
@@ -135,6 +142,16 @@ def onboard(ref_holder):
     assert stored['ready'] and 'private-owner' not in json.dumps(ready)
     ref_holder['accountRef'] = ready['accountRef']
     ref_holder['account'] = next(iter(state.accounts))
+    # Shares of partners are paid out only while Stripe itself says that the account pays out.
+    status = lambda: call('/api/payment-providers/stripe/onboarding', {**start, 'operation': 'status', 'requestKey': uuid.uuid4().hex}, ah)
+    pays_out(True)
+    state.accounts[ref_holder['account']]['payouts_enabled'] = False
+    assert status()['ready'], 'an account without payouts still takes payments'
+    pays_out(False)
+    state.accounts[ref_holder['account']]['payouts_enabled'] = True
+    status()
+    pays_out(True)
+    print('PASS Payout provider: verified by the connected account alone, and withdrawn while Stripe does not pay it out')
     print('PASS Connect Express onboarding: platform-created account, signed Account Link redirect, readiness and enabled methods without personal data')
 
 
@@ -316,6 +333,7 @@ try:
     delegated(body, ids)
     gone = call('/api/payment-providers/stripe/onboarding', {'operation': 'disconnect', 'channel': 'default', 'requestKey': uuid.uuid4().hex, 'approve': True}, ah)
     assert not gone['ready'] and not any(m['id'] == 'stripe-card' for m in call('/store-api/checkout/options', h={'x-tenant': 'workshop'})['payments'])
+    pays_out(False)
     refund_after = {**body, 'operation': 'refund', 'requestKey': 'post-disconnect-' + uuid.uuid4().hex[:6], 'input': {'amountMinor': 10}}
     assert rpc('payments/execute', refund_after)['status'] == 'refunded', 'old payments stay refundable after disconnect'
     print('PASS Disconnect hides Stripe methods from checkout while earlier payments stay refundable')

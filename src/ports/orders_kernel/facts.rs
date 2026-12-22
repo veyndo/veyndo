@@ -1,12 +1,13 @@
 //! Evidence about one obligation of an agreement: which obligation a fact is about, and what recording it does.
 use super::{MERCHANT, ensure_merchant};
 use crate::modular_commerce::map_kernel_err;
+use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgConnection;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::{Result, bad, conflict, uid};
 use veyndo_kernel::binding::{Agreement, Amendment};
-use veyndo_kernel::effects::{Attestation, AttestationMode};
+use veyndo_kernel::effects::{Attestation, AttestationMode, RecordedAttestation};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_kernel::traits::canonical_sha256;
@@ -18,6 +19,23 @@ use veyndo_orders::store::commerce_models::project_open_obligations;
 const LINE_CLAIMED: &str = "line.claimed";
 
 pub(crate) type Obligation = (String, ObligationNode);
+
+/// The record a line of the agreement stands for, by the obligation it claimed.
+pub(crate) fn claimed_records(attestations: &[RecordedAttestation]) -> BTreeMap<&str, String> {
+    #[derive(Deserialize)]
+    struct Claimed {
+        record: String,
+    }
+    attestations
+        .iter()
+        .map(|recorded| &recorded.attestation)
+        .filter(|a| a.attestation_type == LINE_CLAIMED)
+        .filter_map(|a| {
+            let claimed = Claimed::deserialize(&a.evidence).ok()?;
+            Some((a.obligation_id.as_str(), claimed.record))
+        })
+        .collect()
+}
 
 /// The obligation a fact is about, and whether the fact completes it.
 struct Target {

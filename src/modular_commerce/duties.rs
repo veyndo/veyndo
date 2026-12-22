@@ -1,0 +1,409 @@
+//! What an order still owes: every obligation of its agreement with who owes it, what it waits for, the record behind it and what the signed-in member can do about it.
+use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, model_name, split_row};
+use super::offers::{self, Member, NewRecord, Offer, Offers};
+use super::{is_open, map_kernel_err, open_count, settlement_revision};
+use crate::foundation::{App, merchant};
+use crate::ports::orders_kernel::facts::claimed_records;
+use axum::Json;
+use axum::extract::{Path, State};
+use serde::Serialize;
+use sqlx::PgConnection;
+use std::collections::BTreeMap;
+use veyndo_core::record_page::RecordFilter;
+use veyndo_core::request_context::RequestContext;
+use veyndo_core::{Error, Result, StatusCode, uid};
+use veyndo_inventory::store::record_lists::{ReservationRecord, reservations};
+use veyndo_kernel::binding::AgreementProjection;
+use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
+use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::kernel_steps::{
+    ACCEPT_QUOTE, ACCEPT_SERVICE, FULFIL_EXTENSION, HAND_OVER_RENTAL, LineKind, PERFORM_SERVICE,
+    PROVIDE_CAPACITY, RETURN_RENTAL, SETTLE_DEPOSIT, line_of,
+};
+use veyndo_orders::ports::{mirror_of, order_of};
+use veyndo_orders::store::commerce_models::get_agreement;
+use veyndo_orders::store::payment_ledger::find_order_document;
+use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
+use veyndo_payments::service::payout_provider;
+use veyndo_payments::store::split_list::splits;
+use veyndo_pricing::store::usage_periods::{PeriodRecord, periods};
+use veyndo_pricing::types::currency::scale;
+
+/// More records of one order than this are named in the panel but offer no steps there.
+const RECORDS: i64 = 100;
+
+/// The record behind an obligation.
+#[derive(Clone, Debug, Serialize)]
+struct RecordName {
+    kind: &'static str,
+    id: String,
+    state: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Duty {
+    node_key: String,
+    #[serde(rename = "type")]
+    type_uri: String,
+    state: &'static str,
+    debtor: String,
+    creditor: String,
+    /// The open obligations that come first.
+    waits_for: Vec<String>,
+    due_at: Option<i64>,
+    record: Option<RecordName>,
+    actions: Vec<Offer>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Duties {
+    order_id: String,
+    /// Whether the order has an agreement; without one nothing is recorded about what it owes.
+    agreed: bool,
+    model: Option<ModelName>,
+    open: usize,
+    obligations: Vec<Duty>,
+    create: Vec<Offer>,
+    /// Kinds of records the member's rights leave out.
+    withheld: Vec<&'static str>,
+}
+
+/// The records of the order as the member may read them.
+struct Records {
+    rentals: BTreeMap<String, RentalRecord>,
+    access: BTreeMap<String, EntitlementRecord>,
+    windows: BTreeMap<String, ReservationRecord>,
+    periods: Vec<PeriodRecord>,
+    split: Option<Row<SplitRow>>,
+}
+
+impl Records {
+    async fn read(
+        conn: &mut PgConnection,
+        tenant: &str,
+        order: &str,
+        h: &RequestContext,
+    ) -> Result<Self> {
+        let filter = RecordFilter {
+            order: Some(order.into()),
+            limit: RECORDS,
+            ..RecordFilter::default()
+        };
+        let rentals = rentals(&mut *conn, tenant, &filter).await?.elements;
+        let access = entitlements(&mut *conn, tenant, &filter).await?.elements;
+        let windows = reservations(&mut *conn, tenant, &filter).await?.elements;
+        let periods = periods(&mut *conn, tenant, &filter).await?.elements;
+        let split = if Kind::Splits.readable(h) {
+            let provider = payout_provider::connected(&mut *conn, tenant).await?;
+            let found = splits(conn, tenant, &filter).await?.elements;
+            let may = member(h);
+            found
+                .into_iter()
+                .next()
+                .map(|row| split_row(&may, row, provider))
+        } else {
+            None
+        };
+        Ok(Self {
+            rentals: rentals.into_iter().map(|r| (r.id.clone(), r)).collect(),
+            access: access.into_iter().map(|r| (r.id.clone(), r)).collect(),
+            windows: windows.into_iter().map(|r| (r.id.clone(), r)).collect(),
+            periods,
+            split,
+        })
+    }
+
+    fn name(&self, kind: LineKind, id: &str) -> Option<RecordName> {
+        let (list, state) = match kind {
+            LineKind::Rental => (Kind::Rentals, self.rentals.get(id).map(|r| &r.state)),
+            LineKind::Access => (Kind::Entitlements, self.access.get(id).map(|r| &r.state)),
+            LineKind::Capacity => (Kind::Reservations, self.windows.get(id).map(|r| &r.state)),
+            _ => return None,
+        };
+        Some(RecordName {
+            kind: list.name(),
+            id: id.into(),
+            state: state.cloned(),
+        })
+    }
+
+    /// When a step is due: a rental starts and comes back at its agreed times, a booked window begins at its start.
+    fn due(&self, type_uri: &str, id: &str) -> Option<i64> {
+        match (LineKind::of_obligation(type_uri)?, type_uri) {
+            (LineKind::Rental, step) => {
+                let rental = self.rentals.get(id)?;
+                let starts = step == HAND_OVER_RENTAL
+                    || (!matches!(step, RETURN_RENTAL | SETTLE_DEPOSIT)
+                        && rental.state == "reserved");
+                if starts {
+                    rental.starts_at
+                } else {
+                    rental.due_at
+                }
+            }
+            (LineKind::Capacity, _) => self.windows.get(id).map(|window| window.starts_at),
+            _ => None,
+        }
+    }
+}
+
+/// The steps of a rental that bring an obligation closer to its end.
+fn rental_step(type_uri: &str, step: &str) -> bool {
+    match type_uri {
+        HAND_OVER_RENTAL => step == "handover",
+        RETURN_RENTAL => step != "handover",
+        SETTLE_DEPOSIT => matches!(step, "claim_damage" | "close"),
+        _ => true,
+    }
+}
+
+/// What the member can do about an obligation whose turn it is.
+struct Steps<'a> {
+    member: Member<'a>,
+    records: &'a Records,
+    new: NewRecord<'a>,
+    revision: i64,
+    /// Whether the member may read splits, and so tell whether the order has one.
+    splits: bool,
+}
+
+impl Steps<'_> {
+    fn of(&self, node: &ObligationNode, record: Option<&str>) -> Vec<Offer> {
+        let settle = || {
+            offers::settle(
+                self.member,
+                self.new.order,
+                self.revision,
+                Some(&node.node_key),
+            )
+        };
+        let Some(kind) = LineKind::of_obligation(&node.type_uri) else {
+            return Vec::new();
+        };
+        match (kind, node.type_uri.as_str()) {
+            (_, PROVIDE_CAPACITY | PERFORM_SERVICE | ACCEPT_SERVICE | ACCEPT_QUOTE)
+            | (_, FULFIL_EXTENSION)
+            | (LineKind::Service | LineKind::Quote | LineKind::Extension, _) => settle(),
+            (LineKind::Rental, step) => match record {
+                None => self.new.rental(Offers::new(self.member)),
+                Some(id) => self
+                    .records
+                    .rentals
+                    .get(id)
+                    .map(|row| offers::rental(self.member, row))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|offer| rental_step(step, offer.id))
+                    .collect(),
+            },
+            (LineKind::Access, _) => match record {
+                None => self.new.access(Offers::new(self.member)),
+                Some(id) => self
+                    .records
+                    .access
+                    .get(id)
+                    .map(|row| offers::entitlement(self.member, row))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|offer| offer.id == "activate")
+                    .collect(),
+            },
+            (LineKind::Capacity, _) if record.is_none() => {
+                self.new.window(Offers::new(self.member))
+            }
+            (LineKind::Capacity, _) => settle(),
+            (LineKind::Usage, _) => self.usage(),
+            (LineKind::Settlement, _) => self.settlement(settle),
+            (LineKind::Delivery | LineKind::Return, _) => Vec::new(),
+        }
+    }
+
+    fn usage(&self) -> Vec<Offer> {
+        let open = |row: &&PeriodRecord| row.state == "open";
+        let mut offers = Vec::new();
+        for row in self.records.periods.iter().filter(open) {
+            for mut offer in offers::period(self.member, row, &uid()) {
+                offer.subject = Some(row.period_key.clone());
+                offers.push(offer);
+            }
+        }
+        if offers.is_empty() {
+            offers = offers::first_reading(self.member, self.new.order, &uid());
+        }
+        offers
+    }
+
+    fn settlement(&self, settle: impl Fn() -> Vec<Offer>) -> Vec<Offer> {
+        let Some(split) = &self.records.split else {
+            return if self.splits {
+                self.new.split(Offers::new(self.member))
+            } else {
+                Vec::new()
+            };
+        };
+        if split.record.is_paid() {
+            return settle();
+        }
+        let mut offers = Vec::new();
+        for share in &split.record.shares {
+            for mut offer in share.actions.clone() {
+                offer.subject = Some(share.party_id.clone());
+                offers.push(offer);
+            }
+        }
+        offers
+    }
+}
+
+fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>) -> Vec<Duty> {
+    let claimed = claimed_records(&projection.attestations);
+    let nodes = &projection.obligations;
+    let record_of = |id: &str, node: &ObligationNode| {
+        claimed.get(id).or_else(|| {
+            let line = line_of(node)?;
+            nodes
+                .iter()
+                .filter(|(_, other)| line_of(other) == Some(line))
+                .find_map(|(id, _)| claimed.get(id.as_str()))
+        })
+    };
+    let open: BTreeMap<&str, bool> = nodes
+        .iter()
+        .map(|(_, node)| (node.node_key.as_str(), is_open(node.state)))
+        .collect();
+    nodes
+        .iter()
+        .map(|(id, node)| {
+            let kind = LineKind::of_obligation(&node.type_uri);
+            let record = record_of(id, node).map(String::as_str);
+            let waits_for = projection
+                .edges
+                .iter()
+                .filter(|edge| edge.to_node == node.node_key && is_open(node.state))
+                .filter(|edge| open.get(edge.from_node.as_str()) == Some(&true))
+                .map(|edge| edge.from_node.clone())
+                .collect();
+            Duty {
+                node_key: node.node_key.clone(),
+                type_uri: node.type_uri.clone(),
+                state: node.state.as_str(),
+                debtor: node.debtor_party.clone(),
+                creditor: node.creditor_party.clone(),
+                waits_for,
+                due_at: record
+                    .filter(|_| is_open(node.state))
+                    .and_then(|record| records.due(&node.type_uri, record)),
+                record: kind
+                    .zip(record)
+                    .and_then(|(kind, record)| records.name(kind, record)),
+                actions: if node.state == ObligationState::Ready {
+                    steps.of(node, record)
+                } else {
+                    Vec::new()
+                },
+            }
+        })
+        .collect()
+}
+
+async fn read(
+    a: &App,
+    h: &RequestContext,
+    conn: &mut PgConnection,
+    tenant: &str,
+    reference: &str,
+) -> Result<Duties> {
+    let splits = Kind::Splits.readable(h);
+    let withheld = if splits { Vec::new() } else { vec!["splits"] };
+    let projection = veyndo_orders::ports::kernel()?
+        .rebuild_order_projection(&mut *conn, tenant, reference)
+        .await?;
+    let Some(projection) = projection else {
+        find_order_document(conn, tenant, reference)
+            .await?
+            .ok_or_else(|| Error(StatusCode::NOT_FOUND, "Order not found".into()))?;
+        return Ok(Duties {
+            order_id: reference.into(),
+            agreed: false,
+            model: None,
+            open: 0,
+            obligations: Vec::new(),
+            create: Vec::new(),
+            withheld,
+        });
+    };
+    let agreement = &projection.agreement;
+    let order = order_of(agreement);
+    let quote = PgKernelStore::get_quote_in_conn(&mut *conn, tenant, &agreement.quote_id)
+        .await
+        .map_err(map_kernel_err)?;
+    let revision = get_agreement(&mut *conn, tenant, &mirror_of(agreement))
+        .await?
+        .map_or_else(
+            || settlement_revision(agreement, &projection.obligations),
+            |row| row.revision,
+        );
+    let records = Records::read(&mut *conn, tenant, order, h).await?;
+    let (settings, _) = super::shop_settings(&a.core, tenant).await?;
+    let active = ActiveModels::read(conn, tenant, &settings.active_business_models).await?;
+    let may = member(h);
+    let steps = Steps {
+        member: &may,
+        records: &records,
+        new: NewRecord {
+            order,
+            currency: &quote.currency,
+            currency_scale: i16::from(scale(&quote.currency).unwrap_or(2)),
+            total_minor: quote.total_minor,
+        },
+        revision,
+        splits,
+    };
+    let open = open_count(&projection.obligations);
+    let create = if open == 0 {
+        Vec::new()
+    } else {
+        additions(&steps, &active)
+    };
+    Ok(Duties {
+        order_id: order.into(),
+        agreed: true,
+        model: model_name(Some(&agreement.model_lock_id)),
+        open,
+        obligations: duties(&projection, &records, &steps),
+        create,
+        withheld,
+    })
+}
+
+/// What the member can add to an order that is not done, as far as an active model promises it.
+fn additions(steps: &Steps<'_>, active: &ActiveModels) -> Vec<Offer> {
+    let new = |kind, offer: &dyn Fn(Offers<'_>) -> Vec<Offer>| {
+        if active.all_names(kind).is_some() {
+            offer(Offers::new(steps.member))
+        } else {
+            Vec::new()
+        }
+    };
+    let mut list = new(Kind::Entitlements, &|offers| steps.new.access(offers));
+    list.extend(new(Kind::Rentals, &|offers| steps.new.rental(offers)));
+    if steps.splits && steps.records.split.is_none() {
+        list.extend(new(Kind::Splits, &|offers| steps.new.split(offers)));
+    }
+    list
+}
+
+/// `GET /api/merchant/commerce/orders/{id}/obligations`
+pub(super) async fn obligations_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Duties>> {
+    let tenant = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin_read_snapshot().await?;
+    let duties = read(&a, &h, &mut tx, &tenant, &id).await?;
+    tx.commit().await?;
+    Ok(Json(duties))
+}

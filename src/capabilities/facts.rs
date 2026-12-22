@@ -2319,6 +2319,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::ExternalCall]),
     ),
     (
+        "commerce.records.list",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order, E::Payment])
+            .money(),
+    ),
+    (
         "commerce.reconcile",
         F::read(Audience::Merchant, &["orders.read"])
             .on(&[E::Order])
