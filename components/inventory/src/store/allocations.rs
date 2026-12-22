@@ -196,6 +196,63 @@ pub async fn list_for_resource(
     .await?)
 }
 
+/// The pool of exactly `resource_key`, if the shop has one.
+pub async fn pool(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Option<CapacityPoolRow>> {
+    Ok(sqlx::query_as!(
+        CapacityPoolRow,
+        "SELECT resource_key, total_capacity, unit FROM capacity_pools WHERE tenant=$1 AND resource_key=$2",
+        tenant,
+        resource_key
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
+/// Copies the capacity pools into a sandbox shop; reservations stay with the live shop.
+pub async fn copy_pools(tx: &mut PgConnection, tenant: &str, stage: &str) -> Result<()> {
+    sqlx::query!(
+        "INSERT INTO capacity_pools(tenant,resource_key,total_capacity,unit) SELECT $2,resource_key,total_capacity,unit FROM capacity_pools WHERE tenant=$1",
+        tenant,
+        stage
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// How much of a resource is taken when, for shoppers: no order and no reservation ID, which would let
+/// anyone claim another buyer's reservation.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TakenWindow {
+    pub starts_at: i64,
+    pub ends_at: i64,
+    pub quantity: i32,
+}
+
+/// The windows of a resource that are not released, latest first.
+pub async fn taken_windows(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Vec<TakenWindow>> {
+    Ok(sqlx::query_as!(
+        TakenWindow,
+        r#"SELECT starts_at, ends_at, quantity
+           FROM capacity_allocations
+           WHERE tenant=$1 AND resource_key=$2 AND state<>'released'
+           ORDER BY ends_at DESC, starts_at DESC LIMIT 1000"#,
+        tenant,
+        resource_key
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List recent capacity pools configured for `tenant`.
 pub async fn list_pools(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
     Ok(sqlx::query_as!(

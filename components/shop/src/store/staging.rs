@@ -58,7 +58,7 @@ pub async fn channel_overrides(
     .await?)
 }
 
-/// Copies the live settings document into the sandbox.
+/// Copies the live settings document and the capacity pools that shipping and offers count on into the sandbox.
 pub async fn copy_settings(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!(
         "INSERT INTO commerce_settings(tenant,data) SELECT $2,data FROM commerce_settings WHERE tenant=$1",
@@ -67,7 +67,7 @@ pub async fn copy_settings(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Res
     )
     .execute(&mut *c)
     .await?;
-    Ok(())
+    veyndo_inventory::store::allocations::copy_pools(c, t, id).await
 }
 
 /// Removes app payment methods from the sandbox settings; no external services or PSP configurations are registered for a sandbox.

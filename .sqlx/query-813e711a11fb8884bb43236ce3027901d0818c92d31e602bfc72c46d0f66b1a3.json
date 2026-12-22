@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO capacity_pools(tenant,resource_key,total_capacity,unit) SELECT $2,resource_key,total_capacity,unit FROM capacity_pools WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "813e711a11fb8884bb43236ce3027901d0818c92d31e602bfc72c46d0f66b1a3"
+}

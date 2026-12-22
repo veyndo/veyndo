@@ -46,11 +46,12 @@ pub async fn copy_catalog(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_catalog::store::staging::copy_catalog(tx, t, id).await
 }
 
-/// Copies settings, experience, receipts and the order workflow; app payment methods are dropped.
+/// Copies settings, capacity pools, experience, receipts, the order workflow and business models; app payment methods are dropped.
 pub async fn copy_settings(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_shop::store::staging::copy_settings(tx, t, id).await?;
     veyndo_intelligence::store::staging::copy_experience(tx, t, id).await?;
     veyndo_orders::store::staging::copy_receipts_and_workflow(tx, t, id).await?;
+    veyndo_orders::store::staging::copy_business_models(tx, t, id).await?;
     // No external services or PSP configurations are registered for a sandbox tenant.
     veyndo_shop::store::staging::drop_app_payments(tx, id).await?;
     veyndo_marketing::store::staging::copy_promotions_flows_channels(tx, t, id).await

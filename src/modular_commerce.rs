@@ -2548,24 +2548,55 @@ async fn storefront_capacity_http(
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let mut tx = a.core.db.begin().await?;
-    let pools = cap_store::list_pools(&mut tx, &t).await?;
-    let pool = pools
-        .iter()
-        .find(|p| p.resource_key == resource_key)
-        .or_else(|| pools.first())
-        .cloned();
-    let effective_key = pool
-        .as_ref()
-        .map(|p| p.resource_key.clone())
-        .unwrap_or(resource_key);
-    let allocations = cap_store::list_for_resource(&mut tx, &t, &effective_key).await?;
+    // An unknown key has no pool; another resource's availability is never an answer to it.
+    let pool = cap_store::pool(&mut tx, &t, &resource_key).await?;
+    let allocations = match &pool {
+        Some(_) => cap_store::taken_windows(&mut tx, &t, &resource_key).await?,
+        None => Vec::new(),
+    };
     tx.commit().await?;
     Ok(Json(json!({
-        "resourceKey": effective_key,
+        "resourceKey": resource_key,
         "pool": pool,
-        "pools": pools,
         "allocations": allocations,
     })))
+}
+
+/// `GET /store-api/account/commerce`: the signed-in customer's own entitlements and metered usage. The owner
+/// comes from the customer session alone; no parameter names another buyer.
+async fn buyer_commerce_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let (t, email) = crate::accounts::identity(&a, &h).await?;
+    let customer = veyndo_customers::store::customers::active_id(&a, &t, &email).await?;
+    let mut tx = a.core.db.begin().await?;
+    let entitlements = order_store::list_entitlements_for_customer(&mut tx, &t, &customer).await?;
+    // Usage is recorded for an order, its checkout agreement or a payment subscription; the reply names the owner's record.
+    let mut owned = BTreeMap::new();
+    for order in order_store::order_ids_for_customer(&mut tx, &t, &customer).await? {
+        owned.insert(format!("checkout:order:{order}"), order.clone());
+        owned.insert(order.clone(), order);
+    }
+    for s in veyndo_payments::store::subscriptions::list(&mut *tx, &t, Some(&customer)).await? {
+        owned.insert(s.id.clone(), s.id);
+    }
+    let meters = owned.keys().cloned().collect::<Vec<_>>();
+    let usage = meter_store::list_usage(&mut tx, &t, &meters).await?;
+    tx.commit().await?;
+    let usage = usage
+        .iter()
+        .map(|u| {
+            json!({
+                "reference": owned.get(&u.subscription_id),
+                "periodKey": u.period_key,
+                "unit": u.meter_unit,
+                "consumed": u.total_units,
+                "included": u.included_units,
+                "totalMinor": u.total_minor,
+                "currency": u.currency,
+                "currencyScale": u.currency.as_deref().and_then(veyndo_pricing::types::currency::scale),
+            })
+        })
+        .collect::<Vec<_>>();
+    Ok(Json(json!({"entitlements": entitlements, "usage": usage})))
 }
 
 async fn storefront_reserve_capacity_http(
@@ -5143,6 +5174,7 @@ fn surface_and_eis_router() -> Router<App> {
             "/store-api/commerce/capacity/{resourceKey}",
             get(storefront_capacity_http),
         )
+        .route("/store-api/account/commerce", get(buyer_commerce_http))
         .route(
             "/store-api/commerce/capacity/reserve",
             post(storefront_reserve_capacity_http),
