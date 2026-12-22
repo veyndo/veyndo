@@ -218,6 +218,11 @@ mod tests {
         );
         let pinned = json!({"own_app":{"approvedDigests":[canonical_digest(&m)]}});
         assert!(installation(&m, &pinned, Audience::Live).is_ok());
+        assert!(installation(&m, &pinned, Audience::Stage).is_ok());
+        let sandbox_only = json!({"own_app":{"approvedDigests":["other"],
+            "sandbox":{"approvedDigests":[canonical_digest(&m)]}}});
+        assert!(installation(&m, &sandbox_only, Audience::Stage).is_ok());
+        assert!(installation(&m, &sandbox_only, Audience::Live).is_err());
     }
     #[test]
     fn earlier_manifests_are_kept_for_the_apps_that_shipped_them() {
