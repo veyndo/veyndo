@@ -6,8 +6,13 @@ import useDesigner from "./useDesigner";
 import DesignerView from "./DesignerView";
 export type DesignProposalInput = {
   region: string;
+  /** The page (ID or address) and section (ID) the proposal names, when known. */
+  page?: string;
+  block?: string;
   instruction: string;
   activeDigest?: string | null;
+  /** Whether the generated page the proposal was written on is still the active one. */
+  isCurrent?: () => Promise<boolean>;
 };
 export type Props = {
   request: RequestFn;

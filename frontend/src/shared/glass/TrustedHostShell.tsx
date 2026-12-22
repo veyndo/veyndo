@@ -16,6 +16,11 @@ import "./glass.css";
 /** Reviewable design edit proposal emitted by an isolated Glass iframe before explicit Site Builder handoff. */
 export type StudioProposal = {
   region: string;
+  /** The Site Builder page (ID or address) and section (ID) the region stands for, when the generated page knows them. */
+  page?: string;
+  block?: string;
+  /** The Glass surface the digest belongs to. */
+  surface?: string;
   instruction: string;
   receivedAt: string;
   activeDigest?: string | null;
@@ -23,6 +28,11 @@ export type StudioProposal = {
 
 const MAX_PROPOSAL_INSTRUCTION = 2000;
 const MAX_PROPOSAL_REGION = 64;
+/** A page or section reference from the untrusted frame: a bounded name, resolved later against the merchant's own draft. */
+const proposalTarget = (value: unknown) =>
+  typeof value === "string" && value.trim()
+    ? value.trim().slice(0, MAX_PROPOSAL_REGION)
+    : undefined;
 
 type DeploymentState = {
   active: boolean;
@@ -201,6 +211,8 @@ export function TrustedHostShell({
         verb?: string;
         args?: Record<string, unknown>;
         region?: string;
+        page?: string;
+        block?: string;
         instruction?: string;
       };
       if (!msg || typeof msg !== "object") return;
@@ -212,6 +224,9 @@ export function TrustedHostShell({
           typeof msg.region === "string" ? msg.region.trim() : "";
         setPendingProposal({
           region: (rawRegion || "headline").slice(0, MAX_PROPOSAL_REGION),
+          page: proposalTarget(msg.page),
+          block: proposalTarget(msg.block),
+          surface,
           instruction: rawInstruction.slice(0, MAX_PROPOSAL_INSTRUCTION),
           receivedAt: new Date().toISOString(),
           activeDigest: activeDigestRef.current,
@@ -247,7 +262,7 @@ export function TrustedHostShell({
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [request, eisBasePath, saveServerRef]);
+  }, [request, eisBasePath, saveServerRef, surface]);
 
   const buildExperience = async () => {
     setBusy(true);

@@ -1678,6 +1678,54 @@ const words = {
     "Columna {n} · {name}",
   ],
   close: ["Close", "Schließen", "Fermer", "Cerrar"],
+  proposalTitle: [
+    "Request from the generated page",
+    "Auftrag von der generierten Seite",
+    "Demande depuis la page générée",
+    "Solicitud desde la página generada",
+  ],
+  proposalKept: [
+    "Your request is kept and continues here once the private workspace is open: {instruction}",
+    "Dein Auftrag bleibt erhalten und geht hier weiter, sobald der private Arbeitsbereich offen ist: {instruction}",
+    "Votre demande est conservée et reprend ici dès que l’espace privé est ouvert : {instruction}",
+    "Tu solicitud se conserva y continúa aquí en cuanto se abra el espacio privado: {instruction}",
+  ],
+  proposalSection: [
+    "Applies to the section “{section}”.",
+    "Gilt für den Abschnitt „{section}“.",
+    "S’applique à la section « {section} ».",
+    "Se aplica a la sección «{section}».",
+  ],
+  proposalPage: [
+    "Applies to the whole page.",
+    "Gilt für die ganze Seite.",
+    "S’applique à toute la page.",
+    "Se aplica a toda la página.",
+  ],
+  proposalChoose: [
+    "The section “{region}” is not on this page. Select a section in the preview or apply the request to the whole page.",
+    "Den Abschnitt „{region}“ gibt es auf dieser Seite nicht. Wähle einen Abschnitt in der Vorschau oder wende den Auftrag auf die ganze Seite an.",
+    "La section « {region} » n’existe pas sur cette page. Sélectionnez une section dans l’aperçu ou appliquez la demande à toute la page.",
+    "La sección «{region}» no está en esta página. Selecciona una sección en la vista previa o aplica la solicitud a toda la página.",
+  ],
+  proposalWholePage: [
+    "Use the whole page",
+    "Ganze Seite verwenden",
+    "Utiliser toute la page",
+    "Usar toda la página",
+  ],
+  proposalStale: [
+    "The generated page has changed since this request was written. Check that the request still fits.",
+    "Die generierte Seite hat sich geändert, seit dieser Auftrag geschrieben wurde. Prüfe, ob er noch passt.",
+    "La page générée a changé depuis la rédaction de cette demande. Vérifiez qu’elle convient toujours.",
+    "La página generada ha cambiado desde que se escribió esta solicitud. Comprueba que siga siendo válida.",
+  ],
+  proposalDismiss: [
+    "Close request",
+    "Auftrag schließen",
+    "Fermer la demande",
+    "Cerrar solicitud",
+  ],
 } as const;
 export type WysiwygWord = keyof typeof words;
 export function useWysiwygText() {

@@ -13,9 +13,10 @@ import { LocaleScope } from "../../../../frontend/src/shared/i18n/i18n";
 const render = (ui: ReactNode) =>
   testingRender(<LocaleScope locale="en-GB">{ui}</LocaleScope>);
 import BlockPalette from "../studio/BlockPalette";
-import ShopDesigner from "../studio/ShopDesigner";
+import ShopDesigner, { type DesignProposalInput } from "../studio/ShopDesigner";
+import { proposalSection } from "../studio/useGlassProposal";
 import DesignAgent from "../studio/DesignAgent";
-import { newPage } from "../model";
+import { newPage, type Page } from "../model";
 import type { AppSurface } from "../../../../frontend/src/shared/apps/AppSurfaces";
 const app: AppSurface = {
   app: "care",
@@ -130,32 +131,148 @@ it("saves the native baseline before exporting a coding-agent task without apply
   expect(request.mock.calls).toHaveLength(1);
 });
 
-it("pre-fills an isolated Glass proposal in DesignAgent without auto-executing it", () => {
-  const request = vi.fn(),
-    consumed = vi.fn();
+const twoSections = {
+  ...home,
+  content: {
+    blocks: [
+      { ...home.content.blocks[0], id: "opening", kind: "hero" as const },
+      {
+        ...home.content.blocks[0],
+        id: "story",
+        kind: "text" as const,
+        text: { "en-GB": "Our story" },
+      },
+    ],
+  },
+};
+const openProposal = (
+  proposal: DesignProposalInput,
+  consumed = vi.fn(),
+  page: Page = twoSections,
+) => {
+  const request = vi.fn(async (path: string, body?: unknown) => {
+    if (path.includes("/context")) return context;
+    if (path === "/api/merchant/site/plan")
+      return { interpretation: "Plan", sources: [], variants: [], body };
+    return { elements: [page] };
+  });
   render(
-    <DesignAgent
+    <ShopDesigner
       request={request}
-      page={home}
-      selected=""
-      disabled={false}
-      initialProposal={{
-        region: "hero",
-        instruction: "Tighten hero card spacing",
-        activeDigest: "art-42",
-      }}
+      workspace="glass"
+      rights={["channels.read", "channels.manage", "assistant.use"]}
+      sandbox
+      onEnvironments={() => {}}
+      initialProposal={proposal}
       onProposalConsumed={consumed}
-      onPreview={vi.fn()}
-      onApplied={vi.fn()}
-      onPrepare={vi.fn()}
     />,
   );
-  const input = screen.getByRole("textbox", {
-    name: "What would you like to change?",
-  }) as HTMLTextAreaElement;
-  expect(input.value).toBe("[hero] Tighten hero card spacing");
+  return { request, consumed };
+};
+const promptBox = () =>
+  screen.getByRole("textbox", { name: "What would you like to change?" });
+const sentPlan = (request: ReturnType<typeof vi.fn>) =>
+  request.mock.calls.find(
+    ([path]) => path === "/api/merchant/site/plan",
+  )?.[1] as Record<string, unknown> | undefined;
+
+it("binds a Glass proposal to the section it names and sends that section as the target, not as prompt text", async () => {
+  const { request, consumed } = openProposal({
+    region: "headline",
+    instruction: "Tighten hero card spacing",
+    activeDigest: "art-42",
+  });
+  const notice = await screen.findByRole("region", {
+    name: "Request from the generated page",
+  });
+  expect(notice).toHaveAttribute("data-target", "section");
+  expect(notice).toHaveTextContent("Applies to the section “Shop”.");
+  await waitFor(() =>
+    expect(promptBox()).toHaveValue("Tighten hero card spacing"),
+  );
+  expect(screen.getByRole("combobox", { name: "Work on" })).toHaveValue(
+    "selected",
+  );
   expect(consumed).toHaveBeenCalledOnce();
-  expect(request).not.toHaveBeenCalled();
+  expect(sentPlan(request)).toBeUndefined();
+  fireEvent.click(screen.getByRole("button", { name: "Prepare a proposal" }));
+  await waitFor(() =>
+    expect(sentPlan(request)).toMatchObject({
+      id: home.id,
+      selected: "opening",
+      instruction: "Tighten hero card spacing",
+      style: false,
+      content: true,
+    }),
+  );
+});
+
+it("asks for the section when the page does not have it, instead of changing the whole page", async () => {
+  const { request } = openProposal({
+    region: "pricing",
+    instruction: "Show three tiers",
+  });
+  const notice = await screen.findByRole("region", {
+    name: "Request from the generated page",
+  });
+  expect(notice).toHaveAttribute("data-target", "choose");
+  expect(notice).toHaveTextContent(
+    "The section “pricing” is not on this page.",
+  );
+  const send = screen.getByRole("button", { name: "Prepare a proposal" });
+  expect(send).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Use the whole page" }));
+  expect(notice).toHaveTextContent("Applies to the whole page.");
+  expect(send).toBeEnabled();
+  fireEvent.click(send);
+  await waitFor(() =>
+    expect(sentPlan(request)).toMatchObject({
+      selected: "",
+      instruction: "Show three tiers",
+    }),
+  );
+});
+
+it("prefers the section a proposal names by ID and reports a replaced generated page", async () => {
+  openProposal({
+    region: "headline",
+    block: "story",
+    instruction: "Shorten this",
+    activeDigest: "art-1",
+    isCurrent: async () => false,
+  });
+  const notice = await screen.findByRole("region", {
+    name: "Request from the generated page",
+  });
+  expect(notice).toHaveTextContent("Applies to the section “Our story”.");
+  expect(
+    await screen.findByText(/The generated page has changed since/),
+  ).toBeVisible();
+});
+
+it("does not pick one of several equal sections for a region", () => {
+  const block = twoSections.content.blocks[0];
+  const page = {
+    ...twoSections,
+    content: { blocks: [block, { ...block, id: "second" }] },
+  };
+  expect(proposalSection(page, { region: "hero" })).toBeFalsy();
+  expect(proposalSection(page, { region: "second" })).toBe("second");
+  expect(proposalSection(page, { region: "hero", block: "gone" })).toBeFalsy();
+  const nested = {
+    ...twoSections,
+    content: {
+      blocks: [
+        {
+          ...block,
+          id: "row",
+          kind: "columns" as const,
+          cells: [{ id: "left", blocks: [{ ...block, id: "inner" }] }],
+        },
+      ],
+    },
+  };
+  expect(proposalSection(nested, { region: "x", block: "inner" })).toBe("row");
 });
 
 it("targets the selected section by default and keeps an explicit whole-page choice until selection changes", async () => {

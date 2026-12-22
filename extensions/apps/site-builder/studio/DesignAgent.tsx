@@ -1,7 +1,7 @@
 /** Shop design uses the shared agent workspace and existing native proposal/approval owners. */
 import { Button } from "../../../../frontend/src/kit/ui";
 import DesignReview from "./DesignReview";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import AgentComposer, {
   type AgentEngine,
@@ -13,6 +13,7 @@ import { useWorkspaceText } from "./workspace-i18n";
 import DesignReferences from "./DesignReferences";
 import { designUrls } from "./design-images";
 import { useInteractionText } from "./interaction-i18n";
+import type { GlassProposal } from "./useGlassProposal";
 type Plan = {
   interpretation: string;
   sources: { url?: string; status: string; digest?: string; note?: string }[];
@@ -28,17 +29,14 @@ export default function DesignAgent({
   onPrepare,
   onViewport,
   initialReference,
-  initialProposal,
-  onProposalConsumed,
+  proposal,
+  proposalNotice,
 }: {
   request: RequestFn;
   initialReference?: string;
-  initialProposal?: {
-    region: string;
-    instruction: string;
-    activeDigest?: string | null;
-  };
-  onProposalConsumed?: () => void;
+  /** A request from the generated page; it is sent only after the merchant starts it, and never while its section is undecided. */
+  proposal?: GlassProposal;
+  proposalNotice?: ReactNode;
   onViewport?: (device: "desktop" | "mobile") => void;
   page?: Page;
   selected: string;
@@ -50,14 +48,7 @@ export default function DesignAgent({
   const t = useEditorText(),
     w = useWorkspaceText(),
     i = useInteractionText();
-  const [instruction, setInstruction] = useState(() =>
-      initialProposal
-        ? `[${initialProposal.region}] ${initialProposal.instruction}`.slice(
-            0,
-            2000,
-          )
-        : "",
-    ),
+  const [instruction, setInstruction] = useState(proposal?.instruction ?? ""),
     [engine, setEngine] = useState<AgentEngine>("platform"),
     [task, setTask] = useState<unknown>(),
     [urls, setUrls] = useState(initialReference ?? ""),
@@ -80,19 +71,19 @@ export default function DesignAgent({
   latest.current = fingerprint;
   currentRequest.current = request;
   const prepared = useRef<string | undefined>(undefined);
-  const consumedProposal = useRef(false);
+  const undecided = proposal?.target === "choose";
   useEffect(() => {
-    if (!initialProposal || consumedProposal.current) return;
-    consumedProposal.current = true;
-    onProposalConsumed?.();
-  }, [initialProposal, onProposalConsumed]);
+    if (proposal) setInstruction(proposal.instruction);
+  }, [proposal?.instruction]);
+  /** The scope and what may change in it move together, so a request never mixes both. */
+  const changeScope = (next: "page" | "selected") => {
+    setScope(next);
+    setStyle(next === "page");
+    setContent(next === "selected");
+  };
   useEffect(() => {
-    setScope(selected ? "selected" : "page");
+    changeScope(selected ? "selected" : "page");
   }, [selected]);
-  useEffect(() => {
-    setStyle(scope === "page");
-    setContent(scope === "selected");
-  }, [scope]);
   useEffect(() => {
     if (prepared.current && prepared.current !== fingerprint) {
       setPlan(undefined);
@@ -107,7 +98,7 @@ export default function DesignAgent({
     onPreview(null);
   }, [selected, scope, request]);
   const generate = async () => {
-    if (disabled || busy || preparingImages) return;
+    if (disabled || undecided || busy || preparingImages) return;
     const ticket = ++generation.current;
     setBusy(true);
     setError("");
@@ -185,6 +176,7 @@ export default function DesignAgent({
           <p>{w("saveFirst")}</p>
         </div>
       </div>
+      {proposalNotice}
       {engine === "platform" && (
         <DesignReferences
           urls={urls}
@@ -203,7 +195,7 @@ export default function DesignAgent({
         engine={engine}
         onEngine={setEngine}
         busy={busy || preparingImages}
-        disabled={disabled}
+        disabled={disabled || undecided}
         placeholder={t("instructionHint")}
         maxLength={2000}
         onSubmit={() => void generate()}
@@ -214,7 +206,7 @@ export default function DesignAgent({
             <select
               value={scope}
               onChange={(event) =>
-                setScope(event.target.value as "page" | "selected")
+                changeScope(event.target.value as "page" | "selected")
               }
             >
               <option value="page">{w("wholePage")}</option>

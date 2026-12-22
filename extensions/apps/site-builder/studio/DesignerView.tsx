@@ -41,6 +41,8 @@ import { preparePage } from "./prepare-page";
 import useDesignResume from "./useDesignResume";
 import { CanvasContext, breakpointOf } from "./canvas-context";
 import useAutosave from "./useAutosave";
+import useGlassProposal from "./useGlassProposal";
+import ProposalNotice from "./ProposalNotice";
 import useDesignerShortcuts from "./useDesignerShortcuts";
 import CommandPalette, { type PaletteAction } from "./CommandPalette";
 import DesignerCoach, { coachSeen } from "./DesignerCoach";
@@ -237,6 +239,32 @@ export default function DesignerView({
     if (writable && d.draft && !coachSeen()) setCoach(true);
   }, [writable, !!d.draft]);
   useAutosave(d, writable && !comparison);
+  const glass = useGlassProposal({
+    incoming: initialProposal,
+    ready: writable,
+    d,
+    nativeHome: () =>
+      nativeSnapshot.current && snapshotScope === scopeKey
+        ? homeDraft(
+            d.channel,
+            mainLocale,
+            language,
+            d.context!.catalogue.elements,
+            nativeSnapshot.current,
+          )
+        : undefined,
+    onOpen: open,
+    onShow: () => {
+      setOverview(false);
+      commerce.setVisible(false);
+      setToolsOpen(true);
+      setMode("agent");
+    },
+    onConsumed: onProposalConsumed,
+  });
+  const selectedBlock = d.draft?.content.blocks.find(
+    (block) => block.id === d.selected,
+  );
   const openAgent = () => {
     setOverview(false);
     commerce.setVisible(false);
@@ -505,17 +533,24 @@ export default function DesignerView({
   );
   const setup =
     !writable || missing ? (
-      <DesignSetup
-        request={request}
-        workspace={workspace}
-        rights={rights}
-        sandbox={sandbox}
-        installed={d.context!.installed}
-        requiresForms={requiresForms}
-        loaded={d.loaded}
-        onSandbox={onSandbox}
-        onReload={d.load}
-      />
+      <>
+        {initialProposal && (
+          <p className="designer-context-hint" role="status">
+            {x("proposalKept", { instruction: initialProposal.instruction })}
+          </p>
+        )}
+        <DesignSetup
+          request={request}
+          workspace={workspace}
+          rights={rights}
+          sandbox={sandbox}
+          installed={d.context!.installed}
+          requiresForms={requiresForms}
+          loaded={d.loaded}
+          onSandbox={onSandbox}
+          onReload={d.load}
+        />
+      </>
     ) : null;
   return (
     <BlockEditingContext.Provider value={editing}>
@@ -629,8 +664,26 @@ export default function DesignerView({
                   width={panels.widths.inspector}
                   onWidth={(value) => panels.resize("inspector", value)}
                   initialReference={initialReference}
-                  initialProposal={initialProposal}
-                  onProposalConsumed={onProposalConsumed}
+                  proposal={glass.proposal}
+                  proposalNotice={
+                    glass.proposal && (
+                      <ProposalNotice
+                        proposal={glass.proposal}
+                        section={
+                          selectedBlock
+                            ? contentText(
+                                selectedBlock.text,
+                                language,
+                                mainLocale,
+                              ) || t(selectedBlock.kind)
+                            : ""
+                        }
+                        onWholePage={glass.useWholePage}
+                        onDismiss={glass.dismiss}
+                      />
+                    )
+                  }
+                  onProposalDone={glass.dismiss}
                   onViewport={setDevice}
                   scopeKey={`${workspace}:${d.channel}`}
                   d={d}

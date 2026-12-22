@@ -5,8 +5,15 @@ export type ProposalHandoff = {
   workspace: string;
   environment?: string;
   region: string;
+  /** The page (ID or address) and section (ID) the proposal names, when Glass knows them. */
+  page?: string;
+  block?: string;
   instruction: string;
   activeDigest?: string | null;
+  /** The Glass surface the digest belongs to. */
+  surface?: string;
+  /** Written in the live shop and moved into a sandbox: the digest still belongs to the live shop. */
+  fromLive?: boolean;
 };
 export function useDesignHandoff(workspace: string, credential: string) {
   const [value, setValue] = useState<{
@@ -40,5 +47,18 @@ export function useDesignHandoff(workspace: string, credential: string) {
             : undefined,
         proposal,
       })),
+    /** Moves the pending live-shop proposal into the sandbox opened for it; another shop, account or sandbox keeps its own. */
+    rebindProposal: (environment: string) =>
+      setValue((prev) =>
+        prev?.workspace === workspace &&
+        prev.credential === credential &&
+        prev.proposal?.workspace === workspace &&
+        !prev.proposal.environment
+          ? {
+              ...prev,
+              proposal: { ...prev.proposal, environment, fromLive: true },
+            }
+          : prev,
+      ),
   };
 }
