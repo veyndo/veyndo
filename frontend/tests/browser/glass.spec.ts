@@ -15,6 +15,7 @@ type TenantFixture = {
   token: string;
   modelId: string;
   offerId: string;
+  shopper: { email: string; password: string };
 };
 
 type GlassFixture = {
@@ -182,6 +183,32 @@ async function dismissPrivacyIfPresent(page: any) {
   ) {
     await banner.waitFor({ state: "hidden", timeout: 3000 }).catch(() => {});
   }
+}
+
+// Committing needs a signed-in shopper; the shell sends their session, the frame never sees it.
+async function signInShopper(page: any, tenant: TenantFixture) {
+  const status = await page.evaluate(
+    async ({ id, shopper }: Pick<TenantFixture, "id" | "shopper">) => {
+      const post = (path: string, body: object, cart = "") =>
+        fetch(path, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-tenant": id,
+            "x-veyndo-customer-session": "1",
+            ...(cart ? { "sw-context-token": cart } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+      const cart = await (await post("/store-api/checkout/cart", {})).json();
+      return (await post("/store-api/account/login", shopper, cart.token))
+        .status;
+    },
+    { id: tenant.id, shopper: tenant.shopper },
+  );
+  assert.equal(status, 200);
+  await page.reload({ waitUntil: "networkidle" });
+  await dismissPrivacyIfPresent(page);
 }
 
 async function main() {
@@ -577,6 +604,8 @@ async function main() {
           },
         );
         await dismissPrivacyIfPresent(page);
+        if (dir === "expressive" && vp.name === "desktop")
+          await signInShopper(page, fixture.dtcTenant);
         const frame = await getIsolatedFrame(page);
         await frame
           .locator(`[data-direction="${dir}"]`)
@@ -692,14 +721,14 @@ async function main() {
         tenant: fixture.fleetTenant,
         brand: "Alpine Heavy Fleet",
         direction: "utilitarian",
-        preferWasm: false,
+        evaluator: "eval.linear",
       },
       {
         key: "holdoutWasm",
         tenant: fixture.holdoutTenant,
         brand: "Holdout Telemetry",
         direction: "editorial",
-        preferWasm: true,
+        evaluator: "val.holdout_glass_wasm",
       },
     ]) {
       const gen = await httpJson(
@@ -758,14 +787,15 @@ async function main() {
         { waitUntil: "networkidle" },
       );
       await dismissPrivacyIfPresent(dPage);
+      await signInShopper(dPage, nonShop.tenant);
       const dFrame = await getIsolatedFrame(dPage);
       await dFrame.locator("#actions-root").waitFor({ state: "visible" });
       await runAxeAudit(dFrame, fixture.axePath, `${nonShop.key}-desktop`);
 
-      const quoteLocator = nonShop.preferWasm
-        ? dFrame.locator('[data-action-id^="eis.port."]').first()
-        : dFrame.locator('[data-action-id^="request_quote:"]').first();
-      await quoteLocator.click();
+      await dFrame
+        .locator('[data-action-id^="request_quote:"]')
+        .first()
+        .click();
       await dFrame.waitForFunction(() => {
         const el = document.querySelector('[data-testid="glass-receipt"]');
         return (
@@ -774,6 +804,11 @@ async function main() {
           el.textContent.includes("kernel.quote.created")
         );
       });
+      const quoted = JSON.parse(
+        (await dFrame.locator('[data-testid="glass-receipt"]').textContent()) ||
+          "{}",
+      );
+      assert.equal(quoted.result.valuationPort.portId, nonShop.evaluator);
       await dFrame
         .locator('[data-action-id="commit_agreement"]')
         .first()
@@ -950,6 +985,7 @@ async function main() {
       },
     );
     await dismissPrivacyIfPresent(embedPage);
+    await signInShopper(embedPage, fixture.fleetTenant);
     const embedFrame = await getIsolatedFrame(embedPage);
     await embedFrame.locator("#actions-root").waitFor({ state: "visible" });
     await runAxeAudit(embedFrame, fixture.axePath, "embed-surface");
