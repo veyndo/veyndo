@@ -10502,8 +10502,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "2384dbc4c3f8ccac4d531bd529d274fc8ab087850964ef77308ba970d5116e78",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "0e09ef58f97dd55b0f9e7dd26a8729f15de290a27d185582f228c338921621c9",
+      "review": "Agent review: migration orders/0028 adds one trigger that keeps the stored content of a published business model version when an update brings other content; the reference schema and the ordered migration list follow; no kernel atom, verb or extracted function changed"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11621,6 +11621,10 @@
       "sha256": "2d684ff38229b0e6c1ecc4bf251c393beb835a61960a3895b8ef386bb882d53e",
       "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
+    "components/orders/migrations/0028-published-model-versions.sql": {
+      "sha256": "c2a9dadc14eaa9e3c3c53fafe83f6013648aa1217b6412a33b30758d3dc48aaa",
+      "review": "Agent review: migration orders/0028 adds one trigger that keeps the stored content of a published business model version when an update brings other content; the reference schema and the ordered migration list follow; no kernel atom, verb or extracted function changed"
+    },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12066,8 +12070,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0cfb47db08a6360a61a672f16a1e2e9095d7d7b452071e2a9c9ec565d1f4a159",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+      "sha256": "9ada7aff9a7158168ea3a540bd59e163f5ec6324e45030d009e1c0712b62fcae",
+      "review": "Agent review: migration orders/0028 adds one trigger that keeps the stored content of a published business model version when an update brings other content; the reference schema and the ordered migration list follow; no kernel atom, verb or extracted function changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -1953,6 +1953,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/migrations/0013-custom-fields.sql](../components/orders/migrations/0013-custom-fields.sql) | veyndo:no-transaction |
 | [components/orders/migrations/0018-agreements-entitlements-rentals.sql](../components/orders/migrations/0018-agreements-entitlements-rentals.sql) | Compiled business models, version-pinned agreements, entitlements and rental handovers (N05, N06, C01, C02). |
 | [components/orders/migrations/0024-orders-state-index.sql](../components/orders/migrations/0024-orders-state-index.sql) | veyndo:no-transaction |
+| [components/orders/migrations/0028-published-model-versions.sql](../components/orders/migrations/0028-published-model-versions.sql) | A published version of a business model keeps its content, whichever release writes (expand, V5 INV3). |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
 | [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01). |

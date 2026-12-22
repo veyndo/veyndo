@@ -1980,7 +1980,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "f01d77e8b3854faeeb3c625ae690d4ed3c6e67856f959856fa6e2f2a86cddb95",
+    "sourceHash": "1834c6f5466e371ca7e4e35d5e87f9fb22189c8a07944b17cae4b4682804db41",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3256,7 +3256,7 @@
         }
       ]
     },
-    "contractHash": "9798a01c17fb97fbf609e0bcff1cbd6a14558dd242bae1878b0dbc584d1b7de0",
+    "contractHash": "468acfe4378ee9eefe984ddeca4f1782815b34d26a227fca5469b26631330059",
     "events": [
       "commerce.model.compiled.v1.json",
       "delivery.split.v1.json",
@@ -3276,7 +3276,8 @@
       "components/orders/migrations/0008-order-totals.sql",
       "components/orders/migrations/0013-custom-fields.sql",
       "components/orders/migrations/0018-agreements-entitlements-rentals.sql",
-      "components/orders/migrations/0024-orders-state-index.sql"
+      "components/orders/migrations/0024-orders-state-index.sql",
+      "components/orders/migrations/0028-published-model-versions.sql"
     ],
     "operations": {
       "commerce.agreements.bind": {
