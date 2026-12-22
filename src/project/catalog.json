@@ -47,7 +47,7 @@
         }
       ]
     },
-    "contractHash": "de7a5a1bca86179a5d062bf44af9df714190b2fa219a85ec4a27a22a995e1929",
+    "contractHash": "b8552e6474a8e301b00c67c29c0f496e1bf1444a69602a3e09405346e6dd8ba1",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -71,7 +71,8 @@
       "components/apps/migrations/0011-onx-partners.sql",
       "components/apps/migrations/0012-onx-system-lane.sql",
       "components/apps/migrations/0013-webhook-subscriptions.sql",
-      "components/apps/migrations/0025-build-lineage.sql"
+      "components/apps/migrations/0025-build-lineage.sql",
+      "components/apps/migrations/0028-release-evidence.sql"
     ],
     "operations": {
       "developer.archive": {
@@ -219,15 +220,26 @@
       "GET /api/developer",
       "DELETE /api/developer/apps/{id}",
       "POST /api/developer/apps/{id}/restore",
+      "POST /api/developer/briefs",
       "POST /api/developer/builds/{id}/merge",
+      "GET /api/developer/builds/{id}/reviews",
+      "POST /api/developer/builds/{id}/reviews",
       "POST /api/developer/builds/{id}/stage",
       "GET /api/developer/drafts",
       "DELETE /api/developer/drafts/{id}",
       "PUT /api/developer/drafts/{id}",
       "POST /api/developer/examples",
       "POST /api/developer/generate",
+      "POST /api/developer/hooks/build",
       "POST /api/developer/import",
+      "GET /api/developer/modules",
+      "POST /api/developer/modules",
+      "GET /api/developer/modules/{name}",
+      "POST /api/developer/modules/{name}/task",
+      "POST /api/developer/modules/{name}/test",
       "POST /api/developer/preview",
+      "GET /api/developer/review-page/{id}",
+      "POST /api/developer/runner/{id}/result",
       "GET /api/developer/schema",
       "POST /api/developer/task",
       "GET /api/extensions",
@@ -261,7 +273,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "a922d052eaae1ca949d6d7f5f503f9c973fb55fd2bfa1ecb7d86712c11f655f4",
+    "sourceHash": "778deb0eaf4ccc1706fb4060a31fe63d34b67cec02471f297ddd2990863c194e",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -292,6 +304,9 @@
       "app_webhook_receipts",
       "developer_builds",
       "developer_drafts",
+      "developer_jobs",
+      "developer_modules",
+      "developer_reviews",
       "extensions",
       "onx_deliveries",
       "onx_partners",
@@ -1384,7 +1399,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "44ef880adff4a1c11b4c571ff51234bf604e1448db20b4b4d0950e6d5084eb9b",
+    "sourceHash": "2ed610cf1e0fa0bab62b76bab9c1376f487d402aee902ac5cee86ad5d04218f7",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1985,7 +2000,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0c546f393eea1561f6ea934fd706054aef181e61a8f617319359c47969c00ef7",
+    "sourceHash": "04b0c89799bd01ad91d0d9c593c7368fea614374381937858c050f5402d92f53",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2184,7 +2199,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "5697b34f69ee1442f0eb46c9f78175fb720a6f648311279bb1fdf004a21094d6",
+    "sourceHash": "6f80d84d55878c11c0678d64e48d28364df925ff9f9850f452062090808ca9f0",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4725,7 +4740,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "7919b5d6417f5b53849df9fd74107b9735c452449873e9016023b4c04487d93c",
+    "sourceHash": "0126b1e1b673fecd5e2414833de4ab1a67e9330fbc9efb35fe9e8c004b9ce73f",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5035,7 +5050,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "bbc9801bb5e9e2b8492b176b4e408c8d43c35c97d3f9eec7f81ef80c9b256ea8",
+    "sourceHash": "fdaf93d69795cbf5be791ccf6b494a82a8c90c137ad085b3870cfe57fa6eca2f",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
