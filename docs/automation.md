@@ -140,7 +140,7 @@ permissions. Customer/tag actions emit the events supported by Core.
 | Operation | HTTP | MCP |
 |---|---|---|
 | Catalog | `GET /api/automation/catalog` | `automation.catalog` |
-| Definitions and latest jobs | `GET /api/automation` (configuration), `GET /api/automation/executions` (bounded refreshed jobs) | `automation.list` |
+| Definitions and latest jobs | `GET /api/automation` (configuration), `GET /api/automation/executions` (bounded refreshed jobs) | `automation.list` (optional `kind` and `id` for one kind or one definition) |
 | Revision-bound configuration write | `PUT /api/automation/{rules,flows,promotions,channels}/{id}` | `automation.save` (`kind`, `id`, `revision`, `data`) |
 | Check a Flow draft without saving | `POST /api/automation/flows/{id}/validate` with `revision` and `data` | `automation.validate_flow` (`id`, `revision`, `data`) |
 | Dependencies | `GET /api/automation/{kind}/{id}/dependencies` | `automation.dependencies` (`kind`, `id`) |

@@ -115,7 +115,7 @@ impl Shown {
             Some(revision) => merge(&mut args, json!({ "revision": revision }))?,
             None if named.revision.is_some_and(|revision| revision > 0) => {
                 return Err(bad(format!(
-                    "The {kind} definition {id} was not read; read it before proposing a change"
+                    "The {kind} definition {id} was not read; read it with automation.list before proposing a change"
                 )));
             }
             None => {}

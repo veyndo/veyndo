@@ -332,9 +332,9 @@ def save(kind, id, change=None, status=200, revision=None):
     return call(f'/api/automation/{kind}/{id}', {'revision': now if revision is None else revision, 'data': data}, private, status, 'PUT')
 
 
-def work(*steps, status='ready', read=True):
-    """The assistant reads the definitions and proposes reviewed work; the revisions are those it claims."""
-    state['reads'] = [tool('automation.list')] if read else []
+def work(*steps, status='ready', read=True, **only):
+    """The assistant reads the definitions, all or `only` one, and proposes reviewed work; the revisions are those it claims."""
+    state['reads'] = [tool('automation.list', **only)] if read else []
     state['proposal'] = {'summary': 'Automation work', 'changes': [], 'operations': [
         {'name': 'automation.save', 'label': f'{kind} {id}', 'arguments_json': json.dumps({'kind': kind, 'id': id, 'revision': revision, 'data': data})}
         for kind, id, revision, data in steps]}
@@ -446,6 +446,18 @@ def automation():
     after = definition('rules', 'big_cart')[1]
     assert (after['active'], after['name']['de-DE']) == (False, 'Beim Schreiben benannt'), after
     print('PASS definitions: a proposal starts from the version the assistant read, whatever revision it names', flush=True)
+
+    # A shop with many flows: the whole list does not fit the assistant's view, one flow by its ID does.
+    _, welcome = definition('flows', 'welcome')
+    for n in range(9):
+        save('flows', f'many_{n}', welcome)
+    revision, data = definition('flows', 'many_0')
+    changed = ('flows', 'many_0', revision, {**data, 'name': names('Renamed by the AI')})
+    assert 'automation.list' in work(changed, status='failed')[1]['run']['error']['detail']
+    task, _ = work(changed, kind='flows', id='many_0')
+    call(f'/api/agent/tasks/{task}/apply', {'approve': True}, private)
+    assert finished(task)['state'] == 'ready' and definition('flows', 'many_0')[1]['name'] == names('Renamed by the AI')
+    print('PASS definitions: the assistant reads one flow of many by its ID before it changes it', flush=True)
 
     # 10. What the assistant never read, and what nobody can compare any more, is refused.
     revision, data = definition('rules', 'big_cart')
