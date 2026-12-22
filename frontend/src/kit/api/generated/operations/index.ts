@@ -2542,6 +2542,7 @@ export interface OperationOutputs {
       digest: string;
       id: string;
       kind: "app" | "flow" | "model";
+      languages?: Array<string>;
       license: string;
       name: string;
       publisher: string;

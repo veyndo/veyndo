@@ -47,7 +47,7 @@
         }
       ]
     },
-    "contractHash": "8059f1e365ac2a025f2ab6ae25d53cf709e7fa848e70d7a3f14e253d3e70aae4",
+    "contractHash": "48bd90b8c2b5dba28a4f47115211eba29ed3c509f5333ab8961843c9c37b77f8",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -264,6 +264,7 @@
       "POST /api/shared-capabilities",
       "POST /api/shared-capabilities/preview",
       "POST /api/shared-capabilities/reviews",
+      "GET /api/shared-capabilities/sources",
       "GET /api/shared-capabilities/{id}",
       "POST /api/shared-capabilities/{id}/take",
       "POST /api/shared-capabilities/{id}/withdraw",
@@ -281,7 +282,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "3832b5350d67d2662c471ad35fdcf920ba2f08ef730d559d1eb620ec4c3ceef3",
+    "sourceHash": "627b79bbf03f1dad85aa1b1686f6eb25173ccbd33d477c8fa833e94c91459070",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1412,7 +1413,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "42bf403e83107d2d3d29b5c714ca5e2cbc75e82918b964aa0a6f424410d0308b",
+    "sourceHash": "d631608e23fdb915b1965e002ea376000aed830dba2dfa9f3b61e705a6357698",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2013,7 +2014,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "28e9abb0603f72e2d241e1a41d9bfe4b881729d0441d546bd11987421a88e8c6",
+    "sourceHash": "6a7edc0179b86c139f6c405dae8a5f6ad95eda2d18b6cf7da4247faacb92c3ba",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4464,7 +4465,7 @@
         }
       ]
     },
-    "contractHash": "39a933f19e3980fcbf6bc06f8cc97c069ce4cc1b5de57b9e5a9ac787a8c6b0eb",
+    "contractHash": "a16d8324e8074eccfb325c1e4aa84125a4a90c2d5556c6838640c0dcaf9843ed",
     "events": [],
     "id": "protocols.dispatch",
     "migrations": [],
@@ -4485,7 +4486,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "3801b51d196c178876368c320eca2993f44d50bf9acbde1b3aba9d6f51b7b317"
+        "schemaHash": "bee245c27fe0f48a1a300d6a31874a92c6eca83df0a72382b3c7e29fb0f41f31"
       },
       "merchant.operations.list": {
         "hasOutput": true,
@@ -4522,7 +4523,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "4bbe56381831026efef13210945d37febd0e45542cf2b6996340f5dbc0022527",
+    "sourceHash": "b8fb2cef6db66be0fd6764f8137e76b6fb1a854fb3cdeea03ed4c843b8d2eb0b",
     "studio": [],
     "surfaces": [],
     "tables": [],

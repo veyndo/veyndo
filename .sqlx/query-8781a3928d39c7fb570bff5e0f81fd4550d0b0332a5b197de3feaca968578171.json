@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,\n            title, description, inputs, decisions, sentences, state, offered_by, offered_at::text AS \"offered_at!\",\n            withdrawn_at::text AS withdrawn_at\n        FROM public.shared_capabilities WHERE tenant=$1 ORDER BY offered_at DESC, id\n        ",
+  "query": "\n        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,\n            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS \"offered_at!\",\n            withdrawn_at::text AS withdrawn_at\n        FROM public.shared_capabilities WHERE tenant=$1 ORDER BY offered_at DESC, id\n        ",
   "describe": {
     "columns": [
       {
@@ -170,6 +170,17 @@
       },
       {
         "ordinal": 15,
+        "name": "languages",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "languages"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
         "name": "state",
         "type_info": "Text",
         "origin": {
@@ -180,7 +191,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
         "name": "offered_by",
         "type_info": "Text",
         "origin": {
@@ -191,13 +202,13 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "offered_at!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "withdrawn_at",
         "type_info": "Text",
         "origin": "Expression"
@@ -224,11 +235,12 @@
       false,
       false,
       false,
+      true,
       false,
       false,
       null,
       null
     ]
   },
-  "hash": "bdccae185cb58d2236e15a5dc6886ce80e010564b93306c4e9dea6adc03b04ce"
+  "hash": "8781a3928d39c7fb570bff5e0f81fd4550d0b0332a5b197de3feaca968578171"
 }

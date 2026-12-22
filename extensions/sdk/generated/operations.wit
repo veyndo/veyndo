@@ -4802,6 +4802,7 @@ interface typed-results {
     %digest: string,
     %id: string,
     %kind: string,
+    %languages: option<list<string>>,
     %license: string,
     %name: string,
     %publisher: string,

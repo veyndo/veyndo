@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,\n            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.state, s.offered_by,\n            s.offered_at::text AS \"offered_at!\",\n            CASE WHEN s.index_state='published' THEN s.index_model END AS indexed\n        FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'\n        WHERE s.state='shared' ORDER BY s.offered_at DESC, s.id LIMIT $1\n        ",
+  "query": "\n        SELECT s.tenant, s.id, s.kind, s.source_id, s.source_version, s.source_digest, s.name, s.version, s.digest,\n            s.publisher, s.license, s.title, s.description, s.inputs, s.decisions, s.sentences, s.languages, s.state,\n            s.offered_by,\n            s.offered_at::text AS \"offered_at!\",\n            CASE WHEN s.index_state='published' THEN s.index_model END AS indexed\n        FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'\n        WHERE s.state='shared' ORDER BY s.offered_at DESC, s.id LIMIT $1\n        ",
   "describe": {
     "columns": [
       {
@@ -181,6 +181,17 @@
       },
       {
         "ordinal": 16,
+        "name": "languages",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "languages"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
         "name": "state",
         "type_info": "Text",
         "origin": {
@@ -191,7 +202,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "offered_by",
         "type_info": "Text",
         "origin": {
@@ -202,13 +213,13 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "offered_at!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "indexed",
         "type_info": "Text",
         "origin": "Expression"
@@ -236,11 +247,12 @@
       false,
       false,
       false,
+      true,
       false,
       false,
       null,
       null
     ]
   },
-  "hash": "7c7f17c79433e5164683dd0374a172820a8407b37ff5b00b0646c399b511aee2"
+  "hash": "5816cf23fa4f9c1b2422149a2baad6fb283e7730e8edaeffb0dfe142c1a27e05"
 }

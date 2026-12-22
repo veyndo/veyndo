@@ -29116,6 +29116,12 @@
                   ],
                   "type": "string"
                 },
+                "languages": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "license": {
                   "type": "string"
                 },
