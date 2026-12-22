@@ -53,10 +53,42 @@ pub fn normalize(value: &Value) -> Result<Value> {
     validate_native(&context_schema(), value)?;
     Ok(value.clone())
 }
+/// The Studio places a member can ask from; every route of the Studio registry is one of them.
+const PLACES: &[&str] = &[
+    "assistant",
+    "workspace",
+    "setup",
+    "overview",
+    "shopHealth",
+    "knowledge",
+    "agents",
+    "commerce",
+    "design",
+    "productData",
+    "products",
+    "imports",
+    "orders",
+    "payments",
+    "agentPayments",
+    "modularCommerce",
+    "savedViews",
+    "customers",
+    "personalAgents",
+    "b2b",
+    "b2bQuotes",
+    "pos",
+    "storyfronts",
+    "channels",
+    "automation",
+    "apps",
+    "developers",
+    "environments",
+    "users",
+];
 /// The schema of the presentation context saved with a run.
 pub fn context_schema() -> Value {
     json!({"type":"object","additionalProperties":false,"required":["view"],"properties":{
-        "view":{"type":"string","enum":["assistant","workspace","setup","overview","knowledge","agents","commerce","design","productData","products","orders","customers","b2b","pos","storyfronts","channels","automation","apps","developers","environments","users"]},
+        "view":{"type":"string","enum":PLACES},
         "selected":{"type":"object","additionalProperties":false,"required":["kind","id"],"properties":{"kind":{"type":"string","enum":["product","order","customer","company","app","page","flow"]},"id":{"type":"string","minLength":1,"maxLength":160}}}
     }})
 }

@@ -323,7 +323,9 @@ it("adapts navigation and data loading to current grants rather than the role la
   await screen.findByRole("button", { name: "Products" });
   const nav = screen.getByRole("navigation", { name: "Veyndo Studio" });
   // catalog.read also opens the import centre and the member's views.
-  expect(within(nav).getAllByRole("button")).toHaveLength(4);
+  await waitFor(() =>
+    expect(within(nav).getAllByRole("button")).toHaveLength(4),
+  );
   expect(
     fetcher.mock.calls.some(([p]) =>
       [

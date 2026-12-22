@@ -1,4 +1,5 @@
 /** StudioSidebar: focused Studio view; state and commands come from the session-scoped controller. */
+import { Fragment } from "react";
 import { Button } from "../../kit/ui";
 import { AdminAppNavigation } from "../../shared/apps/AppSurfaces";
 import "../../shared/styles/workbench.css";
@@ -98,32 +99,35 @@ export default function StudioSidebar() {
         {t("newChat")}
       </Button>
       <nav aria-label={t("studio")}>
-        {groups.map((group) => (
-          <div className="sidebar-nav-group" key={group.group}>
-            <span className="sidebar-group-label">{u(group.group)}</span>
-            {group.routes.map((n) => {
-              const current =
-                !appSurface &&
-                tab === n.id &&
-                (n.view === view || (!listed && !n.view));
-              return (
-                <button
-                  key={`${n.id}:${n.view ?? ""}`}
-                  aria-current={current ? "page" : undefined}
-                  className={current ? "active" : ""}
-                  onClick={() => go(n.id, n.view)}
-                >
-                  <Icon name={n.icon} />
-                  <span>{tabLabel(n.id, n.view)}</span>
-                  {n.id === "overview" && data?.summary.ordersToday ? (
-                    <b>{data.summary.ordersToday}</b>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+        {groups.map((group, at) => (
+          <Fragment key={group.group}>
+            <div className="sidebar-nav-group">
+              <span className="sidebar-group-label">{u(group.group)}</span>
+              {group.routes.map((n) => {
+                const current =
+                  !appSurface &&
+                  tab === n.id &&
+                  (n.view === view || (!listed && !n.view));
+                return (
+                  <button
+                    key={`${n.id}:${n.view ?? ""}`}
+                    aria-current={current ? "page" : undefined}
+                    className={current ? "active" : ""}
+                    onClick={() => go(n.id, n.view)}
+                  >
+                    <Icon name={n.icon} />
+                    <span>{tabLabel(n.id, n.view)}</span>
+                    {n.id === "overview" && data?.summary.ordersToday ? (
+                      <b>{data.summary.ordersToday}</b>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            {/* The member's own lists stand next to the daily business. */}
+            {at === 0 && <SidebarViews onGo={() => setMenu(false)} />}
+          </Fragment>
         ))}
-        <SidebarViews onGo={() => setMenu(false)} />
         {b2bFeatures?.enabled && (
           <details
             className="sidebar-nav-group sidebar-commerce-group"

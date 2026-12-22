@@ -345,12 +345,13 @@ back through the API:
 | `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
 | `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
+| `saved-view` | The owner describes the machines that are due today and at risk in one sentence (recorded answer of `qwen3.6:35b`), checks the draft, puts the reason first, shares it with the clerks and opens it from the navigation. A clerk sees the same machine without a step and reads why; without the right to orders nothing of the list is left. The owner takes the machine back from the view and it leaves the list | Nothing is saved by the answer; the model is asked for the sentence only; rental state after the step |
 | `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
 It starts its own server on a free loopback port, the runner that builds hook programs in the
 locked container and measures app views in Chromium, a local payment-provider fixture
-and a local Ollama-wire model fixture that answers only the sample catalogue and the recorded
-checkout rule (no real model is ever called), and registers one disposable shop per journey. Fixture
+and a local Ollama-wire model fixture that answers only the sample catalogue, the recorded
+checkout rule and the recorded view (no real model is ever called), and registers one disposable shop per journey. Fixture
 setup (provider order, B2B quote request, POS channel) goes through
 the API; the platform operator and the connected payout provider are written to the test
 database; every step under test goes through the browser. Journeys are independent:

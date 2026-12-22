@@ -157,10 +157,11 @@ export default function ViewGrid({
               : undefined
           }
           searchable={false}
-          criteria={{}}
-          onCriteria={() => {}}
           total={page.total}
           {...paging}
+          // The filters belong to the view and are named above it, so the grid offers none of its own.
+          criteria={{}}
+          onCriteria={() => {}}
           onRefresh={() => {
             setDone("");
             paging.onRefresh();

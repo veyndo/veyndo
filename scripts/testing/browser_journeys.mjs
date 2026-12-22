@@ -1919,14 +1919,17 @@ const withBusiness = (role, business) => [
     ])
     .filter(([, entries]) => entries.length),
 ];
-async function expectNavigation(page, expected, message) {
+async function expectNavigation(page, areas, message) {
+  // The member's own views stand after the first area; these members have saved none.
+  const [first, ...others] = areas;
+  const expected = [first, ["Meine Ansichten", ["Alle Ansichten"]], ...others];
   const label = (text) => text.toLocaleLowerCase("de");
   const plain = (areas) =>
     areas.map(([area, entries]) => [label(area), entries]);
   const shown = await eventually(
     page,
     () => readNavigation(page),
-    (areas) => areas.length > 0,
+    (shown) => shown.length > 0 && shown.some(([area]) => label(area) === "meine ansichten"),
     `${message}: no navigation`,
   );
   assert.deepEqual(plain(shown), plain(expected), message);
@@ -2177,6 +2180,138 @@ await businessNavigation(
   },
   meters,
 );
+// 24b. A sentence becomes a saved view: the draft is checked, shared and opened without a model; a role without a
+// right sees the rest of it and what is missing.
+await journey("saved-view", "de-DE", async (watcher) => {
+  const shop = shops["views"];
+  const read = (route) => api(watcher, shop, route);
+  const rental = async (machine) =>
+    (
+      await read(
+        `/api/merchant/commerce/records/rentals?query=${shop.rentals[machine]}`,
+      )
+    ).elements[0];
+  const views = (page) => page.getByRole("group", { name: "Meine Ansichten" });
+  const table = (page, name) => page.getByRole("region", { name, exact: true });
+  const headings = (page) =>
+    page.getByRole("columnheader").allTextContents();
+  const title = "Heutige Mieten mit Risiko";
+  let id;
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, "savedViews");
+    await page.getByLabel("Beschreibe, was du sehen willst").fill(shop.sentence);
+    await capture(page, "saved-view-sentence");
+    await page
+      .getByRole("button", { name: "Assistenten um einen Entwurf bitten" })
+      .click();
+    await page.getByRole("button", { name: "Senden" }).click();
+    const draft = table(page, `Entwurf einer Ansicht: ${title}`);
+    await draft.getByText(/^Schritte neben jedem Eintrag: Übergeben, /).waitFor();
+    await draft.scrollIntoViewIfNeeded();
+    await capture(page, "saved-view-draft");
+    // The answer alone saves nothing.
+    assert.deepEqual((await read("/api/studio/views")).elements, []);
+    await draft
+      .getByRole("button", { name: "Ansicht prüfen und speichern" })
+      .click();
+    const preview = table(page, "Vorschau");
+    await preview.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    assert.equal(await preview.getByText("Kran 2").count(), 0);
+    assert.equal(await page.getByLabel("Name").inputValue(), title);
+    // The member corrects the draft in the same editor: the reason first, no model column, shared with the clerks.
+    const columns = page.getByRole("region", { name: "Spalten" });
+    for (const _ of Array(5))
+      await columns
+        .getByRole("button", { name: /^„Gefährdet, weil“ nach links/ })
+        .click();
+    await columns.getByLabel("Geschäftsmodell").uncheck();
+    await page
+      .getByLabel("Wer sie sieht")
+      .selectOption({ label: "Geteilt mit: Sachbearbeitung" });
+    await capture(page, "saved-view-editor");
+    await page.getByRole("button", { name: "Ansicht speichern" }).click();
+    await views(page).getByRole("button", { name: title }).waitFor();
+    [{ id }] = (await read("/api/studio/views")).elements;
+
+    // The entry opens the list with the reason and the steps of each record; the step is taken from there.
+    await page.reload();
+    const asked = [];
+    page.on("request", (request) =>
+      asked.push(`${request.method()} ${new URL(request.url()).pathname}`),
+    );
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    const row = list.getByRole("row").filter({ hasText: "Bagger 7" });
+    await row.getByText("Überfällig").waitFor();
+    assert.deepEqual((await headings(page)).slice(0, 2), [
+      "Gefährdet, weil",
+      "Maschine",
+    ]);
+    await capture(page, "saved-view");
+    assert.ok(
+      asked.includes(`GET /api/studio/views/${id}`) &&
+        !asked.some((one) => one.startsWith("POST /api/agent/")),
+      `Opening a view asks no assistant: ${asked.join(", ")}`,
+    );
+  });
+
+  // The clerk has the same view with the rights of the clerk: the machine and the reason, no step, and why there is none.
+  await asMember("views", "clerk", async (page) => {
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    await list.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    await page.getByText("Teile dieser Ansicht fehlen").waitFor();
+    await page.getByText(/^Schritt Unbeschädigt zurücknehmen: /).waitFor();
+    assert.ok(!(await headings(page)).includes("Nächste Schritte"));
+    assert.equal(
+      await list.getByRole("button", { name: /^Unbeschädigt/ }).count(),
+      0,
+    );
+    await capture(page, "saved-view-lost");
+    // Without the right to the list nothing of it is left, whatever the browser asks.
+    await api(watcher, shop, "/api/workspace/roles/clerk", {
+      method: "PUT",
+      data: {
+        revision: 1,
+        data: {
+          name: { "en-GB": "Clerk", "de-DE": "Sachbearbeitung" },
+          active: true,
+          permissions: ["catalog.read"],
+        },
+      },
+    });
+    await page.reload();
+    await views(page).getByRole("button", { name: title }).click();
+    await page.getByText(/^Liste Übergaben und Rückgaben: /).waitFor();
+    assert.equal(await page.getByText("Bagger 7").count(), 0);
+  });
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, `savedViews&view=${id}`);
+    const list = table(page, title);
+    await list
+      .getByRole("row")
+      .filter({ hasText: "Bagger 7" })
+      .getByRole("button", { name: /^Unbeschädigt zurücknehmen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await page.getByText(/^Erledigt: Unbeschädigt zurücknehmen/).waitFor();
+    // What was taken back is no longer at risk, so it leaves the view.
+    await eventually(
+      page,
+      () => list.getByRole("row").filter({ hasText: "Bagger 7" }).count(),
+      (count) => count === 0,
+      "The returned machine stays in the view",
+    );
+    assert.equal((await rental("Bagger 7")).state, "returned");
+    assert.equal((await rental("Kran 2")).state, "handed_over");
+  });
+});
+
 // 25. Real records: the dashboard leads to an overdue rental, the member takes it back from the list, the order
 // shows that its return is done, and one partner's payout is released while the other stays open.
 await journey("business-records", "de-DE", async (watcher) => {

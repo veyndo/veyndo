@@ -109,6 +109,14 @@ export default function ProposalCard({
       started={developmentStarted}
     />
   );
+  const described = preview.proposal.saved_view && (
+    <DescribedViewCard
+      described={preview.proposal.saved_view}
+      request={request}
+      busy={busy}
+      onOpen={onOpenDraft}
+    />
+  );
   const translations = new URL(location.href);
   translations.searchParams.set("studio", "commerce");
   translations.searchParams.set("settings", "languages");
@@ -125,14 +133,7 @@ export default function ProposalCard({
     return (
       <>
         {verdict}
-        {preview.proposal.saved_view && (
-          <DescribedViewCard
-            described={preview.proposal.saved_view}
-            request={request}
-            busy={busy}
-            onOpen={onOpenDraft}
-          />
-        )}
+        {described}
       </>
     );
   const review = (
@@ -341,6 +342,7 @@ export default function ProposalCard({
   return (
     <>
       {verdict}
+      {described}
       {reviewLabel ? (
         <details className="verified-facts">
           <summary>{reviewLabel}</summary>

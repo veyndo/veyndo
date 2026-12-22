@@ -27,7 +27,8 @@ operator operations views with a confirmed cache purge, the merchant shop health
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
 used by a shopper, a rented machine that is returned and a partner's payout that is released from
-their lists, and the Studio navigation of a retail, rental, energy, marketplace and
+their lists, a list described in a sentence (recorded model answer) that is saved, shared with a role and stays
+right when a right or a model is gone, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
 
@@ -89,12 +90,14 @@ NEEDS = {
     'Gravurtext': {'kind': 'install', 'entries': ['app.engraving'], 'reason': 'Die App fragt Käufer nach einem Text.', 'refusal': None, 'work': None},
     'Checkliste': {'kind': 'build', 'entries': ['orders'], 'reason': 'Bestellungen haben keine Checkliste.', 'refusal': None,
                    'work': {'app': 'gift_station', 'brief': 'Eine Checkliste je Geschenkbestellung mit Erledigt-Feld.'}}}
+# What a local model answered to a sentence that describes a list to keep.
+VIEW = json.loads((ROOT / 'fixtures/saved-views/rentals-due-today.json').read_text())
 # What a local model answered in a real run to the brief of the author journey, by prompt.
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'deployed')
+            'imports', 'tree', 'offers', 'records', 'views', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -169,6 +172,11 @@ class Model(BaseHTTPRequestHandler):
             if body.get('tools'):
                 return reply(self, native_response(body, {'tool_calls': []}, 'ollama'))
             asked = prompt.split('Current merchant instruction: ', 1)[1].split('\n', 1)[0]
+            if VIEW['sentence'] in asked:
+                return reply(self, answered({'summary': 'Ein Entwurf der Ansicht liegt bereit.', 'changes': [], 'experience': None,
+                                             'expected_experience_revision': None, 'saved_view': VIEW['described'],
+                                             'verdict': {'kind': 'use', 'entries': ['studio'], 'refusal': None, 'work': None,
+                                                         'reason': 'Gespeicherte Ansichten zeigen das.'}}))
             verdict = next(value for word, value in NEEDS.items() if word in asked)
             return reply(self, answered({'summary': 'Geprüft.', 'changes': [], 'experience': None,
                                          'expected_experience_revision': None, 'verdict': verdict}))
@@ -366,6 +374,22 @@ def members(shop):
             'viewer': member(shop, 'viewer'), 'clerk': member(shop, 'clerk')}
 
 
+def machines_out(shop):
+    """A machine whose return was due a moment ago and one that is due in a week, both handed over under a published model."""
+    records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
+    models = {'Bagger 7': ('machine-hire', 'bag', now - 60), 'Kran 2': ('crane-hire', 'coat', now + 7 * day)}
+    rentals = {}
+    for machine, (model, product, due) in models.items():
+        records.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 1, 'unit': 'device'})
+        line = records.publish(model, product, machine)
+        records.activate(*[name for name, _, _ in models.values()][:len(rentals) + 1])
+        order = records.rent(model, line, product, machine, (now - 3 * day, due))
+        rental = records.records('rentals', order=order)['elements'][0]
+        records.run(rental['actions'][0])
+        rentals[machine] = rental['id']
+    return {'rentals': rentals, 'sentence': VIEW['sentence'], 'members': members(shop)}
+
+
 def rented_machine(shop):
     """An ordered machine that should be back already, thirty later rentals, a divided payment and a provider that pays partners."""
     records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
@@ -493,6 +517,7 @@ try:
         # The retail journey activates its model in Studio, starting from a shop without one.
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
+    shops['views'].update(prepare('saved-view', lambda: machines_out(shops['views'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
@@ -508,6 +533,9 @@ try:
         samples = [prompt for prompt in model_calls if 'mode=demo' in prompt]
         assert len(samples) == 1 and 'Leinenhemd' in samples[0], samples
     assert not unexpected_calls, unexpected_calls
+    if not only or 'saved-view' in only:
+        described = [prompt for prompt in model_calls if VIEW['sentence'] in prompt]
+        assert len(described) == 2, ('The sentence is planned once: a look at the tools, then the answer', len(described))
     if not only or 'need-verdict' in only:
         assert sum(prompt.startswith('[prompt:app-brief@') for prompt in model_calls) == 1, 'One approval builds once'
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
@@ -515,7 +543,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

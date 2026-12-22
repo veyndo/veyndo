@@ -1,4 +1,6 @@
 /** The Studio registry admits exactly what the former rights table admitted, keeps sidebar order and renders slot contributions. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { lazy } from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -134,6 +136,19 @@ function rightSets() {
   }
   return sets;
 }
+
+it("lets the assistant be asked from every Studio route", () => {
+  const server = readFileSync(
+    resolve(
+      __dirname,
+      "../../../components/intelligence/src/service/agent_runs.rs",
+    ),
+    "utf8",
+  );
+  const places = server.split("const PLACES: &[&str] = &[")[1].split("];")[0];
+  for (const { id } of studioRegistry.routes)
+    expect(places, id).toContain(`"${id}"`);
+});
 
 describe("first-party registry", () => {
   const tabs = Object.keys(formerRights) as Tab[];

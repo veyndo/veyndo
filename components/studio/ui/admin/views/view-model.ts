@@ -94,7 +94,8 @@ export type SourceOffer = {
 };
 export type ViewSources = {
   sources: SourceOffer[];
-  roles: { id: string; name: string | null }[];
+  /** The roles a view can be shared with, each with its name in the languages of the shop. */
+  roles: { id: string; name: Record<string, string> | null }[];
   lost: LostPart[];
 };
 

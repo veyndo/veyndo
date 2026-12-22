@@ -10,7 +10,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from testing.native_tools import response as native_response
-from testing.runtime import artifact_path, serve, stop
+from testing.runtime import ROOT, artifact_path, serve, stop
 
 with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))
@@ -18,12 +18,9 @@ with socket.socket() as probe:
 
 from saved_views import World, check, request  # noqa: E402  reads BASE_URL
 
-SENTENCE = 'Zeig mir jeden Morgen die Mieten, die heute zurueck muessen und gefaehrdet sind, mit dem Grund und dem, was ich tun kann'
-# The answer of qwen3.6:35b to this sentence, recorded with `LIVE_VIEW_MODEL`.
-DESCRIBED = {'title': 'Heutige Mieten mit Risiko', 'definition': {
-    'source': 'rentals', 'filter': {'due': 'today', 'risk': ['overdue', 'needed']},
-    'columns': ['machine', 'order', 'state', 'from', 'due', 'risk', 'deposit', 'model'],
-    'order': {'by': 'created', 'direction': 'desc'}, 'actions': ['handover', 'return_clean', 'claim_damage', 'close']}}
+# The answer of a local model to this sentence, recorded with `LIVE_VIEW_MODEL`.
+RECORDED = json.loads((ROOT / 'fixtures/saved-views/rentals-due-today.json').read_text())
+SENTENCE, DESCRIBED = RECORDED['sentence'], RECORDED['described']
 
 
 def planned(saved_view):

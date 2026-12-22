@@ -21,6 +21,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { ContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import ContentLanguagePicker from "../../../../../frontend/src/shared/i18n/ContentLanguagePicker";
 import LocalizedField from "../../../../../frontend/src/shared/i18n/LocalizedField";
+import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import type { LocalizedText } from "../../../../../frontend/src/shared/i18n/content-language";
 import ViewGrid from "./ViewGrid";
 import { isNative, useViewLists, type ViewLists } from "./view-lists";
@@ -425,6 +426,7 @@ export default function ViewEditor({
   onSaved: (id?: string) => void;
 }) {
   const v = useViewText();
+  const { s } = useShopText();
   const { mainLocale, locales, mayShare } = list;
   const invalidate = useInvalidateRead(request);
   const sources = useRead<ViewSources>(request, "/api/studio/views/sources");
@@ -628,7 +630,9 @@ export default function ViewEditor({
                     )}
                     {roles.map((one) => (
                       <option key={one.id} value={one.id}>
-                        {v("sharedWith", { role: one.name ?? one.id })}
+                        {v("sharedWith", {
+                          role: lists.localized(one.name) || s(one.id),
+                        })}
                       </option>
                     ))}
                   </Select>

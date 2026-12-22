@@ -134,7 +134,10 @@ const sources = {
     rentals,
     { ...rentals, name: "products", filters: [], actions: [], orders: [] },
   ],
-  roles: [{ id: "desk", name: "Front desk" }],
+  roles: [
+    { id: "desk", name: { "en-GB": "Front desk", "de-DE": "Empfang" } },
+    { id: "viewer", name: null },
+  ],
   lost: [],
 };
 
@@ -211,6 +214,7 @@ describe("saved views", () => {
     ]);
     expect(screen.getByText(/^Next booking: /)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Columns" })).toBeNull();
+    expect(screen.queryByText(/^zone/)).toBeNull();
     expect(
       context.request.mock.calls.some(([path]) =>
         /^\/api\/studio\/views\/returns\?limit=30&zone=/.test(path),
@@ -323,9 +327,18 @@ describe("saved views", () => {
     expect(await screen.findByLabelText("Name")).toHaveValue("Heute gefährdet");
     fireEvent.click(await screen.findByLabelText("Not collected"));
     fireEvent.click(
-      screen.getByRole("button", { name: "Move Machine to the left" }),
+      screen.getByRole("button", { name: "Move “Machine” to the left" }),
     );
     fireEvent.click(screen.getByLabelText("Report damage"));
+    expect(
+      within(screen.getByLabelText("Who sees it"))
+        .getAllByRole("option")
+        .map((one) => one.textContent),
+    ).toEqual([
+      "Only for you",
+      "Shared with: Front desk",
+      "Shared with: Viewer",
+    ]);
     fireEvent.change(screen.getByLabelText("Who sees it"), {
       target: { value: "desk" },
     });
