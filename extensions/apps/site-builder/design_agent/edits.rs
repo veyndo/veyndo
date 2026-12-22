@@ -1,7 +1,8 @@
 //! Typed page commands as an operation: the designer agent turns an instruction plus selection into commands for tracked review, and external agents apply commands to the private sandbox draft with revision CAS. Model output is untrusted; every command is checked like a manual edit. Neither path publishes.
-use super::DesignRequest;
+use super::{DesignRequest, Writer};
 use crate::SiteHost;
 use crate::commands;
+use crate::protection;
 use axum::http::StatusCode;
 use serde_json::Value;
 use serde_json::json;
@@ -71,6 +72,7 @@ pub(super) async fn apply(
     entity: &Entity,
     fields: &Value,
     v: &DesignRequest,
+    writer: Writer,
 ) -> Result<Value> {
     let tenant = merchant(h)?;
     let list = v
@@ -80,7 +82,12 @@ pub(super) async fn apply(
         .ok_or(bad("Send 1..40 page commands"))?;
     let enabled = languages(site, &tenant).await?;
     let mut next = fields.clone();
-    let applied = commands::apply_all(&mut next, list, Some(&enabled))
+    // A person edits every section; an external agent works around the protected ones like the designer's model.
+    let guard = match writer {
+        Writer::Person => |_: &Value, _: &commands::Command, _: &Value| Ok(()),
+        Writer::Agent => protection::admits,
+    };
+    let applied = commands::apply_all(&mut next, list, Some(&enabled), guard)
         .map_err(|(index, r)| refusal(index, &r))?;
     let next = checked(entity, next)?;
     // The page owner's save repeats tenant ownership checks and the record CAS on `revision`.
@@ -133,15 +140,16 @@ pub(super) async fn propose(
     let (products, media) = shop_material(site, h, &tenant, fields).await?;
     let main = enabled.first().cloned().unwrap_or_default();
     let prompt = format!(
-        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
+        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Protected sections (never change, move or remove them; put nothing above a protected opening section): {:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
         if create {
             "create a complete page"
         } else {
             "edit"
         },
+        protection::protected(fields),
         json!(products),
         crate::planning_contract(),
-        commands::schema(),
+        commands::model_commands(),
         language_context(a, h).await?.0
     );
     let (output, model) = ask_model(site, &tenant, &prompt, &plan_schema(limit, variants)).await?;
@@ -472,9 +480,14 @@ impl Evaluation<'_> {
                             field: "image".into(),
                         });
                     }
+                    let mut value = value;
+                    if let Some(block) = value.get_mut("block") {
+                        protection::unmark(block);
+                    }
                     let command = commands::parse(&value)?;
                     let mut candidate = next.clone();
                     let inverse = commands::apply(&mut candidate, &command, Some(self.enabled))?;
+                    protection::admits(&next, &command, &candidate)?;
                     Ok((value, command, inverse, candidate))
                 });
             match parsed {

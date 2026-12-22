@@ -706,6 +706,12 @@ const words = {
     "Modifier les champs",
     "Cambiar campos",
   ],
+  opSetProtected: [
+    "Change protection",
+    "Schutz ändern",
+    "Modifier la protection",
+    "Cambiar la protección",
+  ],
   opSetChrome: [
     "Change header or footer text",
     "Kopf- oder Fußtext ändern",
@@ -1725,6 +1731,42 @@ const words = {
     "Auftrag schließen",
     "Fermer la demande",
     "Cerrar solicitud",
+  ],
+  protect: [
+    "Protect from AI changes",
+    "Vor KI-Änderungen schützen",
+    "Protéger des modifications de l’IA",
+    "Proteger de los cambios de la IA",
+  ],
+  protected: [
+    "Protected from AI changes",
+    "Vor KI-Änderungen geschützt",
+    "Protégé des modifications de l’IA",
+    "Protegido de los cambios de la IA",
+  ],
+  protectHint: [
+    "AI and connected agents leave a protected section as it is, in its place. You can still edit it.",
+    "KI und verbundene Agenten lassen einen geschützten Abschnitt unverändert an seinem Platz. Du kannst ihn weiter bearbeiten.",
+    "L’IA et les agents connectés laissent une section protégée telle quelle, à sa place. Vous pouvez toujours la modifier.",
+    "La IA y los agentes conectados dejan una sección protegida como está, en su lugar. Tú puedes seguir editándola.",
+  ],
+  protectedColumns: [
+    "Protected together with its column section.",
+    "Zusammen mit dem Spaltenabschnitt geschützt.",
+    "Protégé avec sa section à colonnes.",
+    "Protegido junto con su sección de columnas.",
+  ],
+  protectedSelection: [
+    "“{section}” is protected from AI changes. Lift the protection or choose the whole page.",
+    "„{section}“ ist vor KI-Änderungen geschützt. Hebe den Schutz auf oder wähle die ganze Seite.",
+    "« {section} » est protégé des modifications de l’IA. Levez la protection ou choisissez toute la page.",
+    "«{section}» está protegido de los cambios de la IA. Quita la protección o elige toda la página.",
+  ],
+  protectedKept: [
+    "Protected and left unchanged: {sections}",
+    "Geschützt und unverändert geblieben: {sections}",
+    "Protégé et laissé inchangé : {sections}",
+    "Protegido y sin cambios: {sections}",
   ],
 } as const;
 export type WysiwygWord = keyof typeof words;

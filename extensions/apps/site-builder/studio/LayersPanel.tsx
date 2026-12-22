@@ -1,10 +1,17 @@
-/** Outline of the open page synced with the canvas: header, sections and footer; select, multi-select, reorder by drag or keyboard, with override, visibility and tracked-change markers. */
+/** Outline of the open page synced with the canvas: header, sections and footer; select, multi-select, reorder by drag or keyboard, with override, visibility, protection and tracked-change markers. */
 import { useRef, useState, type KeyboardEvent } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import type { Block } from "../model";
-import { effectiveStyle, flatten, hasOverride, type Parent } from "../commands";
+import {
+  effectiveStyle,
+  flatten,
+  hasOverride,
+  protection,
+  type Parent,
+} from "../commands";
+import ProtectionToggle from "./ProtectionToggle";
 import { useDesignText } from "./design-i18n";
 import { useCanvas } from "./canvas-context";
 import { useBlocks } from "./useBlockEditing";
@@ -111,6 +118,7 @@ export default function LayersPanel() {
           <p>{w("layersHint")}</p>
         </div>
       </div>
+      <ProtectionToggle d={d} disabled={!canvas.writable} />
       <ul
         ref={list}
         role="listbox"
@@ -202,6 +210,15 @@ export default function LayersPanel() {
                   aria-label={w("hiddenOn", { viewport: w(breakpoint) })}
                 >
                   <Icon name="eye" size={12} />
+                </span>
+              )}
+              {block && protection(page, block.id) && (
+                <span
+                  className="designer-layer-mark is-protected"
+                  title={w("protected")}
+                  aria-label={w("protected")}
+                >
+                  <Icon name="lock" size={12} />
                 </span>
               )}
               {pending > 0 && (

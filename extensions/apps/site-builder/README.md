@@ -45,6 +45,13 @@ configuration schema. `part-schemas.json` is generated from those contracts by
 drift; `part_schemas.rs` validates stored configurations against it on every save,
 and product IDs it names pass the same tenant ownership check as product blocks.
 The agent planning contract embeds the same schemas.
+`protection.rs` owns protected sections (`protected: true` on a block): `keep` puts them
+back in a page a machine wrote, `admits` refuses typed machine commands on them. Every
+machine writer calls one of the two: `proposals.rs` (designs, coding agents), `edits.rs`
+(tracked changes and MCP commands) and, through the host port
+`RecordRules::keep_protected`, the generic record save and the assistant's bound save.
+`design_agent.rs` decides who writes: HTTP requests in a personal session are a person,
+everything else is a machine.
 `proposals.rs` owns shared proposal validation and persistence; `agent_handoff.rs`
 exports credential-free tasks and validates coding-agent results through that owner.
 Shared agent controls stay in the generic host; page business behavior stays here.

@@ -374,6 +374,90 @@ it("shows agent commands as tracked changes, accepts some, rejects others throug
   expect(last.theme.accent).toBeUndefined();
 });
 
+it("protects a section from AI changes, names what the agent had to leave alone, and lifts the protection again", async () => {
+  const edit = {
+    summary: "Shorter headline",
+    revision: 5,
+    changes: [
+      {
+        id: "change_1",
+        command: {
+          op: "setText",
+          target: "story",
+          language: "en-GB",
+          value: "How we work",
+        },
+        reason: "Clearer",
+      },
+    ],
+    refused: [{ index: 0, code: "protectedSection", field: "hero" }],
+    explanation: { actions: [{}] },
+  };
+  const { request, saves } = server({ edit });
+  await openHome(request);
+  fireEvent.click(section("hero"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Protect from AI changes" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Protected from AI changes" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // The mark is part of the saved page, so the server can hold every AI writer to it.
+  await waitFor(() => expect(saves.length).toBeGreaterThan(0), {
+    timeout: 4000,
+  });
+  const saved = saves.at(-1)!.fields as unknown as Page;
+  expect(saved.content.blocks.map((b) => b.protected)).toEqual([
+    true,
+    undefined,
+    undefined,
+  ]);
+  // With only the protected section selected the agent has nothing to do.
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  const box = await screen.findByRole("textbox", { name: "Your instruction" });
+  fireEvent.change(box, { target: { value: "Make it shorter" } });
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(
+    screen.getAllByText(/“Spring collection” is protected from AI changes/)
+      .length,
+  ).toBeGreaterThan(0);
+  // On the whole page it works around the section and says so.
+  fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+  const layers = screen.getByRole("listbox", { name: "Layers" });
+  expect(
+    within(
+      within(layers).getByRole("option", { name: /Spring collection/ }),
+    ).getByLabelText("Protected from AI changes"),
+  ).toBeInTheDocument();
+  fireEvent.click(within(layers).getByRole("option", { name: /Our story/ }), {
+    shiftKey: true,
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  fireEvent.change(
+    await screen.findByRole("textbox", { name: "Your instruction" }),
+    { target: { value: "Make both shorter" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(
+    await screen.findByText("Protected and left unchanged: Spring collection"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/failed validation/)).toBeNull();
+  // The merchant edits the protected section and lifts the protection.
+  fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "Layers" })).getByRole(
+      "option",
+      { name: /Spring collection/ },
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Protected from AI changes" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Protect from AI changes" }),
+  ).toHaveAttribute("aria-pressed", "false");
+});
+
 it("autosaves the private draft and resolves a stale revision by replaying the unsaved commands on the newest version", async () => {
   const s = server({ conflictOnce: true });
   await openHome(s.request);

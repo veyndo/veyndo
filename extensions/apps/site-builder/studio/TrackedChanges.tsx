@@ -3,7 +3,7 @@ import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import type { Page } from "../model";
-import type { CommandOp } from "../commands";
+import { locate, type CommandOp } from "../commands";
 import { useDesignText } from "./design-i18n";
 import type { Designer, TrackedChange } from "./useDesigner";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
@@ -28,7 +28,7 @@ export function useTargetLabel(page?: Page) {
     if (target.startsWith("theme."))
       return `${w("globalStyles")} · ${target.slice(6)}`;
     if (target.startsWith("page.")) return target.slice(5);
-    const block = page?.content.blocks.find((b) => b.id === target);
+    const block = page && locate(page, target)?.block;
     return block
       ? contentText(block.text, language, mainLocale) || t(block.kind)
       : target;

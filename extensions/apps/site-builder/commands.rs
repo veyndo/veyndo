@@ -106,6 +106,11 @@ pub enum Command {
         target: String,
         fields: Value,
     },
+    /// People only: `protection.rs` refuses it from models and external agents.
+    SetProtected {
+        target: String,
+        protected: bool,
+    },
     SetChrome {
         part: String,
         language: String,
@@ -165,6 +170,7 @@ pub fn parse(v: &Value) -> Outcome<Command> {
                 "setLink",
                 "setPart",
                 "setFields",
+                "setProtected",
                 "setChrome",
                 "setNavigation",
                 "setTheme",
@@ -210,7 +216,8 @@ impl Command {
             | SetProducts { target, .. }
             | SetLink { target, .. }
             | SetPart { target, .. }
-            | SetFields { target, .. } => target.clone(),
+            | SetFields { target, .. }
+            | SetProtected { target, .. } => target.clone(),
         }
     }
     /// Whether the command adds, removes or reorders sections.
@@ -534,6 +541,7 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
         SetLink { target, link: l } => set_link(page, &snap, target, l),
         SetPart { target, config } => set_part(page, &snap, target, config),
         SetFields { target, fields } => set_fields(page, &snap, target, fields),
+        SetProtected { target, protected } => set_protected(page, &snap, target, *protected),
         SetChrome {
             part,
             language: l,
@@ -638,7 +646,7 @@ fn remove_section(page: &mut Value, snap: &Snapshot<'_>, target: &str) -> Outcom
         inverse
     })
 }
-/// Copies a section right after itself under a new id.
+/// Copies a section right after itself under a new id; protection stays with the original.
 fn duplicate_section(
     page: &mut Value,
     snap: &Snapshot<'_>,
@@ -665,6 +673,7 @@ fn duplicate_section(
         }
         let mut copy = snap.blocks[index].clone();
         copy["id"] = json!(id);
+        super::protection::unmark(&mut copy);
         let list = snap.located[index].list.clone();
         list_mut(page, &list).insert(snap.located[index].index + 1, copy);
         json!({"op":"removeSection","target":id})
@@ -1064,6 +1073,26 @@ fn set_fields(
         json!({"op":"setFields","target":target,"fields":old})
     })
 }
+/// Protects a section from machine-written changes, or lifts that protection.
+fn set_protected(
+    page: &mut Value,
+    snap: &Snapshot<'_>,
+    target: &str,
+    protected: bool,
+) -> Outcome<Value> {
+    Ok({
+        let index = snap.find(target)?;
+        let old = snap.blocks[index]["protected"] == true;
+        snap.edit_block(page, index, &mut |b| {
+            if protected {
+                b.insert("protected".into(), json!(true));
+            } else {
+                b.remove("protected");
+            }
+        });
+        json!({"op":"setProtected","target":target,"protected":old})
+    })
+}
 /// Sets the home page announcement or footer text in one content language.
 fn set_chrome(
     page: &mut Value,
@@ -1289,7 +1318,7 @@ fn list_mut<'a>(page: &'a mut Value, pointer: &str) -> &'a mut Vec<Value> {
         .expect("list pointer resolved before")
 }
 /// The complete section shape, as the page contract normalizes it for every writer.
-fn shape(block: &Value) -> Option<Value> {
+pub(crate) fn shape(block: &Value) -> Option<Value> {
     serde_json::from_value::<super::Block>(block.clone())
         .ok()
         .and_then(|b| serde_json::to_value(b).ok())
@@ -1385,11 +1414,13 @@ pub struct Applied {
     pub command: Command,
     pub inverse: Value,
 }
-/// Applies untrusted commands in order; the first refusal stops and names its index.
+/// Applies untrusted commands in order; the first refusal stops and names its index. `guard` sees the page
+/// before and after each command and may refuse it for the writer at hand.
 pub fn apply_all(
     page: &mut Value,
     list: &[Value],
     enabled: Option<&[String]>,
+    guard: fn(&Value, &Command, &Value) -> Outcome<()>,
 ) -> std::result::Result<Vec<Applied>, (usize, Refusal)> {
     if list.len() > MAX_COMMANDS {
         return Err((
@@ -1404,7 +1435,9 @@ pub fn apply_all(
     let mut applied = vec![];
     for (index, v) in list.iter().enumerate() {
         let command = parse(v).map_err(|r| (index, r))?;
+        let before = next.clone();
         let inverse = apply(&mut next, &command, enabled).map_err(|r| (index, r))?;
+        guard(&before, &command, &next).map_err(|r| (index, r))?;
         applied.push(Applied { command, inverse });
     }
     *page = next;
@@ -1428,6 +1461,7 @@ fn fields_of(op: &str) -> &'static [&'static str] {
         "setLink" => &["target", "link"],
         "setPart" => &["target", "config"],
         "setFields" => &["target", "fields"],
+        "setProtected" => &["target", "protected"],
         "setChrome" => &["part", "language", "value"],
         "setNavigation" => &["items"],
         "setTheme" => &["token", "value"],
@@ -1496,6 +1530,14 @@ fn decodable(schema: &Value) -> Value {
         other => other.clone(),
     }
 }
+/// The commands a model may answer with: everything except protecting sections, which only people do.
+pub fn model_commands() -> Value {
+    let mut schema = schema();
+    if let Some(list) = schema["oneOf"].as_array_mut() {
+        list.retain(|v| v["properties"]["op"]["const"] != "setProtected");
+    }
+    schema
+}
 /// Every placeable part's configuration (kit parts and cinematic elements), for `setPart`.
 fn part_configs() -> Vec<Value> {
     crate::part_schemas::catalogue()
@@ -1536,6 +1578,7 @@ fn scene_schema() -> Value {
     json!({"type":["object","null"],"additionalProperties":false,"required":["start","end","from","to"],"properties":{
         "start":{"type":"integer","minimum":0,"maximum":100},"end":{"type":"integer","minimum":0,"maximum":100},"from":frame,"to":frame}})
 }
+/// `setProtected` is missing on purpose: only people protect sections.
 pub fn model_schema() -> Value {
     let ops = [
         "insertSection",
@@ -1644,6 +1687,7 @@ pub fn schema() -> Value {
         variant("setLink", json!({"target":target,"link":{"type":["object","null"],"additionalProperties":false,"properties":{"kind":{"enum":["product","page","category","url"]},"target":s("string"),"label":s("object")}}}), &["target","link"]),
         variant("setPart", json!({"target":target,"config":s("object")}), &["target","config"]),
         variant("setFields", json!({"target":target,"fields":{"type":"array","maxItems":12}}), &["target","fields"]),
+        variant("setProtected", json!({"target":target,"protected":s("boolean")}), &["target","protected"]),
         variant("setChrome", json!({"part":{"enum":["announcement","footer"]},"language":language,"value":nullable}), &["part","language","value"]),
         variant("setNavigation", json!({"items":{"type":"array","maxItems":12}}), &["items"]),
         variant("setTheme", json!({"token":{"enum":THEME_TOKENS},"value":{}}), &["token","value"]),
@@ -1731,19 +1775,21 @@ mod tests {
             json!({"op":"setText","target":"hero","language":"en-GB","value":"New"}),
             json!({"op":"removeSection","target":"ghost"}),
         ];
-        let (index, refusal) = apply_all(&mut page, &list, None).err().unwrap();
+        let (index, refusal) = apply_all(&mut page, &list, None, |_, _, _| Ok(()))
+            .err()
+            .unwrap();
         assert_eq!((index, refusal.code), (1, "unknownTarget"));
         assert_eq!(page, before);
         let too_many = vec![list[0].clone(); MAX_COMMANDS + 1];
-        assert!(apply_all(&mut page, &too_many, None).is_err());
-        let applied = apply_all(&mut page, &list[..1], None).unwrap();
+        assert!(apply_all(&mut page, &too_many, None, |_, _, _| Ok(())).is_err());
+        let applied = apply_all(&mut page, &list[..1], None, |_, _, _| Ok(())).unwrap();
         assert_eq!(applied[0].command.target(), "hero");
         assert!(!applied[0].command.structural());
         assert_eq!(
             parse(&json!({"op":"setText","target":1})).unwrap_err().code,
             "invalidValue"
         );
-        assert_eq!(schema()["oneOf"].as_array().unwrap().len(), 22);
+        assert_eq!(schema()["oneOf"].as_array().unwrap().len(), 23);
         // A flat model object keeps only its operation's fields; the rest of the checks still apply.
         let flat = json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi","breakpoint":"base","at":0});
         let kept = for_operation(&flat, "de-DE");

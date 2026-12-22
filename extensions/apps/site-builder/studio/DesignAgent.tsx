@@ -14,10 +14,19 @@ import DesignReferences from "./DesignReferences";
 import { designUrls } from "./design-images";
 import { useInteractionText } from "./interaction-i18n";
 import type { GlassProposal } from "./useGlassProposal";
+import { protection } from "../commands";
+import { useTargetLabel } from "./TrackedChanges";
+import { useWysiwygText } from "./wysiwyg-i18n";
 type Plan = {
   interpretation: string;
   sources: { url?: string; status: string; digest?: string; note?: string }[];
-  variants: { taskId: string; fields: PageFields; summary: string }[];
+  variants: {
+    taskId: string;
+    fields: PageFields;
+    summary: string;
+    /** Protected sections the model had changed; the server put them back. */
+    protected?: string[];
+  }[];
 };
 export default function DesignAgent({
   request,
@@ -72,6 +81,10 @@ export default function DesignAgent({
   currentRequest.current = request;
   const prepared = useRef<string | undefined>(undefined);
   const undecided = proposal?.target === "choose";
+  const x = useWysiwygText(),
+    label = useTargetLabel(page);
+  const guarded =
+    scope === "selected" && !!page && !!protection(page, selected);
   useEffect(() => {
     if (proposal) setInstruction(proposal.instruction);
   }, [proposal?.instruction]);
@@ -98,7 +111,7 @@ export default function DesignAgent({
     onPreview(null);
   }, [selected, scope, request]);
   const generate = async () => {
-    if (disabled || undecided || busy || preparingImages) return;
+    if (disabled || undecided || guarded || busy || preparingImages) return;
     const ticket = ++generation.current;
     setBusy(true);
     setError("");
@@ -195,7 +208,7 @@ export default function DesignAgent({
         engine={engine}
         onEngine={setEngine}
         busy={busy || preparingImages}
-        disabled={disabled || undecided}
+        disabled={disabled || undecided || guarded}
         placeholder={t("instructionHint")}
         maxLength={2000}
         onSubmit={() => void generate()}
@@ -239,6 +252,11 @@ export default function DesignAgent({
           </div>
         )}
       </AgentComposer>
+      {guarded && (
+        <p role="status">
+          {x("protectedSelection", { section: label(selected) })}
+        </p>
+      )}
       {busy && <p role="status">{t("generating")}</p>}
       {error && (
         <p role="alert" className="designer-error">
@@ -323,6 +341,13 @@ export default function DesignAgent({
           {plan.variants.map((variant, i) => (
             <article key={variant.taskId}>
               <p>{variant.summary}</p>
+              {!!variant.protected?.length && (
+                <p className="designer-context-hint">
+                  {x("protectedKept", {
+                    sections: variant.protected.map(label).join(", "),
+                  })}
+                </p>
+              )}
               <DesignReview
                 before={page}
                 after={variant.fields}

@@ -111,6 +111,8 @@ export type Block = {
   global?: string;
   /** For `kind: "columns"`: one to six columns holding sections. */
   cells?: Cell[];
+  /** Set by a person only: a model or an external agent may not change, move or remove this section. */
+  protected?: boolean;
 };
 export type Theme = {
   accent?: string | null;

@@ -37,6 +37,8 @@ function blockChanges(before: Block, after: Block): Command[] {
         language,
         value: after.text[language] ?? null,
       });
+  if (!!before.protected !== !!after.protected)
+    out.push({ op: "setProtected", target, protected: !!after.protected });
   if (after.kind === "native") return out;
   for (const language of keys(before.rich, after.rich))
     if (!same(before.rich?.[language], after.rich?.[language]))

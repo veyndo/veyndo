@@ -18,6 +18,7 @@ import { useDesignText } from "./design-i18n";
 import { useWorkspaceText } from "./workspace-i18n";
 import { useBlocks } from "./useBlockEditing";
 import LayersPanel from "./LayersPanel";
+import ProtectionToggle from "./ProtectionToggle";
 import DesignChat from "./DesignChat";
 import ChromeInspector from "./ChromeInspector";
 import { useWysiwygText } from "./wysiwyg-i18n";
@@ -234,6 +235,7 @@ export default function DesignerInspector({
           !d.selected.startsWith("chrome.") && (
             <>
               <ContentLanguagePicker />
+              <ProtectionToggle d={d} disabled={!writable} />
               <PageInspector
                 canGenerate={rights.includes("assistant.use")}
                 page={d.draft}

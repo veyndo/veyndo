@@ -19,6 +19,9 @@ pub trait RecordRules: Send + Sync {
     fn check(&self, m: &Manifest, e: &Entity, fields: &Value) -> Result<()>;
     /// The nested format a planner must follow for the records of this app; null without one.
     fn planning_format(&self, m: &Manifest) -> Value;
+    /// What a person protected in a record stays when a machine (model, agent, integration) writes it: puts it
+    /// back in `next`, removes protection the machine set itself, and names what it had changed.
+    fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String>;
     /// Checks a normalized record input before it is written.
     fn validate<'a, 'c: 'a>(
         &'a self,

@@ -49,6 +49,9 @@ impl RecordRules for ObjectRecords {
     fn planning_format(&self, m: &Manifest) -> Value {
         json!({"app": m.id, "format": "plain"})
     }
+    fn keep_protected(&self, _: &Manifest, _: &Value, _: &mut Value) -> Vec<String> {
+        vec![]
+    }
     fn validate<'a, 'c: 'a>(
         &'a self,
         _: Tx<'a, 'c>,

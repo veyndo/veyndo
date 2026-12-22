@@ -433,6 +433,52 @@ it("submits visible URL references through the existing native planner and prese
   expect(request).toHaveBeenCalledOnce();
 });
 
+it("names protected sections a new design left unchanged and does not start on a protected one", async () => {
+  const id = home.content.blocks[0].id;
+  const page: Page = {
+    ...home,
+    content: { blocks: [{ ...home.content.blocks[0], protected: true }] },
+  };
+  const request = vi.fn(async () => ({
+    interpretation: "New design",
+    sources: [],
+    variants: [
+      { taskId: "review-1", fields: page, summary: "Airy", protected: [id] },
+      { taskId: "review-2", fields: page, summary: "Dense", protected: [] },
+    ],
+  }));
+  const props = {
+    request,
+    page,
+    disabled: false,
+    onPreview: vi.fn(),
+    onApplied: vi.fn(),
+    onPrepare: async () => page,
+  };
+  const ui = render(<DesignAgent {...props} selected={id} />);
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "What would you like to change?" }),
+    { target: { value: "Redesign it" } },
+  );
+  expect(screen.getByText(/is protected from AI changes/)).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Prepare a proposal" }),
+  ).toBeDisabled();
+  ui.rerender(
+    <LocaleScope locale="en-GB">
+      <DesignAgent {...props} selected="" />
+    </LocaleScope>,
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Prepare a proposal" }),
+    ).toBeEnabled(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Prepare a proposal" }));
+  expect(await screen.findByText("Airy")).toBeVisible();
+  expect(screen.getAllByText(/^Protected and left unchanged:/)).toHaveLength(1);
+});
+
 it("rejects invalid reference URLs before saving or sending a model request", async () => {
   const request = vi.fn(),
     prepare = vi.fn(async () => home);

@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{channel, tenant};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
+use veyndo_identity::person;
 
 /// The host instructions a service action reply may carry, typed as they are read.
 #[derive(Deserialize, Default)]
@@ -57,6 +58,7 @@ async fn execute(
         .iter()
         .find(|act| act.name == name)
         .ok_or(bad("Unknown app action"))?;
+    let machine = mcp.is_some() || !person(h);
     if let Some(mode) = mcp {
         admit_tool(h, &m, action, &t, mode)?;
     }
@@ -83,7 +85,14 @@ async fn execute(
             )
             .await
         }
-        "save" => managed_data::save(a, &t, &m, e.ok_or(bad("Entity required"))?, v, h).await,
+        "save" => {
+            let e = e.ok_or(bad("Entity required"))?;
+            if machine {
+                managed_data::save_by_machine(a, &t, &m, e, v, h).await
+            } else {
+                managed_data::save(a, &t, &m, e, v, h).await
+            }
+        }
         "service" => {
             if !m.permissions.contains(&"service.call".into()) || m.runtime != "service" {
                 return Err(Error(
