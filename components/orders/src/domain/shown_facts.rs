@@ -1,6 +1,8 @@
 //! What the stored document of an order shows about its payment, its parcels and its end.
 //! The agreement is brought up to it before a change, and a screen leaves out steps the document already shows as done.
-use super::kernel_steps::{CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, SHIP_PARCEL};
+use super::kernel_steps::{
+    BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RESERVE_STOCK, SHIP_PARCEL,
+};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document::{lenient, view};
@@ -89,7 +91,10 @@ impl Shown {
         } else {
             obligation
         };
-        self.ended || self.done.iter().any(|(done, _)| *done == step)
+        // An order that exists was placed: its stock is reserved and its price is owed.
+        self.ended
+            || matches!(step, RESERVE_STOCK | BOOK_RECEIVABLE)
+            || self.done.iter().any(|(done, _)| *done == step)
     }
 }
 
@@ -136,7 +141,9 @@ pub fn shown(order: &Value) -> Shown {
 #[cfg(test)]
 mod tests {
     use super::shown;
-    use crate::domain::kernel_steps::{CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, SHIP_PARCEL};
+    use crate::domain::kernel_steps::{
+        BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RESERVE_STOCK, SHIP_PARCEL,
+    };
     use serde_json::{Value, json};
 
     fn order(state: &str, payment: Value, parcels: &[&str]) -> Value {
@@ -148,6 +155,8 @@ mod tests {
     fn a_step_is_done_once_all_of_it_is() {
         let open = shown(&order("placed", json!({"state": "pending"}), &["open"]));
         assert!(open.done.is_empty() && open.captured_minor == 0 && !open.ended);
+        assert!(open.settles(RESERVE_STOCK) && open.settles(BOOK_RECEIVABLE));
+        assert!(!open.settles(CAPTURE_PAYMENT) && !open.settles(SHIP_PARCEL));
         let half = json!({"state": "partially_captured", "capturedMinor": 400});
         let half = shown(&order("placed", half, &["shipped", "open"]));
         assert_eq!((half.captured_minor, half.done.len()), (400, 0));

@@ -622,16 +622,27 @@ pub(super) struct Sale<'a> {
 }
 
 impl Sale<'_> {
-    /// Whether a storefront quote on this offer finds its price and an evaluator that applies it.
+    /// Whether a storefront quote on this offer finds its price and an evaluator that applies it. A model that pins
+    /// several rules sells once one of them prices the offer; a pinned rule need not be among the listed ones.
     fn sells(&self, offer: &OfferVersion) -> bool {
-        self.evaluators.iter().any(|evaluator| {
+        let lock = self
+            .locks
+            .iter()
+            .find(|lock| lock.id == offer.model_lock_id);
+        let Ok(pinned) = rules::pinned_rules(self.registry, lock) else {
+            return false;
+        };
+        let named = pinned
+            .iter()
+            .map(|rule| Some(format!("{}@{}", rule.port_id, rule.version)));
+        std::iter::once(None).chain(named).any(|rule| {
             published_price(
                 self.registry,
                 self.evaluators,
                 offer,
                 self.locks,
                 self.mandates,
-                Some(&evaluator.id),
+                rule.as_deref(),
             )
             .is_ok()
         })
@@ -910,6 +921,36 @@ mod tests {
         assert_eq!(seen(BUYER), ["sold"]);
         assert_eq!(seen(GUEST), ["sold"]);
         assert_eq!(seen("merchant"), ["sold", "withdrawn", "unpriced"]);
+    }
+
+    #[test]
+    fn an_offer_whose_model_pins_a_bundled_rule_is_listed_and_priced_by_it() {
+        let (registry, evaluators) = native();
+        let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let digest = &crate::traits::ValuationPort::port_id(&bundled).digest;
+        assert!(
+            evaluators
+                .iter()
+                .all(|known| known.artifact_digest != *digest)
+        );
+        let pin = |digest: &str| {
+            model(json!({"_pinnedPorts": {"valuation": {
+                "portId": "veyndo.linear.valuation", "version": "1.0.0",
+                "runtimeKind": "nativeRust", "digest": digest
+            }}}))
+        };
+        let sold = offer(json!({"priceMinor": 1500, "currency": "EUR"}));
+        for (digest, listed) in [(digest.as_str(), 1), ("changed", 0)] {
+            let locks = [pin(digest)];
+            let sale = Sale {
+                registry: &registry,
+                evaluators: &evaluators,
+                locks: &locks,
+                mandates: &[],
+            };
+            let offers = listed_offers(&scope(GUEST, GUEST_PRINCIPAL), &sale, vec![sold.clone()]);
+            assert_eq!(offers.len(), listed, "digest {digest}");
+        }
     }
 
     #[test]

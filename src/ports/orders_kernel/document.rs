@@ -13,7 +13,9 @@ use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationNode;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
-use veyndo_orders::domain::kernel_steps::{CAPTURE_PAYMENT, delivery_lines};
+use veyndo_orders::domain::kernel_steps::{
+    BOOK_RECEIVABLE, CAPTURE_PAYMENT, RESERVE_STOCK, delivery_lines,
+};
 use veyndo_orders::domain::obligations::Obligation;
 use veyndo_orders::domain::shown_facts::shown;
 use veyndo_orders::ports::{
@@ -167,7 +169,52 @@ async fn catch_up(
         "ledgerTransactionId": settling,
         "parcels": shown.parcels,
     });
+    placed_before(&mut *conn, tenant, agreement, &view.id, price.minor).await?;
     record(conn, tenant, agreement, &shown.done, &evidence, key).await
+}
+
+/// Attest what placing the order already did, for an agreement whose release did not record it: the stock is reserved,
+/// and the entry that opened the books names what the buyer owes.
+async fn placed_before(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    order: &str,
+    total_minor: i64,
+) -> Result<()> {
+    let open = facts::unsettled(&mut *conn, tenant, agreement).await?;
+    let waits = |step: &str| open.iter().any(|(_, node)| node.type_uri == step);
+    let mut steps = Vec::new();
+    if waits(RESERVE_STOCK) {
+        steps.push((RESERVE_STOCK, "order.recorded", json!({"order": order})));
+    }
+    if waits(BOOK_RECEIVABLE) {
+        let key = money::opening_key(order);
+        let entry = PgKernelStore::find_ledger_transaction_in_conn(&mut *conn, tenant, &key)
+            .await
+            .map_err(kernel_error)?;
+        if entry.is_some() || total_minor <= 0 {
+            let owed = json!({"amountMinor": total_minor.max(0), "ledgerTransactionId": entry});
+            steps.push((BOOK_RECEIVABLE, "ledger.receivable_booked", owed));
+        }
+    }
+    for (obligation, event, evidence) in steps {
+        facts::attest(
+            &mut *conn,
+            tenant,
+            agreement,
+            OrderFact {
+                obligation,
+                record: None,
+                mode: AttestationMode::SettleWhenReady,
+                event,
+                evidence,
+                key: &format!("open:{obligation}"),
+            },
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 /// Attest the steps of `done` that are still open and have no settling evidence.

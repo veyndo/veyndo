@@ -32,6 +32,13 @@ Breaking for API clients:
   money. Steps without a record of their own, such as a service, still settle by hand.
 - An order whose agreement has open obligations is not reported as settled.
 
+Orders of earlier releases: their agreements recorded neither the reserved stock nor the booked
+receivable. The next change of such an order records both once, against the entry that opened its
+books, so it can be delivered and completed.
+
+Offers whose model pins a price rule that ships with Veyndo, such as the retail model, are listed and
+quoted on the storefront again.
+
 ## Mandates, approvals and amendments · 22 December 2026
 
 Breaking for API clients. These rules now hold, see
