@@ -413,16 +413,21 @@ def verify_division(shop, check):
     for headers in (clerk, shop.owner):
         settle(headers, 409)
     shop.post('/eis/setup', {
-        'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
-        'mandates': [{'id': 'm-op', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}]})
+        'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True},
+                       {'id': 'stranger', 'partyRef': 'stranger', 'displayKind': 'buyer', 'active': True}],
+        'mandates': [{'id': 'm-op', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True},
+                     {'id': 'm-stranger', 'principalId': 'stranger', 'role': 'buyer', 'allowedActions': ['submit_attestation'], 'active': True}]})
     known = shop.req(f'/api/merchant/orders/{order}/projection', headers=shop.owner)
     payout = next(id for id, one in known['obligations'] if one['nodeKey'] == 'settlement_1_pay_out')
 
-    def attest(key, expected):
-        return shop.req('/api/merchant/commerce/eis/execute', {'verb': 'submit_attestation', 'args': {
-            'agreementId': known['agreement']['id'], 'obligationId': payout, 'attestationType': 'paid', 'proofDigest': 'a' * 64,
+    def attest(key, expected, area='/api/merchant', agreement=known['agreement']['id'], **who):
+        return shop.req(area + '/commerce/eis/execute', {'verb': 'submit_attestation', **who, 'args': {
+            'agreementId': agreement, 'obligationId': payout, 'attestationType': 'paid', 'proofDigest': 'a' * 64,
         }}, headers={**shop.owner, 'Idempotency-Key': key + order}, expected=expected)
     assert attest('early-', 409)['errors'][0]['detail'] == 'The shares of this order are not paid out yet'
+    # A buyer learns nothing about the shares of an order that is not theirs.
+    for key, agreement in (('other-', known['agreement']['id']), ('none-', 'no-such-agreement')):
+        attest(key, 404, area='/store-api', agreement=agreement, principalId='stranger')
     assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'ready'
     row = shop.records('splits', order=order)['elements'][0]
     shop.post('/splits/refund', {'orderId': order, 'refundMinor': 2500, 'revision': row['revision']})

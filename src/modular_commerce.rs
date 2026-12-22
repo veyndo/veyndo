@@ -36,7 +36,7 @@ use veyndo_kernel::binding::{
     OfferVersion as KernelOfferVersion,
 };
 use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
-use veyndo_kernel::eis::buyer::BUYER_VERBS;
+use veyndo_kernel::eis::buyer::{BUYER, BUYER_VERBS, GUEST};
 use veyndo_kernel::eis::{
     EisExecutionTrace, all_eis_verbs, build_action_space_report, build_mcp_tools,
     execute_eis_verb_traced, normalize_eis_verb_name, register_wasm_evaluator_persistent,
@@ -3488,7 +3488,8 @@ async fn eis_execute_core(
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
         crate::auth::permit(h, eis_access::permission(canon))?;
     }
-    if resolved_canon == Some("submit_attestation") {
+    // The kernel itself keeps a buyer to the obligations of the buyer side.
+    if resolved_canon == Some("submit_attestation") && ![BUYER, GUEST].contains(&&*actor.role) {
         attestation_is_due(a, &tenant_id, &args).await?;
     }
     let lock = host_project_lock_from_registry(registry);
