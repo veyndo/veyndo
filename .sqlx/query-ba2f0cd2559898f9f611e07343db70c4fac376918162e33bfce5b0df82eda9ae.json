@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE b2b_approvals a SET revision=revision+1,data=data||jsonb_build_object(\n            'quote',(SELECT coalesce(jsonb_object_agg(kept.key,kept.value),'{}') FROM jsonb_each(a.data->'quote') kept WHERE kept.key=ANY('{status,customerGroup,lineItems,price,shippingCosts,discounts,currencyContext}')))\n          WHERE tenant=$1 AND buyer_id=$2 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "b2b_approvals",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ba2f0cd2559898f9f611e07343db70c4fac376918162e33bfce5b0df82eda9ae"
+}

@@ -1,7 +1,16 @@
-/** Schema-driven Admin workspace panel generated directly from a compiled model's `offerPlan.lines` and live entity counts (V5 ADM2). */
+/** What the published offer of a business model promises, line by line, with the number of its records in the shop and the way to them. */
 import { Button } from "../../../../../frontend/src/kit/ui";
-import type { DynamicOverviewCounts, RecordCount } from "./business-overview";
+import { withQuery } from "../../../../../frontend/src/kit/api";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import { recordHeading } from "./RecordDirectory";
+import {
+  kindOfCommitment,
+  type RecordKind,
+  type RecordPage,
+} from "./record-lists";
 
 export type DynamicOfferLine = {
   lineId: string;
@@ -26,26 +35,6 @@ export type DynamicModelSummary = {
   } | null;
 };
 
-function countForCommitment(
-  commitment: string,
-  counts: DynamicOverviewCounts,
-): RecordCount {
-  switch (commitment) {
-    case "loan_and_return":
-      return counts.rentals;
-    case "reserve_window":
-      return counts.pools;
-    case "grant_access":
-      return counts.entitlements;
-    case "meter_usage":
-      return counts.usagePeriods;
-    case "split_settlement":
-      return counts.splits;
-    default:
-      return counts.agreements;
-  }
-}
-
 function chargeLabel(line: DynamicOfferLine): string {
   const parts = [line.charge];
   if (line.period) parts.push(line.period);
@@ -53,20 +42,63 @@ function chargeLabel(line: DynamicOfferLine): string {
   return parts.join(" · ");
 }
 
-export function DynamicModelWorkspace({
+/** The exact number the list of these records has, or why there is none. It is never guessed as zero. */
+function RecordTotal({
+  kind,
   model,
-  counts,
-  onFocusCommitment,
+  request,
+  changes,
 }: {
-  model?: DynamicModelSummary | null;
-  counts: DynamicOverviewCounts;
-  onFocusCommitment?: (commitment: string, resourceKey?: string | null) => void;
+  kind: RecordKind;
+  model: string;
+  request: RequestFn;
+  changes?: number;
 }) {
   const { m } = useModularText();
-  const lines =
-    model?.offerPlan?.authority === "declared_model"
+  const { number } = useLocale();
+  const page = useRead<RecordPage>(
+    request,
+    withQuery(`/api/merchant/commerce/records/${kind}`, { model, limit: 1 }),
+    { version: changes },
+  );
+  if (page.status === "error")
+    return m(
+      (page.error as { status?: number }).status === 403
+        ? "recordsWithheld"
+        : "recordsUnavailable",
+    );
+  return typeof page.data?.total === "number"
+    ? number(page.data.total)
+    : m("loading");
+}
+
+export function DynamicModelWorkspace({
+  models,
+  commitments,
+  request,
+  changes,
+  onOpen,
+}: {
+  /** The models whose offers are shown; their lines carry the model's name when there are several. */
+  models: DynamicModelSummary[];
+  /** Only lines with one of these promises. */
+  commitments?: string[];
+  request: RequestFn;
+  /** A new number counts again. */
+  changes?: number;
+  /** Opens the records behind a line. */
+  onOpen?: (kind: RecordKind, model: string) => void;
+}) {
+  const { m, modelName } = useModularText();
+  const lines = models.flatMap((model) =>
+    model.offerPlan?.authority === "declared_model"
       ? (model.offerPlan.lines ?? [])
-      : [];
+          .filter(
+            (line) => !commitments || commitments.includes(line.commitment),
+          )
+          .map((line) => ({ model, line }))
+      : [],
+  );
   return (
     <section className="panel" aria-label={m("workspaceHeading")}>
       <h2>{m("workspaceHeading")}</h2>
@@ -75,15 +107,19 @@ export function DynamicModelWorkspace({
         <p>{m("workspaceEmpty")}</p>
       ) : (
         <ul className="dynamic-model-workspace-grid">
-          {lines.map((line) => {
-            const liveCount = countForCommitment(line.commitment, counts);
+          {lines.map(({ model, line }) => {
+            const kind = kindOfCommitment(line.commitment);
             return (
               <li
-                key={line.lineId}
+                key={`${model.id}:${line.lineId}`}
                 data-commitment={line.commitment}
                 data-charge={line.charge}
               >
-                <strong>{line.lineId}</strong>
+                <strong>
+                  {models.length > 1
+                    ? `${modelName(model.id, model.title)}: ${line.lineId}`
+                    : line.lineId}
+                </strong>
                 <div>
                   <span>{m("workspaceCommitment")}: </span>
                   <code>{line.commitment}</code>
@@ -104,26 +140,19 @@ export function DynamicModelWorkspace({
                 )}
                 {line.requiresSlot && <div>{m("workspaceSlotRequired")}</div>}
                 <div>
-                  <span>{m("workspaceLiveRecords")}: </span>
+                  <span>{m(recordHeading[kind])}: </span>
                   <strong>
-                    {typeof liveCount === "number"
-                      ? liveCount
-                      : m(
-                          liveCount === "withheld"
-                            ? "recordsWithheld"
-                            : "recordsUnavailable",
-                        )}
+                    <RecordTotal
+                      kind={kind}
+                      model={model.id}
+                      request={request}
+                      changes={changes}
+                    />
                   </strong>
                 </div>
-                {onFocusCommitment && (
-                  <Button
-                    type="button"
-                    tone="secondary"
-                    onClick={() =>
-                      onFocusCommitment(line.commitment, line.resourceKey)
-                    }
-                  >
-                    {m("workspaceFocusAction")}
+                {onOpen && (
+                  <Button type="button" onClick={() => onOpen(kind, model.id)}>
+                    {m("workspaceOpenRecords")}
                   </Button>
                 )}
               </li>

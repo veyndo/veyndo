@@ -1,4 +1,6 @@
 //! Shared commerce reports for Studio, the workspace, the API and agent reads; there is no second analytics ledger.
+use crate::domain::business_figures::BusinessFigures;
+use crate::ports::business_records;
 use crate::store::reports::{Context, run};
 use serde_json::Value;
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
@@ -37,6 +39,18 @@ pub async fn invoke(a: &State, h: &RequestContext, v: &Value) -> Result<Value> {
         },
     )
     .await
+}
+
+/// What the active business models need today, each figure only with the right to its records.
+pub async fn business(a: &State, h: &RequestContext) -> Result<BusinessFigures> {
+    let t = merchant(h)?;
+    if !visible(h) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Shop reporting permission required".into(),
+        ));
+    }
+    business_records()?.figures(a, h, &t).await
 }
 
 #[cfg(test)]

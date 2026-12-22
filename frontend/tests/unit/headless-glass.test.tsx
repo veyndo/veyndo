@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -17,19 +18,23 @@ import {
 import { createHeadlessEisBridge, formatMinorUnits } from "../../src/kit/api";
 import { formatMinorUnits as sdkFormatMinorUnits } from "../../../sdks/headless/src/money";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import { responseError } from "../../src/shared/i18n/errors-i18n";
 
 describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
   it("formats minor units cleanly without client price math", () => {
     expect(formatMinorUnits(4299, "EUR", "en-US")).toContain("42.99");
     expect(formatMinorUnits(5, "slot", "en-US")).toBe("5 slot");
-    // Decimals come from the currency; three letters alone do not make one.
+    // Decimals are the server's, also where the browser rounds a currency for display; three letters alone do not make one.
     expect(formatMinorUnits(4299, "JPY", "en-US")).toBe("¥4,299");
     expect(formatMinorUnits(4299, "KWD", "en-US")).toContain("4.299");
-    expect(formatMinorUnits(4299, "ISK", "en-US")).toContain("4,299");
+    for (const unit of ["ISK", "HUF", "IDR"]) {
+      expect(formatMinorUnits(4299, unit, "en-US")).toContain("42.99");
+    }
     expect(formatMinorUnits(150, "kWh", "en-US")).toBe("150 kWh");
     for (const [amount, unit] of [
       [4299, "JPY"],
       [4299, "KWD"],
+      [4299, "HUF"],
       [150, "kWh"],
       [123456, "EUR"],
     ] as const) {
@@ -343,6 +348,110 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         }),
         "POST",
       ),
+    );
+  });
+
+  it("shows a refused action in the mandate queue, names its approval on the next run and lets another person approve it", async () => {
+    const approval = {
+      mandateId: "m-buyer",
+      holderPrincipalId: "agent",
+      verb: "commit_agreement",
+      subject: "quote:q-1",
+      amountMinor: 4_000_000,
+      unit: "EUR",
+      approvalDigest: "digest-1",
+      state: "requested",
+      expiresAtEpochSecs: 1_797_937_275,
+    };
+    const entry = (
+      verb: string,
+      actionId: string,
+      defaults: Record<string, unknown>,
+    ) => ({
+      actionId,
+      verb,
+      title: verb,
+      description: verb,
+      mcpToolName: `eis.${verb}`,
+      inputSchema: {},
+      riskLevel: "financial",
+      requiresConfirmation: true,
+      requiresMandateApproval: true,
+      permitted: true,
+      executable: true,
+      defaults,
+      expectedReceiptFields: [],
+    });
+    let approvals: unknown[] = [];
+    let actions = [
+      entry("commit_agreement", "commit_agreement", { quoteId: "q-1" }),
+    ];
+    const request = vi.fn(
+      async (path: string, body?: unknown): Promise<unknown> => {
+        if (path.startsWith("/api/merchant/commerce/eis/action-space"))
+          return {
+            tenant: "demo",
+            principalId: "agent",
+            projectLockDigest: "lock-3",
+            actions,
+            blockedActions: [],
+            approvals,
+            evaluators: [],
+            mcpTools: [],
+          };
+        if ((body as { verb: string }).verb === "commit_agreement") {
+          approvals = [{ ...approval, canApprove: false }];
+          throw responseError("Above the threshold", 403, {
+            kind: "permission_denied",
+            approval,
+          });
+        }
+        return { operation: "approve_mandate_action", events: [], result: {} };
+      },
+    );
+    const sent = (verb: string) =>
+      request.mock.calls
+        .map(([, body]) => body as { verb?: string; args?: unknown })
+        .filter((body) => body?.verb === verb)
+        .map((body) => body.args);
+    const view = () => (
+      <LocaleProvider>
+        <ControlledWorkspaceRenderer request={request} />
+      </LocaleProvider>
+    );
+
+    const holder = render(view());
+    const run = { name: /Execute Verb|Verb ausführen/i };
+    fireEvent.click(await screen.findByRole("button", run));
+    const queue = await screen.findByTestId("mandate-queue");
+    expect(queue.textContent).toContain("40,000.00");
+    expect(queue.textContent).toContain("quote:q-1");
+    expect(within(queue).queryByRole("button")).toBeNull();
+    await screen.findByText(/Run it again unchanged once it is approved/);
+    fireEvent.click(screen.getByRole("button", run));
+    await waitFor(() =>
+      expect(sent("commit_agreement")).toEqual([
+        { quoteId: "q-1" },
+        { quoteId: "q-1", approvalDigest: "digest-1" },
+      ]),
+    );
+    holder.unmount();
+
+    approvals = [{ ...approval, canApprove: true }];
+    actions = [
+      entry("approve_mandate_action", "approve_mandate_action:digest-1", {
+        mandateId: "m-buyer",
+        approvalDigest: "digest-1",
+      }),
+    ];
+    render(view());
+    fireEvent.click(
+      within(await screen.findByTestId("mandate-queue")).getByRole("button"),
+    );
+    await waitFor(() =>
+      expect(sent("approve_mandate_action")).toEqual([
+        { mandateId: "m-buyer", approvalDigest: "digest-1" },
+      ]),
     );
   });
 

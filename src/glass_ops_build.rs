@@ -152,6 +152,7 @@ pub(crate) async fn build_context(
             .principal
             .map_or_else(|| actor(h, "merchant"), str::to_string),
         role: action_role(scope.surface).into(),
+        agreement: None,
     };
     let space = build_action_space_report(
         &store,

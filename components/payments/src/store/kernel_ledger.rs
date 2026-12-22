@@ -1,0 +1,94 @@
+//! The kernel ledger follows the payment ledger: every confirmed capture, refund, cancellation and dispute of an attempt is booked on the agreement of its order in the same transaction.
+use crate::domain::attempt::Attempt;
+use crate::domain::money_moves::moved;
+use crate::domain::settlements;
+use serde_json::Value;
+use sqlx::PgConnection;
+use veyndo_core::{Result, conflict};
+use veyndo_orders::ports::{booked_total, kernel};
+use veyndo_orders::service::kernel_lifecycle::{self as lifecycle, Dispute, Receipt};
+
+fn receipt<'a>(p: &'a Attempt, key: &'a str, amount_minor: i64) -> Receipt<'a> {
+    Receipt {
+        key,
+        amount_minor,
+        currency: &p.currency,
+        source: &p.provider,
+    }
+}
+
+/// Book what changed between two states of an attempt. `order` is the document before the change.
+/// Afterwards the kernel shows exactly the captured and refunded totals of the attempt, or nothing is written.
+pub async fn follow(
+    conn: &mut PgConnection,
+    before: &Attempt,
+    after: &Attempt,
+    order: &Value,
+    state: &str,
+) -> Result<()> {
+    let ended = ["cancelled", "expired"].contains(&state);
+    let money = |p: &Attempt| (settlements::captured(p), p.refunded);
+    let moved = moved(before, after);
+    if !ended && money(before) == money(after) {
+        return Ok(());
+    }
+    let (tenant, id) = (after.tenant.as_str(), after.order.as_str());
+    kernel()?
+        .ensure_agreement(&mut *conn, tenant, order)
+        .await?;
+    for (key, amount) in &moved.captures {
+        lifecycle::captured(&mut *conn, tenant, id, receipt(after, key, *amount)).await?;
+    }
+    for (key, amount) in &moved.refunds {
+        lifecycle::refunded(&mut *conn, tenant, id, receipt(after, key, *amount)).await?;
+    }
+    // Money of an attempt from before its receipts were kept has no receipt of its own.
+    let booked = kernel()?.booked_money(&mut *conn, tenant, id).await?;
+    let (captured, refunded) = money(after);
+    let missing = captured - booked_total(&booked, "capture") + booked_total(&booked, "void");
+    let owed = refunded - booked_total(&booked, "refund");
+    if missing < 0 || owed < 0 {
+        return Err(conflict(
+            "The order books more money than its payment confirms",
+        ));
+    }
+    if missing > 0 {
+        let key = format!("{}:{captured}", after.id);
+        lifecycle::captured(&mut *conn, tenant, id, receipt(after, &key, missing)).await?;
+    }
+    if owed > 0 {
+        let key = format!("{}:{refunded}", after.id);
+        lifecycle::refunded(&mut *conn, tenant, id, receipt(after, &key, owed)).await?;
+    }
+    if ended {
+        lifecycle::ended(conn, tenant, id, &after.currency, state).await?;
+    }
+    Ok(())
+}
+
+/// Book what a dispute moved. The totals are the stored ones, so an older report changes nothing.
+pub async fn disputed(
+    conn: &mut PgConnection,
+    p: &Attempt,
+    id: &str,
+    lost: bool,
+    (withdrawn_minor, reinstated_minor): (i64, i64),
+) -> Result<()> {
+    if withdrawn_minor == 0 {
+        return Ok(());
+    }
+    let order =
+        veyndo_orders::store::payment_ledger::order_document(&mut *conn, &p.tenant, &p.order)
+            .await?;
+    kernel()?
+        .ensure_agreement(&mut *conn, &p.tenant, &order)
+        .await?;
+    let dispute = Dispute {
+        id,
+        currency: &p.currency,
+        withdrawn_minor,
+        reinstated_minor,
+        lost,
+    };
+    lifecycle::disputed(conn, &p.tenant, &p.order, dispute).await
+}

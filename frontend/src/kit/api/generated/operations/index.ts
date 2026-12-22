@@ -22,6 +22,7 @@ import type { Inputs18 } from "./inputs-18";
 import type { Inputs19 } from "./inputs-19";
 import type { Inputs20 } from "./inputs-20";
 import type { Inputs21 } from "./inputs-21";
+import type { Inputs22 } from "./inputs-22";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -43,7 +44,8 @@ export type OperationInputs = Inputs0 &
   Inputs18 &
   Inputs19 &
   Inputs20 &
-  Inputs21;
+  Inputs21 &
+  Inputs22;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;
@@ -1009,6 +1011,28 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.create": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.business": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.stop": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;
     id?: string;
@@ -2157,6 +2181,13 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "commerce.splits.refund": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.records.list": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;

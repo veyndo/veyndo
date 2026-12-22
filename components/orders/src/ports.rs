@@ -228,6 +228,24 @@ pub struct OrderPosted {
     pub created: bool,
 }
 
+/// One money event the kernel ledger already holds for an order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BookedMoney {
+    /// The name of the event from `domain::kernel_ledger`, such as `capture`.
+    pub event: String,
+    pub key: String,
+    pub amount_minor: i64,
+}
+
+/// What the named events of an order add up to.
+pub fn booked_total(booked: &[BookedMoney], event: &str) -> i64 {
+    booked
+        .iter()
+        .filter(|money| money.event == event)
+        .map(|money| money.amount_minor)
+        .sum()
+}
+
 /// The agreement of an order and whether this call committed it.
 #[derive(Clone, Debug)]
 pub struct EnsuredAgreement {
@@ -242,10 +260,19 @@ pub fn agreement_key(order: &str) -> String {
     format!("{CHECKOUT_KEY}{order}")
 }
 
+/// Whether the agreement is the one of an order, whose money its payment books.
+pub fn is_order(agreement: &veyndo_kernel::binding::Agreement) -> bool {
+    agreement.idempotency_key.starts_with(CHECKOUT_KEY)
+}
+
 /// The order an agreement belongs to; for one the merchant bound directly, the id it was bound under.
 pub fn order_of(agreement: &veyndo_kernel::binding::Agreement) -> &str {
-    let key = agreement.idempotency_key.as_str();
-    key.strip_prefix(CHECKOUT_KEY).unwrap_or(key)
+    checkout_order_of(agreement).unwrap_or(&agreement.idempotency_key)
+}
+
+/// The order whose checkout opened an agreement; `None` for one the merchant bound directly.
+pub fn checkout_order_of(agreement: &veyndo_kernel::binding::Agreement) -> Option<&str> {
+    agreement.idempotency_key.strip_prefix(CHECKOUT_KEY)
 }
 
 /// The id of the row in `business_model_agreements` that mirrors an agreement for older readers.
@@ -286,8 +313,8 @@ pub trait OrderKernel: Send + Sync {
     /// The agreement of an order that did not come through checkout, committed from the order document when missing.
     ///
     /// The document is the order as it was before the event the caller is about to record: what it shows as
-    /// captured, refunded or cancelled is booked right away. An order imported as history opens settled.
-    /// The order row need not exist yet.
+    /// captured, refunded, cancelled, shipped or delivered is recorded right away, also when the agreement exists
+    /// and lacks it. An order imported as history opens settled. The order row need not exist yet.
     fn ensure_agreement<'a>(
         &'a self,
         conn: &'a mut PgConnection,
@@ -315,8 +342,25 @@ pub trait OrderKernel: Send + Sync {
         posting: OrderPosting<'a>,
     ) -> PortFuture<'a, OrderPosted>;
 
+    /// The money events posted for an order so far, oldest first. The entry that opened its books is not one of them.
+    fn booked_money<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, Vec<BookedMoney>>;
+
+    /// Give back the time windows an order holds and that nobody uses yet, and return how many there were.
+    /// A window that belongs to a handed over rental stays until the rental comes back.
+    fn release_windows<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, usize>;
+
     /// Cancel the obligations of an order that are still open, once per key, and return how many there were.
-    /// The money of a cancelled order is a separate `post_ledger`; held windows are released with their booking.
+    /// The money of a cancelled order is a separate `post_ledger`, its windows are a separate `release_windows`.
     fn cancel_open_obligations<'a>(
         &'a self,
         conn: &'a mut PgConnection,

@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- One page of agreements, newest first, with the obligations that can be settled now. An agreement of an order names it.\nSELECT a.agreement_id, a.model_id, a.model_version, a.open_obligations, a.status, a.revision,\n       extract(epoch FROM a.created_at)::bigint AS \"created_at!\",\n       CASE WHEN k.idempotency_key LIKE 'checkout:order:%' THEN substr(k.idempotency_key,16) END AS \"order_id?\",\n       coalesce(k.ready,'{}') AS \"ready!: Vec<String>\"\nFROM business_model_agreements a\nLEFT JOIN LATERAL (\n  SELECT g.idempotency_key, ARRAY(SELECT b.node_key FROM kernel_obligations b\n    WHERE b.tenant=g.tenant AND b.agreement_id=g.id AND b.state='ready' ORDER BY b.node_key) AS ready\n  FROM kernel_agreements g\n  WHERE g.tenant=a.tenant AND (g.idempotency_key=a.agreement_id\n    OR (starts_with(a.agreement_id,'agr_') AND g.idempotency_key='checkout:order:'||substr(a.agreement_id,5)))\n  ORDER BY g.idempotency_key=a.agreement_id LIMIT 1) k ON true\nWHERE a.tenant=$1\n  AND ($2::text[] IS NULL OR a.model_id=ANY($2))\n  AND ($3::text[] IS NULL OR a.status=ANY($3))\n  AND ($4::text IS NULL OR a.agreement_id IN ($4,'agr_'||$4))\n  AND ($5::text IS NULL OR strpos(lower(a.agreement_id||' '||a.model_id),lower($5))>0)\n  AND ($6::text IS NULL OR (a.created_at,a.agreement_id)<(\n    SELECT c.created_at,c.agreement_id FROM business_model_agreements c WHERE c.tenant=$1 AND c.agreement_id=$6))\nORDER BY a.created_at DESC, a.agreement_id DESC LIMIT $7\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "model_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "model_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "model_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "model_version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "open_obligations",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "open_obligations"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "order_id?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "ready!: Vec<String>",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "be12ed0e9a68ed0a43605af3668638bc0da6048bbcbe4cb411ebe0a9fb67f31e"
+}

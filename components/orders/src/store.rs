@@ -22,6 +22,7 @@ pub mod payment_ledger;
 pub mod placement;
 pub mod product_demand;
 pub mod receipts;
+pub mod record_lists;
 pub mod redacted_reads;
 pub mod references;
 pub mod report_orders;

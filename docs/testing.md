@@ -314,6 +314,7 @@ back through the API:
 | `app-studio-author` | A person describes checkout rules in words, answered with recorded answers of `qwen3.6:35b`. A rule for Mondays is refused with its reason. A bulk discount becomes a program that the runner builds; twice the discount fails five of seven frozen examples; the original is reviewed and released. The page *System* tests the contract of a native module and shows a handed-in one as not installed | No version after the refused brief; ten pieces cost 1690.00 with the sandbox app and 1680.00 after the release, nine stay at 1521.00 |
 | `app-capabilities` | The system index is searched for an operation; an installed app's action updates a draft, a workflow is refused with its reason | Module count and fingerprint equal the index |
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
+| `business-simulation` | A rental business with four roles is simulated in a sandbox by fixed rules, read by role and in the books; a second run is stopped | The steps on screen equal the recorded ones; the live shop has no order |
 | `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
 | `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |
 | `operator-operations` | The operator opens the platform overview, performance, capacity and quality views, then purges a shop's list cache after typing a reason and the shop ID | Audit entry `cache.purged` with scope and reason; the activity log lists it |
@@ -322,14 +323,16 @@ back through the API:
 | `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
 | `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
+| `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
 | `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
 It starts its own server on a free loopback port, the runner that builds hook programs in the
 locked container and measures app views in Chromium, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue and the recorded
 checkout rule (no real model is ever called), and registers one disposable shop per journey. Fixture
-setup (provider order, B2B quote request, POS channel, platform operator) goes through
-the API; every step under test goes through the browser. Journeys are independent:
+setup (provider order, B2B quote request, POS channel) goes through
+the API; the platform operator and the connected payout provider are written to the test
+database; every step under test goes through the browser. Journeys are independent:
 a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
 others still run, and the suite fails at the end with the list of failed journeys.
 `JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. The 18 journeys before the four operations
@@ -429,6 +432,23 @@ On an isolated run only seeded tables hold rows, so update, delete and move prob
 meaningful for the tables that report "hold shop rows" (35 of 135 on the 25 November run);
 the visibility probe applies to all. In the complete registry the suite runs after the
 HTTP suites have filled the database.
+
+### One order through every path
+
+`kernel_order_lifecycle` (provider group) starts its own server with a neutral payment
+provider and a local PayPal fixture. It places orders with a manual payment, the simulated
+card, both providers, a subscription renewal, a cash register, an onX partner and a
+historical import, and takes them through parcels, completion, cancellation, a rental, a
+withdrawal and a dispute. After each path, and for all orders at the end, it checks that
+
+- every order has a kernel agreement,
+- the kernel ledger of the order equals its payment ledger, and
+- the history of the kernel rebuilds every stored row.
+
+Its negative controls repeat a webhook and a delivery, send stale revisions, keep a provider
+answer back, and let the kernel refuse to book. The comparison is
+[`scripts/testing/kernel_ledger.py`](../scripts/testing/kernel_ledger.py); `payments`,
+`payment_providers`, `payment_merchant` and `stripe_payments` run it for their own orders too.
 
 ### Port contract tests
 

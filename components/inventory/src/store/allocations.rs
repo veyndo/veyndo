@@ -142,9 +142,9 @@ pub async fn reserve_window(
         return Err(conflict("Insufficient capacity for requested time window"));
     }
 
-    sqlx::query!(
+    let booked = sqlx::query!(
         r#"INSERT INTO capacity_allocations(tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state)
-           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed')"#,
+           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed') ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         resource_key,
@@ -155,6 +155,9 @@ pub async fn reserve_window(
     )
     .execute(&mut *tx)
     .await?;
+    if booked.rows_affected() == 0 {
+        return Err(conflict("This window is already booked"));
+    }
 
     Ok(AllocationRow {
         id: id.into(),
@@ -202,6 +205,25 @@ pub async fn attach_order(
     .await?
     .ok_or_else(|| conflict("Capacity reservation not found or already claimed by another order"))?;
     Ok(row)
+}
+
+/// The windows an order holds and has not given back, in the order every booking takes its resources.
+pub async fn held_by_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order_id: &str,
+) -> Result<Vec<AllocationRow>> {
+    Ok(sqlx::query_as!(
+        AllocationRow,
+        r#"SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state
+           FROM capacity_allocations
+           WHERE tenant=$1 AND order_id=$2 AND state <> 'released'
+           ORDER BY resource_key, id"#,
+        tenant,
+        order_id
+    )
+    .fetch_all(tx)
+    .await?)
 }
 
 /// List current allocations for a capacity resource in chronological order.

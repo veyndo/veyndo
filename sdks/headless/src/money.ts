@@ -8,11 +8,18 @@ export function isCurrency(unit: string): boolean {
   return known.has(unit.trim().toUpperCase());
 }
 
-/** Decimals of an ISO 4217 currency as the runtime's own currency data states them (EUR 2, JPY 0, KWD 3). */
+/** Currencies whose minor unit is not a hundredth, as the server counts them (`minor_digits` of the kernel). */
+const MINOR_DIGITS: Record<number, string> = {
+  0: "BIF CLP DJF GNF JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF",
+  3: "BHD IQD JOD KWD LYD OMR TND",
+  4: "CLF UYW",
+};
+
+/** The digits between the minor and the major unit of a currency (EUR 2, JPY 0, KWD 3), as the server counts them. */
 export function currencyDecimals(currency: string): number {
-  return (
-    new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
-  );
+  const code = currency.trim().toUpperCase();
+  const digits = Object.entries(MINOR_DIGITS).find(([, codes]) => codes.split(" ").includes(code));
+  return digits ? Number(digits[0]) : 2;
 }
 
 export function formatMinorUnits(
@@ -23,7 +30,11 @@ export function formatMinorUnits(
   const safeMinor = Number.isFinite(amountMinor) ? Math.trunc(amountMinor) : 0;
   if (!isCurrency(unit)) return `${safeMinor} ${unit}`;
   const currency = unit.trim().toUpperCase();
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-    safeMinor / 10 ** currencyDecimals(currency),
-  );
+  const digits = currencyDecimals(currency);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(safeMinor / 10 ** digits);
 }

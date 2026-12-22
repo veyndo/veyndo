@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM simulated_members WHERE tenant=$1 AND run_id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "58d2dee56427d591dbe78be0f548fa723748413e4f133708a1be0d7b1db9eb39"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entity_history SET actor=$1 WHERE tenant=$2 AND actor=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "751e15bd9b9af50563edb626e33b984d4b544bdac8974cea09a1c03e0331c0a3"
+}

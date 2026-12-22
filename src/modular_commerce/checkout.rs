@@ -1,7 +1,7 @@
 //! Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with.
 use super::map_kernel_err;
 use super::records::{attest_access, attest_rental};
-use crate::ports::orders_kernel::{capacity, opening};
+use crate::ports::orders_kernel::{capacity, document, opening};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -21,22 +21,9 @@ use veyndo_orders::store::commerce_models as order_store;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct PartyRefView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyRefView,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
 struct CheckoutOrderView {
     id: String,
     obligations: Vec<Obligation>,
-    party_context: Option<PartyContextView>,
 }
 
 #[derive(serde::Serialize)]
@@ -175,8 +162,11 @@ async fn attach_fulfilment_records(
                     tenant,
                     &format!("rent_{}_{}", order_id, ob.line_id),
                     order_id,
-                    &ob.subject.id,
-                    windows.get(&ob.line_id).map(|window| window.id.as_str()),
+                    &order_store::Rented {
+                        resource_key: &ob.subject.id,
+                        allocation_id: windows.get(&ob.line_id).map(|window| window.id.as_str()),
+                        term: ob.term.map(|t| (t.start_epoch_secs, t.end_epoch_secs)),
+                    },
                     0,
                 )
                 .await?;
@@ -390,7 +380,6 @@ pub(crate) async fn bind_checkout_obligations(
         &opening::Terms {
             order: &order_id,
             buyer: &draft.buyer_ref,
-            buyer_account: draft.buyer_account,
             currency: &draft.currency,
             total_minor: draft.total_minor,
             cart: &draft.cart_id,
@@ -404,20 +393,15 @@ pub(crate) async fn bind_checkout_obligations(
     )
     .await?
     .agreement;
+    document::placed(&mut *tx, tenant, &agreement, order).await?;
     if parsed.obligations.is_empty() {
         return Ok(());
     }
-    let holder_id = parsed
-        .party_context
-        .as_ref()
-        .map(|p| p.economic_party.id.clone())
-        .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| order_id.clone());
     let records = attach_fulfilment_records(
         &mut *tx,
         tenant,
         &agreement,
-        &holder_id,
+        &draft.buyer_ref,
         &parsed.obligations,
         &windows,
     )

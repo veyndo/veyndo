@@ -689,6 +689,23 @@
         "type"
       ]
     },
+    "customer.erased.v1.json": {
+      "properties": {
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "customerId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "customerId"
+      ]
+    },
     "customer.updated.v1.json": {
       "properties": {
         "active": {

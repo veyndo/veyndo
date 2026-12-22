@@ -378,6 +378,11 @@ adapterVersion, tenant, environment, accountRef`.
 `Transaction = {id, type (charge|refund|dispute|dispute_reversal|fee|adjustment|payout|other), amountMinor (signed gross), feeMinor ≥ 0, netMinor = amountMinor − feeMinor, currency (the payout's), createdAt, attemptId?, sourceRef?, fees: [{category (provider|platform|tax), amountMinor, currency}]}` with `Σ fees = feeMinor`.
 Reads never change the ledger; see [payouts](payouts.md).
 
+Shares of a divided payment are released to partners only while one connected account can pay out:
+the account is `ready`, its package is active, and `status.payoutsEnabled` of its onboarding answer
+is `true`. When the account does not say, a method that declares `payouts` counts instead. The core
+checks this again in the transaction that releases the share.
+
 ## Off-session merchant-initiated charges
 
 A method declaring `vault` and `recurring` receives renewal `create` operations whose

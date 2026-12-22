@@ -24,6 +24,7 @@ export const routeSources = {
   "GET /api/agent/runs/{id}/explanation": "src/agent_runs/contract.rs",
   "POST /api/agent/runs/{id}/pause": "src/agent_runs/contract.rs",
   "POST /api/agent/runs/{id}/resume": "src/agent_runs/contract.rs",
+  "POST /api/agent/scenario-businesses": "src/agent_runs/scenarios.rs",
   "GET /api/agent/scenario-probes": "src/agent_runs/scenarios.rs",
   "POST /api/agent/scenario-probes": "src/agent_runs/scenarios.rs",
   "GET /api/agent/scenario-readiness": "src/agent_runs/scenarios.rs",
@@ -31,6 +32,7 @@ export const routeSources = {
   "GET /api/agent/scenarios": "src/agent_runs/scenarios.rs",
   "POST /api/agent/scenarios": "src/agent_runs/scenarios.rs",
   "GET /api/agent/scenarios/{id}": "src/agent_runs/scenarios.rs",
+  "POST /api/agent/scenarios/{id}/stop": "src/agent_runs/scenarios.rs",
   "GET /api/agent/tasks": "src/routes.rs",
   "POST /api/agent/tasks/{id}/apply": "src/routes.rs",
   "GET /api/apps": "src/apps/routes.rs",
@@ -276,10 +278,13 @@ export const routeSources = {
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
   "POST /api/merchant/commerce/optimization/evaluate":
     "src/modular_commerce_v4.rs",
+  "GET /api/merchant/commerce/orders/{id}/obligations":
+    "src/modular_commerce.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/reconcile": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/records/{kind}": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/release/status": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/release/verify": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/rentals": "src/modular_commerce.rs",
@@ -308,6 +313,7 @@ export const routeSources = {
   "POST /api/merchant/customers": "src/operations/routes.rs",
   "GET /api/merchant/customers/create-context": "src/operations/routes.rs",
   "GET /api/merchant/customers/lookup": "src/operations/routes.rs",
+  "DELETE /api/merchant/customers/{email}": "src/operations/routes.rs",
   "GET /api/merchant/customers/{email}": "src/operations/routes.rs",
   "PUT /api/merchant/customers/{email}": "src/operations/routes.rs",
   "GET /api/merchant/customers/{email}/addresses": "src/operations/routes.rs",
@@ -370,6 +376,7 @@ export const routeSources = {
   "PUT /api/merchant/receipts/settings": "src/operations/routes.rs",
   "GET /api/merchant/receipts/{id}/pdf": "src/operations/routes.rs",
   "POST /api/merchant/reports": "src/studio/reports.rs",
+  "GET /api/merchant/reports/business": "src/studio/reports.rs",
   "PUT /api/merchant/reviews/{id}": "src/routes.rs",
   "POST /api/merchant/site/apply":
     "extensions/apps/site-builder/design_agent.rs",

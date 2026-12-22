@@ -2,7 +2,7 @@
 use crate::domain::attempt::Attempt;
 use crate::domain::{settlements, state};
 use crate::ports::Host;
-use crate::store::attempts;
+use crate::store::{attempts, kernel_ledger};
 use crate::types::events::AttemptRecorded;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -45,6 +45,8 @@ struct RealMoney {
     real_money_charged: bool,
 }
 
+/// Brings the order and its kernel agreement in line with its payment. `p` is the attempt before the change,
+/// `state` its new state; the stored attempt already shows the change.
 pub async fn update_order(
     host: &dyn Host,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
@@ -54,8 +56,9 @@ pub async fn update_order(
     let mut o: Value =
         veyndo_orders::store::payment_ledger::order_document_locked(tx, &p.tenant, &p.order)
             .await?;
-    merge(field(&mut o, "payment")?, Stated { state })?;
     let current = attempts::get(&mut **tx, &p.tenant, &p.id).await?;
+    kernel_ledger::follow(&mut *tx, p, &current, &o, state).await?;
+    merge(field(&mut o, "payment")?, Stated { state })?;
     let summary = settlements::summary(&current);
     let payment = field(&mut o, "payment")?;
     if let (Some(payment), Some(fields)) = (payment.as_object_mut(), summary.as_object()) {

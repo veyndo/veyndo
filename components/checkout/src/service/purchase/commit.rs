@@ -1,6 +1,7 @@
 //! Final admission and one atomic order, cart, payment-attempt, outbox and stock commit; the product stock locks are taken last so they are held only for the stock statements and the commit; no external provider call.
 use super::{Locked, Placed, Priced};
 use crate::domain::admin_order::{admit_payment, order as admin_order};
+use crate::domain::buyer;
 use crate::domain::quote_view::{OrderRef, quote_view};
 use crate::domain::review_binding::validate as validate_review;
 use crate::domain::session_review::Review;
@@ -17,7 +18,7 @@ use veyndo_catalog::store::categories::of_products;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
-use veyndo_core::party::{ActorKind, ActorRef, CommercialScope, PartyContext, PartyKind, PartyRef};
+use veyndo_core::party::{CommercialScope, PartyContext};
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
@@ -264,54 +265,13 @@ async fn take_stock(
 fn build_party_context(
     c: &StoredCart,
     h: &RequestContext,
+    company: Option<&str>,
     prepared_locale: Option<&String>,
     priced: &Priced<'_>,
 ) -> PartyContext {
-    let economic_party = if let Some(company) = &c.data.company {
-        PartyRef {
-            tenant: c.tenant.clone(),
-            kind: PartyKind::Organization,
-            source: "b2b".into(),
-            id: company.clone(),
-        }
-    } else {
-        PartyRef {
-            tenant: c.tenant.clone(),
-            kind: PartyKind::Person,
-            source: "customers".into(),
-            id: c
-                .data
-                .customer_id
-                .clone()
-                .unwrap_or_else(|| c.data.session.clone()),
-        }
-    };
-    let acting_actor = if let Some(admin) = &c.data.admin_actor {
-        ActorRef {
-            kind: ActorKind::Merchant,
-            id: admin.clone(),
-            delegation: None,
-        }
-    } else if h.agent_purchase.is_some() {
-        ActorRef {
-            kind: ActorKind::Agent,
-            id: c.data.session.clone(),
-            delegation: None,
-        }
-    } else {
-        ActorRef {
-            kind: ActorKind::Customer,
-            id: c
-                .data
-                .customer_id
-                .clone()
-                .unwrap_or_else(|| c.data.session.clone()),
-            delegation: None,
-        }
-    };
     PartyContext {
-        economic_party,
-        acting_actor,
+        economic_party: buyer::economic_party(c, company),
+        acting_actor: buyer::acting_actor(c, h.agent_purchase.is_some()),
         scope: CommercialScope {
             channel: c.data.sales_channel.clone(),
             locale: prepared_locale.cloned().unwrap_or_else(|| "en-US".into()),
@@ -373,8 +333,9 @@ pub(super) async fn run<P: Purchase>(
     let has_typed_offers = priced.items.iter().any(|i| i.offer.is_some());
     let obligations =
         has_typed_offers.then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
+    let company = procurement.as_deref().map(CompanyPurchase::company_id);
     let party_context = has_typed_offers
-        .then(|| build_party_context(&c, h, prepared.locale_chain.first(), &priced));
+        .then(|| build_party_context(&c, h, company, prepared.locale_chain.first(), &priced));
     merge(
         &mut order,
         OrderTerms {

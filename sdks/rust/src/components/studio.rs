@@ -152,6 +152,15 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/merchant/overview", &[], options)
             .await
     }
+    /// `GET /api/merchant/reports/business` · permission `read`
+    pub async fn get_merchant_reports_business(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/reports/business", &[], options)
+            .await
+    }
     /// `GET /api/merchant/site/context` · permission `channels.read`
     pub async fn get_merchant_site_context(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

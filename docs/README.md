@@ -15,6 +15,7 @@ explains how the handbook is built and which pages are generated.
 | What Veyndo is and where to begin | [Start here](start-here.md) |
 | Business Models as Software (kernel, primitives, profiles, TaskSpec UI, CLI) | [Modular Business Models](modular-business-models.md) |
 | Glass experiences (measured build, browser audit, release, protected regions) | [Glass experiences](glass-experiences.md) |
+| What a person or agent may bind, approvals by another person, changes of an agreement | [Mandates, budgets and approvals](kernel-authority.md) |
 | Release state, what was verified, what is open | [Status](status.md) |
 | What changed in this release | [Release notes](current-release.md) |
 | Stages and what comes next | [Roadmap](roadmap.md) (generated from `roadmap.json`) |

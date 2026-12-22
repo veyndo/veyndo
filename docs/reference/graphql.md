@@ -25,7 +25,7 @@ Typed fields name the keys of the document their owner returns, unchanged (price
 
 ## Errors
 
-A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST (`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`); `code` is the kind in capitals, for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution (missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.
+A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST (`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`, `approval`); `code` is the kind in capitals, for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution (missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.
 
 ## Revisions and idempotency
 

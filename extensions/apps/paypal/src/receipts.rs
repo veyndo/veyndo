@@ -6,10 +6,13 @@ use serde_json::json;
 use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::bad;
+use veyndo_core::conflict;
+use veyndo_core::document_slot::field;
 use veyndo_payments::domain::attempt::Attempt;
 use veyndo_payments::domain::receipt_guard::receipt_matches;
 use veyndo_payments::domain::state;
 use veyndo_payments::ports::Host;
+use veyndo_payments::store::attempts;
 use veyndo_payments::store::jobs::enqueue_tx;
 use veyndo_payments::store::order_ledger::update_order;
 
@@ -27,6 +30,7 @@ pub async fn persist(
     let mut provider_order = p.provider_order.clone();
     let mut url: Option<String> = None;
     let mut refunded = p.refunded;
+    let mut context = p.context.clone();
     if op == "refund" {
         let amount = input["amountMinor"]
             .as_i64()
@@ -42,9 +46,15 @@ pub async fn persist(
             &v["amount"],
             &p.currency,
             v["status"] == "COMPLETED",
-        )? || v["id"].as_str().is_none()
-        {
+        )? {
             return Err(bad("Refund receipt does not confirm the requested amount"));
+        }
+        let id = v["id"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .ok_or(bad("Refund receipt does not confirm the requested amount"))?;
+        if !remember_refund(p, &mut context, id, amount)? {
+            return Ok(());
         }
         refunded = refunded
             .checked_add(amount)
@@ -138,8 +148,66 @@ pub async fn persist(
         )
         .await?;
     }
-    if transitioned {
+    if refunded != p.refunded {
+        attempts::set_context(tx, p, &context).await?;
+    }
+    // A second partial refund keeps the state and still moves money.
+    if transitioned || refunded != p.refunded {
         update_order(host, tx, p, &state).await?;
     }
     Ok(())
+}
+
+/// Keeps the refund receipt with the attempt. Returns whether it is new; a known one moved its money already.
+fn remember_refund(p: &Attempt, context: &mut Value, id: &str, amount: i64) -> Result<bool> {
+    let refunds = field(context, "providerRefunds")?;
+    if !refunds.is_object() {
+        *refunds = json!({});
+    }
+    if let Some(known) = refunds.get(id) {
+        return if known["amountMinor"] == amount {
+            Ok(false)
+        } else {
+            Err(conflict("Provider refund receipt amount changed"))
+        };
+    }
+    *field(refunds, id)? = json!({"amountMinor": amount, "captureId": p.capture});
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::remember_refund;
+    use serde_json::json;
+    use veyndo_payments::domain::attempt::Attempt;
+
+    #[test]
+    fn a_refund_receipt_counts_once() {
+        let p = Attempt {
+            id: "a".into(),
+            provider: "paypal".into(),
+            context: json!({}),
+            tenant: "shop".into(),
+            order: "o".into(),
+            amount: 1000,
+            currency: "EUR".into(),
+            currency_scale: 2,
+            state: "captured".into(),
+            provider_order: None,
+            capture: Some("CAP-1".into()),
+            refunded: 0,
+            adapter_version: "1".into(),
+            environment: "sandbox".into(),
+            bn_code: String::new(),
+        };
+        let mut context = json!({"method":"paypal"});
+        assert!(remember_refund(&p, &mut context, "R-1", 300).unwrap());
+        assert!(!remember_refund(&p, &mut context, "R-1", 300).unwrap());
+        assert!(remember_refund(&p, &mut context, "R-1", 200).is_err());
+        assert!(remember_refund(&p, &mut context, "R-2", 200).unwrap());
+        assert_eq!(
+            context["providerRefunds"],
+            json!({"R-1":{"amountMinor":300,"captureId":"CAP-1"},"R-2":{"amountMinor":200,"captureId":"CAP-1"}})
+        );
+    }
 }

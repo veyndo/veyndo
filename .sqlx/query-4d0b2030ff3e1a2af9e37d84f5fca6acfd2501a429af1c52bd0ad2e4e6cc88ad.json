@@ -1,0 +1,127 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT mandate_id AS \"mandate_id!\", holder_principal_id AS \"holder_principal_id!\", verb AS \"verb!\",\n                   subject AS \"subject!\", amount_minor AS \"amount_minor!\", unit AS \"unit!\",\n                   action_digest AS \"approval_digest!\",\n                   CASE WHEN approved_at IS NULL THEN 'requested' ELSE 'approved' END AS \"state!\",\n                   EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires_at_epoch_secs!\", approver_principal_id\n            FROM public.kernel_mandate_approvals\n            WHERE tenant = $1 AND id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mandate_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "mandate_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "holder_principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "holder_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "verb!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "verb"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "subject!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "approval_digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "action_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "expires_at_epoch_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "approver_principal_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "approver_principal_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "4d0b2030ff3e1a2af9e37d84f5fca6acfd2501a429af1c52bd0ad2e4e6cc88ad"
+}

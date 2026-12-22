@@ -15,7 +15,7 @@ use sha2::Sha256;
 use std::collections::VecDeque;
 use std::sync::{Mutex, OnceLock};
 use veyndo_core::shop_scope::{header as req_header, tenant};
-use veyndo_core::{Error, RequestContext, Result, bad, validate_tenant};
+use veyndo_core::{Error, RequestContext, Result, bad, conflict, validate_tenant};
 use veyndo_host::glass::GlassExecutionRole;
 use veyndo_host::glass_regions::DOCUMENT;
 use veyndo_identity::route_policy::SecureRoutes;
@@ -50,26 +50,9 @@ fn looks_like_pii_scalar(s: &str) -> bool {
     if trimmed.is_empty() || trimmed == "[REDACTED]" {
         return false;
     }
-    if trimmed.contains("Bearer ") || trimmed.contains("sk_live_") {
-        return true;
-    }
-    if !trimmed.starts_with("acct:") && !trimmed.starts_with("urn:") {
-        if let Some((_, domain)) = trimmed.split_once('@')
-            && domain.contains('.')
-            && !domain.contains(' ')
-        {
-            return true;
-        }
-        if trimmed.starts_with('+')
-            && trimmed.len() >= 8
-            && trimmed[1..]
-                .bytes()
-                .all(|b| b.is_ascii_digit() || b == b'-' || b == b' ')
-        {
-            return true;
-        }
-    }
-    false
+    trimmed.contains("Bearer ")
+        || trimmed.contains("sk_live_")
+        || veyndo_kernel::references::is_contact_data(trimmed)
 }
 
 pub(crate) fn scrub_pii_value(v: Value) -> Value {
@@ -628,6 +611,18 @@ async fn ops_psp_webhook_core(
         return Err(bad("PSP webhook requires eventId and eventType"));
     }
     let store = crate::modular_commerce::kernel_store_for_app(a);
+    // The money of an order is booked with its payment; a notice about a kernel effect would book it again.
+    if let Some(id) = ev.agreement_id.as_deref() {
+        let agreement = store
+            .get_agreement(t, id)
+            .await
+            .map_err(crate::modular_commerce::map_kernel_err)?;
+        if veyndo_orders::ports::is_order(&agreement) {
+            return Err(conflict(
+                "The payment of an order is reported to its payment provider's webhook",
+            ));
+        }
+    }
     let out = store
         .apply_psp_webhook_event(
             t,

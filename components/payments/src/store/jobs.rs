@@ -9,7 +9,7 @@ pub fn id_of(tenant: &str, key: &str) -> String {
 }
 
 pub async fn enqueue_tx(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tx: &mut sqlx::PgConnection,
     t: &str,
     id: &str,
     op: &str,
@@ -21,13 +21,13 @@ pub async fn enqueue_tx(
     }
     let fingerprint = hash(&format!("{id}:{op}:{v}"));
     let job = id_of(t, key);
-    sqlx::query!("INSERT INTO payment_jobs(id,tenant,attempt_id,operation,request,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", job, t, id, op, v, fingerprint).execute(&mut **tx).await?;
+    sqlx::query!("INSERT INTO payment_jobs(id,tenant,attempt_id,operation,request,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", job, t, id, op, v, fingerprint).execute(&mut *tx).await?;
     let old: String = sqlx::query_scalar!(
         "SELECT fingerprint FROM payment_jobs WHERE tenant=$1 AND id=$2",
         t,
         job
     )
-    .fetch_one(&mut **tx)
+    .fetch_one(&mut *tx)
     .await?;
     if old != fingerprint {
         return Err(conflict(
@@ -185,6 +185,26 @@ pub async fn uncertain(tx: &mut PgConnection, id: &str, error: &str) -> Result<(
 /// Marks a job succeeded with the provider's response.
 pub async fn succeeded(tx: &mut PgConnection, id: &str, response: &Value) -> Result<()> {
     sqlx::query!("UPDATE payment_jobs SET state='succeeded',response=$1,error=NULL,lease_until=NULL WHERE id=$2", response, id).execute(tx).await?;
+    Ok(())
+}
+
+/// Drops the provider's answers and notices about the payments of these orders, which name the payer; every payment
+/// keeps its amounts, states and references.
+pub async fn forget_payer(tx: &mut PgConnection, tenant: &str, orders: &[String]) -> Result<()> {
+    sqlx::query!(
+        "UPDATE payment_jobs j SET response=NULL FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND j.tenant=p.tenant AND j.attempt_id=p.id AND j.state='succeeded' AND j.response IS NOT NULL",
+        tenant,
+        orders
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE payment_inbox i SET data='{}' FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND i.tenant=p.tenant AND i.provider=p.provider AND p.provider_order IN (i.data#>>'{resource,supplementary_data,related_ids,order_id}',i.data#>>'{resource,id}')",
+        tenant,
+        orders
+    )
+    .execute(tx)
+    .await?;
     Ok(())
 }
 

@@ -22,6 +22,8 @@ EXPECTED_KERNEL_TABLES = sorted([
     "kernel_migrations",
     "kernel_principals",
     "kernel_mandates",
+    "kernel_mandate_approvals",
+    "kernel_mandate_spend",
     "kernel_resource_pools",
     "kernel_allocations",
     "kernel_evaluator_registry",
@@ -227,6 +229,8 @@ def main():
                 "--test",
                 "pg_invariants",
                 "--test",
+                "pg_authority",
+                "--test",
                 "pg_state_history",
                 "--",
                 "--nocapture",
@@ -234,6 +238,7 @@ def main():
             env=pg_env,
         )
         print("PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, A3 crash recovery")
+        print("PASS pg_authority: one limit under parallel actions, delegated limits, single-use approvals by another person")
         print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy")
         tenants = verify_replay_of_every_tenant(scratch_url)
         print(f"PASS replay: {tenants} tenants rebuilt from their history; only the edited one differs")

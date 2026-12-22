@@ -2,6 +2,36 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "automation.validate_flow": { data: JsonValue; id: string; revision: number };
+  "commerce.models.compile": {
+    composeProfiles?: Array<
+      {
+        id: string;
+        products?: Record<string, string>;
+        resources?: Array<
+          { lineId: string; resourceKey: string } & Record<string, JsonValue>
+        >;
+        tariffs?: Record<
+          string,
+          {
+            baseMinor?: number;
+            capMinor?: number;
+            currency?: string;
+            includedUnits?: number;
+            minorPerUnit: number;
+            taxBasis?: "net" | "gross";
+            unit: string;
+          }
+        >;
+        version: string;
+      } & Record<string, JsonValue>
+    >;
+    definitions: Array<JsonValue>;
+    previewOnly?: boolean;
+    reviewedDigest?: string;
+    rootId: string;
+    versionReq?: string;
+  } & Record<string, JsonValue>;
   "commerce.agreements.bind": {
     agreementId?: string;
     compiledDigest: string;
@@ -36,18 +66,22 @@ export interface Inputs19 {
     subjectId: string;
   } & Record<string, JsonValue>;
   "commerce.entitlements.transition": {
-    action: string;
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
     id: string;
+    newValidUntil?: number;
     revision: number;
   } & Record<string, JsonValue>;
   "commerce.rentals.create": {
     allocationId?: string;
     depositMinor: number;
+    endsAt?: number;
     orderId: string;
     resourceKey: string;
+    startsAt?: number;
   } & Record<string, JsonValue>;
   "commerce.rentals.transition": {
-    action: string;
+    action: "handover" | "return_clean" | "claim_damage" | "close";
+    damageMinor?: number;
     id: string;
     revision: number;
   } & Record<string, JsonValue>;
@@ -59,9 +93,4 @@ export interface Inputs19 {
     source: string;
     subscriptionId: string;
   } & Record<string, JsonValue>;
-  "commerce.metering.rate": { periodKey: string; subscriptionId: string };
-  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
-    string,
-    JsonValue
-  >;
 }

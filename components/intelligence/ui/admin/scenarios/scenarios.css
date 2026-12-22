@@ -30,14 +30,14 @@
   color: var(--vy-color-accent-strong);
   border-radius: 20px;
 }
-.scenario-studio label {
+.scenario-studio label:not(.vy-check label) {
   display: grid;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
   min-width: 0;
 }
-.scenario-studio input,
+.scenario-studio input:not(.vy-check input),
 .scenario-studio select,
 .scenario-studio textarea {
   box-sizing: border-box;

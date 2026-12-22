@@ -977,6 +977,48 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::Sandbox]),
     ),
     (
+        "merchant.scenario.business",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Run, E::Product, E::Cart, E::Order])
+        .money()
+        .effects(&[S::ModelCall, S::BackgroundJob])
+        .requires(&["merchant.scenario.readiness"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.stop",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Run])
+        .requires(&["merchant.scenario.list"])
+        .when(&[C::Sandbox]),
+    ),
+    (
         "merchant.scenario.status",
         F::read(
             Audience::Merchant,
@@ -2344,6 +2386,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order, E::Payment])
         .money()
         .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.records.list",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order, E::Payment])
+            .money(),
     ),
     (
         "commerce.reconcile",

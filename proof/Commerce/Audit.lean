@@ -110,6 +110,13 @@ import Commerce.Claims
 #print axioms CommerceKernel.lines_fold_exact
 #print axioms CommerceKernel.lines_total_exact
 #print axioms CommerceKernel.lines_total_order_free
+#print axioms CommerceKernel.mandate_approval_exact
+#print axioms CommerceKernel.mandate_approval_own_denied
+#print axioms CommerceKernel.mandate_approval_used_denied
+#print axioms CommerceKernel.mandate_budget_conserves
+#print axioms CommerceKernel.mandate_budget_exact
+#print axioms CommerceKernel.mandate_budget_second_denied
+#print axioms CommerceKernel.mandate_budget_sequence_bounded
 #print axioms CommerceKernel.manual_payment_exact
 #print axioms CommerceKernel.manual_payment_safe
 #print axioms CommerceKernel.merchant_scope_exact

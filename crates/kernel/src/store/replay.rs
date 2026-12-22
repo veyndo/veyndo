@@ -86,6 +86,66 @@ async fn meter_page(
     .await
 }
 
+/// What a mandate has bound follows from its reservations alone, whatever the row says.
+async fn mandate_page(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    after: &str,
+) -> Result<Vec<Pair>, sqlx::Error> {
+    page!(
+        conn,
+        tenant,
+        agreement,
+        after,
+        "mandate",
+        "kernel_mandates",
+        "false",
+        "false",
+        " || (SELECT jsonb_build_object('spent_minor', COALESCE(SUM(s.amount_minor), 0)::bigint) FROM public.kernel_mandate_spend s JOIN public.kernel_mandates m ON m.tenant = s.tenant AND m.id = s.mandate_id AND m.budget_unit = s.unit WHERE s.tenant = $1 AND s.mandate_id = ids.id)"
+    )
+}
+
+/// The amounts actions counted against mandates.
+async fn spend_page(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    after: &str,
+) -> Result<Vec<Pair>, sqlx::Error> {
+    page!(
+        conn,
+        tenant,
+        agreement,
+        after,
+        "mandate_spend",
+        "kernel_mandate_spend",
+        "false",
+        "false",
+        ""
+    )
+}
+
+/// The requests and approvals of single actions.
+async fn approval_page(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    after: &str,
+) -> Result<Vec<Pair>, sqlx::Error> {
+    page!(
+        conn,
+        tenant,
+        agreement,
+        after,
+        "mandate_approval",
+        "kernel_mandate_approvals",
+        "false",
+        "false",
+        ""
+    )
+}
+
 async fn page(
     conn: &mut PgConnection,
     kind: EntityKind,
@@ -105,17 +165,9 @@ async fn page(
             "false",
             ""
         ),
-        EntityKind::Mandate => page!(
-            conn,
-            tenant,
-            agreement,
-            after,
-            "mandate",
-            "kernel_mandates",
-            "false",
-            "false",
-            ""
-        ),
+        EntityKind::Mandate => mandate_page(conn, tenant, agreement, after).await,
+        EntityKind::MandateSpend => spend_page(conn, tenant, agreement, after).await,
+        EntityKind::MandateApproval => approval_page(conn, tenant, agreement, after).await,
         EntityKind::ResourcePool => page!(
             conn,
             tenant,

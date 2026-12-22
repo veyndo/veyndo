@@ -162,6 +162,38 @@ A request does not automatically verify identity, refund money, cancel an order,
 erase records or adjudicate the deadline/exceptions. Connect reviewed action steps
 through the existing order/payment/flow system.
 
+### Erase a customer
+
+After a reviewed erasure request, open the customer in Studio and choose **Erase
+customer**, or call `DELETE /api/merchant/customers/{email}` with
+`{"revision": <current revision>}`. Both need `customers.write` and `customers.pii`.
+In one transaction the shop
+
+- empties the account and deletes its addresses, sessions, linked agents and change history,
+- removes the person from their carts, private preferences and observations,
+- deletes their product reviews,
+- drops what payment providers answered and reported about the payer; amounts, states and references stay,
+- ends company memberships and revokes saved payment methods; quotes and approvals they asked for keep items, prices and decisions, without contact data, addresses and messages,
+- ends waiting and running flows for the person and drops what finished flows and delivered events held about them.
+
+The account ID stays, without a person behind it. Orders, agreements, balances and
+obligations refer to that ID, so they stay complete and verifiable. The event
+`customer.erased` carries the ID only. Flows that events from before the erasure start
+later end when it is delivered. A step that was running at that moment may have taken
+effect; its job says so.
+
+The call is refused with 409 while a subscription still runs, for an outdated revision
+and for an address without an account. It does not cover guests: the cart of a guest
+order keeps the contact data of the purchase, like the order itself.
+
+**What stays:** orders and issued documents keep the contact data of the purchase as
+business records of the shop; deleting them after the legal retention period is not
+automated. An event that an app or a flow has not finished with keeps its payload
+until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Consumer requests, notes of
+your team on orders and in conversations with the assistant, what a payment provider
+answers after the erasure, data already sent to apps, e-mail and payment providers, and
+backups are not covered.
+
 ## Requirements catalog and actual implementation boundary
 
 | Topic | Connected capability | Remaining operator/module work | Primary source |

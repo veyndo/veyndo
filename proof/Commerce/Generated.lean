@@ -150,6 +150,12 @@ def b2b_budget_admissible (limit : Nat) (spent : Nat) (requested : Nat) : Bool :
 def b2b_approval_admissible (different : Bool) (authorized : Bool) (pending : Bool) (current : Bool) : Bool :=
   (((different && authorized) && pending) && current)
 
+def mandate_budget_admissible (limited : Bool) (limit : Nat) (spent : Nat) (requested : Nat) : Bool :=
+  ((decide (requested > 0)) && ((!limited) || ((decide (spent ≤ limit)) && (decide (requested ≤ (limit - spent))))))
+
+def mandate_approval_admissible (other_person : Bool) (same_action : Bool) (granted : Bool) (in_time : Bool) (unused : Bool) : Bool :=
+  ((((other_person && same_action) && granted) && in_time) && unused)
+
 def pos_discount_admissible (actor : Bool) (currency : Bool) (reason : Bool) (minor : Nat) (goods : Nat) : Bool :=
   (((actor && currency) && reason) && (decide (minor ≤ goods)))
 

@@ -400,6 +400,13 @@ pub struct MerchantLegalReviewInput {
     pub id: String,
     #[serde(rename = "note")]
     pub note: String,
+    /// Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.
+    #[serde(
+        rename = "orderReference",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub order_reference: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]
@@ -2174,6 +2181,13 @@ impl Tool for CommerceMeteringRecordInput {
 /// Input of `commerce.metering.rate`: Close a billing period of a subscription once with the tariff its agreement carries; the request states no price
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceMeteringRateInput {
+    /// Digest a refusal above the approval threshold named, once another person approved it.
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
     /// The period the readings were recorded for, such as 2027-01.
     #[serde(rename = "periodKey")]
     pub period_key: String,
@@ -4432,6 +4446,13 @@ pub struct CommerceEntitlementsTransitionInput {
     pub action: String,
     #[serde(rename = "id")]
     pub id: String,
+    /// The new end of the access when it is renewed, in seconds since 1970.
+    #[serde(
+        rename = "newValidUntil",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub new_valid_until: Option<i64>,
     #[serde(rename = "revision")]
     pub revision: i64,
     /// Fields the contract leaves open.
@@ -4473,10 +4494,15 @@ pub struct CommerceRentalsCreateInput {
     pub allocation_id: Option<String>,
     #[serde(rename = "depositMinor")]
     pub deposit_minor: i64,
+    /// When the rented thing is due back, in seconds since 1970.
+    #[serde(rename = "endsAt", default, skip_serializing_if = "Option::is_none")]
+    pub ends_at: Option<i64>,
     #[serde(rename = "orderId")]
     pub order_id: String,
     #[serde(rename = "resourceKey")]
     pub resource_key: String,
+    #[serde(rename = "startsAt", default, skip_serializing_if = "Option::is_none")]
+    pub starts_at: Option<i64>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4505,11 +4531,18 @@ impl Tool for CommerceRentalsCreateInput {
     type Output = CommerceRentalsCreateOutput;
 }
 
-/// Input of `commerce.rentals.transition`: Advance a rental handover (handover, record_damage, return_clean, close) and release capacity
+/// Input of `commerce.rentals.transition`: Advance a rental (handover, return_clean, claim_damage with damageMinor, close)
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceRentalsTransitionInput {
     #[serde(rename = "action")]
     pub action: String,
+    /// What claim_damage keeps of the deposit, in minor units.
+    #[serde(
+        rename = "damageMinor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub damage_minor: Option<i64>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "revision")]
@@ -4540,6 +4573,59 @@ pub struct CommerceRentalsTransitionOutput {
 impl Tool for CommerceRentalsTransitionInput {
     const NAME: &'static str = "commerce.rentals.transition";
     type Output = CommerceRentalsTransitionOutput;
+}
+
+/// Input of `commerce.records.list`: List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceRecordsListInput {
+    /// The nextCursor of the page before.
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970.
+    #[serde(
+        rename = "endsBefore",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ends_before: Option<i64>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// The id of a business model, active for every active one, or unassigned for records whose order names none.
+    #[serde(rename = "model", default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The order, or for metered usage the subscription, the records belong to.
+    #[serde(rename = "order", default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
+    #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    /// One state or several, separated by commas.
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+}
+
+/// Part of the `commerce.records.list` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceRecordsListOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceRecordsListInput {
+    const NAME: &'static str = "commerce.records.list";
+    type Output = CommerceRecordsListOutput;
 }
 
 /// Input of `commerce.reconcile`: Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan
@@ -5022,7 +5108,7 @@ impl Tool for CommerceSplitsRecordInput {
     type Output = CommerceSplitsRecordOutput;
 }
 
-/// Input of `commerce.splits.release`: Release a party payout after verifying KYC/verification gating
+/// Input of `commerce.splits.release`: Release a party payout; the server allows it only while a verified payout provider is connected
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsReleaseInput {
     #[serde(rename = "orderId")]
@@ -10484,6 +10570,127 @@ impl Tool for MerchantScenarioCreateInput {
     type Output = MerchantScenarioCreateOutput;
 }
 
+/// Part of the `merchant.scenario.business` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessInputInference {
+    #[serde(rename = "model", default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(rename = "provider")]
+    pub provider: String,
+}
+
+/// Input of `merchant.scenario.business`: Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessInput {
+    #[serde(
+        rename = "aiCallLimit",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ai_call_limit: Option<i64>,
+    #[serde(rename = "business")]
+    pub business: String,
+    #[serde(rename = "decision")]
+    pub decision: String,
+    #[serde(rename = "inference", default, skip_serializing_if = "Option::is_none")]
+    pub inference: Option<MerchantScenarioBusinessInputInference>,
+    #[serde(
+        rename = "instruction",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub instruction: Option<String>,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    #[serde(rename = "roles")]
+    pub roles: Vec<String>,
+    #[serde(rename = "seconds")]
+    pub seconds: i64,
+    #[serde(rename = "seed")]
+    pub seed: i64,
+    #[serde(rename = "stepLimit")]
+    pub step_limit: i64,
+    #[serde(rename = "title")]
+    pub title: String,
+}
+
+/// Part of the `merchant.scenario.business` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioBusinessOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioBusinessInput {
+    const NAME: &'static str = "merchant.scenario.business";
+    type Output = MerchantScenarioBusinessOutput;
+}
+
+/// Input of `merchant.scenario.stop`: Stop a running simulation and end the identities of its roles; recorded steps stay readable
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioStopInput {
+    #[serde(rename = "id")]
+    pub id: String,
+}
+
+/// Part of the `merchant.scenario.stop` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioStopOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioStopInput {
+    const NAME: &'static str = "merchant.scenario.stop";
+    type Output = MerchantScenarioStopOutput;
+}
+
 /// Input of `merchant.scenario.status`: Read actor-private customer journey observations
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioStatusInput {
@@ -13101,6 +13308,12 @@ pub struct CommerceEisProposeAmendmentInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub amendment_id: Option<String>,
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
     #[serde(rename = "deltaDag", default, skip_serializing_if = "Option::is_none")]
     pub delta_dag: Option<Value>,
     #[serde(
@@ -13111,6 +13324,9 @@ pub struct CommerceEisProposeAmendmentInput {
     pub delta_ledger: Option<Value>,
     #[serde(rename = "reason")]
     pub reason: String,
+    /// New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.
+    #[serde(rename = "terms", default, skip_serializing_if = "Option::is_none")]
+    pub terms: Option<Value>,
 }
 
 /// Part of the `commerce.eis.propose_amendment` contract.
@@ -13136,7 +13352,7 @@ impl Tool for CommerceEisProposeAmendmentInput {
     type Output = CommerceEisProposeAmendmentOutput;
 }
 
-/// Input of `commerce.eis.accept_amendment`: Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG
+/// Input of `commerce.eis.accept_amendment`: Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisAcceptAmendmentInput {
     #[serde(rename = "agreementId")]
@@ -13149,6 +13365,8 @@ pub struct CommerceEisAcceptAmendmentInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub approval_digest: Option<String>,
+    #[serde(rename = "proposalDigest")]
+    pub proposal_digest: String,
 }
 
 /// Part of the `commerce.eis.accept_amendment` contract.
@@ -13300,13 +13518,19 @@ impl Tool for CommerceEisCloseBillingPeriodInput {
     type Output = CommerceEisCloseBillingPeriodOutput;
 }
 
-/// Input of `commerce.eis.approve_mandate_action`: Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions
+/// Input of `commerce.eis.approve_mandate_action`: Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisApproveMandateActionInput {
     #[serde(rename = "approvalDigest")]
     pub approval_digest: String,
     #[serde(rename = "mandateId")]
     pub mandate_id: String,
+    #[serde(
+        rename = "ttlSeconds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ttl_seconds: Option<i64>,
 }
 
 /// Part of the `commerce.eis.approve_mandate_action` contract.
@@ -13335,12 +13559,6 @@ impl Tool for CommerceEisApproveMandateActionInput {
 /// Input of `commerce.eis.reconcile_effect`: Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceEisReconcileEffectInput {
-    #[serde(
-        rename = "approvalDigest",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub approval_digest: Option<String>,
     #[serde(rename = "effectId")]
     pub effect_id: String,
 }
@@ -13728,6 +13946,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("commerce.entitlements.transition", "orders", false),
     ("commerce.rentals.create", "orders", false),
     ("commerce.rentals.transition", "orders", false),
+    ("commerce.records.list", "orders", true),
     ("commerce.reconcile", "orders", true),
     ("checkout.payment.methods", "payments", true),
     ("checkout.payment.method.revoke", "payments", false),
@@ -13831,6 +14050,8 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.run.cancel", "intelligence", false),
     ("merchant.run.resume", "intelligence", false),
     ("merchant.scenario.create", "intelligence", false),
+    ("merchant.scenario.business", "intelligence", false),
+    ("merchant.scenario.stop", "intelligence", false),
     ("merchant.scenario.status", "intelligence", true),
     ("merchant.scenario.list", "intelligence", true),
     ("merchant.scenario.readiness", "intelligence", true),

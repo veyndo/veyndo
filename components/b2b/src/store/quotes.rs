@@ -199,6 +199,25 @@ pub async fn release(
     Ok(())
 }
 
+/// Takes the person who asked out of their quotes and returns the quote IDs: items, prices and decisions stay, contact
+/// data, addresses and the words of the negotiation go.
+pub async fn forget_buyer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    buyer: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE b2b_quotes q SET revision=revision+1,data=data||jsonb_build_object('message','',
+            'quote',(SELECT coalesce(jsonb_object_agg(kept.key,kept.value),'{}') FROM jsonb_each(q.data->'quote') kept WHERE kept.key=ANY('{status,customerGroup,lineItems,price,shippingCosts,discounts,currencyContext}')),
+            'messages',(SELECT coalesce(jsonb_agg(said.entry||'{"message":""}' ORDER BY said.n),'[]') FROM jsonb_array_elements(q.data->'messages') WITH ORDINALITY said(entry,n)))
+          WHERE tenant=$1 AND buyer_id=$2 RETURNING id"#,
+        tenant,
+        buyer
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Marks an accepted quote ordered by `order`; returns whether it was still accepted.
 pub async fn consume(conn: &mut PgConnection, tenant: &str, id: &str, order: &str) -> Result<bool> {
     let changed = sqlx::query!("UPDATE b2b_quotes SET state='ordered',revision=revision+1,data=data||jsonb_build_object('orderId',$3::text) WHERE tenant=$1 AND id=$2 AND state='accepted'",

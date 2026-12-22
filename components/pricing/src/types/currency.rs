@@ -1,14 +1,11 @@
 //! Explicit currency scales and rational exchange-rate settings, inherited by sales-channel overrides.
 use serde::{Deserialize, Serialize};
 use veyndo_core::{Result, bad, conflict};
+use veyndo_kernel::terms::minor_digits;
 use veyndo_kernel::verified_kernel;
 pub const CODES: &str = "EUR USD GBP CHF CAD AUD NZD JPY CNY HKD SGD SEK NOK DKK PLN CZK HUF RON BGN ISK TRY BRL MXN INR IDR ILS ZAR KRW THB MYR PHP BHD KWD OMR JOD TND CLP AED SAR";
 pub fn scale(code: &str) -> Option<u8> {
-    CODES.split(' ').find(|c| *c == code).map(|_| match code {
-        "JPY" | "KRW" | "CLP" => 0,
-        "BHD" | "KWD" | "OMR" | "JOD" | "TND" => 3,
-        _ => 2,
-    })
+    CODES.split(' ').find(|c| *c == code).map(minor_digits)
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

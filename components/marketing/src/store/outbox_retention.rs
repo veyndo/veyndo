@@ -29,3 +29,25 @@ pub async fn referenced_metadata(conn: &mut PgConnection, candidates: &[i64]) ->
     .await?;
     Ok(rows)
 }
+
+/// Removes a person, found by `pattern`, from the flow jobs of a shop. A job that waits or runs ends without another
+/// step: its worker finds it taken away and writes nothing more. Every job keeps its flow, its order and its outcome,
+/// not the cart it was started with.
+pub async fn forget(conn: &mut PgConnection, tenant: &str, pattern: &str) -> Result<()> {
+    let jobs = sqlx::query_scalar!(
+        r#"UPDATE flow_jobs j SET
+            definition=jsonb_build_object('flow',definition->'flow','event',definition->'event','orderId',definition->'orderId'),
+            execution='{}',result=NULL,cursor=NULL,lease_until=NULL,
+            error=CASE state WHEN 'queued' THEN 'The customer was erased before this step' WHEN 'running' THEN 'The customer was erased during this step; it may have taken effect' ELSE error END,
+            state=CASE WHEN state IN ('queued','running') THEN 'cancelled' ELSE state END
+          WHERE tenant=$1 AND to_jsonb(j)::text ~* $2 RETURNING id"#,
+        tenant,
+        pattern
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query!("UPDATE flow_steps SET result=NULL WHERE job=ANY($1)", &jobs)
+        .execute(conn)
+        .await?;
+    Ok(())
+}

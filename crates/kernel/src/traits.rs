@@ -2,6 +2,7 @@
 use crate::binding::{ModelDefinition, ModelLock};
 use crate::effects::{EffectOutcome, OutboxEffect};
 use crate::obligation_dag::ObligationDag;
+use crate::principal::ApprovalRequest;
 use crate::valuation::{TaxBasis, ValuationInput, ValuationOutput, bundled_rules};
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
@@ -76,47 +77,60 @@ pub struct KernelError {
     pub code: String,
     pub message: String,
     pub retryable: bool,
+    /// What another person has to approve before the same action can succeed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval: Option<Box<ApprovalRequest>>,
 }
 
 impl KernelError {
-    pub fn conflict(msg: impl Into<String>) -> Self {
+    /// The code of an action that waits for another person's approval.
+    pub const APPROVAL_REQUIRED: &'static str = "approval_required";
+
+    fn new(code: &str, message: String, retryable: bool) -> Self {
         Self {
-            code: "conflict".into(),
-            message: msg.into(),
-            retryable: false,
+            code: code.into(),
+            message,
+            retryable,
+            approval: None,
         }
+    }
+
+    /// The caller has no account that could own what it asks for.
+    pub fn unauthenticated(msg: impl Into<String>) -> Self {
+        Self::new("unauthenticated", msg.into(), false)
+    }
+
+    /// The one answer for an unknown ID and for an ID that belongs to someone else.
+    pub fn not_found(msg: impl Into<String>) -> Self {
+        Self::new("not_found", msg.into(), false)
+    }
+
+    /// The refusal of an action above an approval threshold; it names what has to be approved.
+    pub fn approval_required(msg: impl Into<String>, request: ApprovalRequest) -> Self {
+        Self {
+            approval: Some(Box::new(request)),
+            ..Self::new(Self::APPROVAL_REQUIRED, msg.into(), false)
+        }
+    }
+
+    pub fn conflict(msg: impl Into<String>) -> Self {
+        Self::new("conflict", msg.into(), false)
     }
 
     pub fn validation(msg: impl Into<String>) -> Self {
-        Self {
-            code: "validation_error".into(),
-            message: msg.into(),
-            retryable: false,
-        }
+        Self::new("validation_error", msg.into(), false)
     }
 
     pub fn unauthorized(msg: impl Into<String>) -> Self {
-        Self {
-            code: "unauthorized".into(),
-            message: msg.into(),
-            retryable: false,
-        }
+        Self::new("unauthorized", msg.into(), false)
     }
 
     pub fn reconciliation_required(msg: impl Into<String>) -> Self {
-        Self {
-            code: "reconciliation_required".into(),
-            message: msg.into(),
-            retryable: true,
-        }
+        Self::new("reconciliation_required", msg.into(), true)
     }
 
     pub fn internal(msg: impl Into<String>) -> Self {
-        Self {
-            code: "internal_error".into(),
-            message: msg.into(),
-            retryable: false,
-        }
+        Self::new("internal_error", msg.into(), false)
     }
 }
 
@@ -566,6 +580,9 @@ pub fn compile_model(def: ModelDefinition, lock: &ProjectLock) -> Result<ModelLo
             )));
         }
     }
+    for node in &def.obligations {
+        node.validate().map_err(|e| CompileError(e.message))?;
+    }
     let dag = ObligationDag::new(def.obligations.clone(), def.edges.clone());
     dag.validate_acyclic()
         .map_err(|e| CompileError(format!("obligation DAG cycle detected: {e}")))?;
@@ -599,6 +616,10 @@ pub struct RequestScope {
     pub tenant: String,
     pub principal_id: String,
     pub role: String,
+    /// The one agreement a storefront host has proven to be the caller's although its principal is no party, for
+    /// example by the token of the cart it was ordered with. Only the host sets it; it is never read from a request.
+    #[serde(skip)]
+    pub agreement: Option<String>,
 }
 
 /// Deterministic 64-hex idempotency token required on mutating kernel verbs.
@@ -634,13 +655,19 @@ pub enum KernelVerb {
     },
     CommitAgreement {
         quote_id: String,
+        #[serde(default)]
+        approval_digest: Option<String>,
     },
     ProposeAmendment {
         agreement_id: String,
         reason: String,
     },
     AcceptAmendment {
+        agreement_id: String,
         amendment_id: String,
+        proposal_digest: String,
+        #[serde(default)]
+        approval_digest: Option<String>,
     },
     SubmitAttestation {
         agreement_id: String,
@@ -659,6 +686,8 @@ pub enum KernelVerb {
     CloseBillingPeriod {
         agreement_id: String,
         period_key: String,
+        #[serde(default)]
+        approval_digest: Option<String>,
     },
     ApproveMandateAction {
         mandate_id: String,

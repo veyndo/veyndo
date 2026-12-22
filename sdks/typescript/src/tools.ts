@@ -199,6 +199,8 @@ export interface MerchantLegalRequestsOutput {
 export interface MerchantLegalReviewInput {
   "id": string;
   "note": string;
+  /** Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid. */
+  "orderReference"?: string;
   "revision": number;
   "state": string;
 }
@@ -1022,6 +1024,8 @@ export interface CommerceMeteringRecordOutput {
 
 /** Input of `commerce.metering.rate`. */
 export interface CommerceMeteringRateInput {
+  /** Digest a refusal above the approval threshold named, once another person approved it. */
+  "approvalDigest"?: string | null;
   /** The period the readings were recorded for, such as 2027-01. */
   "periodKey": string;
   "subscriptionId": string;
@@ -2004,8 +2008,10 @@ export interface CommerceEntitlementsGrantOutput {
 
 /** Input of `commerce.entitlements.transition`. */
 export interface CommerceEntitlementsTransitionInput {
-  "action": string;
+  "action": "activate" | "redeem" | "renew" | "suspend" | "revoke";
   "id": string;
+  /** The new end of the access when it is renewed, in seconds since 1970. */
+  "newValidUntil"?: number;
   "revision": number;
   [key: string]: unknown;
 }
@@ -2024,8 +2030,11 @@ export interface CommerceEntitlementsTransitionOutput {
 export interface CommerceRentalsCreateInput {
   "allocationId"?: string;
   "depositMinor": number;
+  /** When the rented thing is due back, in seconds since 1970. */
+  "endsAt"?: number;
   "orderId": string;
   "resourceKey": string;
+  "startsAt"?: number;
   [key: string]: unknown;
 }
 
@@ -2041,7 +2050,9 @@ export interface CommerceRentalsCreateOutput {
 
 /** Input of `commerce.rentals.transition`. */
 export interface CommerceRentalsTransitionInput {
-  "action": string;
+  "action": "handover" | "return_clean" | "claim_damage" | "close";
+  /** What claim_damage keeps of the deposit, in minor units. */
+  "damageMinor"?: number;
   "id": string;
   "revision": number;
   [key: string]: unknown;
@@ -2049,6 +2060,33 @@ export interface CommerceRentalsTransitionInput {
 
 /** Output of `commerce.rentals.transition`. */
 export interface CommerceRentalsTransitionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.records.list`. */
+export interface CommerceRecordsListInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  /** Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970. */
+  "endsBefore"?: number;
+  "kind": "rentals" | "entitlements" | "reservations" | "pools" | "usage" | "splits" | "agreements";
+  "limit"?: number;
+  /** The id of a business model, active for every active one, or unassigned for records whose order names none. */
+  "model"?: string;
+  /** The order, or for metered usage the subscription, the records belong to. */
+  "order"?: string;
+  "query"?: string;
+  /** One state or several, separated by commas. */
+  "state"?: string;
+}
+
+/** Output of `commerce.records.list`. */
+export interface CommerceRecordsListOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -4622,7 +4660,7 @@ export interface MerchantScenarioCreateInputProfilesItem {
   "id": string;
   "locale": string;
   "name": string;
-  "role"?: "customer" | "merchant" | "employee" | "supplier" | "partner" | "accounting" | "procurement_agent" | "development_agent" | "qa_agent";
+  "role"?: "customer";
 }
 
 /** Input of `merchant.scenario.create`. */
@@ -4637,6 +4675,60 @@ export interface MerchantScenarioCreateInput {
 
 /** Output of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessInputInference {
+  "model"?: string | null;
+  "provider": "platform" | "ollama" | "openai" | "anthropic";
+}
+
+/** Input of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessInput {
+  "aiCallLimit"?: number;
+  "business": "rental" | "marketplace" | "supply";
+  "decision": "rules" | "model";
+  "inference"?: MerchantScenarioBusinessInputInference;
+  "instruction"?: string;
+  "requestId": string;
+  "roles": Array<"customer" | "merchant" | "employee" | "accounting" | "partner" | "supplier" | "procurement">;
+  "seconds": number;
+  "seed": number;
+  "stepLimit": number;
+  "title": string;
+}
+
+/** Output of `merchant.scenario.business`. */
+export interface MerchantScenarioBusinessOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.stop`. */
+export interface MerchantScenarioStopInput {
+  "id": string;
+}
+
+/** Output of `merchant.scenario.stop`. */
+export interface MerchantScenarioStopOutput {
   "elements"?: Array<JsonValue>;
   "hasMore"?: boolean;
   "id"?: string;
@@ -5877,9 +5969,12 @@ export interface CommerceEisCommitAgreementOutput {
 export interface CommerceEisProposeAmendmentInput {
   "agreementId": string;
   "amendmentId"?: string | null;
+  "approvalDigest"?: string | null;
   "deltaDag"?: JsonValue | null;
   "deltaLedger"?: JsonValue | null;
   "reason": string;
+  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms. */
+  "terms"?: JsonValue | null;
 }
 
 /** Output of `commerce.eis.propose_amendment`. */
@@ -5897,6 +5992,7 @@ export interface CommerceEisAcceptAmendmentInput {
   "agreementId": string;
   "amendmentId": string;
   "approvalDigest"?: string | null;
+  "proposalDigest": string;
 }
 
 /** Output of `commerce.eis.accept_amendment`. */
@@ -5970,6 +6066,7 @@ export interface CommerceEisCloseBillingPeriodOutput {
 export interface CommerceEisApproveMandateActionInput {
   "approvalDigest": string;
   "mandateId": string;
+  "ttlSeconds"?: number | null;
 }
 
 /** Output of `commerce.eis.approve_mandate_action`. */
@@ -5984,7 +6081,6 @@ export interface CommerceEisApproveMandateActionOutput {
 
 /** Input of `commerce.eis.reconcile_effect`. */
 export interface CommerceEisReconcileEffectInput {
-  "approvalDigest"?: string | null;
   "effectId": string;
 }
 
@@ -6245,6 +6341,7 @@ export interface ToolInputs {
   "commerce.entitlements.transition": CommerceEntitlementsTransitionInput;
   "commerce.rentals.create": CommerceRentalsCreateInput;
   "commerce.rentals.transition": CommerceRentalsTransitionInput;
+  "commerce.records.list": CommerceRecordsListInput;
   "commerce.reconcile": CommerceReconcileInput;
   "checkout.payment.methods": CheckoutPaymentMethodsInput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeInput;
@@ -6348,6 +6445,8 @@ export interface ToolInputs {
   "merchant.run.cancel": MerchantRunCancelInput;
   "merchant.run.resume": MerchantRunResumeInput;
   "merchant.scenario.create": MerchantScenarioCreateInput;
+  "merchant.scenario.business": MerchantScenarioBusinessInput;
+  "merchant.scenario.stop": MerchantScenarioStopInput;
   "merchant.scenario.status": MerchantScenarioStatusInput;
   "merchant.scenario.list": MerchantScenarioListInput;
   "merchant.scenario.readiness": MerchantScenarioReadinessInput;
@@ -6512,6 +6611,7 @@ export interface ToolOutputs {
   "commerce.entitlements.transition": CommerceEntitlementsTransitionOutput;
   "commerce.rentals.create": CommerceRentalsCreateOutput;
   "commerce.rentals.transition": CommerceRentalsTransitionOutput;
+  "commerce.records.list": CommerceRecordsListOutput;
   "commerce.reconcile": CommerceReconcileOutput;
   "checkout.payment.methods": CheckoutPaymentMethodsOutput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeOutput;
@@ -6615,6 +6715,8 @@ export interface ToolOutputs {
   "merchant.run.cancel": MerchantRunCancelOutput;
   "merchant.run.resume": MerchantRunResumeOutput;
   "merchant.scenario.create": MerchantScenarioCreateOutput;
+  "merchant.scenario.business": MerchantScenarioBusinessOutput;
+  "merchant.scenario.stop": MerchantScenarioStopOutput;
   "merchant.scenario.status": MerchantScenarioStatusOutput;
   "merchant.scenario.list": MerchantScenarioListOutput;
   "merchant.scenario.readiness": MerchantScenarioReadinessOutput;
@@ -6780,7 +6882,8 @@ export const toolCatalog = {
   "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },
   "commerce.entitlements.transition": { component: "orders", readOnly: false, description: "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS" },
   "commerce.rentals.create": { component: "orders", readOnly: false, description: "Create a rental handover record linked to an optional capacity allocation and deposit" },
-  "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity" },
+  "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental (handover, return_clean, claim_damage with damageMinor, close)" },
+  "commerce.records.list": { component: "orders", readOnly: true, description: "List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record" },
   "commerce.reconcile": { component: "orders", readOnly: true, description: "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan" },
   "checkout.payment.methods": { component: "payments", readOnly: true, description: "List redacted saved methods for the current owning customer account" },
   "checkout.payment.method.revoke": { component: "payments", readOnly: false, description: "Revoke the owning customer saved method and queue provider cleanup" },
@@ -6791,7 +6894,7 @@ export const toolCatalog = {
   "merchant.payment.providers": { component: "payments", readOnly: false, description: "Read installed payment contracts and merchant account readiness" },
   "merchant.payment.onboarding": { component: "payments", readOnly: false, description: "Approved provider onboarding scoped to merchant and sales channel" },
   "commerce.splits.record": { component: "payments", readOnly: false, description: "Record a multi-party settlement split ledger entry in PostgreSQL" },
-  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout after verifying KYC/verification gating" },
+  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
   "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions and jobs" },
@@ -6884,6 +6987,8 @@ export const toolCatalog = {
   "merchant.run.cancel": { component: "intelligence", readOnly: false, description: "Cancel a saved run with its expected revision" },
   "merchant.run.resume": { component: "intelligence", readOnly: false, description: "Explicitly resume a paused, failed or ambiguous run from completed checkpoints" },
   "merchant.scenario.create": { component: "intelligence", readOnly: false, description: "Run a bounded fictional customer cohort in a private sandbox" },
+  "merchant.scenario.business": { component: "intelligence", readOnly: false, description: "Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights" },
+  "merchant.scenario.stop": { component: "intelligence", readOnly: false, description: "Stop a running simulation and end the identities of its roles; recorded steps stay readable" },
   "merchant.scenario.status": { component: "intelligence", readOnly: true, description: "Read actor-private customer journey observations" },
   "merchant.scenario.list": { component: "intelligence", readOnly: true, description: "List the current actor's sandbox scenarios" },
   "merchant.scenario.readiness": { component: "intelligence", readOnly: true, description: "Read whether a private sandbox is ready to be tested as a shop twin" },
@@ -6943,11 +7048,11 @@ export const toolCatalog = {
   "commerce.eis.request_quote": { component: "host", readOnly: false, description: "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort" },
   "commerce.eis.commit_agreement": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger" },
   "commerce.eis.propose_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement" },
-  "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG" },
+  "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically" },
   "commerce.eis.submit_attestation": { component: "host", readOnly: false, description: "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect" },
   "commerce.eis.record_meter_reading": { component: "host", readOnly: false, description: "Mutating EIS verb: deduplicate and store an immutable usage meter reading" },
   "commerce.eis.close_billing_period": { component: "host", readOnly: false, description: "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price" },
-  "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions" },
+  "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named" },
   "commerce.eis.reconcile_effect": { component: "host", readOnly: false, description: "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;

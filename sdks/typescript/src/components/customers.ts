@@ -8,6 +8,10 @@ export class CustomersApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/merchant/customers/{email}` · permission `customers.write` */
+  deleteMerchantCustomersByEmail(params: { "email": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/merchant/customers/{email}", params, options);
+  }
   /** `DELETE /api/merchant/customers/{email}/addresses/{id}` · permission `customers.write` */
   deleteMerchantCustomersByEmailAddressesById(params: { "email": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/merchant/customers/{email}/addresses/{id}", params, options);

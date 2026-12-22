@@ -1,6 +1,6 @@
 //! Consent-bound behaviour observations: the bounded write, a shopper's export and erasure, the channel report with its derived graph and the private journey.
 use serde_json::{Value, json};
-use sqlx::{Postgres, Row, Transaction};
+use sqlx::{PgConnection, Postgres, Row, Transaction};
 use veyndo_core::{Error, Result, State, StatusCode, conflict, hash};
 
 /// Observations that are still covered by the current consent receipt, retention and channel.
@@ -58,6 +58,18 @@ pub async fn forget(a: &State, tenant: &str, cart: &str) -> Result<u64> {
     .rows_affected();
     tx.commit().await?;
     Ok(n)
+}
+
+/// Erases the observations tied to a customer account.
+pub async fn forget_customer(conn: &mut PgConnection, tenant: &str, customer: &str) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM session_signal_events WHERE tenant=$1 AND customer_id=$2",
+        tenant,
+        customer
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// What a shopper may see of their own observations.

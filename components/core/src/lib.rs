@@ -21,6 +21,7 @@ pub mod party;
 pub mod process_config;
 pub mod public_reads;
 pub mod rate_limit;
+pub mod record_page;
 pub mod request_context;
 pub mod shop_scope;
 mod state;

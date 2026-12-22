@@ -2,14 +2,17 @@
 pub mod algebra;
 pub mod allocation;
 pub mod binding;
+pub mod bound_amount;
 pub mod effects;
 pub mod eis;
 pub mod ledger;
 pub mod obligation_dag;
 pub mod principal;
+pub mod references;
 pub mod replay;
 pub mod terms;
 pub mod traits;
+pub mod validity;
 pub mod valuation;
 pub mod verified_kernel;
 

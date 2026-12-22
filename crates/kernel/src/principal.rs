@@ -1,5 +1,5 @@
 //! Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings.
-use crate::traits::KernelError;
+use crate::traits::{KernelError, canonical_sha256};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -43,14 +43,12 @@ pub struct Mandate {
 }
 
 impl Mandate {
-    /// Authorize an action + optional financial amount against mandate scope, expiry, ceiling, and budget.
-    pub fn authorize(
+    /// Whether the holder may use `action` under this mandate now. What it may bind is a question for [`Self::cover`].
+    pub fn permit(
         &self,
         principal: &Principal,
         action: &str,
-        amount_minor: Option<(i64, &str)>,
         now_epoch_secs: i64,
-        explicitly_approved: bool,
     ) -> Result<(), KernelError> {
         if principal.tenant != self.tenant || principal.id != self.principal_id {
             return Err(KernelError::unauthorized(
@@ -73,34 +71,209 @@ impl Mandate {
                 self.id
             )));
         }
-        if let Some((amt, unit)) = amount_minor {
-            if amt < 0 {
-                return Err(KernelError::validation("amount_minor must be non-negative"));
-            }
-            if let Some(threshold) = self.approval_threshold_minor
-                && amt > threshold
-                && !explicitly_approved
-            {
-                return Err(KernelError::unauthorized(format!(
-                    "amount {amt} exceeds mandate approval threshold {threshold}; approve_mandate_action required"
-                )));
-            }
-            if let Some(ceiling) = self.budget_ceiling_minor {
-                if let Some(ref bu) = self.budget_unit
-                    && bu != unit
-                {
-                    return Err(KernelError::validation(format!(
-                        "mandate budget unit mismatch: expected '{bu}', got '{unit}'"
-                    )));
-                }
-                let next_spent = self.spent_minor.saturating_add(amt);
-                if next_spent > ceiling {
-                    return Err(KernelError::unauthorized(format!(
-                        "mandate budget ceiling exceeded ({next_spent} > {ceiling})"
-                    )));
-                }
-            }
+        Ok(())
+    }
+
+    /// Whether what the mandate has left covers a positive amount of `unit`.
+    pub fn cover(&self, amount_minor: i64, unit: &str) -> Result<(), KernelError> {
+        let limited = self.budget_ceiling_minor.is_some();
+        if limited && self.budget_unit.as_deref() != Some(unit) {
+            return Err(KernelError::validation(format!(
+                "mandate budget unit mismatch: expected '{}', got '{unit}'",
+                self.budget_unit.as_deref().unwrap_or("none")
+            )));
+        }
+        // A negative ceiling allows nothing; a negative amount binds nothing and never passes.
+        let minor = |value: i64| u64::try_from(value).unwrap_or(0);
+        if !crate::verified_kernel::mandate_budget_admissible(
+            limited,
+            minor(self.budget_ceiling_minor.unwrap_or(0)),
+            minor(self.spent_minor),
+            minor(amount_minor),
+        ) {
+            return Err(KernelError::unauthorized(format!(
+                "mandate budget ceiling exceeded: {amount_minor} {unit} requested, {} of {} already bound",
+                self.spent_minor,
+                self.budget_ceiling_minor.unwrap_or(0)
+            )));
         }
         Ok(())
+    }
+
+    /// The threshold this amount exceeds, if another person has to approve it.
+    pub fn exceeded_threshold(&self, amount_minor: i64) -> Option<i64> {
+        self.approval_threshold_minor
+            .filter(|threshold| amount_minor > *threshold)
+    }
+}
+
+/// One action that binds money: what an approval covers and what a mandate's sum counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BindingAction<'a> {
+    pub tenant: &'a str,
+    pub mandate_id: &'a str,
+    pub verb: &'a str,
+    /// What the action is about, by reference: a quote, a stored proposal, an effect or a billing period.
+    pub subject: &'a str,
+    pub amount_minor: i64,
+    pub unit: &'a str,
+}
+
+impl BindingAction<'_> {
+    /// The value a person approves. Only the kernel computes it, from what the action would do.
+    pub fn digest(&self) -> Result<String, KernelError> {
+        canonical_sha256(self).map_err(KernelError::internal)
+    }
+}
+
+/// How long a granted approval may be used unless the approver chose another time.
+pub const APPROVAL_SECS: i64 = 24 * 3600;
+/// The longest time an approver may leave an approval open.
+pub const APPROVAL_SECS_MAX: i64 = 7 * 24 * 3600;
+
+/// An action above an approval threshold, as a refusal names it and as the people who may approve it see it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalRequest {
+    pub mandate_id: String,
+    pub holder_principal_id: String,
+    pub verb: String,
+    pub subject: String,
+    pub amount_minor: i64,
+    pub unit: String,
+    pub approval_digest: String,
+    /// `requested`, or `approved` once another person granted it and until the action uses it.
+    pub state: String,
+    pub expires_at_epoch_secs: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approver_principal_id: Option<String>,
+}
+
+impl ApprovalRequest {
+    /// Shows a granted approval as open again, because the person who gave it may no longer give it.
+    pub(crate) fn await_approver(&mut self) {
+        self.state = "requested".into();
+        self.approver_principal_id = None;
+    }
+}
+
+/// An open request with what the reader may do about it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenApproval {
+    #[serde(flatten)]
+    pub request: ApprovalRequest,
+    /// Whether the reader may approve it; its holder never may.
+    pub can_approve: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mandate(ceiling: Option<i64>, unit: Option<&str>, spent: i64) -> Mandate {
+        Mandate {
+            tenant: "shop".into(),
+            id: "m".into(),
+            principal_id: "p".into(),
+            role: "merchant".into(),
+            allowed_actions: BTreeSet::from(["commit_agreement".into()]),
+            delegated_from: None,
+            approval_threshold_minor: Some(100),
+            budget_ceiling_minor: ceiling,
+            budget_unit: unit.map(Into::into),
+            spent_minor: spent,
+            expires_at_epoch_secs: Some(10),
+            active: true,
+            revision: 1,
+        }
+    }
+
+    #[test]
+    fn a_limited_mandate_covers_what_is_left_in_its_own_unit() {
+        let limited = mandate(Some(50_000), Some("EUR"), 40_000);
+        assert!(limited.cover(10_000, "EUR").is_ok());
+        assert_eq!(
+            limited.cover(10_001, "EUR").unwrap_err().code,
+            "unauthorized"
+        );
+        assert!(limited.cover(1, "USD").is_err());
+        assert!(limited.cover(0, "EUR").is_err() && limited.cover(-1, "EUR").is_err());
+        assert!(limited.cover(i64::MAX, "EUR").is_err());
+        // A ceiling without a unit limits nothing it could name, so it covers nothing.
+        assert!(
+            mandate(Some(50_000), None, 0)
+                .cover(1, "EUR")
+                .unwrap_err()
+                .message
+                .contains("none")
+        );
+        assert!(mandate(None, None, 0).cover(i64::MAX, "USD").is_ok());
+    }
+
+    #[test]
+    fn a_mandate_permits_its_holder_the_named_actions_until_it_expires() {
+        let holder = |id: &str, active| Principal {
+            tenant: "shop".into(),
+            id: id.into(),
+            party_ref: id.into(),
+            display_kind: "external".into(),
+            active,
+            revision: 1,
+        };
+        let m = mandate(None, None, 0);
+        assert!(m.permit(&holder("p", true), "commit_agreement", 9).is_ok());
+        for (who, action, now) in [
+            (holder("p", true), "commit_agreement", 10),
+            (holder("p", true), "accept_amendment", 9),
+            (holder("p", false), "commit_agreement", 9),
+            (holder("q", true), "commit_agreement", 9),
+        ] {
+            assert!(m.permit(&who, action, now).is_err());
+        }
+        assert_eq!(m.exceeded_threshold(100), None);
+        assert_eq!(m.exceeded_threshold(101), Some(100));
+    }
+
+    #[test]
+    fn a_digest_names_one_action_only() {
+        let action = BindingAction {
+            tenant: "shop",
+            mandate_id: "m",
+            verb: "commit_agreement",
+            subject: "quote:q",
+            amount_minor: 1,
+            unit: "EUR",
+        };
+        let digest = action.digest().unwrap();
+        for other in [
+            BindingAction {
+                tenant: "other",
+                ..action
+            },
+            BindingAction {
+                mandate_id: "n",
+                ..action
+            },
+            BindingAction {
+                verb: "accept_amendment",
+                ..action
+            },
+            BindingAction {
+                subject: "quote:r",
+                ..action
+            },
+            BindingAction {
+                amount_minor: 2,
+                ..action
+            },
+            BindingAction {
+                unit: "USD",
+                ..action
+            },
+        ] {
+            assert_ne!(digest, other.digest().unwrap());
+        }
     }
 }

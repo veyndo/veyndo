@@ -1,4 +1,5 @@
 //! Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant.
+use crate::references::impersonal;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +21,9 @@ impl ResourceRef {
                 "ResourceRef requires non-empty owner, kind, and id",
             ));
         }
-        Ok(())
+        impersonal("resource owner", &self.owner)?;
+        impersonal("resource kind", &self.kind)?;
+        impersonal("resource id", &self.id)
     }
 }
 
@@ -78,6 +81,15 @@ pub struct ResourcePool {
     pub resource: ResourceRef,
     pub capacity: i64,
     pub unit: String,
+}
+
+impl ResourcePool {
+    /// Admits a pool to be stored: a complete resource, and names without contact data.
+    pub fn admit(&self) -> Result<(), KernelError> {
+        self.resource.validate()?;
+        impersonal("pool id", &self.id)?;
+        impersonal("pool unit", &self.unit)
+    }
 }
 
 /// Single allocation record on a ResourcePool.

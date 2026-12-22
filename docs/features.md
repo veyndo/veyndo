@@ -316,6 +316,7 @@ Choose configured **Ollama**, **OpenAI Responses** or **Anthropic Messages** ada
 | Visitor behavior | Consented traffic and behavioral observations, connected to shop knowledge |
 | Experiments | Recorded experiment context, observations and evidence boundaries |
 | Customer simulator | One to six editable fictional buyers test private native search, baskets and simulated purchases; saved runs support stock/budget/failure comparison. [Guide](customer-scenarios.md) |
+| Simulated business | Merchant, customer, employee, accounting, partner, supplier and procurement run a rental, marketplace or purchasing business in a private sandbox, each with its own identity and rights; fixed rules with a start value or an AI model decide. [Guide](customer-scenarios.md#simulate-a-whole-business) |
 
 Catalog facts, curated demo relationships, private app evidence, observed purchases and merchant-approved recommendations remain distinguishable. Transactional event projection deduplicates repeated order/capture evidence. Publishing/dismissing a hypothesis changes eligibility for customer recommendations; marking an experiment does not run a randomized trial. Memory is durable shop evidence, not online model-weight training. [Knowledge workspace](knowledge-workspace.md).
 

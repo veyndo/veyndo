@@ -1,14 +1,19 @@
 //! Time windows of a shared resource: every booking is a kernel allocation first and a row of the inventory's window table second.
+use super::kernel_error;
 use super::{MERCHANT, ensure_merchant};
-use crate::modular_commerce::map_kernel_err;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad};
+use std::collections::BTreeSet;
+use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::{self as windows, AllocationRow, CapacityPoolRow};
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
+use veyndo_kernel::references::reference;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::store::commerce_models::list_rentals_for_order;
 
 /// How long a window stays held when nobody commits it to an agreement. Never shorter than the window itself.
 const HOLD_SECS: i64 = 365 * 86_400;
+/// How the kernel starts its answer when a pool has no place left. A merchant reads the words of the window table.
+const POOL_FULL: &str = "insufficient pool";
 
 /// One booking to make.
 #[derive(Clone, Copy, Debug)]
@@ -41,7 +46,7 @@ pub(crate) fn kernel_pool(tenant: &str, row: &CapacityPoolRow) -> ResourcePool {
 }
 
 async fn hold(conn: &mut PgConnection, tenant: &str, booking: &Booking<'_>) -> Result<()> {
-    let window = TimeWindow::new(booking.starts_at, booking.ends_at).map_err(map_kernel_err)?;
+    let window = TimeWindow::new(booking.starts_at, booking.ends_at).map_err(kernel_error)?;
     let left = booking
         .ends_at
         .saturating_sub(chrono::Utc::now().timestamp());
@@ -58,7 +63,13 @@ async fn hold(conn: &mut PgConnection, tenant: &str, booking: &Booking<'_>) -> R
     )
     .await
     .map(drop)
-    .map_err(map_kernel_err)
+    .map_err(|error| {
+        if error.message.starts_with(POOL_FULL) {
+            conflict("Insufficient capacity for requested time window")
+        } else {
+            kernel_error(error)
+        }
+    })
 }
 
 /// Hold in the kernel what only the window table knows: bookings from an earlier release that overlap this window.
@@ -73,7 +84,7 @@ async fn take_over(
     let ids: Vec<String> = booked.iter().map(|row| row.id.clone()).collect();
     let unknown = PgKernelStore::unknown_allocations_in_conn(&mut *conn, tenant, &ids)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     for row in booked.iter().filter(|row| unknown.contains(&row.id)) {
         hold(
             &mut *conn,
@@ -100,7 +111,7 @@ async fn open_pool(conn: &mut PgConnection, tenant: &str, resource_key: &str) ->
     ensure_merchant(&mut *conn, tenant).await?;
     PgKernelStore::ensure_resource_pool_in_conn(conn, &kernel_pool(tenant, &pool))
         .await
-        .map_err(map_kernel_err)
+        .map_err(kernel_error)
 }
 
 /// Book a window. The kernel pool lock decides who gets the last place, whichever way the booking came in.
@@ -110,7 +121,9 @@ pub(crate) async fn book(
     booking: &Booking<'_>,
 ) -> Result<AllocationRow> {
     let window = (booking.starts_at, booking.ends_at);
-    TimeWindow::new(window.0, window.1).map_err(map_kernel_err)?;
+    TimeWindow::new(window.0, window.1).map_err(kernel_error)?;
+    // The caller may choose the ID, and the kernel keeps it. What an earlier release booked stays as it is.
+    reference("id", booking.id).map_err(kernel_error)?;
     open_pool(&mut *conn, tenant, booking.resource_key).await?;
     take_over(&mut *conn, tenant, booking.resource_key, window).await?;
     hold(&mut *conn, tenant, booking).await?;
@@ -144,4 +157,30 @@ pub(crate) async fn attach(
     )
     .await?;
     Ok(row)
+}
+
+/// Free the windows of an ended order. A window behind a rental that is out stays taken until the rental is back.
+pub(super) async fn release_order(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+) -> Result<usize> {
+    let held = windows::held_by_order(&mut *conn, tenant, order).await?;
+    if held.is_empty() {
+        return Ok(0);
+    }
+    let out: BTreeSet<String> = list_rentals_for_order(&mut *conn, tenant, order)
+        .await?
+        .into_iter()
+        .filter(|rental| rental.state != "reserved")
+        .filter_map(|rental| rental.allocation_id)
+        .collect();
+    let mut released = 0;
+    for window in held.iter().filter(|window| !out.contains(&window.id)) {
+        PgKernelStore::release_allocation_in_conn(&mut *conn, tenant, &window.id)
+            .await
+            .map_err(kernel_error)?;
+        released += usize::from(windows::release_window(&mut *conn, tenant, &window.id).await?);
+    }
+    Ok(released)
 }

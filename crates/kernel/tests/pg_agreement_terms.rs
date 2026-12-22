@@ -5,14 +5,14 @@ use sqlx::postgres::PgPoolOptions;
 use std::collections::BTreeMap;
 use std::env;
 use std::sync::{Arc, RwLock};
-use veyndo_kernel::binding::{Amendment, ModelDefinition, ModelLock, OfferVersion};
+use veyndo_kernel::binding::{Amendment, ModelDefinition, ModelLock, OfferVersion, SELLER_PARTY};
 use veyndo_kernel::effects::MeterReading;
 use veyndo_kernel::eis::{
     agreed_rule, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
 };
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
-use veyndo_kernel::store::{AmendmentDelta, PeriodClose, PeriodSide, PgKernelStore};
+use veyndo_kernel::store::{Acceptance, PeriodClose, PeriodSide, PgKernelStore};
 use veyndo_kernel::terms::{PositionPrice, TermsChange};
 use veyndo_kernel::traits::{
     KernelError, KernelRegistry, ProjectSpec, ValuationPort, VersionedPortId, canonical_sha256,
@@ -221,26 +221,58 @@ impl Shop {
         Ok((amount, closed.ledger_transaction_id))
     }
 
-    /// Propose the next amendment of an agreement; returns its id.
-    async fn propose(&self, agreement: &str, seq: i32) -> String {
+    /// The seller proposes the next change of an agreement; returns the stored proposal.
+    async fn offer_change(&self, agreement: &str, change: Value) -> Result<Amendment, KernelError> {
         let id = uuid::Uuid::new_v4().to_string();
         self.store
             .propose_amendment(&Amendment {
                 tenant: self.tenant.clone(),
                 id: id.clone(),
                 agreement_id: agreement.into(),
-                amendment_seq: seq,
-                delta_dag: json!({}),
+                amendment_seq: 0,
+                delta_dag: change,
                 delta_ledger: json!({}),
                 state: "proposed".into(),
                 proposer_principal_id: "merchant".into(),
+                proposer_party: Some(SELLER_PARTY.into()),
                 approved_by_principal_id: None,
-                digest: canonical_sha256(&id).unwrap(),
-                idempotency_key: id.clone(),
+                digest: String::new(),
+                idempotency_key: id,
             })
             .await
-            .unwrap();
-        id
+    }
+
+    /// Propose an amendment that states nothing itself; returns its id.
+    async fn propose(&self, agreement: &str) -> String {
+        let proposal = self.offer_change(agreement, json!({})).await;
+        proposal.unwrap().id
+    }
+
+    /// The buyer accepts exactly the stored proposal.
+    async fn accept(
+        &self,
+        conn: &mut sqlx::PgConnection,
+        agreement: &str,
+        amendment: &str,
+    ) -> Result<(), KernelError> {
+        let digest = match self.store.get_amendment(&self.tenant, amendment).await {
+            Ok(proposal) => proposal.digest,
+            Err(missing) => return Err(missing),
+        };
+        let acceptance = Acceptance {
+            principal_id: "buyer",
+            party: "buyer",
+            proposal_digest: &digest,
+        };
+        PgKernelStore::accept_amendment_in_conn(
+            conn,
+            &self.tenant,
+            agreement,
+            amendment,
+            acceptance,
+        )
+        .await
+        .map(|_| ())
     }
 
     /// Accept an amendment, unless `accept` is false, and put its new terms in force in the same transaction.
@@ -254,16 +286,9 @@ impl Shop {
         let change = TermsChange::parse(&change).map_err(|e| e.code)?;
         let mut tx = self.begin().await;
         if accept {
-            PgKernelStore::accept_amendment_in_conn(
-                &mut tx,
-                &self.tenant,
-                agreement,
-                amendment,
-                "buyer",
-                AmendmentDelta::default(),
-            )
-            .await
-            .map_err(|e| e.code)?;
+            self.accept(&mut tx, agreement, amendment)
+                .await
+                .map_err(|e| e.code)?;
         }
         let stored = PgKernelStore::amend_terms_in_conn(
             &mut tx,
@@ -323,6 +348,12 @@ fn tariff(minor_per_unit: i64) -> Value {
 fn new_price(minor_per_unit: i64) -> Value {
     json!({"positions": [{"key": "usage", "taxBps": 1900,
                           "tariff": {"unit": "call", "minorPerUnit": minor_per_unit}}]})
+}
+
+/// An obligation of the buyer as a proposal adds it.
+fn fee(key: &str, payload: Value) -> Value {
+    json!({"nodeKey": key, "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:pay:fee",
+           "payload": payload, "state": "pending", "triggerKind": "external_attestation"})
 }
 
 /// A later model version with another price changes nothing about an agreement of the first one, also in a new process.
@@ -393,7 +424,7 @@ async fn an_accepted_amendment_changes_later_periods_only() {
     for period in ["2020-01", "2999-01", "2999-02", "first-week"] {
         shop.meter(&agreement, period, 100).await;
     }
-    let amendment = shop.propose(&agreement, 1).await;
+    let amendment = shop.propose(&agreement).await;
     // Nobody accepted it yet: nothing changes.
     assert_eq!(
         shop.amend(&agreement, &amendment, new_price(5), false)
@@ -419,7 +450,7 @@ async fn an_accepted_amendment_changes_later_periods_only() {
     shop.meter(&agreement, "second-week", 100).await;
     assert_eq!(shop.close(&agreement, "second-week").await, Ok(500));
 
-    let next = shop.propose(&agreement, 2).await;
+    let next = shop.propose(&agreement).await;
     for (change, code) in [
         (
             json!({"currency": {"code": "USD", "minorDigits": 2}}),
@@ -493,7 +524,7 @@ async fn an_agreement_without_terms_needs_an_amendment_to_close() {
         shop.close(&agreement, "2020-01").await,
         Err("conflict".into())
     );
-    let amendment = shop.propose(&agreement, 1).await;
+    let amendment = shop.propose(&agreement).await;
     // Everything the commit did not store has to be stated once.
     assert_eq!(
         shop.amend(&agreement, &amendment, new_price(6), true).await,
@@ -509,6 +540,66 @@ async fn an_agreement_without_terms_needs_an_amendment_to_close() {
     assert_eq!(shop.close(&agreement, "2020-01").await, Ok(600));
 }
 
+/// A proposal carries its new terms itself: they are checked when proposed, count from the acceptance on and never without it.
+#[tokio::test]
+async fn a_proposal_states_the_terms_the_other_side_accepts() {
+    let shop = Shop::open("terms-proposal").await;
+    let rule = ReferenceLinearValuation::new("eval.linear", "1.0.0");
+    shop.publish(1, tariff(7)).await;
+    let agreement = shop.commit(1, &rule).await;
+    for period in ["2999-01", "2999-02"] {
+        shop.meter(&agreement, period, 100).await;
+    }
+    for unusable in [
+        json!({"terms": new_price(-1)}),
+        json!({"terms": {}}),
+        json!({"terms": {"discount": 5}}),
+        json!({"terms": {"currency": {"code": "USD", "minorDigits": 2}}}),
+        json!({"add_nodes": [fee("late", json!({"dueAfterSecs": -1}))]}),
+    ] {
+        let refused = shop.offer_change(&agreement, unusable.clone()).await;
+        assert_eq!(refused.unwrap_err().code, "validation_error", "{unusable}");
+    }
+    let proposal = shop
+        .offer_change(
+            &agreement,
+            json!({"terms": new_price(5), "add_nodes": [fee("setup_fee", json!({"dueAfterSecs": 86_400}))]}),
+        )
+        .await
+        .unwrap();
+    // Proposed is not agreed.
+    assert_eq!(shop.close(&agreement, "2999-01").await, Ok(700));
+    for _ in 0..2 {
+        let mut tx = shop.begin().await;
+        shop.accept(&mut tx, &agreement, &proposal.id)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    }
+    assert_eq!(shop.close(&agreement, "2999-02").await, Ok(500));
+    let agreed = shop
+        .store
+        .agreed_terms(&shop.tenant, &agreement)
+        .await
+        .unwrap();
+    assert_eq!(agreed.terms.len(), 2);
+    assert_eq!(agreed.terms[1].amendment_id.as_ref(), Some(&proposal.id));
+    // The added obligation is due a day after the acceptance, which is two weeks before the first one is.
+    let wait = agreed.due_dates["usage"] - agreed.due_dates["setup_fee"];
+    assert!((wait - (1_209_600 - 86_400)).abs() < 120, "{wait}");
+
+    // The shop's own order records cannot change a price.
+    let mut silent = proposal.clone();
+    silent.id = uuid::Uuid::new_v4().to_string();
+    silent.idempotency_key.clone_from(&silent.id);
+    let mut tx = shop.begin().await;
+    let refused = PgKernelStore::record_order_change_in_conn(&mut tx, &silent).await;
+    assert_eq!(refused.unwrap_err().code, "validation_error");
+    drop(tx);
+    let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(report.matches, "{:?}", report.differences);
+}
+
 /// An amendment is accepted while the same agreement takes a reading and closes a period: each waits for the other, none fails.
 #[tokio::test]
 async fn an_amendment_and_a_close_at_the_same_time_both_finish() {
@@ -517,19 +608,12 @@ async fn an_amendment_and_a_close_at_the_same_time_both_finish() {
     shop.publish(1, tariff(7)).await;
     let agreement = shop.commit(1, &rule).await;
     shop.meter(&agreement, "2999-01", 100).await;
-    let amendment = shop.propose(&agreement, 1).await;
+    let amendment = shop.propose(&agreement).await;
 
     let mut accepting = shop.begin().await;
-    PgKernelStore::accept_amendment_in_conn(
-        &mut accepting,
-        &shop.tenant,
-        &agreement,
-        &amendment,
-        "buyer",
-        AmendmentDelta::default(),
-    )
-    .await
-    .unwrap();
+    shop.accept(&mut accepting, &agreement, &amendment)
+        .await
+        .unwrap();
     let change = async {
         // The other two have started and wait by now.
         tokio::time::sleep(std::time::Duration::from_millis(400)).await;

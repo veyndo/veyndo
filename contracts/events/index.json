@@ -559,6 +559,22 @@
         "audit",
         "apps"
       ],
+      "description": "The person behind a customer account was erased; the ID stays as a reference of their orders.",
+      "file": "customer.erased.v1.json",
+      "kind": "customer.erased",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "A merchant updated a customer's profile, group or activity.",
       "file": "customer.updated.v1.json",
       "kind": "customer.updated",

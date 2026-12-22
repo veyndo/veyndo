@@ -1,4 +1,4 @@
-//! Orders of a buyer for the customers component: the account's totals and the newest guest order of an email.
+//! Orders of a buyer for the customers component: the account's totals, the newest guest order of an email and the copies an erasure removes.
 pub struct OrderTotals {
     pub count: i64,
     pub amount: f64,
@@ -6,6 +6,7 @@ pub struct OrderTotals {
 }
 
 use serde_json::Value;
+use sqlx::PgConnection;
 use veyndo_core::{Result, State};
 
 /// Orders bound to the account's stable ID; a guest order with the same email does not count.
@@ -30,4 +31,28 @@ pub async fn latest_guest(a: &State, t: &str, email: &str) -> Result<Option<(Val
     .fetch_optional(&a.db)
     .await?
     .map(|r| (r.data, r.created)))
+}
+
+/// Drops the answers kept for repeated order changes of an account, each a copy of the order with its buyer, and
+/// returns the IDs of its orders. A change that is repeated later meets the revision of the order instead.
+pub async fn forget_answers(
+    conn: &mut PgConnection,
+    tenant: &str,
+    customer: &str,
+) -> Result<Vec<String>> {
+    let orders = sqlx::query_scalar!(
+        "SELECT id FROM orders WHERE tenant=$1 AND (data->'orderCustomer'->>'customerId')=$2",
+        tenant,
+        customer
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "DELETE FROM order_transition_requests WHERE tenant=$1 AND order_id=ANY($2)",
+        tenant,
+        &orders
+    )
+    .execute(conn)
+    .await?;
+    Ok(orders)
 }

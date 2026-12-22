@@ -49,6 +49,28 @@ export interface HeadlessActionEntry {
   expectedReceiptFields: string[];
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface HeadlessApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: "requested" | "approved";
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  /** Whether the reader may approve it; its holder never may. */
+  canApprove?: boolean;
+}
+
+/** The approval a refused action waits for, when the rejection names one. */
+export function neededApproval(error: unknown): HeadlessApproval | null {
+  const approval = (error as { approval?: HeadlessApproval } | null)?.approval;
+  return approval?.approvalDigest ? approval : null;
+}
+
 export interface HeadlessActionSpace {
   tenant: string;
   principalId: string;
@@ -56,6 +78,8 @@ export interface HeadlessActionSpace {
   projectLockDigest: string;
   actions: HeadlessActionEntry[];
   blockedActions: HeadlessActionEntry[];
+  /** Requests of the reader and those the reader may approve. */
+  approvals: HeadlessApproval[];
   evaluators: Array<Record<string, unknown>>;
   mcpTools: Array<Record<string, unknown>>;
 }
@@ -73,6 +97,22 @@ export interface HeadlessOperationReceipt {
   result: Record<string, unknown>;
 }
 
+/** Currencies whose minor unit is not a hundredth, as the server counts them (`minor_digits` of the kernel). */
+const MINOR_DIGITS: Record<number, string> = {
+  0: "BIF CLP DJF GNF JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF",
+  3: "BHD IQD JOD KWD LYD OMR TND",
+  4: "CLF UYW",
+};
+
+/** The digits between the minor and the major unit of a currency, as the server counts them. */
+export function minorUnitDigits(currency: string): number {
+  const code = currency.trim().toUpperCase();
+  const digits = Object.entries(MINOR_DIGITS).find(([, codes]) =>
+    codes.split(" ").includes(code),
+  );
+  return digits ? Number(digits[0]) : 2;
+}
+
 /** Amounts follow the decimals of their currency (JPY 0, KWD 3); other units, including kWh and day, are plain numbers. */
 export function formatMinorUnits(
   amountMinor: number,
@@ -84,9 +124,13 @@ export function formatMinorUnits(
   if (!Intl.supportedValuesOf("currency").includes(currency)) {
     return `${safeMinor} ${unit}`;
   }
-  const format = new Intl.NumberFormat(locale, { style: "currency", currency });
-  const decimals = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return format.format(safeMinor / 10 ** decimals);
+  const digits = minorUnitDigits(currency);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(safeMinor / 10 ** digits);
 }
 
 export function createHeadlessEisBridge(

@@ -83,12 +83,14 @@
     "operations_console",
     "category_tree_scale",
     "modular_commerce_p03",
+    "mandate_authority",
     "modular_commerce_surfaces_and_release"
   ],
   "providers": [
     "outbox_subscribers",
     "services",
     "agentic_scenarios",
+    "business_simulator",
     "providers",
     "webhook_delivery",
     "app_surfaces",
@@ -139,6 +141,7 @@
     "schema_upgrade",
     "query_plans",
     "store_isolation",
+    "kernel_order_lifecycle",
     "read_replica",
     "media_objects"
   ],

@@ -3,11 +3,12 @@ use crate::binding::{Agreement, Amendment, ModelLock, OfferVersion};
 use crate::effects::{EffectState, MeterReading, OutboxEffect};
 use crate::ledger::LedgerTransaction;
 use crate::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
-use crate::principal::Mandate;
+use crate::principal::{APPROVAL_SECS_MAX, Mandate, OpenApproval};
 #[cfg(feature = "postgres")]
 use crate::terms::{AgreementTerms, NO_TARIFF};
 use crate::terms::{published_currency, publishes_gross_tariff};
 use crate::traits::{KernelError, PortRuntimeKind, ProjectLock, VersionedPortId};
+use crate::validity;
 use crate::valuation::{DEFAULT_RULE, SettledTaxValuation, ValuationInput};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -16,16 +17,18 @@ use std::collections::{BTreeMap, BTreeSet};
 #[cfg(feature = "postgres")]
 use crate::allocation::TimeWindow;
 #[cfg(feature = "postgres")]
-use crate::effects::Attestation;
+use crate::bound_amount::BoundAmount;
 #[cfg(feature = "postgres")]
 use crate::ledger::{LedgerAccount, LedgerEntry};
 #[cfg(feature = "postgres")]
-use crate::store::{AmendmentDelta, NewOutboxEffect, PeriodClose, PeriodSide, PgKernelStore};
+use crate::store::{Binding, PeriodClose, PeriodSide, PgKernelStore};
 #[cfg(feature = "postgres")]
 use crate::traits::{IdempotencyKey, KernelRegistry, OperationReceipt, RequestScope};
 #[cfg(feature = "postgres")]
 use std::sync::{Arc, RwLock};
 
+#[cfg(feature = "postgres")]
+mod authority;
 #[cfg(feature = "postgres")]
 pub mod buyer;
 #[cfg(feature = "postgres")]
@@ -95,6 +98,9 @@ pub struct ActionSpaceReport {
     pub agreement_id: Option<String>,
     pub actions: Vec<ActionSpaceEntry>,
     pub blocked_actions: Vec<ActionSpaceEntry>,
+    /// Open approval requests the actor waits for or may approve.
+    #[serde(default)]
+    pub approvals: Vec<OpenApproval>,
     pub evaluators: Vec<EvaluatorSummary>,
     pub mcp_tools: Vec<Value>,
 }
@@ -198,7 +204,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "properties": {
                     "poolId": { "type": "string", "minLength": 1 },
                     "quantity": { "type": "integer", "minimum": 1 },
-                    "ttlSeconds": { "type": "integer", "minimum": 1 },
+                    "ttlSeconds": { "type": "integer", "minimum": 1, "maximum": validity::HOLD.max_secs },
                     "slotStartSecs": { "type": ["integer", "null"] },
                     "slotEndSecs": { "type": ["integer", "null"] }
                 },
@@ -219,7 +225,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "offerId": { "type": "string", "minLength": 1 },
                     "offerVersion": { "type": "integer", "minimum": 1 },
                     "valuationPortId": { "type": ["string", "null"] },
-                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": validity::QUOTE.max_secs },
                     "valuationInput": {
                         "type": "object",
                         "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency", "timeEpochSecs"],
@@ -276,7 +282,9 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "reason": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": ["string", "null"] },
                     "deltaDag": { "type": ["object", "null"] },
-                    "deltaLedger": { "type": ["object", "null"] }
+                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms." },
+                    "deltaLedger": { "type": ["object", "null"] },
+                    "approvalDigest": { "type": ["string", "null"] }
                 },
                 "additionalProperties": false
             }),
@@ -287,13 +295,14 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
             mutating: true,
             risk_level: "financial",
             requires_confirmation: true,
-            description: "ACID-accept a proposed Amendment, verifying DAG acyclicity and ledger conservation.",
+            description: "Accept the stored change another party of the Agreement proposed, naming its digest; DAG acyclicity and ledger conservation are verified.",
             input_schema: json!({
                 "type": "object",
-                "required": ["agreementId", "amendmentId"],
+                "required": ["agreementId", "amendmentId", "proposalDigest"],
                 "properties": {
                     "agreementId": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": "string", "minLength": 1 },
+                    "proposalDigest": { "type": "string", "minLength": 1 },
                     "approvalDigest": { "type": ["string", "null"] }
                 },
                 "additionalProperties": false
@@ -376,7 +385,8 @@ fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "required": ["mandateId", "approvalDigest"],
                 "properties": {
                     "mandateId": { "type": "string", "minLength": 1 },
-                    "approvalDigest": { "type": "string", "minLength": 1 }
+                    "approvalDigest": { "type": "string", "minLength": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": APPROVAL_SECS_MAX }
                 },
                 "additionalProperties": false
             }),
@@ -392,8 +402,7 @@ fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "type": "object",
                 "required": ["effectId"],
                 "properties": {
-                    "effectId": { "type": "string", "minLength": 1 },
-                    "approvalDigest": { "type": ["string", "null"] }
+                    "effectId": { "type": "string", "minLength": 1 }
                 },
                 "additionalProperties": false
             }),
@@ -1085,7 +1094,11 @@ fn push_agreement_lifecycle_actions(
                 permitted: perm_acc,
                 executable: perm_acc,
                 denial_reason: den_acc,
-                defaults: json!({ "agreementId": agr.id, "amendmentId": am.id }),
+                defaults: json!({
+                    "agreementId": agr.id,
+                    "amendmentId": am.id,
+                    "proposalDigest": am.digest,
+                }),
                 expected_receipt_fields: receipt_fields_vec(),
             },
         );
@@ -1237,6 +1250,7 @@ pub fn compute_action_space(
         agreement_id,
         actions,
         blocked_actions,
+        approvals: Vec::new(),
         evaluators: evaluators.to_vec(),
         mcp_tools,
     }
@@ -1335,8 +1349,13 @@ struct ProposeAmendmentArgs {
     amendment_id: Option<String>,
     #[serde(default, alias = "delta_dag")]
     delta_dag: Option<Value>,
+    /// New terms for later periods: positions with their amount or tariff, price rule, tax basis.
+    #[serde(default)]
+    terms: Option<Value>,
     #[serde(default, alias = "delta_ledger")]
     delta_ledger: Option<LedgerTransaction>,
+    #[serde(default, alias = "approval_digest")]
+    approval_digest: Option<String>,
 }
 
 #[cfg_attr(not(feature = "postgres"), allow(dead_code))]
@@ -1347,6 +1366,9 @@ struct AcceptAmendmentArgs {
     agreement_id: String,
     #[serde(alias = "amendment_id")]
     amendment_id: String,
+    /// The digest of the stored proposal, as its proposer and the action space name it.
+    #[serde(alias = "proposal_digest")]
+    proposal_digest: String,
     #[serde(default, alias = "approval_digest")]
     approval_digest: Option<String>,
 }
@@ -1418,6 +1440,9 @@ struct ApproveMandateActionArgs {
     mandate_id: String,
     #[serde(alias = "approval_digest")]
     approval_digest: String,
+    /// How long the approval may be used.
+    #[serde(default, alias = "ttl_seconds")]
+    ttl_seconds: Option<i64>,
 }
 
 #[cfg_attr(not(feature = "postgres"), allow(dead_code))]
@@ -1426,8 +1451,6 @@ struct ApproveMandateActionArgs {
 struct ReconcileEffectArgs {
     #[serde(alias = "effect_id")]
     effect_id: String,
-    #[serde(default, alias = "approval_digest")]
-    approval_digest: Option<String>,
 }
 
 /// Validate any canonical EIS verb and payload schema purely without database state.
@@ -1528,11 +1551,17 @@ pub async fn build_action_space_report(
 ) -> Result<ActionSpaceReport, KernelError> {
     let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
     let model_locks = store.list_model_locks(&scope.tenant).await?;
-    let offers = store.list_offers(&scope.tenant, None).await?;
     let pools = store.list_resource_pools(&scope.tenant).await?;
     let mandates = store
-        .list_mandates(&scope.tenant, Some(&scope.principal_id))
+        .effective_mandates(&scope.tenant, &scope.principal_id)
         .await?;
+    let sale = buyer::Sale {
+        registry,
+        evaluators: &evaluators,
+        locks: &model_locks,
+        mandates: &mandates,
+    };
+    let offers = buyer::listed_offers(scope, &sale, store.list_offers(&scope.tenant, None).await?);
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
@@ -1571,9 +1600,9 @@ pub async fn build_action_space_report(
         &effects,
         &mandates,
     );
-    let is_buyer = match &agreement {
-        Some(agreement) if scope.role == buyer::BUYER => {
-            buyer::is_buyer_of(store, scope, agreement).await?
+    let speaks_for_buyer = match &agreement {
+        Some(agreement) if buyer::is_storefront(scope) => {
+            buyer::is_buyer_of(store, scope, &agreement.id).await?
         }
         _ => false,
     };
@@ -1584,14 +1613,25 @@ pub async fn build_action_space_report(
             block_action(&mut report, "close_billing_period", NO_TARIFF);
         }
     }
+    let approvals = store
+        .open_approvals(
+            &scope.tenant,
+            &scope.principal_id,
+            !buyer::is_storefront(scope),
+        )
+        .await?;
+    let side = match &agreement {
+        Some(agreement) if scope.role != buyer::GUEST => {
+            Some(authority::party(store, scope, &agreement.id).await?)
+        }
+        _ => None,
+    };
+    authority::shape(&mut report, scope, &amendments, side.as_deref(), approvals);
     let offered = buyer::Offered {
-        registry,
-        evaluators: &evaluators,
+        sale: &sale,
         offers: &offers,
-        locks: &model_locks,
-        mandates: &mandates,
         obligations: &obligations,
-        buyer: is_buyer,
+        buyer: speaks_for_buyer,
     };
     buyer::shape(&mut report, scope, &offered);
     Ok(report)
@@ -1685,13 +1725,23 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
+            let model_locks = store.list_model_locks(&scope.tenant).await?;
+            let mandates = store
+                .list_mandates(&scope.tenant, Some(&scope.principal_id))
+                .await?;
+            let sale = buyer::Sale {
+                registry,
+                evaluators,
+                locks: &model_locks,
+                mandates: &mandates,
+            };
             let offers = buyer::listed_offers(
                 scope,
+                &sale,
                 store
                     .list_offers(&scope.tenant, parsed.model_id.as_deref())
                     .await?,
             );
-            let model_locks = store.list_model_locks(&scope.tenant).await?;
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
             let enriched: Vec<Value> = offers
@@ -1782,18 +1832,14 @@ async fn eis_exec_commit_agreement(
     let parsed: CommitAgreementArgs = parse_typed_args("commit_agreement", args)?;
     let quote = store.get_quote(&scope.tenant, &parsed.quote_id).await?;
     store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "commit_agreement",
-            Some((quote.total_minor, &quote.currency)),
-            parsed.approval_digest.as_deref(),
-        )
+        .authorize_mandate(&scope.tenant, &scope.principal_id, "commit_agreement")
         .await?;
+    let (subject, amount_minor, unit) = authority::commitment(&quote, &parsed)?;
     if let Some(existing_agr) = store
         .find_agreement_by_idempotency(&scope.tenant, idem_str)
         .await?
     {
+        authority::same_commitment(&existing_agr, &quote, scope)?;
         st.revision = existing_agr.revision;
         st.agreement_hint = Some(existing_agr.id.clone());
         st.affected_ids.push(existing_agr.id.clone());
@@ -1822,6 +1868,7 @@ async fn eis_exec_commit_agreement(
         rules::agreed_rule(registry, &scope.tenant, &rule)?;
         pinned.insert(rule.port_id, rule.digest);
     }
+    let mut accounts = Vec::new();
     let initial_ledger = if let Some(explicit_tx) = parsed.ledger_transaction {
         Some(explicit_tx)
     } else if !parsed.skip_initial_ledger.unwrap_or(false) && quote.total_minor > 0 {
@@ -1831,8 +1878,8 @@ async fn eis_exec_commit_agreement(
         let seller_acct = parsed
             .seller_account_id
             .unwrap_or_else(|| format!("acct:rev:{}:{}", model_lock.model_id, quote.currency));
-        store
-            .ensure_ledger_account(&LedgerAccount {
+        accounts = vec![
+            LedgerAccount {
                 tenant: scope.tenant.clone(),
                 id: buyer_acct.clone(),
                 agreement_id: None,
@@ -1841,10 +1888,8 @@ async fn eis_exec_commit_agreement(
                 unit: quote.currency.clone(),
                 balance_minor: 0,
                 revision: 1,
-            })
-            .await?;
-        store
-            .ensure_ledger_account(&LedgerAccount {
+            },
+            LedgerAccount {
                 tenant: scope.tenant.clone(),
                 id: seller_acct.clone(),
                 agreement_id: None,
@@ -1853,8 +1898,8 @@ async fn eis_exec_commit_agreement(
                 unit: quote.currency.clone(),
                 balance_minor: 0,
                 revision: 1,
-            })
-            .await?;
+            },
+        ];
         Some(LedgerTransaction {
             tenant: scope.tenant.clone(),
             id: format!("ltx-commit-{}", &idem_str[..idem_str.len().min(32)]),
@@ -1870,18 +1915,34 @@ async fn eis_exec_commit_agreement(
     } else {
         None
     };
-    let agr = store
-        .commit_agreement(
-            &scope.tenant,
-            &quote.id,
-            &parsed.allocation_ids,
-            party_set.into_iter().collect(),
-            pinned,
-            initial_ledger,
-            Vec::new(),
-            idem_str,
-        )
+    // The amount counts in the transaction that creates the agreement, or neither exists.
+    let mut action = store
+        .begin_action(&scope.tenant, &scope.principal_id, "commit_agreement")
         .await?;
+    for account in &accounts {
+        PgKernelStore::ensure_ledger_account_in_conn(action.conn(), account).await?;
+    }
+    let agr = PgKernelStore::commit_agreement_in_conn(
+        action.conn(),
+        &scope.tenant,
+        &quote.id,
+        &parsed.allocation_ids,
+        party_set.into_iter().collect(),
+        pinned,
+        initial_ledger,
+        Vec::new(),
+        idem_str,
+    )
+    .await?;
+    authority::same_commitment(&agr, &quote, scope)?;
+    let binding = Binding {
+        subject: &subject,
+        amount_minor,
+        unit: &unit,
+        reference: idem_str,
+        approval_digest: parsed.approval_digest.as_deref(),
+    };
+    action.reserve(binding).await?.commit().await?;
     st.revision = agr.revision;
     st.agreement_hint = Some(agr.id.clone());
     st.affected_ids.push(agr.id.clone());
@@ -1907,13 +1968,7 @@ async fn eis_exec_binding_verb(
         "reserve_allocation" => {
             let parsed: ReserveAllocationArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let window = match (parsed.slot_start_secs, parsed.slot_end_secs) {
                 (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
@@ -1957,13 +2012,7 @@ async fn eis_exec_binding_verb(
                 .evaluate(parsed.valuation_input.clone())
                 .map_err(|e| KernelError::validation(format!("valuation rejected input: {e}")))?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let quote_id = format!(
                 "q-{}",
@@ -1988,7 +2037,7 @@ async fn eis_exec_binding_verb(
                         &scope.principal_id,
                         port.as_ref(),
                         parsed.valuation_input,
-                        parsed.ttl_seconds.unwrap_or(300),
+                        parsed.ttl_seconds.unwrap_or(validity::DEFAULT_QUOTE_SECS),
                     )
                     .await?
             };
@@ -1999,248 +2048,9 @@ async fn eis_exec_binding_verb(
         "commit_agreement" => {
             eis_exec_commit_agreement(store, registry, scope, args, idem_str, st).await
         }
-        "propose_amendment" => eis_exec_propose_amendment(store, scope, args, idem_str, st).await,
-        _ => eis_exec_accept_amendment(store, scope, args, st).await,
+        "propose_amendment" => authority::propose_amendment(store, scope, args, idem_str, st).await,
+        _ => authority::accept_amendment(store, scope, args, idem_str, st).await,
     }
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_propose_amendment(
-    store: &PgKernelStore,
-    scope: &RequestScope,
-    args: Value,
-    idem_str: &str,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: ProposeAmendmentArgs = parse_typed_args("propose_amendment", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "propose_amendment",
-            None,
-            None,
-        )
-        .await?;
-    let existing_ams = store
-        .list_amendments(&scope.tenant, &parsed.agreement_id)
-        .await?;
-    let next_seq = existing_ams
-        .iter()
-        .map(|a| a.amendment_seq)
-        .max()
-        .unwrap_or(0)
-        + 1;
-    let am_id = parsed.amendment_id.unwrap_or_else(|| {
-        format!(
-            "am-{}",
-            &crate::traits::canonical_sha256(&(&parsed.agreement_id, idem_str))
-                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-        )
-    });
-    let delta_dag_val = parsed.delta_dag.unwrap_or_else(|| {
-        json!({
-            "reason": parsed.reason,
-            "add_nodes": [],
-            "add_edges": []
-        })
-    });
-    let delta_ledger_val = parsed
-        .delta_ledger
-        .as_ref()
-        .map(|tx| serde_json::to_value(tx).unwrap_or_default())
-        .unwrap_or_else(|| json!({}));
-    let digest = crate::traits::canonical_sha256(&(
-        &parsed.agreement_id,
-        next_seq,
-        &delta_dag_val,
-        &delta_ledger_val,
-    ))
-    .map_err(KernelError::internal)?;
-    let am = store
-        .propose_amendment(&Amendment {
-            tenant: scope.tenant.clone(),
-            id: am_id,
-            agreement_id: parsed.agreement_id.clone(),
-            amendment_seq: next_seq,
-            delta_dag: delta_dag_val,
-            delta_ledger: delta_ledger_val,
-            state: "proposed".into(),
-            proposer_principal_id: scope.principal_id.clone(),
-            approved_by_principal_id: None,
-            digest,
-            idempotency_key: idem_str.to_string(),
-        })
-        .await?;
-    st.agreement_hint = Some(parsed.agreement_id.clone());
-    st.affected_ids.push(am.id.clone());
-    st.affected_ids.push(parsed.agreement_id);
-    st.events.push("kernel.amendment.proposed".into());
-    Ok(json!({ "amendment": am }))
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_accept_amendment(
-    store: &PgKernelStore,
-    scope: &RequestScope,
-    args: Value,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: AcceptAmendmentArgs = parse_typed_args("accept_amendment", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "accept_amendment",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
-    let am = store
-        .get_amendment(&scope.tenant, &parsed.amendment_id)
-        .await?;
-    #[derive(Default, Deserialize)]
-    #[serde(default)]
-    struct DeltaDagWire {
-        add_nodes: Vec<ObligationNode>,
-        add_edges: Vec<ObligationEdge>,
-    }
-    let dag_wire: DeltaDagWire = serde_json::from_value(am.delta_dag.clone()).unwrap_or_default();
-    let delta_ledger: Option<LedgerTransaction> = if am.delta_ledger.is_object()
-        && am
-            .delta_ledger
-            .get("entries")
-            .and_then(Value::as_array)
-            .is_some()
-    {
-        Some(
-            serde_json::from_value(am.delta_ledger.clone()).map_err(|e| {
-                KernelError::validation(format!("invalid amendment deltaLedger: {e}"))
-            })?,
-        )
-    } else {
-        None
-    };
-    let updated = store
-        .accept_amendment(
-            &scope.tenant,
-            &parsed.agreement_id,
-            &parsed.amendment_id,
-            &scope.principal_id,
-            AmendmentDelta {
-                added_obligations: dag_wire.add_nodes,
-                added_edges: dag_wire.add_edges,
-                cancel_node_keys: Vec::new(),
-                ledger_tx: delta_ledger,
-                effects: Vec::new(),
-            },
-        )
-        .await?;
-    st.revision = updated.revision;
-    st.agreement_hint = Some(updated.id.clone());
-    st.affected_ids.push(updated.id.clone());
-    st.affected_ids.push(parsed.amendment_id);
-    st.events.push("kernel.amendment.accepted".into());
-    Ok(json!({ "agreement": updated }))
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_submit_attestation(
-    store: &PgKernelStore,
-    registry: &Arc<RwLock<KernelRegistry>>,
-    scope: &RequestScope,
-    args: Value,
-    idem_str: &str,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: SubmitAttestationArgs = parse_typed_args("submit_attestation", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "submit_attestation",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
-    let att_id = format!(
-        "att-{}",
-        &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, idem_str))
-            .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-    );
-    let (stored_att, newly_satisfied) = store
-        .submit_attestation(&Attestation {
-            tenant: scope.tenant.clone(),
-            id: att_id,
-            agreement_id: parsed.agreement_id.clone(),
-            obligation_id: parsed.obligation_id.clone(),
-            attester_principal_id: scope.principal_id.clone(),
-            attestation_type: parsed.attestation_type,
-            proof_digest: parsed.proof_digest,
-            evidence: parsed.evidence,
-            idempotency_key: idem_str.to_string(),
-        })
-        .await?;
-    let mut dispatched_effect: Option<OutboxEffect> = None;
-    if let Some(eff_spec) = parsed.outbox_effect {
-        let outbox_started = std::time::Instant::now();
-        let eff = store
-            .enqueue_outbox_effect(&NewOutboxEffect {
-                tenant: scope.tenant.clone(),
-                id: format!(
-                    "eff-{}",
-                    &crate::traits::canonical_sha256(&(
-                        &parsed.agreement_id,
-                        &eff_spec.action,
-                        idem_str
-                    ))
-                    .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-                ),
-                agreement_id: Some(parsed.agreement_id.clone()),
-                obligation_id: Some(parsed.obligation_id.clone()),
-                adapter_id: eff_spec.adapter_id.clone(),
-                action: eff_spec.action,
-                payload: eff_spec.payload,
-                idempotency_key: format!("eff:{idem_str}"),
-            })
-            .await?;
-        st.exec_trace.outbox_recorded = true;
-        st.exec_trace.outbox_duration_us = outbox_started.elapsed().as_micros() as u64;
-        st.exec_trace.outbox_effect_id = Some(eff.id.clone());
-        st.exec_trace.effect_adapter_id = Some(eff_spec.adapter_id.clone());
-        if eff_spec.dispatch_outside_tx {
-            let adapter_opt = registry
-                .read()
-                .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-                .effect_adapter(&eff_spec.adapter_id);
-            if let Some(adapter) = adapter_opt {
-                let adapter_started = std::time::Instant::now();
-                let updated = store
-                    .dispatch_effect_outside_tx(&scope.tenant, &eff.id, adapter.as_ref())
-                    .await?;
-                st.exec_trace.effect_adapter_invoked = true;
-                st.exec_trace.effect_adapter_duration_us =
-                    adapter_started.elapsed().as_micros() as u64;
-                st.external_status = Some(format!("{:?}", updated.state).to_lowercase());
-                dispatched_effect = Some(updated);
-            } else {
-                st.external_status = Some("pending".into());
-                dispatched_effect = Some(eff);
-            }
-        } else {
-            st.external_status = Some(format!("{:?}", eff.state).to_lowercase());
-            dispatched_effect = Some(eff);
-        }
-    }
-    st.agreement_hint = Some(parsed.agreement_id.clone());
-    st.affected_ids.push(stored_att.id.clone());
-    st.affected_ids.push(parsed.obligation_id);
-    st.events.push("kernel.attestation.submitted".into());
-    Ok(json!({
-        "attestation": stored_att,
-        "newlySatisfied": newly_satisfied,
-        "outboxEffect": dispatched_effect,
-    }))
 }
 
 #[cfg(feature = "postgres")]
@@ -2253,35 +2063,48 @@ async fn eis_exec_close_billing_period(
     st: &mut EisExecState,
 ) -> Result<Value, KernelError> {
     let parsed: CloseBillingPeriodArgs = parse_typed_args("close_billing_period", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "close_billing_period",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
     let find_rule = |rule: &VersionedPortId| rules::agreed_rule(registry, &scope.tenant, rule);
-    let (closed, posted) = store
-        .close_agreed_period(
-            &PeriodClose {
-                tenant: &scope.tenant,
-                agreement_id: &parsed.agreement_id,
-                period_key: &parsed.period_key,
-                buyer: PeriodSide {
-                    account_prefix: "acct:ar",
-                    holder: &scope.principal_id,
-                },
-                seller: PeriodSide {
-                    account_prefix: "acct:rev",
-                    holder: "counterparty",
-                },
-                idempotency_key: idem_str,
-            },
-            &find_rule,
-        )
+    let mut action = store
+        .begin_action(&scope.tenant, &scope.principal_id, "close_billing_period")
         .await?;
+    let closed = PgKernelStore::close_agreed_period_in_conn(
+        action.conn(),
+        &PeriodClose {
+            tenant: &scope.tenant,
+            agreement_id: &parsed.agreement_id,
+            period_key: &parsed.period_key,
+            buyer: PeriodSide {
+                account_prefix: "acct:ar",
+                holder: &scope.principal_id,
+            },
+            seller: PeriodSide {
+                account_prefix: "acct:rev",
+                holder: "counterparty",
+            },
+            idempotency_key: idem_str,
+        },
+        &find_rule,
+    )
+    .await?;
+    let posted = match &closed.ledger_transaction_id {
+        Some(id) => {
+            Some(PgKernelStore::ledger_transaction_in_conn(action.conn(), &scope.tenant, id).await?)
+        }
+        None => None,
+    };
+    if let Some(posting) = posted.as_ref().filter(|_| closed.created) {
+        let (amount_minor, unit) = BoundAmount::posted(posting)?.in_unit(&closed.bill.currency);
+        action = action
+            .reserve(Binding {
+                subject: &format!("period:{}|{}", parsed.agreement_id, parsed.period_key),
+                amount_minor,
+                unit: &unit,
+                reference: idem_str,
+                approval_digest: parsed.approval_digest.as_deref(),
+            })
+            .await?;
+    }
+    action.commit().await?;
     st.agreement_hint = Some(parsed.agreement_id.clone());
     st.affected_ids.push(parsed.agreement_id);
     st.affected_ids.extend(closed.ledger_transaction_id);
@@ -2306,18 +2129,12 @@ async fn eis_exec_execution_verb(
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "submit_attestation" => {
-            eis_exec_submit_attestation(store, registry, scope, args, idem_str, st).await
+            authority::submit_attestation(store, registry, scope, args, idem_str, st).await
         }
         "record_meter_reading" => {
             let parsed: RecordMeterReadingArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let mr_id = format!(
                 "mr-{}",
@@ -2350,39 +2167,12 @@ async fn eis_exec_execution_verb(
             eis_exec_close_billing_period(store, registry, scope, args, idem_str, st).await
         }
         "approve_mandate_action" => {
-            let parsed: ApproveMandateActionArgs = parse_typed_args(canonical_verb, args)?;
-            let caller_mandates = store
-                .list_mandates(&scope.tenant, Some(&scope.principal_id))
-                .await?;
-            let has_approver = caller_mandates.iter().any(|m| {
-                m.active
-                    && (m.allowed_actions.contains("approve_mandate_action")
-                        || m.allowed_actions.contains("*")
-                        || m.role == "approver"
-                        || m.role == "admin")
-            });
-            if !has_approver {
-                return Err(KernelError::unauthorized(
-                    "principal lacks mandate approval authority",
-                ));
-            }
-            store
-                .approve_mandate_action(&scope.tenant, &parsed.mandate_id, &parsed.approval_digest)
-                .await?;
-            st.affected_ids.push(parsed.mandate_id);
-            st.events.push("kernel.mandate.approved".into());
-            Ok(json!({ "approvedDigest": parsed.approval_digest }))
+            authority::approve_mandate_action(store, scope, args, idem_str, st).await
         }
         "reconcile_effect" => {
             let parsed: ReconcileEffectArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    parsed.approval_digest.as_deref(),
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let effect = store
                 .get_outbox_effect(&scope.tenant, &parsed.effect_id)
@@ -2424,7 +2214,7 @@ pub async fn execute_eis_verb_traced(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     project_lock: &ProjectLock,
-    scope: RequestScope,
+    mut scope: RequestScope,
     raw_operation: &str,
     mut args: Value,
     idempotency: IdempotencyKey,
@@ -2521,6 +2311,10 @@ pub async fn execute_eis_verb_traced(
         .saturating_sub(st.exec_trace.outbox_duration_us)
         .saturating_sub(st.exec_trace.effect_adapter_duration_us);
 
+    if canonical_verb == "commit_agreement" && buyer::is_storefront(&scope) {
+        // What a caller has just bound is theirs to see.
+        scope.agreement = st.agreement_hint.clone();
+    }
     let post_space = build_action_space_report(
         store,
         registry,

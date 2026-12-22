@@ -9,6 +9,8 @@ export type Profile = {
 };
 export type Scenario = {
   id: string;
+  /** A group of customers or a whole business with several roles. */
+  kind?: "customers" | "business";
   title: string;
   members: number;
   updatedAt?: string;

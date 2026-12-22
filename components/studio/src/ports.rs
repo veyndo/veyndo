@@ -4,6 +4,29 @@ use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_intelligence::ports::AgentHost;
 
+/// The figures of the active business models. Their records belong to components this one does not depend on.
+pub trait BusinessRecords: Send + Sync {
+    fn figures<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        h: &'a RequestContext,
+        tenant: &'a str,
+    ) -> PortFuture<'a, crate::domain::business_figures::BusinessFigures>;
+}
+
+static BUSINESS_RECORDS: std::sync::OnceLock<Box<dyn BusinessRecords>> = std::sync::OnceLock::new();
+
+pub fn install_business_records(provider: Box<dyn BusinessRecords>) {
+    let _ = BUSINESS_RECORDS.set(provider);
+}
+
+pub(crate) fn business_records() -> veyndo_core::Result<&'static dyn BusinessRecords> {
+    BUSINESS_RECORDS
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("Business records unavailable"))
+}
+
 /// The server side of reviewed work; binding, approval, execution and application stay in this component.
 pub trait WorkHost: AgentHost {
     /// The native configuration operations the actor may run as reviewed work, with their input schemas.

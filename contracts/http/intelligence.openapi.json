@@ -773,6 +773,59 @@
         ]
       }
     },
+    "/api/agent/scenario-businesses": {
+      "post": {
+        "operationId": "postAgentScenarioBusinesses",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_runs/scenarios.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "assistant.use",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/agent/scenario-probes": {
       "get": {
         "operationId": "getAgentScenarioProbes",
@@ -1097,6 +1150,67 @@
           }
         },
         "x-veyndo-source": "src/agent_runs/scenarios.rs",
+        "x-veyndo-permission": "assistant.use",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/agent/scenarios/{id}/stop": {
+      "post": {
+        "operationId": "postAgentScenariosByIdStop",
+        "tags": [
+          "intelligence"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_runs/scenarios.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
         "x-veyndo-permission": "assistant.use",
         "security": [
           {
@@ -2915,6 +3029,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"
@@ -4605,15 +4723,7 @@
                 },
                 "role": {
                   "enum": [
-                    "customer",
-                    "merchant",
-                    "employee",
-                    "supplier",
-                    "partner",
-                    "accounting",
-                    "procurement_agent",
-                    "development_agent",
-                    "qa_agent"
+                    "customer"
                   ],
                   "type": "string"
                 }
@@ -4657,6 +4767,216 @@
         "type": "object"
       },
       "MerchantScenarioCreateOutput": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantScenarioBusinessInput": {
+        "additionalProperties": false,
+        "properties": {
+          "aiCallLimit": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "business": {
+            "enum": [
+              "rental",
+              "marketplace",
+              "supply"
+            ],
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "rules",
+              "model"
+            ],
+            "type": "string"
+          },
+          "inference": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "maxLength": 128,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provider": {
+                "enum": [
+                  "platform",
+                  "ollama",
+                  "openai",
+                  "anthropic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider"
+            ],
+            "type": "object"
+          },
+          "instruction": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "customer",
+                "merchant",
+                "employee",
+                "accounting",
+                "partner",
+                "supplier",
+                "procurement"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 2,
+            "type": "array"
+          },
+          "seconds": {
+            "maximum": 1800,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stepLimit": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "title",
+          "business",
+          "roles",
+          "decision",
+          "seed",
+          "stepLimit",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "MerchantScenarioBusinessOutput": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantScenarioStopInput": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "MerchantScenarioStopOutput": {
         "properties": {
           "elements": {
             "items": {
@@ -6639,6 +6959,102 @@
       },
       "output": {
         "$ref": "#/components/schemas/MerchantScenarioCreateOutput"
+      }
+    },
+    {
+      "name": "merchant.scenario.business",
+      "description": "Run a business with several roles in a private sandbox; each role acts through the shop's interfaces with its own rights",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantScenarioBusinessInput"
+      },
+      "cost": "model",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "product",
+            "cart",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall",
+          "backgroundJob"
+        ],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.readiness"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioBusinessOutput"
+      }
+    },
+    {
+      "name": "merchant.scenario.stop",
+      "description": "Stop a running simulation and end the identities of its roles; recorded steps stay readable",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantScenarioStopInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.list"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioStopOutput"
       }
     },
     {

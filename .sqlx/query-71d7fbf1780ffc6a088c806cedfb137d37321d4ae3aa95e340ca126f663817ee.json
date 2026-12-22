@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO capacity_allocations(tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state)\n           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed') ON CONFLICT (tenant, id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "71d7fbf1780ffc6a088c806cedfb137d37321d4ae3aa95e340ca126f663817ee"
+}

@@ -30,6 +30,39 @@ pub async fn bind(conn: &mut PgConnection, id: &str, data: &Value, token: &str) 
     Ok(())
 }
 
+/// Locks every cart of an account, in one order for every caller.
+pub async fn hold(conn: &mut PgConnection, t: &str, customer: &str, email: &str) -> Result<()> {
+    sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND (data->>'customer_id'=$2 OR data->>'email'=$3) ORDER BY id FOR UPDATE"#,
+        t,
+        customer,
+        email
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(())
+}
+
+/// Removes the buyer of an account from all its carts and rotates their tokens with `salt`; returns the cart IDs.
+/// A completed cart keeps the reference to its order and no copy of it, as after compaction.
+pub async fn forget(
+    conn: &mut PgConnection,
+    t: &str,
+    customer: &str,
+    email: &str,
+    salt: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE carts SET token=md5(id||$1),data=data||'{"email":null,"customer_id":null,"group":"consumer","company":null,"buyer":null,"b2b":null,"checkout":null,"session":"erased"}'||CASE WHEN status='completed' THEN jsonb_build_object('order',jsonb_build_object('id',data->'order'->'id','compact',true)) ELSE '{}' END,revision=revision+1 WHERE tenant=$2 AND (data->>'customer_id'=$3 OR data->>'email'=$4) RETURNING id AS "id!""#,
+        salt,
+        t,
+        customer,
+        email
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Clears the account fields of the open carts of an email and rotates their tokens with `salt`.
 pub async fn detach(conn: &mut PgConnection, t: &str, email: &str, salt: &str) -> Result<()> {
     sqlx::query!(r#"UPDATE carts SET token=md5(id||$1),data=jsonb_set(jsonb_set(jsonb_set(jsonb_set(data,'{email}','null'),'{customer_id}','null'),'{group}','"consumer"'),'{company}','null'),revision=revision+1 WHERE tenant=$2 AND data->>'email'=$3 AND status='open'"#, salt, t, email)

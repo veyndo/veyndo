@@ -231,11 +231,11 @@ pub struct PeriodBill {
     pub rated: Vec<RatedPosition>,
 }
 
-/// Decimal places of a currency's minor unit where it is not two (ISO 4217).
+/// Decimal places of a currency's minor unit: ISO 4217, except that krónur keep the two decimals shops and payment providers count.
 pub fn minor_digits(currency: &str) -> u8 {
     match currency {
-        "BIF" | "CLP" | "DJF" | "GNF" | "ISK" | "JPY" | "KMF" | "KRW" | "PYG" | "RWF" | "UGX"
-        | "UYI" | "VND" | "VUV" | "XAF" | "XOF" | "XPF" => 0,
+        "BIF" | "CLP" | "DJF" | "GNF" | "JPY" | "KMF" | "KRW" | "PYG" | "RWF" | "UGX" | "UYI"
+        | "VND" | "VUV" | "XAF" | "XOF" | "XPF" => 0,
         "BHD" | "IQD" | "JOD" | "KWD" | "LYD" | "OMR" | "TND" => 3,
         "CLF" | "UYW" => 4,
         _ => 2,

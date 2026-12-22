@@ -348,6 +348,15 @@ impl IntelligenceApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent/scenario-businesses` · permission `assistant.use`
+    pub async fn post_agent_scenario_businesses(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/agent/scenario-businesses", &[], options)
+            .await
+    }
     /// `POST /api/agent/scenario-probes` · permission `assistant.use`
     pub async fn post_agent_scenario_probes(
         &self,
@@ -367,6 +376,21 @@ impl IntelligenceApi<'_> {
     pub async fn post_agent_scenarios(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/agent/scenarios", &[], options)
+            .await
+    }
+    /// `POST /api/agent/scenarios/{id}/stop` · permission `assistant.use`
+    pub async fn post_agent_scenarios_by_id_stop(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/scenarios/{id}/stop",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/agent/tasks/{id}/apply` · permission `catalog.write`

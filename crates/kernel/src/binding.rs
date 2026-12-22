@@ -86,6 +86,9 @@ pub struct Agreement {
     pub revision: i64,
 }
 
+/// The side a merchant account acts for: the seller, whichever of the shop's people signs in.
+pub const SELLER_PARTY: &str = "merchant";
+
 /// Append-only change proposal / executed amendment on an active Agreement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,9 +101,29 @@ pub struct Amendment {
     pub delta_ledger: serde_json::Value,
     pub state: String,
     pub proposer_principal_id: String,
+    /// The side that proposed; only another party accepts. Missing on proposals from before the rule.
+    #[serde(default)]
+    pub proposer_party: Option<String>,
     pub approved_by_principal_id: Option<String>,
+    /// What an acceptance names: the stored change with its place in the agreement and its proposing side.
     pub digest: String,
     pub idempotency_key: String,
+}
+
+impl Amendment {
+    /// The digest of the change as stored.
+    pub fn proposal_digest(&self) -> Result<String, KernelError> {
+        canonical_sha256(&serde_json::json!({
+            "tenant": self.tenant,
+            "amendmentId": self.id,
+            "agreementId": self.agreement_id,
+            "amendmentSeq": self.amendment_seq,
+            "proposerParty": self.proposer_party,
+            "deltaDag": self.delta_dag,
+            "deltaLedger": self.delta_ledger,
+        }))
+        .map_err(KernelError::internal)
+    }
 }
 
 /// Compute cryptographic Agreement digest binding (OfferVersionDigest, ModelLockDigest, QuoteDigest, PinnedProviderDigests).

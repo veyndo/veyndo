@@ -18,12 +18,14 @@ sale, App Studio template edited, previewed, installed in a sandbox and released
 pricing app changed in its test bench and released to the storefront cart, a service app
 called in a sandbox and released, a checkout rule described in words, written with recorded answers of a
 local model, built by the runner and released after its five reviews, system index and an installed app's capability taken into
-a draft, sandbox change reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
+a draft, sandbox change reviewed and released, a simulated rental business with four roles
+in a sandbox, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
-used by a shopper, and the Studio navigation of a retail, rental, energy, marketplace and
+used by a shopper, a rented machine that is returned and a partner's payout that is released from
+their lists, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
 
@@ -63,6 +65,7 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from testing import business_records
 from testing.app_approval import consent
 from testing.app_sandbox_service import SandboxService
 from testing.app_studio_server import runner
@@ -81,8 +84,8 @@ SAMPLE_CATALOG = {'products': [
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'catalogai', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'deployed')
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'operator', 'operations',
+            'imports', 'tree', 'offers', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -317,18 +320,43 @@ def business(shop, profiles, activate=True):
     usage_agreement(call, owner, period['subscriptionId'],
                     {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
     call(path + 'metering/rate', {key: period[key] for key in ('subscriptionId', 'periodKey')}, owner)
-    share = {'role': 'executor', 'obligationId': 'goods', 'providerVerified': True}
+    share = {'role': 'executor', 'obligationId': 'goods'}
     call(path + 'splits', {'orderId': 'journey-order', 'split': {
         'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000,
         'shares': [{**share, 'partyId': 'Hofladen Nord', 'shareMinor': 9000},
                    {**share, 'partyId': 'Marktplatz', 'obligationId': 'platform', 'shareMinor': 1000}]}}, owner)
-    call('/api/workspace/roles/clerk', {'revision': 0, 'data': {
-        'name': {'en-GB': 'Clerk', 'de-DE': 'Sachbearbeitung'}, 'active': True,
-        'permissions': ['catalog.read', 'orders.read', 'customers.read', 'customers.pii', 'channels.read']}}, owner, 'PUT')
     if activate:
         update_commerce(shop, lambda data: data.update(activeBusinessModels=[model]))
+    return members(shop)
+
+
+def members(shop):
+    """The owner, a viewer and a clerk who reads orders without payments and changes nothing."""
+    call('/api/workspace/roles/clerk', {'revision': 0, 'data': {
+        'name': {'en-GB': 'Clerk', 'de-DE': 'Sachbearbeitung'}, 'active': True,
+        'permissions': ['catalog.read', 'orders.read', 'customers.read', 'customers.pii', 'channels.read']}}, merchant(shop), 'PUT')
     return {'owner': {key: shop[key] for key in ('id', 'email', 'password')},
             'viewer': member(shop, 'viewer'), 'clerk': member(shop, 'clerk')}
+
+
+def rented_machine(shop):
+    """An ordered machine that should be back already, thirty later rentals, a divided payment and a provider that pays partners."""
+    records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
+    records.post('/capacity/pools', {'resourceKey': 'Bagger 7', 'totalCapacity': 2, 'unit': 'device'})
+    line = records.publish('machine-hire', 'bag', 'Bagger 7')
+    records.activate('machine-hire', 'marketplace')
+    order = records.rent('machine-hire', line, 'bag', 'Bagger 7', (now - 3 * day, now - day))
+    rental = records.records('rentals')['elements'][0]
+    records.run(rental['actions'][0])
+    for number in range(30):
+        records.post('/rentals', {'id': f'later-{number:02}', 'orderId': 'later-orders', 'resourceKey': 'Rüttelplatte', 'depositMinor': 0,
+                                  'startsAt': now + 9 * day, 'endsAt': now + 10 * day})
+    share = {'role': 'executor', 'obligationId': 'goods'}
+    records.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': [
+        {**share, 'partyId': 'Hofladen Nord', 'shareMinor': 9000},
+        {**share, 'partyId': 'Marktplatz', 'role': 'platform', 'obligationId': 'platform', 'shareMinor': 1000}]}})
+    business_records.connect_payout_provider(as_owner, shop['id'])
+    return {'order': order, 'rental': rental['id'], 'members': members(shop)}
 
 
 def published_offer(shop):
@@ -349,11 +377,15 @@ def published_offer(shop):
     return stage
 
 
+def as_owner(tenant, statement):
+    """Runs a statement as the owner of this isolated test database; `:'shop'` names the shop."""
+    subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1', '-v', f'shop={tenant}'),
+                   input=statement, text=True, check=True, stdout=subprocess.DEVNULL)
+
+
 def platform_operator(shop):
     """Makes the journey owner the operator of this isolated test database's platform."""
-    subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1'),
-                   input=f"INSERT INTO platform_operators(user_id) VALUES('{shop['user']}');", text=True, check=True,
-                   stdout=subprocess.DEVNULL)
+    as_owner(shop['id'], f"INSERT INTO platform_operators(user_id) VALUES('{shop['user']}');")
 
 
 def run_journeys(fixture_data, extra_env):
@@ -433,6 +465,7 @@ try:
         shops[label] = register(label)
         # The retail journey activates its model in Studio, starting from a shop without one.
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
+    shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
@@ -450,8 +483,8 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, Studio navigation of '
+          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, operator platform AI settings, operator operations '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

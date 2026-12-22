@@ -32,6 +32,11 @@ pub const RECEIVE_RETURN: &str = "veyndo:return:receive";
 pub const REFUND_RETURN: &str = "veyndo:return:refund";
 pub const FULFIL_EXTENSION: &str = "veyndo:extension:fulfil";
 
+/// Evidence on the first step of a line that names the record behind it, such as a rental.
+pub const LINE_CLAIMED: &str = "line.claimed";
+/// The second part of the types that money, external effects and held stock settle, never a word.
+const RECORDED_FAMILIES: [&str; 3] = ["ledger", "effect", "allocation"];
+
 const MERCHANT: &str = "merchant";
 const BUYER: &str = "buyer";
 /// Prefix of the one obligation per line that a published composition binds.
@@ -86,6 +91,14 @@ impl LineKind {
             FulfilmentKind::RentalHandover => Self::Rental,
             FulfilmentKind::MeteredSettlement => Self::Usage,
             FulfilmentKind::Extension { code } => Self::of_commitment(code),
+        }
+    }
+
+    /// The kind of line an obligation belongs to, whether it is a named step or the one obligation of a composed line.
+    pub fn of_obligation(type_uri: &str) -> Option<Self> {
+        match type_uri.strip_prefix(COMMITMENT) {
+            Some(code) => Some(Self::of_commitment(code)),
+            None => Self::of_step(type_uri),
         }
     }
 
@@ -209,6 +222,41 @@ impl LineKind {
             .max()
             .unwrap_or(0)
             + 1
+    }
+}
+
+/// The deliveries of an agreement a parcel is about: the one its goods share (`None`), or every line of a composed
+/// offer that promises one, by its key. Empty when nothing is delivered.
+pub fn delivery_lines(obligations: &[(String, ObligationNode)]) -> Vec<Option<&str>> {
+    let shared = obligations
+        .iter()
+        .any(|(_, node)| matches!(node.type_uri.as_str(), SHIP_PARCEL | CONFIRM_DELIVERY));
+    if shared {
+        return vec![None];
+    }
+    let composed = LineKind::Delivery.composed_type();
+    obligations
+        .iter()
+        .filter(|(_, node)| node.type_uri == composed)
+        .map(|(_, node)| Some(node.node_key.as_str()))
+        .collect()
+}
+
+/// Whether the word of the merchant settles a step: no payment, parcel, return, access right, booking or rental of the
+/// shop does. A type of an extension or of the shop's own model counts unless it declares money, an effect or stock.
+pub fn settled_by_word(type_uri: &str) -> bool {
+    let kind = LineKind::of_step(type_uri).or_else(|| {
+        LineKind::ALL
+            .into_iter()
+            .find(|kind| kind.composed_type() == type_uri)
+    });
+    match kind {
+        Some(LineKind::Access | LineKind::Delivery | LineKind::Rental | LineKind::Return) => false,
+        Some(_) => !matches!(type_uri, RESERVE_CAPACITY | SPLIT_SETTLEMENT),
+        None => type_uri
+            .split(':')
+            .nth(1)
+            .is_some_and(|family| !RECORDED_FAMILIES.contains(&family)),
     }
 }
 
@@ -364,6 +412,69 @@ mod tests {
             blueprint,
             order_blueprint("offer-lines", "1.0.0", Vec::new(), &reversed)
         );
+    }
+
+    #[test]
+    fn a_parcel_is_about_the_shared_delivery_or_every_composed_one() {
+        let named = |nodes: Vec<ObligationNode>| -> Vec<(String, ObligationNode)> {
+            nodes.into_iter().map(|n| (n.node_key.clone(), n)).collect()
+        };
+        let lines = [LineKind::Delivery, LineKind::Delivery, LineKind::Rental];
+        let order = named(order_blueprint("m", "1", Vec::new(), &lines).obligations);
+        assert_eq!(delivery_lines(&order), [None]);
+        let composed = LineKind::Delivery.composed_type();
+        let offer = named(vec![
+            step("first", &composed, MERCHANT, "first"),
+            step(
+                "course",
+                &LineKind::Access.composed_type(),
+                MERCHANT,
+                "course",
+            ),
+            step("second", &composed, MERCHANT, "second"),
+        ]);
+        assert_eq!(delivery_lines(&offer), [Some("first"), Some("second")]);
+        let (access, _) = LineKind::Access.line(1);
+        assert!(delivery_lines(&named(access)).is_empty());
+    }
+
+    #[test]
+    fn only_steps_without_a_record_of_their_own_are_settled_by_word() {
+        for step in [
+            PROVIDE_CAPACITY,
+            PERFORM_SERVICE,
+            ACCEPT_SERVICE,
+            ACCEPT_QUOTE,
+            METER_USAGE,
+            BILL_USAGE,
+            PAY_OUT_SHARES,
+            FULFIL_EXTENSION,
+            "veyndo:commitment:reserve_window",
+            "acme:calibration:run",
+        ] {
+            assert!(settled_by_word(step), "{step}");
+        }
+        for step in [
+            RESERVE_STOCK,
+            BOOK_RECEIVABLE,
+            CAPTURE_PAYMENT,
+            SHIP_PARCEL,
+            CONFIRM_DELIVERY,
+            GRANT_ACCESS,
+            RESERVE_CAPACITY,
+            HAND_OVER_RENTAL,
+            RETURN_RENTAL,
+            SETTLE_DEPOSIT,
+            SPLIT_SETTLEMENT,
+            RECEIVE_RETURN,
+            REFUND_RETURN,
+            "veyndo:commitment:deliver",
+            "veyndo:commitment:loan_and_return",
+            "acme:effect:charge",
+            "unnamed",
+        ] {
+            assert!(!settled_by_word(step), "{step}");
+        }
     }
 
     #[test]

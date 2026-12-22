@@ -14,6 +14,7 @@ import {
   agentAllowanceExhausted,
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
+import { recordErrors } from "./record-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Consent contact data missing; enter the agreed email or phone, or withdraw marketing consent":
@@ -56,6 +57,7 @@ const messages: Record<string, readonly string[]> = {
   ],
   ...modelErrors,
   ...paymentErrors,
+  ...recordErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
   ...appUpgradeErrors,
@@ -228,6 +230,12 @@ const messages: Record<string, readonly string[]> = {
     "Ce numéro de produit est déjà utilisé. Choisissez un autre numéro.",
     "Este número de producto ya está en uso. Elige otro número.",
   ],
+  "No order matches the reference of this withdrawal": [
+    "No order of this shop has this number. Check it, or save the review without an order.",
+    "In diesem Shop gibt es keine Bestellung mit dieser Nummer. Prüfe sie oder speichere die Prüfung ohne Bestellung.",
+    "Aucune commande de cette boutique ne porte ce numéro. Vérifiez-le ou enregistrez l’examen sans commande.",
+    "Ningún pedido de esta tienda tiene este número. Compruébalo o guarda la revisión sin pedido.",
+  ],
   "Product sources changed; ask again": [
     "The product or its sources changed while answering. Please ask again for current information.",
     "Das Produkt oder seine Quellen wurden während der Antwort geändert. Frage erneut nach den aktuellen Angaben.",
@@ -324,7 +332,7 @@ const fallback: Record<string, readonly string[]> = {
 export function responseError(
   detail: string,
   status: number,
-  problem?: { pointer?: string; kind?: string },
+  problem?: { pointer?: string; kind?: string; approval?: unknown },
 ): Error {
   const i = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[getLocale()];
   // Identify the declared field from structured metadata, never by parsing diagnostic prose.
@@ -370,6 +378,7 @@ export function responseError(
     diagnostic: detail,
     status,
     ...(problem?.pointer ? { pointer: problem.pointer } : {}),
+    ...(problem?.approval ? { approval: problem.approval } : {}),
   });
   return error;
 }

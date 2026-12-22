@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_amendments\n            SET state = 'accepted', approved_by_principal_id = $3\n            WHERE tenant = $1 AND id = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "587545f1f686db16c2ab86a661ad77b598293954c6df506bb5e7ce518a2e0166"
+}

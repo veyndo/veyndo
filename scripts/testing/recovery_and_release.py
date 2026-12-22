@@ -503,8 +503,27 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
     assert len(ready_obs) >= 1
     first_ob = ready_obs[0]["defaults"]["obligationId"]
 
-    # 1. No payment provider is configured: the effect fails visibly, although the payload names a server that would confirm
+    # 1. The kernel keeps references only, and without a payment provider the effect fails visibly, although the payload names a server that would confirm
     trace_id = f"trace-g4-{uuid.uuid4().hex[:10]}"
+    for person in ({"email": "secret.customer@example.test"}, {"phone": "+4915123456789"}, {"receiver": "Secret Customer"}):
+        _, refused = http_req(
+            base,
+            "/api/merchant/commerce/eis/execute",
+            {
+                "verb": "submit_attestation",
+                "idempotencyKey": "psp-att-unconfigured",
+                "args": {
+                    "agreementId": agr_id,
+                    "obligationId": first_ob,
+                    "attestationType": ready_obs[0]["defaults"]["attestationType"],
+                    "proofDigest": hashlib.sha256(b"psp-unconfigured").hexdigest(),
+                    "evidence": person,
+                },
+            },
+            headers={**hdrs, "x-trace-id": trace_id},
+            expected=400,
+        )
+        assert "Secret" not in json.dumps(refused) and "secret.customer" not in json.dumps(refused), refused
     _, att_failed = http_req(
         base,
         "/api/merchant/commerce/eis/execute",
@@ -516,7 +535,7 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
                 "obligationId": first_ob,
                 "attestationType": ready_obs[0]["defaults"]["attestationType"],
                 "proofDigest": hashlib.sha256(b"psp-unconfigured").hexdigest(),
-                "evidence": {"email": "secret.customer@example.test", "phone": "+4915123456789"},
+                "evidence": {"deliveryId": "delivery-1", "accessToken": "synthetic-opaque-value"},
                 "outboxEffect": {
                     "adapterId": "effect.psp",
                     "action": "authorize_capture",
@@ -531,7 +550,7 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
     effect = att_failed["result"]["outboxEffect"]
     assert att_failed["externalStatus"] == "failed" and effect.get("externalRef") is None, att_failed
 
-    # Query OTel trace buffer -> verify 5 distinct phase-timed spans & actual evidence PII scrubbing!
+    # Query OTel trace buffer -> verify 5 distinct phase-timed spans and their redaction
     _, trace_res = http_req(base, f"/api/merchant/commerce/ops/traces/{trace_id}", headers=hdrs, expected=200)
     assert trace_res["piiRedacted"] is True
     assert trace_res["spanCount"] == 5, trace_res
@@ -545,13 +564,13 @@ def run_psp_and_otel_checks(base: str, ctx: dict, psp: UncontactedPsp):
             assert s["startedAtEpochMs"] >= spans[idx_s - 1]["startedAtEpochMs"], spans
     api_span = spans[0]
     ev_scrubbed = api_span["attributes"]["inputArgs"]["evidence"]
-    assert ev_scrubbed["email"] == "[REDACTED]" and ev_scrubbed["phone"] == "[REDACTED]", api_span
+    assert ev_scrubbed == {"deliveryId": "delivery-1", "accessToken": "[REDACTED]"}, api_span
     outbox_span, adapter_span = spans[2], spans[3]
     assert outbox_span["status"] == "ok" and outbox_span["attributes"]["outboxRecorded"] is True, outbox_span
     assert adapter_span["status"] == "failed" and adapter_span["attributes"]["adapterId"] == "effect.psp", adapter_span
     trace_blob = json.dumps(trace_res)
-    assert "secret.customer@example.test" not in trace_blob
-    assert "+4915123456789" not in trace_blob
+    for private in ("synthetic-opaque-value", "secret.customer@example.test", "+4915123456789", "Secret Customer"):
+        assert private not in trace_blob, private
     print(f"PASS OTEL_5_SPANS_PII_SCRUBBING: trace={trace_id} spans=5 evidenceRedacted=True", flush=True)
 
     # 2. Reconciliation cannot turn the failure into money either, and nobody was contacted.

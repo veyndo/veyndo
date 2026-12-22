@@ -32,6 +32,21 @@ export interface EisEvaluatorSummary {
   status: string;
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface EisMandateApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: string;
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  canApprove: boolean;
+}
+
 export interface EisActionSpaceReport {
   tenant: string;
   actor: string;
@@ -39,6 +54,7 @@ export interface EisActionSpaceReport {
   agreementId?: string | null;
   actions: EisActionSpaceEntry[];
   blockedActions: EisActionSpaceEntry[];
+  approvals: EisMandateApproval[];
   evaluators: EisEvaluatorSummary[];
   mcpTools: JsonValue[];
 }

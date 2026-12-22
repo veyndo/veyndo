@@ -13,6 +13,11 @@ class CustomersApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_merchant_customers_by_email(self, email: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/merchant/customers/{email}`. Permission `customers.write`."""
+        return self._transport.request("DELETE", "/api/merchant/customers/{email}", {"email": email}, body=body, query=query, headers=headers)
+
     def delete_merchant_customers_by_email_addresses_by_id(self, email: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`DELETE /api/merchant/customers/{email}/addresses/{id}`. Permission `customers.write`."""

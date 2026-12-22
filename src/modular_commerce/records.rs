@@ -1,7 +1,7 @@
 //! Entitlements and rentals of an order: the shop's own rows and, in the same transaction, the kernel evidence and deposit postings behind them.
 use super::{
     CreateRentalReq, CycleDriveReq, GrantEntitlementReq, TransitionEntitlementReq,
-    TransitionRentalReq, agreement_for, enforce_kernel_authority, map_kernel_err,
+    TransitionRentalReq, agreement_for, enforce_kernel_authority, map_kernel_err, order_stage,
     strict_kernel_only_enabled,
 };
 use crate::foundation::App;
@@ -310,6 +310,13 @@ pub(super) async fn exec_grant_entitlement(
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
     let agreement = agreement_for(&mut tx, t, &req.order_id, "grant_entitlement").await?;
+    let stage = order_stage(&mut tx, t, agreement.as_ref()).await?;
+    // Paid access is given out at once; access that waits for its payment is a promise.
+    if req.paid {
+        stage.hands_over()?;
+    } else {
+        stage.takes_promises()?;
+    }
     let stored = rows::grant_entitlement(
         &mut tx,
         t,
@@ -422,22 +429,56 @@ async fn take_window(
 }
 
 pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
+    let term = match (req.starts_at, req.ends_at) {
+        (Some(starts_at), Some(ends_at)) => Some((starts_at, ends_at)),
+        (None, None) => None,
+        _ => return Err(bad("A rental term has a start and an end")),
+    };
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
     let agreement = agreement_for(&mut tx, t, &req.order_id, "create_rental").await?;
+    order_stage(&mut tx, t, agreement.as_ref())
+        .await?
+        .takes_promises()?;
     if let (Some(agreement), Some(allocation)) = (&agreement, &req.allocation_id) {
         take_window(&mut tx, t, agreement, allocation).await?;
     }
+    let order = agreement.as_ref().map_or(req.order_id.as_str(), order_of);
+    // A rented thing that is counted per window takes its place for the agreed time, as it does at the checkout.
+    let window = match (term, &req.allocation_id) {
+        (Some(term), None) => windows::pool(&mut tx, t, &req.resource_key)
+            .await?
+            .map(|_| (format!("rental_{id}"), term)),
+        _ => None,
+    };
+    let held = window.as_ref().map(|(window, _)| window.as_str());
     let rental = rows::create_rental(
         &mut tx,
         t,
         &id,
-        agreement.as_ref().map_or(req.order_id.as_str(), order_of),
-        &req.resource_key,
-        req.allocation_id.as_deref(),
+        order,
+        &rows::Rented {
+            resource_key: &req.resource_key,
+            allocation_id: req.allocation_id.as_deref().or(held),
+            term,
+        },
         req.deposit_minor,
     )
     .await?;
+    if let Some((window, (starts_at, ends_at))) = &window {
+        let booking = capacity::Booking {
+            id: window,
+            resource_key: &req.resource_key,
+            order: Some(order),
+            starts_at: *starts_at,
+            ends_at: *ends_at,
+            quantity: 1,
+        };
+        capacity::book(&mut tx, t, &booking).await?;
+        if let Some(agreement) = &agreement {
+            take_window(&mut tx, t, agreement, window).await?;
+        }
+    }
     let proof = match &agreement {
         Some(agreement) => attest_rental(&mut tx, t, agreement, &rental, None, "reserve").await?,
         None => Proof::default(),
@@ -464,6 +505,11 @@ pub(super) async fn exec_transition_rental(
     )
     .await?;
     let agreement = agreement_for(&mut tx, t, &rental.order_id, "transition_rental").await?;
+    if req.action == "handover" {
+        order_stage(&mut tx, t, agreement.as_ref())
+            .await?
+            .hands_over()?;
+    }
     let proof = match &agreement {
         Some(agreement) => attest_rental(&mut tx, t, agreement, &rental, None, &req.action).await?,
         None => Proof::default(),

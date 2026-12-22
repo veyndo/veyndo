@@ -13,6 +13,7 @@ import {
 import {
   createHeadlessEisBridge,
   formatMinorUnits,
+  neededApproval,
   type HeadlessActionEntry,
   type HeadlessActionSpace,
   type HeadlessOperationReceipt,
@@ -24,6 +25,7 @@ import {
   PatternSurfaceRenderer,
   type UniversalPatternId,
 } from "./PatternSurfaceRenderer";
+import { MandateQueue } from "./MandateQueue";
 import "./glass.css";
 
 function humanizeFieldKey(key: string): string {
@@ -65,6 +67,7 @@ export function ControlledWorkspaceRenderer({
   const [payloads, setPayloads] = useState<Record<string, string>>({});
   const [receipt, setReceipt] = useState<HeadlessOperationReceipt | null>(null);
   const [error, setError] = useState("");
+  const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
@@ -83,6 +86,7 @@ export function ControlledWorkspaceRenderer({
         blockedActions: Array.isArray(rawSpace?.blockedActions)
           ? rawSpace.blockedActions
           : [],
+        approvals: Array.isArray(rawSpace?.approvals) ? rawSpace.approvals : [],
       };
       setSpace(nextSpace);
       setPayloads((prev) => {
@@ -122,6 +126,7 @@ export function ControlledWorkspaceRenderer({
   ) => {
     setBusy(true);
     setError("");
+    setWaiting(false);
     try {
       const rawJson =
         payloads[entry.actionId] ?? JSON.stringify(entry.defaults ?? {});
@@ -146,6 +151,14 @@ export function ControlledWorkspaceRenderer({
       }
       await loadWorkspace();
     } catch (err) {
+      const approval = neededApproval(err);
+      if (approval) {
+        // The same action names the approval when it runs again.
+        updateDefaultField(entry, "approvalDigest", approval.approvalDigest);
+        await loadWorkspace();
+        setWaiting(true);
+        return;
+      }
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -259,6 +272,7 @@ export function ControlledWorkspaceRenderer({
         )}
 
         {error && <Notice tone="danger">{error}</Notice>}
+        {waiting && <Notice tone="warning">{t("mandateNeededText")}</Notice>}
 
         {space && (
           <Stack gap="3">
@@ -416,22 +430,12 @@ export function ControlledWorkspaceRenderer({
               )}
             </section>
 
-            {mandateActions.length > 0 && (
-              <section aria-label={t("mandateQueueHeading")}>
-                <h3>{t("mandateQueueHeading")}</h3>
-                {mandateActions.map((mAct) => (
-                  <Button
-                    key={mAct.actionId}
-                    type="button"
-                    tone="secondary"
-                    disabled={busy}
-                    onClick={() => void executeEntry(mAct)}
-                  >
-                    {t("approveMandateButton")}
-                  </Button>
-                ))}
-              </section>
-            )}
+            <MandateQueue
+              approvals={space.approvals}
+              actions={mandateActions}
+              busy={busy}
+              onApprove={(action) => void executeEntry(action)}
+            />
           </Stack>
         )}
 

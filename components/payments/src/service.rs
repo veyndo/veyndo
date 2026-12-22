@@ -8,6 +8,7 @@ pub mod funding;
 pub mod instructions;
 pub mod merchant_operations;
 pub mod notifications;
+pub mod payout_provider;
 pub mod payouts;
 pub mod provider_configuration;
 pub mod providers;

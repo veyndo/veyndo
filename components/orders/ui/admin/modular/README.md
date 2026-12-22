@@ -1,12 +1,19 @@
 # Modular Commerce Admin UI (`components/orders/ui/admin/modular/`)
 
-Owns the Veyndo Studio operator screens for composable business models (`TaskSpec` preview across all channels, recursive model compilation, capacity pools, entitlements, rentals, metered usage, splits, reconciliation, design directions and release readiness).
+Owns the Veyndo Studio operator screens for composable business models: the lists of rentals, reservations, resources, access rights, metered periods, payouts and contracts, what an order still owes, and composing, previewing and publishing models.
 
 Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) with full localisation (`EN/DE/FR/ES`) and without duplicating server rules.
 
-- [`studio-extension.ts`](studio-extension.ts): The route and its business views (machines and reservations, meters and usage, access, contracts, traders and payouts), each with the commitments that bring it into the sidebar and the rights it needs.
+- [`studio-extension.ts`](studio-extension.ts): The route and its business views (machines and reservations, meters and usage, access, contracts, traders and payouts), each with the commitments that bring it into the sidebar and the rights it needs, and the panel it contributes to the order page.
 - [`ModularCommerceRoute.tsx`](ModularCommerceRoute.tsx): Opens the business view named in the address, otherwise the full workspace.
-- [`BusinessObjectsView.tsx`](BusinessObjectsView.tsx): One business view: its records and the offer lines of the active models.
+- [`BusinessObjectsView.tsx`](BusinessObjectsView.tsx): One business view: the lists of its kinds of record and the offer lines of the active models.
+- [`RecordDirectory.tsx`](RecordDirectory.tsx): One list on the shared grid, with the server's total, its filters and the steps it offers for each record.
+- [`RecordActions.tsx`](RecordActions.tsx): The offered steps as buttons, and the form that confirms one. There is no step the server did not offer.
+- [`record-lists.ts`](record-lists.ts): The answers of the record routes, and the arguments of a step from its offer and the entered values.
+- [`record-view.ts`](record-view.ts): Opens a list narrowed to what a figure or an offer line stands for.
+- [`record-i18n.ts`](record-i18n.ts): The words for steps, fields, obligations, states and parties.
+- [`OrderObligationsPanel.tsx`](OrderObligationsPanel.tsx): What an order still owes, in the `admin.order` slot of the order page.
+- [`DynamicModelWorkspace.tsx`](DynamicModelWorkspace.tsx): The promises of a model's offer with the number of their records.
 - [`ActiveBusinessModels.tsx`](ActiveBusinessModels.tsx): Chooses the models the shop runs. They are `activeBusinessModels` in the revisioned commerce settings.
-- [`business-overview.ts`](business-overview.ts): The typed overview answer. A list the member may not read is `withheld` and a failed read is `unavailable`; neither counts as 0.
-- [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace.
+- [`business-overview.ts`](business-overview.ts): The typed overview answer: published models and the exact number of records per kind. A kind the member may not read has no number, which is not 0.
+- [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace. It holds no sample values: a model, a brand or a record is chosen or entered first.

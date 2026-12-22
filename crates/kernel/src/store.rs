@@ -1,10 +1,11 @@
 //! Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation.
 use crate::allocation::{Allocation, AllocationState, ResourcePool, ResourceRef, TimeWindow};
-use crate::binding::{Agreement, Amendment, ModelLock, OfferVersion, Quote};
+use crate::binding::{Agreement, ModelLock, OfferVersion, Quote};
 use crate::effects::{EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
+use crate::references::{impersonal, impersonal_document, proof, reference, without_contact_data};
 use crate::terms::StatedTerms;
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
@@ -21,6 +22,7 @@ pub use crate::binding::AgreementProjection;
 
 mod amendments;
 mod attestations;
+mod authority;
 mod history;
 mod ledger_posting;
 mod metering;
@@ -28,29 +30,15 @@ mod parties;
 mod replay;
 mod terms;
 use crate::replay::EntityKind as Kind;
+pub use amendments::{Acceptance, AmendmentDelta, AmendmentReceipt};
 pub use attestations::AttestationReceipt;
+pub use authority::{Binding, BoundAction};
 use history::record;
 pub use ledger_posting::LedgerReceipt;
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 
-/// Structured delta applied when accepting an immutable Agreement amendment.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AmendmentDelta {
-    #[serde(default)]
-    pub added_obligations: Vec<ObligationNode>,
-    #[serde(default)]
-    pub added_edges: Vec<ObligationEdge>,
-    #[serde(default)]
-    pub cancel_node_keys: Vec<String>,
-    #[serde(default)]
-    pub ledger_tx: Option<LedgerTransaction>,
-    #[serde(default)]
-    pub effects: Vec<NewOutboxEffect>,
-}
-
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 3] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -65,6 +53,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 3] = [
         "0003-kernel-agreement-terms",
         include_str!("../../../migrations/kernel/0003-kernel-agreement-terms.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0003-kernel-agreement-terms', 'kernel-agreement-terms-0003') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0004-mandate-authority",
+        include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0004-mandate-authority', 'mandate-authority-0004') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -102,8 +95,6 @@ pub struct StoredEvaluator {
 struct MandateScopeDoc {
     #[serde(default)]
     allowed_actions: BTreeSet<String>,
-    #[serde(default)]
-    approvals: BTreeSet<String>,
 }
 
 /// Host-provided transaction opener preserving signed RLS scope tickets when present.
@@ -224,7 +215,7 @@ impl PgKernelStore {
     async fn begin_tenant_tx(
         &self,
         tenant: &str,
-    ) -> Result<Transaction<'_, Postgres>, KernelError> {
+    ) -> Result<Transaction<'static, Postgres>, KernelError> {
         if tenant.trim().is_empty() {
             return Err(KernelError::unauthorized("tenant scope must not be empty"));
         }
@@ -268,6 +259,27 @@ impl PgKernelStore {
             return Err(KernelError::validation(
                 "principal id and party_ref required",
             ));
+        }
+        Self::admit_principal(principal)?;
+        // An upsert locks the row even when nothing changes. The shop itself is one principal, so every order
+        // of the shop would wait for the others here.
+        let unchanged = sqlx::query_scalar!(
+            r#"SELECT revision AS "revision!" FROM public.kernel_principals
+               WHERE tenant = $1 AND id = $2 AND party_ref = $3 AND display_kind = $4 AND active = $5"#,
+            principal.tenant,
+            principal.id,
+            principal.party_ref,
+            principal.display_kind,
+            principal.active
+        )
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read principal failed: {e}")))?;
+        if let Some(revision) = unchanged {
+            return Ok(Principal {
+                revision,
+                ..principal.clone()
+            });
         }
         let rev = sqlx::query_scalar!(
             r#"
@@ -329,15 +341,42 @@ impl PgKernelStore {
         Ok(out)
     }
 
-    /// Atom 1: Upsert a verifiable Mandate with budget ceiling and approval threshold.
+    /// Atom 1: Save the terms of a Mandate: scope, origin, threshold, ceiling and expiry.
+    ///
+    /// What the mandate has bound follows from its reservations alone: `mandate.spent_minor` is ignored, a new mandate
+    /// starts at zero and saving keeps the sum. The mandate stays with the principal it was given to.
     pub async fn upsert_mandate(&self, mandate: &Mandate) -> Result<(), KernelError> {
+        impersonal("mandateId", &mandate.id)?;
+        impersonal("role", &mandate.role)?;
+        mandate
+            .allowed_actions
+            .iter()
+            .try_for_each(|action| impersonal("allowedActions", action))?;
+        let filled = |value: &Option<String>| value.clone().filter(|v| !v.trim().is_empty());
+        let (delegated_from, budget_unit) = (
+            filled(&mandate.delegated_from),
+            filled(&mandate.budget_unit),
+        );
+        if mandate.budget_ceiling_minor.is_some() && budget_unit.is_none() {
+            return Err(KernelError::validation(
+                "a budget ceiling needs the unit it counts (budgetUnit)",
+            ));
+        }
         let mut tx = self.begin_tenant_tx(&mandate.tenant).await?;
         let scope_json = serde_json::to_value(MandateScopeDoc {
             allowed_actions: mandate.allowed_actions.clone(),
-            approvals: BTreeSet::new(),
         })
         .map_err(|e| KernelError::internal(format!("serialize mandate scope failed: {e}")))?;
+        // Locked before the sum is read below, so a reservation that runs now is either complete or waits.
         sqlx::query!(
+            "SELECT id FROM public.kernel_mandates WHERE tenant = $1 AND id = $2 FOR UPDATE",
+            mandate.tenant,
+            mandate.id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock mandate failed: {e}")))?;
+        let saved = sqlx::query!(
             r#"
             INSERT INTO public.kernel_mandates (
                 tenant, id, principal_id, role, scope, delegated_from,
@@ -347,8 +386,8 @@ impl PgKernelStore {
             VALUES (
                 $1, $2, $3, $4, $5, $6,
                 $7, $8, $9,
-                $10, CASE WHEN $11::bigint IS NULL THEN NULL ELSE to_timestamp(($11::bigint)::double precision) END,
-                $12, $13
+                0, CASE WHEN $10::bigint IS NULL THEN NULL ELSE to_timestamp(($10::bigint)::double precision) END,
+                $11, $12
             )
             ON CONFLICT (tenant, id) DO UPDATE SET
                 role = EXCLUDED.role,
@@ -357,20 +396,26 @@ impl PgKernelStore {
                 approval_threshold_minor = EXCLUDED.approval_threshold_minor,
                 budget_ceiling_minor = EXCLUDED.budget_ceiling_minor,
                 budget_unit = EXCLUDED.budget_unit,
+                spent_minor = CASE
+                    WHEN public.kernel_mandates.budget_unit IS NOT DISTINCT FROM EXCLUDED.budget_unit
+                        THEN public.kernel_mandates.spent_minor
+                    ELSE (SELECT COALESCE(SUM(s.amount_minor), 0)::bigint FROM public.kernel_mandate_spend s
+                          WHERE s.tenant = $1 AND s.mandate_id = $2 AND s.unit = EXCLUDED.budget_unit)
+                END,
                 expires_at = EXCLUDED.expires_at,
                 active = EXCLUDED.active,
                 revision = public.kernel_mandates.revision + 1
+            WHERE public.kernel_mandates.principal_id = EXCLUDED.principal_id
             "#,
             mandate.tenant,
             mandate.id,
             mandate.principal_id,
             mandate.role,
             scope_json,
-            mandate.delegated_from,
+            delegated_from,
             mandate.approval_threshold_minor,
             mandate.budget_ceiling_minor,
-            mandate.budget_unit,
-            mandate.spent_minor,
+            budget_unit,
             mandate.expires_at_epoch_secs,
             mandate.active,
             mandate.revision.max(1)
@@ -378,6 +423,12 @@ impl PgKernelStore {
         .execute(&mut *tx)
         .await
         .map_err(|e| KernelError::internal(format!("upsert mandate failed: {e}")))?;
+        if saved.rows_affected() == 0 {
+            return Err(KernelError::conflict(format!(
+                "mandate '{}' was given to another principal; revoke it and create a new one",
+                mandate.id
+            )));
+        }
         record(
             &mut tx,
             &mandate.tenant,
@@ -390,70 +441,6 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit mandate failed: {e}")))?;
         Ok(())
-    }
-
-    /// Atom 1: Record an explicit mandate approval digest (`approve_mandate_action`).
-    pub async fn approve_mandate_action(
-        &self,
-        tenant: &str,
-        mandate_id: &str,
-        approval_digest: &str,
-    ) -> Result<i64, KernelError> {
-        if approval_digest.trim().is_empty() {
-            return Err(KernelError::validation("approval_digest required"));
-        }
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let row = sqlx::query!(
-            r#"
-            SELECT scope AS "scope!", active AS "active!"
-            FROM public.kernel_mandates
-            WHERE tenant = $1 AND id = $2
-            FOR UPDATE
-            "#,
-            tenant,
-            mandate_id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("lock mandate failed: {e}")))?
-        .ok_or_else(|| KernelError::unauthorized(format!("mandate '{mandate_id}' not found")))?;
-        if !row.active {
-            return Err(KernelError::unauthorized("cannot approve revoked mandate"));
-        }
-        let mut doc: MandateScopeDoc =
-            serde_json::from_value(row.scope).unwrap_or(MandateScopeDoc {
-                allowed_actions: BTreeSet::new(),
-                approvals: BTreeSet::new(),
-            });
-        doc.approvals.insert(approval_digest.to_string());
-        let new_scope = serde_json::to_value(&doc)
-            .map_err(|e| KernelError::internal(format!("serialize approval failed: {e}")))?;
-        let rev = sqlx::query_scalar!(
-            r#"
-            UPDATE public.kernel_mandates
-            SET scope = $3, revision = revision + 1
-            WHERE tenant = $1 AND id = $2
-            RETURNING revision AS "revision!"
-            "#,
-            tenant,
-            mandate_id,
-            new_scope
-        )
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("update mandate approval failed: {e}")))?;
-        record(
-            &mut tx,
-            tenant,
-            Kind::Mandate,
-            &[mandate_id.to_string()],
-            "mandate.approved",
-        )
-        .await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit mandate approval failed: {e}")))?;
-        Ok(rev)
     }
 
     /// Atom 1: Revoke a mandate cleanly mid-lifecycle.
@@ -491,109 +478,12 @@ impl PgKernelStore {
         Ok(())
     }
 
-    /// Atom 1: Verify principal + mandate permission against PostgreSQL RLS state.
-    pub async fn authorize_mandate(
-        &self,
-        tenant: &str,
-        principal_id: &str,
-        action: &str,
-        amount_minor: Option<(i64, &str)>,
-        approval_digest: Option<&str>,
-    ) -> Result<Mandate, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let p_row = sqlx::query!(
-            r#"
-            SELECT id AS "id!", party_ref AS "party_ref!", display_kind AS "display_kind!",
-                   active AS "active!", revision AS "revision!"
-            FROM public.kernel_principals
-            WHERE tenant = $1 AND id = $2
-            "#,
-            tenant,
-            principal_id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("query principal failed: {e}")))?
-        .ok_or_else(|| {
-            KernelError::unauthorized(format!("principal '{principal_id}' not found"))
-        })?;
-
-        let m_rows = sqlx::query!(
-            r#"
-            SELECT id AS "id!", role AS "role!", scope AS "scope!",
-                   delegated_from, approval_threshold_minor, budget_ceiling_minor,
-                   budget_unit, spent_minor AS "spent_minor!",
-                   EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,
-                   active AS "active!", revision AS "revision!",
-                   EXTRACT(EPOCH FROM now())::bigint AS "now_secs!"
-            FROM public.kernel_mandates
-            WHERE tenant = $1 AND principal_id = $2
-            ORDER BY id
-            "#,
-            tenant,
-            principal_id
-        )
-        .fetch_all(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("query mandates failed: {e}")))?;
-
-        let principal = Principal {
-            tenant: tenant.to_string(),
-            id: p_row.id,
-            party_ref: p_row.party_ref,
-            display_kind: p_row.display_kind,
-            active: p_row.active,
-            revision: p_row.revision,
-        };
-
-        let mut last_err = KernelError::unauthorized(format!(
-            "principal '{principal_id}' has no authorizing mandate for '{action}'"
-        ));
-        for m_row in m_rows {
-            let doc: MandateScopeDoc =
-                serde_json::from_value(m_row.scope).unwrap_or(MandateScopeDoc {
-                    allowed_actions: BTreeSet::new(),
-                    approvals: BTreeSet::new(),
-                });
-            let approved = approval_digest
-                .map(|digest| doc.approvals.contains(digest))
-                .unwrap_or(false);
-            let mandate = Mandate {
-                tenant: tenant.to_string(),
-                id: m_row.id,
-                principal_id: principal_id.to_string(),
-                role: m_row.role,
-                allowed_actions: doc.allowed_actions,
-                delegated_from: m_row.delegated_from,
-                approval_threshold_minor: m_row.approval_threshold_minor,
-                budget_ceiling_minor: m_row.budget_ceiling_minor,
-                budget_unit: m_row.budget_unit,
-                spent_minor: m_row.spent_minor,
-                expires_at_epoch_secs: m_row.expires_at_secs,
-                active: m_row.active,
-                revision: m_row.revision,
-            };
-            match mandate.authorize(&principal, action, amount_minor, m_row.now_secs, approved) {
-                Ok(()) => {
-                    tx.commit().await.map_err(|e| {
-                        KernelError::internal(format!("commit auth tx failed: {e}"))
-                    })?;
-                    return Ok(mandate);
-                }
-                Err(err) => {
-                    last_err = err;
-                }
-            }
-        }
-        Err(last_err)
-    }
-
     /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool inside an active transaction.
     pub async fn upsert_resource_pool_in_conn(
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         if pool.capacity < 0 {
             return Err(KernelError::validation(
                 "resource pool capacity must be >= 0",
@@ -639,7 +529,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         let created = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit)
@@ -897,7 +787,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry.
+    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry, for a requested duration up to [`crate::validity::HOLD`].
     #[allow(clippy::too_many_arguments)]
     pub async fn reserve_allocation(
         &self,
@@ -909,6 +799,7 @@ impl PgKernelStore {
         slot: Option<TimeWindow>,
         idempotency_key: &str,
     ) -> Result<Allocation, KernelError> {
+        let ttl_seconds = crate::validity::HOLD.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let alloc_id = uuid::Uuid::new_v4().to_string();
         let alloc = Self::reserve_allocation_with_id_in_conn(
@@ -1297,6 +1188,9 @@ impl PgKernelStore {
             }
             return Ok(());
         }
+        // Every new model passes here, also one that was compiled elsewhere.
+        dag.nodes.iter().try_for_each(ObligationNode::validate)?;
+        impersonal_document("model", &canonical)?;
 
         let published = sqlx::query!(
             r#"
@@ -1378,6 +1272,8 @@ impl PgKernelStore {
         let params = serde_json::to_value(&offer.parameters).map_err(|e| {
             KernelError::internal(format!("serialize offer parameters failed: {e}"))
         })?;
+        impersonal("offerId", &offer.id)?;
+        impersonal_document("offer parameters", &params)?;
         let published = sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -1515,6 +1411,7 @@ impl PgKernelStore {
         mut input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        reference("selectionKey", &input.selection_key)?;
         let offer_active = sqlx::query_scalar!(
             r#"
             SELECT active AS "active!"
@@ -1635,7 +1532,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims).
+    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims), for a requested duration up to [`crate::validity::QUOTE`].
     #[allow(clippy::too_many_arguments)]
     pub async fn create_quote(
         &self,
@@ -1648,6 +1545,7 @@ impl PgKernelStore {
         input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        let ttl_seconds = crate::validity::QUOTE.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let quote = Self::create_quote_in_conn(
             &mut tx,
@@ -1885,6 +1783,17 @@ impl PgKernelStore {
     }
 
     /// Insert the effects that are new by idempotency key and record each of them once.
+    /// Refuses an effect that holds contact data, before anything it belongs to is written.
+    pub(crate) fn admit_effect(
+        adapter_id: &str,
+        action: &str,
+        payload: &serde_json::Value,
+    ) -> Result<(), KernelError> {
+        impersonal("adapterId", adapter_id)?;
+        impersonal("action", action)?;
+        proof("payload", payload)
+    }
+
     async fn enqueue_effects(
         conn: &mut PgConnection,
         tenant: &str,
@@ -1892,6 +1801,7 @@ impl PgKernelStore {
         effects: Vec<NewOutboxEffect>,
     ) -> Result<(), KernelError> {
         for eff in effects {
+            Self::admit_effect(&eff.adapter_id, &eff.action, &eff.payload)?;
             let enqueued = sqlx::query_scalar!(
                 r#"
                 INSERT INTO public.kernel_outbox_effects (
@@ -1999,6 +1909,9 @@ impl PgKernelStore {
         {
             return Ok(existing);
         }
+        parties
+            .iter()
+            .try_for_each(|party| reference("partyIds", party))?;
 
         let q_row = sqlx::query!(
             r#"
@@ -2352,20 +2265,49 @@ impl PgKernelStore {
         Ok(out)
     }
 
-    /// Atom 7: Enqueue a durable outbox effect locally inside PostgreSQL.
+    /// Atom 7: Queue an effect inside an active tenant transaction, once per idempotency key; the same key for another effect is a conflict.
+    pub async fn enqueue_outbox_effect_in_conn(
+        conn: &mut PgConnection,
+        effect: &NewOutboxEffect,
+    ) -> Result<OutboxEffect, KernelError> {
+        Self::enqueue_effects(&mut *conn, &effect.tenant, None, vec![effect.clone()]).await?;
+        let same = sqlx::query_scalar!(
+            r#"
+            SELECT (agreement_id IS NOT DISTINCT FROM $3 AND obligation_id IS NOT DISTINCT FROM $4
+                    AND adapter_id = $5 AND action = $6 AND payload = $7::jsonb) AS "same!"
+            FROM public.kernel_outbox_effects
+            WHERE tenant = $1 AND idempotency_key = $2
+            "#,
+            effect.tenant,
+            effect.idempotency_key,
+            effect.agreement_id,
+            effect.obligation_id,
+            effect.adapter_id,
+            effect.action,
+            effect.payload
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("compare outbox effect failed: {e}")))?;
+        if !same {
+            return Err(KernelError::conflict(
+                "this idempotency key already requested another effect",
+            ));
+        }
+        Self::fetch_outbox_by_idem_in_conn(conn, &effect.tenant, &effect.idempotency_key).await
+    }
+
+    /// Atom 7: Queue an effect in its own transaction.
     pub async fn enqueue_outbox_effect(
         &self,
         effect: &NewOutboxEffect,
     ) -> Result<OutboxEffect, KernelError> {
         let mut tx = self.begin_tenant_tx(&effect.tenant).await?;
-        Self::enqueue_effects(&mut tx, &effect.tenant, None, vec![effect.clone()]).await?;
-        let fetched =
-            Self::fetch_outbox_by_idem_in_tx(&mut tx, &effect.tenant, &effect.idempotency_key)
-                .await?;
+        let queued = Self::enqueue_outbox_effect_in_conn(&mut tx, effect).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit enqueue outbox tx failed: {e}")))?;
-        Ok(fetched)
+        Ok(queued)
     }
 
     /// Atom 7: Fetch one outbox effect by ID.
@@ -2409,8 +2351,8 @@ impl PgKernelStore {
         })
     }
 
-    async fn fetch_outbox_by_idem_in_tx(
-        tx: &mut Transaction<'_, Postgres>,
+    async fn fetch_outbox_by_idem_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         idempotency_key: &str,
     ) -> Result<OutboxEffect, KernelError> {
@@ -2425,7 +2367,7 @@ impl PgKernelStore {
             tenant,
             idempotency_key
         )
-        .fetch_one(&mut **tx)
+        .fetch_one(conn)
         .await
         .map_err(|e| KernelError::internal(format!("fetch outbox effect failed: {e}")))?;
         Ok(OutboxEffect {
@@ -2539,7 +2481,7 @@ impl PgKernelStore {
             "#,
             tenant,
             effect_id,
-            detail
+            without_contact_data(detail.to_owned())
         )
         .fetch_optional(&mut *tx)
         .await
@@ -2613,6 +2555,11 @@ impl PgKernelStore {
             EffectOutcome::Failed { reason, .. } => ("failed", None, Some(reason)),
             EffectOutcome::Unknown { detail } => ("unknown", None, Some(detail)),
         };
+        // An outcome is recorded whatever the adapter wrote; only what names a person is left out.
+        let (ext_ref, err_msg) = (
+            ext_ref.map(without_contact_data),
+            err_msg.map(without_contact_data),
+        );
 
         // Never downgrade a Confirmed effect back to Failed/Unknown during concurrent webhook races
         if current.state != "confirmed" {
@@ -3056,93 +3003,6 @@ impl PgKernelStore {
         Ok(quote)
     }
 
-    /// Atom 4: Fetch a single Amendment by id.
-    pub async fn get_amendment(
-        &self,
-        tenant: &str,
-        amendment_id: &str,
-    ) -> Result<Amendment, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let r = sqlx::query!(
-            r#"
-            SELECT id AS "id!", agreement_id AS "agreement_id!", amendment_seq AS "amendment_seq!",
-                   delta_dag AS "delta_dag!", delta_ledger AS "delta_ledger!",
-                   state AS "state!", proposer_principal_id AS "proposer_principal_id!",
-                   approved_by_principal_id, digest AS "digest!",
-                   idempotency_key AS "idempotency_key!"
-            FROM public.kernel_amendments
-            WHERE tenant = $1 AND id = $2
-            "#,
-            tenant,
-            amendment_id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("get amendment failed: {e}")))?
-        .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit get amendment failed: {e}")))?;
-        Ok(Amendment {
-            tenant: tenant.to_string(),
-            id: r.id,
-            agreement_id: r.agreement_id,
-            amendment_seq: r.amendment_seq,
-            delta_dag: r.delta_dag,
-            delta_ledger: r.delta_ledger,
-            state: r.state,
-            proposer_principal_id: r.proposer_principal_id,
-            approved_by_principal_id: r.approved_by_principal_id,
-            digest: r.digest,
-            idempotency_key: r.idempotency_key,
-        })
-    }
-
-    /// Atom 4: List Amendments for an Agreement.
-    pub async fn list_amendments(
-        &self,
-        tenant: &str,
-        agreement_id: &str,
-    ) -> Result<Vec<Amendment>, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let rows = sqlx::query!(
-            r#"
-            SELECT id AS "id!", agreement_id AS "agreement_id!", amendment_seq AS "amendment_seq!",
-                   delta_dag AS "delta_dag!", delta_ledger AS "delta_ledger!",
-                   state AS "state!", proposer_principal_id AS "proposer_principal_id!",
-                   approved_by_principal_id, digest AS "digest!",
-                   idempotency_key AS "idempotency_key!"
-            FROM public.kernel_amendments
-            WHERE tenant = $1 AND agreement_id = $2
-            ORDER BY amendment_seq
-            "#,
-            tenant,
-            agreement_id
-        )
-        .fetch_all(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("list amendments failed: {e}")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit list amendments failed: {e}")))?;
-        Ok(rows
-            .into_iter()
-            .map(|r| Amendment {
-                tenant: tenant.to_string(),
-                id: r.id,
-                agreement_id: r.agreement_id,
-                amendment_seq: r.amendment_seq,
-                delta_dag: r.delta_dag,
-                delta_ledger: r.delta_ledger,
-                state: r.state,
-                proposer_principal_id: r.proposer_principal_id,
-                approved_by_principal_id: r.approved_by_principal_id,
-                digest: r.digest,
-                idempotency_key: r.idempotency_key,
-            })
-            .collect())
-    }
-
     async fn list_agreements_with_mode(
         &self,
         tenant: &str,
@@ -3439,6 +3299,9 @@ impl PgKernelStore {
         amount_minor: Option<i64>,
         unit: Option<&str>,
     ) -> Result<serde_json::Value, KernelError> {
+        impersonal("eventId", event_id)?;
+        impersonal("eventType", event_type)?;
+        impersonal("externalRef", external_ref.unwrap_or_default())?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let wh_idem = format!("psp:webhook:{event_id}");
         let wh_id = format!("wh-{event_id}");

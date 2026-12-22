@@ -15,12 +15,41 @@ pub struct WorkSchemas {
     pub operations: Value,
 }
 
+/// A request a simulated role sends to the shop, as its browser, its tool or its system would.
+pub struct DoorRequest {
+    /// GET, POST or PUT.
+    pub method: &'static str,
+    /// The path of a published route.
+    pub path: String,
+    /// Credentials and context.
+    pub headers: Vec<(&'static str, String)>,
+    /// The JSON body of a write.
+    pub body: Option<Value>,
+}
+
+/// What the shop answered.
+pub struct DoorAnswer {
+    /// The HTTP status.
+    pub status: u16,
+    /// The JSON body; null when the answer has none.
+    pub body: Value,
+}
+
+/// The shop's own front door: a request passes the same routes, sign-in, rights and limits as one from the
+/// network. It inherits nothing from the run that sends it.
+pub trait ShopDoor: Send + Sync {
+    /// Sends one request and waits for the answer.
+    fn send(&self, request: DoorRequest) -> PortFuture<'_, DoorAnswer>;
+}
+
 /// The server side of agent work; read rounds, the run journal and planning stay in this component.
 pub trait AgentHost: Send + Sync {
     /// The admitted proposal the server's native review produces.
     type Plan: serde::Serialize + Send;
     /// The model context: state, providers and inference slots.
     fn models(&self) -> Models<'_>;
+    /// The front door of the shop for simulated roles.
+    fn door(&self) -> Box<dyn ShopDoor>;
     /// The native read operations the actor may call.
     fn reads(&self, h: &RequestContext) -> Vec<Value>;
     /// The input schema of a native tool.

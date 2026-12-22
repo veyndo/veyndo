@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consumer_requests SET data=data||jsonb_build_object('orderId',$3::text,'orderNumber',$4::text) WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fc3543b1bb8820f7059d31394797ad7ebdc1f90d07a9ca9abd585d084833a51f"
+}

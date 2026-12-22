@@ -1080,6 +1080,34 @@ ALTER TABLE ONLY public.kernel_ledger_transactions
 
 ALTER TABLE ONLY public.kernel_ledger_transactions FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.kernel_mandate_approvals
+    ADD CONSTRAINT kernel_mandate_approvals_approver_fk FOREIGN KEY (tenant, approver_mandate_id) REFERENCES public.kernel_mandates(tenant, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.kernel_mandate_approvals
+    ADD CONSTRAINT kernel_mandate_approvals_mandate_fk FOREIGN KEY (tenant, mandate_id) REFERENCES public.kernel_mandates(tenant, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.kernel_mandate_approvals
+    ADD CONSTRAINT kernel_mandate_approvals_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.kernel_mandate_approvals FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_acting_fk FOREIGN KEY (tenant, acting_mandate_id) REFERENCES public.kernel_mandates(tenant, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_approval_fk FOREIGN KEY (tenant, approval_id) REFERENCES public.kernel_mandate_approvals(tenant, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_mandate_fk FOREIGN KEY (tenant, mandate_id) REFERENCES public.kernel_mandates(tenant, id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_reference_uniq UNIQUE (tenant, mandate_id, verb, reference);
+
+ALTER TABLE ONLY public.kernel_mandate_spend FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.kernel_mandates
     ADD CONSTRAINT kernel_mandates_pkey PRIMARY KEY (tenant, id);
 
@@ -2098,6 +2126,20 @@ ALTER TABLE ONLY public.shop_releases
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT shop_releases_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_digest_key UNIQUE (digest);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_role_key UNIQUE (tenant, run_id, role);
+
+ALTER TABLE ONLY public.simulated_members
+    ADD CONSTRAINT simulated_members_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.simulated_members FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.storefront_listing
     ADD CONSTRAINT storefront_listing_pkey PRIMARY KEY (tenant, chain_key, product_id);
 
@@ -2497,6 +2539,10 @@ ALTER TABLE public.kernel_ledger_entries ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_ledger_transactions ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.kernel_mandate_approvals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.kernel_mandate_spend ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.kernel_mandates ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_meter_readings ENABLE ROW LEVEL SECURITY;
@@ -2727,6 +2773,8 @@ ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.simulated_members ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.storefront_listing ENABLE ROW LEVEL SECURITY;
 
@@ -3391,6 +3439,33 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.kernel_guard_mandate_approval() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'approved_reference', 'expires_at'];
+    consumed text[] := ARRAY['consumed_at', 'consumed_reference'];
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        IF to_jsonb(NEW) = to_jsonb(OLD) THEN
+            RETURN NEW;
+        END IF;
+        -- Another person may take over an unused approval, which then rests on them alone.
+        IF OLD.consumed_at IS NULL AND NEW.approved_at IS NOT NULL
+           AND NEW.approver_principal_id IS DISTINCT FROM OLD.approver_principal_id
+           AND to_jsonb(NEW) - granted = to_jsonb(OLD) - granted THEN
+            RETURN NEW;
+        END IF;
+        IF OLD.approved_at IS NOT NULL AND OLD.consumed_at IS NULL AND NEW.consumed_at IS NOT NULL
+           AND to_jsonb(NEW) - consumed = to_jsonb(OLD) - consumed THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+    RAISE EXCEPTION 'a kernel approval is granted by one person at a time and consumed once; it never changes otherwise'
+        USING ERRCODE = 'check_violation';
+END;
+$$;
+
 CREATE FUNCTION public.kernel_guard_meter_reading() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -3975,6 +4050,10 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.veyndo_append_only(relation name) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT relation = 'kernel_mandate_spend' $$;
+
 CREATE FUNCTION public.veyndo_authenticated_scope() RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -4052,7 +4131,8 @@ BEGIN
   WHERE n.nspname='public' AND t.relkind='r' AND t.relrowsecurity AND t.relforcerowsecurity
    AND t.relname NOT LIKE 'connector_%'
    AND EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=t.oid AND a.attname='tenant' AND NOT a.attisdropped) LOOP
-  EXECUTE format('GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I',r.relname,tenant_login);
+  EXECUTE format('GRANT %s ON public.%I TO %I',CASE WHEN public.veyndo_append_only(r.relname) THEN 'SELECT,INSERT,REFERENCES'
+   ELSE 'SELECT,INSERT,UPDATE,DELETE,REFERENCES' END,r.relname,tenant_login);
  END LOOP;
  EXECUTE format('GRANT SELECT,UPDATE ON public.tenants TO %I',tenant_login);
  -- Identity and shop contribute independent, narrowly scoped grants. An expansion
@@ -4267,7 +4347,15 @@ CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant
 
 CREATE INDEX bulk_exports_runnable ON public.bulk_exports USING btree (updated_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
+CREATE INDEX business_model_agreements_model_page ON public.business_model_agreements USING btree (tenant, model_id, created_at DESC, agreement_id DESC);
+
+CREATE INDEX business_model_agreements_page ON public.business_model_agreements USING btree (tenant, created_at DESC, agreement_id DESC);
+
 CREATE INDEX capacity_allocations_lookup ON public.capacity_allocations USING btree (tenant, resource_key, state, starts_at, ends_at);
+
+CREATE INDEX capacity_allocations_order ON public.capacity_allocations USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
+
+CREATE INDEX capacity_allocations_page ON public.capacity_allocations USING btree (tenant, created_at DESC, id DESC);
 
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
@@ -4377,6 +4465,10 @@ CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING bt
 
 CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations USING btree (tenant, agreement_id, obligation_id);
 
+CREATE INDEX kernel_mandate_approvals_action_idx ON public.kernel_mandate_approvals USING btree (tenant, mandate_id, action_digest);
+
+CREATE INDEX kernel_mandate_approvals_open_idx ON public.kernel_mandate_approvals USING btree (tenant, expires_at) WHERE (consumed_at IS NULL);
+
 CREATE INDEX kernel_state_events_agreement_idx ON public.kernel_state_events USING btree (tenant, agreement_id, entity_kind, entity_id) WHERE (agreement_id IS NOT NULL);
 
 CREATE INDEX kernel_state_events_entity_idx ON public.kernel_state_events USING btree (tenant, entity_kind, entity_id, seq);
@@ -4431,6 +4523,12 @@ CREATE INDEX order_customer_rule_history ON public.orders USING btree (tenant, (
 
 CREATE INDEX order_entitlements_holder_idx ON public.order_entitlements USING btree (tenant, holder_id);
 
+CREATE INDEX order_entitlements_order ON public.order_entitlements USING btree (tenant, order_id);
+
+CREATE INDEX order_entitlements_page ON public.order_entitlements USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX order_entitlements_state_page ON public.order_entitlements USING btree (tenant, state, created_at DESC, id DESC);
+
 CREATE INDEX order_guest_contact_text ON public.orders USING gin (lower(((((COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text) || ' '::text) || COALESCE(((
 CASE
     WHEN (jsonb_typeof((data -> 'billingAddress'::text)) = 'object'::text) THEN (data -> 'billingAddress'::text)
@@ -4439,7 +4537,15 @@ END || (data -> 'orderCustomer'::text)) ->> 'name'::text), ''::text)) || ' '::te
 
 CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, order_id, created_at);
 
+CREATE INDEX order_rentals_order ON public.order_rentals USING btree (tenant, order_id);
+
+CREATE INDEX order_rentals_page ON public.order_rentals USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX order_rentals_state_page ON public.order_rentals USING btree (tenant, state, created_at DESC, id DESC);
+
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
+
+CREATE INDEX order_settlement_splits_page ON public.order_settlement_splits USING btree (tenant, created_at DESC, order_id DESC);
 
 CREATE INDEX order_state_page ON public.orders USING btree (tenant, ((data ->> 'state'::text)), created_at DESC, id DESC);
 
@@ -4602,6 +4708,8 @@ CREATE INDEX translation_jobs_work ON public.translation_jobs USING btree (creat
 CREATE INDEX translation_search_substring ON public.product_translations USING gin (lower(((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))) public.gin_trgm_ops);
 
 CREATE INDEX usage_measurements_period_idx ON public.usage_measurements USING btree (tenant, subscription_id, period_key);
+
+CREATE INDEX usage_measurements_period_page ON public.usage_measurements USING btree (tenant, period_key DESC, subscription_id DESC);
 
 CREATE INDEX webhook_deliveries_due ON public.webhook_deliveries USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
@@ -4813,6 +4921,10 @@ CREATE POLICY authenticated_scope ON public.kernel_ledger_entries AS RESTRICTIVE
 
 CREATE POLICY authenticated_scope ON public.kernel_ledger_transactions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.kernel_mandate_approvals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.kernel_mandate_spend AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.kernel_mandates AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_meter_readings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5012,6 +5124,8 @@ CREATE POLICY authenticated_scope ON public.session_signal_events AS RESTRICTIVE
 CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.simulated_members AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.storefront_listing AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5255,6 +5369,10 @@ CREATE POLICY core_tenant_scope ON public.kernel_ledger_entries USING (((current
 
 CREATE POLICY core_tenant_scope ON public.kernel_ledger_transactions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.kernel_mandate_approvals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_mandate_spend USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.kernel_mandates USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_meter_readings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5448,6 +5566,8 @@ CREATE POLICY core_tenant_scope ON public.session_signal_events USING (((current
 CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.simulated_members USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.storefront_listing USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6992,6 +7112,7 @@ CREATE TABLE public.kernel_amendments (
     digest text NOT NULL,
     idempotency_key text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    proposer_party text,
     CONSTRAINT kernel_amendments_state_chk CHECK ((state = ANY (ARRAY['proposed'::text, 'accepted'::text, 'rejected'::text])))
 );
 
@@ -7057,6 +7178,45 @@ CREATE TABLE public.kernel_ledger_transactions (
     description text DEFAULT ''::text NOT NULL,
     reversals_tx_id text,
     created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.kernel_mandate_approvals (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    mandate_id text NOT NULL,
+    holder_principal_id text NOT NULL,
+    verb text NOT NULL,
+    subject text NOT NULL,
+    unit text NOT NULL,
+    amount_minor bigint NOT NULL,
+    action_digest text NOT NULL,
+    requested_at timestamp with time zone DEFAULT now() NOT NULL,
+    approver_principal_id text,
+    approver_mandate_id text,
+    approved_at timestamp with time zone,
+    approved_reference text,
+    expires_at timestamp with time zone NOT NULL,
+    consumed_at timestamp with time zone,
+    consumed_reference text,
+    CONSTRAINT kernel_mandate_approvals_amount_chk CHECK ((amount_minor > 0)),
+    CONSTRAINT kernel_mandate_approvals_consumed_chk CHECK ((((consumed_at IS NULL) = (consumed_reference IS NULL)) AND ((consumed_at IS NULL) OR (approved_at IS NOT NULL)))),
+    CONSTRAINT kernel_mandate_approvals_granted_chk CHECK ((((approved_at IS NULL) = (approver_principal_id IS NULL)) AND ((approved_at IS NULL) = (approver_mandate_id IS NULL)) AND ((approved_at IS NULL) = (approved_reference IS NULL)))),
+    CONSTRAINT kernel_mandate_approvals_other_person_chk CHECK ((approver_principal_id <> holder_principal_id))
+);
+
+CREATE TABLE public.kernel_mandate_spend (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    mandate_id text NOT NULL,
+    acting_mandate_id text NOT NULL,
+    verb text NOT NULL,
+    reference text NOT NULL,
+    subject text NOT NULL,
+    unit text NOT NULL,
+    amount_minor bigint NOT NULL,
+    approval_id text,
+    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT kernel_mandate_spend_amount_chk CHECK ((amount_minor > 0))
 );
 
 CREATE TABLE public.kernel_mandates (
@@ -7208,7 +7368,7 @@ CREATE TABLE public.kernel_state_events (
     event_type text NOT NULL,
     payload jsonb NOT NULL,
     recorded_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT kernel_state_events_kind_chk CHECK ((entity_kind = ANY (ARRAY['principal'::text, 'mandate'::text, 'resource_pool'::text, 'allocation'::text, 'evaluator'::text, 'model_lock'::text, 'offer'::text, 'quote'::text, 'agreement'::text, 'amendment'::text, 'obligation'::text, 'ledger_account'::text, 'effect'::text, 'meter_period'::text]))),
+    CONSTRAINT kernel_state_events_kind_chk CHECK ((entity_kind = ANY (ARRAY['agreement'::text, 'allocation'::text, 'amendment'::text, 'effect'::text, 'evaluator'::text, 'ledger_account'::text, 'mandate'::text, 'mandate_approval'::text, 'mandate_spend'::text, 'meter_period'::text, 'model_lock'::text, 'obligation'::text, 'offer'::text, 'principal'::text, 'quote'::text, 'resource_pool'::text]))),
     CONSTRAINT kernel_state_events_payload_chk CHECK ((jsonb_typeof(payload) = 'object'::text))
 );
 
@@ -7602,6 +7762,8 @@ CREATE TABLE public.order_rentals (
     deposit_captured_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    starts_at bigint,
+    ends_at bigint,
     CONSTRAINT order_rentals_deposit_check CHECK (((deposit_minor >= 0) AND (deposit_captured_minor >= 0))),
     CONSTRAINT order_rentals_state_check CHECK ((state = ANY (ARRAY['reserved'::text, 'handed_over'::text, 'returned'::text, 'closed'::text, 'damaged'::text])))
 );
@@ -7617,6 +7779,7 @@ CREATE TABLE public.order_settlement_splits (
     refunded_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT order_settlement_splits_gross_check CHECK ((gross_minor >= 0))
 );
 
@@ -8425,6 +8588,20 @@ CREATE TABLE public.shop_releases (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.simulated_members (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    run_id text NOT NULL,
+    role text NOT NULL,
+    digest text NOT NULL,
+    permissions jsonb,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT simulated_members_digest_check CHECK ((digest ~ '^[a-f0-9]{64}$'::text)),
+    CONSTRAINT simulated_members_permissions_check CHECK (((permissions IS NULL) OR (jsonb_typeof(permissions) = 'array'::text))),
+    CONSTRAINT simulated_members_role_check CHECK ((role ~ '^[a-z][a-z_]{0,31}$'::text))
+);
+
 CREATE TABLE public.storefront_listing (
     tenant text NOT NULL,
     chain_key text NOT NULL,
@@ -8926,6 +9103,10 @@ CREATE TRIGGER trg_kernel_ledger_entries_immutable BEFORE DELETE OR UPDATE ON pu
 
 CREATE TRIGGER trg_kernel_ledger_tx_immutable BEFORE DELETE OR UPDATE ON public.kernel_ledger_transactions FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
+CREATE TRIGGER trg_kernel_mandate_approvals_guard BEFORE DELETE OR UPDATE ON public.kernel_mandate_approvals FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_mandate_approval();
+
+CREATE TRIGGER trg_kernel_mandate_spend_immutable BEFORE DELETE OR UPDATE ON public.kernel_mandate_spend FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
 CREATE TRIGGER trg_kernel_meter_readings_guard BEFORE DELETE OR UPDATE ON public.kernel_meter_readings FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_meter_reading();
 
 CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON public.kernel_obligation_edges FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
@@ -8977,6 +9158,8 @@ CREATE UNIQUE INDEX connector_stripe_intents_remote ON public.connector_stripe_i
 CREATE UNIQUE INDEX connector_stripe_operations_sequence ON public.connector_stripe_operations USING btree (tenant, environment, attempt_id, kind, seq);
 
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
+
+CREATE UNIQUE INDEX kernel_mandate_approvals_command_idx ON public.kernel_mandate_approvals USING btree (tenant, approver_principal_id, approved_reference) WHERE (approved_reference IS NOT NULL);
 
 CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
 
@@ -9329,7 +9512,7 @@ COPY public.kernel_agreements (tenant, id, quote_id, offer_id, offer_version, of
 COPY public.kernel_allocations (tenant, id, pool_id, holder_principal_id, agreement_id, state, quantity, slot_start, slot_end, idempotency_key, expires_at, revision, created_at) FROM stdin;
 
 
-COPY public.kernel_amendments (tenant, id, agreement_id, amendment_seq, delta_dag, delta_ledger, state, proposer_principal_id, approved_by_principal_id, digest, idempotency_key, created_at) FROM stdin;
+COPY public.kernel_amendments (tenant, id, agreement_id, amendment_seq, delta_dag, delta_ledger, state, proposer_principal_id, approved_by_principal_id, digest, idempotency_key, created_at, proposer_party) FROM stdin;
 
 
 COPY public.kernel_attestations (tenant, id, agreement_id, obligation_id, attester_principal_id, attestation_type, proof_digest, evidence, idempotency_key, created_at, satisfies) FROM stdin;
@@ -9345,6 +9528,12 @@ COPY public.kernel_ledger_entries (tenant, id, transaction_id, account_id, unit,
 
 
 COPY public.kernel_ledger_transactions (tenant, id, agreement_id, idempotency_key, description, reversals_tx_id, created_at) FROM stdin;
+
+
+COPY public.kernel_mandate_approvals (tenant, id, mandate_id, holder_principal_id, verb, subject, unit, amount_minor, action_digest, requested_at, approver_principal_id, approver_mandate_id, approved_at, approved_reference, expires_at, consumed_at, consumed_reference) FROM stdin;
+
+
+COPY public.kernel_mandate_spend (tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, approval_id, recorded_at) FROM stdin;
 
 
 COPY public.kernel_mandates (tenant, id, principal_id, role, scope, delegated_from, approval_threshold_minor, budget_ceiling_minor, budget_unit, spent_minor, expires_at, active, revision, created_at) FROM stdin;
@@ -9490,10 +9679,10 @@ COPY public.order_projection_state (tenant, status, cursor_created_at, cursor_id
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
 
 
-COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at) FROM stdin;
+COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at, starts_at, ends_at) FROM stdin;
 
 
-COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at) FROM stdin;
+COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at, created_at) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;
@@ -9681,6 +9870,9 @@ COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, 
 
 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;
+
+
+COPY public.simulated_members (tenant, id, run_id, role, digest, permissions, expires_at, created_at) FROM stdin;
 
 
 COPY public.storefront_listing (tenant, chain_key, product_id, hidden_channels, category, category_ids, name_sort, search_text, option_text, document, prices, price_min, price_max, available, facets, created_at, sales, source_revision, projected_at) FROM stdin;

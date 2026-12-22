@@ -27,7 +27,29 @@ The Studio sidebar then starts with the entries of your business and names the o
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
 
-`GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`.
+`GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`. The overview holds the newest records of each kind and their exact number in `totals`.
+
+## Work with the records of your business
+
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. For what is overdue, choose the state **Handed over** and an end that is already over.
+
+Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
+
+A share is released only while the server finds a connected payment provider that can pay partners. The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
+
+The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+
+A rental you add with a start and an end takes a place of its resource for that time, if the resource has a capacity. An access right is used only within its agreed time.
+
+**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/merchant/commerce/records/{kind}` | One page of `rentals`, `entitlements`, `reservations`, `pools`, `usage`, `splits` or `agreements` with `total`, `nextCursor` and the offered `actions` of each record. Filters: `model` (an ID, `active` or `unassigned`), `state`, `order`, `query`, `endsBefore`, `after`, `limit` (1 to 100). An unknown filter or state is refused. Also available to agents as `commerce.records.list`. |
+| `GET /api/merchant/commerce/orders/{id}/obligations` | What the order still owes. |
+| `GET /api/merchant/reports/business` | The figures of the active models. |
+
+A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
 
 ## Read and publish models over the API
 
@@ -130,7 +152,7 @@ Every business model composes the same transactional building blocks in PostgreS
 | **Idempotent Usage Metering** | `components/pricing` (`0016-usage-metering.sql`) | `(tenant, subscription_id, external_event_id)` unique index with `ON CONFLICT DO NOTHING` guarantees duplicate telemetry is ignored while period rating takes the tariff from the agreement and produces exact minor-unit totals (`tariff_version`, `period_key`) |
 | **Entitlements & Subscription Cycles** | `components/orders` (`0018-agreements-entitlements-rentals.sql`), `components/payments` | CAS-guarded `order_entitlements` state machine (`active`, `suspended`, `revoked`), quota enforcement, lookup by the signed-in owner, the holder of the cart token or a merchant with `orders.read` (`/store-api/commerce/entitlements/{holder}`) |
 | **Rentals & Asset Handover** | `components/orders` (`0018-agreements-entitlements-rentals.sql`) | Deposit calculation + handover/return lifecycle (`handover` -> `return_clean`) atomically releases linked `capacity_allocations` windows |
-| **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Enforces verified-provider release gate (`409` if unverified), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
+| **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Releases a share only while the server finds a connected provider that can pay out (`409` otherwise), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
 | **Mixed-Cart ACID Checkout** | `components/checkout/src/service/purchase/commit.rs`, [`src/checkout/purchase.rs`](../src/checkout/purchase.rs) | Mixed cart containing `Deliver` (physical), `GrantAccess` (digital/subscription), `ReserveWindow` (capacity), and `LoanAndReturn` (rental) commits inventory deduction, entitlement, slot reservation, rental, and `agr_<orderId>` in **one** ACID transaction |
 | **Agreement & Obligation Reconciliation** | `components/orders/src/domain/reconciliation.rs`, [`src/modular_commerce.rs`](../src/modular_commerce.rs) | Real-time ledger comparison (`POST /api/merchant/commerce/reconcile`, MCP `commerce.reconcile`) across rentals, entitlements, and open settlement balances |
 
@@ -148,9 +170,18 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
 | Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
 | Record split, release payout, refund split | Balanced ledger transaction |
+| Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. |
+| Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step |
+| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel. |
+| Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. While a provider payment is still open, the answer is `409`: cancel the payment first. |
+| Cancel an order | Open obligations are cancelled, the open receivable and its revenue are reversed, and unused windows are free again |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
 
-Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
+A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
+
+An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`). A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
+
+Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
 
 ### Who may act, and at which price
 
@@ -170,7 +201,37 @@ A storefront quote takes its price from the offer's parameters, or from the mode
 
 A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). A customer can attest an obligation on the storefront only if they owe it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. The debtor `buyer` is the principal the agreement was quoted for; a further party answers only for obligations that name its principal. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
 
-**For model authors:** declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`; an omitted one means `manual`. The kernel reads the declared type and trigger, not the name or the payload, and the compiler does not check them yet. The storefront treats an unknown trigger as the shop's.
+`triggerKind` is one of `manual`, `attestation`, `on_commit`, `auto`, `effect` and `outbox`; an omitted one means `manual`. The compiler, a blueprint and an amendment refuse any other value and name the known ones.
+
+**For model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`. The compiler does not check the family yet.
+
+### Who the buyer is
+
+The checkout names the buyer from what the server knows, never from text the client sent:
+
+| Who buys | Buyer reference | Kernel principal |
+| --- | --- | --- |
+| A signed-in customer | the account ID | `principal:<account ID>` |
+| An employee for their company | `company:<company ID>` | `principal:company:<company ID>` |
+| A visitor | `cart:<cart ID>` of the cart whose token they send | `principal:cart:<cart ID>` |
+
+The shop can bind such a reference to a principal of its own; the checkout then uses that one. A principal the shop has deactivated stays deactivated: the checkout answers 403 and asks the customer to contact the shop.
+
+Who reaches an agreement through `/store-api/commerce/eis/*` and the MCP tools:
+
+- **A customer**: the agreements their principal is a party of, and the agreements of the orders of their account, also of orders placed before this rule.
+- **A visitor**: with the cart token in `sw-context-token` the agreement of the order that cart became. On it they may use `inspect_action_space`, `read_ledger_statement` and `submit_attestation`, the last one with a mandate of the shop for the principal `buyer`. An order of an account or a company needs that session.
+- **An employee**: the orders bought for their company that they placed themselves, or that their unit placed if they hold `companyOrders`, and agreements bound directly for the company if they hold `buy`. They commit a quote for the company only with the permission `buy`, and only where their unit leaves nothing for the company cart to check (budget, approval, purchase order, restricted catalogue or methods, currency). Otherwise the answer is 403 and points to the company cart. The same rule covers a change of an agreement: an accepted change counts with the amount it adds, and new terms or a change the employee proposes need a unit without any limit, because nobody can state their sum beforehand.
+
+`GET /store-api/commerce/eis/action-space?orderId=<order>` finds the agreement of an order. `discover_offers` and the action space show a storefront caller the offers on sale; a merchant also sees drafts and withdrawn ones.
+
+### How long a hold or a quote lasts
+
+A caller may ask to hold capacity for at most 24 hours and for a quote of at most 30 days (`crates/kernel/src/validity.rs`). A longer or non-positive `ttlSeconds` is refused with 400, not shortened.
+
+### References, not people
+
+Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A principal, party, holder, quote selection, amendment ID, attestation type or proof digest that contains whitespace, an e-mail address or a phone number is refused with 400. An e-mail address or phone number is refused in every other text too: resources, pools, units, periods, idempotency keys, mandates, effects, offers and models. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A model that another shop exported passes the same check when it is imported. A single name inside a free text cannot be recognised. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
 
 ---
 

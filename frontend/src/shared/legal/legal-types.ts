@@ -86,5 +86,8 @@ export type ConsumerRequest = {
     message: string;
     receivedAt: string;
     reviewNote?: string;
+    /** The order a reviewed withdrawal was matched with. */
+    orderId?: string;
+    orderNumber?: string;
   };
 };

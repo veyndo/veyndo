@@ -249,11 +249,14 @@ describe("modular commerce UI surfaces", () => {
     expect(onSelectAction).toHaveBeenCalled();
   });
 
-  it("drives Veyndo Admin ModularCommerceManager against live commerce API contracts", async () => {
+  it("plans tasks, tools and brand directions for the chosen model and leads each task to its records", async () => {
+    let refuse = false;
+    const onOpenRecords = vi.fn();
     const request = vi.fn(async (path: string) => {
-      if (path.startsWith("/api/merchant/commerce/tasks/")) {
+      if (refuse) throw new Error("Simulated backend refusal");
+      if (path.startsWith("/api/merchant/commerce/tasks/"))
         return {
-          profileId: "combined-messdienst",
+          profileId: "rental",
           channel: "storefront",
           tasks: [
             {
@@ -262,17 +265,17 @@ describe("modular commerce UI surfaces", () => {
               pattern: "EntitlementList",
               actions: [
                 { id: "grant", operation: "commerce.entitlements.grant" },
+                { id: "pool", operation: "commerce.capacity.pool.save" },
+                { id: "find", operation: "catalog.search" },
               ],
             },
           ],
         };
-      }
-      if (path.startsWith("/api/merchant/commerce/tools/discover")) {
+      if (path.startsWith("/api/merchant/commerce/tools/discover"))
         return {
           tools: [{ name: "commerce.reconcile", description: "Reconcile" }],
         };
-      }
-      if (path === "/api/merchant/commerce/design/plan") {
+      if (path === "/api/merchant/commerce/design/plan")
         return {
           directions: [
             {
@@ -284,263 +287,75 @@ describe("modular commerce UI surfaces", () => {
                 contrastRatioBody: 7.2,
               },
             },
-            {
-              id: "utilitarian",
-              label: "Precision Utilitarian",
-              rhythm: "compact-tabular",
-              tokens: { displayFont: "IBM Plex Sans", contrastRatioBody: 9.1 },
-            },
-            {
-              id: "expressive",
-              label: "Bold Expressive",
-              rhythm: "high-contrast-modular",
-              tokens: { displayFont: "Space Grotesk", contrastRatioBody: 6.4 },
-            },
           ],
-          audits: [
-            { passed: true, openDecisions: [] },
-            { passed: true, openDecisions: [] },
-            { passed: true, openDecisions: [] },
-          ],
+          audits: [{ passed: true, openDecisions: [] }],
         };
-      }
-      if (path === "/api/merchant/commerce/overview") {
-        return {
-          models: [
-            {
-              modelId: "nordmess-bundle",
-              version: "1.0.0",
-              compiledDigest: "deadbeefcafe01",
-            },
-          ],
-          agreements: [
-            {
-              agreementId: "agr-nm-1",
-              modelId: "nordmess-bundle",
-              modelVersion: "1.0.0",
-              status: "open",
-              openObligations: 1,
-            },
-          ],
-          pools: [
-            { resourceKey: "montage-team-a", totalCapacity: 6, unit: "slot" },
-          ],
-          entitlements: [],
-          rentals: [],
-          splits: [],
-          periodRatings: [],
-        };
-      }
-      if (path === "/mcp") {
-        return {
-          result: { isError: false, content: [{ text: '{"id":"ent-mcp-1"}' }] },
-        };
-      }
-      if (path === "/api/merchant/commerce/models/compile") {
-        return { rootId: "nordmess-custom", digest: "customdigest1234" };
-      }
-      return { digest: "abcdef123456", operationsCount: 246, modulesCount: 22 };
+      if (path === "/api/merchant/commerce/models/compile")
+        return { rootId: "own-model", digest: "customdigest1234" };
+      return {};
     });
-
     render(
       <LocaleProvider>
         <ModularCommerceManager
           request={request as never}
           headers={{ Authorization: "Bearer tok", "x-tenant": "demo" }}
+          focusedModelId="rental"
+          onOpenRecords={onOpenRecords}
         />
       </LocaleProvider>,
     );
+    const press = (name: RegExp) =>
+      fireEvent.click(screen.getByRole("button", { name }));
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Generate TaskSpec plan|TaskSpec-Plan erzeugen/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(/orders\.manage_obligations/)).toBeTruthy(),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Discover permitted tools|Zulässige Werkzeuge finden/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText("commerce.reconcile")).toBeTruthy(),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Generate 3 brand directions|3 Design-Richtungen erzeugen/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText("Editorial Commerce")).toBeTruthy(),
-    );
-    expect(request).toHaveBeenCalledWith("/api/merchant/commerce/design/plan", {
-      profileId: "combined-messdienst",
-      brandName: "NordMess",
-    });
-    expect(request).toHaveBeenCalledWith(
-      "/api/merchant/commerce/tasks/combined-messdienst/storefront",
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Upsert capacity pool|Kapazitäts-Pool speichern/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        "/api/merchant/commerce/capacity/pools",
-        {
-          resourceKey: "sensor-kit",
-          totalCapacity: 4,
-          unit: "unit",
-        },
-      ),
-    );
-
-    await waitFor(() =>
-      expect(screen.getAllByText("nordmess-bundle").length).toBeGreaterThan(0),
-    );
-    const applyBtns = screen.getAllByRole("button", {
-      name: /Load into workbench|Übernehmen/i,
-    });
-    fireEvent.click(applyBtns[1]!);
+    press(/Generate TaskSpec plan|TaskSpec-Plan erzeugen/i);
     expect(
-      (
-        screen.getByLabelText(
-          /Capacity resource key|Kapazitäts-Ressource/i,
-        ) as HTMLInputElement
-      ).value,
-    ).toBe("montage-team-a");
+      await screen.findByText(/orders\.manage_obligations/),
+    ).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/tasks/rental/storefront",
+    );
+    // A task leads to the records its operations work with; there is nothing to run without a record.
+    const steps = screen
+      .getAllByRole("button", { name: /^(Open the list|Liste öffnen): / })
+      .map((step) => {
+        fireEvent.click(step);
+        return onOpenRecords.mock.lastCall;
+      });
+    expect(steps).toEqual([["entitlements"], ["pools"]]);
+    expect(
+      request.mock.calls.some(([path]) => String(path).includes("mcp")),
+    ).toBe(false);
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Execute via MCP|Über MCP ausführen/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        "/mcp",
-        expect.objectContaining({ method: "tools/call" }),
-      ),
-    );
+    press(/Discover permitted tools|Zulässige Werkzeuge finden/i);
+    expect(await screen.findByText("commerce.reconcile")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Compile & persist custom JSON|Eigenes JSON kompilieren & speichern/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        "/api/merchant/commerce/models/compile",
-        expect.objectContaining({ rootId: "nordmess-custom" }),
-      ),
-    );
-  });
-
-  it("exercises metering, entitlement, rental, split and error states in ModularCommerceManager", async () => {
-    let failNext = false;
-    const request = vi.fn(async (path: string) => {
-      if (failNext) {
-        failNext = false;
-        throw new Error("Simulated backend refusal");
-      }
-      if (path === "/api/merchant/commerce/overview") {
-        return {
-          models: [],
-          agreements: [],
-          pools: [],
-          entitlements: [],
-          rentals: [],
-          splits: [],
-          periodRatings: [],
-        };
-      }
-      if (path === "/api/merchant/commerce/metering/rate") {
-        return { totalUnits: 150, rated: { totalMinor: 750 } };
-      }
-      if (path === "/api/merchant/commerce/entitlements") {
-        return { id: "ent-1", state: "active" };
-      }
-      if (path === "/api/merchant/commerce/rentals") {
-        return { id: "rent-1", revision: 1 };
-      }
-      if (path === "/api/merchant/commerce/rentals/transition") {
-        return { rental: { id: "rent-1", state: "handed_over" } };
-      }
-      if (path === "/api/merchant/commerce/splits") {
-        return { revision: 1 };
-      }
-      if (path === "/api/merchant/commerce/splits/release") {
-        return { released: true };
-      }
-      return { ok: true };
+    fireEvent.change(screen.getByLabelText(/Brand|Marke/i), {
+      target: { value: " Own brand " },
+    });
+    press(/Generate 3 brand directions|3 Design-Richtungen erzeugen/i);
+    expect(await screen.findByText("Editorial Commerce")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith("/api/merchant/commerce/design/plan", {
+      profileId: "rental",
+      brandName: "Own brand",
     });
 
-    render(
-      <LocaleProvider>
-        <ModularCommerceManager request={request as never} />
-      </LocaleProvider>,
+    const json = screen.getByLabelText(/JSON/i);
+    fireEvent.change(json, { target: { value: "{" } });
+    press(/Compile & persist custom JSON|Eigenes JSON kompilieren/i);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    fireEvent.change(json, { target: { value: '{"rootId":"own-model"}' } });
+    press(/Compile & persist custom JSON|Eigenes JSON kompilieren/i);
+    expect(await screen.findByText(/own-model · /)).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/models/compile",
+      { rootId: "own-model" },
     );
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Record & rate Messdienst period|Messwert erfassen & bewerten/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        "/api/merchant/commerce/metering/rate",
-        // The agreement states the price; the console names the subscription and the period.
-        {
-          subscriptionId: "sub-1",
-          periodKey: new Date().toISOString().slice(0, 7),
-        },
-      ),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Grant access pass|Zugangsrecht erteilen/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(/ent-1 \(active\)/)).toBeTruthy(),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Create & handover rental|Miete anlegen & übergeben/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(/rent-1 \(handed_over\)/)).toBeTruthy(),
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Record split & verify payout|Multi-Party Split & Payout freigeben/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(request).toHaveBeenCalledWith(
-        "/api/merchant/commerce/splits/release",
-        expect.objectContaining({ orderId: "ord-1" }),
-      ),
-    );
-
-    failNext = true;
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /Reconcile obligations|Pflichten abgleichen/i,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByText("Simulated backend refusal")).toBeTruthy(),
-    );
+    refuse = true;
+    press(/Verify release gate|Release/i);
+    expect(
+      (await screen.findAllByText("Simulated backend refusal")).length,
+    ).toBeGreaterThan(0);
   });
 
   it("builds cart OfferLineRef payloads strictly from backend-compiled offerPlan without guessing", () => {
