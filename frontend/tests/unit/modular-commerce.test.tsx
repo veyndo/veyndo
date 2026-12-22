@@ -420,7 +420,15 @@ describe("modular commerce UI surfaces", () => {
     );
     expect(nonCatalogBuilt.blockedReason).toBeUndefined();
     expect(nonCatalogBuilt.items).toHaveLength(1);
-    expect(nonCatalogBuilt.items[0]?.referencedId).toBe("alloc:alloc-9");
+    // The product of a booked time carries the name of the pool; the reservation is what the line is about.
+    expect(nonCatalogBuilt.items[0]?.referencedId).toBe("bike-pool");
+    expect(nonCatalogBuilt.items[0]?.offer.subject).toEqual({
+      tenant: "demo",
+      source: "inventory",
+      resourceType: "window",
+      id: "alloc:alloc-9",
+      version: "1",
+    });
     expect(nonCatalogBuilt.items[0]?.offer.commitment).toEqual({
       kind: "loan_and_return",
     });

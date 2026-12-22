@@ -123,6 +123,8 @@ fn assemble(
                     | "merchant.operations.list"
                     | "merchant.operations.check"
                     | "merchant.operations.index"
+                    | "commerce.offers.list"
+                    | "commerce.authority.check"
                     | "commerce.reconcile"
                     | "commerce.records.list"
                     | "commerce.tasks.plan"

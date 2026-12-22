@@ -852,6 +852,8 @@ export interface CommerceCapacityPoolSaveOutput {
 
 /** Input of `commerce.capacity.reserve`. */
 export interface CommerceCapacityReserveInput {
+  /** The open cart the time is held for; without a cart and an order the shop blocks the time itself. */
+  "cartId"?: string;
   "endsAt": number;
   "id"?: string;
   "orderId"?: string;
@@ -1965,6 +1967,111 @@ export interface CommerceModelsCompileOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.offers.list`. */
+export interface CommerceOffersListInput {
+}
+
+/** Output of `commerce.offers.list`. */
+export interface CommerceOffersListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.revise`. */
+export interface CommerceOffersReviseInputAccessTermsValue {
+  "days"?: number;
+  "maxUses"?: number;
+}
+
+/** Input of `commerce.offers.revise`. */
+export interface CommerceOffersReviseInput {
+  /** How long access of a line runs and how often it can be used. */
+  "accessTerms"?: { [key: string]: CommerceOffersReviseInputAccessTermsValue };
+  "currency"?: string;
+  /** The version commerce.offers.list shows on sale; left out for a withdrawn offer. */
+  "expectedVersion"?: number;
+  "offerId": string;
+  /** The product, by ID or number, whose price a line is sold for. */
+  "priceProducts"?: { [key: string]: string };
+  "taxBps"?: number;
+  /** The price of one unit the offer states itself, in minor units; what its products cost together must equal it. */
+  "unitMinor"?: number;
+}
+
+/** Output of `commerce.offers.revise`. */
+export interface CommerceOffersReviseOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.withdraw`. */
+export interface CommerceOffersWithdrawInput {
+  "expectedVersion"?: number;
+  "offerId": string;
+}
+
+/** Output of `commerce.offers.withdraw`. */
+export interface CommerceOffersWithdrawOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.check`. */
+export interface CommerceAuthorityCheckInput {
+}
+
+/** Output of `commerce.authority.check`. */
+export interface CommerceAuthorityCheckOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.take_over`. */
+export interface CommerceAuthorityTakeOverInput {
+}
+
+/** Output of `commerce.authority.take_over`. */
+export interface CommerceAuthorityTakeOverOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.switch`. */
+export interface CommerceAuthoritySwitchInput {
+  /** true needs an empty list in commerce.authority.check. */
+  "strict": boolean;
+}
+
+/** Output of `commerce.authority.switch`. */
+export interface CommerceAuthoritySwitchOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `commerce.agreements.bind`. */
 export interface CommerceAgreementsBindInput {
   "agreementId"?: string;
@@ -2011,7 +2118,7 @@ export interface CommerceEntitlementsGrantInput {
   "holderId": string;
   "maxUses"?: number;
   "orderId": string;
-  "paid": boolean;
+  "paid"?: boolean;
   "subjectId": string;
   [key: string]: unknown;
 }
@@ -6559,6 +6666,12 @@ export interface ToolInputs {
   "merchant.order.review": MerchantOrderReviewInput;
   "merchant.order.complete": MerchantOrderCompleteInput;
   "commerce.models.compile": CommerceModelsCompileInput;
+  "commerce.offers.list": CommerceOffersListInput;
+  "commerce.offers.revise": CommerceOffersReviseInput;
+  "commerce.offers.withdraw": CommerceOffersWithdrawInput;
+  "commerce.authority.check": CommerceAuthorityCheckInput;
+  "commerce.authority.take_over": CommerceAuthorityTakeOverInput;
+  "commerce.authority.switch": CommerceAuthoritySwitchInput;
   "commerce.agreements.bind": CommerceAgreementsBindInput;
   "commerce.agreements.settle": CommerceAgreementsSettleInput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantInput;
@@ -6834,6 +6947,12 @@ export interface ToolOutputs {
   "merchant.order.review": MerchantOrderReviewOutput;
   "merchant.order.complete": MerchantOrderCompleteOutput;
   "commerce.models.compile": CommerceModelsCompileOutput;
+  "commerce.offers.list": CommerceOffersListOutput;
+  "commerce.offers.revise": CommerceOffersReviseOutput;
+  "commerce.offers.withdraw": CommerceOffersWithdrawOutput;
+  "commerce.authority.check": CommerceAuthorityCheckOutput;
+  "commerce.authority.take_over": CommerceAuthorityTakeOverOutput;
+  "commerce.authority.switch": CommerceAuthoritySwitchOutput;
   "commerce.agreements.bind": CommerceAgreementsBindOutput;
   "commerce.agreements.settle": CommerceAgreementsSettleOutput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantOutput;
@@ -7111,6 +7230,12 @@ export const toolCatalog = {
   "merchant.order.review": { component: "orders", readOnly: false, description: "Prepare an actor-private authoritative native order quote" },
   "merchant.order.complete": { component: "orders", readOnly: false, description: "Explicit idempotent admin order checkout bound to reviewed revision and exact total" },
   "commerce.models.compile": { component: "orders", readOnly: false, description: "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL" },
+  "commerce.offers.list": { component: "orders", readOnly: true, description: "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it" },
+  "commerce.offers.revise": { component: "orders", readOnly: false, description: "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version" },
+  "commerce.offers.withdraw": { component: "orders", readOnly: false, description: "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are" },
+  "commerce.authority.check": { component: "orders", readOnly: true, description: "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none" },
+  "commerce.authority.take_over": { component: "orders", readOnly: false, description: "Give records an earlier release stored their agreements and allocations, as far as an order explains them" },
+  "commerce.authority.switch": { component: "orders", readOnly: false, description: "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off" },
   "commerce.agreements.bind": { component: "orders", readOnly: false, description: "Bind an immutable version-pinned commercial agreement in PostgreSQL" },
   "commerce.agreements.settle": { component: "orders", readOnly: false, description: "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS" },
   "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },

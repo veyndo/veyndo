@@ -232,6 +232,10 @@ export class HostApi {
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
   }
+  /** `POST /store-api/commerce/capacity/release` */
+  postStoreCommerceCapacityRelease(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/commerce/capacity/release", {}, options);
+  }
   /** `POST /store-api/commerce/capacity/reserve` */
   postStoreCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/commerce/capacity/reserve", {}, options);

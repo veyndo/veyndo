@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT r.order_id FROM order_rentals r\n           WHERE r.tenant=$1 AND r.state<>'closed' AND NOT EXISTS(\n             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=r.order_id OR k.idempotency_key IN (\n               r.order_id, 'checkout:order:'||r.order_id, 'checkout:order:'||regexp_replace(r.order_id,'^agr_',''))))\n           ORDER BY r.order_id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "order_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7b24ca02f08b51d855149dbc0593575969e99771edfd6e403e2f82343c2ea794"
+}

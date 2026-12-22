@@ -1,0 +1,241 @@
+/** The offers a shop sells with their versions, and the rule that records are written on agreements only, as Studio shows and changes them. */
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { ReactElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryProvider } from "../../src/kit/query";
+import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import OffersPanel, {
+  type ShopOffer,
+} from "../../../components/orders/ui/admin/modular/OffersPanel";
+import WriteAuthorityPanel, {
+  type WriteAuthority,
+} from "../../../components/orders/ui/admin/modular/WriteAuthorityPanel";
+
+const OFFERS = "/api/merchant/commerce/offers";
+const RULE = "/api/merchant/commerce/authority";
+const studio: ShopOffer = {
+  id: "offer:studio-day@1.0.0",
+  modelId: "studio-day",
+  composition: true,
+  state: "on_sale",
+  version: 2,
+  currency: "EUR",
+  unitMinor: 4202,
+  lines: [
+    {
+      lineId: "booking:slot",
+      commitment: "reserve_window",
+      resourceType: "capacity_window",
+      product: "ROOM-1",
+      accessTerms: { days: null, maxUses: null },
+    },
+    {
+      lineId: "course:access",
+      commitment: "grant_access",
+      resourceType: "entitlement",
+      product: "PASS-1",
+      accessTerms: { days: 30, maxUses: 5 },
+    },
+  ],
+  versions: [
+    { version: 2, model: "1.0.0", onSale: true },
+    { version: 1, model: "1.0.0", onSale: false },
+  ],
+};
+
+function shop(answers: Record<string, (body: any) => unknown>) {
+  return vi.fn(async (path: string, body?: any, method?: string) => {
+    const answer = answers[method ? `${method} ${path}` : path];
+    if (!answer) throw Error(`Unexpected ${path}`);
+    return structuredClone(await answer(body));
+  });
+}
+function show(panel: ReactElement, locale = "en-GB") {
+  localStorage.setItem("rac-locale", locale);
+  return render(
+    <LocaleProvider>
+      <QueryProvider scope={String(Math.random())}>{panel}</QueryProvider>
+    </LocaleProvider>,
+  );
+}
+const sent = (request: ReturnType<typeof shop>, path: string) =>
+  request.mock.calls.filter(([p, body]) => p === path && body !== undefined);
+
+afterEach(() => localStorage.removeItem("rac-locale"));
+
+describe("offers of the shop", () => {
+  it("shows the version on sale and publishes only what the merchant changed as the next one", async () => {
+    let offer = studio;
+    const request = shop({
+      [OFFERS]: () => ({ offers: [offer] }),
+      [`${OFFERS}/revise`]: () => {
+        offer = {
+          ...studio,
+          version: 3,
+          versions: [
+            { version: 3, model: "1.0.0", onSale: true },
+            ...studio.versions.map((one) => ({ ...one, onSale: false })),
+          ],
+        };
+        return { offer };
+      },
+    });
+    show(<OffersPanel request={request} canWrite />);
+    const entry = await screen.findByRole("listitem", { name: studio.id });
+    expect(entry).toHaveTextContent("On sale");
+    expect(entry).toHaveTextContent("Version 2 of 2 · €42.02");
+    expect(entry).toHaveTextContent(
+      "course:access: PASS-1 · 30 days of access · 5 uses",
+    );
+    fireEvent.click(
+      within(entry).getByRole("button", { name: /^Change price or terms/ }),
+    );
+    const publish = screen.getByRole("button", { name: "Publish version 3" });
+    expect(publish).toBeDisabled();
+    const access = screen.getByRole("group", { name: "course:access" });
+    fireEvent.change(within(access).getByLabelText(/^Product that sets/), {
+      target: { value: "PASS-2" },
+    });
+    fireEvent.change(within(access).getByLabelText(/^Number of uses/), {
+      target: { value: "" },
+    });
+    fireEvent.click(publish);
+    await screen.findByText(/version 3 is on sale\./);
+    expect(sent(request, `${OFFERS}/revise`)).toEqual([
+      [
+        `${OFFERS}/revise`,
+        {
+          offerId: studio.id,
+          expectedVersion: 2,
+          priceProducts: { "course:access": "PASS-2" },
+          accessTerms: { "course:access": { days: 30, maxUses: null } },
+        },
+      ],
+    ]);
+    expect(await screen.findByText(/Version 3 of 3/)).toBeInTheDocument();
+    // Only access can run for a time; a booked time has no such field.
+    expect(screen.queryByLabelText(/^Access in days/)).toBeNull();
+  });
+
+  it("ends a sale and sells again without naming a version nobody sells", async () => {
+    let state: ShopOffer["state"] = "on_sale";
+    const now = () => ({ ...studio, state });
+    const request = shop({
+      [OFFERS]: () => ({ offers: [now()] }),
+      [`${OFFERS}/withdraw`]: () => {
+        state = "withdrawn";
+        return { offer: now() };
+      },
+      [`${OFFERS}/revise`]: () => {
+        state = "on_sale";
+        return { offer: now() };
+      },
+    });
+    show(<OffersPanel request={request} canWrite />, "de-DE");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Verkauf beenden/ }),
+    );
+    await screen.findByText(/wird nicht mehr verkauft/);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Wieder verkaufen/ }),
+    );
+    await screen.findByRole("button", { name: /^Verkauf beenden/ });
+    expect(sent(request, `${OFFERS}/withdraw`)[0]?.[1]).toEqual({
+      offerId: studio.id,
+      expectedVersion: 2,
+    });
+    expect(sent(request, `${OFFERS}/revise`)[0]?.[1]).toEqual({
+      offerId: studio.id,
+    });
+  });
+
+  it("tells why a change was refused and lets a reader change nothing", async () => {
+    const request = shop({
+      [OFFERS]: () => ({ offers: [studio] }),
+      [`${OFFERS}/withdraw`]: () =>
+        Promise.reject(Error("This offer has changed; reload it first")),
+    });
+    const { unmount } = show(<OffersPanel request={request} canWrite />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^End the sale/ }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This offer has changed; reload it first",
+    );
+    unmount();
+    show(<OffersPanel request={request} canWrite={false} />);
+    await screen.findByRole("listitem", { name: studio.id });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("rule for the shop's records", () => {
+  const open: WriteAuthority = {
+    strict: false,
+    forced: false,
+    complete: false,
+    missing: [
+      { kind: "rentals", count: 2, more: false, examples: ["o-1", "o-2"] },
+      { kind: "stock", count: 100, more: true, examples: ["o-3"] },
+    ],
+  };
+
+  it("lists what is missing and switches only when nothing is", async () => {
+    let state = open;
+    const request = shop({
+      [RULE]: () => state,
+      [`${RULE}/take-over`]: () => {
+        state = { ...open, complete: true, missing: [] };
+        return { ...state, taken: 102 };
+      },
+      [`PUT ${RULE}`]: ({ strict }) => (state = { ...state, strict }),
+    });
+    show(<WriteAuthorityPanel request={request} canWrite />);
+    expect(await screen.findByText("Rentals: 2, for example o-1, o-2")).toBe(
+      screen.getAllByRole("listitem")[0],
+    );
+    expect(
+      screen.getByText("Stock taken by orders: more than 100, for example o-3"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Require agreements" }),
+    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Take over existing records" }),
+    );
+    await screen.findByText("102 records have their agreement now.");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Require agreements" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Require agreements" }));
+    expect(
+      await screen.findByText("The rule applies to this shop."),
+    ).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(RULE, { strict: true }, "PUT");
+  });
+
+  it("offers no switch where the server decides", async () => {
+    const request = shop({
+      [RULE]: () => ({
+        strict: true,
+        forced: true,
+        complete: true,
+        missing: [],
+      }),
+    });
+    show(<WriteAuthorityPanel request={request} canWrite />);
+    await screen.findByText("The rule applies to this shop.");
+    expect(
+      screen.getByText(/The operator of this server requires it/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

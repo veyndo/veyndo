@@ -81,7 +81,7 @@ pub async fn captured(
     let paid = posted.open_receivable_minor <= 0;
     kernel()?
         .attest(
-            conn,
+            &mut *conn,
             tenant,
             order,
             OrderFact {
@@ -98,6 +98,9 @@ pub async fn captured(
             },
         )
         .await?;
+    if paid {
+        super::access::unlock(conn, tenant, order).await?;
+    }
     Ok(())
 }
 

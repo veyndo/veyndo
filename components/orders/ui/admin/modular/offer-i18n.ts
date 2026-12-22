@@ -1,0 +1,246 @@
+/** Four-language vocabulary of the offers a shop sells and of the rule that records are written on agreements only. */
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+
+type Words = Record<string, readonly [string, string, string, string]>;
+
+const words = {
+  offers: ["Offers", "Angebote", "Offres", "Ofertas"],
+  offersHint: [
+    "Buyers get exactly the version that is on sale. A new price or new terms make a new version; quotes and agreements keep theirs.",
+    "Käufer bekommen genau die Version, die im Verkauf ist. Ein neuer Preis oder neue Bedingungen ergeben eine neue Version; Angebotspreise und Vereinbarungen behalten ihre.",
+    "Les acheteurs reçoivent exactement la version en vente. Un nouveau prix ou de nouvelles conditions créent une version ; devis et accords gardent la leur.",
+    "Los compradores reciben exactamente la versión a la venta. Un precio o unas condiciones nuevas crean otra versión; los presupuestos y acuerdos conservan la suya.",
+  ],
+  offersEmpty: [
+    "The shop has published no offer of its own yet.",
+    "Der Shop hat noch kein eigenes Angebot veröffentlicht.",
+    "La boutique n’a encore publié aucune offre.",
+    "La tienda aún no ha publicado ninguna oferta propia.",
+  ],
+  onSale: ["On sale", "Im Verkauf", "En vente", "A la venta"],
+  withdrawn: ["Withdrawn", "Zurückgezogen", "Retirée", "Retirada"],
+  version: [
+    "Version {version} of {count}",
+    "Version {version} von {count}",
+    "Version {version} sur {count}",
+    "Versión {version} de {count}",
+  ],
+  firstVersion: ["Version 1", "Version 1", "Version 1", "Versión 1"],
+  change: [
+    "Change price or terms",
+    "Preis oder Bedingungen ändern",
+    "Modifier le prix ou les conditions",
+    "Cambiar precio o condiciones",
+  ],
+  withdraw: [
+    "End the sale",
+    "Verkauf beenden",
+    "Arrêter la vente",
+    "Terminar la venta",
+  ],
+  withdrawHint: [
+    "The offer disappears from the storefront. Quotes can still be ordered until they lapse; agreements continue.",
+    "Das Angebot verschwindet aus dem Shop. Angebotspreise gelten noch bis zu ihrem Ablauf; Vereinbarungen laufen weiter.",
+    "L’offre disparaît de la boutique. Les devis restent valables jusqu’à leur échéance ; les accords se poursuivent.",
+    "La oferta desaparece de la tienda. Los presupuestos valen hasta que caducan; los acuerdos continúan.",
+  ],
+  sellAgain: [
+    "Sell again",
+    "Wieder verkaufen",
+    "Remettre en vente",
+    "Volver a vender",
+  ],
+  publishVersion: [
+    "Publish version {version}",
+    "Version {version} veröffentlichen",
+    "Publier la version {version}",
+    "Publicar la versión {version}",
+  ],
+  cancel: ["Cancel", "Abbrechen", "Annuler", "Cancelar"],
+  about: [
+    "{step}: {offer}",
+    "{step}: {offer}",
+    "{step} : {offer}",
+    "{step}: {offer}",
+  ],
+  priceProduct: [
+    "Product that sets the price (ID or number)",
+    "Produkt, das den Preis bestimmt (ID oder Nummer)",
+    "Produit qui fixe le prix (ID ou référence)",
+    "Producto que fija el precio (ID o número)",
+  ],
+  chosenProduct: [
+    "The buyer chooses the product",
+    "Der Käufer wählt das Produkt",
+    "L’acheteur choisit le produit",
+    "El comprador elige el producto",
+  ],
+  noProduct: [
+    "No price yet: this part cannot be sold",
+    "Noch kein Preis: dieser Teil ist nicht verkäuflich",
+    "Pas encore de prix : cette partie n’est pas en vente",
+    "Aún sin precio: esta parte no se puede vender",
+  ],
+  accessDays: [
+    "Access in days (empty: unlimited)",
+    "Zugang in Tagen (leer: unbegrenzt)",
+    "Accès en jours (vide : illimité)",
+    "Acceso en días (vacío: ilimitado)",
+  ],
+  accessUses: [
+    "Number of uses (empty: unlimited)",
+    "Anzahl der Nutzungen (leer: unbegrenzt)",
+    "Nombre d’utilisations (vide : illimité)",
+    "Número de usos (vacío: ilimitado)",
+  ],
+  daysOfAccess: [
+    "{days} days of access",
+    "{days} Tage Zugang",
+    "{days} jours d’accès",
+    "{days} días de acceso",
+  ],
+  usesOfAccess: [
+    "{uses} uses",
+    "{uses} Nutzungen",
+    "{uses} utilisations",
+    "{uses} usos",
+  ],
+  published: [
+    "{offer}: version {version} is on sale.",
+    "{offer}: Version {version} ist im Verkauf.",
+    "{offer} : la version {version} est en vente.",
+    "{offer}: la versión {version} está a la venta.",
+  ],
+  saleEnded: [
+    "{offer} is no longer sold.",
+    "{offer} wird nicht mehr verkauft.",
+    "{offer} n’est plus en vente.",
+    "{offer} ya no se vende.",
+  ],
+  retry: ["Try again", "Erneut versuchen", "Réessayer", "Reintentar"],
+
+  rule: [
+    "Records need an agreement",
+    "Einträge brauchen eine Vereinbarung",
+    "Chaque entrée exige un accord",
+    "Cada registro necesita un acuerdo",
+  ],
+  ruleHint: [
+    "Access rights, rentals, reservations, readings and payouts are only written when an order or an agreement stands behind them.",
+    "Zugangsrechte, Mieten, Reservierungen, Zählerstände und Auszahlungen entstehen nur, wenn eine Bestellung oder Vereinbarung dahintersteht.",
+    "Droits d’accès, locations, réservations, relevés et versements ne sont enregistrés que s’ils reposent sur une commande ou un accord.",
+    "Los derechos de acceso, alquileres, reservas, lecturas y pagos solo se registran si hay un pedido o un acuerdo detrás.",
+  ],
+  ruleOn: [
+    "The rule applies to this shop.",
+    "Die Regel gilt für diesen Shop.",
+    "La règle s’applique à cette boutique.",
+    "La regla se aplica a esta tienda.",
+  ],
+  ruleOff: [
+    "The rule does not apply to this shop yet.",
+    "Die Regel gilt für diesen Shop noch nicht.",
+    "La règle ne s’applique pas encore à cette boutique.",
+    "La regla aún no se aplica a esta tienda.",
+  ],
+  ruleForced: [
+    "The operator of this server requires it for every shop.",
+    "Der Betreiber dieses Servers verlangt sie für jeden Shop.",
+    "L’exploitant de ce serveur l’exige pour toutes les boutiques.",
+    "El operador de este servidor la exige para todas las tiendas.",
+  ],
+  complete: [
+    "Every record has its agreement.",
+    "Jeder Eintrag hat seine Vereinbarung.",
+    "Chaque entrée a son accord.",
+    "Cada registro tiene su acuerdo.",
+  ],
+  missing: [
+    "These records have no agreement yet:",
+    "Diese Einträge haben noch keine Vereinbarung:",
+    "Ces entrées n’ont pas encore d’accord :",
+    "Estos registros aún no tienen acuerdo:",
+  ],
+  missingCount: [
+    "{count}, for example {examples}",
+    "{count}, zum Beispiel {examples}",
+    "{count}, par exemple {examples}",
+    "{count}, por ejemplo {examples}",
+  ],
+  moreThan: [
+    "more than {count}",
+    "mehr als {count}",
+    "plus de {count}",
+    "más de {count}",
+  ],
+  takeOver: [
+    "Take over existing records",
+    "Bestehende Einträge übernehmen",
+    "Reprendre les entrées existantes",
+    "Registrar los existentes",
+  ],
+  takenOver: [
+    "{count} records have their agreement now.",
+    "{count} Einträge haben jetzt ihre Vereinbarung.",
+    "{count} entrées ont maintenant leur accord.",
+    "{count} registros ya tienen su acuerdo.",
+  ],
+  switchOn: [
+    "Require agreements",
+    "Vereinbarungen verlangen",
+    "Exiger des accords",
+    "Exigir acuerdos",
+  ],
+  switchOff: [
+    "Stop requiring agreements",
+    "Vereinbarungen nicht mehr verlangen",
+    "Ne plus exiger d’accords",
+    "Dejar de exigir acuerdos",
+  ],
+} as const satisfies Words;
+
+/** What the server counts as missing, by its name for it. */
+const kinds = {
+  orders: ["Orders", "Bestellungen", "Commandes", "Pedidos"],
+  agreements: ["Agreements", "Vereinbarungen", "Accords", "Acuerdos"],
+  access: [
+    "Access rights",
+    "Zugangsrechte",
+    "Droits d’accès",
+    "Derechos de acceso",
+  ],
+  rentals: ["Rentals", "Mieten", "Locations", "Alquileres"],
+  reservations: ["Reservations", "Reservierungen", "Réservations", "Reservas"],
+  resources: ["Resources", "Ressourcen", "Ressources", "Recursos"],
+  usage: ["Metered usage", "Verbrauch", "Consommation", "Consumo"],
+  payouts: ["Payouts", "Auszahlungen", "Versements", "Pagos a socios"],
+  stock: [
+    "Stock taken by orders",
+    "Von Bestellungen entnommener Bestand",
+    "Stock prélevé par des commandes",
+    "Existencias tomadas por pedidos",
+  ],
+  stockLevels: [
+    "Products whose stock is counted differently",
+    "Produkte mit abweichend gezähltem Bestand",
+    "Produits dont le stock est compté autrement",
+    "Productos con existencias contadas de otro modo",
+  ],
+} as const satisfies Words;
+
+export function useOfferText() {
+  const { locale } = useLocale();
+  const index =
+    ({ en: 0, de: 1, fr: 2, es: 3 } as const)[locale.slice(0, 2) as "en"] ?? 0;
+  return {
+    o: (
+      key: keyof typeof words,
+      values: Record<string, string | number> = {},
+    ) =>
+      Object.entries(values).reduce<string>(
+        (all, [name, value]) => all.replaceAll(`{${name}}`, String(value)),
+        words[key][index],
+      ),
+    kindName: (kind: string) => (kinds as Words)[kind]?.[index] ?? kind,
+  };
+}

@@ -237,6 +237,7 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Operation | Kernel record |
 | --- | --- |
 | Reserve, release capacity | Allocation in the pool of the resource. Checkout commits it to the agreement of the order. |
+| Take, return, count stock | Allocation of the order in the pool of the product. A count changes the capacity of the pool. |
 | Grant, suspend, resume or revoke access | Attestation on `veyndo:access:grant` |
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
 | Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
@@ -252,7 +253,44 @@ A payment result the provider did not confirm books nothing until it is reconcil
 
 An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`). A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
 
-Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
+Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. Every record needs an order or an agreement behind it; see [records on agreements only](#records-on-agreements-only).
+
+### What a shop sells
+
+An offer is published with its model. It names the version on sale, the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own.
+
+| What happens | Effect |
+| --- | --- |
+| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Offers** in Studio | The next version with other price products, price, tax, currency or `accessTerms` (`days`, `maxUses`). `expectedVersion` names the version that is replaced. |
+| `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` | The sale ends. A `revise` without changes puts the offer on sale again as a new version. |
+| A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
+| A cart with an earlier version | Is refused until the buyer adds the offer again. |
+
+A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
+
+An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that.
+
+### Holding a time
+
+`POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
+
+A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own.
+
+### Stock in the kernel
+
+The product row still decides whether there is enough stock, under its lock and its revision. Each order that takes stock also gets an allocation in the kernel pool of the product, in the same transaction, and each count by a merchant changes the capacity of that pool. The check below compares both. The kernel does not decide on stock yet: a release that serves beside this one writes the product row alone.
+
+### Records on agreements only
+
+A new shop writes access rights, rentals, reservations, readings and payouts only with an order or an agreement behind them; anything else answers `409`. A shop from an earlier release starts without this rule and switches it on under **Business models** in Studio or over the API:
+
+1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, and the products whose stock the kernel counts differently.
+2. `POST /api/merchant/commerce/authority/take-over` gives orders their agreements, windows and stock their allocations, and settles stock that differs. What names neither an order nor an agreement stays on the list: bind an agreement with that reference, or end the record.
+3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty.
+
+`VEYNDO_STRICT_KERNEL_ONLY=1` applies the rule to every shop of a server.
+
+[`value-tables.json`](../value-tables.json) names every table that holds money, rights, stock or obligations with its kernel path and the files that write it. `scripts/value_tables.py` runs with the structure check and fails for a table or a writer without an entry.
 
 ### Who may act, and at which price
 

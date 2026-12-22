@@ -218,6 +218,9 @@ export const routeSources = {
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/agreements/{id}": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/authority": "src/modular_commerce.rs",
+  "PUT /api/merchant/commerce/authority": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/authority/take-over": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/capabilities/validate":
     "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/capacity/pools": "src/modular_commerce.rs",
@@ -277,6 +280,9 @@ export const routeSources = {
     "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/models/relations/validate":
     "src/modular_commerce_v4.rs",
+  "GET /api/merchant/commerce/offers": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/offers/revise": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/offers/withdraw": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/ops/psp/webhook": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/replica-read": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
@@ -606,6 +612,7 @@ export const routeSources = {
   "POST /store-api/checkout/session-order": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-quote": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-receipt": "src/checkout/mod.rs",
+  "POST /store-api/commerce/capacity/release": "src/modular_commerce.rs",
   "POST /store-api/commerce/capacity/reserve": "src/modular_commerce.rs",
   "GET /store-api/commerce/capacity/{resourceKey}": "src/modular_commerce.rs",
   "GET /store-api/commerce/eis/action-space": "src/modular_commerce.rs",

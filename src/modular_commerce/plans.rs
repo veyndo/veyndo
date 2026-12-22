@@ -1,8 +1,8 @@
 //! The resolved plan of a business model in a shop, as every route, tool and command reads it: what the active native modules and installed apps declare, who may call their operations, and the refusal that states each reason.
 use super::{
     App, BusinessModelProfile, DesignPlanReq, Json, Path, RequestContext, Result, State,
-    SurfaceChannel, Value, apply_scoped_region_patch, audit_direction, bad, builtin_catalog, json,
-    merchant, plan_site_from_tasks, propose_three_directions, publish_site,
+    SurfaceChannel, Value, apply_scoped_region_patch, audit_direction, bad, builtin_catalog,
+    internal, json, merchant, plan_site_from_tasks, propose_three_directions, publish_site,
     resolve_profile_for_tenant, tenant,
 };
 use crate::apps::capability_contract_bridge::{package_dependencies, package_key, package_report};
@@ -240,7 +240,7 @@ pub(super) fn parse_channel(name: &str) -> Result<SurfaceChannel> {
 }
 
 pub(super) fn wire(value: impl serde::Serialize) -> Result<Value> {
-    serde_json::to_value(value).map_err(|e| bad(e.to_string()))
+    serde_json::to_value(value).map_err(internal)
 }
 
 pub(super) async fn plan_tasks_http(

@@ -100,7 +100,12 @@ impl CartEdits for PlainShop {
     fn locked<'a, 'c: 'a>(&'a self, _: Tx<'a, 'c>, _: &'a StoredCart) -> PortFuture<'a, ()> {
         Box::pin(async { Ok(()) })
     }
-    fn committed<'a, 'c: 'a>(&'a self, _: Tx<'a, 'c>, _: &'a StoredCart) -> PortFuture<'a, ()> {
+    fn committed<'a, 'c: 'a>(
+        &'a self,
+        _: Tx<'a, 'c>,
+        _: &'a StoredCart,
+        _: &'a [String],
+    ) -> PortFuture<'a, ()> {
         Box::pin(async { Ok(()) })
     }
 }

@@ -993,6 +993,7 @@ class CommerceCapacityReserveInput:
     quantity: int = field(metadata={"json": "quantity"})
     resource_key: str = field(metadata={"json": "resourceKey"})
     starts_at: int = field(metadata={"json": "startsAt"})
+    cart_id: Optional[str] = field(default=None, metadata={"json": "cartId"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     order_id: Optional[str] = field(default=None, metadata={"json": "orderId"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -2245,6 +2246,128 @@ class CommerceModelsCompileOutput:
 
 
 @dataclass
+class CommerceOffersListInput:
+    """Input of the `commerce.offers.list` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.list"
+    pass
+
+
+@dataclass
+class CommerceOffersListOutput:
+    """Part of the `CommerceOffersListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceOffersReviseInputAccessTermsValue:
+    """Part of the `CommerceOffersReviseInputAccessTermsValue` tool contract."""
+    days: Optional[int] = field(default=None, metadata={"json": "days"})
+    max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
+
+
+@dataclass
+class CommerceOffersReviseInput:
+    """Input of the `commerce.offers.revise` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.revise"
+    offer_id: str = field(metadata={"json": "offerId"})
+    access_terms: Optional[dict[str, CommerceOffersReviseInputAccessTermsValue]] = field(default=None, metadata={"json": "accessTerms"})
+    currency: Optional[str] = field(default=None, metadata={"json": "currency"})
+    expected_version: Optional[int] = field(default=None, metadata={"json": "expectedVersion"})
+    price_products: Optional[dict[str, str]] = field(default=None, metadata={"json": "priceProducts"})
+    tax_bps: Optional[int] = field(default=None, metadata={"json": "taxBps"})
+    unit_minor: Optional[int] = field(default=None, metadata={"json": "unitMinor"})
+
+
+@dataclass
+class CommerceOffersReviseOutput:
+    """Part of the `CommerceOffersReviseOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceOffersWithdrawInput:
+    """Input of the `commerce.offers.withdraw` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.withdraw"
+    offer_id: str = field(metadata={"json": "offerId"})
+    expected_version: Optional[int] = field(default=None, metadata={"json": "expectedVersion"})
+
+
+@dataclass
+class CommerceOffersWithdrawOutput:
+    """Part of the `CommerceOffersWithdrawOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthorityCheckInput:
+    """Input of the `commerce.authority.check` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.check"
+    pass
+
+
+@dataclass
+class CommerceAuthorityCheckOutput:
+    """Part of the `CommerceAuthorityCheckOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthorityTakeOverInput:
+    """Input of the `commerce.authority.take_over` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.take_over"
+    pass
+
+
+@dataclass
+class CommerceAuthorityTakeOverOutput:
+    """Part of the `CommerceAuthorityTakeOverOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthoritySwitchInput:
+    """Input of the `commerce.authority.switch` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.switch"
+    strict: bool = field(metadata={"json": "strict"})
+
+
+@dataclass
+class CommerceAuthoritySwitchOutput:
+    """Part of the `CommerceAuthoritySwitchOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CommerceAgreementsBindInput:
     """Input of the `commerce.agreements.bind` tool contract."""
     TOOL: ClassVar[str] = "commerce.agreements.bind"
@@ -2294,9 +2417,9 @@ class CommerceEntitlementsGrantInput:
     TOOL: ClassVar[str] = "commerce.entitlements.grant"
     holder_id: str = field(metadata={"json": "holderId"})
     order_id: str = field(metadata={"json": "orderId"})
-    paid: bool = field(metadata={"json": "paid"})
     subject_id: str = field(metadata={"json": "subjectId"})
     max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
+    paid: Optional[bool] = field(default=None, metadata={"json": "paid"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -7466,6 +7589,12 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.order.review": {"component": "orders", "read_only": False, "input": MerchantOrderReviewInput, "description": "Prepare an actor-private authoritative native order quote"},
     "merchant.order.complete": {"component": "orders", "read_only": False, "input": MerchantOrderCompleteInput, "description": "Explicit idempotent admin order checkout bound to reviewed revision and exact total"},
     "commerce.models.compile": {"component": "orders", "read_only": False, "input": CommerceModelsCompileInput, "description": "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL"},
+    "commerce.offers.list": {"component": "orders", "read_only": True, "input": CommerceOffersListInput, "description": "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it"},
+    "commerce.offers.revise": {"component": "orders", "read_only": False, "input": CommerceOffersReviseInput, "description": "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version"},
+    "commerce.offers.withdraw": {"component": "orders", "read_only": False, "input": CommerceOffersWithdrawInput, "description": "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are"},
+    "commerce.authority.check": {"component": "orders", "read_only": True, "input": CommerceAuthorityCheckInput, "description": "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none"},
+    "commerce.authority.take_over": {"component": "orders", "read_only": False, "input": CommerceAuthorityTakeOverInput, "description": "Give records an earlier release stored their agreements and allocations, as far as an order explains them"},
+    "commerce.authority.switch": {"component": "orders", "read_only": False, "input": CommerceAuthoritySwitchInput, "description": "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off"},
     "commerce.agreements.bind": {"component": "orders", "read_only": False, "input": CommerceAgreementsBindInput, "description": "Bind an immutable version-pinned commercial agreement in PostgreSQL"},
     "commerce.agreements.settle": {"component": "orders", "read_only": False, "input": CommerceAgreementsSettleInput, "description": "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS"},
     "commerce.entitlements.grant": {"component": "orders", "read_only": False, "input": CommerceEntitlementsGrantInput, "description": "Grant a time- or quota-bounded digital entitlement bound to an order and holder"},

@@ -566,6 +566,11 @@ ALTER TABLE ONLY public.commerce_settings
 
 ALTER TABLE ONLY public.commerce_settings FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.commerce_write_authority
+    ADD CONSTRAINT commerce_write_authority_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.commerce_write_authority FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.company_logos
     ADD CONSTRAINT company_logos_pkey PRIMARY KEY (tenant, id);
 
@@ -1220,7 +1225,7 @@ ALTER TABLE ONLY public.kernel_offers
     ADD CONSTRAINT kernel_offers_model_fk FOREIGN KEY (tenant, model_lock_id) REFERENCES public.kernel_model_locks(tenant, id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.kernel_offers
-    ADD CONSTRAINT kernel_offers_pkey PRIMARY KEY (tenant, id);
+    ADD CONSTRAINT kernel_offers_pkey PRIMARY KEY (tenant, id, offer_version);
 
 ALTER TABLE ONLY public.kernel_offers
     ADD CONSTRAINT kernel_offers_ver_uniq UNIQUE (tenant, id, offer_version);
@@ -2487,6 +2492,8 @@ ALTER TABLE public.commerce_promotions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_rules ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.commerce_settings ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.commerce_write_authority ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.company_logos ENABLE ROW LEVEL SECURITY;
 
@@ -4505,11 +4512,17 @@ CREATE INDEX business_model_agreements_model_page ON public.business_model_agree
 
 CREATE INDEX business_model_agreements_page ON public.business_model_agreements USING btree (tenant, created_at DESC, agreement_id DESC);
 
+CREATE INDEX capacity_allocations_cart ON public.capacity_allocations USING btree (tenant, cart_id) WHERE ((cart_id IS NOT NULL) AND (state <> 'released'::text));
+
+CREATE INDEX capacity_allocations_expiry ON public.capacity_allocations USING btree (expires_at) WHERE ((order_id IS NULL) AND (state <> 'released'::text));
+
 CREATE INDEX capacity_allocations_lookup ON public.capacity_allocations USING btree (tenant, resource_key, state, starts_at, ends_at);
 
 CREATE INDEX capacity_allocations_order ON public.capacity_allocations USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
 
 CREATE INDEX capacity_allocations_page ON public.capacity_allocations USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX capacity_allocations_visitor ON public.capacity_allocations USING btree (tenant, visitor) WHERE (visitor IS NOT NULL);
 
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
@@ -5015,6 +5028,8 @@ CREATE POLICY authenticated_scope ON public.commerce_rules AS RESTRICTIVE USING 
 
 CREATE POLICY authenticated_scope ON public.commerce_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.commerce_write_authority AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.company_logos AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.company_overrides AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5480,6 +5495,8 @@ CREATE POLICY core_tenant_scope ON public.commerce_promotions USING (((current_s
 CREATE POLICY core_tenant_scope ON public.commerce_rules USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.commerce_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.commerce_write_authority USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.company_logos USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6523,6 +6540,9 @@ CREATE TABLE public.capacity_allocations (
     quantity integer NOT NULL,
     state text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    cart_id text,
+    visitor text,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval),
     CONSTRAINT capacity_allocations_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT capacity_allocations_state_check CHECK ((state = ANY (ARRAY['tentative'::text, 'committed'::text, 'consumed'::text, 'released'::text]))),
     CONSTRAINT capacity_allocations_window_check CHECK ((ends_at > starts_at))
@@ -6714,6 +6734,12 @@ CREATE TABLE public.commerce_settings (
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     cache_version uuid DEFAULT gen_random_uuid() NOT NULL
+);
+
+CREATE TABLE public.commerce_write_authority (
+    tenant text NOT NULL,
+    strict boolean NOT NULL,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE public.company_logos (
@@ -9481,6 +9507,8 @@ CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experimen
 
 CREATE UNIQUE INDEX kernel_mandate_approvals_command_idx ON public.kernel_mandate_approvals USING btree (tenant, approver_principal_id, approved_reference) WHERE (approved_reference IS NOT NULL);
 
+CREATE UNIQUE INDEX kernel_offers_on_sale ON public.kernel_offers USING btree (tenant, id) WHERE active;
+
 CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
 
 CREATE UNIQUE INDEX product_number_unique ON public.products USING btree (tenant, product_number);
@@ -9640,7 +9668,7 @@ COPY public.business_model_agreements (tenant, agreement_id, model_id, model_ver
 COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at) FROM stdin;
 
 
-COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at) FROM stdin;
+COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at, cart_id, visitor, expires_at) FROM stdin;
 
 
 COPY public.capacity_pools (tenant, resource_key, total_capacity, unit, updated_at) FROM stdin;
@@ -9693,6 +9721,10 @@ COPY public.commerce_rules (tenant, id, name, condition, active, revision) FROM 
 
 COPY public.commerce_settings (tenant, data, revision, cache_version) FROM stdin;
 
+
+COPY public.commerce_write_authority (tenant, strict, changed_at) FROM stdin;
+atelier	f	<timestamp>
+workshop	f	<timestamp>
 
 COPY public.company_logos (tenant, id, content, digest, mime, width, height, created_at) FROM stdin;
 

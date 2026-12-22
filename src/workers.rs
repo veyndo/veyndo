@@ -78,6 +78,23 @@ fn start_projections(a: &App) {
             }
         });
     }
+    if crate::project::process_includes("inventory") {
+        // A hold that is over counts for nobody already; this frees it in the kernel as well.
+        let holds = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            loop {
+                let more = crate::modular_commerce::holds::release_ended_once(&holds)
+                    .await
+                    .unwrap_or_else(|e| {
+                        eprintln!("ended holds status={}", e.0.as_u16());
+                        false
+                    });
+                if !more {
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                }
+            }
+        });
+    }
     if crate::project::process_includes("checkout") {
         // Completed carts drop their order copy in bounded batches (the order row keeps it); the
         // cursor restarts from the oldest cart after an idle pause or a restart.

@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH versions AS (\n            SELECT CASE WHEN t.offer_version = 1 THEN t.id ELSE t.id || '|v' || t.offer_version END AS id, to_jsonb(t) AS row\n            FROM public.kernel_offers t\n            WHERE t.tenant = $1 AND ($2::text IS NULL OR (t.id, t.offer_version) = (\n                SELECT g.offer_id, g.offer_version FROM public.kernel_agreements g WHERE g.tenant = $1 AND g.id = $2))\n        ), ids AS (\n            SELECT id FROM versions WHERE id > $3\n            UNION SELECT e.entity_id FROM public.kernel_state_events e\n            WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id > $3 AND $2::text IS NULL\n            ORDER BY 1 LIMIT $4\n        )\n        SELECT ids.id AS \"id!\", (SELECT versions.row FROM versions WHERE versions.id = ids.id) AS stored,\n               (SELECT to_jsonb(jsonb_populate_record(NULL::public.kernel_offers, jsonb_object_agg(f.key, f.value ORDER BY e.seq)))\n                FROM public.kernel_state_events e CROSS JOIN LATERAL jsonb_each(e.payload) f\n                WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id = ids.id HAVING count(*) > 0) AS replayed,\n               false AS \"settled!\",\n               (SELECT count(*) FROM public.kernel_state_events e\n                WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id = ids.id) AS \"events!\"\n        FROM ids ORDER BY ids.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "stored",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "replayed",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "settled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7eeb1b88b15ce524831f54718c59c99796d7d5ac34388ca7f068ddc0632da1f3"
+}

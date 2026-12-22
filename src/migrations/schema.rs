@@ -337,6 +337,18 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/studio/migrations/0029-input-history.sql"),
     ),
     (
+        "core/0030-offer-versions",
+        include_str!("../../components/core/migrations/0030-offer-versions.sql"),
+    ),
+    (
+        "inventory/0030-capacity-holds",
+        include_str!("../../components/inventory/migrations/0030-capacity-holds.sql"),
+    ),
+    (
+        "orders/0030-write-authority",
+        include_str!("../../components/orders/migrations/0030-write-authority.sql"),
+    ),
+    (
         "marketing/0030-erased-flow-steps",
         include_str!("../../components/marketing/migrations/0030-erased-flow-steps.sql"),
     ),

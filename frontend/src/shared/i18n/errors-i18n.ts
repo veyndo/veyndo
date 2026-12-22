@@ -16,6 +16,7 @@ import {
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
 import { recordErrors } from "./record-errors-i18n";
+import { offerErrors } from "./offer-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Both sides changed the same place; a person decides which value stays": [
@@ -79,6 +80,7 @@ const messages: Record<string, readonly string[]> = {
   ...modelErrors,
   ...paymentErrors,
   ...recordErrors,
+  ...offerErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
   ...appUpgradeErrors,

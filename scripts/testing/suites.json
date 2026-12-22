@@ -148,6 +148,7 @@
     "kernel_order_lifecycle",
     "cognitive_experiments",
     "unknown_models_check",
+    "published_offers",
     "read_replica",
     "media_objects"
   ],

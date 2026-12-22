@@ -859,7 +859,7 @@ def check_composed_checkout(base):
             "lineId": line["lineId"], "offerId": "offer:device-plan@1.0.0", "offerVersion": 1,
             "subject": {"tenant": tenant, "source": "catalog" if physical else "orders",
                         "resourceType": "product" if physical else "entitlement",
-                        "id": products[index] if physical else "portal", "version": "1"},
+                        "id": products[index] if physical else "ent-device-plan-digital-access:digital-unlock", "version": "1"},
             "commitment": {"kind": line["commitment"]}, "charge": {"kind": line["charge"]}}})
     def checkout(items, attempt):
         _, cart = http_req(base, "/store-api/checkout/cart", {}, headers=public)
@@ -872,12 +872,14 @@ def check_composed_checkout(base):
             headers=buyer,
             method="PUT",
         )
-        _, cart = http_req(
+        status, cart = http_req(
             base,
             "/store-api/checkout/cart/line-item",
             {"items": items},
             headers=buyer,
         )
+        if status != 200:
+            return status, cart
         addr = {
             "name": "DTC Buyer",
             "firstName": "DTC",

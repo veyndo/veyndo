@@ -1,6 +1,9 @@
--- One page of access rights, newest first, with the model of the order each belongs to. An active right whose time is over is expired.
+-- One page of access rights, newest first, with the model of the order each belongs to. An active right whose time is over is
+-- expired; one that waits comes with what its order says about the payment.
 SELECT e.id, e.order_id, e.subject_id, e.holder_id, e.shown_state AS "state!", e.valid_from, e.valid_until, e.max_uses,
-       e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?"
+       e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?",
+       CASE WHEN e.state='pending' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money')
+         FROM orders s WHERE s.tenant=e.tenant AND s.id=e.order_id) END AS "awaited?"
 FROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE state END AS shown_state
       FROM order_entitlements WHERE tenant=$1) e
 LEFT JOIN LATERAL (

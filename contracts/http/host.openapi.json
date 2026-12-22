@@ -2624,6 +2624,50 @@
         "x-veyndo-source": "src/routes.rs"
       }
     },
+    "/store-api/commerce/capacity/release": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityRelease",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/commerce/capacity/reserve": {
       "post": {
         "operationId": "postStoreCommerceCapacityReserve",

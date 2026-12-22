@@ -26,7 +26,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
 | [Customers](customers.md) | 33 | 12 | 0 |
-| [Orders](orders.md) | 40 | 22 | 0 |
+| [Orders](orders.md) | 46 | 28 | 0 |
 | [Payments](payments.md) | 42 | 11 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 63 | 53 | 0 |
 | [Studio](studio.md) | 43 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
-| [Host](host.md) | 61 | 22 | 1 |
+| [Host](host.md) | 62 | 22 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -138,6 +138,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`checkout.select`](checkout.md#tool-checkout-select) | checkout | shopper | yes | medium | no |
 | [`commerce.agreements.bind`](orders.md#tool-commerce-agreements-bind) | orders | merchant | yes | medium | no |
 | [`commerce.agreements.settle`](orders.md#tool-commerce-agreements-settle) | orders | merchant | yes | low | no |
+| [`commerce.authority.check`](orders.md#tool-commerce-authority-check) | orders | merchant | no | low | no |
+| [`commerce.authority.switch`](orders.md#tool-commerce-authority-switch) | orders | merchant | yes | medium | no |
+| [`commerce.authority.take_over`](orders.md#tool-commerce-authority-take_over) | orders | merchant | yes | low | no |
 | [`commerce.capacity.pool.save`](inventory.md#tool-commerce-capacity-pool-save) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.release`](inventory.md#tool-commerce-capacity-release) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.reserve`](inventory.md#tool-commerce-capacity-reserve) | inventory | merchant | yes | low | no |
@@ -160,6 +163,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.metering.rate`](pricing.md#tool-commerce-metering-rate) | pricing | merchant | yes | low | no |
 | [`commerce.metering.record`](pricing.md#tool-commerce-metering-record) | pricing | merchant | yes | low | no |
 | [`commerce.models.compile`](orders.md#tool-commerce-models-compile) | orders | merchant | yes | low | no |
+| [`commerce.offers.list`](orders.md#tool-commerce-offers-list) | orders | merchant | no | low | no |
+| [`commerce.offers.revise`](orders.md#tool-commerce-offers-revise) | orders | merchant | yes | medium | no |
+| [`commerce.offers.withdraw`](orders.md#tool-commerce-offers-withdraw) | orders | merchant | yes | medium | no |
 | [`commerce.reconcile`](orders.md#tool-commerce-reconcile) | orders | merchant | no | low | no |
 | [`commerce.records.list`](orders.md#tool-commerce-records-list) | orders | merchant | no | low | no |
 | [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |

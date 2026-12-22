@@ -341,7 +341,8 @@
         "pricing"
       ],
       "foreign_tables": {
-        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)"
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)",
+        "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -701,6 +702,7 @@
       "tables": [
         "business_model_agreements",
         "business_model_definitions",
+        "commerce_write_authority",
         "company_logos",
         "company_overrides",
         "order_activity",

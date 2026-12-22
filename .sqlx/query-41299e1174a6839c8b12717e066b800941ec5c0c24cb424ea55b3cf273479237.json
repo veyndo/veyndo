@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id FROM orders o\n           WHERE o.tenant=$1 AND o.id>$2 AND coalesce(o.data->>'state','') NOT IN ('completed','cancelled')\n           ORDER BY o.id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "41299e1174a6839c8b12717e066b800941ec5c0c24cb424ea55b3cf273479237"
+}

@@ -20,6 +20,8 @@ import {
 } from "./DynamicModelWorkspace";
 import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
 import { recordKinds, type OverviewData } from "./business-overview";
+import OffersPanel from "./OffersPanel";
+import WriteAuthorityPanel from "./WriteAuthorityPanel";
 import { useRecordText } from "./record-i18n";
 import { recordHeading } from "./RecordDirectory";
 import type { RecordKind } from "./record-lists";
@@ -134,9 +136,12 @@ export default function ModularCommerceManager({
   focusedModelId,
   selectBusinessModel,
   activeModels,
+  settings,
   onOpenRecords,
 }: {
   request: RequestFn;
+  /** The member may read what the shop sells and how it writes its records, and change it when `write` is set. */
+  settings?: { write: boolean };
   /** The saved choice of business models, rendered from the published ones. */
   activeModels?: (published: DynamicModelSummary[]) => ReactNode;
   headers?: Record<string, string>;
@@ -174,6 +179,7 @@ export default function ModularCommerceManager({
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [modelsList, setModelsList] = useState<DynamicModelSummary[]>([]);
+  const [published, setPublished] = useState(0);
   const [customJson, setCustomJson] = useState("");
 
   const loadOverview = useCallback(async () => {
@@ -276,6 +282,7 @@ export default function ModularCommerceManager({
     try {
       const val = await fn();
       onOk(val);
+      setPublished((count) => count + 1);
       void loadOverview();
     } catch (e) {
       const stated = planReasons(e);
@@ -312,6 +319,14 @@ export default function ModularCommerceManager({
         </Notice>
       )}
       {activeModels?.(modelsList)}
+      {settings && (
+        <OffersPanel
+          request={request}
+          canWrite={settings.write}
+          changed={published}
+          onChanged={() => void loadOverview()}
+        />
+      )}
 
       {overview && (
         <section className="panel" aria-label={m("overviewHeading")}>
@@ -757,6 +772,10 @@ export default function ModularCommerceManager({
           </Button>
         </div>
       </section>
+
+      {settings && (
+        <WriteAuthorityPanel request={request} canWrite={settings.write} />
+      )}
 
       {selected && (
         <DynamicModelWorkspace

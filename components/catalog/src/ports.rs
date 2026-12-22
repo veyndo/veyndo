@@ -4,6 +4,51 @@ use std::sync::Arc;
 use veyndo_core::localized::Languages;
 use veyndo_core::{PortFuture, RequestContext, State};
 
+/// How much of a product moved, and what its row shows afterwards.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StockMove {
+    pub product: String,
+    pub quantity: i32,
+    pub left: i32,
+}
+
+/// The kernel's books on stock. The product row is written first; every change of it is told here, on the same connection.
+pub trait StockBooks: Send + Sync {
+    /// An order took goods.
+    fn taken<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()>;
+    /// An order gave goods back.
+    fn returned<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()>;
+    /// Somebody set the stock.
+    fn counted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()>;
+}
+static STOCK_BOOKS: std::sync::OnceLock<Box<dyn StockBooks>> = std::sync::OnceLock::new();
+pub fn install_stock_books(books: Box<dyn StockBooks>) {
+    let _ = STOCK_BOOKS.set(books);
+}
+pub(crate) fn stock_books() -> veyndo_core::Result<&'static dyn StockBooks> {
+    STOCK_BOOKS
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("Stock books unavailable"))
+}
+
 /// Who writes a review: the cart of the request and, when signed in, its customer.
 pub struct Shopper {
     pub tenant: String,

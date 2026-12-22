@@ -112,3 +112,22 @@ pub async fn due(
     }
     Ok(due.into_values().collect())
 }
+
+/// Orders with a share that waits to be paid out and no agreement.
+pub async fn splits_without_agreement(
+    conn: &mut PgConnection,
+    tenant: &str,
+    limit: i64,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT s.order_id FROM order_settlement_splits s
+           WHERE s.tenant=$1 AND jsonb_array_length(s.released_parties)<jsonb_array_length(s.shares) AND NOT EXISTS(
+             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=s.order_id OR k.idempotency_key IN (
+               s.order_id, 'checkout:order:'||s.order_id, 'checkout:order:'||regexp_replace(s.order_id,'^agr_',''))))
+           ORDER BY s.order_id LIMIT $2"#,
+        tenant,
+        limit
+    )
+    .fetch_all(conn)
+    .await?)
+}

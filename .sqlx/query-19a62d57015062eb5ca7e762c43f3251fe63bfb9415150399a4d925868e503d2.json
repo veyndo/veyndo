@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT strict FROM commerce_write_authority WHERE tenant=$1 FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "strict",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "commerce_write_authority",
+            "name": "strict"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "19a62d57015062eb5ca7e762c43f3251fe63bfb9415150399a4d925868e503d2"
+}

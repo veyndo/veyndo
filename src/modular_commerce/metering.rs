@@ -1,12 +1,12 @@
 //! Metered usage of a subscription: readings, and the close of a period with the tariff its agreement carries.
 use super::{
-    RateMeterReq, RecordMeterReq, enforce_kernel_authority, host_kernel_registry,
-    kernel_store_for_app, map_kernel_err, strict_kernel_only_enabled,
+    RateMeterReq, RecordMeterReq, authority, host_kernel_registry, internal, kernel_store_for_app,
+    map_kernel_err,
 };
 use crate::foundation::App;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Result, conflict};
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::{AttestationMode, MeterReading};
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
@@ -85,11 +85,7 @@ pub(super) async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) 
     let agreement = kernel()?
         .find_subscription_agreement(&mut tx, t, &req.subscription_id)
         .await?;
-    enforce_kernel_authority(
-        agreement.is_some(),
-        "record_metering",
-        strict_kernel_only_enabled(),
-    )?;
+    authority::require(&mut tx, t, agreement.is_some()).await?;
     if let Some(agreement) = &agreement {
         record_reading(
             &mut tx,
@@ -106,7 +102,7 @@ pub(super) async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) 
         .await?;
     }
     tx.commit().await?;
-    let mut val = serde_json::to_value(recorded).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(recorded).map_err(internal)?;
     if let Some(fields) = val.as_object_mut() {
         describe(fields, agreement.as_ref());
     }
@@ -418,11 +414,7 @@ pub(super) async fn exec_rate_metering(
     let agreement = kernel()?
         .find_subscription_agreement(action.conn(), t, &req.subscription_id)
         .await?;
-    enforce_kernel_authority(
-        agreement.is_some(),
-        "rate_metering",
-        strict_kernel_only_enabled(),
-    )?;
+    authority::require(action.conn(), t, agreement.is_some()).await?;
     let usage = Usage {
         subscription: &req.subscription_id,
         period: &req.period_key,
@@ -451,7 +443,7 @@ pub(super) async fn exec_rate_metering(
             .map_err(map_kernel_err)?;
     }
     action.commit().await.map_err(map_kernel_err)?;
-    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(stored).map_err(internal)?;
     if let Some(fields) = val.as_object_mut() {
         describe(fields, agreement.as_ref());
         if let Some(closed) = closed {

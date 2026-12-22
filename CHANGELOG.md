@@ -36,6 +36,27 @@
 
 See [goals and experiments](docs/knowledge-workspace.md#goals-and-experiments).
 
+## A shop sells what it published · 22 December 2026
+
+Breaking for API clients. These rules now hold, see
+[what a shop sells](docs/modular-business-models.md#what-a-shop-sells):
+
+- A cart line with an `offer` is compared with the published offer in the cart and at the order. Offer, version, product,
+  charge, subject, time, quantity and access terms have to match; a line that differs is refused with a reason. `offerId`
+  names an offer of the shop (`offer:<model>` or `offer:<composition>@<version>`) or a built-in model.
+- A field with a price in a line item, a model or a quote request that nobody reads is refused, such as `unit_minor`.
+- Offers have versions. `commerce.offers.list`, `revise` and `withdraw`, the routes under
+  `/api/merchant/commerce/offers` and **Offers** in Studio put the next version on sale or end the sale. Quotes and
+  agreements keep the version they were made on.
+- `paid` in a request no longer starts an access right. The right waits for the payment of its order or agreement.
+- `POST /store-api/commerce/capacity/reserve` and `release` need `sw-context-token`. A hold belongs to that cart, ends with it
+  or after 24 hours, and a cart or visitor holds a limited number.
+- New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a
+  check: `GET` and `PUT /api/merchant/commerce/authority`, `POST /api/merchant/commerce/authority/take-over`.
+- Orders and counts also book their stock in the kernel. The product row stays the one that decides.
+- Commerce routes answer `500` for an internal error and `409` for a conflict.
+- `veyndo-kernel` starts on an address other than the loopback only with `KERNEL_ACCESS_TOKEN`.
+
 ## App Studio writes rules, and five reviews release a version · 22 December 2026
 
 Breaking for API clients:

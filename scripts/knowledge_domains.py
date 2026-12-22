@@ -332,7 +332,7 @@ try:
     status = call('/api/knowledge/status', session=shop)
     counts = {d['domain']: d for d in status['domainStatus']}
     assert [d['domain'] for d in status['domainStatus']] == domains
-    assert [counts[d]['documents'] for d in domains] == [1, 1, 1, 2], status
+    assert [counts[d]['documents'] for d in domains] == [1, 2, 1, 2], status
     assert all(c['chunks'] == c['indexedChunks'] > 0 and c['pendingChunks'] == 0 and c['updatedAt']
                for c in counts.values()), status
     assert status['projectedAt'], status
@@ -373,7 +373,7 @@ try:
     # A shop older than this release, or one that lost an event, is built from its records alone.
     sql(f"DELETE FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL;"
         f"DELETE FROM knowledge_projections WHERE tenant='{tenant}'")
-    until(lambda: sql(f"SELECT count(*) FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL AND NOT archived") == '4', 'backfill')
+    until(lambda: sql(f"SELECT count(*) FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL AND NOT archived") == '5', 'backfill')
     until(lambda: settled(tenant), 'backfilled vectors')
     for domain, identity, word in expected:
         assert identity in origins(search(shop, domain, word)) and identity in origins(search(shop, domain, 'zzqqxx'))

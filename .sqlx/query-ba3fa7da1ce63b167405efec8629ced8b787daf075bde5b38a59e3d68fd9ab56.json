@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO commerce_write_authority(tenant,strict)\n         SELECT $2,strict FROM commerce_write_authority WHERE tenant=$1 ON CONFLICT(tenant) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ba3fa7da1ce63b167405efec8629ced8b787daf075bde5b38a59e3d68fd9ab56"
+}

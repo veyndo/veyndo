@@ -242,3 +242,13 @@ fn clients_are_keys_apps_users_or_public_addresses_only() {
     );
     assert_eq!(peer(Some(lb), Some("203.0.113.9"), &[]), Some(lb));
 }
+
+#[test]
+fn a_visitor_is_a_public_address_or_ipv6_network() {
+    let of = |ip: &str| super::visitor(Some(ip.parse().unwrap()));
+    assert_eq!(of("203.0.113.7").as_deref(), Some("203.0.113.7"));
+    assert_eq!(of("2001:db8:1:200::1"), of("2001:db8:1:2ff:9::2"));
+    assert_ne!(of("2001:db8:1:200::1"), of("2001:db8:1:300::1"));
+    assert_eq!(of("10.0.0.1"), None);
+    assert_eq!(super::visitor(None), None);
+}

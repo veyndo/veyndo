@@ -2,6 +2,7 @@
 import time
 import uuid
 
+from testing import published_sale
 from testing.business_records import Shop, connect_payout_provider
 from testing.usage_agreement import usage_agreement
 
@@ -19,7 +20,11 @@ def settled(figures):
 
 
 def seed(shop, now):
-    """Rentals, meters, access rights and splits in every state that a figure has to tell apart."""
+    """Rentals, meters, access rights and splits in every state that a figure has to tell apart.
+
+    They name orders of another system, which the shop admits until it has agreements for them.
+    """
+    shop.req('/api/merchant/commerce/authority', {'strict': False}, headers=shop.owner, method='PUT')
     def rental(name, due, *steps):
         shop.post('/rentals', {'id': name, 'orderId': 'order-' + name, 'resourceKey': 'crane', 'depositMinor': 0, 'startsAt': now - 9 * DAY, 'endsAt': due})
         for revision, step in enumerate(steps, 1):
@@ -36,12 +41,16 @@ def seed(shop, now):
     reading('meter-a', '2026-11', 'kWh', 2)
     reading('meter-b', '2026-11', 'kWh', 8)
     reading('meter-c', '2026-11', 'm3', 7)
-    reading('meter-billed', '2026-10', 'kWh', 999)
-    # A billed period is not open any more; the agreement of the meter states its price.
-    usage_agreement(lambda path, body, headers: shop.req(path, body, headers=headers), shop.owner, 'meter-billed', {'unit': 'kWh', 'baseMinor': 0, 'includedUnits': 0, 'minorPerUnit': 1})
-    shop.post('/metering/rate', {'subscriptionId': 'meter-billed', 'periodKey': '2026-10'})
+    # A billed period of an agreement is no open usage.
+    usage_agreement(shop.call, shop.owner, 'meter-d', {'unit': 'kWh', 'minorPerUnit': 1})
+    reading('meter-d', '2026-10', 'kWh', 999)
+    shop.post('/metering/rate', {'subscriptionId': 'meter-d', 'periodKey': '2026-10'})
+
+    portal = published_sale.publish(shop.call, shop.owner, 'portal', [published_sale.part(published_sale.ACCESS, shop.product('Portal'))])
 
     def access(name, **more):
+        # Access needs an order that is paid or an agreement the merchant bound.
+        shop.cover('order-' + name, portal)
         shop.post('/entitlements', {'id': name, 'orderId': 'order-' + name, 'subjectId': 'portal', 'holderId': 'holder', 'paid': True, **more})
     access('open')
     access('until', validUntil=now + DAY)
@@ -70,10 +79,10 @@ def verify(call, sql):
         return req(FIGURES, headers=headers or shop.owner, expected=expected)
     assert figures() == {'withheld': []}, 'a shop without a business model has no figures'
     models = ['rental', 'usage-billing', 'digital-access', 'marketplace']
-    shop.activate(*models)
     other.activate(*models)
     now = int(time.time())
     split = seed(shop, now)
+    shop.activate(*models, 'portal')
     connect_payout_provider(sql, shop.id)
     shop.post('/splits/release', {'orderId': 'split-eur', 'partyId': 'platform', 'revision': split['revision']})
 

@@ -178,6 +178,24 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/orders/src/domain/access_unlock.rs::ended": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/access_unlock.rs::is_paid": {
+      "status": "binds-proved-rule",
+      "rules": [
+        "download_admissible"
+      ]
+    },
+    "components/orders/src/domain/access_unlock.rs::paid": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/access_unlock.rs::unlocks": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/company_model.rs::address": {
       "status": "unproved",
       "reason": "text-and-locale"

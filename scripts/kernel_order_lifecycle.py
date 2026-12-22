@@ -18,10 +18,11 @@ import urllib.error
 import urllib.request
 import uuid
 
-from testing import kernel_ledger
+from testing import kernel_ledger, published_sale
 from testing.app_approval import consent
 from testing.checkout_paypal_fixture import paypal_fixture
 from testing.payment_merchant_fixture import Fixture
+from testing.published_sale import LOAN, SERVICE, SLOT
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 BASE = os.environ['BASE_URL']
@@ -164,11 +165,11 @@ class Order:
         return kernel_ledger.check(SHOP, [self.id])[0]
 
 
-def product(label, stock=50):
+def product(label, stock=50, number=None):
     sku = str(uuid.uuid4())
     call('/api/merchant/products', {
         'id': sku, 'revision': 0,
-        'catalog': {'active': True, 'parentId': None, 'productNumber': 'LIFE-' + sku[:8], 'options': {}, 'categoryIds': []},
+        'catalog': {'active': True, 'parentId': None, 'productNumber': number or 'LIFE-' + sku[:8], 'options': {}, 'categoryIds': []},
         'commerce': {'price': 25.0, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                      'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
         'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, AH)
@@ -179,11 +180,14 @@ def stock(sku):
     return int(sql("SELECT stock FROM products WHERE tenant=:'shop' AND id=:'sku';", sku=sku))
 
 
-def window(sku, resource, starts, ends, commitment='reserve_window'):
-    return {'referencedId': sku, 'quantity': 1, 'offer': {
-        'lineId': resource, 'offerId': 'lifecycle-offer', 'offerVersion': 1,
-        'subject': {'tenant': SHOP, 'source': 'inventory', 'resourceType': 'resource', 'id': resource, 'version': '1'},
-        'commitment': {'kind': commitment}, 'charge': {'kind': 'once'}, 'term': {'startEpochSecs': starts, 'endEpochSecs': ends}}}
+CARRIERS = {}
+
+
+def bought(profile, *when):
+    """The line of a built-in model of the shop, for a time if it books one; one product per model carries its number."""
+    if profile not in CARRIERS:
+        CARRIERS[profile] = product('Lifecycle ' + profile, number=published_sale.number(profile))
+    return published_sale.builtin_line(SHOP, profile, CARRIERS[profile], window=when or None)
 
 
 ADDRESS = {'name': 'Fixture Buyer', 'firstName': 'Fixture', 'lastName': 'Buyer', 'street': 'Fixture Street 1',
@@ -366,14 +370,9 @@ def final_state(goods):
     passed('a final state the shop added is refused with the open steps as well, and reached without them')
 
 
-def confirmed(seat, gear):
+def confirmed():
     """Steps no payment or parcel settles are confirmed from the order screen, and then the order completes."""
-    service = {'referencedId': product('Lifecycle service'), 'quantity': 1, 'offer': {
-        'lineId': 'service', 'offerId': 'lifecycle-offer', 'offerVersion': 1,
-        'subject': {'tenant': SHOP, 'source': 'inventory', 'resourceType': 'resource', 'id': 'service', 'version': '1'},
-        'commitment': {'kind': 'custom', 'code': 'provide_service'}, 'charge': {'kind': 'once'}}}
-    order = place([window(product('Lifecycle seat'), seat, 7000, 8000), service,
-                   window(product('Lifecycle loan'), gear, 7000, 8000, 'loan_and_return')], MANUAL)
+    order = place([bought(SLOT, 7000, 8000), bought(SERVICE), bought(LOAN, 7000, 8000)], MANUAL)
     order.move('order', 'in_progress')
     order.move('payment', 'paid')
     for index, _ in enumerate(order.read()['deliveries']):
@@ -403,7 +402,7 @@ def confirmed(seat, gear):
 
 def over(goods, gear):
     """An order that is over promises nothing more, and a cancelled one gives nothing out."""
-    ended = place([window(product('Lifecycle late loan'), gear, 9000, 9500, 'loan_and_return')], MANUAL)
+    ended = place([bought(LOAN, 9000, 9500)], MANUAL)
     lent = lambda order: json.loads(sql("SELECT jsonb_agg(jsonb_build_object('id',id,'state',state,'revision',revision)) FROM order_rentals WHERE tenant=:'shop' AND order_id=:'id';", id=order.id))
     held = lent(ended)[0]
     ended.move('order', 'cancelled')
@@ -433,7 +432,7 @@ def over(goods, gear):
 
     # Handing over and cancelling at the same moment: one of them wins, never both.
     for turn in range(4):
-        order = place([window(product('Lifecycle raced loan'), gear, 9000, 9500, 'loan_and_return')], MANUAL)
+        order = place([bought(LOAN, 9000, 9500)], MANUAL)
         held, revision, results = lent(order)[0], order.read()['revision'], {}
 
         def attempt(name, path, body):
@@ -479,11 +478,12 @@ def simulated(goods):
 def cancelled(goods, room):
     """Cancelling gives back stock, windows and receivable; the revision it was shown decides."""
     on_hand = stock(goods)
-    order = place([goods, window(product('Lifecycle room'), room, 5000, 6000)], MANUAL)
+    order = place([goods, bought(SLOT, 5000, 6000)], MANUAL)
     total = order.read()['money']['minor']
     assert order.balances() == {'receivable': total, 'revenue': -total} and stock(goods) == on_hand - 1
-    held = "SELECT string_agg(DISTINCT state, ',') FROM {} WHERE tenant=:'shop' AND {}=:'room';"
-    windows = lambda: (sql(held.format('capacity_allocations', 'resource_key'), room=room), sql(held.format('kernel_allocations', 'pool_id'), room='pool:' + room))
+    held = "SELECT string_agg(DISTINCT state, ',') FROM {} WHERE tenant=:'shop' AND {}=:'room' AND {}=5000;"
+    windows = lambda: (sql(held.format('capacity_allocations', 'resource_key', 'starts_at'), room=room),
+                       sql(held.format('kernel_allocations', 'pool_id', 'extract(epoch FROM slot_start)'), room='pool:' + room))
     assert windows() == ('committed', 'committed'), windows()
     before, revision = order.everything(), order.read()['revision']
     for kind, state in (('order', 'cancelled'), ('payment', 'paid'), ('delivery', 'shipped')):
@@ -502,7 +502,7 @@ def cancelled(goods, room):
     assert windows() == ('released', 'released') and stock(goods) == on_hand and shown(order) == []
     order.balanced()
     # The window is free for the next buyer.
-    again = place([window(product('Lifecycle room again'), room, 5000, 6000)], MANUAL)
+    again = place([bought(SLOT, 5000, 6000)], MANUAL)
     assert again.states()['capacity_1_reserve'] == 'satisfied'
     passed('cancelling brings receivable and revenue to 0, cancels what is open and frees stock and windows once')
 
@@ -526,7 +526,7 @@ def earlier_release(goods):
 
 def rental(gear):
     """Lent goods hold the order: it is neither cancelled nor completed before they are back."""
-    order = place([window(product('Lifecycle gear'), gear, 5000, 6000, 'loan_and_return')], MANUAL)
+    order = place([bought(LOAN, 5000, 6000)], MANUAL)
     id = 'rent-' + SUFFIX
     held = call(COMMERCE + '/rentals', {'id': id, 'orderId': order.id, 'resourceKey': gear, 'depositMinor': 5000}, AH)
 
@@ -891,15 +891,15 @@ def verify(provider, paypal_url):
         if method['id'] in (CARD, PAYPAL, MANUAL, SIMULATED):
             method['active'] = True
     call(COMMERCE, {'data': settings['data'], 'revision': settings['revision']}, AH, 'PUT')
-    room, seat, gear = 'room-' + SUFFIX, 'seat-' + SUFFIX, 'gear-' + SUFFIX
-    for resource, capacity in ((room, 1), (seat, 1), (gear, 2)):
+    room, gear = SLOT, LOAN
+    for resource, capacity in ((room, 1), (gear, 2)):
         call(COMMERCE + '/capacity/pools', {'resourceKey': resource, 'totalCapacity': capacity, 'unit': 'slot'}, AH)
     goods = product('Lifecycle goods')
 
     fulfilment(goods)
     refused_flow(goods)
     final_state(goods)
-    confirmed(seat, gear)
+    confirmed()
     over(goods, gear)
     simulated(goods)
     cancelled(goods, room)

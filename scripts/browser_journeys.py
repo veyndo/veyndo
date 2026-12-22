@@ -76,7 +76,7 @@ from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
-from testing.usage_agreement import usage_agreement
+from testing.usage_agreement import bind, publish_tariff
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -343,10 +343,11 @@ def business(shop, profiles, activate=True):
     start = int(time.time()) + 86400
     call(path + 'capacity/reserve', {'resourceKey': 'Bagger 7', 'startsAt': start, 'endsAt': start + 86400, 'quantity': 1},
          owner)
-    period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    period = {'subscriptionId': 'zähler-4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    plan = publish_tariff(call, owner, 'usage-plan', {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
+    for reference in (period['subscriptionId'], 'journey-order'):
+        bind(call, owner, reference, 'usage-plan', plan)
     call(path + 'metering/record', {**period, 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
-    usage_agreement(call, owner, period['subscriptionId'],
-                    {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
     call(path + 'metering/rate', {key: period[key] for key in ('subscriptionId', 'periodKey')}, owner)
     share = {'role': 'executor', 'obligationId': 'goods'}
     call(path + 'splits', {'orderId': 'journey-order', 'split': {
@@ -371,11 +372,12 @@ def rented_machine(shop):
     """An ordered machine that should be back already, thirty later rentals, a divided payment and a provider that pays partners."""
     records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
     records.post('/capacity/pools', {'resourceKey': 'Bagger 7', 'totalCapacity': 2, 'unit': 'device'})
-    line = records.publish('machine-hire', 'bag', 'Bagger 7')
+    hire = records.publish('machine-hire', 'bag', 'Bagger 7')
     records.activate('machine-hire', 'marketplace')
-    order = records.rent('machine-hire', line, 'bag', 'Bagger 7', (now - 3 * day, now - day))
+    order = records.rent(hire, (now - 3 * day, now - day))
     rental = records.records('rentals')['elements'][0]
     records.run(rental['actions'][0])
+    records.cover('later-orders', hire)
     for number in range(30):
         records.post('/rentals', {'id': f'later-{number:02}', 'orderId': 'later-orders', 'resourceKey': 'Rüttelplatte', 'depositMinor': 0,
                                   'startsAt': now + 9 * day, 'endsAt': now + 10 * day})

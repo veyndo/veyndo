@@ -3,7 +3,7 @@ use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, renta
 use crate::types::events::{EntitlementChanged, ModelCompiled, RentalMoved};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Error, Result, bad, conflict};
 
@@ -34,6 +34,27 @@ pub struct StoredEntitlement {
     pub max_uses: Option<i64>,
     pub used_count: i64,
     pub revision: i64,
+}
+
+impl StoredEntitlement {
+    /// What the agreement of the order keeps about a step of the right.
+    pub fn evidence(&self, action: &str) -> Value {
+        json!({
+            "entitlementId": self.id,
+            "subjectId": self.subject_id,
+            "action": action,
+            "state": self.state,
+            "validFrom": self.valid_from,
+            "validUntil": self.valid_until,
+            "usedCount": self.used_count,
+            "revision": self.revision,
+        })
+    }
+
+    /// The key of the one attestation that the right was granted.
+    pub fn granted_key(&self) -> String {
+        format!("access:{}:granted", self.id)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -302,6 +323,60 @@ async fn entitlement_changed(
         revision: entitlement.revision,
     };
     veyndo_core::events::emit(tx, tenant, &event).await
+}
+
+/// The order an access right belongs to.
+pub async fn order_of_entitlement(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT order_id FROM order_entitlements WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
+/// The state of an access right, locked for the step that follows.
+pub async fn lock_entitlement_state(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<String> {
+    sqlx::query_scalar!(
+        "SELECT state FROM order_entitlements WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(|| bad("Unknown entitlement"))
+}
+
+/// Activate the access rights of an order that waited for its payment. A right for a number of days starts with its
+/// activation.
+pub async fn activate_waiting(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order_id: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"UPDATE order_entitlements
+           SET state='active', revision=revision+1,
+               valid_until = valid_until + greatest(0, $3::bigint - valid_from),
+               valid_from = greatest(valid_from, $3::bigint)
+           WHERE tenant=$1 AND order_id=$2 AND state='pending'
+           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
+        tenant,
+        order_id,
+        Utc::now().timestamp()
+    )
+    .fetch_all(tx)
+    .await?)
 }
 
 /// Transition entitlement state (`activate`, `redeem`, `suspend`, `revoke`, `renew`) with optimistic revision CAS.
