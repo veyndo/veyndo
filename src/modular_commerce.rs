@@ -544,6 +544,8 @@ fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {
     Ok(nodes)
 }
 
+const UNBOUND_TARIFF: &str = "a tariff is published with composeProfiles";
+
 /// Whether a definition states a tariff on one of its commitments. Only a composition binds commitments one by one.
 fn states_tariff(definition: &ModelDefinition) -> bool {
     definition
@@ -616,26 +618,11 @@ async fn review_composition(
     Ok(None)
 }
 
-async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
-    if req
-        .definitions
-        .iter()
-        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
-    {
-        return Err(bad("composedOf is reserved; use composeProfiles"));
-    }
-    if req.definitions.iter().any(states_tariff) {
-        return Err(bad("a tariff is published with composeProfiles"));
-    }
-    expand_composition(a, t, &mut req).await?;
-    let mut reg = ModelRegistry::default();
-    for def in &req.definitions {
-        reg.register(def.clone()).map_err(bad)?;
-    }
-    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
-    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
-        return Ok(preview);
-    }
+/// The kernel form of a compiled model. A composition promises its commercial lines, any other model its capabilities.
+fn kernel_model_lock(
+    compiled: &veyndo_host::composition::CompiledModel,
+    composed: bool,
+) -> Result<KernelModelLock> {
     let mut kernel_nodes: Vec<KernelObligationNode> = compiled
         .entries
         .iter()
@@ -660,7 +647,7 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
             kernel_params.insert(scoped, v.clone());
         }
     }
-    if !req.compose_profiles.is_empty() {
+    if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
         kernel_nodes = composition_obligations(
@@ -677,7 +664,7 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
         .into_iter()
         .collect();
     let lock_digest = canonical_sha256(&required_capabilities).map_err(bad)?;
-    let kernel_lock = KernelModelLock {
+    Ok(KernelModelLock {
         id: format!("{}@{}", compiled.root_id, compiled.root_version),
         model_id: compiled.root_id.clone(),
         version: compiled.root_version.clone(),
@@ -691,30 +678,96 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
             obligations: kernel_nodes,
             edges: Vec::new(),
         },
-    };
-    let mut tx = a.core.db.begin().await?;
+    })
+}
+
+/// Publish a model for the shop: its immutable lock and the offer that sells it.
+async fn publish_model(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    lock: &KernelModelLock,
+    composed: bool,
+) -> Result<()> {
     veyndo_orders::ports::kernel()?
-        .store_model_lock(&mut tx, t, &kernel_lock)
+        .store_model_lock(&mut *tx, t, lock)
         .await?;
     let default_offer = KernelOfferVersion {
         tenant: t.to_string(),
-        id: format!(
-            "offer:{}",
-            if req.compose_profiles.is_empty() {
-                &kernel_lock.model_id
-            } else {
-                &kernel_lock.id
-            }
-        ),
-        model_lock_id: kernel_lock.id.clone(),
+        id: format!("offer:{}", if composed { &lock.id } else { &lock.model_id }),
+        model_lock_id: lock.id.clone(),
         offer_version: 1,
-        digest: kernel_lock.digest.clone(),
-        parameters: kernel_lock.definition.parameters.clone(),
+        digest: lock.digest.clone(),
+        parameters: lock.definition.parameters.clone(),
         active: true,
     };
-    PgKernelStore::publish_offer_in_conn(&mut tx, &default_offer)
+    PgKernelStore::publish_offer_in_conn(tx, &default_offer)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(map_kernel_err)
+}
+
+/// Whether a definition is a composition of profiles, whose lines are promised one by one.
+fn is_composition(definition: &ModelDefinition) -> bool {
+    definition.values.contains_key("composedOf")
+}
+
+/// Publish a definition the shop keeps without a lock, so that an agreement on it takes over the prices it states. A
+/// model that was compiled as part of another one has no digest of its own and stays as it is.
+async fn publish_stored_model(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    defs: &[order_store::StoredModelDefinition],
+    row: &order_store::StoredModelDefinition,
+) -> Result<()> {
+    let id = format!("{}@{}", row.model_id, row.version);
+    match PgKernelStore::get_model_lock_in_conn(&mut *tx, t, &id).await {
+        Ok(_) => return Ok(()),
+        Err(missing) if missing.code == "validation_error" => {}
+        Err(failed) => return Err(map_kernel_err(failed)),
+    }
+    let mut registry = ModelRegistry::default();
+    let mut composed = false;
+    for def in defs {
+        let Ok(read) = serde_json::from_value::<ModelDefinition>(def.definition.clone()) else {
+            continue;
+        };
+        composed |= std::ptr::eq(def, row) && is_composition(&read);
+        registry.register(read).map_err(bad)?;
+    }
+    match registry.compile(&row.model_id, &format!("={}", row.version)) {
+        Ok(compiled) if compiled.digest == row.compiled_digest => {
+            publish_model(tx, t, &kernel_model_lock(&compiled, composed)?, composed).await
+        }
+        _ if composed => Err(conflict(
+            "the stored composition does not match its digest; publish it as a new version",
+        )),
+        _ => Ok(()),
+    }
+}
+
+async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Result<Value> {
+    if req
+        .definitions
+        .iter()
+        .any(|d| d.parameters.contains_key("composedOf") || d.values.contains_key("composedOf"))
+    {
+        return Err(bad("composedOf is reserved; use composeProfiles"));
+    }
+    if req.definitions.iter().any(states_tariff) {
+        return Err(bad(UNBOUND_TARIFF));
+    }
+    expand_composition(a, t, &mut req).await?;
+    let mut reg = ModelRegistry::default();
+    for def in &req.definitions {
+        reg.register(def.clone()).map_err(bad)?;
+    }
+    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    if let Some(preview) = review_composition(a, t, &req, &compiled).await? {
+        return Ok(preview);
+    }
+    let composed = !req.compose_profiles.is_empty();
+    let kernel_lock = kernel_model_lock(&compiled, composed)?;
+    let mut tx = a.core.db.begin().await?;
+    publish_model(&mut tx, t, &kernel_lock, composed).await?;
     for def in &req.definitions {
         let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
         order_store::save_model_definition(
@@ -987,6 +1040,7 @@ async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Res
                 ),
             ));
         }
+        publish_stored_model(&mut tx, t, &defs, matched).await?;
     } else {
         let builtin = load_builtin_profile(&req.model_id).map_err(|_| {
             Error(
@@ -2802,9 +2856,17 @@ async fn handover_import_http(
         }
         let mut tx = a.core.db.begin().await?;
         for def in &req.definitions {
+            let composed = is_composition(def);
+            if states_tariff(def) && !composed {
+                return Err(bad(UNBOUND_TARIFF));
+            }
             let compiled = reg
                 .compile(&def.id, &format!("={}", def.version))
                 .map_err(bad)?;
+            if composed {
+                let lock = kernel_model_lock(&compiled, composed)?;
+                publish_model(&mut tx, &t, &lock, composed).await?;
+            }
             let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
             order_store::save_model_definition(
                 &mut tx,

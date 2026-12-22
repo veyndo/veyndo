@@ -1110,40 +1110,14 @@ impl PgKernelStore {
             crate::traits::PortRuntimeKind::WasmComponent => "wasm",
         };
         let eval_id = format!("{}@{}", port.port_id, port.version);
-        let existing_digest = sqlx::query_scalar!(
-            r#"
-            SELECT artifact_digest AS "artifact_digest!"
-            FROM public.kernel_evaluator_registry
-            WHERE tenant = $1 AND port_id = $2 AND version = $3
-            FOR UPDATE
-            "#,
-            tenant,
-            port.port_id,
-            port.version
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
-
-        if let Some(digest) = existing_digest {
-            if digest != port.digest {
-                return Err(KernelError::conflict(format!(
-                    "cannot mutate immutable evaluator '{}' digest",
-                    eval_id
-                )));
-            }
-            tx.commit().await.map_err(|e| {
-                KernelError::internal(format!("commit evaluator idempotent tx failed: {e}"))
-            })?;
-            return Ok(());
-        }
-
-        sqlx::query!(
+        // Of two calls at the same time one inserts; the other waits here and then compares what is stored.
+        let registered = sqlx::query!(
             r#"
             INSERT INTO public.kernel_evaluator_registry (
                 tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8)
+            ON CONFLICT DO NOTHING
             "#,
             tenant,
             eval_id,
@@ -1157,14 +1131,35 @@ impl PgKernelStore {
         .execute(&mut *tx)
         .await
         .map_err(|e| KernelError::internal(format!("insert evaluator failed: {e}")))?;
-        record(
-            &mut tx,
-            tenant,
-            Kind::Evaluator,
-            std::slice::from_ref(&eval_id),
-            "evaluator.registered",
-        )
-        .await?;
+        if registered.rows_affected() == 1 {
+            record(
+                &mut tx,
+                tenant,
+                Kind::Evaluator,
+                std::slice::from_ref(&eval_id),
+                "evaluator.registered",
+            )
+            .await?;
+        } else {
+            let digest = sqlx::query_scalar!(
+                r#"
+                SELECT artifact_digest AS "artifact_digest!"
+                FROM public.kernel_evaluator_registry
+                WHERE tenant = $1 AND port_id = $2 AND version = $3
+                "#,
+                tenant,
+                port.port_id,
+                port.version
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
+            if digest != port.digest {
+                return Err(KernelError::conflict(format!(
+                    "cannot mutate immutable evaluator '{eval_id}' digest"
+                )));
+            }
+        }
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit evaluator tx failed: {e}")))?;

@@ -5,8 +5,10 @@ use super::{
 };
 use crate::binding::{ModelDefinition, ModelLock};
 use crate::obligation_dag::{ObligationNode, ObligationState};
-use crate::traits::ValuationPort;
-use crate::valuation::{ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput};
+use crate::traits::{PolicyError, ValuationPort, VersionedPortId};
+use crate::valuation::{
+    ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput, ValuationOutput,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -200,6 +202,44 @@ fn a_tariff_bills_base_included_units_and_cap() {
     assert_eq!(totals(&terms, &[]), Ok(vec![(1_190, 190)]));
 }
 
+/// A shop's own rule: it charges every amount at this many percent of itself.
+struct Percent(ReferenceLinearValuation, i64);
+
+impl ValuationPort for Percent {
+    fn port_id(&self) -> &VersionedPortId {
+        self.0.port_id()
+    }
+
+    fn evaluate(&self, mut input: ValuationInput) -> Result<ValuationOutput, PolicyError> {
+        input.unit_minor = input.unit_minor * self.1 / 100;
+        self.0.evaluate(input)
+    }
+}
+
+#[test]
+fn a_period_never_costs_more_than_its_cap_whatever_the_rule_adds() {
+    let terms = agreed(
+        vec![node(
+            "calls",
+            json!({"tariff": {"minorPerUnit": 50, "capMinor": 3_000}}),
+        )],
+        json!({}),
+    );
+    for percent in [100, 170, 60] {
+        let rated = terms
+            .rate(
+                "2027-01",
+                &[used("call", "calls", 10_000)],
+                &Percent(linear(), percent),
+                0,
+            )
+            .unwrap();
+        // The cap is owed in full and taxed at the agreed rate.
+        let owed = (rated[0].total_minor, rated[0].tax_minor);
+        assert_eq!(owed, (3_570, 570), "{percent}");
+    }
+}
+
 #[test]
 fn every_unit_has_exactly_one_tariff() {
     let tariff = |unit: &str, price: i64| json!({"tariff": {"unit": unit, "minorPerUnit": price}});
@@ -215,7 +255,17 @@ fn every_unit_has_exactly_one_tariff() {
         totals(&terms, &[used("call", "x", 1), used("gb", "archive", 10)]),
         Ok(vec![(119, 19), (238, 38)])
     );
-    for refused in [vec![used("gb", "x", 1)], vec![used("seat", "x", 1)], vec![]] {
+    // Each meter that names its line is billed with the tariff of that line, also in one period.
+    let both = [used("gb", "archive", 10), used("gb", "storage", 10)];
+    assert_eq!(totals(&terms, &both), Ok(vec![(238, 38), (2_380, 380)]));
+    // A meter that names no line is not billed with the tariff of another meter.
+    let unnamed = vec![used("gb", "archive", 10), used("gb", "x", 1)];
+    for refused in [
+        unnamed,
+        vec![used("gb", "x", 1)],
+        vec![used("seat", "x", 1)],
+        vec![],
+    ] {
         assert_eq!(totals(&terms, &refused), Err("conflict".into()));
     }
     let unitless = agreed(
@@ -258,6 +308,8 @@ fn models_publish_only_tariffs_and_due_rules_that_can_be_agreed() {
         json!({"tariff": {"minorPerUnit": 1, "unit": " "}}),
         json!({"dueAfterSecs": -1}),
         json!({"dueAfterSecs": "14 days"}),
+        // PostgreSQL has no such date, so nobody could commit on this model.
+        json!({"dueAfterSecs": 9_000_000_000_000_000_000_i64}),
     ] {
         assert!(check_published(&[node("calls", refused)]).is_err());
     }

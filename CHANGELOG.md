@@ -15,6 +15,11 @@ Breaking for API clients. These rules now hold:
   amendment that fixes the tariff before their next period close.
 - Wasm price rules belong to the shop that registered them and are found by name, version and digest. The names
   of the host's native rules are reserved, and other code under a stored name and version is refused.
+- A storefront quote is priced by the rule its model pins, else by the host's default for the model. A request that
+  names another rule, a tax basis or a tax split is refused.
+- An idempotency key closes one period. Each reading is billed with the tariff of the line its meter names when
+  several lines price the same unit, and `capMinor` limits a period whatever the price rule adds.
+- `handover/import` publishes imported compositions with their tariffs.
 
 ## Access rules of the commerce kernel API · 22 December 2026
 

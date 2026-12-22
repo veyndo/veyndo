@@ -79,6 +79,9 @@ pub struct TermsPosition {
     pub price: PositionPrice,
 }
 
+/// Longest span after the commit an obligation can be due: 100 years.
+const MAX_DUE_SECS: i64 = 100 * 366 * 86_400;
+
 /// When an obligation is due: a span after the commit, or a moment both sides agreed on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -289,10 +292,13 @@ pub fn publishes_gross_tariff(nodes: &[ObligationNode]) -> bool {
 pub fn published_due(node: &ObligationNode) -> Result<Option<DueRule>, KernelError> {
     match node.payload.get("dueAfterSecs") {
         None | Some(Value::Null) => Ok(None),
-        Some(raw) => match raw.as_i64().filter(|secs| *secs >= 0) {
+        Some(raw) => match raw
+            .as_i64()
+            .filter(|secs| (0..=MAX_DUE_SECS).contains(secs))
+        {
             Some(secs) => Ok(Some(DueRule::AfterSecs(secs))),
             None => Err(KernelError::validation(format!(
-                "obligation '{}' needs dueAfterSecs as a whole number of seconds",
+                "obligation '{}' needs dueAfterSecs as a whole number of seconds up to {MAX_DUE_SECS}",
                 node.node_key
             ))),
         },
@@ -560,9 +566,13 @@ impl AgreementTerms {
         if let Some((key, _)) = self
             .due
             .iter()
-            .find(|(_, rule)| matches!(rule, DueRule::AfterSecs(secs) if *secs < 0))
+            .find(|(_, rule)| {
+                matches!(rule, DueRule::AfterSecs(secs) if !(0..=MAX_DUE_SECS).contains(secs))
+            })
         {
-            return refuse(format!("obligation '{key}' is due before the agreement"));
+            return refuse(format!(
+                "obligation '{key}' is due before the agreement or later than 100 years after it"
+            ));
         }
         Ok(())
     }
@@ -581,35 +591,37 @@ impl AgreementTerms {
         self.tariffs().next().is_some()
     }
 
-    /// The one tariff that prices a unit; a position named like the meter wins over another tariff for the same unit.
+    /// The one tariff that prices a reading: the only one for its unit, else the position named like its meter.
     fn tariff_for(
         &self,
-        unit: Option<&str>,
-        meters: &BTreeSet<&str>,
+        used: Option<&MeteredUsage>,
     ) -> Result<(&TermsPosition, &UsageTariff), KernelError> {
         let fitting: Vec<_> = self
             .tariffs()
             .filter(|(_, tariff)| {
-                unit.is_none() || tariff.unit.is_none() || tariff.unit.as_deref() == unit
+                used.is_none_or(|used| tariff.unit.as_ref().is_none_or(|unit| *unit == used.unit))
             })
             .collect();
-        let named: Vec<_> = fitting
-            .iter()
-            .filter(|(position, _)| meters.contains(position.key.as_str()))
-            .collect();
-        match (fitting.as_slice(), named.as_slice()) {
-            ([only], _) => Ok(*only),
-            (_, [only]) => Ok(**only),
-            ([], _) => Err(KernelError::conflict(match unit {
-                Some(unit) => format!("the agreement has no tariff for the unit '{unit}'"),
-                None => NO_TARIFF.into(),
-            })),
-            _ => Err(KernelError::conflict(match unit {
-                Some(unit) => format!(
-                    "several tariffs of the agreement price the unit '{unit}'; name the position as the meter of its readings"
-                ),
-                None => "the agreement has several tariffs; record a reading of zero for the one this period bills".into(),
-            })),
+        let named = used.and_then(|used| {
+            fitting
+                .iter()
+                .find(|(position, _)| position.key == used.meter_key)
+        });
+        match (fitting.as_slice(), named, used) {
+            ([only], _, _) => Ok(*only),
+            (_, Some(named), _) => Ok(*named),
+            ([], _, Some(used)) => Err(KernelError::conflict(format!(
+                "the agreement has no tariff for the unit '{}'",
+                used.unit
+            ))),
+            ([], _, None) => Err(KernelError::conflict(NO_TARIFF)),
+            (_, _, Some(used)) => Err(KernelError::conflict(format!(
+                "several tariffs of the agreement price the unit '{}'; name the position as the meter of its readings, not '{}'",
+                used.unit, used.meter_key
+            ))),
+            (_, _, None) => Err(KernelError::conflict(
+                "the agreement has several tariffs; record a reading of zero for the one this period bills",
+            )),
         }
     }
 
@@ -630,34 +642,40 @@ impl AgreementTerms {
         if !self.has_tariff() {
             return Err(KernelError::conflict(NO_TARIFF));
         }
-        let units: BTreeSet<Option<&str>> = if usage.is_empty() {
-            BTreeSet::from([None])
-        } else {
-            usage.iter().map(|used| Some(used.unit.as_str())).collect()
-        };
-        let several = units.len() > 1;
-        let mut rated = Vec::new();
-        for unit in units {
-            let measured = usage.iter().filter(|used| Some(used.unit.as_str()) == unit);
-            let meters = measured
-                .clone()
-                .map(|used| used.meter_key.as_str())
-                .collect();
-            let quantity = measured
-                .map(|used| used.quantity)
-                .try_fold(0_i64, i64::checked_add)
-                .and_then(|sum| u64::try_from(sum).ok())
-                .ok_or_else(|| KernelError::validation("the metered usage cannot be billed"))?;
-            let (position, tariff) = self.tariff_for(unit, &meters)?;
-            if several && tariff.unit.is_none() {
+        // What each position measured, in the order of the readings.
+        let mut measured: Vec<(&TermsPosition, &UsageTariff, Option<&str>, i64)> = Vec::new();
+        if usage.is_empty() {
+            let (position, tariff) = self.tariff_for(None)?;
+            measured.push((position, tariff, None, 0));
+        }
+        for used in usage {
+            let (position, tariff) = self.tariff_for(Some(used))?;
+            let unit = Some(used.unit.as_str());
+            let Some(known) = measured
+                .iter_mut()
+                .find(|(known, ..)| known.key == position.key)
+            else {
+                measured.push((position, tariff, unit, used.quantity));
+                continue;
+            };
+            if known.2 != unit {
                 return Err(KernelError::conflict(
                     "the agreed tariff names no unit, but the period measures several",
                 ));
             }
-            rated
-                .push(self.rate_position(period_key, position, tariff, unit, quantity, rule, now)?);
+            known.3 = known
+                .3
+                .checked_add(used.quantity)
+                .ok_or_else(|| KernelError::validation(UNBILLABLE_USAGE))?;
         }
-        Ok(rated)
+        measured
+            .into_iter()
+            .map(|(position, tariff, unit, quantity)| {
+                let units = u64::try_from(quantity)
+                    .map_err(|_| KernelError::validation(UNBILLABLE_USAGE))?;
+                self.rate_position(period_key, position, tariff, unit, units, rule, now)
+            })
+            .collect()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -721,8 +739,8 @@ impl AgreementTerms {
         let stated = base.checked_add(overage).ok_or_else(overflow)?;
         let (tax_minor, total_minor) = match tariff.cap_minor {
             Some(cap) if stated > cap => {
-                let (_, tax, total) = charge(cap, 1, 0)?;
-                (tax, total)
+                let (priced, tax, _) = charge(cap, 1, 0)?;
+                at_cap(cap, basis, priced, tax).ok_or_else(overflow)?
             }
             _ => (
                 base_tax.checked_add(overage_tax).ok_or_else(overflow)?,
@@ -742,6 +760,26 @@ impl AgreementTerms {
         })
     }
 }
+
+/// Tax and total of a period that reached its cap, given what the rule made of the cap. The buyer owes the cap itself,
+/// also with a rule that adds to an amount or takes something off; the tax keeps its share.
+fn at_cap(cap: i64, basis: TaxBasis, priced: i64, tax: i64) -> Option<(i64, i64)> {
+    let tax = if priced == cap {
+        tax
+    } else if priced <= 0 {
+        0
+    } else {
+        let doubled = i128::from(tax) * i128::from(cap) * 2 + i128::from(priced);
+        i64::try_from(doubled.div_euclid(i128::from(priced) * 2)).ok()?
+    };
+    let total = match basis {
+        TaxBasis::Net => cap.checked_add(tax)?,
+        TaxBasis::Gross => cap,
+    };
+    Some((tax, total))
+}
+
+const UNBILLABLE_USAGE: &str = "the metered usage cannot be billed";
 
 pub(crate) const NO_TARIFF: &str =
     "the agreement states no tariff; publish it in the model or agree on it with an amendment";

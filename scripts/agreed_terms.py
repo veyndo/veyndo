@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Agreed terms over HTTP: an agreement keeps tariff, price rule and dates of its commit across a new model version and a server restart, and the price code of a shop serves that shop alone; synthetic data only."""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
@@ -358,6 +359,49 @@ def verify_missing_code(server, shop, other, plans):
     check('A period whose price code is missing fails with its digest and posts nothing; the same code registered again closes it')
 
 
+def verify_moved_plan(source, target):
+    """A plan handed over to another shop keeps its tariff there, also when only its definition was kept."""
+    plan = f'moved-{SUFFIX}'
+    published = {version: publish_tariff(request, source.auth, plan, {**READING, 'minorPerUnit': price}, version) for version, price in (('1.0.0', 2), ('2.0.0', 5))}
+    bundle = request(COMMERCE + 'handover/export', {'profileId': 'usage-billing', 'operatorApproved': True}, source.auth)
+    moved = [definition for definition in bundle['definitions'] if definition['id'] == plan]
+    assert len(moved) == 2, bundle['definitions']
+    handed = {'profile': bundle['profile'], 'definitions': moved}
+    for definition in moved:
+        broken = json.loads(json.dumps(definition))
+        broken['values']['commitments'][0]['tariff']['minorPerUnit'] = -1
+        request(COMMERCE + 'handover/import', {**handed, 'definitions': [broken]}, target.auth, 400)
+        del broken['values']['composedOf']
+        request(COMMERCE + 'handover/import', {**handed, 'definitions': [broken]}, target.auth, 400)
+    for _ in range(2):
+        request(COMMERCE + 'handover/import', handed, target.auth)
+    offers = sql(f"SELECT string_agg(id, ',' ORDER BY id) FROM kernel_offers WHERE tenant='{target.tenant}' AND active")
+    assert offers == f'offer:{plan}@1.0.0,offer:{plan}@2.0.0', offers
+    # A shop that took the plan over earlier has the definition alone.
+    sql(f"DELETE FROM kernel_offers WHERE tenant='{target.tenant}' AND model_lock_id='{plan}@2.0.0'; DELETE FROM kernel_model_locks WHERE tenant='{target.tenant}' AND id='{plan}@2.0.0'")
+    for version, amount in (('1.0.0', 3500), ('2.0.0', 4400)):
+        bind(request, target.auth, f'{plan}-{version}', plan, published[version], version)
+        assert target.bill(f'{plan}-{version}', '2027-01') == amount, version
+    locks = f"SELECT string_agg(id||digest, ',' ORDER BY id) FROM kernel_model_locks WHERE model_id='{plan}' AND tenant="
+    assert sql(f"{locks}'{source.tenant}'") == sql(f"{locks}'{target.tenant}'")
+    check('A plan handed over to another shop bills there with the tariff it was published with')
+
+
+def verify_parallel_registration(shop):
+    """The same rule registered at the same time is stored once and every call succeeds; other code under its name is refused."""
+    def register(minor):
+        call = {'portId': f'race.{SUFFIX}', 'version': '1.0.0', 'sourceWat': surcharge(minor), 'unitSchema': {}}
+        try:
+            return request(EIS + 'evaluators', call, shop.auth)['evaluator']['artifactDigest']
+        except AssertionError as refused:
+            return refused.args[0][1]
+    with ThreadPoolExecutor(8) as pool:
+        same = list(pool.map(register, [5] * 8))
+        assert len(set(same)) == 1 and len(same[0]) == 64, same
+        assert list(pool.map(register, range(6, 14))) == [409] * 8
+    check('A price rule registered by several calls at once is stored once; other code under its name is refused')
+
+
 def main():
     server = Server()
     try:
@@ -365,11 +409,13 @@ def main():
         agreements = verify_plans(one)
         verify_no_own_tariff(one, agreements)
         plans = verify_two_rules(one, two, third)
+        verify_moved_plan(one, third)
+        verify_parallel_registration(one)
         verify_restart(server, one, agreements, plans)
         verify_missing_code(server, two, one, plans)
     finally:
         server.close()
-    print('PASS agreed terms: versions, restart, rules per shop, refused prices')
+    print('PASS agreed terms: versions, restart, rules per shop, handover, refused prices')
 
 
 if __name__ == '__main__':

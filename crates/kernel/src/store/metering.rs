@@ -39,12 +39,15 @@ pub struct PeriodCloseReceipt {
     pub created: bool,
 }
 
-/// Lets readings and the close of one agreement run one after the other, also before the first reading exists.
+/// Lets readings, the close and a change of terms of one agreement run one after the other, also before the first
+/// reading exists. The agreement comes first, as in every other change to it: a reading, a posting and an attestation
+/// need its row later, while an amendment holds it from the start.
 pub(super) async fn lock_meter(
     conn: &mut PgConnection,
     tenant: &str,
     agreement_id: &str,
 ) -> Result<(), KernelError> {
+    PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, agreement_id).await?;
     sqlx::query!(
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 7735))",
         serde_json::json!([tenant, agreement_id]).to_string()
@@ -173,6 +176,8 @@ impl PgKernelStore {
     }
 
     /// The receipt of a period this key closed before; any other close of the period is a conflict.
+    ///
+    /// The history names the key that closed the period. Only a close from before that history is known by its posting.
     async fn closed_before(
         conn: &mut PgConnection,
         close: &PeriodClose<'_>,
@@ -191,12 +196,17 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("read meter close failed: {e}")))?
         .unwrap_or_default();
-        let transaction =
+        // A period that cost nothing posted nothing; its key may have posted something else since.
+        let transaction = if recorded.get("total_minor").and_then(|m| m.as_i64()) == Some(0) {
+            None
+        } else {
             Self::find_ledger_transaction_in_conn(&mut *conn, close.tenant, close.idempotency_key)
-                .await?;
-        let same_key = recorded.get("idempotency_key").and_then(|k| k.as_str())
-            == Some(close.idempotency_key)
-            || transaction.is_some();
+                .await?
+        };
+        let same_key = match recorded.get("idempotency_key").and_then(|k| k.as_str()) {
+            Some(key) => key == close.idempotency_key,
+            None => transaction.is_some(),
+        };
         if !same_key {
             return Err(KernelError::conflict(format!(
                 "billing period '{}' on agreement '{}' already closed",
@@ -344,7 +354,8 @@ impl PgKernelStore {
         Ok(())
     }
 
-    /// Post the billed amount as receivable against revenue. A period that costs nothing posts nothing.
+    /// Post the billed amount as receivable against revenue. A period that costs nothing posts nothing. A key that posted
+    /// before belongs to another period or call, so it cannot stand for this one.
     async fn post_period(
         conn: &mut PgConnection,
         close: &PeriodClose<'_>,
@@ -399,6 +410,12 @@ impl PgKernelStore {
             },
         )
         .await?;
+        if !posted.created {
+            return Err(KernelError::conflict(format!(
+                "key '{}' already posted '{}'; close billing period '{}' with a key of its own",
+                close.idempotency_key, posted.transaction_id, close.period_key
+            )));
+        }
         Ok(Some(posted.transaction_id))
     }
 

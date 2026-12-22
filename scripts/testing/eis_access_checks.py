@@ -257,6 +257,9 @@ def price_changes():
         ("another currency", quote_args(**{**PUBLISHED, "currency": "JPY"})),
         ("no quantity", quote_args(**{**PUBLISHED, "quantity": 0, "usageUnits": 1})),
         ("an evaluator the offer does not pin", {**quote_args(**PUBLISHED), "valuationPortId": "access.flat@1.0.0"}),
+        ("another evaluator of the host", {**quote_args(**PUBLISHED), "valuationPortId": "veyndo.order.valuation@1.0.0"}),
+        ("a tax basis of its own", quote_args(**{**PUBLISHED, "context": {"taxBasis": "gross"}})),
+        ("a tax split of its own", quote_args(**{**PUBLISHED, "context": {"taxes": "[]"}})),
         ("an evaluator other than the pinned one", {**quote_args("offer-pinned", unitMinor=1500, currency="USD"), "valuationPortId": "eval.linear@1.0.0"}),
         ("an offer without a published price", quote_args("offer-unpriced", unitMinor=1, currency="USD")),
     )

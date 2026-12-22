@@ -181,6 +181,18 @@ impl Shop {
 
     /// Close a period; returns the amount before tax, or the refusal's code.
     async fn close(&self, agreement: &str, period: &str) -> Result<i64, String> {
+        self.close_as(agreement, period, &format!("close:{agreement}:{period}"))
+            .await
+            .map(|(amount, _)| amount)
+    }
+
+    /// Close a period under a key; returns the amount before tax and the posting, or the refusal's code.
+    async fn close_as(
+        &self,
+        agreement: &str,
+        period: &str,
+        key: &str,
+    ) -> Result<(i64, Option<String>), String> {
         let side = |account_prefix| PeriodSide {
             account_prefix,
             holder: "party",
@@ -194,18 +206,19 @@ impl Shop {
                     period_key: period,
                     buyer: side("receivable"),
                     seller: side("revenue"),
-                    idempotency_key: &format!("close:{agreement}:{period}"),
+                    idempotency_key: key,
                 },
                 &native_rule,
             )
             .await
             .map_err(|e| e.code)?;
-        Ok(closed
+        let amount = closed
             .bill
             .rated
             .iter()
             .map(|part| part.total_minor - part.tax_minor)
-            .sum())
+            .sum();
+        Ok((amount, closed.ledger_transaction_id))
     }
 
     /// Propose the next amendment of an agreement; returns its id.
@@ -494,6 +507,87 @@ async fn an_agreement_without_terms_needs_an_amendment_to_close() {
     );
     // The period began before the amendment; it uses the only terms both sides ever fixed.
     assert_eq!(shop.close(&agreement, "2020-01").await, Ok(600));
+}
+
+/// An amendment is accepted while the same agreement takes a reading and closes a period: each waits for the other, none fails.
+#[tokio::test]
+async fn an_amendment_and_a_close_at_the_same_time_both_finish() {
+    let shop = Shop::open("terms-race").await;
+    let rule = ReferenceLinearValuation::new("eval.linear", "1.0.0");
+    shop.publish(1, tariff(7)).await;
+    let agreement = shop.commit(1, &rule).await;
+    shop.meter(&agreement, "2999-01", 100).await;
+    let amendment = shop.propose(&agreement, 1).await;
+
+    let mut accepting = shop.begin().await;
+    PgKernelStore::accept_amendment_in_conn(
+        &mut accepting,
+        &shop.tenant,
+        &agreement,
+        &amendment,
+        "buyer",
+        AmendmentDelta::default(),
+    )
+    .await
+    .unwrap();
+    let change = async {
+        // The other two have started and wait by now.
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        let change = TermsChange::parse(&new_price(5)).unwrap();
+        PgKernelStore::amend_terms_in_conn(
+            &mut accepting,
+            &shop.tenant,
+            &agreement,
+            &amendment,
+            &change,
+        )
+        .await
+        .map_err(|e| e.message)?;
+        accepting.commit().await.map_err(|e| e.to_string())
+    };
+    let (changed, closed, ()) = tokio::join!(
+        change,
+        shop.close(&agreement, "2999-01"),
+        shop.meter(&agreement, "2999-02", 100)
+    );
+    assert_eq!(changed, Ok(()));
+    // The close came second, so it bills the period with the new terms.
+    assert_eq!(closed, Ok(500));
+    assert_eq!(shop.close(&agreement, "2999-02").await, Ok(500));
+}
+
+/// A key stands for the one period it closed. Used again for another period it is refused, and that period stays open.
+#[tokio::test]
+async fn a_key_closes_one_period_only() {
+    let shop = Shop::open("terms-key").await;
+    let rule = ReferenceLinearValuation::new("eval.linear", "1.0.0");
+    shop.publish(1, tariff(7)).await;
+    let agreement = shop.commit(1, &rule).await;
+    // Equal usage gives equal postings, so only the key tells the periods apart.
+    for (period, quantity) in [("2027-01", 100), ("2027-02", 100), ("2027-03", 0)] {
+        shop.meter(&agreement, period, quantity).await;
+    }
+    let (amount, first) = shop.close_as(&agreement, "2027-01", "k").await.unwrap();
+    assert!(amount == 700 && first.is_some());
+    let refused = shop.close_as(&agreement, "2027-02", "k").await;
+    assert_eq!(refused, Err("conflict".into()));
+    let (amount, second) = shop.close_as(&agreement, "2027-02", "k2").await.unwrap();
+    assert!(amount == 700 && second.is_some() && second != first);
+    // Neither key answers for the period of the other.
+    for (period, key, posted) in [("2027-01", "k", &first), ("2027-02", "k2", &second)] {
+        let again = shop.close_as(&agreement, period, key).await;
+        assert_eq!(again, Ok((700, posted.clone())));
+    }
+    for (period, key) in [("2027-01", "k2"), ("2027-02", "k")] {
+        let crossed = shop.close_as(&agreement, period, key).await;
+        assert_eq!(crossed, Err("conflict".into()));
+    }
+    // A period without a price posts nothing, also when its key posts for another period later.
+    shop.meter(&agreement, "2027-04", 100).await;
+    for (period, amount) in [("2027-03", 0), ("2027-04", 700), ("2027-03", 0)] {
+        let (closed, posted) = shop.close_as(&agreement, period, "k3").await.unwrap();
+        assert_eq!((closed, posted.is_some()), (amount, amount > 0), "{period}");
+    }
 }
 
 /// Two shops use the same rule name for different code, in one process and after a restart.
