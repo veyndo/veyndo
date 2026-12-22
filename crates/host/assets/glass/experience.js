@@ -458,15 +458,28 @@ function isCurrency(unit) {
     known ??= new Set(Intl.supportedValuesOf("currency"));
     return known.has(unit.trim().toUpperCase());
 }
+const MINOR_DIGITS = {
+    0: "BIF CLP DJF GNF JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF",
+    3: "BHD IQD JOD KWD LYD OMR TND",
+    4: "CLF UYW",
+};
 function currencyDecimals(currency) {
-    return (new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2);
+    const code = currency.trim().toUpperCase();
+    const digits = Object.entries(MINOR_DIGITS).find(([, codes]) => codes.split(" ").includes(code));
+    return digits ? Number(digits[0]) : 2;
 }
 function formatMinorUnits(amountMinor, unit, locale = "en-US") {
     const safeMinor = Number.isFinite(amountMinor) ? Math.trunc(amountMinor) : 0;
     if (!isCurrency(unit))
         return `${safeMinor} ${unit}`;
     const currency = unit.trim().toUpperCase();
-    return new Intl.NumberFormat(locale, { style: "currency", currency }).format(safeMinor / 10 ** currencyDecimals(currency));
+    const digits = currencyDecimals(currency);
+    return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    }).format(safeMinor / 10 ** digits);
 }
 },
 3:function(require,exports,module){

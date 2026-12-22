@@ -64,7 +64,8 @@ Breaking for API clients. These rules now hold, see
 - `GET /api/merchant/commerce/orders/{id}/obligations` shows what an order still owes;
   `GET /api/merchant/reports/business` gives the dashboard figures of the active models.
 - For API clients: the server alone decides whether a payout provider is verified. `providerVerified`
-  in a split is ignored, and a release needs a connected provider account that can pay out.
+  in a split is ignored, and a release needs a connected provider account that can pay out. A private
+  sandbox moves no money and records payouts without one.
 - For API clients: creating a rental, access right or reservation again with the same `id` answers 409.
 
 ## Access rules of the commerce kernel API · 22 December 2026

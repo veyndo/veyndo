@@ -488,6 +488,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"
@@ -833,6 +837,13 @@
       "CommerceMeteringRateInput": {
         "additionalProperties": false,
         "properties": {
+          "approvalDigest": {
+            "description": "Digest a refusal above the approval threshold named, once another person approved it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "periodKey": {
             "description": "The period the readings were recorded for, such as 2027-01.",
             "minLength": 1,

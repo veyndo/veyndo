@@ -1,10 +1,11 @@
-//! Whether the shop can pay money out to others. A connected provider account decides that, never a caller: it has to be ready, belong to an active package and be paid out by its provider.
+//! Whether the shop can pay money out to others. A connected provider account decides that, never a caller: it has to be ready, belong to an active package and be paid out by its provider. A private sandbox moves no money, so it records payouts without one.
 use super::account_rpc::declares;
 use crate::store::provider_accounts::{
     Account, ProviderPackage, accounts, packages, share_package_active, share_ready,
 };
 use sqlx::PgConnection;
 use veyndo_core::Result;
+use veyndo_core::store::previews::is_private_sandbox;
 
 /// The capability of a provider contract that stands in for an account whose provider does not say whether it pays out.
 const CAPABILITY: &str = "payouts";
@@ -18,8 +19,11 @@ fn verified<'a>(packages: &'a [ProviderPackage], account: &Account) -> Option<&'
     (account.ready && pays_out).then_some(package)
 }
 
-/// Whether a verified payout provider is connected now.
+/// Whether a verified payout provider is connected now, or the shop is a private sandbox.
 pub async fn connected(conn: &mut PgConnection, tenant: &str) -> Result<bool> {
+    if is_private_sandbox(&mut *conn, tenant).await? {
+        return Ok(true);
+    }
     let packages = packages(&mut *conn, tenant).await?;
     let accounts = accounts(conn, tenant).await?;
     Ok(accounts
@@ -29,6 +33,9 @@ pub async fn connected(conn: &mut PgConnection, tenant: &str) -> Result<bool> {
 
 /// The same answer for the caller's transaction: the provider cannot be disconnected or uninstalled before it ends.
 pub async fn hold(tx: &mut PgConnection, tenant: &str) -> Result<bool> {
+    if is_private_sandbox(&mut *tx, tenant).await? {
+        return Ok(true);
+    }
     let packages = packages(&mut *tx, tenant).await?;
     for account in accounts(&mut *tx, tenant).await? {
         let Some(package) = verified(&packages, &account) else {

@@ -1024,6 +1024,8 @@ export interface CommerceMeteringRecordOutput {
 
 /** Input of `commerce.metering.rate`. */
 export interface CommerceMeteringRateInput {
+  /** Digest a refusal above the approval threshold named, once another person approved it. */
+  "approvalDigest"?: string | null;
   /** The period the readings were recorded for, such as 2027-01. */
   "periodKey": string;
   "subscriptionId": string;
@@ -5967,9 +5969,12 @@ export interface CommerceEisCommitAgreementOutput {
 export interface CommerceEisProposeAmendmentInput {
   "agreementId": string;
   "amendmentId"?: string | null;
+  "approvalDigest"?: string | null;
   "deltaDag"?: JsonValue | null;
   "deltaLedger"?: JsonValue | null;
   "reason": string;
+  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms. */
+  "terms"?: JsonValue | null;
 }
 
 /** Output of `commerce.eis.propose_amendment`. */
@@ -5987,6 +5992,7 @@ export interface CommerceEisAcceptAmendmentInput {
   "agreementId": string;
   "amendmentId": string;
   "approvalDigest"?: string | null;
+  "proposalDigest": string;
 }
 
 /** Output of `commerce.eis.accept_amendment`. */
@@ -6060,6 +6066,7 @@ export interface CommerceEisCloseBillingPeriodOutput {
 export interface CommerceEisApproveMandateActionInput {
   "approvalDigest": string;
   "mandateId": string;
+  "ttlSeconds"?: number | null;
 }
 
 /** Output of `commerce.eis.approve_mandate_action`. */
@@ -6074,7 +6081,6 @@ export interface CommerceEisApproveMandateActionOutput {
 
 /** Input of `commerce.eis.reconcile_effect`. */
 export interface CommerceEisReconcileEffectInput {
-  "approvalDigest"?: string | null;
   "effectId": string;
 }
 
@@ -7042,11 +7048,11 @@ export const toolCatalog = {
   "commerce.eis.request_quote": { component: "host", readOnly: false, description: "Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm ValuationPort" },
   "commerce.eis.commit_agreement": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically convert Quote into Agreement, Obligation DAG and Ledger" },
   "commerce.eis.propose_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreement" },
-  "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG" },
+  "commerce.eis.accept_amendment": { component: "host", readOnly: false, description: "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically" },
   "commerce.eis.submit_attestation": { component: "host", readOnly: false, description: "Mutating EIS verb: record immutable fulfillment attestation and emit OutboxEffect" },
   "commerce.eis.record_meter_reading": { component: "host", readOnly: false, description: "Mutating EIS verb: deduplicate and store an immutable usage meter reading" },
   "commerce.eis.close_billing_period": { component: "host", readOnly: false, description: "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price" },
-  "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions" },
+  "commerce.eis.approve_mandate_action": { component: "host", readOnly: false, description: "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named" },
   "commerce.eis.reconcile_effect": { component: "host", readOnly: false, description: "Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;

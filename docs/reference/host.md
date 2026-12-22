@@ -2839,6 +2839,7 @@ Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreem
 | `deltaDag` | object or null | no |
 | `deltaLedger` | object or null | no |
 | `reason` | string (min length 1) | yes |
+| `terms` | object or null | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

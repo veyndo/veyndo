@@ -331,6 +331,4 @@ export interface Inputs8 {
   "merchant.scenario.stop": { id: string };
   "merchant.scenario.status": { id: string };
   "merchant.scenario.list": JsonValue;
-  "merchant.scenario.readiness": JsonValue;
-  "merchant.scenario.stock": { approve: boolean; quantity: number };
 }

@@ -3849,6 +3849,13 @@
           "reason": {
             "minLength": 1,
             "type": "string"
+          },
+          "terms": {
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [

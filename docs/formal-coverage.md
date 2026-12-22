@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
 | checkout | 30 | 3 | 27 |
-| payments | 132 | 3 | 129 |
-| orders | 79 | 4 | 75 |
-| **all** | **373** | **20** | **353** |
+| payments | 138 | 3 | 135 |
+| orders | 95 | 4 | 91 |
+| **all** | **398** | **20** | **378** |
 
 ## Functions that bind proved rules
 
@@ -136,7 +136,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (94)
+### decision-outside-subset (102)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -147,7 +147,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
-- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`, `delivery_lines`, `settled_by_word`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_obligation`, `LineKind::of_step`, `delivery_lines`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
@@ -163,7 +163,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/instructions.rs`: `admit`
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
 - `components/payments/src/domain/money_moves.rs`: `added`, `moved`
-- `components/payments/src/domain/payouts.rs`: `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
+- `components/payments/src/domain/payouts.rs`: `SettlementSplit::refunded_parts`, `SettlementSplit::release_payout`, `SettlementSplit::split_refund`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
 - `components/payments/src/domain/risk.rs`: `combine`, `decline_action`, `hits`, `holds`, `provider_decision`, `score`, `verdict`
@@ -174,7 +174,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
 - `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (65)
+### constructor-or-accessor (66)
 
 Builds or reads a value without a decision of its own.
 

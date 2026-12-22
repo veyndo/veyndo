@@ -30283,6 +30283,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"
@@ -47156,6 +47160,13 @@
       "CommerceMeteringRateInput": {
         "additionalProperties": false,
         "properties": {
+          "approvalDigest": {
+            "description": "Digest a refusal above the approval threshold named, once another person approved it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "periodKey": {
             "description": "The period the readings were recorded for, such as 2027-01.",
             "minLength": 1,
@@ -47870,6 +47881,12 @@
               "null"
             ]
           },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deltaDag": {
             "type": [
               "object",
@@ -47885,6 +47902,13 @@
           "reason": {
             "minLength": 1,
             "type": "string"
+          },
+          "terms": {
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [
@@ -47930,11 +47954,16 @@
               "string",
               "null"
             ]
+          },
+          "proposalDigest": {
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "agreementId",
-          "amendmentId"
+          "amendmentId",
+          "proposalDigest"
         ],
         "type": "object"
       },
@@ -48132,6 +48161,14 @@
           "mandateId": {
             "minLength": 1,
             "type": "string"
+          },
+          "ttlSeconds": {
+            "maximum": 604800,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -48164,12 +48201,6 @@
       "CommerceEisReconcileEffectInput": {
         "additionalProperties": false,
         "properties": {
-          "approvalDigest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "effectId": {
             "minLength": 1,
             "type": "string"
@@ -59106,7 +59137,7 @@
     },
     {
       "name": "commerce.eis.accept_amendment",
-      "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+      "description": "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisAcceptAmendmentInput"
@@ -59249,7 +59280,7 @@
     },
     {
       "name": "commerce.eis.approve_mandate_action",
-      "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+      "description": "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisApproveMandateActionInput"

@@ -179,6 +179,7 @@ def count(result):
             post(f'receivable:{name}', f'revenue:{name}', total)
         elif operation == 'payment.settle':
             order['duties']['capture_payment'] = 'satisfied'
+            post(f'cash:{target}', f'receivable:{target}', order['total'])
             if 'ship_parcel' in order['duties']:
                 order['duties']['ship_parcel'] = 'ready'
         elif operation == 'order.ship':
@@ -203,14 +204,16 @@ def count(result):
             post(f'deposit_owed:{target}', f'deposit_held:{target}', order['deposit'] - order['damage'])
         elif operation == 'split.record':
             order['shares'] = {'partner': order['total'] - minor, 'marketplace': minor}
+            order['returned'] = dict.fromkeys(order['shares'], 0)
             for party, share in order['shares'].items():
                 post(f'escrow:{target}', f'party:{party}', share)
         elif operation == 'payout.release':
             party = target.split('/')[1]
-            post(f'party:{party}', f'settled:{party}', order['shares'][party])
+            post(f'party:{party}', f'settled:{party}', order['shares'][party] - order['returned'][party])
         elif operation == 'split.refund':
             partner = minor * order['shares']['partner'] // order['total']
             for party, part in (('partner', partner), ('marketplace', minor - partner)):
+                order['returned'][party] += part
                 post(f'party:{party}', f'escrow:{target}', part)
     return {name: order['total'] for name, order in orders.items()}, {name: order['duties'] for name, order in orders.items()}, {name: balance for name, balance in ledger.items() if balance}
 
@@ -227,7 +230,7 @@ def stored(tenant, result):
             kind, holder = account.removeprefix('acct:').split(':')[:2]
             holder = name if kind not in ('party', 'settled') else holder.rsplit('_', 1)[1]
             ledger[f'{kind}:{holder}'] = ledger.get(f'{kind}:{holder}', 0) + balance
-        totals[name] = ledger[f'receivable:{name}']
+        totals[name] = -ledger[f'revenue:{name}']
     return totals, duties, {name: balance for name, balance in ledger.items() if balance}
 
 

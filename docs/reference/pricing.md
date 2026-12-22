@@ -453,6 +453,7 @@ Close a billing period of a subscription once with the tariff its agreement carr
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `approvalDigest` | string or null | no |
 | `periodKey` | string (min length 1) | yes |
 | `subscriptionId` | string (min length 1) | yes |
 
