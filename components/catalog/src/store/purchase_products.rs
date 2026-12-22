@@ -80,6 +80,9 @@ pub struct StockLock {
 /// Row-locks the products in id order and returns only what the stock decision needs, with their
 /// visibility in `channel`; the caller holds these locks until commit, so take them last. `None`
 /// when the transaction's `lock_timeout` expired while other transactions held a row.
+///
+/// The lock leaves the product's key free: a purchase with an external payment has reserved the product before, and
+/// that reservation holds a key share. Two such purchases would otherwise wait for each other.
 pub async fn lock_stock(
     tx: &mut PgConnection,
     tenant: &str,
@@ -88,7 +91,7 @@ pub async fn lock_stock(
 ) -> Result<Option<Vec<StockLock>>> {
     let locked = sqlx::query_as!(
         StockLock,
-        r#"SELECT p.id,p.active,p.content_revision,p.stock,EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$3 AND NOT v.visible) AS "hidden!" FROM products p WHERE p.tenant=$1 AND p.id=ANY($2) ORDER BY p.id FOR UPDATE OF p"#,
+        r#"SELECT p.id,p.active,p.content_revision,p.stock,EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$3 AND NOT v.visible) AS "hidden!" FROM products p WHERE p.tenant=$1 AND p.id=ANY($2) ORDER BY p.id FOR NO KEY UPDATE OF p"#,
         tenant,
         ids,
         channel

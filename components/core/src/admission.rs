@@ -164,8 +164,8 @@ impl Admission {
     }
 }
 fn class(path: &str) -> &'static str {
+    // The layout of a storefront visit calls no model, so it neither waits for nor uses up the shop's AI allowance.
     if path == "/api/concierge"
-        || path == "/api/experience"
         || path.starts_with("/api/agent/")
             && ["/chat", "/chat/stream", "/plan"]
                 .iter()
