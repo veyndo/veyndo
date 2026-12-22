@@ -18,6 +18,7 @@ export function useGridPage(
     controlled?.onCursor ? controlled.onCursor(v) : setOwnCursor(v);
   const [next, setNext] = useState("");
   const [rows, setRows] = useState<any[]>([]);
+  const [answer, setAnswer] = useState<any>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -36,6 +37,7 @@ export function useGridPage(
     setLoading(true);
     setError("");
     setRows([]);
+    setAnswer(undefined);
     setNext("");
     const timer = setTimeout(
       () => {
@@ -52,6 +54,7 @@ export function useGridPage(
           .then((v) => {
             if (current) {
               setRows(v.elements);
+              setAnswer(v);
               setNext(v.nextCursor ?? "");
             }
           })
@@ -71,6 +74,9 @@ export function useGridPage(
   }, [request, path, signature, cursor, refresh]);
   return {
     rows,
+    total: answer?.total as number | undefined,
+    /** What the server says about the page beside its rows; nothing while it loads or after a failure. */
+    answer,
     criteria,
     onCriteria: (v: GridCriteria) => {
       setCursor("");

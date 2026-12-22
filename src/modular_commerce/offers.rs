@@ -2,6 +2,7 @@
 //! An offer exists only when the record's state allows the step and the member holds the operation's right.
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use veyndo_core::uid;
 use veyndo_inventory::store::record_lists::{PoolRecord, ReservationRecord};
 use veyndo_orders::domain::record_steps::{
     ACCESS_STEPS, RENTAL_STEPS, access_after, has_use_left, rental_after,
@@ -230,7 +231,7 @@ pub(super) fn pool(member: Member<'_>, row: &PoolRecord) -> Vec<Offer> {
         .add(
             "reserve",
             "commerce.capacity.reserve",
-            &json!({"resourceKey": row.resource_key}),
+            &json!({"id": uid(), "resourceKey": row.resource_key}),
             window_fields(row.total_capacity),
         )
         .list()
@@ -435,7 +436,8 @@ pub(super) fn agreement(member: Member<'_>, row: &AgreementRecord) -> Vec<Offer>
     settle(member, &row.agreement_id, row.revision, next)
 }
 
-/// What an order without the record can get: a rental, access or a split of its amount.
+/// What an order without the record can get: a rental, access or a split of its amount. The offer names the new
+/// record, so sending it twice creates it once.
 pub(super) struct NewRecord<'a> {
     pub(super) order: &'a str,
     pub(super) currency: &'a str,
@@ -449,7 +451,7 @@ impl NewRecord<'_> {
             .add(
                 "createRental",
                 "commerce.rentals.create",
-                &json!({"orderId": self.order}),
+                &json!({"id": uid(), "orderId": self.order}),
                 vec![
                     Field::new("resourceKey", Entry::Text),
                     Field::new("depositMinor", Entry::Money)
@@ -467,7 +469,7 @@ impl NewRecord<'_> {
             .add(
                 "grant",
                 "commerce.entitlements.grant",
-                &json!({"orderId": self.order}),
+                &json!({"id": uid(), "orderId": self.order}),
                 vec![
                     Field::new("subjectId", Entry::Text),
                     Field::new("holderId", Entry::Text),
@@ -485,7 +487,7 @@ impl NewRecord<'_> {
             .add(
                 "reserve",
                 "commerce.capacity.reserve",
-                &json!({"orderId": self.order}),
+                &json!({"id": uid(), "orderId": self.order}),
                 fields,
             )
             .list()

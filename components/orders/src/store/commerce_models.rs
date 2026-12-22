@@ -226,9 +226,9 @@ pub async fn grant_entitlement(
     max_uses: Option<i64>,
 ) -> Result<StoredEntitlement> {
     let state = if paid { "active" } else { "pending" };
-    sqlx::query!(
+    let granted = sqlx::query!(
         r#"INSERT INTO order_entitlements(tenant, id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses)
-           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
+           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         order_id,
@@ -241,6 +241,9 @@ pub async fn grant_entitlement(
     )
     .execute(tx)
     .await?;
+    if granted.rows_affected() == 0 {
+        return Err(conflict("This access right is already recorded"));
+    }
     Ok(StoredEntitlement {
         id: id.into(),
         order_id: order_id.into(),
@@ -441,9 +444,9 @@ pub async fn create_rental(
         return Err(bad("A rental ends after it starts"));
     }
     let (starts_at, ends_at) = rented.term.unzip();
-    sqlx::query!(
+    let created = sqlx::query!(
         r#"INSERT INTO order_rentals(tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, starts_at, ends_at)
-           VALUES($1, $2, $3, $4, $5, 'reserved', $6, $7, $8)"#,
+           VALUES($1, $2, $3, $4, $5, 'reserved', $6, $7, $8) ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         order_id,
@@ -455,6 +458,9 @@ pub async fn create_rental(
     )
     .execute(tx)
     .await?;
+    if created.rows_affected() == 0 {
+        return Err(conflict("This rental is already recorded"));
+    }
     Ok(StoredRental {
         id: id.into(),
         order_id: order_id.into(),

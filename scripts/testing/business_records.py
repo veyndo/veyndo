@@ -176,12 +176,19 @@ def verify(req, sql, check):
     assert (booked['resourceKey'], booked['startsAt'], booked['dueAt']) == (f'{tools}-pool', now - 3 * day, now - day), booked
     assert shop.records('rentals', query=f'{tools}-pool')['total'] == 1
 
+    # The page names the number of every order of the shop; a reference from outside has none.
+    page = shop.records('rentals', order=orders[tools], limit=1)
+    assert list(page['orderNumbers']) == [orders[tools]] and page['orderNumbers'][orders[tools]], page['orderNumbers']
+    assert other.records('rentals')['orderNumbers'] == {}
+
     # A record whose order names no model belongs to the only active model that promises it, and to none when two do.
     unnamed = pages(shop, 'rentals', 30, model='unassigned')
     assert [row['orderId'] for row in unnamed] == [goods] and unnamed[0]['model'] is None, unnamed
     shop.activate(tools)
     assert shop.records('rentals', model=tools)['total'] == 31 and shop.records('rentals', model=tools)['includesUnassigned']
+    assert shop.records('rentals', model='active')['total'] == 31, 'the active models leave the rentals of the others out'
     shop.activate(tools, boats)
+    assert shop.records('rentals', model='active')['total'] == 34
     assert shop.records('rentals', model=tools)['total'] == 30 and not shop.records('rentals', model=tools)['includesUnassigned']
 
     # Filters narrow the page and the total alike; a filter the kind does not have is refused.
@@ -233,6 +240,7 @@ def verify(req, sql, check):
     verify_payouts(shop, sql, orders[tools], clerk, check)
     verify_duties(shop, orders[boats], reader, check)
     verify_agents(shop, tools, reader, check)
+    verify_additions(shop, orders[tools], now, check)
 
 
 def verify_access_and_usage(shop, order, model, now):
@@ -362,6 +370,30 @@ def verify_duties(shop, order, reader, check):
     shop.req(path, headers=shop.key('catalog.read'), expected=403)
     shop.req(path, headers=shop.public, expected=401)
     check('An order names what it still owes with state, party and next step; the offered steps end every rental obligation')
+
+
+def verify_additions(shop, order, now, check):
+    """An offered addition names its record: pressed twice, or sent again after a lost answer, it adds one."""
+    def total(kind):
+        return shop.records(kind)['total']
+    pool = shop.records('pools')['elements'][0]
+    window = next(one for one in pool['actions'] if one['id'] == 'reserve')
+    before = total('reservations')
+    terms = {'startsAt': now + 900 * 86400, 'endsAt': now + 901 * 86400, 'quantity': 1}
+    booked = shop.run(window, terms)
+    shop.run(window, terms, expected=409)
+    assert total('reservations') == before + 1
+    free = next(one for one in shop.records('reservations', query=booked['id'])['elements'] if one['id'] == booked['id'])
+    assert offered(free) == ['free'] and free['state'] == 'committed', free
+    shop.run(free['actions'][0])
+    owed = shop.req(f'{COMMERCE}/orders/{order}/obligations', headers=shop.owner)
+    rental = next((one for one in owed['create'] if one['id'] == 'createRental'), None)
+    assert rental, owed
+    before = total('rentals')
+    shop.run(rental, {'resourceKey': pool['resourceKey'], 'depositMinor': 0})
+    shop.run(rental, {'resourceKey': pool['resourceKey'], 'depositMinor': 0}, expected=409)
+    assert total('rentals') == before + 1
+    check('An offered booking or rental sent twice is recorded once')
 
 
 def verify_agents(shop, model, reader, check):

@@ -74,10 +74,11 @@ def verify(call, sql):
         {'currency': 'EUR', 'currencyScale': 2, 'shares': 2, 'amountMinor': 7500}, {'currency': 'JPY', 'currencyScale': 0, 'shares': 1, 'amountMinor': 900}]}, seen['duePayouts']
     assert seen['withheld'] == [], seen
     # Each figure is the total of the list a click on it opens.
-    assert shop.records('rentals', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
-    assert shop.records('usage', state='open')['total'] == seen['openUsage']['periods']
-    assert shop.records('entitlements', state='active')['total'] == seen['activeAccess']['count']
-    assert sum(not share['released'] for row in shop.records('splits', state='open')['elements'] for share in row['shares']) == seen['duePayouts']['shares']
+    assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
+    assert shop.records('usage', model='active', state='open')['total'] == seen['openUsage']['periods']
+    assert shop.records('entitlements', model='active', state='active')['total'] == seen['activeAccess']['count']
+    splits = shop.records('splits', model='active', state='open')['elements']
+    assert sum(not share['released'] for row in splits for share in row['shares']) == seen['duePayouts']['shares']
     empty = figures(other.owner)
     assert (empty['returnsDue']['out'], empty['openUsage']['units'], empty['activeAccess']['count'], empty['duePayouts']['amounts'], empty['duePayouts']['payoutProvider']) == (0, [], 0, [], False), empty
 
@@ -95,6 +96,7 @@ def verify(call, sql):
     # Only active models have figures; what an inactive model left open is named with the others.
     shop.activate('digital-access')
     assert set(figures()) == {'activeAccess', 'withheld'}, figures()
+    assert shop.records('rentals', model='active')['total'] == 0 and shop.records('rentals')['total'] > 0
     shop.activate()
     assert figures() == {'withheld': []}
     print('PASS dashboard figures equal their lists, follow the active business models and are withheld without the right to the records')

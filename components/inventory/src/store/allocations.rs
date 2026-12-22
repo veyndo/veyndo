@@ -142,9 +142,9 @@ pub async fn reserve_window(
         return Err(conflict("Insufficient capacity for requested time window"));
     }
 
-    sqlx::query!(
+    let booked = sqlx::query!(
         r#"INSERT INTO capacity_allocations(tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state)
-           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed')"#,
+           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed') ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         resource_key,
@@ -155,6 +155,9 @@ pub async fn reserve_window(
     )
     .execute(&mut *tx)
     .await?;
+    if booked.rows_affected() == 0 {
+        return Err(conflict("This window is already booked"));
+    }
 
     Ok(AllocationRow {
         id: id.into(),

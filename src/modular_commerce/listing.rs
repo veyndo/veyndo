@@ -7,13 +7,14 @@ use axum::extract::{Path, Query, State};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use veyndo_core::record_page::{NO_MODEL, RecordFilter, RecordPage};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Result, bad, uid};
 use veyndo_identity::permit;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
+use veyndo_orders::store::payment_ledger::order_numbers;
 use veyndo_orders::store::record_lists as orders;
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list;
@@ -24,6 +25,8 @@ use veyndo_shop::types::settings::BusinessModelRef;
 const UNNAMED: [&str; 3] = [NO_MODEL, "offer-lines", "dtc-retail"];
 /// The filter value for records of such orders.
 const UNASSIGNED: &str = "unassigned";
+/// The filter value for the records every figure of the dashboard counts: those of the active models together.
+const ACTIVE: &str = "active";
 const PAGE: i64 = 30;
 const LARGEST_PAGE: i64 = 100;
 
@@ -150,6 +153,9 @@ impl ActiveModels {
         if model == UNASSIGNED {
             return unnamed().collect();
         }
+        if model == ACTIVE {
+            return self.all_names(kind).unwrap_or_default();
+        }
         let mut names = vec![model.to_string()];
         if self.promising(kind) == [model] {
             names.extend(unnamed().filter(|name| name != model));
@@ -178,7 +184,7 @@ impl ActiveModels {
 pub(super) struct RecordQuery {
     /// The kind for the operation; the route names it in its path.
     kind: Option<String>,
-    /// The id of a business model, or `unassigned` for records whose order names none.
+    /// The id of a business model, `active` for every active one, or `unassigned` for records whose order names none.
     model: Option<String>,
     /// One state or several, separated by commas.
     state: Option<String>,
@@ -300,6 +306,33 @@ enum Elements {
     Agreements(Vec<Row<orders::AgreementRecord>>),
 }
 
+impl Elements {
+    /// The orders the page names. A meter without an order names its subscription, which is no order then.
+    fn orders(&self) -> Vec<String> {
+        let mut orders: Vec<String> = match self {
+            Self::Rentals(rows) => rows.iter().map(|r| r.record.order_id.clone()).collect(),
+            Self::Entitlements(rows) => rows.iter().map(|r| r.record.order_id.clone()).collect(),
+            Self::Reservations(rows) => rows
+                .iter()
+                .filter_map(|r| r.record.order_id.clone())
+                .collect(),
+            Self::Pools(_) => Vec::new(),
+            Self::Usage(rows) => rows
+                .iter()
+                .map(|r| r.record.subscription_id.clone())
+                .collect(),
+            Self::Splits(rows) => rows.iter().map(|r| r.record.order_id.clone()).collect(),
+            Self::Agreements(rows) => rows
+                .iter()
+                .filter_map(|r| r.record.order_id.clone())
+                .collect(),
+        };
+        orders.sort_unstable();
+        orders.dedup();
+        orders
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RecordListing {
@@ -310,6 +343,8 @@ pub(super) struct RecordListing {
     total: i64,
     elements: Elements,
     next_cursor: Option<String>,
+    /// The number of each order of the shop that the page names. A record can also carry a reference from outside.
+    order_numbers: HashMap<String, Option<String>>,
     /// What the member can add next to the list.
     create: Vec<Offer>,
     /// Values of the records that the member's rights leave out.
@@ -378,31 +413,31 @@ async fn read(
     let (mut withheld, mut payout_provider, mut create) = (Vec::new(), None, Vec::new());
     let (elements, total, next_cursor) = match kind {
         Kind::Rentals => {
-            let page = orders::rentals(conn, tenant, filter).await?;
+            let page = orders::rentals(&mut *conn, tenant, filter).await?;
             let model = |r: &orders::RentalRecord| model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::rental(may, r));
             (Elements::Rentals(list), total, next)
         }
         Kind::Entitlements => {
-            let page = orders::entitlements(conn, tenant, filter).await?;
+            let page = orders::entitlements(&mut *conn, tenant, filter).await?;
             let model = |r: &orders::EntitlementRecord| model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r));
             (Elements::Entitlements(list), total, next)
         }
         Kind::Reservations => {
-            let page = windows::reservations(conn, tenant, filter).await?;
+            let page = windows::reservations(&mut *conn, tenant, filter).await?;
             let model = |r: &windows::ReservationRecord| model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::reservation(may, r));
             (Elements::Reservations(list), total, next)
         }
         Kind::Pools => {
             create = offers::new_pool(may);
-            let page = windows::pools(conn, tenant, filter).await?;
+            let page = windows::pools(&mut *conn, tenant, filter).await?;
             let (list, total, next) = rows(page, |_| None, |r| offers::pool(may, r));
             (Elements::Pools(list), total, next)
         }
         Kind::Usage => {
-            let mut page = usage_periods::periods(conn, tenant, filter).await?;
+            let mut page = usage_periods::periods(&mut *conn, tenant, filter).await?;
             if permit(h, "payments.read").is_err() {
                 withheld.push("amounts");
                 page.elements.iter_mut().for_each(without_amounts);
@@ -414,13 +449,13 @@ async fn read(
         Kind::Splits => {
             let provider = payout_provider::connected(&mut *conn, tenant).await?;
             payout_provider = Some(provider);
-            let page = split_list::splits(conn, tenant, filter).await?;
+            let page = split_list::splits(&mut *conn, tenant, filter).await?;
             let list = page.elements.into_iter();
             let list = list.map(|row| split_row(may, row, provider)).collect();
             (Elements::Splits(list), page.total, page.next_cursor)
         }
         Kind::Agreements => {
-            let page = orders::agreements(conn, tenant, filter).await?;
+            let page = orders::agreements(&mut *conn, tenant, filter).await?;
             let model = |r: &orders::AgreementRecord| {
                 (!UNNAMED.contains(&r.model_id.as_str())).then(|| ModelName {
                     id: r.model_id.clone(),
@@ -432,6 +467,7 @@ async fn read(
         }
     };
     Ok(RecordListing {
+        order_numbers: order_numbers(conn, tenant, &elements.orders()).await?,
         kind: kind.name(),
         model: None,
         includes_unassigned: false,
@@ -480,7 +516,7 @@ pub(super) fn schema() -> Value {
         "type": "object",
         "properties": {
             "kind": {"type": "string", "enum": Kind::ALL.map(Kind::name)},
-            "model": {"type": "string", "description": "The id of a business model, or unassigned for records whose order names none."},
+            "model": {"type": "string", "description": "The id of a business model, active for every active one, or unassigned for records whose order names none."},
             "state": {"type": "string", "description": "One state or several, separated by commas."},
             "order": {"type": "string", "description": "The order, or for metered usage the subscription, the records belong to."},
             "query": {"type": "string"},
