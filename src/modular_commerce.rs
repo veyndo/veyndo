@@ -3064,6 +3064,9 @@ fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
 }
 
 pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
+    if let Some(request) = err.approval {
+        return Error::needs_approval(err.message, json!(request));
+    }
     match err.code.as_str() {
         "conflict" => conflict(&err.message),
         "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
@@ -3954,7 +3957,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.eis.accept_amendment",
-        "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+        "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically",
     ),
     (
         "commerce.eis.submit_attestation",
@@ -3970,7 +3973,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.eis.approve_mandate_action",
-        "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+        "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named",
     ),
     (
         "commerce.eis.reconcile_effect",

@@ -54,6 +54,8 @@ pub use commerce::discount_cap;
 pub use commerce::external_amount_admissible;
 pub use commerce::external_paid_total_admissible;
 pub use commerce::line_total;
+pub use commerce::mandate_approval_admissible;
+pub use commerce::mandate_budget_admissible;
 pub use commerce::net_amount;
 pub use commerce::offer_honoured;
 pub use commerce::pos_cash_admissible;

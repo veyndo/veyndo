@@ -98,7 +98,14 @@ fn problem_response(
             .unwrap_or(json!(status.canonical_reason().unwrap_or("Request failed"))),
     );
     document.insert("instance".into(), json!(instance));
-    for key in ["kind", "retryable", "pointer", "scope", "currentRevision"] {
+    for key in [
+        "kind",
+        "retryable",
+        "pointer",
+        "scope",
+        "currentRevision",
+        "approval",
+    ] {
         if let Some(value) = first.get(key) {
             document.insert(key.into(), value.clone());
         }

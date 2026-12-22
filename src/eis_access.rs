@@ -38,6 +38,15 @@ pub(crate) fn reads(verb: &str) -> bool {
     )
 }
 
+/// Decisions of one person for one side of an agreement. A merchant credential takes them only as itself: it is the
+/// seller, so what it accepted or approved in another name would be its own word.
+fn is_personal(verb: &str) -> bool {
+    matches!(
+        normalize_eis_verb_name(verb),
+        Some("propose_amendment" | "accept_amendment" | "approve_mandate_action")
+    )
+}
+
 /// The principal a request names, in its body or query before its `x-principal-id` header; `@self` names nobody.
 fn named<'a>(h: &'a RequestContext, explicit: Option<&'a str>) -> Option<&'a str> {
     [explicit, header(h, "x-principal-id")]
@@ -70,6 +79,12 @@ pub(crate) fn merchant(
         .filter(|role| !role.is_empty())
         .unwrap_or("merchant");
     if principal != own(h) || role != "merchant" {
+        if is_personal(verb) {
+            return Err(Error(
+                StatusCode::FORBIDDEN,
+                format!("A merchant credential uses '{verb}' only as itself"),
+            ));
+        }
         permit(
             h,
             if reads(verb) {
@@ -107,6 +122,12 @@ pub(crate) async fn storefront(
     }
     if veyndo_identity::merchant(h).is_ok() && (named.is_some() || allowed(h, permission(verb))) {
         permit(h, permission(verb))?;
+        if is_personal(verb) {
+            return Err(Error(
+                StatusCode::FORBIDDEN,
+                "Only the customer's own login answers a proposal for the customer".into(),
+            ));
+        }
         return Ok(Actor {
             role: BUYER.into(),
             ..merchant(h, explicit, None, verb)?

@@ -5,7 +5,7 @@ use sqlx::postgres::PgPoolOptions;
 use std::collections::BTreeMap;
 use std::env;
 use veyndo_kernel::allocation::{AllocationState, ResourcePool, ResourceRef, TimeWindow};
-use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion};
+use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion, SELLER_PARTY};
 use veyndo_kernel::effects::{
     Attestation, AttestationMode, DeterministicEffectAdapter, MeterReading,
 };
@@ -13,7 +13,7 @@ use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::EntityKind;
-use veyndo_kernel::store::{AmendmentDelta, NewOutboxEffect, PeriodClose, PgKernelStore};
+use veyndo_kernel::store::{Acceptance, NewOutboxEffect, PeriodClose, PgKernelStore};
 use veyndo_kernel::traits::{ProjectSpec, canonical_sha256, compile_model, resolve_project};
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
 
@@ -501,18 +501,24 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
     assert_eq!(elsewhere.unwrap_err(), "conflict");
 
     // An added step behind a satisfied one opens with the amendment.
-    shop.store
+    let proposed = shop
+        .store
         .propose_amendment(&Amendment {
             tenant: shop.tenant.clone(),
             id: "amendment".into(),
             agreement_id: shop.agreement.clone(),
             amendment_seq: 1,
-            delta_dag: json!({}),
+            delta_dag: json!({
+                "addNodes": [node("inspect")],
+                "addEdges": [edge("hand_over", "inspect")],
+                "cancelNodeKeys": ["return"],
+            }),
             delta_ledger: json!({}),
             state: "proposed".into(),
             proposer_principal_id: "seller".into(),
+            proposer_party: Some(SELLER_PARTY.into()),
             approved_by_principal_id: None,
-            digest: canonical_sha256(&"amendment").unwrap(),
+            digest: String::new(),
             idempotency_key: "amendment".into(),
         })
         .await
@@ -524,12 +530,10 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
                 &shop.tenant,
                 &shop.agreement,
                 "amendment",
-                "buyer",
-                AmendmentDelta {
-                    added_obligations: vec![node("inspect")],
-                    added_edges: vec![edge("hand_over", "inspect")],
-                    cancel_node_keys: vec!["return".into()],
-                    ..AmendmentDelta::default()
+                Acceptance {
+                    principal_id: "buyer",
+                    party: "buyer",
+                    proposal_digest: &proposed.digest,
                 },
             )
             .await
@@ -664,9 +668,9 @@ async fn windows_share_capacity_only_while_they_overlap() {
     book(100, 200, "f").await.unwrap();
 }
 
-/// The standalone and the commerce migration create the same history; only the policies differ.
+/// The standalone and the commerce migrations create the same tables; only the policies differ.
 #[test]
-fn both_migrations_carry_the_same_history() {
+fn both_schemas_carry_the_same_tables() {
     let body = |script: &str| {
         script
             .lines()
@@ -675,14 +679,18 @@ fn both_migrations_carry_the_same_history() {
             .map(|line| line.trim().to_string())
             .collect::<Vec<_>>()
     };
-    let standalone = body(include_str!(
-        "../../../migrations/kernel/0002-kernel-state-events.sql"
-    ));
-    assert!(standalone.len() > 60);
-    assert_eq!(
-        standalone,
-        body(include_str!(
-            "../../../components/core/migrations/0025-kernel-state-events.sql"
-        ))
-    );
+    for (standalone, commerce) in [
+        (
+            include_str!("../../../migrations/kernel/0002-kernel-state-events.sql"),
+            include_str!("../../../components/core/migrations/0025-kernel-state-events.sql"),
+        ),
+        (
+            include_str!("../../../migrations/kernel/0003-mandate-authority.sql"),
+            include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
+        ),
+    ] {
+        let standalone = body(standalone);
+        assert!(standalone.len() > 60);
+        assert_eq!(standalone, body(commerce));
+    }
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## Mandates, approvals and amendments · 22 December 2026
+
+Breaking for API clients. These rules now hold, see
+[mandates, budgets and approvals](docs/kernel-authority.md):
+
+- A mandate's `budgetCeilingMinor` covers everything its holder binds: committed agreements,
+  proposed and accepted changes with money, effects and closed billing periods. The amount is
+  recorded in the transaction of the action, once per idempotency key. Saving a mandate keeps the
+  sum. A mandate with `delegatedFrom` counts against its origin as well and ends with it.
+- An action above `approvalThresholdMinor` is refused with an `approval` object that names it.
+  Another person approves exactly that action with `approve_mandate_action` and the named
+  `approvalDigest`; the approval works once and expires. Approving needs a mandate that permits it.
+- `accept_amendment` needs the `proposalDigest` and applies the stored change. Only the other party
+  accepts. Customers can propose changes of obligations and accept changes of the seller. A change
+  the kernel cannot read completely is refused.
+- A merchant credential proposes, accepts and approves only as itself.
+- Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.
+
 ## Access rules of the commerce kernel API · 22 December 2026
 
 Breaking for API clients. These rules now hold:

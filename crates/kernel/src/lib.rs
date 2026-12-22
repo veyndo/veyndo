@@ -2,6 +2,7 @@
 pub mod algebra;
 pub mod allocation;
 pub mod binding;
+pub mod bound_amount;
 pub mod effects;
 pub mod eis;
 pub mod ledger;

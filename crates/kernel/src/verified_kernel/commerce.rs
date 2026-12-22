@@ -65,6 +65,20 @@ pub fn b2b_approval_admissible(
 ) -> bool {
     different && authorized && pending && current
 }
+/// An action binds a positive amount that a limited mandate still has left; an unlimited mandate has no sum to exceed.
+pub fn mandate_budget_admissible(limited: bool, limit: u64, spent: u64, requested: u64) -> bool {
+    requested > 0 && (!limited || spent <= limit && requested <= limit.saturating_sub(spent))
+}
+/// An approval counts once: someone else granted it for exactly this action, in time, and nothing has used it.
+pub fn mandate_approval_admissible(
+    other_person: bool,
+    same_action: bool,
+    granted: bool,
+    in_time: bool,
+    unused: bool,
+) -> bool {
+    other_person && same_action && granted && in_time && unused
+}
 pub fn pos_discount_admissible(
     actor: bool,
     currency: bool,

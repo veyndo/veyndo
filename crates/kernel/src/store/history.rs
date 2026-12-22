@@ -53,6 +53,44 @@ async fn open_accounts(
     .await
 }
 
+/// A reservation is written once and never changes.
+async fn reserved(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    append!(
+        conn,
+        tenant,
+        ids,
+        event,
+        "mandate_spend",
+        "kernel_mandate_spend",
+        "NULL::text",
+        "'amount_minor', t.amount_minor"
+    )
+}
+
+/// An approval is requested, granted and used; what it approves stays.
+async fn approved(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    append!(
+        conn,
+        tenant,
+        ids,
+        event,
+        "mandate_approval",
+        "kernel_mandate_approvals",
+        "NULL::text",
+        "'approver_principal_id', t.approver_principal_id, 'approver_mandate_id', t.approver_mandate_id, 'approved_at', t.approved_at, 'expires_at', t.expires_at, 'consumed_at', t.consumed_at, 'consumed_reference', t.consumed_reference"
+    )
+}
+
 /// Record that the rows `ids` of `kind` now have the state they hold in this transaction.
 ///
 /// Call it after the write, while the row lock is held, so the sequence follows the order of the changes.
@@ -87,6 +125,8 @@ pub(super) async fn record(
             "NULL::text",
             "'role', t.role, 'scope', t.scope, 'delegated_from', t.delegated_from, 'approval_threshold_minor', t.approval_threshold_minor, 'budget_ceiling_minor', t.budget_ceiling_minor, 'budget_unit', t.budget_unit, 'spent_minor', t.spent_minor, 'expires_at', t.expires_at, 'active', t.active, 'revision', t.revision"
         ),
+        EntityKind::MandateSpend => reserved(conn, tenant, ids, event).await,
+        EntityKind::MandateApproval => approved(conn, tenant, ids, event).await,
         EntityKind::ResourcePool => append!(
             conn,
             tenant,

@@ -29,6 +29,7 @@ from veyndo_sdk import Auth, VeyndoClient, VeyndoError  # noqa: E402
 CLI_BIN = ROOT / "sdks/cli/target/debug/veyndo"
 KERNEL_BIN = ROOT / "target/debug/veyndo-kernel"
 APP_BIN = ROOT / "target/debug/veyndo"
+BOOTSTRAP = "quality-only-synthetic-bootstrap-credential"
 DTC_BLUEPRINT = json.loads((ROOT / "profiles/dtc-retail/blueprint.json").read_text(encoding="utf-8"))
 
 def make_wit_component_wat(net_expr_wat: str) -> str:
@@ -217,7 +218,7 @@ def start_veyndo(scratch_url):
         "DATABASE_URL": scratch_url,
         "BASE_URL": base,
         "BIND_ADDR": f"127.0.0.1:{port}",
-        "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential",
+        "MERCHANT_TOKEN": BOOTSTRAP,
         "APP_SERVICES": "{}",
         "SEED_DEMO": "false",
         "PROCESS_ROLE": "all",
@@ -310,6 +311,38 @@ def register_tenant_and_key(base, name_prefix, permissions=None):
     api_key = key_res["key"]
     hdrs = {"Authorization": f"Bearer {api_key}", "x-tenant": tenant}
     return tenant, token, api_key, hdrs
+
+
+def register_buyer(base, tenant, admin):
+    """A signed-in customer with a buyer mandate: their session headers and kernel principal."""
+    address = {"firstName": "Contract", "lastName": "Buyer", "name": "Contract Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+    _, made = http_req(
+        base,
+        "/store-api/account/register",
+        {"name": "Contract Buyer", "firstName": "Contract", "lastName": "Buyer", "email": f"buyer-{uuid.uuid4().hex[:8]}@example.test",
+         "password": "Synthetic-g3-buyer-2026!", "billingAddress": address, "shippingAddress": address},
+        headers={"x-tenant": tenant},
+        expected=200,
+    )
+    headers = {"x-tenant": tenant, "x-customer-token": made["customerToken"]}
+    _, space = http_req(base, "/store-api/commerce/eis/action-space", headers=headers, expected=200)
+    principal = space["actor"]
+    http_req(
+        base,
+        "/api/merchant/commerce/eis/setup",
+        {"principals": [{"id": principal, "partyRef": principal.removeprefix("principal:"), "displayKind": "customer", "active": True}],
+         "mandates": [{"id": f"m-{principal}", "principalId": principal, "role": "buyer", "allowedActions": ["accept_amendment"], "active": True}]},
+        headers=admin,
+        expected=200,
+    )
+    return headers, principal
+
+
+def accept_as_buyer(base, buyer, proposal, idem):
+    """The customer accepts the seller's stored proposal by its digest."""
+    args = {"agreementId": proposal["agreementId"], "amendmentId": proposal["id"], "proposalDigest": proposal["digest"]}
+    _, out = http_req(base, "/store-api/commerce/eis/execute", {"verb": "accept_amendment", "args": args}, headers={**buyer, "Idempotency-Key": idem}, expected=200)
+    return out
 
 
 def normalize_receipt(rec):
@@ -1027,7 +1060,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         return out
 
     # Composition 1: dtc-retail via EIS only
-    _, _, _, h1 = register_tenant_and_key(base, "comp1dtc")
+    tenant1, _, _, h1 = register_tenant_and_key(base, "comp1dtc")
     _, s1 = http_req(
         base,
         "/api/merchant/commerce/eis/setup",
@@ -1041,11 +1074,11 @@ def check_four_orthogonal_compositions_via_eis(base):
         headers=h1,
         expected=200,
     )
-    caller1 = s1["callerPrincipalId"]
+    buyer1, party1 = register_buyer(base, tenant1, h1)
     a1 = eis_exec(h1, "reserve_allocation", {"poolId": "sku-hoodie", "quantity": 2, "ttlSeconds": 300}, "c1-r")
     q1 = eis_exec(h1, "request_quote", {"offerId": "offer-dtc", "offerVersion": 1, "valuationInput": {"selectionKey": "hoodie-l", "unitMinor": 4000, "quantity": 2, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 1700000000}}, "c1-q")
     qid1 = q1["result"]["quote"]["id"]
-    c1 = eis_exec(h1, "commit_agreement", {"quoteId": qid1, "allocationIds": [a1["result"]["allocation"]["id"]]}, "c1-c")
+    c1 = eis_exec(h1, "commit_agreement", {"quoteId": qid1, "allocationIds": [a1["result"]["allocation"]["id"]], "partyIds": [s1["callerPrincipalId"], party1]}, "c1-c")
     agr1 = c1["result"]["agreement"]["id"]
     att_idx = 0
     while True:
@@ -1072,12 +1105,12 @@ def check_four_orthogonal_compositions_via_eis(base):
             ],
         },
     }, "c1-p")
-    eis_exec(h1, "accept_amendment", {"agreementId": agr1, "amendmentId": am1["result"]["amendment"]["id"]}, "c1-acc")
+    accept_as_buyer(base, buyer1, am1["result"]["amendment"], "c1-acc")
     led1 = eis_query(h1, "read_ledger_statement", {"agreementId": agr1})
     assert led1["result"]["conservedNetByUnit"].get("EUR") == 0, led1
 
     # Composition 2: External Equipment Fleet (0 catalog/customer!)
-    _, _, _, h2 = register_tenant_and_key(base, "comp2fleet")
+    tenant2, _, _, h2 = register_tenant_and_key(base, "comp2fleet")
     fleet_bp = {
         "modelId": "external-fleet-eis",
         "version": "1.0.0",
@@ -1107,11 +1140,12 @@ def check_four_orthogonal_compositions_via_eis(base):
         headers=h2,
         expected=200,
     )
+    buyer2, party2 = register_buyer(base, tenant2, h2)
     a2 = eis_exec(h2, "reserve_allocation", {"poolId": "excavator-07", "quantity": 1, "ttlSeconds": 3600, "slotStartSecs": 1700000000, "slotEndSecs": 1700086400}, "c2-r1")
     # Overlap on same window MUST conflict
     http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reserve_allocation", "args": {"poolId": "excavator-07", "quantity": 1, "ttlSeconds": 3600, "slotStartSecs": 1700010000, "slotEndSecs": 1700050000}}, headers={**h2, "Idempotency-Key": "c2-overlap"}, expected=409)
     q2 = eis_exec(h2, "request_quote", {"offerId": "offer-fleet", "offerVersion": 1, "valuationInput": {"selectionKey": "exc-07", "unitMinor": 20000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 1700000000}}, "c2-q")
-    c2 = eis_exec(h2, "commit_agreement", {"quoteId": q2["result"]["quote"]["id"], "allocationIds": [a2["result"]["allocation"]["id"]]}, "c2-c")
+    c2 = eis_exec(h2, "commit_agreement", {"quoteId": q2["result"]["quote"]["id"], "allocationIds": [a2["result"]["allocation"]["id"]], "partyIds": [party2]}, "c2-c")
     agr2 = c2["result"]["agreement"]["id"]
     _, sp2_a = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr2}", headers=h2, expected=200)
     ob_hand = next(a["defaults"]["obligationId"] for a in sp2_a["actions"] if a["obligationNodeKey"] == "handover")
@@ -1138,12 +1172,14 @@ def check_four_orthogonal_compositions_via_eis(base):
             ],
         },
     }, "c2-sp")
-    eis_exec(h2, "accept_amendment", {"agreementId": agr2, "amendmentId": am2["result"]["amendment"]["id"]}, "c2-sp-acc")
+    accept_as_buyer(base, buyer2, am2["result"]["amendment"], "c2-sp-acc")
     led2 = eis_query(h2, "read_ledger_statement", {"agreementId": agr2})
     assert led2["result"]["conservedNetByUnit"].get("EUR") == 0, led2
 
     # Composition 3: B2B RFQ with Mandate Approval Threshold + Close-Once Period
-    _, _, _, h3 = register_tenant_and_key(base, "comp3b2b")
+    tenant3, _, _, h3 = register_tenant_and_key(base, "comp3b2b")
+    approver3 = {"Authorization": f"Bearer {BOOTSTRAP}", "x-tenant": tenant3}
+    _, second = http_req(base, "/api/merchant/commerce/eis/action-space", headers=approver3, expected=200)
     b2b_bp = {
         "modelId": "b2b-rfq-eis",
         "version": "1.0.0",
@@ -1161,8 +1197,11 @@ def check_four_orthogonal_compositions_via_eis(base):
         base,
         "/api/merchant/commerce/eis/setup",
         {
-            "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}],
-            "mandates": [{"id": "m-b2b", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "approvalThresholdMinor": 10000, "budgetCeilingMinor": 500000, "budgetUnit": "USD", "active": True}],
+            "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}, {"id": second["actor"], "partyRef": "approver", "displayKind": "operator", "active": True}],
+            "mandates": [
+                {"id": "m-b2b", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "approvalThresholdMinor": 10000, "budgetCeilingMinor": 500000, "budgetUnit": "USD", "active": True},
+                {"id": "m-approver", "principalId": second["actor"], "role": "merchant", "allowedActions": ["approve_mandate_action"], "active": True},
+            ],
             "blueprints": [b2b_bp],
             "offers": [{"id": "offer-rfq", "modelLockId": "b2b-rfq-eis@1.0.0", "offerVersion": 1, "parameters": {"seatQuota": 10}, "active": True}],
         },
@@ -1171,11 +1210,12 @@ def check_four_orthogonal_compositions_via_eis(base):
     )
     q3 = eis_exec(h3, "request_quote", {"offerId": "offer-rfq", "offerVersion": 1, "valuationInput": {"selectionKey": "b2b-sku", "unitMinor": 25000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "USD", "timeEpochSecs": 1700000000}}, "c3-q")
     qid3 = q3["result"]["quote"]["id"]
-    approval_digest = hashlib.sha256(f"approve:{qid3}".encode()).hexdigest()
-    # Must fail without approval above threshold 10000!
-    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "commit_agreement", "args": {"quoteId": qid3}}, headers={**h3, "Idempotency-Key": "c3-c-fail"}, expected=403)
-    # Explicitly approve mandate threshold via EIS
-    eis_exec(h3, "approve_mandate_action", {"mandateId": "m-b2b", "approvalDigest": approval_digest}, "c3-app")
+    # Above the threshold of 10000 the refusal names what another person has to approve; its holder cannot
+    _, refused = http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "commit_agreement", "args": {"quoteId": qid3}}, headers={**h3, "Idempotency-Key": "c3-c-fail"}, expected=403)
+    approval_digest = refused["errors"][0]["approval"]["approvalDigest"]
+    approval = {"mandateId": "m-b2b", "approvalDigest": approval_digest}
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "approve_mandate_action", "args": approval}, headers={**h3, "Idempotency-Key": "c3-own"}, expected=403)
+    eis_exec(approver3, "approve_mandate_action", approval, "c3-app")
     c3 = eis_exec(h3, "commit_agreement", {"quoteId": qid3, "approvalDigest": approval_digest}, "c3-c-ok")
     agr3 = c3["result"]["agreement"]["id"]
     eis_exec(h3, "record_meter_reading", {"agreementId": agr3, "periodKey": "2026-12", "meterKey": "api_calls", "quantity": 40, "unit": "calls"}, "c3-mr")

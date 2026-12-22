@@ -1,0 +1,683 @@
+//! Real PostgreSQL suite for mandates: one limit under parallel actions, delegated limits, approvals of one action by another person, and the history of both.
+#![cfg(feature = "server")]
+use serde_json::{Value, json};
+use sqlx::postgres::PgPoolOptions;
+use std::collections::{BTreeMap, BTreeSet};
+use std::env;
+use std::net::SocketAddr;
+use std::sync::{Arc, RwLock};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use veyndo_kernel::binding::{ModelDefinition, OfferVersion};
+use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
+use veyndo_kernel::principal::{Mandate, Principal};
+use veyndo_kernel::replay::EntityKind;
+use veyndo_kernel::server::{KernelServerState, kernel_router};
+use veyndo_kernel::store::{Binding, PgKernelStore};
+use veyndo_kernel::traits::{
+    KernelError, KernelRegistry, ProjectSpec, canonical_sha256, compile_model, resolve_project,
+};
+use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+
+const VERB: &str = "commit_agreement";
+
+/// One tenant on its own ids, so the tests can share a database.
+struct Shop {
+    store: PgKernelStore,
+    tenant: String,
+}
+
+impl Shop {
+    async fn open(name: &str) -> Self {
+        let url = env::var("KERNEL_TEST_DATABASE_URL")
+            .or_else(|_| env::var("DATABASE_URL"))
+            .expect("KERNEL_TEST_DATABASE_URL names the PostgreSQL database of this suite");
+        let pool = PgPoolOptions::new()
+            .max_connections(24)
+            .connect(&url)
+            .await
+            .expect("connect PostgreSQL");
+        let store = PgKernelStore::new(pool);
+        store
+            .apply_kernel_migrations()
+            .await
+            .expect("apply kernel migrations");
+        let shop = Self {
+            store,
+            tenant: format!("{name}-{}", uuid::Uuid::new_v4()),
+        };
+        for id in ["agent", "chief", "clerk", "outsider"] {
+            shop.store
+                .upsert_principal(&Principal {
+                    tenant: shop.tenant.clone(),
+                    id: id.into(),
+                    party_ref: format!("ext:{id}"),
+                    display_kind: "external".into(),
+                    active: true,
+                    revision: 1,
+                })
+                .await
+                .unwrap();
+        }
+        shop
+    }
+
+    /// A mandate for every action, limited in EUR.
+    fn mandate(&self, id: &str, principal: &str, ceiling: Option<i64>) -> Mandate {
+        Mandate {
+            tenant: self.tenant.clone(),
+            id: id.into(),
+            principal_id: principal.into(),
+            role: "operator".into(),
+            allowed_actions: BTreeSet::from(["*".into()]),
+            delegated_from: None,
+            approval_threshold_minor: None,
+            budget_ceiling_minor: ceiling,
+            budget_unit: ceiling.map(|_| "EUR".into()),
+            spent_minor: 0,
+            expires_at_epoch_secs: None,
+            active: true,
+            revision: 1,
+        }
+    }
+
+    async fn save(&self, mandate: Mandate) {
+        self.store.upsert_mandate(&mandate).await.unwrap();
+    }
+
+    async fn bind(
+        &self,
+        principal: &str,
+        key: &str,
+        amount_minor: i64,
+        approval: Option<&str>,
+    ) -> Result<(), KernelError> {
+        self.bind_in("EUR", principal, key, amount_minor, approval)
+            .await
+    }
+
+    async fn bind_in(
+        &self,
+        unit: &str,
+        principal: &str,
+        key: &str,
+        amount_minor: i64,
+        approval: Option<&str>,
+    ) -> Result<(), KernelError> {
+        self.store
+            .begin_action(&self.tenant, principal, VERB)
+            .await?
+            .reserve(Binding {
+                subject: &format!("quote:{key}"),
+                amount_minor,
+                unit,
+                reference: key,
+                approval_digest: approval,
+            })
+            .await?
+            .commit()
+            .await
+    }
+
+    async fn spent(&self, id: &str) -> i64 {
+        self.store
+            .list_mandates(&self.tenant, None)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|mandate| mandate.id == id)
+            .unwrap()
+            .spent_minor
+    }
+
+    async fn count(&self, table: &str) -> i64 {
+        let sql = format!("SELECT count(*) FROM public.{table} WHERE tenant = $1");
+        sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .bind(&self.tenant)
+            .fetch_one(self.store.pool())
+            .await
+            .unwrap()
+    }
+
+    async fn sql(&self, statement: &str) -> Result<u64, sqlx::Error> {
+        sqlx::query(sqlx::AssertSqlSafe(statement.to_string()))
+            .bind(&self.tenant)
+            .execute(self.store.pool())
+            .await
+            .map(|done| done.rows_affected())
+    }
+
+    /// An offer the agent can commit, and one quote of `total_minor` EUR for each key.
+    async fn quote(&self, total_minor: i64, keys: &[&str]) {
+        let project = resolve_project(
+            ProjectSpec {
+                project_id: "authority".into(),
+                module_requirements: BTreeMap::new(),
+                required_capabilities: Vec::new(),
+            },
+            &[],
+        )
+        .unwrap();
+        let lock = compile_model(
+            ModelDefinition {
+                model_id: "authority.sale".into(),
+                version: "1.0.0".into(),
+                required_capabilities: Vec::new(),
+                parameters: BTreeMap::new(),
+                obligations: vec![ObligationNode {
+                    node_key: "deliver".into(),
+                    debtor_party: "seller".into(),
+                    creditor_party: "agent".into(),
+                    type_uri: "test:deliver".into(),
+                    payload: json!({}),
+                    state: ObligationState::Pending,
+                    trigger_kind: "manual".into(),
+                }],
+                edges: Vec::new(),
+            },
+            &project,
+        )
+        .unwrap();
+        self.store
+            .publish_model_lock(&self.tenant, &lock)
+            .await
+            .unwrap();
+        self.store
+            .publish_offer(&OfferVersion {
+                tenant: self.tenant.clone(),
+                id: "offer".into(),
+                model_lock_id: lock.id.clone(),
+                offer_version: 1,
+                digest: canonical_sha256(&"offer").unwrap(),
+                parameters: BTreeMap::new(),
+                active: true,
+            })
+            .await
+            .unwrap();
+        for key in keys {
+            self.store
+                .create_quote(
+                    &self.tenant,
+                    key,
+                    "offer",
+                    1,
+                    "agent",
+                    &ReferenceLinearValuation::new("eval.linear", "1.0.0"),
+                    ValuationInput {
+                        selection_key: "unit".into(),
+                        unit_minor: total_minor,
+                        quantity: 1,
+                        usage_units: 0,
+                        tax_bps: 0,
+                        currency: "EUR".into(),
+                        time_epoch_secs: 1_800_000_000,
+                        context: BTreeMap::new(),
+                    },
+                    600,
+                )
+                .await
+                .unwrap();
+        }
+    }
+
+    /// The standalone kernel server on a free local port.
+    async fn serve(&self) -> SocketAddr {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let router = kernel_router(KernelServerState {
+            store: self.store.clone(),
+            registry: Arc::new(RwLock::new(KernelRegistry::new())),
+            project_lock_digest: "0".repeat(64),
+            commit_sha: "test".into(),
+        });
+        tokio::spawn(async move { axum::serve(listener, router).await });
+        address
+    }
+
+    async fn assert_replay(&self) {
+        let report = self.store.replay_tenant(&self.tenant).await.unwrap();
+        assert!(report.matches, "{:?}", report.differences);
+    }
+}
+
+/// Posts JSON to the standalone server and returns its status and body.
+async fn post(address: SocketAddr, path: &str, body: Value) -> (u16, Value) {
+    let body = body.to_string();
+    let request = format!(
+        "POST {path} HTTP/1.1\r\nhost: {address}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).await.unwrap();
+    let (head, body) = answer.split_once("\r\n\r\n").unwrap();
+    let status = head.split(' ').nth(1).unwrap().parse().unwrap();
+    (status, serde_json::from_str(body).unwrap())
+}
+
+fn code<T: std::fmt::Debug>(result: Result<T, KernelError>) -> String {
+    result.unwrap_err().code
+}
+
+/// Of two actions of 40,000 under a limit of 50,000 exactly one passes, however many try at once; a repeat counts once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn parallel_actions_share_one_limit() {
+    let shop = Arc::new(Shop::open("limit").await);
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    for round in 0..4_i64 {
+        shop.save(shop.mandate("m", "agent", Some(50_000 + round * 40_000)))
+            .await;
+        let mut jobs = tokio::task::JoinSet::new();
+        for n in 0..8 {
+            let shop = shop.clone();
+            jobs.spawn(async move {
+                let key = format!("{round}-{n}");
+                (shop.bind("agent", &key, 40_000, None).await.is_ok(), key)
+            });
+        }
+        let passed: Vec<String> = jobs
+            .join_all()
+            .await
+            .into_iter()
+            .filter_map(|(passed, key)| passed.then_some(key))
+            .collect();
+        assert_eq!(passed.len(), 1, "round {round}");
+        assert_eq!(shop.spent("m").await, (round + 1) * 40_000);
+        // The repeated command finds its row; the same key for another amount is another command.
+        shop.bind("agent", &passed[0], 40_000, None).await.unwrap();
+        assert_eq!(
+            code(shop.bind("agent", &passed[0], 1, None).await),
+            "conflict"
+        );
+        assert_eq!(shop.count("kernel_mandate_spend").await, round + 1);
+    }
+    assert_eq!(
+        code(shop.bind_in("USD", "agent", "usd", 1, None).await),
+        "validation_error"
+    );
+    assert_eq!(
+        code(shop.bind("agent", "negative", -1, None).await),
+        "validation_error"
+    );
+    shop.bind("agent", "nothing", 0, None).await.unwrap();
+    assert_eq!(
+        code(shop.bind("clerk", "none", 0, None).await),
+        "unauthorized"
+    );
+    assert_eq!(shop.count("kernel_mandate_spend").await, 4);
+    shop.assert_replay().await;
+}
+
+/// Parallel repeats of one command reserve once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn parallel_repeats_reserve_once() {
+    let shop = Arc::new(Shop::open("repeat").await);
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    let mut jobs = tokio::task::JoinSet::new();
+    for _ in 0..8 {
+        let shop = shop.clone();
+        jobs.spawn(async move { shop.bind("agent", "one", 40_000, None).await });
+    }
+    for done in jobs.join_all().await {
+        done.unwrap();
+    }
+    assert_eq!(shop.spent("m").await, 40_000);
+    assert_eq!(shop.count("kernel_mandate_spend").await, 1);
+}
+
+/// Saving a mandate changes its terms, never what it has bound or whose it is.
+#[tokio::test]
+async fn saving_a_mandate_keeps_its_sum() {
+    let shop = Shop::open("saving").await;
+    shop.save(Mandate {
+        spent_minor: 49_999,
+        ..shop.mandate("m", "agent", Some(50_000))
+    })
+    .await;
+    assert_eq!(shop.spent("m").await, 0);
+    shop.bind("agent", "a", 40_000, None).await.unwrap();
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    assert_eq!(shop.spent("m").await, 40_000);
+    assert_eq!(
+        code(shop.bind("agent", "b", 40_000, None).await),
+        "unauthorized"
+    );
+    // The sum counts one unit; every row stays, so the first unit returns with its sum.
+    let dollars = Mandate {
+        budget_unit: Some("USD".into()),
+        ..shop.mandate("m", "agent", Some(50_000))
+    };
+    shop.save(dollars).await;
+    assert_eq!(shop.spent("m").await, 0);
+    shop.bind_in("USD", "agent", "c", 50_000, None)
+        .await
+        .unwrap();
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    assert_eq!(shop.spent("m").await, 40_000);
+
+    let foreign = shop
+        .store
+        .upsert_mandate(&shop.mandate("m", "clerk", None))
+        .await;
+    assert_eq!(code(foreign), "conflict");
+    let nameless = Mandate {
+        budget_unit: None,
+        ..shop.mandate("n", "agent", Some(1))
+    };
+    assert_eq!(
+        code(shop.store.upsert_mandate(&nameless).await),
+        "validation_error"
+    );
+    shop.assert_replay().await;
+}
+
+/// A delegated mandate spends its origin's limit as well and ends with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_delegated_mandate_is_never_stronger_than_its_origin() {
+    let shop = Arc::new(Shop::open("chain").await);
+    shop.save(shop.mandate("origin", "chief", Some(50_000)))
+        .await;
+    for (id, principal) in [("a", "agent"), ("b", "clerk")] {
+        shop.save(Mandate {
+            delegated_from: Some("origin".into()),
+            ..shop.mandate(id, principal, None)
+        })
+        .await;
+    }
+    let mut jobs = tokio::task::JoinSet::new();
+    for principal in ["agent", "clerk", "chief"] {
+        let shop = shop.clone();
+        jobs.spawn(async move { shop.bind(principal, principal, 40_000, None).await.is_ok() });
+    }
+    let passed = jobs.join_all().await.into_iter().filter(|ok| *ok).count();
+    assert_eq!(passed, 1);
+    assert_eq!(shop.spent("origin").await, 40_000);
+    shop.assert_replay().await;
+
+    let chief = |change: fn(&mut Mandate)| {
+        let mut origin = shop.mandate("origin", "chief", None);
+        change(&mut origin);
+        origin
+    };
+    for (broken, fits) in [
+        (chief(|m| m.active = false), false),
+        (chief(|m| m.expires_at_epoch_secs = Some(1)), false),
+        (
+            chief(|m| m.allowed_actions = BTreeSet::from(["request_quote".into()])),
+            false,
+        ),
+        (chief(|_| ()), true),
+    ] {
+        shop.save(broken).await;
+        let key = uuid::Uuid::new_v4().to_string();
+        let effective = shop
+            .store
+            .effective_mandates(&shop.tenant, "agent")
+            .await
+            .unwrap();
+        let offered = effective[0].active
+            && (effective[0].allowed_actions.contains("*")
+                || effective[0].allowed_actions.contains(VERB));
+        assert_eq!(offered, fits);
+        assert_eq!(shop.bind("agent", &key, 1, None).await.is_ok(), fits);
+    }
+    shop.save(Mandate {
+        delegated_from: Some("nowhere".into()),
+        ..shop.mandate("a", "agent", None)
+    })
+    .await;
+    assert_eq!(code(shop.bind("agent", "x", 1, None).await), "unauthorized");
+    // A circle has no origin that could permit anything.
+    for (id, from) in [("a", "b"), ("b", "a")] {
+        shop.save(Mandate {
+            delegated_from: Some(from.into()),
+            ..shop.mandate(id, if id == "a" { "agent" } else { "clerk" }, None)
+        })
+        .await;
+    }
+    assert_eq!(code(shop.bind("agent", "y", 1, None).await), "unauthorized");
+}
+
+/// One approval by another person lets exactly one action through, once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_approval_is_for_one_action_by_another_person_once() {
+    let shop = Arc::new(Shop::open("approval").await);
+    shop.save(Mandate {
+        approval_threshold_minor: Some(10_000),
+        ..shop.mandate("m", "agent", Some(90_000))
+    })
+    .await;
+    shop.save(shop.mandate("m-chief", "chief", None)).await;
+    shop.save(Mandate {
+        delegated_from: Some("m".into()),
+        ..shop.mandate("m-clerk", "clerk", None)
+    })
+    .await;
+    shop.bind("agent", "small", 10_000, None).await.unwrap();
+
+    let refused = shop.bind("agent", "big", 40_000, None).await.unwrap_err();
+    let request = *refused.approval.expect("a refusal names what to approve");
+    assert_eq!(refused.code, KernelError::APPROVAL_REQUIRED);
+    assert_eq!(
+        (request.verb.as_str(), request.subject.as_str()),
+        (VERB, "quote:big")
+    );
+    assert_eq!(
+        (request.amount_minor, request.unit.as_str()),
+        (40_000, "EUR")
+    );
+    assert_eq!(request.state, "requested");
+    let digest = request.approval_digest.as_str();
+    // Asking again keeps one request; the refused action bound nothing.
+    let again = shop.bind("agent", "big", 40_000, Some(digest)).await;
+    assert_eq!(again.unwrap_err().approval.unwrap().approval_digest, digest);
+    assert_eq!(shop.count("kernel_mandate_approvals").await, 1);
+    assert_eq!(shop.spent("m").await, 10_000);
+
+    let approve = |who: &'static str, digest: String| {
+        let shop = shop.clone();
+        async move {
+            shop.store
+                .approve_mandate_action(&shop.tenant, who, "m", &digest, 60)
+                .await
+        }
+    };
+    let open = |who: &'static str| {
+        let shop = shop.clone();
+        async move {
+            let open = shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+            open.iter().map(|o| o.can_approve).collect::<Vec<_>>()
+        }
+    };
+    // Its holder, a mandate derived from the holder and a person without the right cannot approve.
+    for who in ["agent", "clerk", "outsider"] {
+        assert_eq!(code(approve(who, digest.into()).await), "unauthorized");
+    }
+    assert_eq!(code(approve("chief", "invented".into()).await), "not_found");
+    assert_eq!(open("agent").await, [false]);
+    assert_eq!(open("chief").await, [true]);
+    assert!(open("clerk").await.is_empty() && open("outsider").await.is_empty());
+
+    let granted = approve("chief", digest.into()).await.unwrap();
+    assert_eq!(granted.approver_principal_id.as_deref(), Some("chief"));
+    assert_eq!(open("chief").await, [false]);
+    // The approval is for this amount and this subject only, and the action has to name it.
+    for (key, amount, named) in [
+        ("big", 40_001, Some(digest)),
+        ("other", 40_000, Some(digest)),
+        ("big", 40_000, None),
+    ] {
+        let missed = shop.bind("agent", key, amount, named).await;
+        assert_eq!(code(missed), KernelError::APPROVAL_REQUIRED);
+    }
+    let mut jobs = tokio::task::JoinSet::new();
+    for n in 0..6 {
+        let (shop, digest) = (shop.clone(), digest.to_string());
+        jobs.spawn(async move {
+            // The same subject under another key is another action with the same digest.
+            shop.store
+                .begin_action(&shop.tenant, "agent", VERB)
+                .await?
+                .reserve(Binding {
+                    subject: "quote:big",
+                    amount_minor: 40_000,
+                    unit: "EUR",
+                    reference: &format!("use-{n}"),
+                    approval_digest: Some(&digest),
+                })
+                .await?
+                .commit()
+                .await
+        });
+    }
+    let used = jobs.join_all().await;
+    let refused: Vec<KernelError> = used.into_iter().filter_map(Result::err).collect();
+    assert_eq!(refused.len(), 5);
+    assert!(refused.iter().all(|e| e.approval.is_some()));
+    assert!(refused.iter().any(|e| e.message.contains("is used")));
+    assert_eq!(shop.spent("m").await, 50_000);
+    shop.assert_replay().await;
+}
+
+/// An approval ends with its time and with the right of the person who gave it.
+#[tokio::test]
+async fn an_approval_needs_its_time_and_its_approver() {
+    let shop = Shop::open("expiry").await;
+    shop.save(Mandate {
+        approval_threshold_minor: Some(0),
+        ..shop.mandate("m", "agent", None)
+    })
+    .await;
+    shop.save(shop.mandate("m-chief", "chief", None)).await;
+    let request = |key: &'static str| {
+        let shop = &shop;
+        async move {
+            let refused = shop.bind("agent", key, 5, None).await.unwrap_err();
+            refused.approval.unwrap().approval_digest
+        }
+    };
+    let short = request("short").await;
+    for secs in [0, -5, 8 * 24 * 3600] {
+        let approval = shop
+            .store
+            .approve_mandate_action(&shop.tenant, "chief", "m", &short, secs)
+            .await;
+        assert_eq!(code(approval), "validation_error");
+    }
+    shop.store
+        .approve_mandate_action(&shop.tenant, "chief", "m", &short, 1)
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(1_300)).await;
+    let late = shop.bind("agent", "short", 5, Some(&short)).await;
+    assert_eq!(code(late), KernelError::APPROVAL_REQUIRED);
+
+    let left = request("left").await;
+    shop.store
+        .approve_mandate_action(&shop.tenant, "chief", "m", &left, 60)
+        .await
+        .unwrap();
+    shop.store
+        .revoke_mandate(&shop.tenant, "m-chief")
+        .await
+        .unwrap();
+    let orphaned = shop.bind("agent", "left", 5, Some(&left)).await;
+    assert_eq!(code(orphaned), KernelError::APPROVAL_REQUIRED);
+    shop.save(shop.mandate("m-chief", "chief", None)).await;
+    shop.bind("agent", "left", 5, Some(&left)).await.unwrap();
+    shop.assert_replay().await;
+}
+
+/// What a mandate bound cannot be changed or removed, and the replay names a sum that does not follow from it.
+#[tokio::test]
+async fn reservations_stay_and_explain_the_sum() {
+    let shop = Shop::open("history").await;
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    shop.bind("agent", "a", 40_000, None).await.unwrap();
+    for change in [
+        "UPDATE public.kernel_mandate_spend SET amount_minor = 1 WHERE tenant = $1",
+        "DELETE FROM public.kernel_mandate_spend WHERE tenant = $1",
+    ] {
+        assert!(shop.sql(change).await.is_err(), "{change}");
+    }
+    shop.assert_replay().await;
+    shop.sql("UPDATE public.kernel_mandates SET spent_minor = 0 WHERE tenant = $1")
+        .await
+        .unwrap();
+    let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert!(!report.matches);
+    let found: Vec<_> = report
+        .differences
+        .iter()
+        .map(|d| (d.entity_kind, d.field.as_deref()))
+        .collect();
+    assert_eq!(found, [(EntityKind::Mandate, Some("spent_minor"))]);
+    shop.sql("UPDATE public.kernel_mandates SET spent_minor = 40000 WHERE tenant = $1")
+        .await
+        .unwrap();
+    shop.assert_replay().await;
+}
+
+/// The standalone server counts in the same transaction on both of its routes, and names what needs approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_standalone_server_reserves_with_the_action() {
+    let shop = Shop::open("standalone").await;
+    shop.quote(40_000, &["q1", "q2"]).await;
+    let limited = shop.mandate("m", "agent", Some(50_000));
+    shop.save(limited.clone()).await;
+    let address = shop.serve().await;
+    let scope = json!({ "tenant": shop.tenant, "principalId": "agent", "role": "operator" });
+    let typed = |quote: &str, approval: Option<&str>| {
+        json!({
+            "scope": scope, "idempotencyKey": format!("commit-{quote}"),
+            "verb": { "verb": "commit_agreement", "params": { "quote_id": quote, "approval_digest": approval } },
+        })
+    };
+    let named = json!({
+        "scope": scope, "idempotencyKey": "commit-q2", "verb": "commit_agreement", "args": { "quoteId": "q2" },
+    });
+
+    let (first, second) = tokio::join!(
+        post(address, "/kernel/execute", typed("q1", None)),
+        post(address, "/api/v1/kernel/eis/execute", named),
+    );
+    let mut statuses = [first.0, second.0];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [200, 403], "{first:?} {second:?}");
+    assert_eq!(shop.spent("m").await, 40_000);
+    assert_eq!(shop.count("kernel_agreements").await, 1);
+
+    let (passed, refused) = if first.0 == 200 {
+        ("q1", "q2")
+    } else {
+        ("q2", "q1")
+    };
+    let (status, repeated) = post(address, "/kernel/execute", typed(passed, None)).await;
+    assert_eq!(status, 200, "{repeated}");
+    assert_eq!(shop.count("kernel_mandate_spend").await, 1);
+
+    // With more to spend, the second action needs another person above 10,000.
+    shop.save(Mandate {
+        approval_threshold_minor: Some(10_000),
+        budget_ceiling_minor: Some(90_000),
+        ..limited
+    })
+    .await;
+    shop.save(shop.mandate("mc", "chief", None)).await;
+    let (status, named) = post(address, "/kernel/execute", typed(refused, None)).await;
+    let wanted = &named["approval"];
+    assert_eq!(
+        (status, &wanted["amountMinor"], &wanted["unit"]),
+        (403, &json!(40_000), &json!("EUR")),
+        "{named}"
+    );
+    let digest = wanted["approvalDigest"].as_str().unwrap();
+    shop.store
+        .approve_mandate_action(&shop.tenant, "chief", "m", digest, 600)
+        .await
+        .unwrap();
+    let (status, body) = post(address, "/kernel/execute", typed(refused, Some(digest))).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(shop.spent("m").await, 80_000);
+    shop.assert_replay().await;
+}

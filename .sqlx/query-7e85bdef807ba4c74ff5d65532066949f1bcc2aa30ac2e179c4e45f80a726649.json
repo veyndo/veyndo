@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT (agreement_id IS NOT DISTINCT FROM $3 AND obligation_id IS NOT DISTINCT FROM $4\n                    AND adapter_id = $5 AND action = $6 AND payload = $7::jsonb) AS \"same!\"\n            FROM public.kernel_outbox_effects\n            WHERE tenant = $1 AND idempotency_key = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "same!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7e85bdef807ba4c74ff5d65532066949f1bcc2aa30ac2e179c4e45f80a726649"
+}

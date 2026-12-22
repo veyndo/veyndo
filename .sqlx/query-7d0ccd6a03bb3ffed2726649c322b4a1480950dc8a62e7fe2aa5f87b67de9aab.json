@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"tables!\",\n            count(*) FILTER (WHERE NOT (has_table_privilege($1::text,t.oid,'SELECT')\n                AND has_table_privilege($1::text,t.oid,'INSERT') AND (public.veyndo_append_only(t.relname)\n                    OR has_table_privilege($1::text,t.oid,'UPDATE') AND has_table_privilege($1::text,t.oid,'DELETE'))))\n                AS \"missing!\",\n            has_database_privilege($1::text,current_database(),'TEMPORARY') AS \"temporary!\"\n           FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace\n           WHERE n.nspname='public' AND t.relkind='r' AND t.relrowsecurity AND t.relforcerowsecurity\n             AND left(t.relname,10)<>'connector_'\n             AND EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=t.oid AND a.attname='tenant' AND NOT a.attisdropped)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tables!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "missing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "temporary!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7d0ccd6a03bb3ffed2726649c322b4a1480950dc8a62e7fe2aa5f87b67de9aab"
+}

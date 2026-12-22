@@ -20,6 +20,8 @@ struct Problem {
     pointer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     current_revision: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approval: Option<Box<Value>>,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -92,8 +94,15 @@ impl Failure {
                 scope: None,
                 pointer: None,
                 current_revision: None,
+                approval: None,
             },
         )
+    }
+    /// A refusal that another person can lift: `request` names the one action they would approve.
+    pub fn needs_approval(detail: String, request: Value) -> Self {
+        let mut error = Self::new(StatusCode::FORBIDDEN, detail);
+        error.2.approval = Some(Box::new(request));
+        error
     }
     /// `scope` is the permission the caller lacks, already resolved to its public name.
     pub fn permission(scope: &str) -> Self {
@@ -187,6 +196,11 @@ mod tests {
             Failure::revision(7, "Changed").problem()["currentRevision"],
             7
         );
+        assert!(permission.get("approval").is_none());
+        let waiting = Failure::needs_approval("Above".into(), json!({"approvalDigest": "d"}));
+        assert_eq!(waiting.0, StatusCode::FORBIDDEN);
+        assert_eq!(waiting.problem()["kind"], "permission_denied");
+        assert_eq!(waiting.problem()["approval"]["approvalDigest"], "d");
         let result = Failure::validation("/items/0", "Invalid item".into()).tool_result();
         assert_eq!(result["content"][0]["text"], "Invalid item");
         assert_eq!(

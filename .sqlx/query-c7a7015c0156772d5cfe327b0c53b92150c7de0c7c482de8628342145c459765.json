@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id AS \"id!\", approved_at IS NOT NULL AS \"granted!\", expires_at > clock_timestamp() AS \"in_time!\",\n               consumed_at IS NULL AS \"unused!\", approver_principal_id AS approver,\n               EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires_at_secs!\"\n        FROM public.kernel_mandate_approvals\n        WHERE tenant = $1 AND mandate_id = $2 AND action_digest = $3\n        ORDER BY (consumed_at IS NULL AND expires_at > clock_timestamp()) DESC, approved_at IS NOT NULL DESC,\n                 requested_at DESC, id\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "granted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "in_time!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "unused!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "approver",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "approver_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "expires_at_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "c7a7015c0156772d5cfe327b0c53b92150c7de0c7c482de8628342145c459765"
+}

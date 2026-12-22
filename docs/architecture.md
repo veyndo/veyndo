@@ -27,7 +27,7 @@ Modular commerce writes go through the economic kernel in the transaction of the
 
 An agreement read reports `kernel`, `dual_drift` (when the projection diverged) or `legacy_unmigrated` (for a row without a kernel record). When both records exist, inspect `parity.matches` and `parity.mismatches` before relying on the projection. The comparison covers model identity, digest and derived status. It does not assert equality of every field. [P0 tests](evidence/architecture-v4/p0-foundation.md)
 
-Each change of kernel state appends a row to `kernel_state_events`, which refuses updates and deletes. A replay rebuilds the rows from this history, obligation states from their attestations and balances from the ledger entries, and names each row that differs. `?verify=replay` on an order projection runs it for the shop; `veyndo-kernel --replay <tenant>` runs it from the command line.
+Each change of kernel state appends a row to `kernel_state_events`, which refuses updates and deletes. A replay rebuilds the rows from this history, obligation states from their attestations, balances from the ledger entries and what a mandate has bound from its reservations, and names each row that differs. `?verify=replay` on an order projection runs it for the shop; `veyndo-kernel --replay <tenant>` runs it from the command line.
 
 ## How the parts connect
 

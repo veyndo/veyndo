@@ -9,7 +9,7 @@ SPACE = "/store-api/commerce/eis/action-space"
 MERCHANT = "/api/merchant/commerce/eis"
 PASSWORD = "Synthetic-access-buyer-2026!"
 TABLES = (
-    "kernel_principals", "kernel_mandates", "kernel_allocations", "kernel_quotes", "kernel_agreements", "kernel_amendments",
+    "kernel_principals", "kernel_mandates", "kernel_mandate_spend", "kernel_mandate_approvals", "kernel_allocations", "kernel_quotes", "kernel_agreements", "kernel_amendments",
     "kernel_obligations", "kernel_ledger_accounts", "kernel_ledger_transactions", "kernel_ledger_entries",
     "kernel_outbox_effects", "kernel_attestations", "kernel_meter_readings", "api_idempotency_keys",
 )
@@ -133,7 +133,7 @@ def provision(shop, one, two, wat):
         shop.base, f"{MERCHANT}/evaluators", {"portId": "access.flat", "version": "1.0.0", "sourceWat": wat, "unitSchema": {}}, headers=shop.admin, expected=200)
     pin = {"portId": "access.flat", "version": "1.0.0", "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
     people = [(one["principal"], one["id"]), (two["principal"], two["id"]), ("buyer", "guest")]
-    verbs = ["reserve_allocation", "request_quote", "commit_agreement", "submit_attestation"]
+    verbs = ["reserve_allocation", "request_quote", "commit_agreement", "propose_amendment", "accept_amendment", "submit_attestation"]
     _, setup = shop.http(shop.base, f"{MERCHANT}/setup", {
         "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}]
         + [{"id": pid, "partyRef": party, "displayKind": "customer", "active": True} for pid, party in people],
@@ -170,6 +170,14 @@ def agreement_for(shop, person):
 
 def attestation(owned, node="accept", **extra):
     return {"agreementId": owned["agreement"], "obligationId": owned[node], "attestationType": node, "proofDigest": hashlib.sha256(node.encode()).hexdigest(), **extra}
+
+
+def personal_decisions(agreement):
+    """The verbs with which one person speaks for one side of an agreement."""
+    return (
+        ("propose_amendment", {"agreementId": agreement, "reason": "in another name"}),
+        ("accept_amendment", {"agreementId": agreement, "amendmentId": "am-none", "proposalDigest": "0" * 64}),
+        ("approve_mandate_action", {"mandateId": "m-self", "approvalDigest": "0" * 64}))
 
 
 EFFECT = {"adapterId": "payout.webhook", "action": "payout", "payload": {"amountMinor": 1}, "dispatchOutsideTx": True}
@@ -225,6 +233,10 @@ def foreign_rules(shop, one, two, mine, theirs):
         pair("attestation on an agreement", "submit_attestation", attestation)
         pair("obligation of another agreement", "submit_attestation", lambda o: attestation({**mine, "accept": o["accept"]}))
         pair("quote", "commit_agreement", lambda o: {"quoteId": o["quote"]})
+        pair("proposal for an agreement", "propose_amendment", lambda o: {"agreementId": o["agreement"], "reason": "change"})
+        pair("acceptance on an agreement", "accept_amendment", lambda o: {"agreementId": o["agreement"], "amendmentId": "am-none", "proposalDigest": "0" * 64})
+        for field, value in (("deltaLedger", dict(reserved_fields(shop))["ledgerTransaction"]), ("amendmentId", "am-own")):
+            shop.refused(f"{channel} proposal with {field}", 403, lambda call=call, f=field, v=value: call(me, "propose_amendment", {"agreementId": mine["agreement"], "reason": "change", f: v}))
         pair("allocation", "commit_agreement", lambda o: {"quoteId": mine["quote"], "allocationIds": [mine["allocation"], o["allocation"]]})
         shop.refused(f"{channel} ledger of the whole shop", 400, lambda call=call: call(me, "read_ledger_statement", {}))
         shop.refused(f"{channel} ledger with a blank agreement", 400, lambda call=call: call(me, "read_ledger_statement", {"agreementId": " "}))
@@ -239,6 +251,7 @@ def foreign_rules(shop, one, two, mine, theirs):
     shop.alike("GET action space of an agreement", 404, lambda: shop.space(me, f"?agreementId={theirs['agreement']}"), lambda: shop.space(me, f"?agreementId={unknown['agreement']}"))
     shop.refused("a guest quote with another price", 400, lambda: shop.execute(shop.public, "request_quote", quote_args(**{**PUBLISHED, "unitMinor": 1})))
     shop.refused("a merchant verb", 403, lambda: shop.execute(me, "close_billing_period", {"agreementId": mine["agreement"], "periodKey": "p"}))
+    shop.refused("an approval by a customer", 403, lambda: shop.execute(me, *personal_decisions(mine["agreement"])[2]))
     foreign_shop = shop.customer("elsewhere", shop.other)
     shop.refused("a customer session of another shop", 401, lambda: shop.execute({**foreign_shop["headers"], **shop.public}, "read_ledger_statement", {"agreementId": mine["agreement"]}))
     shop.refused("a merchant credential of another shop names a principal", 403, lambda: shop.execute({**shop.other_admin, **shop.public}, "reserve_allocation", hold, principal=other))
@@ -281,6 +294,10 @@ def merchant_rules(shop, operator, one, mine):
     shop.allowed("a read key reads as a named principal", lambda: shop.http(
         shop.base, f"{MERCHANT}/query", {"verb": "read_ledger_statement", "principalId": named, "args": {"agreementId": mine["agreement"]}}, headers=reader))
     shop.allowed("a read key inspects a named principal", lambda: shop.space(reader, f"?principalId={named}&role=buyer&agreementId={mine['agreement']}", f"{MERCHANT}/action-space"))
+    for verb, args in personal_decisions(mine["agreement"]):
+        shop.refused(f"a settings key uses {verb} in another name", 403, lambda v=verb, a=args: shop.execute(shop.admin, v, a, principal=named, path=execute))
+        shop.refused(f"a settings key uses {verb} on the storefront", 403, lambda v=verb, a=args: shop.execute(shop.admin, v, a, principal=named))
+        shop.refused(f"a settings key uses {verb} in another name over MCP", 403, lambda v=verb, a=args: shop.mcp({**shop.admin, "x-principal-id": named}, v, a))
     shop.allowed("a settings key acts for a named principal", lambda: shop.execute(shop.admin, "reserve_allocation", hold, principal=named, path=execute))
     whole = shop.allowed("a merchant reads the ledger of the shop", lambda: shop.execute(reader, "read_ledger_statement", {}, path=f"{MERCHANT}/query"))
     shop.holds("the merchant ledger keeps the shared revenue account", whole and any(a["id"].startswith("acct:rev:") for a in whole["result"]["accounts"]), whole)

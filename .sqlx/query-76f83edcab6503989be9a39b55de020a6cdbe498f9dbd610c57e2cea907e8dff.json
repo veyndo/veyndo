@@ -1,10 +1,21 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT id AS \"id!\", agreement_id AS \"agreement_id!\", amendment_seq AS \"amendment_seq!\",\n                   delta_dag AS \"delta_dag!\", delta_ledger AS \"delta_ledger!\",\n                   state AS \"state!\", proposer_principal_id AS \"proposer_principal_id!\",\n                   approved_by_principal_id, digest AS \"digest!\",\n                   idempotency_key AS \"idempotency_key!\"\n            FROM public.kernel_amendments\n            WHERE tenant = $1 AND id = $2\n            ",
+  "query": "\n            SELECT tenant AS \"tenant!\", id AS \"id!\", agreement_id AS \"agreement_id!\",\n                   amendment_seq AS \"amendment_seq!\", delta_dag AS \"delta_dag!\", delta_ledger AS \"delta_ledger!\",\n                   state AS \"state!\", proposer_principal_id AS \"proposer_principal_id!\", proposer_party,\n                   approved_by_principal_id, digest AS \"digest!\", idempotency_key AS \"idempotency_key!\"\n            FROM public.kernel_amendments\n            WHERE tenant = $1 AND id = $2 AND agreement_id = $3\n            FOR UPDATE\n            ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "id!",
         "type_info": "Text",
         "origin": {
@@ -15,7 +26,7 @@
         }
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "agreement_id!",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "amendment_seq!",
         "type_info": "Int4",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "delta_dag!",
         "type_info": "Jsonb",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "delta_ledger!",
         "type_info": "Jsonb",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "state!",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "proposer_principal_id!",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,18 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
+        "name": "proposer_party",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_amendments",
+            "name": "proposer_party"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
         "name": "approved_by_principal_id",
         "type_info": "Text",
         "origin": {
@@ -92,7 +114,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "digest!",
         "type_info": "Text",
         "origin": {
@@ -103,7 +125,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 11,
         "name": "idempotency_key!",
         "type_info": "Text",
         "origin": {
@@ -117,6 +139,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Text",
         "Text"
       ]
     },
@@ -128,10 +151,12 @@
       false,
       false,
       false,
+      false,
+      true,
       true,
       false,
       false
     ]
   },
-  "hash": "08a2409f9ac8f572b98c83b0ce798a477eb1f935b483ac1107ba0f1dcb87244f"
+  "hash": "76f83edcab6503989be9a39b55de020a6cdbe498f9dbd610c57e2cea907e8dff"
 }
