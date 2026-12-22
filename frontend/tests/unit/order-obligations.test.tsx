@@ -1,0 +1,226 @@
+/** What an order still owes on the order page: every state of a step, who owes it, the next action, and an honest failure. */
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QueryProvider } from "../../src/kit/query";
+import { StudioContext } from "../../src/admin/shell/StudioContext";
+import { studioRegistry } from "../../src/admin/shell/registry/first-party";
+import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import OrderObligationsPanel, {
+  type OrderObligations,
+} from "../../../components/orders/ui/admin/modular/OrderObligationsPanel";
+
+const handBack = {
+  id: "return_clean",
+  operation: "commerce.rentals.transition",
+  arguments: { id: "r-1", action: "return_clean", revision: 2 },
+  fields: [],
+};
+const step = (
+  nodeKey: string,
+  type: string,
+  state: string,
+  more: object = {},
+) => ({
+  nodeKey,
+  type,
+  state,
+  debtor: "merchant",
+  creditor: "buyer",
+  waitsFor: [],
+  dueAt: null,
+  record: null,
+  actions: [],
+  ...more,
+});
+const owed = (more: Partial<OrderObligations> = {}) =>
+  ({
+    orderId: "o-1",
+    agreed: true,
+    model: { id: "rental", version: "1.0.0" },
+    open: 3,
+    obligations: [
+      step("pay", "veyndo:effect:psp.capture", "satisfied", {
+        debtor: "psp",
+      }),
+      step("back", "veyndo:rental:return", "ready", {
+        debtor: "buyer",
+        creditor: "merchant",
+        dueAt: 1_797_086_400,
+        record: { kind: "rentals", id: "r-1", state: "handed_over" },
+        actions: [handBack],
+      }),
+      step("deposit", "veyndo:rental:deposit.settle", "pending", {
+        waitsFor: ["back"],
+      }),
+      step("ship", "veyndo:obligation:shipment", "ready"),
+      step("gone", "veyndo:rental:handover", "cancelled"),
+    ],
+    create: [],
+    withheld: [],
+    ...more,
+  }) as OrderObligations;
+
+function show(answer: (path: string, body?: unknown) => unknown) {
+  const request = vi.fn(async (path: string, body?: unknown) =>
+    answer(path, body),
+  );
+  render(
+    <LocaleProvider>
+      <QueryProvider scope={String(Math.random())}>
+        <StudioContext.Provider value={{ request } as never}>
+          <OrderObligationsPanel context={{ orderId: "o-1" }} />
+        </StudioContext.Provider>
+      </QueryProvider>
+    </LocaleProvider>,
+  );
+  return request;
+}
+const line = (text: string) =>
+  screen.getAllByRole("row").find((row) => within(row).queryByText(text))!;
+
+describe("what an order still owes", () => {
+  it("says that it is loading before it says anything about the order", () => {
+    show(() => new Promise(() => {}));
+    expect(screen.getByText("Open steps are loading …")).toBeInTheDocument();
+    expect(screen.queryByText(/is done/)).toBeNull();
+  });
+
+  it("shows each open step with its state, party, date and next action", async () => {
+    const request = show(() => owed());
+    expect(
+      await screen.findByText("3 of 5 steps are still open."),
+    ).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/orders/o-1/obligations",
+    );
+    const back = line("Bring back the rental item");
+    expect(back).toHaveTextContent("Due now");
+    expect(back).toHaveTextContent("Customer");
+    expect(back).toHaveTextContent("Handed over");
+    expect(back).not.toHaveTextContent("No date");
+    expect(within(back).getByRole("button")).toHaveAccessibleName(
+      "Take back undamaged: Bring back the rental item",
+    );
+    const deposit = line("Settle the deposit");
+    expect(deposit).toHaveTextContent("Waiting");
+    expect(deposit).toHaveTextContent("Waits for: Bring back the rental item");
+    expect(deposit).toHaveTextContent("Your shop");
+    expect(deposit).toHaveTextContent("No date");
+    expect(within(deposit).queryByRole("button")).toBeNull();
+    // A step of the delivery is taken with the order's own controls.
+    expect(
+      screen.getByText("This step is taken in the order below."),
+    ).toBeInTheDocument();
+    const closed = screen.getByText("Completed steps (2)").closest("details")!;
+    expect(closed).toHaveTextContent("Done");
+    expect(closed).toHaveTextContent("Cancelled");
+    expect(closed).toHaveTextContent("Payment provider");
+  });
+
+  it("takes a step on its record and reads the order again", async () => {
+    let returned = false;
+    const request = show((_path, body) => {
+      if (body) {
+        returned = true;
+        return {};
+      }
+      return returned
+        ? owed({
+            open: 0,
+            obligations: owed().obligations.map((one) => ({
+              ...one,
+              state: "satisfied",
+              actions: [],
+            })),
+          })
+        : owed();
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Take back undamaged/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(
+      await screen.findByText("Everything agreed for this order is done."),
+    ).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/commerce/rentals/transition",
+      { id: "r-1", action: "return_clean", revision: 2 },
+    );
+    expect(screen.queryByRole("button", { name: /^Take back/ })).toBeNull();
+  });
+
+  it("shows a failed request as an error with a retry, never as nothing owed", async () => {
+    let allowed = false;
+    show(() =>
+      allowed
+        ? owed()
+        : Promise.reject(
+            Object.assign(new Error("The server is not reachable"), {
+              status: 503,
+            }),
+          ),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "The open steps could not be loaded. This does not mean that nothing is owed.",
+    );
+    expect(alert).toHaveTextContent("The server is not reachable");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText(/is done|steps are still open/)).toBeNull();
+    allowed = true;
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("3 of 5 steps are still open."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells an order without an agreement from one with nothing left", async () => {
+    show(() => owed({ agreed: false, model: null, open: 0, obligations: [] }));
+    expect(
+      await screen.findByText(/No agreement is recorded for this order/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/is done/)).toBeNull();
+  });
+
+  it("offers to add a missing record and names withheld payouts", async () => {
+    show(() =>
+      owed({
+        obligations: [step("split", "veyndo:settlement:payout", "ready")],
+        open: 1,
+        withheld: ["splits"],
+        create: [
+          {
+            id: "createRental",
+            operation: "commerce.rentals.create",
+            arguments: {},
+            fields: [],
+          },
+        ],
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: /^Add a rental/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Payouts to partners are not visible to your role."),
+    ).toBeInTheDocument();
+  });
+
+  it("is on the order page of members who may read orders", async () => {
+    const at = (...rights: string[]) =>
+      studioRegistry
+        .contributions("admin.order", rights)
+        .map(({ id }) => id)
+        .includes("modularCommerce.owed");
+    expect(at("orders.read")).toBe(true);
+    expect(at("overview.read", "payments.read")).toBe(false);
+    await waitFor(() => expect(at()).toBe(false));
+  });
+});

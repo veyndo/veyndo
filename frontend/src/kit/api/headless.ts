@@ -84,6 +84,15 @@ const ZERO_DECIMAL_UNITS = new Set([
   "device",
 ]);
 
+const THREE_DECIMAL_UNITS = new Set(["BHD", "JOD", "KWD", "OMR", "TND"]);
+
+/** The digits between the minor and the major unit of a currency, as the server counts them. */
+export function minorUnitDigits(currency: string): number {
+  const upper = currency.trim().toUpperCase();
+  if (ZERO_DECIMAL_UNITS.has(upper)) return 0;
+  return THREE_DECIMAL_UNITS.has(upper) ? 3 : 2;
+}
+
 export function formatMinorUnits(
   amountMinor: number,
   unit: string,
@@ -92,7 +101,7 @@ export function formatMinorUnits(
   const safeMinor = Number.isFinite(amountMinor) ? Math.trunc(amountMinor) : 0;
   const upper = unit.trim().toUpperCase();
   if (/^[A-Z]{3}$/.test(upper)) {
-    const decimals = ZERO_DECIMAL_UNITS.has(upper) ? 0 : 2;
+    const decimals = minorUnitDigits(upper);
     try {
       return new Intl.NumberFormat(locale, {
         style: "currency",

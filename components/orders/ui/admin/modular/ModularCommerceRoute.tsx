@@ -4,6 +4,7 @@ import BusinessObjectsView from "./BusinessObjectsView";
 import ModularCommerceManager from "./ModularCommerceManager";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import type { BusinessViewId } from "./modular-i18n";
+import { openRecords } from "./record-view";
 
 export default function ModularCommerceRoute() {
   const {
@@ -18,6 +19,7 @@ export default function ModularCommerceRoute() {
     selectBusinessModel,
     reloadActiveModels,
     selectTab,
+    openEntity,
   } = useStudio();
   if (view)
     return (
@@ -25,6 +27,7 @@ export default function ModularCommerceRoute() {
         view={view as BusinessViewId}
         request={request}
         onOpenWorkspace={() => selectTab("modularCommerce")}
+        onOrder={(id) => openEntity("orders", id)}
       />
     );
   return (
@@ -32,6 +35,9 @@ export default function ModularCommerceRoute() {
       request={request}
       focusedModelId={focusedModelId}
       selectBusinessModel={selectBusinessModel}
+      onOpenRecords={(kind, model) =>
+        openRecords(selectTab, kind, model ? { model } : {})
+      }
       activeModels={(published) =>
         access.includes("settings.read") && (
           <ActiveBusinessModels

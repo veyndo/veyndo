@@ -21,6 +21,7 @@ export {
   HEADLESS_SDK_VERSION,
   EIS_VERBS,
   formatMinorUnits,
+  minorUnitDigits,
   createHeadlessEisBridge,
 } from "./headless";
 export type {
