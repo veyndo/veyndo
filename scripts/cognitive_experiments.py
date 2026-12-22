@@ -270,6 +270,22 @@ def gain(report, arms, chosen):
     assert report['conditions']['channel'] == 'default' and report['conditions']['minimumPerArm'] == 100, report
 
 
+def not_affordable(shop):
+    """A proved gain whose publication is the step above the budget: nothing is published and nothing more is reserved."""
+    goal_id = stated(shop, goal('One step only', 10_000, 10_000))
+    before = shop.mode()
+    experiment = created(shop, goal_id, automation={'finish': True, 'apply': True})
+    started(shop, experiment)
+    arms, chosen = proved(shop, experiment)
+    report = decision(shop, experiment, 'refused')
+    gain(report, arms, chosen)
+    assert report['course']['refused']['reason'] == 'budget' and 'published' not in report['course'], report['course']
+    assert report['outcome'] == {'result': 'improved', 'reason': 'proved'} and shop.mode() == before, report
+    shop.intelligence('experiment.publish', {'id': experiment, 'revision': row(shop, experiment)['revision'], 'approve': True}, 403)
+    assert shop.mode() == before and reserved(shop, goal_id) == 10_000
+    passed('a proved gain is not published when the budget does not cover that step, neither by the worker nor by a person')
+
+
 def published_and_restored(shop, server):
     """One approval: the worker proves, publishes, watches and takes back; the third step of a budget for two does not start."""
     goal_id = stated(shop, goal('More revenue per visitor', 20_000, 10_000))
@@ -425,6 +441,7 @@ def main():
         if wanted('sandbox'):
             simulated(shop, model)
         if wanted('publish'):
+            not_affordable(shop)
             published_and_restored(shop, server)
         if wanted('journey'):
             journey(Shop(BASE, provider, 'journey'), model)
