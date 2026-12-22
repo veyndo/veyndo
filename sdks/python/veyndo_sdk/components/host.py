@@ -293,6 +293,11 @@ class HostApi:
         """`POST /api/merchant/custom-types`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/merchant/custom-types", {}, body=body, query=query, headers=headers)
 
+    def post_store_commerce_capacity_release(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/capacity/release`."""
+        return self._transport.request("POST", "/store-api/commerce/capacity/release", {}, body=body, query=query, headers=headers)
+
     def post_store_commerce_capacity_reserve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/commerce/capacity/reserve`."""

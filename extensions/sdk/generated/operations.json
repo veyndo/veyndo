@@ -24767,6 +24767,444 @@
       "requiresApproval": false
     },
     {
+      "cost": "free",
+      "description": "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "commerce.offers.list",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "accessTerms": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "days": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "maxUses": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "description": "How long access of a line runs and how often it can be used.",
+            "type": "object"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "description": "The version commerce.offers.list shows on sale; left out for a withdrawn offer.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "priceProducts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The product, by ID or number, whose price a line is sold for.",
+            "type": "object"
+          },
+          "taxBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unitMinor": {
+            "description": "The price of one unit the offer states itself, in minor units; what its products cost together must equal it.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.offers.revise",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "commerce.offers.revise",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.offers.withdraw",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "commerce.authority.check",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Give records an earlier release stored their agreements and allocations, as far as an order explains them",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "commerce.authority.take_over",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "strict": {
+            "description": "true needs an empty list in commerce.authority.check.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "strict"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.authority.switch",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
       "cost": "standard",
       "description": "Bind an immutable version-pinned commercial agreement in PostgreSQL",
       "facts": {
@@ -25033,6 +25471,10 @@
       },
       "inputSchema": {
         "properties": {
+          "cartId": {
+            "description": "The open cart the time is held for; without a cart and an order the shop blocks the time itself.",
+            "type": "string"
+          },
           "endsAt": {
             "type": "integer"
           },
@@ -25210,8 +25652,7 @@
         "required": [
           "orderId",
           "subjectId",
-          "holderId",
-          "paid"
+          "holderId"
         ],
         "type": "object"
       },

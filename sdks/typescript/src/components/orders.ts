@@ -12,6 +12,14 @@ export class OrdersApi {
   getMerchantCommerceAgreementsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/agreements/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/authority` · permission `settings.read` */
+  getMerchantCommerceAuthority(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/authority", {}, options);
+  }
+  /** `GET /api/merchant/commerce/offers` · permission `settings.read` */
+  getMerchantCommerceOffers(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/offers", {}, options);
+  }
   /** `GET /api/merchant/commerce/orders/{id}/obligations` · permission `orders.read` */
   getMerchantCommerceOrdersByIdObligations(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/orders/{id}/obligations", params, options);
@@ -104,6 +112,10 @@ export class OrdersApi {
   postMerchantCommerceAgreementsSettle(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/agreements/settle", {}, options);
   }
+  /** `POST /api/merchant/commerce/authority/take-over` · permission `settings.write` */
+  postMerchantCommerceAuthorityTakeOver(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/authority/take-over", {}, options);
+  }
   /** `POST /api/merchant/commerce/entitlements` · permission `orders.write` */
   postMerchantCommerceEntitlements(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/entitlements", {}, options);
@@ -115,6 +127,14 @@ export class OrdersApi {
   /** `POST /api/merchant/commerce/entitlements/transition` · permission `orders.write` */
   postMerchantCommerceEntitlementsTransition(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, options);
+  }
+  /** `POST /api/merchant/commerce/offers/revise` · permission `settings.write` */
+  postMerchantCommerceOffersRevise(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/offers/revise", {}, options);
+  }
+  /** `POST /api/merchant/commerce/offers/withdraw` · permission `settings.write` */
+  postMerchantCommerceOffersWithdraw(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/offers/withdraw", {}, options);
   }
   /** `POST /api/merchant/commerce/reconcile` · permission `orders.read` */
   postMerchantCommerceReconcile(options?: RequestOptions): Promise<JsonValue> {
@@ -151,6 +171,10 @@ export class OrdersApi {
   /** `POST /api/settings/company-logo` · permission `settings.write` */
   postSettingsCompanyLogo(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/settings/company-logo", {}, options);
+  }
+  /** `PUT /api/merchant/commerce/authority` · permission `settings.write` */
+  putMerchantCommerceAuthority(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/commerce/authority", {}, options);
   }
   /** `PUT /api/merchant/order-state-machine` · permission `settings.write` */
   putMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {

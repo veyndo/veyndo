@@ -4,9 +4,9 @@
  "runDigest": "2eaf2ea4e961cf1e616981b6f9560dcf8ecad88df12f7686a2321f6bd4cef254",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
+  "recordedAt": "2026-12-22T19:30:38+00:00",
+  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority",
+  "head": "06b84101b3642f1dfc49169e696c404d0458a005"
  },
  "steps": [
   {
@@ -21,11 +21,14 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
      "commerce.reconcile",
+     "commerce.records.list",
      "commerce.tasks.plan",
      "commerce.tools.discover",
      "knowledge.behavior",
@@ -54,7 +57,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "f7e72f3d43444c3a57ec4245e928d66ff21ce525fbfae1cfccf332892da81ff1",
     "schemaDigest": null
    },
    "decision": {
@@ -82,11 +85,14 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
      "commerce.reconcile",
+     "commerce.records.list",
      "commerce.tasks.plan",
      "commerce.tools.discover",
      "knowledge.behavior",
@@ -115,7 +121,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "f7e72f3d43444c3a57ec4245e928d66ff21ce525fbfae1cfccf332892da81ff1",
     "schemaDigest": null
    },
    "decision": {

@@ -4,9 +4,9 @@
  "runDigest": "f02d200ffd77972686a5b1a7c92b3cc8a242dc2248cbfa7cd053d36fc0cb72d7",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
+  "recordedAt": "2026-12-22T19:30:38+00:00",
+  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority",
+  "head": "06b84101b3642f1dfc49169e696c404d0458a005"
  },
  "steps": [
   {
@@ -22,6 +22,7 @@
      "commerce.eis.inspect_action_space",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "knowledge.behavior",
      "knowledge.claims",
      "knowledge.domain.search",
@@ -40,7 +41,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "67d6680707f305b4b726d7b77a8e8490e156cd79c5740fbaefe1df6f147da6c3",
+    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
     "schemaDigest": null
    },
    "decision": {
@@ -69,6 +70,7 @@
      "commerce.eis.inspect_action_space",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "knowledge.behavior",
      "knowledge.claims",
      "knowledge.domain.search",
@@ -87,7 +89,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "67d6680707f305b4b726d7b77a8e8490e156cd79c5740fbaefe1df6f147da6c3",
+    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
     "schemaDigest": null
    },
    "decision": {

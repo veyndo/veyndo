@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 30 | 3 | 27 |
 | payments | 138 | 3 | 135 |
-| orders | 95 | 4 | 91 |
-| **all** | **398** | **20** | **378** |
+| orders | 99 | 5 | 94 |
+| **all** | **402** | **21** | **381** |
 
 ## Functions that bind proved rules
 
@@ -27,6 +27,7 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | `components/checkout/src/domain/cart_quote.rs::quote` | `amount_sum`, `net_amount` |
 | `components/checkout/src/domain/review_binding.rs::validate` | `checkout_review_admissible`, `revision_admissible` |
 | `components/inventory/src/domain/lines.rs::InventoryLines::new` | `reservation_admissible` |
+| `components/orders/src/domain/access_unlock.rs::is_paid` | `download_admissible` |
 | `components/orders/src/domain/order_transitions.rs::payment` | `manual_payment_admissible` |
 | `components/orders/src/domain/order_workflow.rs::admitted_edge` | `order_transition_admissible` |
 | `components/orders/src/domain/order_workflow.rs::guard` | `cancellation_admissible`, `completion_admissible`, `order_edit_admissible` |
@@ -136,7 +137,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (102)
+### decision-outside-subset (105)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -146,6 +147,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
+- `components/orders/src/domain/access_unlock.rs`: `ended`, `paid`, `unlocks`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_obligation`, `LineKind::of_step`, `delivery_lines`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
