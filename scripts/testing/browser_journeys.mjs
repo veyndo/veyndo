@@ -1614,7 +1614,7 @@ await journey("shared-capability", "de-DE", async (page) => {
     const source = page.getByRole("combobox", { name: "Anzubietende Version" });
     await source.locator("option").nth(1).waitFor({ state: "attached" });
     await source.selectOption({
-      label: `App: Geschenk-Checkliste (gift_station ${version})`,
+      label: `App: Geschenk-Checkliste (packing_station ${version})`,
     });
     await page
       .getByRole("textbox", { name: "Name, den andere Shops sehen" })
@@ -1714,12 +1714,12 @@ await journey("shared-capability", "de-DE", async (page) => {
     await other.getByRole("button", { name: "Übernehmen" }).click();
     await other.getByText(/^Die Version liegt jetzt als Entwurf/).waitFor();
     await other.getByRole("button", { name: "Version öffnen" }).first().click();
-    await other.getByText(/gift_station · 1\.0\.1/).waitFor();
+    await other.getByText(/packing_station · 1\.0\.1/).waitFor();
     // From here it is a version like any other: sandbox, five reviews of this shop, release.
     await installInSandbox(other);
     await reviewVersion(other);
     await releaseApp(other);
-    const live = await installedApp(other, reusing, "gift_station");
+    const live = await installedApp(other, reusing, "packing_station");
     assert.equal(live.version, "1.0.1");
     const { builds } = await api(other, reusing, "/api/developer");
     assert.deepEqual(
@@ -1742,7 +1742,7 @@ await journey("shared-capability", "de-DE", async (page) => {
       .getByText(/^Der anbietende Shop hat diese Version zurückgezogen/)
       .waitFor();
     await capture(other, "shared-capability-withdrawn");
-    assert.ok((await installedApp(other, reusing, "gift_station")).active);
+    assert.ok((await installedApp(other, reusing, "packing_station")).active);
     const gone = await api(
       other,
       reusing,

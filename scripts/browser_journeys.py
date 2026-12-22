@@ -318,7 +318,7 @@ def packing_station(shop):
     """Two versions of an app this shop wrote itself, the first with a credential in one of its texts; nothing is installed."""
     manifest = json.loads((ROOT / 'extensions/apps/product-advisor/manifest.json').read_text())
     name = {'en': 'Gift checklist', 'de': 'Geschenk-Checkliste', 'fr': 'Liste cadeau', 'es': 'Lista de regalo'}
-    manifest.update(id='gift_station', version='1.0.0', name=name, license='MIT')
+    manifest.update(id='packing_station', version='1.0.0', name=name, license='MIT')
     label = manifest['entities'][0]['label']
     label.update(name)
     environment = call('/api/environments', {'name': 'Packtisch'}, merchant(shop))['id']
@@ -534,10 +534,11 @@ try:
         samples = [prompt for prompt in model_calls if 'mode=demo' in prompt]
         assert len(samples) == 1 and 'Leinenhemd' in samples[0], samples
     assert not unexpected_calls, unexpected_calls
+    # One approval in the journey `need-verdict` builds once, and the shop that reuses a version writes none.
+    written = [prompt[:200] for prompt in model_calls if prompt.startswith('[prompt:app-brief@')]
+    assert len(written) == (not only or 'need-verdict' in only), written
     if not only or 'shared-capability' in only:
-        assert not any('gift_station' in prompt for prompt in model_calls if prompt.startswith('[prompt:app-')), 'Reuse writes no code'
-    if not only or 'need-verdict' in only:
-        assert sum(prompt.startswith('[prompt:app-brief@') for prompt in model_calls) == 1, 'One approval builds once'
+        assert not any('packing_station' in prompt for prompt in model_calls if prompt.startswith('[prompt:app-')), 'Reuse writes no code'
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
