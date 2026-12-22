@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\", coalesce(data->>'name','') AS \"name!\" FROM b2b_companies WHERE tenant=$1 UNION ALL SELECT id, coalesce(data->>'name','') FROM b2b_units WHERE tenant=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "ba42ce522420147efd1e2974ea019b4d7e8b3e4c4d5b8f74c4c9e72d9ab045cc"
+}

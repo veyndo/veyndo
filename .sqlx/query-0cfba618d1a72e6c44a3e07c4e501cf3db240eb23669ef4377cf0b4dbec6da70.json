@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT CASE WHEN $2='rule' THEN jsonb_build_object('name',s.before_state->'name','condition',s.before_state->'condition','active',s.before_state->'active') ELSE s.before_state->'data' END AS \"document?\" FROM entity_history_states($1,$2,$3,9223372036854775807,$5,true) s WHERE s.before_state->'revision'=to_jsonb($4::bigint) LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document?",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0cfba618d1a72e6c44a3e07c4e501cf3db240eb23669ef4377cf0b4dbec6da70"
+}

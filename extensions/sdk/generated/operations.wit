@@ -4796,6 +4796,18 @@ interface typed-results {
     %module: string,
     %state: string,
   }
+  record merchant-operations-index-output-shared-item {
+    %availability: string,
+    %description: string,
+    %digest: string,
+    %id: string,
+    %kind: string,
+    %license: string,
+    %name: string,
+    %publisher: string,
+    %title: string,
+    %version: string,
+  }
   record merchant-operations-index-output {
     %admitted: list<string>,
     %digest: string,
@@ -4803,6 +4815,7 @@ interface typed-results {
     %modules: list<merchant-operations-index-output-modules-item>,
     %next-offset: option<s64>,
     %services: list<merchant-operations-index-output-services-item>,
+    %shared: list<merchant-operations-index-output-shared-item>,
     %total-modules: s64,
     %version: s64,
   }

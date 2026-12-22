@@ -47,7 +47,7 @@
         }
       ]
     },
-    "contractHash": "c5fc04116240df43e02e28e52d7e557a23262c34084d74ad9c513dedec0422d6",
+    "contractHash": "8059f1e365ac2a025f2ab6ae25d53cf709e7fa848e70d7a3f14e253d3e70aae4",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -72,7 +72,8 @@
       "components/apps/migrations/0012-onx-system-lane.sql",
       "components/apps/migrations/0013-webhook-subscriptions.sql",
       "components/apps/migrations/0025-build-lineage.sql",
-      "components/apps/migrations/0028-release-evidence.sql"
+      "components/apps/migrations/0028-release-evidence.sql",
+      "components/apps/migrations/0034-shared-capabilities.sql"
     ],
     "operations": {
       "developer.archive": {
@@ -259,6 +260,13 @@
       "PUT /api/onx/partners/{id}",
       "GET /api/onx/partners/{id}/events",
       "POST /api/onx/partners/{id}/events/{event}/redeliver",
+      "GET /api/shared-capabilities",
+      "POST /api/shared-capabilities",
+      "POST /api/shared-capabilities/preview",
+      "POST /api/shared-capabilities/reviews",
+      "GET /api/shared-capabilities/{id}",
+      "POST /api/shared-capabilities/{id}/take",
+      "POST /api/shared-capabilities/{id}/withdraw",
       "GET /app-ui/mcp-view",
       "GET /app-ui/{id}/{digest}",
       "GET /store-api/apps/analytics.js",
@@ -273,7 +281,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "1a3587bf6bd9c5d594dcac2b9149ed03b4305efb6371c5381acd36aa8c768a14",
+    "sourceHash": "3832b5350d67d2662c471ad35fdcf920ba2f08ef730d559d1eb620ec4c3ceef3",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -311,6 +319,9 @@
       "onx_deliveries",
       "onx_partners",
       "onx_receipts",
+      "shared_capabilities",
+      "shared_capability_reviews",
+      "shared_capability_uses",
       "webhook_deliveries",
       "webhook_subscriptions"
     ],
@@ -697,7 +708,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "f0e9bbf66297b64353757c327cf8ae2c2b1efb987e00f053d7cc9d2e1c7434b3",
+    "sourceHash": "fcae903bf350a005005d55b946bfd46ab7ede6ab0e8fdcf30bbbda1bc3858351",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1102,7 +1113,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "e9a9d33e6c9c9f889e0ba2aaf22526535f63ce24a29e488138287d976824ddd2",
+    "sourceHash": "448b32fa3b13b577528fd499ab7a8c95b9c0b38cd3d027d5b074d0cbac020155",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1401,7 +1412,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "69d99786a53d8c688a29b8a454a9466775a5b9fec5f5458bf65d63407f8d9c85",
+    "sourceHash": "42bf403e83107d2d3d29b5c714ca5e2cbc75e82918b964aa0a6f424410d0308b",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1668,7 +1679,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "01a96c6686c308589df2e225be629407d0379253dc621ad1669cc6bb4255757c",
+    "sourceHash": "f1117432e47cbd230790ea16d262162e5af7f83e3969327bff7b2827b26f18ae",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2002,7 +2013,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0342b3b41357ec0e8bf226b8ca5a4fac41cae66df80bfef155ccbf9086cf867d",
+    "sourceHash": "28e9abb0603f72e2d241e1a41d9bfe4b881729d0441d546bd11987421a88e8c6",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2203,7 +2214,7 @@
       "veyndo_cognition::ports::InferenceHost"
     ],
     "routes": [],
-    "sourceHash": "a27cbe0fd6e576ec9dd3d01eb182a3386c92227c789d3aa63f4d2eee2048c78e",
+    "sourceHash": "fa732323e94554625516e68b3c9fc96693c79afae1d458fa912b6a725e67149d",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -2949,7 +2960,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b89a28471359da96e97d436dce68f8e848226a7e17dde10e9b2511cf120df78a",
+    "sourceHash": "f7b226a60357519c02877e36d9424a4ac10b365c05af4d4c3238b6d4d4732df3",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3264,7 +3275,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "61cc9236981e5b2625b8207d7291f9968ca1d266dbf6c3a69c7b7d1baa34190c",
+    "sourceHash": "4b2392d30f75f7e333d6af24536c7b32047a01107fbc710c5c02d3ea050eef2e",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3641,7 +3652,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "a8cc23352752e3351f593f4fd0ffe6762945aafbd9760dc09009aa50b442cb51",
+    "sourceHash": "6097555c83b784b12013f34f35190c8a931f33b36c3ec04e3e9382dc28968eed",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4453,7 +4464,7 @@
         }
       ]
     },
-    "contractHash": "dc7e14a5706fb9230e1fe9ddb99880686ad9c9f2bab14606509a07af48748ae3",
+    "contractHash": "39a933f19e3980fcbf6bc06f8cc97c069ce4cc1b5de57b9e5a9ac787a8c6b0eb",
     "events": [],
     "id": "protocols.dispatch",
     "migrations": [],
@@ -4474,7 +4485,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "73350f1516d17516565ac20049cc809fad0249b0d3a24618b7030912588ecf8f"
+        "schemaHash": "3801b51d196c178876368c320eca2993f44d50bf9acbde1b3aba9d6f51b7b317"
       },
       "merchant.operations.list": {
         "hasOutput": true,
@@ -4511,7 +4522,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "5c5da163476faf6957bd8b5db58e67c1237ff9b2ea5a640012c0b9e70d37c8d8",
+    "sourceHash": "4bbe56381831026efef13210945d37febd0e45542cf2b6996340f5dbc0022527",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4769,7 +4780,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "0126b1e1b673fecd5e2414833de4ab1a67e9330fbc9efb35fe9e8c004b9ce73f",
+    "sourceHash": "8ed60892ff7a7d8dca26b59364286c955d0c4eb4a2659bd7a34a50055be19fa3",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5080,7 +5091,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "c6016a6d16eb2a7586e3fb662c7dedb6a773b026f9e630f7529fe114bb1ca0d3",
+    "sourceHash": "c52d935e2c4a17d10a4cf6ac01624dd6881aa6c159c850d73f9c1b687dbd170f",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

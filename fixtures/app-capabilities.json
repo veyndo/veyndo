@@ -822,8 +822,9 @@
         "state": "missing"
       }
     ],
+    "shared": [],
     "totalModules": 49,
-    "version": 2
+    "version": 3
   },
   "inventory": {
     "apps": [

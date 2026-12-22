@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT email AS \"email!\", id AS \"id!\", name, first, last, company FROM (\n                SELECT email, '' AS id, profile->>'name' AS name, profile->>'firstName' AS first,\n                    profile->>'lastName' AS last, company FROM customers WHERE tenant=$1\n                UNION ALL\n                SELECT email, id, data->>'name', data->>'firstName', data->>'lastName', data->>'company'\n                FROM customer_addresses WHERE tenant=$1\n            ) people WHERE (email,id)>($2,$3) ORDER BY email,id LIMIT $4\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "first",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "last",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "company",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "3d91d8ca0975c5724410119f2e1f2e3457000de856f709b3e67884986c8e1c39"
+}
