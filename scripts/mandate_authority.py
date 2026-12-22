@@ -307,6 +307,18 @@ def verify_effects_and_periods(shop, agreement):
     assert shop.rows("kernel_outbox_effects") == 1 and shop.spent("m-agent") == 60
     check("M14 an effect names its amount; above the limit neither the effect nor its attestation is stored")
 
+    # A confirmed effect answers a repeat with its result; the key of one person starts nothing for another one.
+    done = {"nodeKey": "done", "debtorParty": "merchant", "creditorParty": "buyer", "typeUri": "veyndo:mandate:done", "payload": {}, "state": "ready", "triggerKind": "manual"}
+    added = shop.run(shop.customer, "propose_amendment", {"agreementId": agreement, "reason": "payout", "deltaDag": {"addNodes": [done]}})["amendment"]
+    shop.run(shop.chief, "accept_amendment", {"agreementId": agreement, "amendmentId": added["id"], "proposalDigest": added["digest"]})
+    node = shop.value(f"SELECT id FROM kernel_obligations WHERE tenant=:'shop' AND agreement_id='{agreement}' AND node_key='done';")
+    pay = {"agreementId": agreement, "obligationId": node, "attestationType": "payout", "proofDigest": "2" * 64,
+           "outboxEffect": {"adapterId": "payout.webhook", "action": "payout", "payload": {"amountMinor": 0, "currency": "CHF"}, "dispatchOutsideTx": True}}
+    first, again = (shop.run(shop.agent, "submit_attestation", pay, key="paid-once")["outboxEffect"] for _ in range(2))
+    assert first["state"] == "confirmed" and again == first, (first, again)
+    shop.run(shop.chief, "submit_attestation", pay, key="paid-once", expected=409)
+    check("M25 a repeat of a confirmed effect returns it, and the same key of another person is refused")
+
     shop.run(shop.agent, "record_meter_reading", {"agreementId": agreement, "periodKey": "2026-12", "meterKey": "hours", "quantity": 5, "unit": "hour"})
     close = {"agreementId": agreement, "periodKey": "2026-12", "currency": "CHF"}
     shop.run(shop.agent, "close_billing_period", {**close, "unitMinorPerUnit": 10}, expected=403)
@@ -356,6 +368,12 @@ def verify_approving_commands(shop, agreement):
     seen = shop.space(shop.chief)
     assert approve in [a["defaults"] for a in seen["actions"] if a["verb"] == "approve_mandate_action"], len(seen["approvals"])
     check("M20 many requests of one mandate hide no request of another")
+
+    # A customer's mandate for every action opens no view of the staff's requests.
+    shop.setup(mandates=[shop.mandate("m-buyer", "buyer")])
+    assert shop.space(shop.customer, path=SHOP)["approvals"] == []
+    shop.setup(mandates=[shop.mandate("m-buyer", "buyer", allowedActions=BUYER_VERBS)])
+    check("M24 a customer sees no request of the shop's staff")
 
 
 def verify_every_route(shop, agreement):

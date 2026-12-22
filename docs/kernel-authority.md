@@ -99,6 +99,7 @@ In Studio, open **Business models** and look at the mandate approval queue of th
 workspace. It shows the amount and subject of each request, and the button appears
 only for people who may approve it. Over MCP the refusal carries the same object,
 and `eis.inspect_action_space` lists open requests under `approvals`.
+A customer sees only their own requests there.
 
 The kernel computes the digest from the shop, mandate, verb, subject, amount and
 unit. Because of that:
@@ -106,6 +107,8 @@ unit. Because of that:
 - An approval fits no other quote, amount or proposal.
 - It works once. Only a repeat of the same command with the same key returns the
   earlier result.
+- The key of an attestation belongs to the person who used it first. A repeat returns
+  the effect, also once it is confirmed; another person gets a conflict.
 - A repeat of `approve_mandate_action` with the same key returns the approval it
   granted and never grants a second one.
 - The holder cannot approve, and neither can anyone acting under a mandate that

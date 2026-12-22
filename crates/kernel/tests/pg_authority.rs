@@ -494,7 +494,11 @@ async fn an_approval_is_for_one_action_by_another_person_once() {
     let open = |who: &'static str| {
         let shop = shop.clone();
         async move {
-            let open = shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+            let open = shop
+                .store
+                .open_approvals(&shop.tenant, who, true)
+                .await
+                .unwrap();
             open.iter().map(|o| o.can_approve).collect::<Vec<_>>()
         }
     };
@@ -638,7 +642,12 @@ async fn an_approving_command_grants_once_and_another_person_may_take_over() {
         (asked.state.as_str(), asked.approver_principal_id),
         ("requested", None)
     );
-    let open = async |who: &str| shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+    let open = async |who: &str| {
+        shop.store
+            .open_approvals(&shop.tenant, who, true)
+            .await
+            .unwrap()
+    };
     assert!(open("clerk").await[0].can_approve);
     assert_eq!(open("agent").await[0].request.state, "requested");
     let taken = shop.approve("clerk", digest, 60, "k").await.unwrap();
@@ -671,7 +680,11 @@ async fn every_mandate_shows_its_open_requests() {
     }
     let digest = first.approval.unwrap().approval_digest;
     for who in ["chief", "clerk"] {
-        let open = shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+        let open = shop
+            .store
+            .open_approvals(&shop.tenant, who, true)
+            .await
+            .unwrap();
         let found = open.iter().find(|o| o.request.approval_digest == digest);
         assert!(found.is_some_and(|o| o.can_approve), "{who}");
     }

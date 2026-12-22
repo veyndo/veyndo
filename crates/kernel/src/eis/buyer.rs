@@ -54,7 +54,7 @@ const RECORDED_FAMILIES: [&str; 3] = ["ledger", "effect", "allocation"];
 const MAX_UNITS: u64 = 1_000_000_000;
 
 /// The verbs of a storefront role; `None` for merchant roles, which these rules do not restrict.
-fn verbs(role: &str) -> Option<&'static [&'static str]> {
+pub(super) fn verbs(role: &str) -> Option<&'static [&'static str]> {
     match role {
         BUYER => Some(&BUYER_VERBS),
         GUEST => Some(&GUEST_VERBS),

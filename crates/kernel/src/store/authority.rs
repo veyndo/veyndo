@@ -920,14 +920,17 @@ impl PgKernelStore {
 
     /// The open requests a principal waits for or may approve: the newest of every mandate, then the
     /// second newest, so a busy mandate hides no request of another one.
+    ///
+    /// A caller whose role approves nothing, such as a customer, sees only its own requests (`approves` is false).
     pub async fn open_approvals(
         &self,
         tenant: &str,
         principal_id: &str,
+        approves: bool,
     ) -> Result<Vec<OpenApproval>, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let own = Authority::read(&mut tx, tenant, Some(principal_id), None, false).await?;
-        let approver = own.permitting(principal_id, APPROVE).is_ok();
+        let approver = approves && own.permitting(principal_id, APPROVE).is_ok();
         let rows = sqlx::query_as!(
             ApprovalRequest,
             r#"

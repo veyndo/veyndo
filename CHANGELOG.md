@@ -21,6 +21,7 @@ Breaking for API clients. These rules now hold, see
 - `POST /api/merchant/commerce/metering/rate` closes a period within the mandate of the person who
   asks, if they hold one, and takes an `approvalDigest`.
 - One idempotency key closes one billing period. The same key for another period is a conflict.
+- A repeated `submit_attestation` returns its confirmed effect. The same key from another person is a conflict.
 - A payload of an obligation or effect that names money in another `…Minor` field states an
   `amountMinor` that covers it.
 - Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.

@@ -7,7 +7,7 @@ use super::{
 };
 use crate::binding::{Agreement, Amendment, Quote, SELLER_PARTY};
 use crate::bound_amount::BoundAmount;
-use crate::effects::{Attestation, OutboxEffect};
+use crate::effects::{Attestation, EffectState, OutboxEffect};
 use crate::principal::{APPROVAL_SECS, OpenApproval};
 use crate::store::{
     Acceptance, AmendmentDelta, Binding, BoundAction, NewOutboxEffect, PgKernelStore,
@@ -257,6 +257,11 @@ pub(super) async fn submit_attestation(
         .await?;
     let (stored, newly_satisfied) =
         PgKernelStore::submit_attestation_in_conn(action.conn(), &attestation).await?;
+    if stored.attester_principal_id != scope.principal_id {
+        return Err(KernelError::conflict(
+            "this idempotency key already attested for another principal",
+        ));
+    }
     let mut queued: Option<(OutboxEffect, bool)> = None;
     if let Some(spec) = parsed.outbox_effect {
         let started = std::time::Instant::now();
@@ -350,7 +355,7 @@ async fn queue_effect(
     Ok((action, effect))
 }
 
-/// Hands a committed effect to its adapter; without one it stays queued.
+/// Hands a committed effect to its adapter; without one it stays queued. A repeat finds a confirmed effect done.
 async fn dispatch(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
@@ -361,7 +366,7 @@ async fn dispatch(
         .read()
         .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
         .effect_adapter(&effect.adapter_id);
-    let Some(adapter) = adapter else {
+    let Some(adapter) = adapter.filter(|_| effect.state != EffectState::Confirmed) else {
         return Ok(effect);
     };
     let started = std::time::Instant::now();

@@ -1759,7 +1759,11 @@ pub async fn build_action_space_report(
         &mandates,
     );
     let approvals = store
-        .open_approvals(&scope.tenant, &scope.principal_id)
+        .open_approvals(
+            &scope.tenant,
+            &scope.principal_id,
+            buyer::verbs(&scope.role).is_none(),
+        )
         .await?;
     authority::shape(&mut report, scope, &amendments, approvals);
     let offered = buyer::Offered {
