@@ -3,7 +3,7 @@ use super::{
     App, BusinessModelProfile, DesignPlanReq, Json, Path, RequestContext, Result, State,
     SurfaceChannel, Value, apply_scoped_region_patch, audit_direction, bad, builtin_catalog, json,
     load_builtin_profile, merchant, order_store, plan_site_from_tasks, propose_three_directions,
-    publish_site, resolve_profile_for_tenant, shop_settings, sold, tenant,
+    publish_site, shop_settings, sold, tenant,
 };
 use crate::apps::capability_contract_bridge::{package_dependencies, package_key, package_report};
 use crate::apps::system_index::{Service, services};
@@ -204,14 +204,26 @@ fn model_digest(profile: &BusinessModelProfile) -> String {
         .map_or_else(|| veyndo_host::plan::digest(profile), str::to_owned)
 }
 
-/// The plan of a stored or built-in model for a signed-in caller.
+/// The profile of a model in the version the shop sells: one of its own or a built-in one.
+async fn profile_on_sale(a: &App, t: &str, id: &str) -> Result<BusinessModelProfile> {
+    let (settings, _) = shop_settings(&a.core, t).await?;
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::list_model_definitions(&mut tx, t).await?;
+    tx.commit().await?;
+    match sold::profile(&stored, &settings.active_business_models, id)? {
+        Some(profile) => Ok(profile),
+        None => load_builtin_profile(id),
+    }
+}
+
+/// The plan of a stored or built-in model for a signed-in caller, in the version on sale.
 pub(super) async fn plan_of(
     a: &App,
     h: &RequestContext,
     t: &str,
     id: &str,
 ) -> Result<ResolvedPlan> {
-    let profile = resolve_profile_for_tenant(&a.core.db, t, id).await?;
+    let profile = profile_on_sale(a, t, id).await?;
     ShopCapabilities::load(a, h, t).await?.plan(&profile)
 }
 
@@ -264,14 +276,7 @@ pub(super) async fn storefront_tasks_http(
     Path(profile_id): Path<String>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    let (settings, _) = shop_settings(&a.core, &t).await?;
-    let mut tx = a.core.db.begin().await?;
-    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
-    tx.commit().await?;
-    let profile = match sold::profile(&stored, &settings.active_business_models, &profile_id)? {
-        Some(profile) => profile,
-        None => load_builtin_profile(&profile_id)?,
-    };
+    let profile = profile_on_sale(&a, &t, &profile_id).await?;
     let plan = ShopCapabilities::load(&a, &h, &t)
         .await?
         .plan_for_visitor(&profile)?;

@@ -25,6 +25,18 @@ pub struct AllocationRow {
     pub state: String,
 }
 
+/// Holds the pool definitions of a shop until the transaction ends, also for pools it does not have yet. Whoever writes
+/// one takes this before any row, bookings do not.
+pub async fn lock_definitions(tx: &mut PgConnection, tenant: &str) -> Result<()> {
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1,738))",
+        tenant
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Create or update a capacity pool for `resource_key` with total capacity > 0.
 pub async fn upsert_pool(
     tx: &mut PgConnection,
@@ -279,8 +291,10 @@ pub async fn copy_pools(tx: &mut PgConnection, tenant: &str, stage: &str) -> Res
     Ok(())
 }
 
-/// Every pool definition of a shop, by resource. What is booked in a pool is operational and not part of it.
+/// Every pool definition of a shop, by resource. What is booked in a pool is operational and not part of it. The
+/// definitions stay locked, so a pool that is saved while a release runs is written after the release and not lost in it.
 pub async fn every_pool(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
+    lock_definitions(&mut *tx, tenant).await?;
     Ok(sqlx::query_as!(
         CapacityPoolRow,
         "SELECT resource_key, total_capacity, unit FROM capacity_pools WHERE tenant=$1 ORDER BY resource_key",

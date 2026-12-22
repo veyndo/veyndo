@@ -133,9 +133,9 @@ A shopper sees only `code` and `capabilityId`. Nothing is stored or published wh
 A private sandbox starts with the published models, offers and capacity pools of the live shop. Publish a new version there, choose it under *Models your shop runs*, and change the pages and flows that belong to it. **Staging & releases** then lists each of these as a change with its name.
 
 - For a new version, the comparison states how many agreements are open on the version it replaces. These agreements stay on their version and keep their terms. The number is counted in the kernel when you open the comparison.
-- A change that cannot go live alone names what it needs. Settings that sell version 2 need the model and its offer; a model can need an app. **Select these too** adds them.
-- The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule the live shop would not have.
-- After the release the storefront and the checkout sell the new version. A cart that still holds the replaced one is refused with the request to add the offer again.
+- A change that cannot go live alone names what it needs. Settings that sell version 2 need the model and its offer, and a model always goes live together with its offer. A model can also need an app or a product the live shop does not have yet. **Select these too** adds them.
+- The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule the live shop would not have, for a model without its offer, and for an app version with which a model on sale would no longer work.
+- After the release the storefront, the checkout and the agents of buyers (EIS and MCP) sell the new version. They are not offered the replaced one any more; a quote made before the release stays valid until it expires. A cart that still holds the replaced one is refused with the request to add the offer again.
 
 Only the settings decide what is sold. A released model that they do not name is published and not on sale, unless the settings name no version of this model at all: then the newest one is sold.
 

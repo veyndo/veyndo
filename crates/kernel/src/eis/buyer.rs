@@ -377,7 +377,7 @@ fn attestable(node: &ObligationNode, scope: &RequestScope, buyer: bool) -> Resul
     Ok(())
 }
 
-/// The offers a caller sees: a storefront caller those that can be bought, active and with a published price an available evaluator applies; a merchant also drafts, withdrawn and unpriced ones.
+/// The offers a caller sees: a storefront caller those that can be bought, active, of the version on sale and with a published price an available evaluator applies; a merchant also drafts, withdrawn, replaced and unpriced ones.
 pub(super) fn listed_offers(
     scope: &RequestScope,
     sale: &Sale<'_>,
@@ -545,6 +545,12 @@ async fn published_quote(
     let locks = [store
         .get_model_lock(&scope.tenant, &offer.model_lock_id)
         .await?];
+    if !is_on_sale(store.on_sale(), &locks[0]) {
+        return Err(KernelError::conflict(format!(
+            "offer '{}@{}' belongs to a version of {} that is not on sale",
+            offer.id, offer.offer_version, locks[0].model_id
+        )));
+    }
     let mandates = store
         .list_mandates(&scope.tenant, Some(&scope.principal_id))
         .await?;
@@ -619,6 +625,15 @@ pub(super) struct Sale<'a> {
     pub evaluators: &'a [EvaluatorSummary],
     pub locks: &'a [ModelLock],
     pub mandates: &'a [Mandate],
+    /// The version the shop sells, by model.
+    pub on_sale: &'a BTreeMap<String, String>,
+}
+
+/// Whether buyers can be offered this version of the model. A shop that names no version of it sells every one.
+fn is_on_sale(versions: &BTreeMap<String, String>, lock: &ModelLock) -> bool {
+    versions
+        .get(&lock.model_id)
+        .is_none_or(|version| *version == lock.version)
 }
 
 impl Sale<'_> {
@@ -629,6 +644,9 @@ impl Sale<'_> {
             .locks
             .iter()
             .find(|lock| lock.id == offer.model_lock_id);
+        if lock.is_some_and(|lock| !is_on_sale(self.on_sale, lock)) {
+            return false;
+        }
         let Ok(pinned) = rules::pinned_rules(self.registry, lock) else {
             return false;
         };
@@ -897,6 +915,7 @@ mod tests {
             evaluators: &evaluators,
             locks: &locks,
             mandates: &[],
+            on_sale: &BTreeMap::new(),
         };
         let named = |id: &str, active: bool, parameters: Value| OfferVersion {
             id: id.into(),
@@ -924,6 +943,34 @@ mod tests {
     }
 
     #[test]
+    fn a_buyer_is_offered_the_version_on_sale_and_a_merchant_every_one() {
+        let (registry, evaluators) = native();
+        let locks = [model(json!({}))];
+        let priced = offer(json!({"priceMinor": 1500, "currency": "USD"}));
+        let seen = |role: &str, sold: &[(&str, &str)]| {
+            let on_sale: BTreeMap<String, String> = sold
+                .iter()
+                .map(|(model, version)| ((*model).into(), (*version).into()))
+                .collect();
+            let sale = Sale {
+                registry: &registry,
+                evaluators: &evaluators,
+                locks: &locks,
+                mandates: &[],
+                on_sale: &on_sale,
+            };
+            listed_offers(&scope(role, "principal:one"), &sale, vec![priced.clone()]).len()
+        };
+        let (id, version) = (locks[0].model_id.as_str(), locks[0].version.as_str());
+        assert_eq!(seen(GUEST, &[]), 1);
+        assert_eq!(seen(GUEST, &[(id, version)]), 1);
+        assert_eq!(seen(GUEST, &[("another", "9.0.0")]), 1);
+        assert_eq!(seen(GUEST, &[(id, "9.0.0")]), 0);
+        assert_eq!(seen(BUYER, &[(id, "9.0.0")]), 0);
+        assert_eq!(seen("merchant", &[(id, "9.0.0")]), 1);
+    }
+
+    #[test]
     fn an_offer_whose_model_pins_a_bundled_rule_is_listed_and_priced_by_it() {
         let (registry, evaluators) = native();
         let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
@@ -947,6 +994,7 @@ mod tests {
                 evaluators: &evaluators,
                 locks: &locks,
                 mandates: &[],
+                on_sale: &BTreeMap::new(),
             };
             let offers = listed_offers(&scope(GUEST, GUEST_PRINCIPAL), &sale, vec![sold.clone()]);
             assert_eq!(offers.len(), listed, "digest {digest}");

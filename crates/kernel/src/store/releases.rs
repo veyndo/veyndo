@@ -5,7 +5,8 @@ use crate::traits::KernelError;
 use serde_json::Value;
 use sqlx::PgConnection;
 
-/// Open agreements on one version of a model: at least one of their obligations still waits or is due.
+/// Open agreements on one version of a model: at least one of their obligations still waits or is due. The version is the
+/// one of the lock they pin; an order that adds lines to a model pins `<version>+<shape>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenAgreements {
     pub model_id: String,
@@ -80,8 +81,7 @@ impl PgKernelStore {
             .collect()
     }
 
-    /// How many agreements are open on each version of the named models. An order that adds lines to a model pins the
-    /// lock `<version>+<shape>`; it counts for the version it was sold in.
+    /// How many agreements are open on each version of the named models.
     pub async fn open_agreements_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
@@ -90,7 +90,7 @@ impl PgKernelStore {
         sqlx::query_as!(
             OpenAgreements,
             r#"
-            SELECT l.model_id AS "model_id!", split_part(l.version, '+', 1) AS "version!", count(*) AS "open!"
+            SELECT l.model_id AS "model_id!", l.version AS "version!", count(*) AS "open!"
             FROM public.kernel_agreements a
             JOIN public.kernel_model_locks l ON l.tenant = a.tenant AND l.id = a.model_lock_id
             WHERE a.tenant = $1 AND l.model_id = ANY($2)

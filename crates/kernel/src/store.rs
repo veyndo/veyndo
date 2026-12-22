@@ -124,6 +124,7 @@ pub trait TenantTxProvider: Send + Sync + std::fmt::Debug {
 pub struct PgKernelStore {
     pool: Option<PgPool>,
     tx_provider: Option<Arc<dyn TenantTxProvider>>,
+    on_sale: BTreeMap<String, String>,
 }
 
 impl PgKernelStore {
@@ -132,6 +133,7 @@ impl PgKernelStore {
         Self {
             pool: Some(pool),
             tx_provider: None,
+            on_sale: BTreeMap::new(),
         }
     }
 
@@ -140,7 +142,18 @@ impl PgKernelStore {
         Self {
             pool: None,
             tx_provider: Some(tx_provider),
+            on_sale: BTreeMap::new(),
         }
+    }
+
+    /// Names the version of each model that buyers can be offered. Every version of a model that is not named can be.
+    pub fn selling(mut self, versions: BTreeMap<String, String>) -> Self {
+        self.on_sale = versions;
+        self
+    }
+
+    pub(crate) fn on_sale(&self) -> &BTreeMap<String, String> {
+        &self.on_sale
     }
 
     /// Borrow the underlying PostgreSQL pool for diagnostic inspection.

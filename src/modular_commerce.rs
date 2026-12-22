@@ -1395,6 +1395,7 @@ async fn write_pool(
     t: &str,
     row: &cap_store::CapacityPoolRow,
 ) -> Result<KernelResourcePool> {
+    cap_store::lock_definitions(&mut *conn, t).await?;
     let pool = capacity::kernel_pool(t, row);
     PgKernelStore::upsert_resource_pool_in_conn(&mut *conn, &pool)
         .await
@@ -2682,22 +2683,6 @@ fn compiled_profile(
     Ok(custom)
 }
 
-async fn resolve_profile_for_tenant(
-    db: &veyndo_runtime::scoped_pool::ScopedPool,
-    tenant_id: &str,
-    id: &str,
-) -> Result<BusinessModelProfile> {
-    let mut tx = db.begin().await?;
-    let defs = order_store::list_model_definitions(&mut tx, tenant_id).await?;
-    tx.commit().await?;
-
-    if let Some(custom) = build_custom_profile_from_stored(&defs, id)? {
-        return Ok(custom);
-    }
-
-    load_builtin_profile(id)
-}
-
 /// Keep the same base profiles for discovery, execution and release validation.
 fn builtin_catalog() -> Result<&'static [BusinessModelProfile]> {
     static CATALOG: std::sync::OnceLock<Vec<BusinessModelProfile>> = std::sync::OnceLock::new();
@@ -2815,6 +2800,13 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
 
 pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
     kernel_store(&a.core.db)
+}
+
+/// The kernel store for requests of buyers: it offers the versions the settings of the shop put on sale.
+async fn kernel_store_for_buyers(a: &App, tenant: &str) -> Result<PgKernelStore> {
+    let (settings, _) = shop_settings(&a.core, tenant).await?;
+    let on_sale = sold::versions(&settings.active_business_models);
+    Ok(kernel_store_for_app(a).selling(on_sale))
 }
 
 /// The kernel store on the scoped pool; it only works inside the scope of one shop.
@@ -3059,7 +3051,11 @@ async fn eis_execute_core(
     idempotency: String,
     enforce_merchant_rbac: bool,
 ) -> Result<Value> {
-    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let store = if enforce_merchant_rbac {
+        kernel_store_for_app(a)
+    } else {
+        kernel_store_for_buyers(a, &tenant_id).await?
+    };
     let registry = host_kernel_registry();
     let evaluators = sync_and_collect_evaluators(&store, registry, &tenant_id)
         .await
@@ -3381,7 +3377,7 @@ async fn storefront_eis_action_space_http(
         },
     };
     let actor = eis_access::storefront(&a, &h, &claim).await?;
-    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let store = kernel_store_for_buyers(&a, &t).await?;
     let registry = host_kernel_registry();
     let _ = sync_and_collect_evaluators(&store, registry, &t)
         .await

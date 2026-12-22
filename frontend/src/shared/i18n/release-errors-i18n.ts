@@ -6,6 +6,18 @@ const reasons: Record<string, readonly string[]> = {
     "{name} n’est ni en ligne ni dans cette publication. Sélectionnez-le aussi. Rien n’a été publié.",
     "{name} no está en vivo ni forma parte de esta publicación. Selecciónalo también. No se publicó nada.",
   ],
+  offer: [
+    "{name} is sold by an offer that is neither live nor part of this release. Select the offer too. Nothing was published.",
+    "Das Angebot zu {name} ist weder live noch Teil dieser Veröffentlichung. Wähle es auch aus. Es wurde nichts veröffentlicht.",
+    "L’offre de {name} n’est ni en ligne ni dans cette publication. Sélectionnez-la aussi. Rien n’a été publié.",
+    "La oferta de {name} no está en vivo ni forma parte de esta publicación. Selecciónala también. No se publicó nada.",
+  ],
+  app: [
+    "{name} is on sale and no longer works with an app version in this release. Release a version of the model that fits the app too, or leave the app out. Nothing was published.",
+    "{name} ist im Verkauf und funktioniert mit einer App-Version aus dieser Veröffentlichung nicht mehr. Veröffentliche auch eine passende Version des Modells oder lass die App weg. Es wurde nichts veröffentlicht.",
+    "{name} est en vente et ne fonctionne plus avec une version d’app de cette publication. Publiez aussi une version du modèle compatible avec l’app, ou laissez l’app de côté. Rien n’a été publié.",
+    "{name} está a la venta y ya no funciona con una versión de app de esta publicación. Publica también una versión del modelo que encaje con la app, o deja la app fuera. No se publicó nada.",
+  ],
   version: [
     "{name} is already live with other content. Publish your change in the sandbox as a new version. Nothing was published.",
     "{name} ist schon mit anderem Inhalt live. Veröffentliche deine Änderung in der Sandbox als neue Version. Es wurde nichts veröffentlicht.",

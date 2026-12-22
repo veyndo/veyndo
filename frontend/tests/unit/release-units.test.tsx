@@ -1,5 +1,7 @@
 /** The release review names business models, offers and pools, states the agreements that keep their terms and shows what a past release consisted of. */
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { responseError } from "../../src/shared/i18n/errors-i18n";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
@@ -12,6 +14,7 @@ import {
   unitName,
 } from "../../../components/studio/ui/admin/environments/release-units";
 
+const RELEASE = "components/studio/src/service/staging/release.rs";
 const tariff = (minorPerUnit: number) => ({
   id: "fleet",
   version: minorPerUnit === 2 ? "1.0.0" : "2.0.0",
@@ -247,6 +250,35 @@ describe("a refused release", () => {
       ),
     ).toMatch(/Es wurde nichts bestellt/);
     expect(refused("/release/other/fleet")).toBe(refused());
+  });
+
+  it("has a text in every language for every reason the server states", () => {
+    const server = ["src/modular_commerce/release_units.rs", RELEASE]
+      .map((file) => readFileSync(resolve("..", file), "utf8"))
+      .join();
+    const stated = [
+      ...server.matchAll(/(?:refused|pointer)\(\s*"([a-z]+)"/g),
+      ...server.matchAll(/"\/release\/([a-z]+)\//g),
+    ].map(([, reason]) => reason);
+    expect(new Set(stated)).toEqual(
+      new Set([
+        "app",
+        "binding",
+        "model",
+        "offer",
+        "product",
+        "rule",
+        "size",
+        "version",
+      ]),
+    );
+    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+      localStorage.setItem("rac-locale", locale);
+      for (const reason of stated) {
+        const text = refused(`/release/${reason}/fleet@2.0.0`);
+        expect(text, `${reason} ${locale}`).toContain("fleet@2.0.0");
+      }
+    }
   });
 });
 

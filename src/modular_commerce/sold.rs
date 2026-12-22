@@ -4,6 +4,7 @@ use super::{
     order_store,
 };
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_shop::store::settings;
 
 /// What a buyer reads whose cart holds an offer from before the shop switched to another version.
@@ -14,6 +15,14 @@ const CHANGED: &str =
 fn named<'a>(active: &'a [BusinessModelRef], model: &str) -> Option<&'a str> {
     let named = active.iter().find(|sold| sold.id == model);
     named.map(|sold| sold.version.as_str())
+}
+
+/// The version on sale by model, for the ones the settings name.
+pub(super) fn versions(active: &[BusinessModelRef]) -> BTreeMap<String, String> {
+    active
+        .iter()
+        .map(|sold| (sold.id.clone(), sold.version.clone()))
+        .collect()
 }
 
 /// The highest version the shop published.

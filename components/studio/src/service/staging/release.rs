@@ -3,7 +3,7 @@ use super::snapshot::{Tx, snapshot};
 use super::{Baseline, live, owned};
 use super::{final_config, manifest, products};
 use crate::domain::staging_access as access;
-use crate::ports::{ReleaseHost, ReleasePath};
+use crate::ports::{ReleaseHost, ReleasePath, SoldBefore};
 use crate::store::{
     staging_assets as assets, staging_categories as categories, staging_documents as documents,
 };
@@ -11,6 +11,7 @@ use crate::store::{staging_clone as clone, staging_release as db};
 use crate::types::events::ReleasePublished;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
@@ -409,6 +410,13 @@ pub async fn release<H: ReleaseHost>(
     // The history of the shop starts with what this release changes, and has no gap where the shop was edited directly.
     let actor = header(&h, "x-rac-user").unwrap_or("unknown");
     manifest::record_live(host, &mut tx, &t, &actual, actor).await?;
+    // Another version of an app may not stop a model the shop sells today.
+    let running = if keys.iter().any(|key| key.starts_with("app:")) {
+        host.running_models(&mut tx, &h, &t, actual.get("settings"))
+            .await?
+    } else {
+        BTreeSet::new()
+    };
     categories::publish(&mut tx, &t, &current, &keys).await?;
     products::publish(&mut tx, &t, &current, &keys).await?;
     // App records validate current native references (languages, channels, packages).
@@ -431,7 +439,11 @@ pub async fn release<H: ReleaseHost>(
     host.publish_configuration(&mut tx, shops, &keys, &current)
         .await?;
     final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
-    host.admit_configuration(&mut tx, &h, &t, &keys, &current, actual.get("settings"))
+    let before = SoldBefore {
+        settings: actual.get("settings"),
+        running: &running,
+    };
+    host.admit_configuration(&mut tx, &h, &t, &keys, &current, before)
         .await?;
     validate_settings_release(
         host.settings_guards(),

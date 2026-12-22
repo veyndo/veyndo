@@ -3,7 +3,7 @@ use crate::foundation::App;
 use crate::modular_commerce::release_units;
 use crate::{apps, commerce, marketing};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
@@ -12,7 +12,7 @@ use veyndo_core::PortFuture;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
-use veyndo_studio::ports::{ReleaseHost, ReleasePath};
+use veyndo_studio::ports::{ReleaseHost, ReleasePath, SoldBefore};
 
 /// The server lends release work its app and flow owners.
 pub(crate) struct Releases<'a>(pub(crate) &'a App);
@@ -61,15 +61,25 @@ impl ReleaseHost for Releases<'_> {
         tenant: &'a str,
         keys: &'a [String],
         current: &'a Value,
-        before: Option<&'a Value>,
+        before: SoldBefore<'a>,
     ) -> PortFuture<'a, ()> {
         Box::pin(release_units::admit(
             conn,
             h,
             tenant,
             keys,
-            (current, before),
+            current,
+            (before.settings, before.running),
         ))
+    }
+    fn running_models<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        settings: Option<&'a Value>,
+    ) -> PortFuture<'a, BTreeSet<String>> {
+        Box::pin(release_units::running(conn, h, tenant, settings))
     }
     fn consequences<'a>(
         &'a self,

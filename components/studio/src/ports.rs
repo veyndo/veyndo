@@ -78,6 +78,13 @@ pub struct ReleasePath<'a> {
     pub stage: &'a str,
 }
 
+/// What the live shop sold before a release: its settings, and the names of the models it could run.
+#[derive(Clone, Copy)]
+pub struct SoldBefore<'a> {
+    pub settings: Option<&'a Value>,
+    pub running: &'a std::collections::BTreeSet<String>,
+}
+
 /// What sandbox clone, snapshot and release need from the server: app installation and managed record saves with the bundled rules, flow checks, the settings guards and agent-run-free release authority.
 pub trait ReleaseHost: Send + Sync {
     fn clone_configuration<'a>(
@@ -94,8 +101,16 @@ pub trait ReleaseHost: Send + Sync {
         keys: &'a [String],
         current: &'a Value,
     ) -> PortFuture<'a, ()>;
+    /// The models on sale under `settings` that the shop can run as it is.
+    fn running_models<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        settings: Option<&'a Value>,
+    ) -> PortFuture<'a, std::collections::BTreeSet<String>>;
     /// Refuses a release that leaves the live shop with a business model it cannot sell. Everything selected is already
-    /// written in the transaction; `before` holds the live settings of before the release.
+    /// written in the transaction.
     fn admit_configuration<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
@@ -103,7 +118,7 @@ pub trait ReleaseHost: Send + Sync {
         tenant: &'a str,
         keys: &'a [String],
         current: &'a Value,
-        before: Option<&'a Value>,
+        before: SoldBefore<'a>,
     ) -> PortFuture<'a, ()>;
     /// For the changed units that concern what the shop sells: `agreements`, the versions a change replaces with the
     /// number of agreements open on them, and `needs`, the other changes it cannot be released without.

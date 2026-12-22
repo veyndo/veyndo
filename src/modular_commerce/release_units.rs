@@ -16,18 +16,25 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_platform::service::price_rules::{Compiled, registered_name};
 use veyndo_core::document::view;
 use veyndo_host::composition::{ModelDefinition, ModelEntry};
-use veyndo_host::resolved_plan::bound_apps;
+use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
 use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId};
 
-/// Refuses a release because of one model, offer or product, so that a client can name it in the reader's language.
-fn refused(reason: &str, name: &str, detail: String) -> Error {
+/// Where a refusal states its reason and the model, offer or product it concerns, so that a client can explain it in the
+/// reader's language.
+fn pointer(reason: &str, name: &str) -> String {
     let name = name.replace('~', "~0").replace('/', "~1");
-    Error::conflict_at(&format!("/release/{reason}/{name}"), detail)
+    format!("/release/{reason}/{name}")
+}
+
+fn refused(reason: &str, name: &str, detail: String) -> Error {
+    Error::conflict_at(&pointer(reason, name), detail)
 }
 
 const MODEL: &str = "model:";
 const OFFER: &str = "offer:";
 const POOL: &str = "pool:";
+const APP: &str = "app:";
+const PRODUCT: &str = "product:";
 
 /// One published version of a model: the definition as the shop stores it and the lock agreements are made on. A model
 /// that only occurs inside others has no lock; one an agent published through the kernel has no definition.
@@ -59,10 +66,30 @@ impl ModelUnit {
             .map(|definition| parts(&definition).collect())
             .unwrap_or_default()
     }
+
+    fn value(&self, name: &str) -> Option<&Value> {
+        self.definition.as_ref()?.get("values")?.get(name)
+    }
+
+    /// The units of apps and price products this version cannot be sold without and that `shop` does not have.
+    fn lacks(&self, shop: &Selling) -> Vec<String> {
+        let apps = self.value(BOUND_APPS).map(parse_bindings);
+        let apps = apps.and_then(|apps| apps.ok()).unwrap_or_default();
+        let missing = apps.into_iter().filter(|app| !shop.runs(app));
+        let products: BTreeMap<String, String> = self
+            .value("priceProducts")
+            .and_then(|products| serde_json::from_value(products.clone()).ok())
+            .unwrap_or_default();
+        missing
+            .map(|app| format!("{APP}{}", app.app))
+            .chain(products.into_values().map(|id| format!("{PRODUCT}{id}")))
+            .filter(|key| !key.starts_with(PRODUCT) || !shop.products.contains(key))
+            .collect()
+    }
 }
 
 /// The newest version of an offer.
-#[derive(PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct OfferUnit {
     id: String,
@@ -71,6 +98,15 @@ struct OfferUnit {
     digest: String,
     parameters: BTreeMap<String, Value>,
     active: bool,
+}
+
+impl OfferUnit {
+    /// Whether this offer is `other` or a later version of it.
+    fn covers(&self, other: &Self) -> bool {
+        self == other
+            || (&self.id, &self.model_lock_id) == (&other.id, &other.model_lock_id)
+                && self.version > other.version
+    }
 }
 
 impl From<KernelOfferVersion> for OfferUnit {
@@ -306,45 +342,147 @@ fn activated(settings: Option<&Value>) -> Vec<BusinessModelRef> {
         .unwrap_or_default()
 }
 
-/// Refuses a release that leaves the live shop with a model it cannot sell. `values` holds the staged units and
-/// `before` the live settings of before the release; everything selected is already written in this transaction.
+fn name_of(model: &BusinessModelRef) -> String {
+    format!("{}@{}", model.id, model.version)
+}
+
+/// The profile of exactly this version.
+fn exact_profile(
+    stored: &[order_store::StoredModelDefinition],
+    model: &BusinessModelRef,
+) -> Option<BusinessModelProfile> {
+    published_model(stored, model)
+        .map(|(_, profile)| profile)
+        .filter(|profile| profile.version == model.version)
+}
+
+/// The models on sale under `settings` that the shop can run as it is.
+pub(crate) async fn running(
+    conn: &mut PgConnection,
+    h: &RequestContext,
+    t: &str,
+    settings: Option<&Value>,
+) -> Result<BTreeSet<String>> {
+    let sold = activated(settings);
+    if sold.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let stored = order_store::list_model_definitions(&mut *conn, t).await?;
+    let packages = project::packages_in(conn, t).await?;
+    let shop = ShopCapabilities::with_packages(h, &packages);
+    let runs = |model: &BusinessModelRef| {
+        exact_profile(&stored, model)
+            .and_then(|profile| shop.plan(&profile).ok())
+            .is_some_and(|plan| plan.missing_bindings().is_empty())
+    };
+    Ok(sold
+        .iter()
+        .filter(|model| runs(model))
+        .map(name_of)
+        .collect())
+}
+
+/// Refuses a release that leaves the live shop with a model it cannot sell. `values` holds the staged units, `before` the
+/// live settings of before the release and `ran` the models that could run then; everything selected is already written in
+/// this transaction.
 pub(crate) async fn admit(
     conn: &mut PgConnection,
     h: &RequestContext,
     t: &str,
     keys: &[String],
-    (values, before): (&Value, Option<&Value>),
+    values: &Value,
+    (before, ran): (Option<&Value>, &BTreeSet<String>),
 ) -> Result<()> {
     let old = activated(before);
-    let mut activating = Vec::new();
-    if keys.iter().any(|key| key == "settings") {
-        activating = activated(values.get("settings"));
-        activating.retain(|model| !old.contains(model));
-    }
+    let settings = if keys.iter().any(|key| key == "settings") {
+        values.get("settings")
+    } else {
+        before
+    };
+    let mut activating = activated(settings);
+    activating.retain(|model| !old.contains(model));
     let models: Vec<ModelUnit> = selected(keys, values, MODEL)?;
     let sold: Vec<&ModelUnit> = models.iter().filter(|unit| unit.lock.is_some()).collect();
-    if activating.is_empty() && sold.is_empty() {
+    if !activating.is_empty() || !sold.is_empty() {
+        admit_models(&mut *conn, h, t, &activating, &sold).await?;
+        let names = sold.iter().map(|unit| unit.name());
+        let names = names.chain(activating.iter().map(name_of)).collect();
+        offered(&mut *conn, t, &names, values).await?;
+    }
+    if ran.is_empty() {
         return Ok(());
     }
+    let runs = running(conn, h, t, settings).await?;
+    let still: BTreeSet<String> = activated(settings).iter().map(name_of).collect();
+    match ran
+        .iter()
+        .find(|name| still.contains(*name) && !runs.contains(*name))
+    {
+        Some(stopped) => Err(refused(
+            "app",
+            stopped,
+            format!(
+                "Business model {stopped} is on sale and could not run after this release, because an app it needs changes; release a version of the model that fits the app too"
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Buyers accept the offer of a model, so a model is released together with the offers the sandbox sells it by. Without
+/// them the first order would record an offer of its own that nobody reviewed. A newer version of an offer in the live
+/// shop stands.
+async fn offered(
+    conn: &mut PgConnection,
+    t: &str,
+    names: &BTreeSet<String>,
+    values: &Value,
+) -> Result<()> {
+    let stage = Selling::of(values)?;
+    let live = live_offers(conn, t).await?;
+    for name in names {
+        for key in stage.offers_of(&format!("{MODEL}{name}")) {
+            let offer: OfferUnit = serde_json::from_value(values[&key].clone())
+                .map_err(|_| bad(format!("Invalid release unit {key}")))?;
+            if !live.iter().any(|sold| sold.covers(&offer)) {
+                return Err(refused(
+                    "offer",
+                    name,
+                    format!(
+                        "Business model {name} is sold by offer {}, which is neither live nor part of this release",
+                        offer.id
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Refuses released and newly sold models that miss a definition, an app, an operation, a price rule or a price product.
+async fn admit_models(
+    conn: &mut PgConnection,
+    h: &RequestContext,
+    t: &str,
+    activating: &[BusinessModelRef],
+    sold: &[&ModelUnit],
+) -> Result<()> {
     let stored = order_store::list_model_definitions(&mut *conn, t).await?;
     let mut profiles: BTreeMap<String, BusinessModelProfile> = BTreeMap::new();
-    for model in &activating {
-        let name = format!("{}@{}", model.id, model.version);
-        let profile = published_model(&stored, model)
-            .map(|(_, profile)| profile)
-            .filter(|profile| profile.version == model.version)
-            .ok_or_else(|| {
-                refused(
-                    "model",
-                    &name,
-                    format!(
-                        "The settings sell business model {name}, which is neither live nor part of this release"
-                    ),
-                )
-            })?;
+    for model in activating {
+        let name = name_of(model);
+        let profile = exact_profile(&stored, model).ok_or_else(|| {
+            refused(
+                "model",
+                &name,
+                format!(
+                    "The settings sell business model {name}, which is neither live nor part of this release"
+                ),
+            )
+        })?;
         profiles.insert(name, profile);
     }
-    for unit in &sold {
+    for unit in sold {
         let exact = format!("={}", unit.version);
         if let Some(profile) = build_custom_profile_version(&stored, &unit.id, &exact)? {
             profiles.insert(unit.name(), profile);
@@ -356,7 +494,9 @@ pub(crate) async fn admit(
     }
     let shop = ShopCapabilities::with_packages(h, &packages);
     for (name, profile) in profiles {
-        let plan = shop.plan(&profile)?;
+        let plan = shop
+            .plan(&profile)
+            .map_err(|refusal| refusal.at(&pointer("binding", &name)))?;
         let missing = plan.missing_bindings();
         if !missing.is_empty() {
             let missing: Vec<_> = missing.into_iter().collect();
@@ -482,6 +622,22 @@ struct Selling {
     /// The lock each offer sells, by the key of the offer.
     offers: BTreeMap<String, String>,
     active: Vec<BusinessModelRef>,
+    /// The version of every active app.
+    apps: BTreeMap<String, semver::Version>,
+    /// The keys of the products.
+    products: BTreeSet<String>,
+}
+
+/// The part of an app unit that says which version runs.
+#[derive(Deserialize)]
+struct AppUnit {
+    manifest: AppVersion,
+    active: bool,
+}
+
+#[derive(Deserialize)]
+struct AppVersion {
+    version: semver::Version,
 }
 
 impl Selling {
@@ -511,7 +667,48 @@ impl Selling {
                 .map(|(key, offer)| (key, offer.model_lock_id))
                 .collect(),
             active: activated(units.get("settings")),
+            apps: units
+                .iter()
+                .filter_map(|(key, unit)| {
+                    let id = key.strip_prefix(APP)?;
+                    let app: AppUnit = serde_json::from_value(unit.clone()).ok()?;
+                    app.active.then(|| (id.to_owned(), app.manifest.version))
+                })
+                .collect(),
+            products: of_kind(PRODUCT).into_iter().collect(),
         })
+    }
+
+    /// Whether the shop has the app active in a version the model accepts.
+    fn runs(&self, binding: &AppBinding) -> bool {
+        let version = self.apps.get(&binding.app);
+        version.is_some_and(|version| {
+            semver::VersionReq::parse(&binding.version).is_ok_and(|req| req.matches(version))
+        })
+    }
+
+    /// The keys of the offers that sell the model unit `key`.
+    fn offers_of(&self, key: &str) -> Vec<String> {
+        let lock = self.models.get(key).and_then(|(_, lock)| lock.as_ref());
+        let sold = |made: &String| Some(made) == lock;
+        let offers = self.offers.iter().filter(|(_, made)| sold(made));
+        offers.map(|(offer, _)| offer.clone()).collect()
+    }
+
+    /// The published version an agreement was made in. An order that adds lines to a model pins `<version>+<shape>`, and
+    /// the version itself can carry build data after a plus sign.
+    fn agreed_version(&self, model: &str, pinned: &str) -> String {
+        let mut version = pinned;
+        while !self
+            .models
+            .contains_key(&format!("{MODEL}{model}@{version}"))
+        {
+            match version.rsplit_once('+') {
+                Some((shorter, _)) => version = shorter,
+                None => break,
+            }
+        }
+        version.to_owned()
     }
 
     /// The unit of the same kind as `key` that the shop has for this version of the model.
@@ -521,14 +718,12 @@ impl Selling {
         if key.starts_with(MODEL) {
             return Some(sold);
         }
-        let (offer, _) = self
-            .offers
-            .iter()
-            .find(|(_, made)| Some(*made) == lock.as_ref())?;
-        Some(offer.clone())
+        lock.as_ref()?;
+        self.offers_of(&sold).into_iter().next()
     }
 
-    /// The version of a model the shop sells: the one its settings activate, otherwise the highest published one.
+    /// The version of a model the shop sells: the one its settings activate, otherwise the highest published one that
+    /// is not a pre-release.
     fn version(&self, model: &str) -> Option<String> {
         let active = self.active.iter().find(|active| active.id == model);
         active.map(|active| active.version.clone()).or_else(|| {
@@ -536,6 +731,7 @@ impl Selling {
                 .values()
                 .filter(|(unit, lock)| unit.id == model && lock.is_some())
                 .filter_map(|(unit, _)| semver::Version::parse(&unit.version).ok())
+                .filter(|version| semver::VersionReq::STAR.matches(version))
                 .max()
                 .map(|highest| highest.to_string())
         })
@@ -561,6 +757,8 @@ impl Concern {
             concern
                 .needs
                 .extend(contained.map(|part| format!("{MODEL}{part}")));
+            concern.needs.extend(stage.offers_of(key));
+            concern.needs.extend(unit.lacks(shop));
         } else if key.starts_with(OFFER) {
             let sold = Some(stage.offers.get(key)?);
             let (model, (unit, _)) = stage
@@ -579,10 +777,7 @@ impl Concern {
                 let version = Some(new.version.clone());
                 concern.models.insert(new.id.clone(), version);
                 let model = format!("{MODEL}{}@{}", new.id, new.version);
-                if let Some((_, Some(lock))) = stage.models.get(&model) {
-                    let made = stage.offers.iter().filter(|(_, sold)| *sold == lock);
-                    concern.needs.extend(made.map(|(offer, _)| offer.clone()));
-                }
+                concern.needs.extend(stage.offers_of(&model));
                 concern.needs.insert(model);
             }
         } else {
@@ -606,13 +801,14 @@ pub(crate) async fn consequences(
         .collect();
     let ids: BTreeSet<&String> = concerns.values().flat_map(|c| c.models.keys()).collect();
     let ids: Vec<String> = ids.into_iter().cloned().collect();
-    let open: BTreeMap<(String, String), i64> =
-        PgKernelStore::open_agreements_in_conn(conn, t, &ids)
-            .await
-            .map_err(map_kernel_err)?
-            .into_iter()
-            .map(|row| ((row.model_id, row.version), row.open))
-            .collect();
+    let mut open: BTreeMap<(String, String), i64> = BTreeMap::new();
+    for row in PgKernelStore::open_agreements_in_conn(conn, t, &ids)
+        .await
+        .map_err(map_kernel_err)?
+    {
+        let version = shop.agreed_version(&row.model_id, &row.version);
+        *open.entry((row.model_id, version)).or_default() += row.open;
+    }
     Ok(concerns
         .into_iter()
         .map(|(key, concern)| {
@@ -728,6 +924,13 @@ mod tests {
             Some("9.0.0")
         );
         assert_eq!(sold(&shop(&versions, None)).as_deref(), Some("10.0.0"));
+        // The storefront sells a pre-release only when the settings name it.
+        let early = ["1.0.0", "2.0.0-rc.1"];
+        assert_eq!(sold(&shop(&early, None)).as_deref(), Some("1.0.0"));
+        assert_eq!(
+            sold(&shop(&early, Some("2.0.0-rc.1"))).as_deref(),
+            Some("2.0.0-rc.1")
+        );
         assert_eq!(sold(&shop(&[], None)), None);
     }
 
@@ -742,7 +945,8 @@ mod tests {
             (concern.models["fleet"].clone(), needs)
         };
         let sold = Some("2.0.0".to_owned());
-        assert_eq!(of(new), (sold.clone(), vec!["model:rental@1.0.0".into()]));
+        let parts = vec!["model:rental@1.0.0".into(), made.into()];
+        assert_eq!(of(new), (sold.clone(), parts));
         assert_eq!(of(made), (sold.clone(), vec![new.into()]));
         assert_eq!(of("settings"), (sold, vec![new.into(), made.into()]));
         assert!(Concern::of("pool:bicycle", &stage, &live).is_none());
@@ -755,6 +959,73 @@ mod tests {
             Some("offer:offer:fleet@1.0.0")
         );
         assert_eq!(live.counterpart(made, "fleet", "3.0.0"), None);
+    }
+
+    #[test]
+    fn an_offer_in_the_shop_covers_the_reviewed_one_and_its_earlier_versions() {
+        let offer = |version: i32, lock: &str, price: i32| OfferUnit {
+            id: "plan".into(),
+            version,
+            model_lock_id: lock.into(),
+            digest: price.to_string(),
+            parameters: BTreeMap::from([("unitMinor".into(), json!(price))]),
+            active: true,
+        };
+        let reviewed = offer(2, "plan@2.0.0", 5);
+        for (live, covers) in [
+            (offer(2, "plan@2.0.0", 5), true),
+            (offer(3, "plan@2.0.0", 6), true),
+            (offer(1, "plan@2.0.0", 5), false),
+            (offer(2, "plan@2.0.0", 6), false),
+            (offer(3, "plan@1.0.0", 5), false),
+        ] {
+            assert_eq!(live.covers(&reviewed), covers, "{live:?}");
+        }
+    }
+
+    #[test]
+    fn an_agreement_counts_for_the_version_it_was_made_in() {
+        let sold = Selling::of(&shop(&["1.0.0", "1.0.0+eu"], None)).unwrap();
+        for (pinned, version) in [
+            ("1.0.0", "1.0.0"),
+            ("1.0.0+named.1", "1.0.0"),
+            ("1.0.0+eu", "1.0.0+eu"),
+            ("3.0.0+named.1", "3.0.0"),
+        ] {
+            assert_eq!(sold.agreed_version("fleet", pinned), version);
+        }
+    }
+
+    #[test]
+    fn a_model_needs_the_apps_and_products_the_shop_lacks() {
+        let mut stage = shop(&["1.0.0"], None);
+        stage["model:fleet@1.0.0"]["definition"]["values"] = json!({
+            "boundApps": [{"app": "engraving", "version": "^1.2.0"}],
+            "priceProducts": {"rental:loan": "bicycle"},
+        });
+        let app = |version: &str, active: bool| json!({"manifest": {"version": version}, "active": active});
+        let needs = |live: &Value| {
+            let concern = Concern::of(
+                "model:fleet@1.0.0",
+                &Selling::of(&stage).unwrap(),
+                &Selling::of(live).unwrap(),
+            );
+            let mut needs = concern.unwrap().needs;
+            needs.retain(|key| key.starts_with(APP) || key.starts_with(PRODUCT));
+            needs.into_iter().collect::<Vec<_>>()
+        };
+        let mut live = shop(&[], None);
+        assert_eq!(needs(&live), ["app:engraving", "product:bicycle"]);
+        live["product:bicycle"] = json!({"id": "bicycle"});
+        for (unit, runs) in [
+            (app("1.1.0", true), false),
+            (app("1.3.0", false), false),
+            (app("1.3.0", true), true),
+        ] {
+            live["app:engraving"] = unit;
+            let expected: &[&str] = if runs { &[] } else { &["app:engraving"] };
+            assert_eq!(needs(&live), expected);
+        }
     }
 
     #[test]

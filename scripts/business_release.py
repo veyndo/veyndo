@@ -178,6 +178,8 @@ def prepare(shop):
     shop.publish_fleet('2.0.0', 5, stage.owner)
     listed = next(m for m in req('/store-api/commerce/models', headers=stage.public)['models'] if m['id'] == MODEL)
     assert (listed['version'], listed['latestVersion']) == ('1.0.0', '2.0.0'), listed
+    # Studio plans the work on the same version the storefront sells.
+    assert req(f'{COMMERCE}/tasks/{MODEL}/admin', headers=stage.owner)['profileVersion'] == '1.0.0'
     assert set(stage.comparison()) == MODELS, stage.comparison().keys()
     assert shop.sold(stage.public) == ('1.0.0', 2)
     shop.activate_version('2.0.0', stage.owner)
@@ -195,7 +197,7 @@ def verify_comparison(shop, stage):
     assert {key: change.get('agreements', []) for key, change in changes.items()} == {
         key: [] if key in (PAGE, FLOW) else replaced for key in CHANGED}, changes
     needs = {key: set(change.get('needs', [])) for key, change in changes.items()}
-    assert needs == {PAGE: set(), FLOW: set(), 'settings': MODELS, f'offer:offer:{MODEL}@2.0.0': {f'model:{MODEL}@2.0.0'}, f'model:{MODEL}@2.0.0': set()}, needs
+    assert needs == {PAGE: set(), FLOW: set(), 'settings': MODELS, f'offer:offer:{MODEL}@2.0.0': {f'model:{MODEL}@2.0.0'}, f'model:{MODEL}@2.0.0': {f'offer:offer:{MODEL}@2.0.0'}}, needs
     # A new version is compared with the one it replaces.
     for kind in ('model:', 'offer:offer:'):
         sold = changes[f'{kind}{MODEL}@2.0.0']['replaces']
@@ -218,13 +220,18 @@ def verify_refusal(shop, stage):
     for left_out in ({f'model:{MODEL}@2.0.0', f'offer:offer:{MODEL}@2.0.0'}, {f'model:{MODEL}@2.0.0'}):
         refused = told(stage.release(*(CHANGED - left_out), expected=409))
         assert f'{MODEL}@2.0.0' in refused and 'neither live nor part of this release' in refused, refused
+    # A model without its offer would be sold on terms nobody reviewed.
+    offer = f'offer:offer:{MODEL}@2.0.0'
+    for chosen in (CHANGED - {offer}, {f'model:{MODEL}@2.0.0'}):
+        refused = stage.release(*chosen, expected=409)
+        assert 'is sold by offer' in told(refused) and refused['errors'][0]['pointer'] == f'/release/offer/{MODEL}@2.0.0', refused
     alone = stage.release('settings', expected=409)
     assert f'{MODEL}@2.0.0' in told(alone) and alone['errors'][0]['pointer'] == f'/release/model/{MODEL}@2.0.0', alone
     assert state(shop) == before and shop.sold() == ('1.0.0', 2)
     assert sql(f"SELECT count(*) FROM release_manifests WHERE tenant='{shop.id}'") == '0'
     assert req('/api/environments', headers=shop.owner)['releases'] == []
     kept = shop.sell('1.0.0', 'refused-release')
-    check('A release without the model its settings sell is refused with 409, changes nothing and leaves version 1 on sale')
+    check('A release without the model its settings sell or without the offer of a model is refused with 409, changes nothing and leaves version 1 on sale')
     return kept
 
 
@@ -342,10 +349,12 @@ def verify_apps(shop):
         return req(f'{COMMERCE}/models/compile', {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [definition], 'bindApps': [{'app': app}]}, headers)
 
     publish('engraved-gifts', 'engraving', stage.owner)
-    model = [key for key in stage.comparison() if 'engraved-gifts' in key]
+    changes = stage.comparison()
+    model = [key for key in changes if 'engraved-gifts' in key]
+    assert 'app:engraving' in changes['model:engraved-gifts@1.0.0']['needs'], changes['model:engraved-gifts@1.0.0']
     before = state(shop)
-    refused = stage.release(*model, expected=409)
-    assert 'engraving' in json.dumps(refused), refused
+    refused = stage.release(*model, expected=409)['errors'][0]
+    assert 'engraving' in refused['detail'] and refused['pointer'] == '/release/binding/engraved-gifts@1.0.0', refused
     assert state(shop) == before
     done = stage.release('app:engraving', *model)
     assert 'app:engraving' in done['published']
@@ -366,6 +375,106 @@ def verify_apps(shop):
     check('A model is released only with the apps and operations it needs')
 
 
+def verify_app_of_model_on_sale():
+    """An app cannot go live in a version that stops a model on sale; with a fitting version of the model it can."""
+    shop = Fleet(f'gifts-{SUFFIX}')
+    app = json.loads((ROOT / 'extensions/apps/engraving/manifest.json').read_text())
+    app = {**app, 'id': 'gift_notes', 'name': {language: 'Gift notes' for language in ('en-GB', 'de-DE', 'es-ES', 'fr-FR')}}
+    req('/api/apps', {'manifest': app}, shop.owner)
+
+    def publish(version, headers):
+        body = {'rootId': 'gifts', 'versionReq': f'={version}', 'definitions': [], 'bindApps': [{'app': 'gift_notes'}],
+                'composeProfiles': [{'id': 'digital-access', 'version': '1.0.0', 'products': {}}]}
+        preview = req(f'{COMMERCE}/models/compile', {**body, 'previewOnly': True}, headers)
+        req(f'{COMMERCE}/models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, headers)
+
+    def sell(version, headers):
+        settings = req(COMMERCE, headers=headers)
+        settings['data']['activeBusinessModels'] = [{'id': 'gifts', 'version': version}]
+        req(COMMERCE, settings, headers, method='PUT')
+
+    publish('1.0.0', shop.owner)
+    sell('1.0.0', shop.owner)
+    stage = Sandbox(shop, 'Next notes')
+    req('/api/apps', {'manifest': {**app, 'version': '9.0.0'}}, stage.owner)
+    before = state(shop)
+    refused = stage.release('app:gift_notes', expected=409)['errors'][0]
+    assert refused['pointer'] == '/release/app/gifts@1.0.0', refused
+    assert state(shop) == before
+    assert req('/store-api/commerce/tasks/gifts', headers=shop.public)['profileVersion'] == '1.0.0'
+    publish('2.0.0', stage.owner)
+    sell('2.0.0', stage.owner)
+    stage.release()
+    assert req('/store-api/commerce/tasks/gifts', headers=shop.public)['profileVersion'] == '2.0.0'
+    check('An app is not released in a version that stops a model on sale, unless a fitting version of the model goes on sale with it')
+
+
+def verify_agents():
+    """Agents and visitors who buy over the kernel protocol are offered the version the settings name."""
+    shop = Shop(req, f'agents-{SUFFIX}')
+    line = {'lineId': 'seat', 'resourceType': 'catalog_product', 'commitment': 'grant_access', 'charge': 'once', 'requiresSlot': False, 'timing': 'advance'}
+    kinds = {'unitMinor': 'integer', 'taxBps': 'integer', 'currency': 'string', 'commitments': 'array'}
+
+    def publish(version, price):
+        definition = {'id': 'plan', 'version': version, 'parameters': {name: {'valueType': kind, 'required': True} for name, kind in kinds.items()},
+                      'values': {'unitMinor': price, 'taxBps': 1900, 'currency': 'EUR', 'commitments': [line]}, 'exports': [],
+                      'entries': [{'kind': 'capability', 'entryId': 'access', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}]}
+        req(f'{COMMERCE}/models/compile', {'rootId': 'plan', 'versionReq': f'={version}', 'definitions': [definition]}, shop.owner)
+
+    def sell(version):
+        settings = req(COMMERCE, headers=shop.owner)
+        settings['data']['activeBusinessModels'] = [{'id': 'plan', 'version': version}]
+        req(COMMERCE, settings, shop.owner, method='PUT')
+
+    def ask(verb, args, expected=200, path='/store-api/commerce/eis/execute', headers=None):
+        return req(path, {'verb': verb, 'idempotencyKey': uuid.uuid4().hex, 'args': args}, headers or shop.public, expected)
+
+    def quote(expected=200):
+        return ask('request_quote', {'offerId': 'offer:plan', 'offerVersion': 1, 'valuationInput': {'selectionKey': 'seat', 'quantity': 1}}, expected)
+
+    def offered(**ways):
+        return {row['offer']['modelLockId'] for row in ask('discover_offers', {}, **ways)['result']['offers']}
+
+    def quotable():
+        space = req('/store-api/commerce/eis/action-space', headers=shop.public)
+        return {entry['defaults'].get('offerId') for entry in space['actions'] + space['blockedActions'] if entry['verb'] == 'request_quote'}
+
+    req(f'{COMMERCE}/eis/setup', {
+        'principals': [{'id': 'buyer', 'partyRef': 'guest', 'displayKind': 'customer', 'active': True},
+                       {'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
+        'mandates': [{'id': 'm-guest', 'principalId': 'buyer', 'role': 'buyer', 'allowedActions': ['request_quote'], 'active': True},
+                     {'id': 'm-self', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}]}, shop.owner)
+    publish('1.0.0', 1000)
+    assert offered() == {'plan@1.0.0'} and quote()['result']['quote']['totalMinor'] == 1190
+    publish('2.0.0', 2000)
+    sell('1.0.0')
+    promised = quote()['result']['quote']
+    assert offered() == {'plan@1.0.0'} and quotable() == {'offer:plan'} and promised['totalMinor'] == 1190
+    sell('2.0.0')
+    assert 'plan@1.0.0' not in offered() and 'offer:plan' not in quotable()
+    assert 'not on sale' in told(quote(409))
+    assert ask('commit_agreement', {'quoteId': promised['id']}, path=f'{COMMERCE}/eis/execute', headers=shop.owner)['result']['agreement']['modelLockId'] == 'plan@1.0.0'
+    tool = req('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'eis.discover_offers', 'arguments': {}}}, shop.public)
+    assert 'plan@1.0.0' not in json.dumps(tool) and 'error' not in tool, tool
+    assert 'plan@1.0.0' in offered(path=f'{COMMERCE}/eis/query', headers=shop.owner)
+    check('Agents and visitors are offered and quoted only the version the settings put on sale; a quote made before holds, and a merchant still sees the replaced version')
+
+
+def verify_versions():
+    """Build data belongs to a version: its agreements are counted for it and for no other."""
+    shop = Fleet(f'builds-{SUFFIX}')
+    for version in ('1.0.0', '1.0.0+eu'):
+        shop.publish_fleet(version, 2)
+        shop.activate_version(version)
+        shop.sell(version, 'plain' if version == '1.0.0' else 'build')
+    shop.sell('1.0.0+eu', 'again')
+    stage = Sandbox(shop, 'Next')
+    shop.publish_fleet('2.0.0', 5, stage.owner)
+    shop.activate_version('2.0.0', stage.owner)
+    assert stage.comparison()['settings']['agreements'] == [{'model': MODEL, 'version': '1.0.0+eu', 'open': 2}], stage.comparison()['settings']
+    check('The comparison counts the agreements of exactly the version it replaces, also when versions differ only in their build data')
+
+
 def verify_pool(shop):
     """A pool definition is a unit; what is booked on it is not."""
     stage = Sandbox(shop, 'More bicycles')
@@ -384,7 +493,40 @@ def verify_pool(shop):
     shop.post('/capacity/pools', {'resourceKey': 'trailer', 'totalCapacity': 9, 'unit': 'trailer'})
     assert stage.comparison()['pool:trailer']['conflict']
     stage.release('pool:trailer', expected=409)
-    check('A capacity pool is released as a definition: bookings stay, and a pool changed in the live shop is a conflict')
+    verify_pool_saved_during_release(shop)
+    check('A capacity pool is released as a definition: bookings stay, a pool changed in the live shop is a conflict, and one saved during a release is not lost')
+
+
+def verify_pool_saved_during_release(shop):
+    """A pool that is saved in the live shop while a release runs is written after it and not lost."""
+    stage = Sandbox(shop, 'Even more bicycles')
+    for resource, total in (('bicycle', 70), ('cart', 7)):
+        stage.req(f'{COMMERCE}/capacity/pools', {'resourceKey': resource, 'totalCapacity': total, 'unit': resource}, stage.owner)
+    chosen = [{'key': key, 'digest': change['digest']} for key, change in stage.comparison().items() if key in ('pool:bicycle', 'pool:cart')]
+    sleeping = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'"
+    waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'"
+
+    def until(query):
+        for _ in range(200):
+            if sql(query) != '0':
+                return
+            time.sleep(.02)
+        raise AssertionError(query)
+
+    with ThreadPoolExecutor(4) as pool:
+        # A row of the catalogue holds the release up after it has read the pools.
+        held = pool.submit(sql, f"BEGIN; SELECT count(*) FROM (SELECT 1 FROM products WHERE tenant='{shop.id}' FOR UPDATE) held; SELECT pg_sleep(3); COMMIT;")
+        until(sleeping)
+        release = pool.submit(req, f'/api/environments/{stage.id}/release', {'approve': True, 'selections': chosen}, shop.owner)
+        until(waiting)
+        saved = [pool.submit(shop.post, '/capacity/pools', {'resourceKey': resource, 'totalCapacity': total, 'unit': resource}) for resource, total in (('bicycle', 45), ('cart', 4))]
+        assert set(release.result()['published']) == {'pool:bicycle', 'pool:cart'}
+        for one in [held, *saved]:
+            one.result()
+    pools = {pool['resourceKey']: pool['totalCapacity'] for pool in shop.records('pools')['elements']}
+    assert (pools['bicycle'], pools['cart']) == (45, 4), pools
+    recorded = req('/api/releases', {}, shop.owner)
+    assert recorded['written'] and verify(shop)['differences'] == []
 
 
 def verify_earlier_sandbox(shop):
@@ -456,6 +598,9 @@ def main():
     verify_one_byte(shop)
     verify_pool(shop)
     verify_apps(shop)
+    verify_app_of_model_on_sale()
+    verify_agents()
+    verify_versions()
     verify_earlier_sandbox(shop)
     verify_waiting_order(shop)
     verify_rights(shop)
