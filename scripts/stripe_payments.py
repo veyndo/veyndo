@@ -58,6 +58,7 @@ ah = {'Authorization': 'Bearer ' + os.environ['MERCHANT_TOKEN'], 'x-tenant': 'wo
 core_log = artifact_path('stripe/core.log').open('w')
 connector_log = artifact_path('stripe/connectors.log').open('w')
 server = connectors = None
+waiting = []
 
 
 def call(path, body=None, h=None, method=None, expected=200):
@@ -307,6 +308,9 @@ def delegated(body, ids):
 
 try:
     server = serve(core_env, core, core_log)
+    # The shop is shared with other suites. Their provider accounts wait, so only Stripe decides here.
+    waiting = sql("UPDATE payment_provider_accounts SET ready=false WHERE tenant='workshop' AND app<>'stripe' AND ready RETURNING app||'/'||channel;").splitlines()
+    waiting = [row for row in waiting if '/' in row]
     connectors = subprocess.Popen([str(ROOT / 'target/debug/connectors')], cwd=ROOT, env=connector_env, stdout=connector_log, stderr=connector_log)
     def healthy():
         if connectors.poll() is not None:
@@ -338,6 +342,9 @@ try:
     assert rpc('payments/execute', refund_after)['status'] == 'refunded', 'old payments stay refundable after disconnect'
     print('PASS Disconnect hides Stripe methods from checkout while earlier payments stay refundable')
 finally:
+    if waiting:
+        names = ','.join(f"'{row}'" for row in waiting)
+        sql(f"UPDATE payment_provider_accounts SET ready=true WHERE tenant='workshop' AND app||'/'||channel IN ({names});")
     if connectors:
         stop(connectors)
     if server:
