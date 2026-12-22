@@ -1978,7 +1978,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a0b2104ff25881585d14069a75f800abace1c8c46c862f7f3dcf8ba31326b4a2",
+    "sourceHash": "ac9479564de453fa28914aa6da346222593c40c6bee4a6594168a67d31fe876c",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2131,7 +2131,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "3cca234222e956ef62ca738dc59b597176b393f43dbbc6de3bb3e6c5f6e96663",
+    "sourceHash": "3e0dc84c511c2d378d11c8a52bf485f640408d27901a746327b3bda99c4c2b69",
     "studio": [
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
