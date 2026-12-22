@@ -27,7 +27,7 @@ Required, optional, projection and host describe the target installation contrac
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 215 | 16 | 45 | 9 |
 
 ## apps
 
@@ -406,7 +406,7 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 - Projection · catalog, customers, inference, marketing, orders, pricing
 - Optional via `veyndo_studio::ports::ReleaseHost` · b2b
 - Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
-- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
+- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `release_manifests`, `release_unit_values`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`
 - Checks · `workspace_roles`

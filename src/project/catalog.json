@@ -273,7 +273,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "1a3587bf6bd9c5d594dcac2b9149ed03b4305efb6371c5381acd36aa8c768a14",
+    "sourceHash": "b4989dd3f95dbbdf67f99a305e4fc3a6bb43bbb8af5792a96a4227c37d2e76ee",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1102,7 +1102,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "e9a9d33e6c9c9f889e0ba2aaf22526535f63ce24a29e488138287d976824ddd2",
+    "sourceHash": "15af856e13783c8c7e532f1b6232d576cf6d5945c631a43385b08564a36ce96d",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1381,7 +1381,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "da9d9b6f2e75677c1bbc46139d4664f4e1d2f156b3f3244c2ddaece8e9822bb3",
+    "contractHash": "bf4dba114fc1b9ca0805927fb7a3a1be9047821b22c68fe1d23ef68bc7d70683",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1396,12 +1396,13 @@
       "components/core/migrations/0023-conditional-scope-grants.sql",
       "components/core/migrations/0025-kernel-state-events.sql",
       "components/core/migrations/0026-kernel-agreement-terms.sql",
-      "components/core/migrations/0027-mandate-authority.sql"
+      "components/core/migrations/0027-mandate-authority.sql",
+      "components/core/migrations/0033-agreements-by-model.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "69d99786a53d8c688a29b8a454a9466775a5b9fec5f5458bf65d63407f8d9c85",
+    "sourceHash": "22f4effc204d68414b5ebd12639080dc7852bcf310eb6feb48dc01d77f58e310",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2002,7 +2003,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0342b3b41357ec0e8bf226b8ca5a4fac41cae66df80bfef155ccbf9086cf867d",
+    "sourceHash": "5ce1eaf3f16c12783296448bce39f3200c999264bc5fb376bd3f455d970c9c6a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3087,7 +3088,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "5b210bccc6093f572761cd55f352e17050ffe24e8b5e628147158e1dfe6a2cbf",
+    "sourceHash": "cabcea9385b22782da578d269a39e31a25b3757623fe9db2d0bf084a0c821abc",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3264,7 +3265,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "61cc9236981e5b2625b8207d7291f9968ca1d266dbf6c3a69c7b7d1baa34190c",
+    "sourceHash": "45576f6c1cf94748365decd38cadd2702762ebddb8ff8a46ea4d1f4b4372fe43",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3641,7 +3642,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "a8cc23352752e3351f593f4fd0ffe6762945aafbd9760dc09009aa50b442cb51",
+    "sourceHash": "cd213e5146813a97d765497c4a838e4c3af4613bf282be6f8e576449bb023583",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4844,7 +4845,7 @@
         }
       ]
     },
-    "contractHash": "450f5207bab43ac0432f5f81614930c1c67d5d0e0352a82189b5dd9496accfd5",
+    "contractHash": "9b085912e5b40cf7f77a19a8df7dda3cef565ffe6bfe7fdcb3c29b14bfe3e4fa",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -4863,7 +4864,8 @@
       "components/studio/migrations/0008-catalog-imports.sql",
       "components/studio/migrations/0013-bulk-exports.sql",
       "components/studio/migrations/0021-glass-artifacts.sql",
-      "components/studio/migrations/0025-glass-browser-audits.sql"
+      "components/studio/migrations/0025-glass-browser-audits.sql",
+      "components/studio/migrations/0033-release-manifests.sql"
     ],
     "operations": {
       "merchant.grid.plan": {
@@ -5071,6 +5073,8 @@
       "POST /api/merchant/site/plan",
       "POST /api/merchant/site/propose",
       "POST /api/merchant/site/task",
+      "POST /api/releases",
+      "GET /api/releases/{id}",
       "GET /api/runtime",
       "GET /api/runtime/outbox/quarantine",
       "POST /api/runtime/outbox/{id}/retry",
@@ -5080,7 +5084,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "c6016a6d16eb2a7586e3fb662c7dedb6a773b026f9e630f7529fe114bb1ca0d3",
+    "sourceHash": "95c207b9b4ac75e1fdce6a4c2845e3ddda6dd4f027d921e032ebfc190c3efeea",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -5105,6 +5109,8 @@
       "glass_build_runs",
       "glass_deployments",
       "glass_experience_artifacts",
+      "release_manifests",
+      "release_unit_values",
       "shop_releases",
       "studio_workspace_versions",
       "studio_workspaces"

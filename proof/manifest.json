@@ -1453,8 +1453,8 @@
     },
     "components/apps/src/store/app_host_reads.rs": {
       "status": "unproved",
-      "sha256": "3e5c4d99b01547b720ebcdd2d3db171bd724fd1608b3ce55ad2627da186a069d",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "b6ccdb6045cca21a92651534d41a5877539f90e064357afabcf09d9f495843c3",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/apps/src/store/asset_references.rs": {
       "status": "unproved",
@@ -2333,8 +2333,8 @@
     },
     "components/catalog/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "a3c82d52f2ec3c7990113aeba2e15295cbd4704caf27e38ccf95ca9fdb0f5d14",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "42635c493428a5cb8277e73d723de518dc8482729f7d4a0f36219350322c4765",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/catalog/src/store/stock.rs": {
       "status": "unproved",
@@ -4358,8 +4358,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "765c92003a4c044705e14ec1808e2b4ebfa921d9fd8f27234db90d12488caeb1",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "e5953f49fa3a4d0a3b4c3c9db69682c192b38238e226ea06fb0a0236b2987a56",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4758,8 +4758,8 @@
     },
     "components/marketing/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "3672f8b6e303169f462f72922350ef6801233b2ab88f17c039e63f73a43291e4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "88405d7fc14c2f08cfedc58a8d651eafc5a5e0ee024b2394f3d6e364ac6d2252",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/marketing/src/store.rs": {
       "status": "unproved",
@@ -5028,8 +5028,8 @@
     },
     "components/orders/src/store/company_release.rs": {
       "status": "unproved",
-      "sha256": "4132847351290e756589db5e5abbddb9f16979a3d2255d966826024f19c8ee79",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "7d331e91ebf0ce2c860058b7772ab0e7be2e28038795c01fedabaa4e4f9008a2",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/orders/src/store/custom_values.rs": {
       "status": "unproved",
@@ -6383,8 +6383,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "40090eb4d77db179b526d02404ed8f7c5fb72fca5a1d42ed48a8c2de0401a45a",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "f799c087cdc714129a44dc2bf8e9a8651c026a844134d6523b584c851c43030e",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -6488,8 +6488,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "6595f88fd1744aa3384b98c1c2701f9a596d65348b2d45453542fe311f7ee807",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "da1cad9c371dae2fd9a43ad1cfa1277bd6360097dbce4f12a28bf12215096513",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6616,25 +6616,30 @@
       "sha256": "1c37704bb2b36524a9e9cbee54129375f5826e073dd68b8bb0360d0d9544e8b0",
       "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
+    "components/studio/src/service/staging/manifest.rs": {
+      "status": "unproved",
+      "sha256": "17559237dc275a9ed2886fbd84a7cb7bb66ac697272212bf1370e3e43da5887f",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
-      "sha256": "5a923248c923b014a8a6452c90646c3f53e4b6d611358cff2e5675857679b54a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b212d9ef21315dd6fa12fed9461e69ad96498ee0c3fcd3b6bc9d3d392de278dd",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "4feac53ba5b7f33891c2676bb57ce8b529fd76771027011d6cfe92482484bff5",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "9e2408a955e9ea7fa8f8269cde1f2d27ba46d7a09c8fc883fb91e9595d772a5a",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "6c0c573c2220258f2117ef7565ec4b69afce05879948eb4a5e3adf084dcdc744",
-      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+      "sha256": "ffea8fe7b42dd4fb5c4e7e20f273aa19a36ed4b2b5288a0c71754009742231b7",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "8bd15aede257aeaac4c47977cc8435d1c31cb0adf1459a8424b4c9a35cc9e695",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "0eb0207dfa84b38d56354b182cce110ef27d0ba70734763b09cb687e449b0d8d",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -6726,6 +6731,11 @@
       "sha256": "0a76ec43aa219b17c31436fa97fde2e61a64b5c22493e4176889726cd63b6f9e",
       "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
     },
+    "components/studio/src/store/release_manifests.rs": {
+      "status": "unproved",
+      "sha256": "d148caab2ad3658176b93cdc2bc0126e0202dc423b501bdb546edad3aed3e631",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "components/studio/src/store/reports.rs": {
       "status": "unproved",
       "sha256": "fc731fa2ca43b4a4bade981d18ff88815a4364185dfcdcb2f2452d22ede62b3d",
@@ -6753,13 +6763,13 @@
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "7b8af697964c8f3856311fb107a01baeb15011d4063fc1e6364ae671202f88c5",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "8c2b1968bf67b2cb937115f60fa4c335b12bc6c8670c1c1934c62ef97364d4b3",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
-      "sha256": "41c0e3184b2e917a209118cd484af050a3239d76be191b9cf3b897a6e48ad0ad",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ebf6c62e5d36a1387a7f9b1cad7cdde92cfc0b029e102831f764f999cd509ef7",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/store/tasks.rs": {
       "status": "unproved",
@@ -6793,8 +6803,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "aa35148f5981ff87387237d882e05da1f15d25ddfea08f1649dc5710ff0000b4",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "733cc4647d8f3b7fcfa6592c0f22a77abe4db6e1cab1df7786dfd87518bc1880",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -7123,8 +7133,8 @@
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
-      "sha256": "5a2d20b5cb59a309157efc2d167ec8909f1a614d4045c63f196a034bbf27c887",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "668a83f0ae411b41e8c42e117f6b017e4b1c5d3939499a1d1cbb8962d1612a1f",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
@@ -7291,6 +7301,11 @@
       "sha256": "f9c16ec2d18deb7a2b014937aa73ebefd6da2b0773936404d23ad57fc7123929",
       "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
     },
+    "crates/kernel/src/store/releases.rs": {
+      "status": "unproved",
+      "sha256": "2263e7eeddd65d42c3d69f37cee235574a3fe8bc5328d03ddaf0e47cb0bf95c5",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
       "sha256": "18d2a55d83a691bf28632e4c7476c6ea881bf62550001544a7fe6d69d99ff201",
@@ -7303,8 +7318,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "fb64521383ab521180f242a1cf76493bb21f184d5e40c8075cacf376dc9ab7c4",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "7a991130ce5b61d88226b57a3a1658290de409a6b8d0dae7a8f272a53033b97a",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -9748,8 +9763,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "d79ccc04007b05c8c0cdfae822dbbdc6a8bee7c8ad4d994a041c09bca0c3a801",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "9dfb578566d41f49e88f422812b1daeff5e2b648794644293c12c94e5ffdc7df",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9938,8 +9953,8 @@
     },
     "src/auth/identity.rs": {
       "status": "unproved",
-      "sha256": "06e1e6c4cf46a7e3728c2c917a6c460552713d8c7fbab73631e7986034c77a99",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "bccf2c7c2496ba5fe1dfdd917e9b313b020b2d51d89afd5244adef71e3d8b682",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/auth/integrations.rs": {
       "status": "unproved",
@@ -10983,8 +10998,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "1c40e8d7950366bcc5ac4091b2c4bd6daa351727345dff75b4b5cede0ef4ba23",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "6f982109c5fddf15688b22fb33a60e840779a9df1898a455ce1d6f76c3b49c09",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10998,8 +11013,8 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "9b6ea2dfb1adf1bef2111399e17b5d94e7abeb7435e8026eb25dde5ceeca06f5",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "47446c06158e4b88b6c7cd6d1f1c146d7a266cfb4b02bc57cd1d39e8eaa8d826",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
@@ -11028,8 +11043,8 @@
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
-      "sha256": "c615a93c10ae4abbb86aa62a8916ed452f5f8f87d8a731a27d829a6adc64f454",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+      "sha256": "6dbac86c22d7d48f9447e3511bfce35ef1623bc1181074802ea712126ea34e37",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/modular_commerce/plans_tests.rs": {
       "status": "unproved",
@@ -11048,18 +11063,28 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "6a610864fc1818356d915025044e2b5ccca3d41df50f5ce50bb6270fc1407d64",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "90c610f9b068b4e1d029c8a04839c1f40d5328f164a7d0e43efb1fb7b46ef6ff",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
       "sha256": "c08a300d16663d6536a1d08868227104c5ff2c03ff8e4ae54c26ca352f3dbd25",
       "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
     },
+    "src/modular_commerce/release_units.rs": {
+      "status": "unproved",
+      "sha256": "26f14e2c5cb21c8b120d4557a7c1b67ba144b1ac41d0707c4f46fd93be86263d",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
+    "src/modular_commerce/sold.rs": {
+      "status": "unproved",
+      "sha256": "c53775427a8120220dbc42439bda10df7e0461d12aa38b6a1f1b5b211bdf41d4",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "f1fcbca937735039050c404ab868f736d9695caa0e6dbd9afae1ebbe556a8cf6",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "26f803ca6207cb8c7b365a6c8f53eaa9b4232c9a7c083ef2057b3f2c22e356f8",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11653,8 +11678,8 @@
     },
     "src/project/installed.rs": {
       "status": "unproved",
-      "sha256": "62aef569340b7aea3834e4f2facc479655242fc33b6e7756aa0288614f2d6d86",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "6285232d06635f25896e8f28437592235c0086d0a74d928f40cea2741d990737",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/project/native_contracts.rs": {
       "status": "unproved",
@@ -11678,8 +11703,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "ee6148274ee240d8b4d88f8c0a126cf0ff4d3c0a40187abef75b9a0fa29feaeb",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "5548b015202624998034072221e3a7f17b9220bf3e017b5452d47955ef01af5f",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -11748,13 +11773,13 @@
     },
     "src/staging/mod.rs": {
       "status": "unproved",
-      "sha256": "bedcbfbff367ed95987f9f33c3a141ec0611e66a9908058138772dc96204c6ed",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "4fd2de96f9ce7a016b6714d32924401e503a946b59f9a67d0ddec3a845686e02",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "202920e63733d09d7c69fbfdf0c59e471ec62296e888a0d468f244e472579d0d",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "da3ceb66625f3f4ac28323dcb973f366c5b434e47a8e62678f237c7904e5e653",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -12070,6 +12095,10 @@
       "sha256": "31864b357b60e3d8c11a9e377ec5276939b85bae25bb8c7d4701e073b95b178f",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
+    "components/core/migrations/0033-agreements-by-model.sql": {
+      "sha256": "3150c17358053bf94b64552d81fc157b742a135a91d7e79833559ee25d5e3eeb",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12242,9 +12271,13 @@
       "sha256": "e6bb4d3f9541d4bd3d9905478577288d1e1d765718a22736b614be1a7b30cb07",
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
+    "components/studio/migrations/0033-release-manifests.sql": {
+      "sha256": "ae3db0d6456f54f4c76ffd0a08933a369197233b13d76a9f7038f1d5b3dd4d63",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+    },
     "components.json": {
-      "sha256": "23931ddce462d05c686ae8953fd5d5d57992ef4aa1f433f05aa99d2445b13239",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "27b0b5b9fbad78b2165dbfe3573bdf87349483020a9a00cfa206a22c001fdad1",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12439,8 +12472,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "c37f6a11ea32e7801dab77424f1c47ef523da95272f9bf88506dffd31e0a767c",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "b5d76883ddeb330a8abf4bebea670d5a9c45d49a91923e0b9b854d0b43b69206",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12671,8 +12704,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "feaf10ce03ad4b8195a9ea5967691e9e29677c6c3214ea1e036a2af87042a140",
-      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
+      "sha256": "c9f5b722fccee80fdfcb77f63bd8983156473d1bb92e27e5d745548890577054",
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

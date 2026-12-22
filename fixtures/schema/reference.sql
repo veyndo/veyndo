@@ -2086,6 +2086,19 @@ ALTER TABLE ONLY public.receipt_settings
 
 ALTER TABLE ONLY public.receipt_settings FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.release_manifests
+    ADD CONSTRAINT release_manifests_history UNIQUE (tenant, "position");
+
+ALTER TABLE ONLY public.release_manifests
+    ADD CONSTRAINT release_manifests_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.release_manifests FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.release_unit_values
+    ADD CONSTRAINT release_unit_values_pkey PRIMARY KEY (tenant, digest);
+
+ALTER TABLE ONLY public.release_unit_values FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.resource_leases
     ADD CONSTRAINT resource_leases_pkey PRIMARY KEY (id);
 
@@ -2798,6 +2811,10 @@ ALTER TABLE public.promotion_uses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.receipt_counters ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.receipt_settings ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.release_manifests ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.release_unit_values ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.resource_leases ENABLE ROW LEVEL SECURITY;
 
@@ -4518,6 +4535,8 @@ CREATE INDEX intelligence_assignments_time ON public.intelligence_assignments US
 
 CREATE INDEX intelligence_live_payment_cart ON public.payment_attempts USING btree (tenant, order_id) WHERE ((environment = 'live'::text) AND (state = ANY (ARRAY['captured'::text, 'captured_late'::text, 'refunded'::text])));
 
+CREATE INDEX kernel_agreements_model_idx ON public.kernel_agreements USING btree (tenant, model_lock_id);
+
 CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING btree (tenant, pool_id, state, expires_at);
 
 CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations USING btree (tenant, agreement_id, obligation_id);
@@ -5178,6 +5197,10 @@ CREATE POLICY authenticated_scope ON public.receipt_counters AS RESTRICTIVE USIN
 
 CREATE POLICY authenticated_scope ON public.receipt_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.release_manifests AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.release_unit_values AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.resource_leases AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.sales_channels AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5627,6 +5650,10 @@ CREATE POLICY core_tenant_scope ON public.promotion_uses USING (((current_settin
 CREATE POLICY core_tenant_scope ON public.receipt_counters USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.receipt_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.release_manifests USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.release_unit_values USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.resource_leases USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -8658,6 +8685,28 @@ CREATE TABLE public.receipt_settings (
     revision bigint DEFAULT 1 NOT NULL
 );
 
+CREATE TABLE public.release_manifests (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    "position" bigint NOT NULL,
+    origin text NOT NULL,
+    digest text NOT NULL,
+    document text NOT NULL,
+    actor text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT release_manifests_digest_check CHECK ((digest = encode(sha256(convert_to(document, 'UTF8'::name)), 'hex'::text))),
+    CONSTRAINT release_manifests_origin_check CHECK ((origin = ANY (ARRAY['live'::text, 'release'::text]))),
+    CONSTRAINT release_manifests_position_check CHECK (("position" > 0))
+);
+
+CREATE TABLE public.release_unit_values (
+    tenant text NOT NULL,
+    digest text NOT NULL,
+    value text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT release_unit_values_digest_check CHECK ((digest = encode(sha256(convert_to(value, 'UTF8'::name)), 'hex'::text)))
+);
+
 CREATE TABLE public.resource_leases (
     id text NOT NULL,
     tenant text NOT NULL,
@@ -10011,6 +10060,12 @@ COPY public.receipt_counters (tenant, kind, next_number) FROM stdin;
 
 
 COPY public.receipt_settings (tenant, data, revision) FROM stdin;
+
+
+COPY public.release_manifests (tenant, id, "position", origin, digest, document, actor, created_at) FROM stdin;
+
+
+COPY public.release_unit_values (tenant, digest, value, created_at) FROM stdin;
 
 
 COPY public.resource_leases (id, tenant, class, slots, expires_at, created_at) FROM stdin;
