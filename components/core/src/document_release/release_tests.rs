@@ -10,6 +10,7 @@ fn own() -> Own {
         names: [
             name_key("Anna  Muster-Klein"),
             name_key("Holzwerk Nord GmbH"),
+            name_key("Berta Lang"),
         ]
         .into(),
         records: [
@@ -18,6 +19,14 @@ fn own() -> Own {
         ]
         .into(),
         shop: vec!["holzwerk-nord".into(), "holzwerk.example".into()],
+        inputs: [
+            ("vip", "vip-kreis"),
+            ("group_b2b_gold", "b2b_gold"),
+            ("group_business", "business"),
+            ("group", "b2b_silver"),
+        ]
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .into(),
     }
 }
 fn open(release: &Release) -> Vec<(&str, Reason)> {
@@ -231,6 +240,74 @@ fn what_belongs_to_a_shop_leaves_a_flow_only_as_a_named_input() {
     let missing = fill(&mut taken, &values);
     assert_eq!(missing.into_iter().collect::<Vec<_>>(), ["vip"]);
     assert_eq!(taken.pointer(at).unwrap(), "gold");
+}
+
+#[test]
+fn the_name_of_an_input_gives_no_id_or_customer_of_the_shop_away() {
+    let named = |first: &str, second: &str| {
+        let mut document = flow();
+        document["condition"]["children"][0]["values"] = json!([first]);
+        document["condition"]["children"][2]["config"]["customerGroupIds"] = json!([second]);
+        document
+    };
+    let decided = |name: &str| {
+        [Decision {
+            pointer: "/condition/children/0/values/0".into(),
+            reason: Reason::ShopValue,
+            choice: Choice::Input { name: name.into() },
+        }]
+    };
+    let vip = "input:customerGroup:vip";
+    let at = "/condition/children/0/values/0";
+    for telling in ["group_b2b_gold", "group_berta_lang", "holzwerk_nord"] {
+        let document = named(&format!("input:customerGroup:{telling}"), vip);
+        let held = release(Kind::Flow, &document, &[], &own());
+        assert_eq!(open(&held), [(at, Reason::ShopValue)], "{telling}");
+        assert_eq!(held.findings[0].input.as_deref(), Some("customerGroup"));
+        assert!(!held.document.to_string().contains(telling), "{telling}");
+        let free = release(Kind::Flow, &document, &decided("regulars"), &own());
+        assert!(open(&free).is_empty());
+        assert_eq!(
+            free.inputs.keys().collect::<Vec<_>>(),
+            ["regulars", "vip"],
+            "{telling}"
+        );
+        assert!(!free.document.to_string().contains(telling), "{telling}");
+    }
+    // Every shop has this group, and a name that says nothing may stay.
+    for telling_nothing in ["group_business", "group"] {
+        let text = format!("input:customerGroup:{telling_nothing}");
+        let found = release(Kind::Flow, &named(&text, vip), &[], &own());
+        assert!(open(&found).is_empty(), "{telling_nothing}");
+        assert_eq!(found.document.pointer(at).unwrap(), &json!(text));
+    }
+    // One name covers one value: `vip` is another group already, wherever it stands.
+    let telling = "input:customerGroup:group_b2b_gold";
+    for document in [named(telling, vip), named(vip, telling)] {
+        let choice = |pointer: &str| Decision {
+            pointer: pointer.into(),
+            reason: Reason::ShopValue,
+            choice: Choice::Input { name: "vip".into() },
+        };
+        let both = [
+            choice(at),
+            choice("/condition/children/2/config/customerGroupIds/0"),
+        ];
+        let found = release(Kind::Flow, &document, &both, &own());
+        assert_eq!(open(&found).len(), 1, "{:?}", found.findings);
+    }
+}
+
+#[test]
+fn an_input_in_the_place_of_a_text_is_no_text() {
+    let mut document = flow();
+    document["pipeline"]["nodes"][1] = json!({"kind":"action","id":"mail","action":"app_action",
+        "config":{"app":"slack","action":"post","arguments":{"to":"input:mail:team","hook":"input:webhook:room"}},"next":null});
+    document["condition"]["children"][0]["values"] = json!(["input:customerGroup:vip"]);
+    let found = release(Kind::Flow, &document, &[], &own());
+    assert!(open(&found).is_empty(), "{:?}", found.findings);
+    assert_eq!(found.inputs["team"], "mail");
+    assert_eq!(found.inputs["room"], "webhook");
 }
 
 #[test]

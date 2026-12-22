@@ -158,6 +158,8 @@ pub struct Own {
     pub names: HashSet<String>,
     /// Ids and numbers of records by what they are.
     pub records: HashMap<String, String>,
+    /// The values this shop has for the inputs a document names already.
+    pub inputs: HashMap<String, String>,
     /// The id, the name and the host names of the shop, in lower case.
     pub shop: Vec<String>,
 }
@@ -307,6 +309,23 @@ impl Lookup {
     }
 }
 
+/// A text in the characters the name of an input has.
+fn slug(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            c if c.is_ascii_alphanumeric() => c.to_ascii_lowercase(),
+            _ => '_',
+        })
+        .collect()
+}
+/// Whether the name of an input tells the value it has in this shop. A name made from an id does: `group_gold` for the
+/// group `gold`, also when a long id was cut.
+fn tells(name: &str, value: &str) -> bool {
+    const CUT: usize = 12;
+    let (name, value) = (slug(name), slug(value));
+    let rest = name.split_once('_').map_or("", |(_, rest)| rest);
+    !value.is_empty() && (name.contains(&value) || rest.len() >= CUT && value.starts_with(rest))
+}
 /// The input a text stands for: its kind and its name.
 fn input(text: &str) -> Option<(&str, &str)> {
     text.strip_prefix(INPUT)?
@@ -341,9 +360,65 @@ struct Walk<'a> {
     kind: Kind,
     own: &'a Own,
     decisions: HashMap<(&'a str, Reason), &'a Choice>,
+    /// What each input stands for in this document. One name never covers two values.
+    meaning: HashMap<String, String>,
     out: Release,
 }
 impl Walk<'_> {
+    /// An input the document names already, under a name that says nothing about this shop. Any other name has to be
+    /// chosen anew.
+    fn named(&mut self, pointer: &str, text: &str, kind: &str, name: &str) -> Option<String> {
+        let own = self.own.inputs.get(name);
+        let telling = own.is_some_and(|value| {
+            !EVERY_SHOP.contains(&(kind, value.as_str())) && tells(name, value)
+        }) || runs(name).iter().any(|run| self.own.names.contains(run))
+            || self
+                .own
+                .shop
+                .iter()
+                .any(|shop| slug(name).contains(&slug(shop)));
+        let free = self.meaning.get(name).is_none_or(|known| known == text);
+        if !telling && free {
+            self.meaning.insert(name.to_owned(), text.to_owned());
+            self.out.inputs.insert(name.to_owned(), kind.to_owned());
+            return Some(text.to_owned());
+        }
+        self.stands_for(pointer, text, kind)
+    }
+
+    /// Holds a value of this shop until the owner names the input that leaves in its place.
+    fn stands_for(&mut self, pointer: &str, value: &str, kind: &str) -> Option<String> {
+        self.hold(pointer, Reason::ShopValue, value, Some(kind));
+        let decided = self
+            .out
+            .findings
+            .iter()
+            .find(|f| f.pointer == pointer && f.reason == Reason::ShopValue)?;
+        match decided.choice.as_ref()? {
+            Choice::Input { name } => Some(format!("{INPUT}{kind}:{name}")),
+            Choice::Release => None,
+        }
+    }
+
+    /// The value with the names the owner gave its inputs.
+    fn renamed(&mut self, pointer: &str, value: &Value) -> Value {
+        match value {
+            Value::String(text) => input(text)
+                .and_then(|(kind, name)| self.named(pointer, text, kind, name))
+                .map_or_else(|| value.clone(), Value::String),
+            Value::Array(items) => items
+                .iter()
+                .enumerate()
+                .map(|(at, item)| self.renamed(&child(pointer, &at.to_string()), item))
+                .collect(),
+            Value::Object(fields) => fields
+                .iter()
+                .map(|(key, item)| (key.clone(), self.renamed(&child(pointer, key), item)))
+                .collect(),
+            _ => value.clone(),
+        }
+    }
+
     /// Adds a finding once per place and reason; a decision the reason does not allow counts as none.
     fn hold(&mut self, pointer: &str, reason: Reason, value: &str, input: Option<&str>) {
         let known = |f: &Finding| f.pointer == pointer && f.reason == reason;
@@ -359,14 +434,17 @@ impl Walk<'_> {
                 Choice::Release => reason.releasable(),
                 Choice::Input { name } => {
                     let taken = self.out.inputs.get(name);
+                    let same = self.meaning.get(name).is_none_or(|known| known == value);
                     input.as_ref().is_some_and(|kind| {
                         self::input(&format!("{INPUT}{kind}:{name}")).is_some()
                             && taken.is_none_or(|other| other == kind)
+                            && same
                     })
                 }
             })
             .cloned();
         if let (Some(Choice::Input { name }), Some(kind)) = (&choice, &input) {
+            self.meaning.insert(name.clone(), value.to_owned());
             self.out.inputs.insert(name.clone(), kind.clone());
         }
         let excerpt = if reason == Reason::Secret {
@@ -387,8 +465,7 @@ impl Walk<'_> {
     /// Looks at one text. `prose` is what people write; the parts of a definition are only checked for what can never
     /// be one of them.
     fn read(&mut self, pointer: &str, text: &str, prose: bool) {
-        if let Some((kind, name)) = input(text) {
-            self.out.inputs.insert(name.to_owned(), kind.to_owned());
+        if input(text).is_some() {
             return;
         }
         for trace in value_traces::traces(text, prose) {
@@ -439,20 +516,11 @@ impl Walk<'_> {
                 value.clone()
             }
             Value::String(text) => {
-                if let Some((kind, name)) = input(text) {
-                    self.out.inputs.insert(name.to_owned(), kind.to_owned());
-                    return Some(value.clone());
-                }
-                self.hold(pointer, Reason::ShopValue, text, Some(kind));
-                let decided = self
-                    .out
-                    .findings
-                    .iter()
-                    .find(|f| f.pointer == pointer && f.reason == Reason::ShopValue);
-                match decided.and_then(|finding| finding.choice.as_ref()) {
-                    Some(Choice::Input { name }) => format!("{INPUT}{kind}:{name}").into(),
-                    _ => return None,
-                }
+                let left = match input(text) {
+                    Some((kind, name)) => self.named(pointer, text, kind, name),
+                    None => self.stands_for(pointer, text, kind),
+                };
+                left?.into()
             }
             Value::Array(items) => items
                 .iter()
@@ -471,15 +539,17 @@ impl Walk<'_> {
         value: &Value,
         around: Option<&Map<String, Value>>,
     ) -> Option<Value> {
+        // An input in the place of a text is no text.
+        let own = |text: &str| !text.trim().is_empty() && input(text).is_none();
         let written = |value: &Value| {
             let mut any = false;
-            strings(value, &mut |text| any |= !text.trim().is_empty());
+            strings(value, &mut |text| any |= own(text));
             any
         };
         let excerpt = || {
             let mut first = "";
             strings(value, &mut |text| {
-                if first.is_empty() {
+                if first.is_empty() && own(text) {
                     first = text;
                 }
             });
@@ -543,8 +613,9 @@ impl Walk<'_> {
             }
             Class::Terms | Class::Address => {}
         }
-        self.leaves(pointer, class, value);
-        Some(value.clone())
+        let value = self.renamed(pointer, value);
+        self.leaves(pointer, class, &value);
+        Some(value)
     }
 
     fn leaves(&mut self, pointer: &str, class: &Class, value: &Value) {
@@ -631,6 +702,7 @@ pub fn release(kind: Kind, document: &Value, decisions: &[Decision], own: &Own) 
             .iter()
             .map(|d| ((d.pointer.as_str(), d.reason), &d.choice))
             .collect(),
+        meaning: HashMap::new(),
         out: Release::default(),
     };
     let document = walk.walk(kind.list(), "", document, None);
