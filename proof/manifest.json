@@ -2722,8 +2722,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "fe40e4c60d0e510b47b5f557319c0d6478832932efc531db73141f2544446ad1",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "09249fdb23f53f784c1936387be8e3f651d4d428c7e8abba2ac6d8cdb9be3486",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2789,6 +2789,11 @@
       "status": "unproved",
       "sha256": "0b9ca3696829f8cc64d61419559c0598d18de0d23b14f6f0ce9cafdd2937ce79",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/core/src/record_page.rs": {
+      "status": "unproved",
+      "sha256": "bb617deb004c1cbfa89e678e5f0e52fea34b51f9cf7a849e8a5a267230a948e9",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
@@ -4072,13 +4077,18 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "ce5c48cb7c8b6f8e45f3e29538531c9c369f41d8d1345f80886ffb54ee2089f4",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "7616131f4ebc975af9a0ef285de28b9732b52c024f730c53a39079b7eb5df3fc",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
       "sha256": "4d93b5ad5684b0c92c0844dd0f7fbe2809296218f355710a4361bc4fba280767",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/inventory/src/store/record_lists.rs": {
+      "status": "unproved",
+      "sha256": "b93537d335f6b71f9bfb17acdc6d5be1f0d0b5d6e393ca67599cfe6fbe500157",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
@@ -4092,8 +4102,8 @@
     },
     "components/inventory/src/store.rs": {
       "status": "unproved",
-      "sha256": "78751acce724406524508e1b05375a91fd23009c18372843ebb0b13581645c11",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "df2f5d2529d294c69a83482d4aacb0f07724277d119868559907da8e476e5342",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/inventory/src/types/events.rs": {
       "status": "unproved",
@@ -4532,8 +4542,8 @@
     },
     "components/orders/src/domain/kernel_steps.rs": {
       "status": "unproved",
-      "sha256": "2a3e3c5d32bef329a2625bc49662a749737b43a2c7a0b0b88ddd1c8199165fee",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "48993cff594efa30b4ce532afbe1a8461e646af2b039f8d5547d4b251a64f4ed",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/orders/src/domain/logo_image.rs": {
       "status": "unproved",
@@ -4590,6 +4600,11 @@
       "sha256": "5ef8b574dd18a3cf427dac9d3b2abc479f92657363ce84a437f6bfd5ff110f15",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "components/orders/src/domain/record_steps.rs": {
+      "status": "unproved",
+      "sha256": "4cbc48f5ae93b88a2c78ec158d11f9d6cd60a3752ad4062242a36123f266cc3a",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/orders/src/domain/rentals.rs": {
       "status": "unproved",
       "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
@@ -4597,8 +4612,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "36219f61d6108973d1c69abb550bf316928b03373a6d3849442240636f539e83",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "1e537ce4698173cc6d319324220fd09f5610b4c86f83d6a249140e968588e332",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -4682,8 +4697,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "c4c57b9618468524f63bd7d99f20a7a27117686395b179e185822833b7a99048",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "a2bb421630e6b71a6c1f863dc9c892a51afc2d28c23a809609ff8263bff7add2",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4775,6 +4790,11 @@
       "sha256": "5839c922358c9f2a31885dee099be81c9c37c2bf78495d51ffd4d80e44901042",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/orders/src/store/record_lists.rs": {
+      "status": "unproved",
+      "sha256": "21771be77136d4c591fb75c2c567ad24522c6c9f18541fd294adabf18a7c082a",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/orders/src/store/redacted_reads.rs": {
       "status": "unproved",
       "sha256": "3dee989c6dd298dcf04397b09df2aea4b1800b0181714f260ee40d29a4d67ef6",
@@ -4812,8 +4832,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "57f61f9eca2588fbf857c02db8efcf45f6a391b85f6a2ed9be6735dd36280338",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a138c2bb8d5bc1f435ec660f6669f471731d09a3a8b32f97479b7dc602b19d8b",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -4922,8 +4942,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "a5bc274677f985862ba2f2effcbf1c642b9a0daa2a5114e6810b7c5d9873428c",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b53dbeef6100f9357561d3894941a160e004f40a290d5620addb76aa3b12ed56",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5007,8 +5027,8 @@
     },
     "components/payments/src/service/account_rpc.rs": {
       "status": "unproved",
-      "sha256": "9ab33db02a4d8e16a0a25c20af6eb9fcdac544f47828d56c5bf249e553035b22",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "812d0f2e1f72490c3a2f5b676c99960e2e8008c6e0de39fe1601d73f8f853b15",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/service/agent_payments.rs": {
       "status": "unproved",
@@ -5049,6 +5069,11 @@
       "status": "unproved",
       "sha256": "eb0c7b9995b43a150d9ae0a2faa7548cbbf17ef5c07717879418c7eb6819f917",
       "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/payout_provider.rs": {
+      "status": "unproved",
+      "sha256": "b32791b65cb8d55800aaaacb0649f369527de03b609cb017b9ad21438ba796c9",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/service/payouts.rs": {
       "status": "unproved",
@@ -5102,8 +5127,8 @@
     },
     "components/payments/src/service.rs": {
       "status": "unproved",
-      "sha256": "ff7336e487cfce5494c4ae4b049648129f7df187354212123dc00c167000ee93",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "40b600f7c350e7c88dea0cb8e46c6f59859d18e575b442681419390045bfbda2",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/store/agent_payments.rs": {
       "status": "unproved",
@@ -5167,8 +5192,8 @@
     },
     "components/payments/src/store/provider_accounts.rs": {
       "status": "unproved",
-      "sha256": "28231167419d5a0dd0b8bb55cbcda86272158dfbbdf3f1aaaabca4dd54a9ed63",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7869ed0ca10321f8169c8cef8e0afd66c673a397f4234b8434265d77181a7cfb",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/store/provider_registry.rs": {
       "status": "unproved",
@@ -5202,13 +5227,18 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "bbb9bf984a5a8e2df3816bccc8e248a6e2defbd22cc2e30fa50b4a206cf00f5b",
-      "review": "P0/P3/P5 conserved kernel split/payout/refund ledger via payments store owner, offerPlan palette action, planner domain provenance"
+      "sha256": "4d082ede6b7536df9284da47536a0025c749f9f3411a2b1da78a9cf14196e88b",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
       "sha256": "23e16095aad2495a90c683b93607d682bcacbf3fcad967276dc0b10f43430d2f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/payments/src/store/split_list.rs": {
+      "status": "unproved",
+      "sha256": "245e36bbcd2e6a846b47bd45dcab16389c1432b81312f3abcf611067ab59e9b7",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -5222,8 +5252,8 @@
     },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "a4daf916fa201088bb0e25124cbcee1e52884775e9116335c98c50fb864f4fd9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "006c989c3024f26aa92a82ec057c70acf0af14a36e3d0391e247312bc44e73c9",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/payments/src/types/agent_payments.rs": {
       "status": "unproved",
@@ -5540,10 +5570,15 @@
       "sha256": "7c759bcb11cca982a0cfb65ba1679fd6c1a0caa37f2622bf50474eebd46631f0",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/pricing/src/store/usage_periods.rs": {
+      "status": "unproved",
+      "sha256": "f62cd60e6b49eaa1ece9ddb53070b58d9427ef77334a2649535fee765f3a3b50",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/pricing/src/store.rs": {
       "status": "unproved",
-      "sha256": "8aad385d78065e2d12bc56fe92d2b7a2932073a499a01c45d181a4a87fd07819",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "ac332dee2eb658f802f7c39056e669c58943bdf43807b2e4da75c7f59eeea113",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/pricing/src/types/currency.rs": {
       "status": "reviewed-binding",
@@ -5965,6 +6000,11 @@
       "sha256": "ec060f17f786e888f9cd10c35e9d75b7034973ba60b1412e0f38f0b340278733",
       "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
+    "components/studio/src/domain/business_figures.rs": {
+      "status": "unproved",
+      "sha256": "956b4dd3cea204445436fb9ca67226f8a766a3416bab993b7510cd7d68467190",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
       "sha256": "840cfe994a8be870cdf808ac57d8acdb6011d0015429e9b44580f595b229c012",
@@ -6032,8 +6072,8 @@
     },
     "components/studio/src/domain.rs": {
       "status": "unproved",
-      "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "206d0164920e17da8318a4a437f52a4cf6f39be4b16d5d9f9601cf27118b5a2b",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/studio/src/http/bulk_exports.rs": {
       "status": "unproved",
@@ -6082,8 +6122,8 @@
     },
     "components/studio/src/http/reports.rs": {
       "status": "unproved",
-      "sha256": "4bb88b3cf7ec3940eee777e123df27d03eed43479bea034fabbd20fa79a0d614",
-      "review": "Report service moved into the studio component and the cart language chain into the checkout component; behaviour unchanged"
+      "sha256": "3c1ec53fcecb717e3493912901d28e6d20a573adcb42adf10d523876112da1ba",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/studio/src/http/shop_health.rs": {
       "status": "unproved",
@@ -6112,8 +6152,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "643b9d3b0604e9eae28c479e1010c125e7ecf121ac07a2569be42083519ba7d0",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "2bb24d7e404522e4e4c550552392e7265475a91ca135dec3b9aedc6980d26a4a",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6222,8 +6262,8 @@
     },
     "components/studio/src/service/reports.rs": {
       "status": "unproved",
-      "sha256": "d1a63d85da5e4a0428f882b905ec9ed57cb01cf6a846910026dd34e785e6608b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e96fe4493f32b31dc415c779c78cbc1d3bd130b8a50b804e0774ac083f9ae76d",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/studio/src/service/staging/clone.rs": {
       "status": "unproved",
@@ -9602,8 +9642,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "dfe58825160ec183bafb6fba198f2454edd18c79a8d68cca64154b10feb94782",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "a492dbac483120ccd5f4a38a7a2e84453f0f190bf48a4ca26dc469ed5456534d",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9617,8 +9657,8 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "fd32d2b347ef3c8775061bd13050dac0314ff8d3d22434f4242eb80564973a67",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "7e153d905bdade48ebe7b7cbced2cdce52ec6993de69d89b71c0d96128c7f4f0",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -10362,8 +10402,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "18e257a26ebc84edc7bf766c537f0bc9e0caffd0477d68811c34ab1e4ba87822",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "d0dd5e1f3c3f8d7bc3a820aa0214f2a336a79fa940d6890e8d795dc30ea9ac30",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10377,23 +10417,43 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "12259859e56b0470a668f1392768fc225a6a8e0bc4b66d71ce739d37d71485af",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "0242aa162335b67f7ffdfc7ce530ebe134f30cf7b15ce9eecf32e7e533074238",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
+    "src/modular_commerce/duties.rs": {
+      "status": "unproved",
+      "sha256": "44dc572c09cf374701bc09724794e087bf85f26389e15d8b37b256c41f1f7e93",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
+    "src/modular_commerce/figures.rs": {
+      "status": "unproved",
+      "sha256": "28e0448c25a83323d75a7a3b2dbed2e3441d1f47ae009f96d009c46266e709be",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
+    "src/modular_commerce/listing.rs": {
+      "status": "unproved",
+      "sha256": "c56232a96d7027a57d220927c5bf57981065321f4554b80449d16c84a50bf4cc",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
       "sha256": "8fa6058064aeaa4aac094cd450f36b61c8de45be803914e46bed5e574f17b2c3",
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
+    "src/modular_commerce/offers.rs": {
+      "status": "unproved",
+      "sha256": "46ed88440e3f0cdf28f3fa43edea6cdda7ffe719499927002bbaca41acc305e0",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "ff8b428b21ce40af72ca8f719da300af4b39d903d9358b23ccd02e8c720439c9",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "38f164492aef18fb49148378ba80a21ef1c078027926f9aadfd01a20d3cb0870",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "dfcd1d15b49ea343fba734521135a320f0f74cbaab2165e298e190fca3f0174f",
-      "review": "Agent review: the store API refuses to book a window for an existing order; no extracted rule changed"
+      "sha256": "e369d1adc20d5b3cd2dc4ef40470d706a7af55af906fd442c8e9c85f944955d7",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10872,8 +10932,8 @@
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "c19af1393b561acfa4dd0f4ab2df42e13d53664561e81b22b06faa09575364d4",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "17f269868c1a0079c302f2addad5738bad24ff1c7ca9d0c5b6cce58838d7260f",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -10927,8 +10987,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "fb76043f9193628fa75f4f1798c33d35040f6a90368da32d1d65f105c171b0ab",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "079b1ca3271073cfd2c98562da8a569145d01d82c7290ca68b4f035ae842ffcd",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11127,8 +11187,8 @@
     },
     "src/studio/reports.rs": {
       "status": "unproved",
-      "sha256": "28acf5104d1fc74502bfd3163198f75cad740738f932579313714543b7cd88be",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "d2d58edaaa919558dff20d643095e1228c60cafa59c562070647800318c381da",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/studio.rs": {
       "status": "unproved",
@@ -11411,6 +11471,10 @@
       "sha256": "ca10f43957a5615e926e15c6b91edac361be1f4a81b87dc91f5fe6db25b95f0e",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "components/inventory/migrations/0026-record-pages.sql": {
+      "sha256": "37e4e036f7c25e04ae805a628495095dbbdd994741c7c50af6328a0c1b0740eb",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11443,6 +11507,10 @@
       "sha256": "2d684ff38229b0e6c1ecc4bf251c393beb835a61960a3895b8ef386bb882d53e",
       "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
     },
+    "components/orders/migrations/0026-record-pages.sql": {
+      "sha256": "5a9cc57ae3d5c80a564c1680d85a5e88df0de27f05b80bbab852b6764d68ca17",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11463,6 +11531,10 @@
       "sha256": "39fcb696e061cf5fbf8e55169b478545490a9e1c855c42ed6e6800402febac81",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "components/payments/migrations/0026-split-pages.sql": {
+      "sha256": "0c7772ef37487f3624170ae1548ada4defddacdca21adc47efcab99791b1edd3",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11474,6 +11546,10 @@
     "components/pricing/migrations/0022-immutable-ratings.sql": {
       "sha256": "c76f30fec684afa467cb74d1a549a618560a8d4c7d668c59dc6109a6b1d9c5cd",
       "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+    },
+    "components/pricing/migrations/0027-usage-period-pages.sql": {
+      "sha256": "381377d0358579b8abfafe60f296ad84097a50c3f9bb91e85655beb0eef6399b",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/shop/migrations/0001-baseline.sql": {
       "sha256": "b9130a35ddc6c7743725812ecbdd4a65994ed9b60401a4d0f9104c5d017e5e16",
@@ -11500,8 +11576,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "5637579af50044f165c440697a55d2a0ccf5209460e5d9bc0af2b96954015814",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "bb99f2abd1cc4e7ec908b8bb9ad227aed615dde94613b92fd8141f61c68175ec",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11792,8 +11868,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "ad8e8ffc684b3784df86ca14d295ea68396c5a272cf1833bdc70b88050fb6301",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "aef91fa3c5c755b96f53ba7731d3e8f6bb301766417ffa36bd459cba03822ef6",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11876,8 +11952,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "87f2d2959a9ec4513767e2a01e3bfa498d24785b18ba5b9f823e4046f7907f4d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "95625b0587cc46396c69357a97a2971534863c2816eea9e8ffe9c235eba2d250",
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

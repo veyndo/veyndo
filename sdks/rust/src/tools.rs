@@ -4409,6 +4409,13 @@ pub struct CommerceEntitlementsTransitionInput {
     pub action: String,
     #[serde(rename = "id")]
     pub id: String,
+    /// The new end of the access when it is renewed, in seconds since 1970.
+    #[serde(
+        rename = "newValidUntil",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub new_valid_until: Option<i64>,
     #[serde(rename = "revision")]
     pub revision: i64,
     /// Fields the contract leaves open.
@@ -4450,10 +4457,15 @@ pub struct CommerceRentalsCreateInput {
     pub allocation_id: Option<String>,
     #[serde(rename = "depositMinor")]
     pub deposit_minor: i64,
+    /// When the rented thing is due back, in seconds since 1970.
+    #[serde(rename = "endsAt", default, skip_serializing_if = "Option::is_none")]
+    pub ends_at: Option<i64>,
     #[serde(rename = "orderId")]
     pub order_id: String,
     #[serde(rename = "resourceKey")]
     pub resource_key: String,
+    #[serde(rename = "startsAt", default, skip_serializing_if = "Option::is_none")]
+    pub starts_at: Option<i64>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -4482,11 +4494,18 @@ impl Tool for CommerceRentalsCreateInput {
     type Output = CommerceRentalsCreateOutput;
 }
 
-/// Input of `commerce.rentals.transition`: Advance a rental handover (handover, record_damage, return_clean, close) and release capacity
+/// Input of `commerce.rentals.transition`: Advance a rental (handover, return_clean, claim_damage with damageMinor, close)
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceRentalsTransitionInput {
     #[serde(rename = "action")]
     pub action: String,
+    /// What claim_damage keeps of the deposit, in minor units.
+    #[serde(
+        rename = "damageMinor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub damage_minor: Option<i64>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "revision")]
@@ -4517,6 +4536,59 @@ pub struct CommerceRentalsTransitionOutput {
 impl Tool for CommerceRentalsTransitionInput {
     const NAME: &'static str = "commerce.rentals.transition";
     type Output = CommerceRentalsTransitionOutput;
+}
+
+/// Input of `commerce.records.list`: List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceRecordsListInput {
+    /// The nextCursor of the page before.
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970.
+    #[serde(
+        rename = "endsBefore",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ends_before: Option<i64>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// The id of a business model, active for every active one, or unassigned for records whose order names none.
+    #[serde(rename = "model", default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The order, or for metered usage the subscription, the records belong to.
+    #[serde(rename = "order", default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
+    #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    /// One state or several, separated by commas.
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+}
+
+/// Part of the `commerce.records.list` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceRecordsListOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceRecordsListInput {
+    const NAME: &'static str = "commerce.records.list";
+    type Output = CommerceRecordsListOutput;
 }
 
 /// Input of `commerce.reconcile`: Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan
@@ -4999,7 +5071,7 @@ impl Tool for CommerceSplitsRecordInput {
     type Output = CommerceSplitsRecordOutput;
 }
 
-/// Input of `commerce.splits.release`: Release a party payout after verifying KYC/verification gating
+/// Input of `commerce.splits.release`: Release a party payout; the server allows it only while a verified payout provider is connected
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsReleaseInput {
     #[serde(rename = "orderId")]
@@ -13464,6 +13536,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("commerce.entitlements.transition", "orders", false),
     ("commerce.rentals.create", "orders", false),
     ("commerce.rentals.transition", "orders", false),
+    ("commerce.records.list", "orders", true),
     ("commerce.reconcile", "orders", true),
     ("checkout.payment.methods", "payments", true),
     ("checkout.payment.method.revoke", "payments", false),

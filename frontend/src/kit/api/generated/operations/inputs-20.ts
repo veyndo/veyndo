@@ -2,6 +2,23 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.records.list": {
+    after?: string;
+    endsBefore?: number;
+    kind:
+      | "rentals"
+      | "entitlements"
+      | "reservations"
+      | "pools"
+      | "usage"
+      | "splits"
+      | "agreements";
+    limit?: number;
+    model?: string;
+    order?: string;
+    query?: string;
+    state?: string;
+  };
   "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
     string,
     JsonValue
@@ -57,10 +74,5 @@ export interface Inputs20 {
     deltaDag?: JsonValue | null;
     deltaLedger?: JsonValue | null;
     reason: string;
-  };
-  "commerce.eis.accept_amendment": {
-    agreementId: string;
-    amendmentId: string;
-    approvalDigest?: string | null;
   };
 }

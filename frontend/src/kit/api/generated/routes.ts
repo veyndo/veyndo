@@ -253,10 +253,13 @@ export const routeSources = {
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
   "POST /api/merchant/commerce/optimization/evaluate":
     "src/modular_commerce_v4.rs",
+  "GET /api/merchant/commerce/orders/{id}/obligations":
+    "src/modular_commerce.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/reconcile": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/records/{kind}": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/release/status": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/release/verify": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/rentals": "src/modular_commerce.rs",
@@ -347,6 +350,7 @@ export const routeSources = {
   "PUT /api/merchant/receipts/settings": "src/operations/routes.rs",
   "GET /api/merchant/receipts/{id}/pdf": "src/operations/routes.rs",
   "POST /api/merchant/reports": "src/studio/reports.rs",
+  "GET /api/merchant/reports/business": "src/studio/reports.rs",
   "PUT /api/merchant/reviews/{id}": "src/routes.rs",
   "POST /api/merchant/site/apply":
     "extensions/apps/site-builder/design_agent.rs",

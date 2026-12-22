@@ -26,14 +26,14 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
 | [Customers](customers.md) | 32 | 12 | 0 |
-| [Orders](orders.md) | 38 | 21 | 0 |
+| [Orders](orders.md) | 40 | 22 | 0 |
 | [Payments](payments.md) | 42 | 11 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 86 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
-| [Studio](studio.md) | 41 | 16 | 0 |
+| [Studio](studio.md) | 42 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 57 | 22 | 1 |
 
@@ -158,6 +158,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.metering.record`](pricing.md#tool-commerce-metering-record) | pricing | merchant | yes | low | no |
 | [`commerce.models.compile`](orders.md#tool-commerce-models-compile) | orders | merchant | yes | low | no |
 | [`commerce.reconcile`](orders.md#tool-commerce-reconcile) | orders | merchant | no | low | no |
+| [`commerce.records.list`](orders.md#tool-commerce-records-list) | orders | merchant | no | low | no |
 | [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |
 | [`commerce.rentals.transition`](orders.md#tool-commerce-rentals-transition) | orders | merchant | yes | medium | no |
 | [`commerce.splits.record`](payments.md#tool-commerce-splits-record) | payments | merchant | yes | medium | no |

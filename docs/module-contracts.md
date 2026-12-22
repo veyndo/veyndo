@@ -18,16 +18,16 @@ Required, optional, projection and host describe the target installation contrac
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 4 | 184 | 44 | 57 | 15 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 1 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 3 | 7 | 94 | 21 | 38 | 8 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 4 | 8 | 42 | 11 | 42 | 22 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 119 | 22 | 40 | 8 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
-| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |
+| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 2 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 3 | 198 | 16 | 41 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 42 | 9 |
 
 ## apps
 
@@ -238,6 +238,10 @@ Accept resource quantities from a resolver and own the final capacity lock.
 - UI surfaces · none
 - Checks · `production_foundations`
 
+### Foreign table decisions
+
+- `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)
+
 ## marketing
 
 Rules, coupons, promotions, flows and sales channels
@@ -278,6 +282,10 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 
 ### Foreign table decisions
 
+- `inventory.capacity_allocations` · read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)
+- `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)
+- `core.kernel_obligations` · read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)
+- `core.kernel_quotes` · read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)
 - `catalog.order_downloads` · read: reads download grants to project an order for the buyer (downloads.rs)
 - `catalog.product_assets` · read: reads product asset metadata in the same statement as product rows (downloads.rs)
 - `marketing.sales_channels` · read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)
@@ -301,6 +309,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 
 - `apps.app_packages` · read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
+- `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
 
@@ -331,6 +340,11 @@ Receive the admitted context from the host. Return exact prices and provenance.
 - Published events · none
 - UI surfaces · none
 - Checks · `currencies`
+
+### Foreign table decisions
+
+- `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)
+- `payments.payment_subscriptions` · read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)
 
 ## protocols
 

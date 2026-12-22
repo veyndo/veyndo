@@ -2144,6 +2144,13 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "commerce.records.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "commerce.reconcile": {
     id?: string;
     items?: Array<JsonValue>;

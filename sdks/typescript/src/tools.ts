@@ -1989,8 +1989,10 @@ export interface CommerceEntitlementsGrantOutput {
 
 /** Input of `commerce.entitlements.transition`. */
 export interface CommerceEntitlementsTransitionInput {
-  "action": string;
+  "action": "activate" | "redeem" | "renew" | "suspend" | "revoke";
   "id": string;
+  /** The new end of the access when it is renewed, in seconds since 1970. */
+  "newValidUntil"?: number;
   "revision": number;
   [key: string]: unknown;
 }
@@ -2009,8 +2011,11 @@ export interface CommerceEntitlementsTransitionOutput {
 export interface CommerceRentalsCreateInput {
   "allocationId"?: string;
   "depositMinor": number;
+  /** When the rented thing is due back, in seconds since 1970. */
+  "endsAt"?: number;
   "orderId": string;
   "resourceKey": string;
+  "startsAt"?: number;
   [key: string]: unknown;
 }
 
@@ -2026,7 +2031,9 @@ export interface CommerceRentalsCreateOutput {
 
 /** Input of `commerce.rentals.transition`. */
 export interface CommerceRentalsTransitionInput {
-  "action": string;
+  "action": "handover" | "return_clean" | "claim_damage" | "close";
+  /** What claim_damage keeps of the deposit, in minor units. */
+  "damageMinor"?: number;
   "id": string;
   "revision": number;
   [key: string]: unknown;
@@ -2034,6 +2041,33 @@ export interface CommerceRentalsTransitionInput {
 
 /** Output of `commerce.rentals.transition`. */
 export interface CommerceRentalsTransitionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.records.list`. */
+export interface CommerceRecordsListInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  /** Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970. */
+  "endsBefore"?: number;
+  "kind": "rentals" | "entitlements" | "reservations" | "pools" | "usage" | "splits" | "agreements";
+  "limit"?: number;
+  /** The id of a business model, active for every active one, or unassigned for records whose order names none. */
+  "model"?: string;
+  /** The order, or for metered usage the subscription, the records belong to. */
+  "order"?: string;
+  "query"?: string;
+  /** One state or several, separated by commas. */
+  "state"?: string;
+}
+
+/** Output of `commerce.records.list`. */
+export interface CommerceRecordsListOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -6101,6 +6135,7 @@ export interface ToolInputs {
   "commerce.entitlements.transition": CommerceEntitlementsTransitionInput;
   "commerce.rentals.create": CommerceRentalsCreateInput;
   "commerce.rentals.transition": CommerceRentalsTransitionInput;
+  "commerce.records.list": CommerceRecordsListInput;
   "commerce.reconcile": CommerceReconcileInput;
   "checkout.payment.methods": CheckoutPaymentMethodsInput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeInput;
@@ -6365,6 +6400,7 @@ export interface ToolOutputs {
   "commerce.entitlements.transition": CommerceEntitlementsTransitionOutput;
   "commerce.rentals.create": CommerceRentalsCreateOutput;
   "commerce.rentals.transition": CommerceRentalsTransitionOutput;
+  "commerce.records.list": CommerceRecordsListOutput;
   "commerce.reconcile": CommerceReconcileOutput;
   "checkout.payment.methods": CheckoutPaymentMethodsOutput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeOutput;
@@ -6630,7 +6666,8 @@ export const toolCatalog = {
   "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },
   "commerce.entitlements.transition": { component: "orders", readOnly: false, description: "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS" },
   "commerce.rentals.create": { component: "orders", readOnly: false, description: "Create a rental handover record linked to an optional capacity allocation and deposit" },
-  "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity" },
+  "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental (handover, return_clean, claim_damage with damageMinor, close)" },
+  "commerce.records.list": { component: "orders", readOnly: true, description: "List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record" },
   "commerce.reconcile": { component: "orders", readOnly: true, description: "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan" },
   "checkout.payment.methods": { component: "payments", readOnly: true, description: "List redacted saved methods for the current owning customer account" },
   "checkout.payment.method.revoke": { component: "payments", readOnly: false, description: "Revoke the owning customer saved method and queue provider cleanup" },
@@ -6641,7 +6678,7 @@ export const toolCatalog = {
   "merchant.payment.providers": { component: "payments", readOnly: false, description: "Read installed payment contracts and merchant account readiness" },
   "merchant.payment.onboarding": { component: "payments", readOnly: false, description: "Approved provider onboarding scoped to merchant and sales channel" },
   "commerce.splits.record": { component: "payments", readOnly: false, description: "Record a multi-party settlement split ledger entry in PostgreSQL" },
-  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout after verifying KYC/verification gating" },
+  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
   "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions and jobs" },

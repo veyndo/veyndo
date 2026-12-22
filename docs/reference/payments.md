@@ -1957,7 +1957,7 @@ let result = client.mcp().call_raw("commerce.splits.refund", json!({"orderId": "
 
 ### `commerce.splits.release` {: #tool-commerce-splits-release }
 
-Release a party payout after verifying KYC/verification gating.
+Release a party payout; the server allows it only while a verified payout provider is connected.
 
 | Fact | Value |
 | --- | --- |

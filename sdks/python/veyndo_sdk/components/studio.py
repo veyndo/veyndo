@@ -73,6 +73,11 @@ class StudioApi:
         """`GET /api/merchant/overview`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/overview", {}, body=body, query=query, headers=headers)
 
+    def get_merchant_reports_business(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/reports/business`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/reports/business", {}, body=body, query=query, headers=headers)
+
     def get_merchant_site_context(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/site/context`. Permission `channels.read`."""

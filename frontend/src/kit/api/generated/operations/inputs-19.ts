@@ -24,18 +24,22 @@ export interface Inputs19 {
     subjectId: string;
   } & Record<string, JsonValue>;
   "commerce.entitlements.transition": {
-    action: string;
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
     id: string;
+    newValidUntil?: number;
     revision: number;
   } & Record<string, JsonValue>;
   "commerce.rentals.create": {
     allocationId?: string;
     depositMinor: number;
+    endsAt?: number;
     orderId: string;
     resourceKey: string;
+    startsAt?: number;
   } & Record<string, JsonValue>;
   "commerce.rentals.transition": {
-    action: string;
+    action: "handover" | "return_clean" | "claim_damage" | "close";
+    damageMinor?: number;
     id: string;
     revision: number;
   } & Record<string, JsonValue>;

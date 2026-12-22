@@ -1,0 +1,173 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- One page of metered periods, newest first: open ones with their readings so far, closed ones with their charge.\n-- `measured` walks the index from one period and subscription to the next, so many readings of a period cost one probe.\nWITH RECURSIVE measured AS (\n  (SELECT u.period_key, u.subscription_id FROM usage_measurements u WHERE u.tenant=$1\n   ORDER BY u.period_key DESC, u.subscription_id DESC LIMIT 1)\n  UNION ALL\n  SELECT n.period_key, n.subscription_id FROM measured m CROSS JOIN LATERAL (\n    SELECT u.period_key, u.subscription_id FROM usage_measurements u\n    WHERE u.tenant=$1 AND (u.period_key,u.subscription_id)<(m.period_key,m.subscription_id)\n    ORDER BY u.period_key DESC, u.subscription_id DESC LIMIT 1) n\n), periods AS (\n  SELECT period_key, subscription_id FROM measured\n  UNION SELECT r.period_key, r.subscription_id FROM usage_period_ratings r WHERE r.tenant=$1\n)\nSELECT p.period_key AS \"period_key!\", p.subscription_id AS \"subscription_id!\",\n       CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END AS \"state!\",\n       coalesce(t.units,r.total_units,0) AS \"total_units!\", coalesce(t.meter_unit,r.pricing_terms->>'unit') AS \"meter_unit?\",\n       t.source AS \"source?\", r.included_units AS \"included_units?\", r.overage_units AS \"overage_units?\",\n       r.total_minor AS \"total_minor?\", r.currency AS \"currency?\", r.tariff_version AS \"tariff_version?\",\n       l.tariff_version AS \"last_version?\", l.currency AS \"last_currency?\", l.pricing_terms AS \"last_terms?\",\n       o.model_lock_id AS \"model_lock?\"\nFROM periods p\nLEFT JOIN usage_period_ratings r ON r.tenant=$1 AND r.subscription_id=p.subscription_id AND r.period_key=p.period_key\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=p.subscription_id OR k.idempotency_key IN (\n    p.subscription_id, 'subscription:'||p.subscription_id, 'checkout:order:'||p.subscription_id,\n    'checkout:order:'||regexp_replace(p.subscription_id,'^agr_',''),\n    'checkout:order:'||(SELECT s.initial_order_id FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id)))\n  ORDER BY k.idempotency_key<>'checkout:order:'||p.subscription_id, k.idempotency_key<>p.subscription_id, k.id LIMIT 1) o ON true\nLEFT JOIN LATERAL (\n  SELECT sum(u.quantity)::bigint AS units, max(u.meter_unit) AS meter_unit, max(u.source) AS source FROM usage_measurements u\n  WHERE u.tenant=$1 AND u.subscription_id=p.subscription_id AND u.period_key=p.period_key) t ON true\nLEFT JOIN LATERAL (\n  SELECT c.tariff_version, c.currency, c.pricing_terms FROM usage_period_ratings c\n  WHERE c.tenant=$1 AND c.subscription_id=p.subscription_id AND r.period_key IS NULL\n  ORDER BY c.period_key DESC LIMIT 1) l ON true\nWHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR (CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END)=ANY($3))\n  AND ($4::text IS NULL OR p.subscription_id IN ($4,'agr_'||$4,'subscription:'||$4,'checkout:order:'||$4) OR EXISTS(\n    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=$4))\n  AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)\n  AND ($6::text IS NULL OR (p.period_key,p.subscription_id)<($6,$7))\nORDER BY p.period_key DESC, p.subscription_id DESC LIMIT $8\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period_key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "subscription_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total_units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "meter_unit?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "source?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "included_units?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "included_units"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "overage_units?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "overage_units"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "total_minor?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "currency?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "tariff_version?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "tariff_version"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "last_version?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "tariff_version"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "last_currency?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "last_terms?",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "pricing_terms"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "model_lock?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "model_lock_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "5c9c92ee33366df9964843b36fd470bf2adf0dc85b98ce1714debcf454a0f191"
+}

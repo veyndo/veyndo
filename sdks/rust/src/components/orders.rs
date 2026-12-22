@@ -26,6 +26,21 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/orders/{id}/obligations` · permission `orders.read`
+    pub async fn get_merchant_commerce_orders_by_id_obligations(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/orders/{id}/obligations",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/orders/{id}/projection` · permission `orders.read`
     pub async fn get_merchant_commerce_orders_by_id_projection(
         &self,
@@ -37,6 +52,21 @@ impl OrdersApi<'_> {
                 Method::GET,
                 "/api/merchant/commerce/orders/{id}/projection",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/records/{kind}` · permission `orders.read`
+    pub async fn get_merchant_commerce_records_by_kind(
+        &self,
+        kind: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/records/{kind}",
+                &[("kind", kind)],
                 options,
             )
             .await

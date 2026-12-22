@@ -3201,7 +3201,7 @@
     },
     {
       "name": "commerce.splits.release",
-      "description": "Release a party payout after verifying KYC/verification gating",
+      "description": "Release a party payout; the server allows it only while a verified payout provider is connected",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceSplitsReleaseInput"

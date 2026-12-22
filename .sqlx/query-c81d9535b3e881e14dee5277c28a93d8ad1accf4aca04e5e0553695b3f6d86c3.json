@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The shares that wait to be paid out, per currency.\nSELECT s.currency, max(s.currency_scale) AS \"currency_scale!\", count(*) AS \"shares!\",\n       sum((h->>'shareMinor')::bigint)::bigint AS \"amount_minor!\"\nFROM order_settlement_splits s CROSS JOIN LATERAL jsonb_array_elements(s.shares) h\nWHERE s.tenant=$1 AND (h->>'shareMinor')::bigint>0 AND NOT s.released_parties ? (h->>'partyId')\n  AND ($2::text[] IS NULL OR coalesce((\n    SELECT split_part(k.model_lock_id,'@',1) FROM kernel_agreements k\n    WHERE k.tenant=s.tenant AND k.idempotency_key IN ('checkout:order:'||s.order_id, s.order_id)\n    ORDER BY k.idempotency_key=s.order_id LIMIT 1),'')=ANY($2))\nGROUP BY s.currency ORDER BY s.currency\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "currency_scale!",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "shares!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c81d9535b3e881e14dee5277c28a93d8ad1accf4aca04e5e0553695b3f6d86c3"
+}
