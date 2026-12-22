@@ -157,6 +157,26 @@ pub async fn succeeded(tx: &mut PgConnection, id: &str, response: &Value) -> Res
     Ok(())
 }
 
+/// Drops the provider's answers and notices about the payments of these orders, which name the payer; every payment
+/// keeps its amounts, states and references.
+pub async fn forget_payer(tx: &mut PgConnection, tenant: &str, orders: &[String]) -> Result<()> {
+    sqlx::query!(
+        "UPDATE payment_jobs j SET response=NULL FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND j.tenant=p.tenant AND j.attempt_id=p.id AND j.state='succeeded' AND j.response IS NOT NULL",
+        tenant,
+        orders
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        "UPDATE payment_inbox i SET data='{}' FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND i.tenant=p.tenant AND i.provider=p.provider AND p.provider_order IN (i.data#>>'{resource,supplementary_data,related_ids,order_id}',i.data#>>'{resource,id}')",
+        tenant,
+        orders
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Records a failed dispatch: `state` is `queued` for another try in two seconds, or the terminal `failed`/`uncertain`.
 pub async fn failed(tx: &mut PgConnection, id: &str, state: &str, error: &str) -> Result<()> {
     sqlx::query!("UPDATE payment_jobs SET state=$1,error=$2,lease_until=NULL,available_at=now()+interval '2 seconds' WHERE id=$3", state, error, id).execute(tx).await?;

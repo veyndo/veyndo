@@ -6,6 +6,7 @@ use std::sync::Arc;
 use veyndo_core::PortFuture;
 use veyndo_customers::ports::{Erased, Purchases};
 use veyndo_customers::store::customers::OrderTotals;
+use veyndo_orders::store::customer_orders;
 use veyndo_shop::types::cart::StoredCart;
 use veyndo_studio::store::history;
 
@@ -65,6 +66,8 @@ impl Purchases for Server {
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
             veyndo_payments::store::saved_instruments::revoke_all(&mut *conn, t, person.id).await?;
+            let orders = customer_orders::forget_answers(&mut *conn, t, person.id).await?;
+            veyndo_payments::store::jobs::forget_payer(&mut *conn, t, &orders).await?;
             #[cfg(feature = "b2b")]
             if !crate::migrations::procurement_absent(&mut *conn).await? {
                 use veyndo_b2b::store::{approvals, organization, quotes};
@@ -97,8 +100,7 @@ impl Purchases for Server {
         customer: Option<&'a str>,
     ) -> PortFuture<'a, OrderTotals> {
         Box::pin(async move {
-            let totals =
-                veyndo_orders::store::customer_orders::account_totals(&self.0, t, customer).await?;
+            let totals = customer_orders::account_totals(&self.0, t, customer).await?;
             Ok(OrderTotals {
                 count: totals.count,
                 amount: totals.amount,
@@ -111,9 +113,7 @@ impl Purchases for Server {
         t: &'a str,
         email: &'a str,
     ) -> PortFuture<'a, Option<(Value, String)>> {
-        Box::pin(veyndo_orders::store::customer_orders::latest_guest(
-            &self.0, t, email,
-        ))
+        Box::pin(customer_orders::latest_guest(&self.0, t, email))
     }
 }
 

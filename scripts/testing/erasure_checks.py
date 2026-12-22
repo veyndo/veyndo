@@ -57,6 +57,16 @@ def saved_method(tenant, customer, order):
       VALUES('{tenant}','subscription','{customer}','instrument','consent','{order}','{attempt}','mug','{{}}',100,'EUR',2,'month',1,now(),now()+interval '30 days');""")
 
 
+def paid_through_a_provider(tenant, order, words):
+    """What a payment provider answers and reports about a payment names the payer."""
+    payer = json.dumps({"payer": {"email_address": words[0], "name": {"surname": words[1]}}})
+    sql(f"""UPDATE payment_attempts SET provider_order='PROVIDER-{order}' WHERE tenant='{tenant}' AND order_id='{order}';
+    INSERT INTO payment_jobs(id,tenant,attempt_id,operation,fingerprint,state,response)
+      SELECT 'capture-{order}',tenant,id,'capture','fixture','succeeded','{payer}' FROM payment_attempts WHERE tenant='{tenant}' AND order_id='{order}';
+    INSERT INTO payment_inbox(tenant,provider,event_id,data)
+      VALUES('{tenant}','fixture','notice-{order}','{payer}'::jsonb||jsonb_build_object('resource',jsonb_build_object('id','PROVIDER-{order}')))""")
+
+
 def fill(call, session, product="mug", unit=None):
     """A cart ready to be ordered; the answer is its buyer's headers."""
     cart = call("/store-api/checkout/cart", {}, session)
@@ -73,12 +83,12 @@ def buy(call, session):
     return call("/store-api/checkout/order", {}, {**fill(call, session), "Idempotency-Key": uuid.uuid4().hex})
 
 
-def person(call, public, name):
+def person(call, public, name, addresses=True):
     """A registered customer: their address, a pattern for each word that names them, the registration and the session."""
     mark = uuid.uuid4().hex[:8]
     email, surname, company = f"{name}-{mark}@example.test", f"Lovelace{mark}", f"Engine{mark}"
     address = {"firstName": "Ada", "lastName": surname, "name": f"Ada {surname}", "company": company, "street": f"Lane{mark} 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
-    registration = {"name": f"Ada {surname}", "firstName": "Ada", "lastName": surname, "company": company, "email": email, "password": PASSWORD, "billingAddress": address, "shippingAddress": address}
+    registration = {"name": f"Ada {surname}", "firstName": "Ada", "lastName": surname, "company": company, "email": email, "password": PASSWORD, **({"billingAddress": address, "shippingAddress": address} if addresses else {})}
     session = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}
     return email, (email, surname, company, f"Lane{mark}"), registration, session
 
@@ -116,6 +126,9 @@ def check(call, shop):
     call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy", "quotes"]}}, merchant)
     company_requests(call, session, words)
     saved_method(tenant, customer, order)
+    paid_through_a_provider(tenant, order, words)
+    started = {"revision": call("/api/merchant/orders/" + order, h=merchant)["revision"], "kind": "order", "state": "in_progress", "requestKey": "start-" + order}
+    call(f"/api/merchant/orders/{order}/transition", started, merchant)
     settle(tenant)
     waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND definition->>'orderId'='{later}' RETURNING id")
     assert waiting, "no flow reacted to the order"
@@ -127,7 +140,7 @@ def check(call, shop):
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
-    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews"} <= known, known
+    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"
     revision = call(path, h=merchant)["revision"]
     call(path, {"revision": revision}, public, method="DELETE", expected=401)
@@ -160,6 +173,7 @@ def check(call, shop):
 
     assert int(sql(f"SELECT count(*) FROM kernel_state_events WHERE tenant='{tenant}'")) > 0
     assert standing(call, merchant, order)[0] == before, "balances and obligations changed"
+    call(f"/api/merchant/orders/{order}/transition", started, merchant, expected=409)
     stored = call("/api/merchant/orders/" + order, h=merchant)
     assert stored["orderCustomer"]["customerId"] == customer, stored["orderCustomer"]
     again = {**public, "x-customer-token": call("/store-api/account/register", registration, public)["customerToken"]}

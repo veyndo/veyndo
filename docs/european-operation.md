@@ -172,6 +172,7 @@ In one transaction the shop
 - empties the account and deletes its addresses, sessions, linked agents and change history,
 - removes the person from their carts, private preferences and observations,
 - deletes their product reviews,
+- drops what payment providers answered and reported about the payer; amounts, states and references stay,
 - ends company memberships and revokes saved payment methods; quotes and approvals they asked for keep items, prices and decisions, without contact data, addresses and messages,
 - ends waiting and running flows for the person and drops what finished flows and delivered events held about them.
 
@@ -187,8 +188,10 @@ revision or an unknown customer.
 **What stays:** orders and issued documents keep the contact data of the purchase as
 business records of the shop; deleting them after the legal retention period is not
 automated. An event that an app or a flow has not finished with keeps its payload
-until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Consumer requests, data
-already sent to apps, e-mail and payment providers, and backups are not covered.
+until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Consumer requests, notes of
+your team on orders and in conversations with the assistant, what a payment provider
+answers after the erasure, data already sent to apps, e-mail and payment providers, and
+backups are not covered.
 
 ## Requirements catalog and actual implementation boundary
 

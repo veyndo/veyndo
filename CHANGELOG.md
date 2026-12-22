@@ -33,8 +33,10 @@ Breaking for API clients. These rules now hold:
 ## Customer erasure · 22 December 2026
 
 - `DELETE /api/merchant/customers/{email}` removes the person behind an account at its revision and
-  emits `customer.erased`. Orders, agreements and balances keep the account ID
-  ([what it covers and what stays](docs/european-operation.md#erase-a-customer)).
+  emits `customer.erased`. It also covers product reviews, company quotes and approvals, running
+  flows and what payment providers reported about the payer. Orders, agreements and balances keep the
+  account ID ([what it covers and what stays](docs/european-operation.md#erase-a-customer)).
+- A sign-in or a new cart that arrives while the account is erased is answered with 401.
 
 ## V4 foundation · 21 December 2026
 
