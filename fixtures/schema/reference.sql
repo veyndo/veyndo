@@ -947,6 +947,20 @@ ALTER TABLE ONLY public.inventory_reservations
 
 ALTER TABLE ONLY public.inventory_reservations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.kernel_agreement_terms
+    ADD CONSTRAINT kernel_agreement_terms_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
+
+ALTER TABLE ONLY public.kernel_agreement_terms
+    ADD CONSTRAINT kernel_agreement_terms_amendment_fk FOREIGN KEY (tenant, amendment_id) REFERENCES public.kernel_amendments(tenant, id);
+
+ALTER TABLE ONLY public.kernel_agreement_terms
+    ADD CONSTRAINT kernel_agreement_terms_amendment_uniq UNIQUE (tenant, amendment_id);
+
+ALTER TABLE ONLY public.kernel_agreement_terms
+    ADD CONSTRAINT kernel_agreement_terms_pkey PRIMARY KEY (tenant, agreement_id, terms_seq);
+
+ALTER TABLE ONLY public.kernel_agreement_terms FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.kernel_agreements
     ADD CONSTRAINT kernel_agreements_idem_uniq UNIQUE (tenant, idempotency_key);
 
@@ -2434,6 +2448,8 @@ ALTER TABLE public.intelligence_experiments ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.inventory_reservations ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.kernel_agreement_terms ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.kernel_agreements ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_allocations ENABLE ROW LEVEL SECURITY;
@@ -3328,6 +3344,15 @@ BEGIN
             USING ERRCODE = 'check_violation';
     END IF;
     RETURN NULL;
+END;
+$$;
+
+CREATE FUNCTION public.kernel_guard_agreed_terms() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RAISE EXCEPTION 'agreed terms and due dates are fixed when the agreement is committed'
+        USING ERRCODE = 'check_violation';
 END;
 $$;
 
@@ -4723,6 +4748,8 @@ CREATE POLICY authenticated_scope ON public.intelligence_experiments AS RESTRICT
 
 CREATE POLICY authenticated_scope ON public.inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.kernel_agreement_terms AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.kernel_agreements AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_allocations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5156,6 +5183,8 @@ CREATE POLICY core_tenant_scope ON public.intelligence_assignments USING (((curr
 CREATE POLICY core_tenant_scope ON public.intelligence_experiments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_agreement_terms USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_agreements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6814,6 +6843,18 @@ CREATE TABLE public.inventory_reservations (
     quantity integer NOT NULL,
     released boolean DEFAULT false NOT NULL,
     CONSTRAINT inventory_reservations_quantity_check CHECK ((quantity > 0))
+);
+
+CREATE TABLE public.kernel_agreement_terms (
+    tenant text NOT NULL,
+    agreement_id text NOT NULL,
+    terms_seq integer NOT NULL,
+    amendment_id text NOT NULL,
+    terms jsonb NOT NULL,
+    effective_from timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT kernel_agreement_terms_seq_chk CHECK ((terms_seq > 0)),
+    CONSTRAINT kernel_agreement_terms_terms_chk CHECK (((jsonb_typeof(terms) = 'object'::text) AND (terms ? 'positions'::text)))
 );
 
 CREATE TABLE public.kernel_agreements (
@@ -8775,6 +8816,10 @@ CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFEREN
 
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
 
+CREATE TRIGGER trg_kernel_agreement_terms_immutable BEFORE DELETE OR UPDATE ON public.kernel_agreement_terms FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
+CREATE TRIGGER trg_kernel_agreements_terms_fixed BEFORE UPDATE ON public.kernel_agreements FOR EACH ROW WHEN ((old.terms IS DISTINCT FROM new.terms)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
+
 CREATE TRIGGER trg_kernel_attestations_immutable BEFORE DELETE OR UPDATE ON public.kernel_attestations FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
 CREATE TRIGGER trg_kernel_ledger_entries_immutable BEFORE DELETE OR UPDATE ON public.kernel_ledger_entries FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
@@ -8784,6 +8829,8 @@ CREATE TRIGGER trg_kernel_ledger_tx_immutable BEFORE DELETE OR UPDATE ON public.
 CREATE TRIGGER trg_kernel_meter_readings_guard BEFORE DELETE OR UPDATE ON public.kernel_meter_readings FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_meter_reading();
 
 CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON public.kernel_obligation_edges FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
+CREATE TRIGGER trg_kernel_obligations_due_fixed BEFORE UPDATE ON public.kernel_obligations FOR EACH ROW WHEN ((old.due_at IS DISTINCT FROM new.due_at)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
 
 CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
@@ -9163,6 +9210,9 @@ COPY public.intelligence_experiments (tenant, id, channel, data, revision, state
 
 
 COPY public.inventory_reservations (tenant, attempt_id, product_id, quantity, released) FROM stdin;
+
+
+COPY public.kernel_agreement_terms (tenant, agreement_id, terms_seq, amendment_id, terms, effective_from, created_at) FROM stdin;
 
 
 COPY public.kernel_agreements (tenant, id, quote_id, offer_id, offer_version, offer_digest, model_lock_id, model_lock_digest, quote_digest, pinned_provider_digests, agreement_digest, parties, terms, state, idempotency_key, revision, created_at) FROM stdin;

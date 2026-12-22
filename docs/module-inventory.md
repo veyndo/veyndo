@@ -310,7 +310,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
 | [src/modular_commerce/checkout.rs](../src/modular_commerce/checkout.rs) | Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with. |
-| [src/modular_commerce/metering.rs](../src/modular_commerce/metering.rs) | Metered usage of a subscription: the rated period and its kernel close share one valuation, one key and one transaction. |
+| [src/modular_commerce/metering.rs](../src/modular_commerce/metering.rs) | Metered usage of a subscription: readings, and the close of a period with the tariff its agreement carries. |
 | [src/modular_commerce/records.rs](../src/modular_commerce/records.rs) | Entitlements and rentals of an order: the shop's own rows and, in the same transaction, the kernel evidence and deposit postings behind them. |
 | [src/modular_commerce.rs](../src/modular_commerce.rs) | Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks). |
 | [src/modular_commerce_v4.rs](../src/modular_commerce_v4.rs) | Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3). |
@@ -410,8 +410,10 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/orders_kernel/capacity.rs](../src/ports/orders_kernel/capacity.rs) | Time windows of a shared resource: every booking is a kernel allocation first and a row of the inventory's window table second. |
 | [src/ports/orders_kernel/facts.rs](../src/ports/orders_kernel/facts.rs) | Evidence about one obligation of an agreement: which obligation a fact is about, and what recording it does. |
 | [src/ports/orders_kernel/money.rs](../src/ports/orders_kernel/money.rs) | Money events of an order as balanced kernel ledger transactions, each posted once per key. |
-| [src/ports/orders_kernel/opening.rs](../src/ports/orders_kernel/opening.rs) | Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment. |
+| [src/ports/orders_kernel/opening.rs](../src/ports/orders_kernel/opening.rs) | Opening the agreement of an order: the model lock its lines follow, the quote and the terms, the held windows, the receivable and the facts known at that moment. |
 | [src/ports/orders_kernel/port_tests.rs](../src/ports/orders_kernel/port_tests.rs) | The order kernel port on a real database under forced row security: orders from other channels, evidence by obligation type and money events, each inside the caller's transaction. |
+| [src/ports/orders_kernel/price.rs](../src/ports/orders_kernel/price.rs) | What an order costs and when its steps are due, as its agreement states them: every cart line and the shipping with |
+| [src/ports/orders_kernel/price_tests.rs](../src/ports/orders_kernel/price_tests.rs) | What the agreement of an order states: positions, tax split and basis from its document, and the due date of each step. |
 | [src/ports/orders_kernel.rs](../src/ports/orders_kernel.rs) | The orders component's kernel port: finds, opens and reads the agreement of an order; evidence and money are in the submodules. |
 | [src/ports/payments.rs](../src/ports/payments.rs) | The ledger records of components that build on payments: the cart order snapshot and the experiment reward (checkout) with its policy outcome (intelligence) in the ledger transaction, the payment history of an order (studio) on the reader snapshot, and the shop's sales channels (marketing). |
 | [src/ports/pricing.rs](../src/ports/pricing.rs) | The server's implementation of the pricing references port: products, open carts and purchasing units read through their owners' stores. |
@@ -558,6 +560,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/effects.rs](../crates/kernel/src/effects.rs) | Atom 7 (Effect & Attestation): Strict outbox boundary outside DB TX, Unknown reconciliation, and immutable proofs. |
 | [crates/kernel/src/eis/buyer.rs](../crates/kernel/src/eis/buyer.rs) | What a storefront caller may do with the EIS verbs, whichever transport carries the call: which verbs, on whose quotes, holds and agreements, and at which price. |
+| [crates/kernel/src/eis/rules.rs](../crates/kernel/src/eis/rules.rs) | Price rules of a shop: registering its Wasm code, loading it from PostgreSQL after a restart, and choosing the rule that prices a quote or a period. |
 | [crates/kernel/src/eis.rs](../crates/kernel/src/eis.rs) | Ring-0 Economic Instruction Set (EIS v1) dispatcher, typed contracts, and deterministic ActionSpace computation. |
 | [crates/kernel/src/ledger.rs](../crates/kernel/src/ledger.rs) | Atom 6 (Conserved Ledger): Append-only multi-asset double-entry accounting with conservation invariant. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
@@ -569,10 +572,13 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/store/attestations.rs](../crates/kernel/src/store/attestations.rs) | Attestations: immutable evidence that settles an obligation, or documents an event on it, inside the caller's transaction. |
 | [crates/kernel/src/store/history.rs](../crates/kernel/src/store/history.rs) | Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction. |
 | [crates/kernel/src/store/ledger_posting.rs](../crates/kernel/src/store/ledger_posting.rs) | Ledger postings: accounts, balanced transactions and their idempotent replay inside the caller's transaction. |
-| [crates/kernel/src/store/metering.rs](../crates/kernel/src/store/metering.rs) | Metered usage: deduplicated readings and the one-way close of a period with the amount its valuation gave. |
+| [crates/kernel/src/store/metering.rs](../crates/kernel/src/store/metering.rs) | Metered usage: deduplicated readings and the one-way close of a period with the terms its agreement carries. |
 | [crates/kernel/src/store/parties.rs](../crates/kernel/src/store/parties.rs) | Which party a kernel principal stands for and what it holds: the reads that decide ownership. |
 | [crates/kernel/src/store/replay.rs](../crates/kernel/src/store/replay.rs) | Reads kernel rows next to what their history, attestations and ledger entries rebuild, page by page. |
+| [crates/kernel/src/store/terms.rs](../crates/kernel/src/store/terms.rs) | Agreed terms in PostgreSQL: the terms and due dates written with an agreement, the terms an accepted amendment put in force, and which of them a period uses. |
 | [crates/kernel/src/store.rs](../crates/kernel/src/store.rs) | Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation. |
+| [crates/kernel/src/terms.rs](../crates/kernel/src/terms.rs) | The terms an agreement carries: model, price rule, positions, currency, tax basis and due rule. They are fixed when it |
+| [crates/kernel/src/terms_tests.rs](../crates/kernel/src/terms_tests.rs) | Agreed terms: what a commit fixes, how a period is rated, and which changes are refused. |
 | [crates/kernel/src/traits.rs](../crates/kernel/src/traits.rs) | Core trait contracts, canonical lock resolution, and verb dispatch types for Ring-0 and Ring-1 ports. |
 | [crates/kernel/src/valuation.rs](../crates/kernel/src/valuation.rs) | Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
@@ -585,6 +591,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/verified_kernel.rs](../crates/kernel/src/verified_kernel.rs) | Public facade for the closed, domain-owned Rust policies extracted to Lean. |
 | [crates/kernel/src/wasm.rs](../crates/kernel/src/wasm.rs) | Ring-1 isolated Wasmtime/WIT ValuationPort with deterministic fuel & memory limits. |
 | [crates/kernel/tests/ledger_proptest.rs](../crates/kernel/tests/ledger_proptest.rs) | Property-based formal invariant test proving multi-asset ledger conservation across 10,000 random sequences. |
+| [crates/kernel/tests/pg_agreement_terms.rs](../crates/kernel/tests/pg_agreement_terms.rs) | Real PostgreSQL suite for agreed terms: written once at commit, unmoved by later model versions, changed only by an accepted amendment for later periods. |
 | [crates/kernel/tests/pg_invariants.rs](../crates/kernel/tests/pg_invariants.rs) | Real PostgreSQL 17.11 Ring-0 kernel invariant suite covering RLS, 32-way concurrency, triggers, Wasm/WIT, and A3 process crash recovery. |
 | [crates/kernel/tests/pg_model_algebra.rs](../crates/kernel/tests/pg_model_algebra.rs) | Real PostgreSQL 17.11 Ring-0 algebraic compiler, A1/A2 adversarial, and 4 orthogonal reference composition suite. |
 | [crates/kernel/tests/pg_state_history.rs](../crates/kernel/tests/pg_state_history.rs) | Real PostgreSQL suite for the kernel history: replay from events, evidence modes, idempotent postings, metering closes and peak occupancy. |
@@ -1336,6 +1343,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
 | [components/core/migrations/0023-conditional-scope-grants.sql](../components/core/migrations/0023-conditional-scope-grants.sql) | Preserve the signed authority and column grants when installing a subset of providers. |
 | [components/core/migrations/0025-kernel-state-events.sql](../components/core/migrations/0025-kernel-state-events.sql) | Expand migration 0025 (core): append-only history of every mutable microkernel row, so the state can be |
+| [components/core/migrations/0026-kernel-agreement-terms.sql](../components/core/migrations/0026-kernel-agreement-terms.sql) | An agreement carries its terms (`kernel_agreements.terms`) and its obligations their due date from the |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -2172,7 +2180,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/src/domain/discount/boundaries.rs](../components/pricing/src/domain/discount/boundaries.rs) | Discount conservation at signed limits and against an independent prefix-rounding oracle. |
 | [components/pricing/src/domain/discount.rs](../components/pricing/src/domain/discount.rs) | Integer-cent proportional discount allocation; cumulative rounding conserves the exact basket discount. |
 | [components/pricing/src/domain/external_order.rs](../components/pricing/src/domain/external_order.rs) | Portable paid-order input and minor-unit reconciliation; host still verifies source authority and commits stock. |
-| [components/pricing/src/domain/metering.rs](../components/pricing/src/domain/metering.rs) | Idempotent metered usage ledger, quota allowances and tiered tariff rating for variable billing (C04/C05). |
+| [components/pricing/src/domain/metering.rs](../components/pricing/src/domain/metering.rs) | Idempotent metered usage ledger of a billing period (C04). What the usage costs is decided by the terms of its agreement in the kernel. |
 | [components/pricing/src/domain/money.rs](../components/pricing/src/domain/money.rs) | Exact signed minor-unit amounts with explicit currency scale: `Money` with its currency code, `Minor` on the calculation path. |
 | [components/pricing/src/domain/offer.rs](../components/pricing/src/domain/offer.rs) | Versioned commercial offer references binding native or foreign subjects to pricing, time windows and fulfilment commitments (B02). |
 | [components/pricing/src/domain/pricing.rs](../components/pricing/src/domain/pricing.rs) | The quantity price calculation in exact decimal arithmetic with whole minor-unit results. |
@@ -2195,7 +2203,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/src/service.rs](../components/pricing/src/service.rs) | Use cases of the pricing component. |
 | [components/pricing/src/store/currency_usage.rs](../components/pricing/src/store/currency_usage.rs) | Where a shop still refers to a currency: queued price jobs here, product prices, open carts and purchasing units through the references port. |
 | [components/pricing/src/store/group_automation.rs](../components/pricing/src/store/group_automation.rs) | The automation data of a customer group as flows change it: created on first use, locked for the change and stored with the next revision. Columns checked at compile time. |
-| [components/pricing/src/store/metering.rs](../components/pricing/src/store/metering.rs) | Transactional PostgreSQL store for metered usage ingestion and period tariff rating (C04, C05). |
+| [components/pricing/src/store/metering.rs](../components/pricing/src/store/metering.rs) | Transactional PostgreSQL store for metered usage readings and the invoiceable row of each billed period (C04, C05). |
 | [components/pricing/src/store/price_jobs.rs](../components/pricing/src/store/price_jobs.rs) | Reads of the price jobs of one shop. |
 | [components/pricing/src/store.rs](../components/pricing/src/store.rs) | The only place of the pricing component that contains SQL. |
 | [components/pricing/src/types/currency.rs](../components/pricing/src/types/currency.rs) | Explicit currency scales and rational exchange-rate settings, inherited by sales-channel overrides. |
@@ -3608,6 +3616,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/agent_payments.py](../scripts/agent_payments.py) | Agent payments through real HTTP/PostgreSQL and the neutral contract-fixture provider: an ACP purchase with a |
 | [scripts/agentic_commerce.py](../scripts/agentic_commerce.py) | Real UCP cart transfer into native checkout: scoped single-use capability and one durable order. |
 | [scripts/agentic_scenarios.py](../scripts/agentic_scenarios.py) | Customer agents use the native isolated shop, cart and checkout; only inference is synthetic. |
+| [scripts/agreed_terms.py](../scripts/agreed_terms.py) | Agreed terms over HTTP: an agreement keeps tariff, price rule and dates of its commit across a new model version and a server restart, and the price code of a shop serves that shop alone; synthetic data only. |
 | [scripts/api_catalogue.py](../scripts/api_catalogue.py) | Generate a drift-checked static HTTP route catalogue from the compiled Rust router declarations. |
 | [scripts/api_reference.py](../scripts/api_reference.py) | Generate the handbook API reference (docs/reference/) from the component contracts; `--check` fails on drift. |
 | [scripts/api_style.py](../scripts/api_style.py) | Lint the API v1 route table (src/api_v1/routes.json) against docs/api-style.md. |
@@ -3918,6 +3927,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/test_partition_coverage.py](../scripts/testing/test_partition_coverage.py) | Reject incomplete, stale or modified partition profiles before combining coverage. |
 | [scripts/testing/tooling_tests.py](../scripts/testing/tooling_tests.py) | Verification helpers reject coverage gaps and emit literal CI environment values. |
 | [scripts/testing/typed_inputs.py](../scripts/testing/typed_inputs.py) | Typed inputs gate: component and server functions read their JSON parameters through typed views. |
+| [scripts/testing/usage_agreement.py](../scripts/testing/usage_agreement.py) | Publishes what metered usage costs and binds an agreement on it, as a merchant does before a period can be billed. |
 | [scripts/testing/workspace_boundaries.py](../scripts/testing/workspace_boundaries.py) | Enforce reviewed Cargo owners and dependency capabilities, including aliases and unnamed helper crates. |
 | [scripts/testing/workspace_boundary_tests.py](../scripts/testing/workspace_boundary_tests.py) | Mutation controls against real Cargo metadata: aliases, hidden helpers, build scripts and source-owner escapes. |
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |

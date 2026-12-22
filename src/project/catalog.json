@@ -1217,7 +1217,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "8bd8e873d76a054b56fcf39a3aafa131b796720d8b1173a70a4c73666b4028ad",
+    "contractHash": "ea201de179d1de6b40d7b1cd68ac5714e31292be7c99125730be5611fcb813aa",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1230,12 +1230,13 @@
       "components/core/migrations/0015-operations-telemetry.sql",
       "components/core/migrations/0020-kernel-atoms.sql",
       "components/core/migrations/0023-conditional-scope-grants.sql",
-      "components/core/migrations/0025-kernel-state-events.sql"
+      "components/core/migrations/0025-kernel-state-events.sql",
+      "components/core/migrations/0026-kernel-agreement-terms.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "262e726717b466ccd9159b2df3d554391242ebdf545486947e7f9603b0690d11",
+    "sourceHash": "63306150585274961e88f2d743b0ccf726f5d0299218bd5aaeff4d2d952994ff",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1243,6 +1244,7 @@
       "channel_metrics",
       "channel_metrics_hourly",
       "custom_types",
+      "kernel_agreement_terms",
       "kernel_agreements",
       "kernel_allocations",
       "kernel_amendments",
@@ -1508,7 +1510,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "ff6e09d5210109f6dd9200bc941137a3d22917b11931d15624812191d7a424a9",
+    "contractHash": "4e3a6ac611704508019c211603de35b6d1ad58194f9da9c0eb60ba410752ec6c",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1538,7 +1540,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "72394a0f37d2b50f3d05c28e64a2339b5a9501ee6e61e7254f77938021ad9961"
+        "schemaHash": "c4a04e938912fd22f97d9aa825b61e7977fe5a74cff414fec954fcd83d260b35"
       },
       "commerce.eis.commit_agreement": {
         "hasOutput": true,
@@ -1764,7 +1766,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "754aa87b3f4887ccccf9b4122b7ae1113c2fe87eaae5edddad32cd0ea632b57a",
+    "sourceHash": "a446ab77ff385152c6653d0c0567bb974ec6bf059589209c7e14810bb62de796",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2840,7 +2842,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "ef3e32fd5d06d94ccbcae45e72df89e45e49e8ae418b329b124413c1a44208db",
+    "contractHash": "d611366c1960e3aa7d8112f0d04131a84a6cde2599ef3bf8273367a1423d9d84",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2905,7 +2907,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "4d9f5676952152004f99a06aaef6697ded56ffa6841d58996f8c2acf84dfb41f"
+        "schemaHash": "b385c4b8af9dd595efcb3de631f458c4fc4186f9ddacdb1428f553df9b692920"
       },
       "commerce.reconcile": {
         "hasOutput": true,
@@ -3126,7 +3128,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "35001ec8d5bb8db083b855710904727d167acf84dadbf9a55870d0cae7febb47",
+    "sourceHash": "6634d72eb202b1f8bfee9ced8db71c1c05ba48dae15e391b5902423694d10eee",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3643,7 +3645,7 @@
       "core": "required",
       "identity": "optional"
     },
-    "contractHash": "435ef6f317c85e26136ab303f07eaae741c1c43a559b8f9808b62737a4f8d913",
+    "contractHash": "5334d88a77d8c4b01a0d7e730836ae533a88ef3d622ae5c71c2cb30d20cdf1f9",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
@@ -3659,7 +3661,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "61a021f7e514044ca723a600958655ba621c39e1fc5d0853a1dc190f3994b704"
+        "schemaHash": "cbb37066f813b0fb86017203a73a7ed793440cfb70937f8d674d30b4aa52da42"
       },
       "commerce.metering.record": {
         "hasOutput": true,
@@ -3749,7 +3751,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "69a973485c9deb4a01579e70e8d68cb538431fa409ccd1881f6fef2180a591a4",
+    "sourceHash": "f21833a196cc769480e260594654705fd381f4a8cb450f79aeadfb0370dd2b0f",
     "studio": [],
     "surfaces": [],
     "tables": [

@@ -21,13 +21,7 @@ export interface Inputs21 {
   "commerce.eis.close_billing_period": {
     agreementId: string;
     approvalDigest?: string | null;
-    buyerAccountId?: string | null;
-    currency?: string | null;
     periodKey: string;
-    sellerAccountId?: string | null;
-    taxBps?: number | null;
-    unitMinorPerUnit?: number | null;
-    valuationPortId?: string | null;
   };
   "commerce.eis.approve_mandate_action": {
     approvalDigest: string;

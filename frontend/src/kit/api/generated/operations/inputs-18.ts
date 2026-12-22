@@ -123,6 +123,18 @@ export interface Inputs18 {
         resources?: Array<
           { lineId: string; resourceKey: string } & Record<string, JsonValue>
         >;
+        tariffs?: Record<
+          string,
+          {
+            baseMinor?: number;
+            capMinor?: number;
+            currency?: string;
+            includedUnits?: number;
+            minorPerUnit: number;
+            taxBasis?: "net" | "gross";
+            unit: string;
+          }
+        >;
         version: string;
       } & Record<string, JsonValue>
     >;

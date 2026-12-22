@@ -3826,49 +3826,9 @@
               "null"
             ]
           },
-          "buyerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "currency": {
-            "maxLength": 3,
-            "minLength": 3,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "periodKey": {
             "minLength": 1,
             "type": "string"
-          },
-          "sellerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "taxBps": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "unitMinorPerUnit": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "valuationPortId": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "required": [
@@ -5312,7 +5272,7 @@
     },
     {
       "name": "commerce.eis.close_billing_period",
-      "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+      "description": "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisCloseBillingPeriodInput"

@@ -1748,6 +1748,7 @@ interface inputs {
     %id: string,
     %products: option<string>,
     %resources: option<list<commerce-models-compile-input-compose-profiles-item-resources-item>>,
+    %tariffs: option<string>,
     %version: string,
   }
   record commerce-models-compile-input {
@@ -1818,12 +1819,8 @@ interface inputs {
     %subscription-id: string,
   }
   record commerce-metering-rate-input {
-    %currency: string,
-    %meter-unit: string,
     %period-key: string,
     %subscription-id: string,
-    %tariff: string,
-    %tariff-version: string,
   }
   record commerce-splits-record-input {
     %order-id: string,
@@ -1925,13 +1922,7 @@ interface inputs {
   record commerce-eis-close-billing-period-input {
     %agreement-id: string,
     %approval-digest: option<option<string>>,
-    %buyer-account-id: option<option<string>>,
-    %currency: option<option<string>>,
     %period-key: string,
-    %seller-account-id: option<option<string>>,
-    %tax-bps: option<option<s64>>,
-    %unit-minor-per-unit: option<option<s64>>,
-    %valuation-port-id: option<option<string>>,
   }
   record commerce-eis-approve-mandate-action-input {
     %approval-digest: string,

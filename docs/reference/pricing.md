@@ -435,7 +435,7 @@ Called with JSON-RPC `tools/call` on `POST /mcp`. The facts come from the [typed
 
 ### `commerce.metering.rate` {: #tool-commerce-metering-rate }
 
-Rate unrated metered events in a period idempotently using a declared UsageTariff.
+Close a billing period of a subscription once with the tariff its agreement carries; the request states no price.
 
 | Fact | Value |
 | --- | --- |
@@ -453,12 +453,8 @@ Rate unrated metered events in a period idempotently using a declared UsageTarif
 
 | Argument | Type | Required |
 | --- | --- | --- |
-| `currency` | string (min length 1) | yes |
-| `meterUnit` | string (min length 1) | yes |
 | `periodKey` | string (min length 1) | yes |
 | `subscriptionId` | string (min length 1) | yes |
-| `tariff` | object | yes |
-| `tariffVersion` | string (min length 1) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -471,25 +467,25 @@ curl -fsS -X POST "$VEYNDO_URL/mcp" \
   -H "x-tenant: $VEYNDO_SHOP" \
   -H "authorization: Bearer $VEYNDO_TOKEN" \
   -H 'content-type: application/json' \
-  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.metering.rate", "arguments": {"subscriptionId": "<string>", "periodKey": "<string>", "tariffVersion": "<string>", "currency": "<string>", "meterUnit": "<string>", "tariff": {}}}}'
+  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.metering.rate", "arguments": {"subscriptionId": "<string>", "periodKey": "<string>"}}}'
 ```
 
 <p class="docs-example-label">TypeScript</p>
 
 ```typescript
-const result = await client.mcp.call("commerce.metering.rate", {"subscriptionId": "<string>", "periodKey": "<string>", "tariffVersion": "<string>", "currency": "<string>", "meterUnit": "<string>", "tariff": {}});
+const result = await client.mcp.call("commerce.metering.rate", {"subscriptionId": "<string>", "periodKey": "<string>"});
 ```
 
 <p class="docs-example-label">Python</p>
 
 ```python
-result = client.mcp.call("commerce.metering.rate", {"subscriptionId": "<string>", "periodKey": "<string>", "tariffVersion": "<string>", "currency": "<string>", "meterUnit": "<string>", "tariff": {}})
+result = client.mcp.call("commerce.metering.rate", {"subscriptionId": "<string>", "periodKey": "<string>"})
 ```
 
 <p class="docs-example-label">Rust</p>
 
 ```rust
-let result = client.mcp().call_raw("commerce.metering.rate", json!({"subscriptionId": "<string>", "periodKey": "<string>", "tariffVersion": "<string>", "currency": "<string>", "meterUnit": "<string>", "tariff": {}})).await?;
+let result = client.mcp().call_raw("commerce.metering.rate", json!({"subscriptionId": "<string>", "periodKey": "<string>"})).await?;
 ```
 
 </div>

@@ -4532,8 +4532,8 @@
     },
     "components/orders/src/domain/kernel_steps.rs": {
       "status": "unproved",
-      "sha256": "2a3e3c5d32bef329a2625bc49662a749737b43a2c7a0b0b88ddd1c8199165fee",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "8934b72de66ee11814c254a5a882b1feefc7ad03ea0bc95d6546adad189024cd",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "components/orders/src/domain/logo_image.rs": {
       "status": "unproved",
@@ -5417,8 +5417,8 @@
     },
     "components/pricing/src/domain/metering.rs": {
       "status": "unproved",
-      "sha256": "ac395fbddd2ee6a5c1ab03c3d80e7021d6c2afd2094caae23523778f99d76f4d",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "d3b6b77622b467d84eb8a4353ba1009f074d5d135675c25d698f766187e66774",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "components/pricing/src/domain/money.rs": {
       "status": "reviewed-binding",
@@ -5532,8 +5532,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "a81ea67501980ba27ebdf1837277674d8869393bc6a254a5c04c957ab62448ac",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "cfab86eff2d9dd28eb8b999ff5f0f8fbafa02cdeb34e43ec7cb02318cd08f6b5",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -6612,8 +6612,8 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "682218d677988c8598b2e71b94340c9a9cebe48cecd8941c81330cb298117ae2",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "0c5f6dc367675bc05ab723f35ccb6f2a760e8bb2f9e0cd3788cd1bb8028f7173",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
@@ -6642,8 +6642,8 @@
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "1debb156b28a0392d262f7def90875359f592fa6dc15f622fa7694c6b0c0391f",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "af53ff967b982700d5b9ffb544f548d18c08cbae3e730e07e394c554c3f55241",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -6707,8 +6707,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "25c22dff51f9e1b298ff85af0e07849b8f1472a9ad493afc77d51fbc7ab544c4",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "fd4d1d11151b51e0e85de749f5f3413fd295e72f013a7f8394cb75e6f546a44f",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -6732,13 +6732,13 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "29be51c33595eabaf57b6e97eeaaf87d977937adf398efd8804a314ffe3c4fd6",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "cff9788700d09cb58215b340f69a346797aff32fc90c42699432f4f7b52475c6",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
-      "sha256": "2576969210d001c61738ab634b018d77d5b536ea0c92c0af8da071d058e40f7b",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b56e99db603ab7525b73ea3e204ae271765fa66e9b742d9a393aa704da6a3c88",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
@@ -6762,8 +6762,8 @@
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
-      "sha256": "3737a44c636af75fef9c505b0f475fa78f1a73d80b2ae6ae882791786aa125bc",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "0e4a9db07454b501a4d9fb4751773d7b3c29f094d095f849cd157ed6115ce602",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
@@ -6772,8 +6772,8 @@
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
-      "sha256": "493c2e716c109239a035a3ef58fb005ce8f9eabb89a2e35fecb464dc8dfc60ad",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "17bbf98d2efcce4ecb514b72b3c222be17ba9543d9087ada66c35d33daf8a6bc",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6787,13 +6787,18 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "06f19f6323f3f92152801b682c8307bbd02537cd31d13688a8503ec535d03f43",
-      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
+      "sha256": "fa1d31caeccb802e5e486f5da042d43b741f3670f648c002830b749caf4611c9",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
+    "crates/kernel/src/eis/rules.rs": {
+      "status": "unproved",
+      "sha256": "f844a742a2d81f98a33c007acf09c0f07a497abb7dd7d793028cca4f3db6b79e",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "2b52988714665760dde4cca77cda82f500852a0a8e85213ee26d2b533539b8d9",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "70a6f5bc19018a28c944ecc26889bc825c431e26b6122a021eb2b83808d08dc9",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6802,8 +6807,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "f4b25d4393dc6f876e89f4d609655f590355077c0bb2e3a2cd69f186ac3ae504",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "3195b87190eac48d5fbd43301ff1f9dafa4640a07dc66547bbe1decc1a49650d",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -6822,8 +6827,8 @@
     },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
-      "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "f72fee1b36eed775b1d2b23d02398cdbc1fd76ff40a388a339729781f026f05f",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/store/amendments.rs": {
       "status": "unproved",
@@ -6837,8 +6842,8 @@
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "6ed2038ae28e5faf851b68f64c37d0dce32fff969f1489e2173a69653713d965",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "878a93f0d43901463702d8a0886b593759eb8a5b41da40e223116cf04de0cb1f",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
@@ -6847,8 +6852,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "720b2bc0ee5ac1524f2579a5e2f6f605284da5234312dff10d4d18ea51e32778",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "c8505880c99b15e834ba805a75398456dc487680cb32cda8e6f8c08497453ae4",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -6860,20 +6865,35 @@
       "sha256": "19784dc8ee784aa2c61fd017ca1a13218226dcc11def6b8ed707f8eafbe05910",
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
+    "crates/kernel/src/store/terms.rs": {
+      "status": "unproved",
+      "sha256": "73dcd0497ff17dfd1423755ad1a92fa6a38e27c253e4672f7c1a422c6f6f638c",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "732242c0c7b8217b9d793d83979da9628ad3eafaf2a1fc3ea5b21fe33967b3ae",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "c2435f80533461d5ef539fff265410cd7fa3525cb50efbc82e2a61f2f76d7307",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
+    "crates/kernel/src/terms.rs": {
+      "status": "unproved",
+      "sha256": "071b24820e8f2087772a9d5c2d02bc6a85c3400f9006f31770cfd91627d272c9",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
+    "crates/kernel/src/terms_tests.rs": {
+      "status": "unproved",
+      "sha256": "e79ab3c16104f48b28ee4b9598ec1768ff353a895e5fb7c126e09299d968556d",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
-      "sha256": "32f3450216e4433aac98af2dc5717b0c080eb21e9206ac3772e4665b60f2cf1c",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2ca8153e8e95d3869e2b6436934118053797649774908f604f886eaddedf189b",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/valuation.rs": {
       "status": "unproved",
-      "sha256": "1200fdbf35b52bbd5ea0eb682a13dec2431600b2e8e2421f81f3d201e5cffc8e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2dc9fb673e8cb73a306e48ec6a96deb46e5220c32f712f8e99155105b329ae03",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/src/verified_kernel/access.rs": {
       "status": "extracted-policy",
@@ -6925,20 +6945,25 @@
       "sha256": "39c028dd80972b541deb53d2bfb6801483d11bceb15cb7f36197b3c47877cb28",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/tests/pg_agreement_terms.rs": {
+      "status": "unproved",
+      "sha256": "dfeed17ccecf8c920d43fef9fadfaf4af059d73ae825fbf1b157b4803c608d39",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "120d588f24450d9ddb5ac097ad67ec8cdaed4067d5f2be06515ba24ffe270a4d",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "8054357094a6f86ef7a06eaef6b9decc6ade00fc8c2bd6a13d07e84ba0658599",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "c9c39c7c197bc31480ff68c6050ac16e617852eace55add4f7907b97d2a6b42d",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "0695fbe1015b3602318580f160830916529b1d2cd22c2c737edacc318bf5b9b2",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "035c58fe0f9a2f5c1fd865efb9ad54bce9bd00bcff33f01aafa2989da0bc4e25",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "7bdcf9b196bf0b3b58668ba1aea929f408d5e63dc8b4095f2edc9c611c6c921c",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -10362,8 +10387,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "18e257a26ebc84edc7bf766c537f0bc9e0caffd0477d68811c34ab1e4ba87822",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "08a62c267ac20b695b78775f473bfee328a08739b1fc33a286ec942793fdbb35",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10377,13 +10402,13 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "12259859e56b0470a668f1392768fc225a6a8e0bc4b66d71ce739d37d71485af",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "8c0da26a906c1c02e3b6903fdb2f4909505b3e10b1a2514bc760384c5a62bc9c",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "8fa6058064aeaa4aac094cd450f36b61c8de45be803914e46bed5e574f17b2c3",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "e838f78b160ba44628ddd2a341cccb05bab75c1f2403d576383b9c181504bb0c",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -10392,8 +10417,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "dfcd1d15b49ea343fba734521135a320f0f74cbaab2165e298e190fca3f0174f",
-      "review": "Agent review: the store API refuses to book a window for an existing order; no extracted rule changed"
+      "sha256": "6edb10d1ea80222f17bee5aff3064745b9b075352361cd274b921ef8c3009858",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10882,18 +10907,28 @@
     },
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
-      "sha256": "f10ca2413aff5b77f430b3cbe9adab6a4be17a4bc8dd88546d00761442f2a5a4",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "d7565189ee28a7e88543221b67b3ea66f43e1ab3be0eb38b4e4b6835f0bdb529",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
-      "sha256": "d075633fed672709d94a39e2f23e9f60abe1e20004adf164be90da2b2de01db5",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "1437446926d6542bbea4df6a94c8f4b998762b012d3c8dd7600621b79b838e00",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
+    "src/ports/orders_kernel/price.rs": {
+      "status": "unproved",
+      "sha256": "75561efe1b7ac9ffb3f5383cd914e612ce08769365a67bb10c920df75df82585",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
+    "src/ports/orders_kernel/price_tests.rs": {
+      "status": "unproved",
+      "sha256": "6ebc822922161eeac34ebbaa51d56369f78fc2039bb1aa27f5b04ddb64bf5407",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "393fd4fe2bb5ef5a8d3584129fa294249aa6711808d4c4ea0d0f507baa4cff70",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "277934939d823be9500bab32c4b9fca7f8073189764a5aee7daa106ec4cfc766",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11367,6 +11402,10 @@
       "sha256": "406c22e09cfe5fc576ea3755e34456a8dcbc7104b963bcd6b8302bcc1431bf2f",
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
+    "components/core/migrations/0026-kernel-agreement-terms.sql": {
+      "sha256": "183329d196742c4fe6c998c1ccfbf5c320a224f7cb0a443bd9ffe244dbef4785",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11500,8 +11539,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "5637579af50044f165c440697a55d2a0ccf5209460e5d9bc0af2b96954015814",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "4e996a8bd3cd51b746bc38f59319970bac71c7fd2f6b4d0096598234bffc862d",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11652,8 +11691,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "2f9bb2e91e3a38aa322cb32107d095ce2f4dbc9e91b7574e7f7ff8bad6a3979f",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "8571fa448f06a04ae0847fcc3ab8cc4c74209174e1aa5fe420a5d3155f923bcf",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11792,8 +11831,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "ad8e8ffc684b3784df86ca14d295ea68396c5a272cf1833bdc70b88050fb6301",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "cd3f6181a8d478ee71854f8416886895975c042f252e6aa178b32807c4630a08",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11876,8 +11915,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "87f2d2959a9ec4513767e2a01e3bfa498d24785b18ba5b9f823e4046f7907f4d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "38cefe753959525100d42830b34259495605813edae4724e228d78d0afe76084",
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
