@@ -6752,8 +6752,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "4ef8ff6a618a2a63062c15170bea885aad5661d445f88890b46161d2ef772ea6",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "06f19f6323f3f92152801b682c8307bbd02537cd31d13688a8503ec535d03f43",
+      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
@@ -11519,8 +11519,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "05b31f8aed1d695025c14a246d7c55814af2e6a89096f1f42acbb8958de86aa0",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "a646976a966f252ba4695df8613f5ed0d2e8ebd5011e3325a98c68988dd1f876",
+      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11739,8 +11739,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "502b764f91b09fc05dcad6870ed68a4ba6db9f560245982b44f8a1a3937e3966",
-      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds, agreements and buyer-owed obligations at the published price, the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 157 HTTP and MCP rules with unchanged kernel rows on refusal; removing the party and naming rules made 21 of them fail. Adapters remain outside the Lean policy proofs."
+      "sha256": "077d2dd1f5bcf770e4557b7d88d47f7ab6b8de24e54ee0180e32a8556e98a39a",
+      "review": "The verified kernel bodies and their proofs are unchanged; the kernel crate's EIS dispatcher now limits storefront attestations to obligations the model leaves to a person, which is outside the proven functions"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

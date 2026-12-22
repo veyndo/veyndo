@@ -14,7 +14,7 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 
 | Component | Lines of Rust | Glob imports | Untyped accesses | SQL outside store | Runtime SQL | Tables | Uses | Foreign tables |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| core | 27949 | 0 | 0 | 0 | 2 | 36 | none | 0 |
+| core | 28004 | 0 | 0 | 0 | 2 | 36 | none | 0 |
 | identity | 6358 | 0 | 0 | 0 | 0 | 17 | core (149), inference (2) | 0 |
 | shop | 6831 | 0 | 0 | 0 | 0 | 12 | catalog (9), core (152), identity (8), inventory (1), pricing (26) | 1 |
 | catalog | 16006 | 0 | 0 | 0 | 2 | 25 | core (158), identity (12), pricing (37) | 1 |
