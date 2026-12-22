@@ -242,6 +242,90 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/kernel_ledger.rs::OrderLedgerEvent::amount_minor": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::OrderLedgerEvent::legs": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::OrderLedgerEvent::name": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::OrderLedgerEvent::unit": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::receivable_account": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::revenue_account": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::closing_step": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::commitment": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::composed_type": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::line": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::name": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::next_index": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::of_commitment": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::of_fulfilment": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::of_step": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::opening_step": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::steps": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/orders/src/domain/kernel_steps.rs::chain": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/kernel_steps.rs::line_of": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_steps.rs::order_blueprint": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/kernel_steps.rs::step": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
     "components/orders/src/domain/logo_image.rs::normalize": {
       "status": "unproved",
       "reason": "rendering"
