@@ -96,12 +96,13 @@ A merchant states a need in the workspace chat. The planner ends it with one
 | `use` | One entry of the shop does it | `review` the proposed change, or `open` its editor |
 | `combine` | Several entries do it together | `review` the composed draft; live leads to a private `workspace` first |
 | `install` | An app is missing or switched off | `install` or `activate`, through the installation review |
+| `reuse` | Another shop of this installation offers it | `reuse` opens the offer; [taking it over](shared-capabilities.md#find-and-take-over) is a decision of its own |
 | `build` | Nothing available does it | `develop`: approve the work, see below |
 | `refuse` | It ends here | `none`; `refusal` is `notPossible`, `missingRight`, `unsafe`, `unclear` or `outOfScope` |
 
 The model searches the **system index** of the asking person in this order: native
-modules, active apps, inactive apps, installable apps, shared entries (none exist
-yet). The server then checks the answer (`components/intelligence/src/domain/verdict.rs`):
+modules, active apps, inactive apps, installable apps, [offers of other
+shops](shared-capabilities.md). The server then checks the answer (`components/intelligence/src/domain/verdict.rs`):
 
 - Every named entry must be in that person's index. An app they may not install is
   not listed, only counted as `restricted`; a verdict that names one is refused.

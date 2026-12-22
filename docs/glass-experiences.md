@@ -69,7 +69,7 @@ The dock for design wishes appears only in the merchant preview in Studio. It se
 
 ## Versions from earlier releases
 
-Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself.
+Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself. The handover file `veyndo-handover/v1` is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business) and gets no new features.
 
 ## Proof
 

@@ -1,0 +1,127 @@
+# Share a checked capability with other shops
+
+A shop can offer what it built to the other shops of the same installation: a version of an app, a
+flow or a business model. Another shop finds it when it describes a need, takes over a private copy
+and releases it after its own tests and reviews. No model writes code on that way. Nothing leaves the
+installation, and there is no public catalogue.
+
+## Offer a version
+
+Open **Developers → Shared → Offer a version** (right `apps.manage` and the right to change what you offer; a
+signed-in person).
+
+1. **Choose a version.** The list holds the latest versions of apps in App Studio, each flow and each
+   published model of this shop. What came from another shop is not in it.
+2. **Write the card.** Title and description in the words of another shop, the name others see and the
+   licence as an SPDX expression. If the definition states a licence, the offer uses the same one.
+3. **Look at every field.** The page lists each field that leaves, with its value, and each place that waits
+   for you.
+4. **Decide each place.** Either the value may leave, or it becomes a named input that the other shop fills
+   with a value of its own. A place without a decision stops the offer.
+5. **Run the five reviews.** An app uses the [reviews of its build](app-studio.md). A flow and a model
+   have the same five areas, decided by fixed rules over exactly this version. Nothing records who wrote a flow or a
+   model, so every one needs them.
+6. **Approve.** The offer is bound to a digest over the document, the card and all decisions. If anything
+   changed since you looked, the offer answers `409`.
+
+### What may leave
+
+Only fields on the written list of the kind leave
+([`components/core/src/document_release/`](../components/core/src/document_release/)). A field that
+is not on it stops the offer and is named, also when somebody adds it to a contract later. The values of
+listed fields are checked too:
+
+| Held because it is | Release possible | Named input possible |
+| --- | --- | --- |
+| a field nobody listed | no | no |
+| a credential | no, and it is never shown | no |
+| a record that belongs to this shop, such as a product or customer group a step names | no | flow and model |
+| a mail or web address, phone, account or long random number | yes | where the field names such a value |
+| the name of a customer, company or colleague, or the number of a record | yes | no |
+| the name or address of the shop | yes | no |
+| a sentence, a price or another term | yes | no |
+| a compiled program without its text | yes | no |
+
+An app leaves unchanged or not at all, because its reviews hold for its exact digest. What belongs to a shop
+stands in its [settings and secrets](app-settings-service.md), which are declared without values. A flow
+leaves without its author and switched off.
+
+The languages of an offer are those in which every text of the version exists. Only shops with one of these as
+main language are offered it.
+
+## Find and take over
+
+The [system index](business-capabilities.md#capability-contracts-and-the-system-index) answers a need in one
+order: native, installed, installable, shared. A shared entry is compared by the words of its released texts and by
+meaning, so the question may be in another language than the offer. The planner answers such a need with
+the verdict `reuse` ([one entrance for every need](durable-agent-runs.md#one-entrance-for-every-need)), and
+App Studio names the offer instead of building it again.
+
+Open the offer, read its complete definition, choose a private environment, fill the named inputs and select
+**Take over** (right `developer.manage`; a model also needs `settings.write`). What arrives:
+
+| Kind | In your private environment | Then |
+| --- | --- | --- |
+| App | the same definition with the same digest as a new version in App Studio, without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
+| Flow | a flow that is switched off, with your values | your test, then release |
+| Model | the model with your products and resources, published there under its name | your test, then use in the live shop |
+
+A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a
+product or a customer group, has to exist in the environment. Other values are listed for you to check.
+
+## Withdraw
+
+**Withdraw** ends an offer. No other shop finds or takes it any more. Shops that use it keep their copy and see a
+notice in **Shared** and on the installed app. An offer also ends for others while the shop is not active.
+
+## What other shops learn
+
+- Only released fields: the card, the inputs and the released document. The offering shop appears under the
+  chosen name and nothing else.
+- An offer that does not exist, was withdrawn or is the shop's own gets the same `404`. No answer states how many
+  offers there are, how near a need came or how many shops use one. The owner does not see who took a version.
+- The vector index holds the offer id, the model and the digest next to a vector of the released texts.
+- Rows have forced row security. The catalogue is read in one place,
+  [`service/shared_capabilities.rs`](../components/apps/src/service/shared_capabilities.rs), under system scope.
+
+## API
+
+| Route | Right |
+| --- | --- |
+| `GET /api/shared-capabilities` | `apps.read` |
+| `GET /api/shared-capabilities/sources` | `apps.manage` |
+| `POST /api/shared-capabilities/preview`, `/reviews` | `apps.manage` |
+| `POST /api/shared-capabilities` with `approve: true` | `apps.manage`, signed-in person |
+| `POST /api/shared-capabilities/{id}/withdraw` with `approve: true` | `apps.manage`, signed-in person |
+| `GET /api/shared-capabilities/{id}` | `apps.read` |
+| `POST /api/shared-capabilities/{id}/take` | `developer.manage` |
+
+There is no MCP tool for these steps: sharing and taking over are decisions of a person. Fields and answers are in
+the [API reference](reference/apps.md).
+
+## Two older formats for moving a business
+
+They are signed or digest-checked files for another installation or another team. They have no catalogue, no card and
+no decision per field, and they get no new features.
+
+| Format | Carries | Checks | Use |
+| --- | --- | --- | --- |
+| Model handover, `POST /api/merchant/commerce/handover/export` and `/import` | published business models with their definitions and tariffs | the import computes every digest again and resolves the model against the target shop | move a model with its real terms ([details](modular-business-models.md#secret-free-tenant-handover-handoverexport--handoverimport)) |
+| Glass handover `veyndo-handover/v1`, `POST /api/merchant/commerce/glass/handover/export` and `/import` | model locks, offers, evaluators, resource pools, generated pages and which of them were live | signature with the key of the installation; fields with names such as `email` or `token` are removed; the target rebuilds and audits every page | move generated pages ([details](glass-experiences.md#versions-from-earlier-releases)) |
+
+Neither looks at the values of the fields it carries. Read an exported file before you hand it to anybody else.
+
+## Limits
+
+- The list of an app covers its definition. Whether a program does what its card says is the subject of the reviews,
+  and the shop that takes it over has to run its own.
+- A name inside a sentence is found when the shop knows it as a customer, company or colleague. Other names are not
+  recognised; that is why every sentence waits for a decision.
+- Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
+  another language may be missed.
+- There are no updates: a new version is a new offer, and shops that use an older one are told only of a withdrawal.
+- A taken-over model reaches the live shop with the means for models; the release of a sandbox does not carry it.
+
+The suite `capability_reuse` runs two shops over HTTP, PostgreSQL and Qdrant. `testing/app_hook_programs` takes a
+program over, and the journey `shared-capability` walks through both Studios in Chromium.
+[Real runs with a local model](testing.md#shared-capabilities) are reported separately.

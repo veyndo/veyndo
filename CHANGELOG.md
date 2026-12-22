@@ -1,5 +1,18 @@
 # Changelog
 
+## Shops share checked capabilities · 23 December 2026
+
+- A shop offers a version of an app, a flow or a business model to the other shops of its installation. The owner sees
+  every field that leaves, decides each held value and needs five reviews of exactly this version and a licence
+  ([guide](docs/shared-capabilities.md)). Routes under `/api/shared-capabilities`, page *Developers → Shared*.
+- `GET /api/apps/system-index?need=` answers with `shared`, the matching offers of other shops. The planner has the
+  verdict `reuse`, and App Studio names such an offer instead of building it again.
+- Taking an offer over creates a version in a private environment. Tests, reviews and the release stay with the shop
+  that takes it. No model writes code.
+- An owner can withdraw an offer. Shops that use it keep it and see a notice.
+- The model handover and the glass handover are described as older formats. They keep working and get no new features.
+- Migration `components/apps/migrations/0034-shared-capabilities.sql` adds three tables.
+
 ## App Studio writes rules, and five reviews release a version · 22 December 2026
 
 Breaking for API clients:

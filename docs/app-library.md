@@ -19,6 +19,10 @@ Gmail, Slack and email adapters still require their existing settings. Discover 
 the bundled prototype catalog, not an external app marketplace. Shopware Payments
 is labeled as an integration contract with its official connector still required.
 
+What other shops of this installation offer is under **Developers → Shared**
+([guide](shared-capabilities.md)). An app taken over from there shows its publisher name, licence and
+a notice if its offer was withdrawn.
+
 ## Automatically managed Experience apps
 
 Experience onboarding connects its frontend and installs **Storyfront** through the

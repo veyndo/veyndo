@@ -6,8 +6,9 @@
 One shop offers two apps it wrote itself. Shops with other main languages describe needs in their own words, once in the
 workspace chat and once as a brief for App Studio. Search, embeddings and both decisions are real; the apps and the
 clean interface measurement behind their reviews are fixtures. The needs and the right answers were written down before
-the first run. Two needs have no offer that meets them, so a model that always reuses fails as well. Every request is
-counted by its prompt: reuse is only right when none of them wrote an extension."""
+the first run. Two needs have no offer that meets them, so a model that always reuses fails as well; a run that ends
+without a verdict is no answer to them. Every request is counted by its prompt: reuse is only right when none of them
+wrote an extension."""
 import argparse
 import json
 import re
@@ -123,13 +124,13 @@ def main():
         names = {id: name for name, id in offers.items()}
         shops, right, asked = {}, 0, 0
 
-        def judge(kind, need, expected, answer, calls, seconds):
+        def judge(kind, need, expected, answer, calls, seconds, ended=True):
             nonlocal right, asked
             asked += 1
             code = [call for call in calls if call.startswith(CODE)]
-            good = answer == expected and not (expected and code)
+            good = ended and answer == expected and not (expected and code)
             right += good
-            print(f"{'PASS' if good else 'FAIL'} {kind}: {need}\n  expected {expected or 'no reuse'}, answered {answer or 'no reuse'};"
+            print(f"{'PASS' if good else 'FAIL'} {kind}: {need}\n  expected {expected or 'no reuse'}, answered {answer or ('no reuse' if ended else 'nothing')};"
                   f" {seconds:.0f} s, calls: {', '.join(calls)}", flush=True)
 
         for locale, need, expected in NEEDS:
@@ -141,7 +142,7 @@ def main():
             decided = ((run.get('preview') or {}).get('verdict') or {})
             step = decided.get('nextStep') or {}
             print(f"  run {run['state']} {run.get('error') or ''}, verdict {decided.get('kind')}: {decided.get('reason')}", flush=True)
-            judge('chat', need, expected, names.get(step.get('capability')), passage.since(start), time.monotonic() - began)
+            judge('chat', need, expected, names.get(step.get('capability')), passage.since(start), time.monotonic() - began, bool(decided.get('kind')))
             if not expected:
                 continue
             start, began = len(passage.calls), time.monotonic()

@@ -396,7 +396,8 @@ still allowed outside registered namespaces and has tenant-specific storage.
 A manifest can state its `license` as an SPDX expression such as `Apache-2.0`, and its
 `origin` with `publisher`, `name`, `version` and `digest`. The origin names the release the
 package was made from, for example after a merchant adapted it. Both are part of the package
-digest and appear in the app comparison and the system index.
+digest and appear in the app comparison and the system index. A version for the other shops of
+the same installation needs no signature: see [share a checked capability](shared-capabilities.md).
 
 The name of a registered publisher, and `veyndo` itself, may stand in `origin.publisher`
 only when that publisher signed the package. A signed package may name only its own
