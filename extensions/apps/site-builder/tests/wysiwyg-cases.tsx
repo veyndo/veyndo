@@ -1,5 +1,6 @@
 /** WYSIWYG canvas editing through typed commands: toolbar per breakpoint, spacing handle, inline text, layers with multi-select, clipboard, command palette, header/footer chrome, agent tracked changes, autosave and revision conflicts. */
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -47,6 +48,9 @@ function server(
     edit?: unknown;
     /** The server's merge of an unsaved draft into the page saved elsewhere. */
     merge?: (body: any, stored: Page) => unknown;
+    /** A design proposal changes the page this way; its approval is answered when `applying` resolves. */
+    propose?: (page: Page) => Page;
+    applying?: Promise<void>;
   } = {},
 ) {
   let stored = shop();
@@ -75,6 +79,24 @@ function server(
         revision: v.revision + 1,
       };
       return { id: v.id, revision: stored.revision, fields: v.fields };
+    }
+    if (path === "/api/merchant/site/plan")
+      return {
+        interpretation: "Calmer",
+        sources: [],
+        variants: [
+          {
+            taskId: "review",
+            fields: pageFields(options.propose!(structuredClone(stored))),
+            summary: "Calmer story",
+          },
+        ],
+      };
+    if (path === "/api/merchant/site/apply") {
+      const next = options.propose!(structuredClone(stored));
+      stored = { ...next, revision: stored.revision + 1 };
+      await options.applying;
+      return { applied: true, merged: [] };
     }
     if (path === "/api/merchant/site/merge")
       return options.merge?.(body, structuredClone(stored));
@@ -569,6 +591,86 @@ it("shows both values where the draft and the saved page changed the same place 
   expect(
     (s.saves[0].fields as unknown as Page).content.blocks[1].style,
   ).toEqual({ base: { align: "end" } });
+});
+
+/** The editor while the server applies a proposal that rewrites the story; `finish` lets it answer. */
+async function whileApplying() {
+  let finish!: () => void;
+  const s = server({
+    applying: new Promise((resolve) => (finish = resolve)),
+    propose: (page) => {
+      page.content.blocks[1].text["en-GB"] = "A calmer story";
+      return page;
+    },
+    merge: (body, stored) => {
+      const [mine] = (body.fields as Page).content.blocks;
+      const [, ...theirs] = stored.content.blocks;
+      return mergedDraft(stored, {
+        ...stored,
+        content: { blocks: [mine, ...theirs] },
+      });
+    },
+  });
+  await openHome(s.request);
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  fireEvent.change(
+    await screen.findByRole("textbox", {
+      name: "What would you like to change?",
+      hidden: true,
+    }),
+    { target: { value: "Calmer" } },
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Prepare a proposal", hidden: true }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Approve in sandbox",
+      hidden: true,
+    }),
+  );
+  await waitFor(() =>
+    expect(s.request).toHaveBeenCalledWith(
+      "/api/merchant/site/apply",
+      expect.anything(),
+    ),
+  );
+  return { ...s, finish: () => act(async () => finish()) };
+}
+
+it("keeps what a person types while a proposal is applied and saves both", async () => {
+  const s = await whileApplying();
+  fireEvent.click(section("hero"));
+  const heading = within(section("hero")).getByRole("heading", {
+    name: "Spring collection",
+  });
+  heading.textContent = "Typed meanwhile";
+  fireEvent.blur(heading);
+  await s.finish();
+  const dialog = await screen.findByRole(
+    "alertdialog",
+    { name: "This page was saved somewhere else" },
+    { timeout: 4000 },
+  );
+  expect(section("hero")).toHaveTextContent("Typed meanwhile");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Merge both versions" }),
+  );
+  await waitFor(() => expect(s.saves).toHaveLength(1), { timeout: 4000 });
+  const { blocks } = (s.saves[0].fields as unknown as Page).content;
+  expect(blocks[0].text["en-GB"]).toBe("Typed meanwhile");
+  expect(blocks[1].text["en-GB"]).toBe("A calmer story");
+});
+
+it("shows an applied proposal and keeps the section a person selected meanwhile", async () => {
+  const s = await whileApplying();
+  fireEvent.click(section("grid"));
+  await s.finish();
+  await waitFor(() =>
+    expect(section("story")).toHaveTextContent("A calmer story"),
+  );
+  expect(section("grid")).toHaveClass("is-selected");
+  expect(s.saves).toHaveLength(0);
 });
 
 it("keeps the same command semantics for stored pages and rejects a tampered command list atomically", () => {

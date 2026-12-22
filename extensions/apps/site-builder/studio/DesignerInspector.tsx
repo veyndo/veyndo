@@ -192,12 +192,7 @@ export default function DesignerInspector({
               onApplied={async () => {
                 onPreview(null);
                 onProposalDone?.();
-                await d.load();
-                const response = await request(
-                  "/api/apps/site_builder/actions/editor_pages",
-                  { id: d.draft!.id },
-                );
-                if (response.elements[0]) d.open(response.elements[0], true);
+                await d.adopt();
               }}
             />
           </details>

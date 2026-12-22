@@ -472,6 +472,31 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       if (ticket === scope.current) setBusy(false);
     }
   };
+  /** Shows the page a review saved. A draft edited since stays as it is: its next save meets that page on the server. */
+  const adopt = async () => {
+    const id = current.current?.id,
+      ticket = scope.current;
+    if (!id) return;
+    const response = await request(`${appPath}editor_pages`, { id });
+    await inflight.current;
+    if (ticket !== scope.current || !response.elements?.[0]) return;
+    const next = normalizePage(response.elements[0]);
+    setPages((rows) => [...rows.filter((p) => p.id !== id), next]);
+    const page = current.current;
+    if (
+      page?.id !== id ||
+      page.revision >= next.revision ||
+      baseline.current !== JSON.stringify(page)
+    )
+      return;
+    working.current.delete(id);
+    setDraft(next);
+    baseline.current = JSON.stringify(next);
+    reset();
+    setSaved(false);
+    // What the person selected meanwhile stays selected while the page still has it.
+    setSelectionState((ids) => ids.filter((block) => locate(next, block)));
+  };
   /** The draft becomes the merged page on top of the newest saved version, or that version alone. */
   const resolveConflict = async (choice: "merge" | "discard") => {
     const page = current.current;
@@ -683,6 +708,7 @@ export default function useDesigner(request: RequestFn, workspace: string) {
     return done;
   };
   return {
+    adopt,
     createPage,
     applyElsewhere,
     context,
