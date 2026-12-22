@@ -70,7 +70,7 @@ export const PATTERNS = {
 export type UniversalPatternId = keyof typeof PATTERNS;
 export const PATTERN_IDS = Object.keys(PATTERNS) as UniversalPatternId[];
 
-/** The patterns that answer each token a task of the server carries. */
+/** The patterns that answer each token a task of the server carries. What belongs to one agreement comes with the list it is chosen from. */
 const TOKEN_PATTERNS: Record<string, readonly UniversalPatternId[]> = {
   discovery: ["search_bar", "facet_filter", "card_grid", "comparison_table"],
   allocation: [
@@ -89,8 +89,18 @@ const TOKEN_PATTERNS: Record<string, readonly UniversalPatternId[]> = {
     "discount_preview",
     "quote_review",
   ],
-  settlement: ["invoice_ledger", "credit_balance", "consent_acceptance"],
-  approval: ["approval_queue", "diff_summary", "amendment_editor"],
+  settlement: [
+    "data_table",
+    "invoice_ledger",
+    "credit_balance",
+    "consent_acceptance",
+  ],
+  approval: [
+    "approval_queue",
+    "data_table",
+    "diff_summary",
+    "amendment_editor",
+  ],
   fulfillment: [
     "data_table",
     "detail_drawer",

@@ -268,6 +268,46 @@ describe("controls of the interface patterns", () => {
     ).toBeInTheDocument();
   });
 
+  it("prices an offer that leaves the product open by the product somebody picks", async () => {
+    answers["GET /store-api/commerce/models"] = {
+      models: [
+        {
+          id: "retail",
+          version: "1.0.0",
+          title: "Any product",
+          source: "custom",
+          offerPlan: {
+            authority: "declared_model",
+            lines: [
+              {
+                lineId: "goods",
+                commitment: "deliver",
+                charge: "once",
+                resourceType: "catalog_product",
+              },
+            ],
+          },
+        },
+      ],
+    };
+    show(["variant_selector", "price_breakdown", "discount_preview"], {
+      agreement: "",
+    });
+    await shows("variant_selector", "The shopper chooses the product.");
+    await shows("price_breakdown", "This offer has no price yet.");
+    fireEvent.change(
+      await within(card("variant_selector")).findByRole("combobox"),
+      { target: { value: "bag" } },
+    );
+    await shows("price_breakdown", "Total€169.00");
+    await shows("discount_preview", "€152.10");
+    await shows("variant_selector", "Large · €189.00 · 0 in stock Choose");
+    answers["GET /store-api/product/bag-l"] =
+      answers["GET /store-api/product/bag"];
+    press("variant_selector", "Choose");
+    await shows("price_breakdown", "Total€189.00");
+  });
+
   it("reserves the chosen time in the chosen pool", async () => {
     show("time_slot_picker");
     await shows("time_slot_picker", "1 of 3 free");

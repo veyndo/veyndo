@@ -120,28 +120,26 @@ function Surface({
     verb: string;
     outcome: ActionOutcome;
   }>();
-  const { data, refresh, findAgreement, addComment } = usePatternData({
-    patterns,
-    request,
-    principalId,
-    agreementId,
-    modelId,
-    offerId,
-    productId,
-    recordKind: kind,
-    approvals,
-    quote,
-  });
   const text = query.trim().toLowerCase();
-  const all = data.offers.state === "ready" ? data.offers.value : [];
-  const found = all.filter(
-    (offer) =>
-      (!text ||
-        [offer.title, ...offer.lines.map((line) => line.label)].some((name) =>
-          name.toLowerCase().includes(text),
-        )) &&
-      (!facets.size || offer.lines.some((line) => facets.has(line.commitment))),
-  );
+  const { data, found, offer, refresh, findAgreement, addComment } =
+    usePatternData({
+      patterns,
+      request,
+      principalId,
+      agreementId,
+      modelId,
+      matches: (one) =>
+        (!text ||
+          [one.title, ...one.lines.map((line) => line.label)].some((name) =>
+            name.toLowerCase().includes(text),
+          )) &&
+        (!facets.size || one.lines.some((line) => facets.has(line.commitment))),
+      offerId,
+      productId,
+      recordKind: kind,
+      approvals,
+      quote,
+    });
   const view: PatternView = {
     shows: (pattern) => patterns.includes(pattern),
     data,
@@ -153,12 +151,15 @@ function Surface({
     facets,
     toggleFacet: (facet) =>
       setFacets((before) => toggled(before, facet, !before.has(facet))),
-    offer: found.find((offer) => offer.id === offerId) ?? found[0],
+    offer,
     chooseOffer: (id) => {
       setOfferId(id);
       setProductId("");
     },
-    chooseProduct: setProductId,
+    chooseProduct: (id) => {
+      if (offer) setOfferId(offer.id);
+      setProductId(id);
+    },
     quantity,
     setQuantity,
     kind,

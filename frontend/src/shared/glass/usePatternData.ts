@@ -8,7 +8,11 @@ import {
   type HeadlessApproval,
   type HeadlessRequest,
 } from "../../kit/api";
-import { summarizeOffer, type Amount } from "../commerce/offer-summary";
+import {
+  summarizeOffer,
+  type Amount,
+  type OfferSummary,
+} from "../commerce/offer-summary";
 import { useOfferList, type OfferProduct } from "../commerce/offer-session";
 import { optionText } from "../content/option-labels";
 import {
@@ -90,6 +94,9 @@ function readProduct(detail: Json): ProductDetail {
 
 export type PatternLoad = {
   data: PatternData;
+  /** The offers the search and the filters leave, and the chosen one among them. */
+  found: OfferSummary[];
+  offer?: OfferSummary;
   /** Reads every shown source again, after something was carried out. */
   refresh: () => void;
   /** The agreement behind a record, under the ID its actions and ledger use. */
@@ -108,6 +115,7 @@ export function usePatternData({
   principalId,
   agreementId,
   modelId = "",
+  matches,
   offerId,
   productId,
   recordKind,
@@ -119,6 +127,8 @@ export function usePatternData({
   principalId?: string;
   agreementId: string;
   modelId?: string;
+  matches: (offer: OfferSummary) => boolean;
+  /** The chosen offer; the business in view counts until somebody chooses. */
   offerId: string;
   productId: string;
   recordKind: RecordKind;
@@ -151,14 +161,26 @@ export function usePatternData({
       running.includes(model.id),
     needs.has("offers"),
   );
+  const products = async (criteria: object) =>
+    (((await request("/store-api/product", criteria, "POST")) as Json)
+      .elements ?? []) as OfferProduct[];
+  const picked = useSource<OfferProduct[]>(
+    ["picked", productId],
+    needs.has("offers") && !!productId,
+    () => products({ ids: [productId], limit: 1 }),
+  );
   const offers = published.offers.map((model) =>
     summarizeOffer(
       model,
-      published.products,
+      picked.state === "ready"
+        ? [...published.products, ...picked.value]
+        : published.products,
       model.id === offerId ? productId : "",
     ),
   );
-  const offer = offers.find((one) => one.id === offerId) ?? offers[0];
+  const found = offers.filter(matches);
+  const offer =
+    found.find((one) => one.id === (offerId || modelId)) ?? found[0];
   const shownProduct =
     (offer?.openProduct && productId) || offer?.productId || "";
   const product = useSource<ProductDetail>(
@@ -173,10 +195,7 @@ export function usePatternData({
     ["choices"],
     needs.has("product") && !!offer?.openProduct,
     async () =>
-      (
-        ((await request("/store-api/product", { limit: 50 }, "POST")) as Json)
-          .elements ?? []
-      ).map((one: OfferProduct) => ({ id: one.id, name: one.name })),
+      (await products({ limit: 50 })).map(({ id, name }) => ({ id, name })),
   );
   const windows = useSource<PoolWindows[]>(
     ["windows"],
@@ -261,7 +280,9 @@ export function usePatternData({
     data: {
       offers: published.error
         ? { state: "failed", reason: "" }
-        : published.loading || active.state === "loading"
+        : published.loading ||
+            active.state === "loading" ||
+            (productId && picked.state === "loading")
           ? { state: "loading" }
           : ready(offers),
       product: published.loading
@@ -284,6 +305,8 @@ export function usePatternData({
       approvals: ready(approvals),
       quote: ready(quote),
     },
+    found,
+    offer,
     refresh,
     findAgreement,
     addComment: async (text) => {
