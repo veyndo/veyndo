@@ -1,6 +1,7 @@
-"""Taking back one of two released versions of the same extension: the shop returns to the one before it, with its records."""
+"""Taking back one of two released versions of the same extension: the shop returns to the one before it, with its records and its price rules."""
 import copy
 
+from testing.app_price_rules import package
 from testing.need_development import extension
 
 
@@ -44,6 +45,10 @@ def verify_versions(tools):
     def take_back(run, expected=200):
         return call('/api/intelligence/autonomy.revert', {'approve': True, 'taskId': run}, owner, expected, 'POST')
 
+    def price_rules(app):
+        listed = call('/api/merchant/commerce/eis/evaluators', session=owner)['evaluators']
+        return {e['version']: e['status'] for e in listed if e['portId'] == f'app.{app}.tenth_free'}
+
     def color(entities):
         entities[0]['fields'].append({'name': 'color', 'kind': 'string', 'label': {'en': 'Color', 'de': 'Farbe', 'fr': 'Couleur', 'es': 'Color'}})
 
@@ -76,6 +81,16 @@ def verify_versions(tools):
         latest, number = release(photos[1])
         assert take_back(latest)['skipped'] == [{'app': 'gift_photos', 'reason': 'records_need_it'}], take_back(latest)
         assert live('gift_photos') == (number, True), live('gift_photos')
+
+        # A price rule a developer wrote stays when a run adds a checklist, and it stops with the version that brought it.
+        priced = {**package('gift_prices'), 'id': 'gift_prices'}
+        call('/api/developer/import', {'environment': workspace, 'prompt': 'Every tenth piece is free', 'summary': priced['name'], 'manifest': priced}, owner)
+        listed = version('gift_prices', 2)
+        assert price_rules('gift_prices') == {}, price_rules('gift_prices')
+        priced_run, _ = release(listed)
+        assert price_rules('gift_prices') == {'1.0.0': 'active'}, price_rules('gift_prices')
+        assert 'restoredVersion' not in take_back(priced_run) and live('gift_prices')[1] is False, live('gift_prices')
+        assert price_rules('gift_prices') == {'1.0.0': 'retired'}, price_rules('gift_prices')
     finally:
         state['extension'] = previous
-    tools['passed']('taking back the second of two versions returns to the first with its records, or keeps it when they need it; result and note are saved together')
+    tools['passed']('taking back the second of two versions returns to the first with its records, or keeps it when they need it; result and note are saved together; a price rule of the app ends with it')
