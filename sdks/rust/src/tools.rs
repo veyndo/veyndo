@@ -400,6 +400,13 @@ pub struct MerchantLegalReviewInput {
     pub id: String,
     #[serde(rename = "note")]
     pub note: String,
+    /// Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.
+    #[serde(
+        rename = "orderReference",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub order_reference: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]

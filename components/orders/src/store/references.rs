@@ -1,4 +1,4 @@
-//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents and receipt identity the shop component's operator and settings views show.
+//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
@@ -119,6 +119,45 @@ pub async fn receipt_identity(
             .fetch_optional(&a.db)
             .await?,
     )
+}
+
+/// An order found by what a person calls it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Linked {
+    pub order: String,
+    pub number: String,
+}
+
+/// The one order a buyer or merchant names by its number or id; `None` when none or several match.
+/// The first condition repeats the expression of the `order_search_text` index, which finds the candidates.
+pub async fn find_by_reference(
+    conn: &mut PgConnection,
+    tenant: &str,
+    reference: &str,
+) -> Result<Option<Linked>> {
+    let reference = reference.trim();
+    if reference.is_empty() {
+        return Ok(None);
+    }
+    let mut found = sqlx::query!(
+        r#"SELECT id, coalesce(data->>'orderNumber', id) AS "number!" FROM orders
+           WHERE tenant=$1 AND lower(coalesce(data->>'orderNumber','')||' '||coalesce(data->'orderCustomer'->>'email','')||' '||coalesce(data->'orderCustomer'->>'name','')||' '||coalesce(data->'orderCustomer'->>'firstName','')||' '||coalesce(data->'orderCustomer'->>'lastName','')||' '||coalesce(data->'billingAddress'->>'name',''))
+                 LIKE '%'||replace(replace(replace(lower($2::text),'\','\\'),'%','\%'),'_','\_')||'%'
+             AND lower(data->>'orderNumber')=lower($2)
+           UNION SELECT id, coalesce(data->>'orderNumber', id) FROM orders WHERE tenant=$1 AND id=$2
+           LIMIT 2"#,
+        tenant,
+        reference
+    )
+    .fetch_all(conn)
+    .await?;
+    if found.len() > 1 {
+        return Ok(None);
+    }
+    Ok(found.pop().map(|row| Linked {
+        order: row.id.unwrap_or_default(),
+        number: row.number,
+    }))
 }
 
 /// Subset of `(tenant, order_id)` pairs that currently exist in `orders`.

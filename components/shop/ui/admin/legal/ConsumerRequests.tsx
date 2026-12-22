@@ -1,4 +1,4 @@
-/** Permission-scoped consumer request queue and optimistic, recorded review actions. */
+/** Permission-scoped consumer request queue and optimistic, recorded review actions; the review of a withdrawal can name its order. */
 import {
   useRead,
   useSetRead,
@@ -8,6 +8,7 @@ import {
   Field,
   Notice,
   TextArea,
+  TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -27,6 +28,7 @@ export default function ConsumerRequests({
   const [selected, setSelected] = useState(""),
     [note, setNote] = useState(""),
     [state, setState] = useState("in_review"),
+    [order, setOrder] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const rowsPath = "/api/merchant/legal/requests";
@@ -52,6 +54,7 @@ export default function ConsumerRequests({
               setSelected(r.id);
               setNote(r.data.reviewNote ?? "");
               setState("in_review");
+              setOrder(r.data.orderNumber ?? "");
             }}
           >
             <strong>{r.data.name}</strong>
@@ -73,7 +76,14 @@ export default function ConsumerRequests({
             try {
               await request(
                 `/api/merchant/legal/requests/${row.id}`,
-                { revision: row.revision, state, note },
+                {
+                  revision: row.revision,
+                  state,
+                  note,
+                  ...(row.kind === "withdrawal" && order.trim()
+                    ? { orderReference: order.trim() }
+                    : {}),
+                },
                 "PUT",
               );
               await load();
@@ -99,6 +109,16 @@ export default function ConsumerRequests({
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
+          {row.kind === "withdrawal" && (
+            <Field label={l("reviewOrder")} hint={l("reviewOrderHint")}>
+              <TextInput
+                disabled={!canWrite || busy}
+                value={order}
+                maxLength={128}
+                onChange={(e) => setOrder(e.target.value)}
+              />
+            </Field>
+          )}
           <select
             aria-label={l("requests")}
             disabled={!canWrite || busy}

@@ -16,6 +16,7 @@ use veyndo_orders::domain::kernel_steps::{
 use veyndo_orders::ports::{
     OrderAttestation, OrderFact, OrderKernel, OrderPosted, OrderPosting, OrderRecord,
 };
+use veyndo_orders::store::placement::{NewOrder, insert_order};
 use veyndo_runtime::scoped_pool::ScopedPool;
 use veyndo_runtime::tenant_scope::{Scope, scoped};
 
@@ -572,4 +573,106 @@ async fn money_events_post_once_and_roll_back_with_their_caller() {
     let foreign = shop.neighbour().post("open", Cancelled, "stop").await;
     assert_eq!(foreign.unwrap_err().0.as_u16(), 409);
     shop.replay_matches().await;
+}
+
+#[tokio::test]
+#[ignore = "needs the database of the store_isolation suite"]
+async fn a_change_first_brings_the_agreement_up_to_the_stored_order() {
+    let shop = Shop::open("catch-up").await;
+    shop.ensure(&document("old", "placed", json!({"state": "pending"})))
+        .await;
+    let payment =
+        json!({"state": "partially_refunded", "capturedMinor": 1000, "refundedMinor": 400});
+    let mut order = document("old", "in_progress", payment);
+    order["deliveries"] = json!([{"id": "parcel-1", "state": "shipped"}]);
+    for _ in 0..2 {
+        let (_, created) = shop.ensure(&order).await;
+        assert!(!created);
+        let state = shop.state("old").await;
+        assert_eq!(state.keys("ready"), ["attest_delivery"], "{state:?}");
+        state.balances([("cash", 600), ("refunds", 400), ("revenue", -1000)]);
+    }
+    let booked = shop
+        .within(false, async |c: &mut PgConnection, t: &str| {
+            PORT.booked_money(c, t, "old").await.unwrap()
+        })
+        .await;
+    let booked: Vec<(&str, i64)> = booked
+        .iter()
+        .map(|money| (money.event.as_str(), money.amount_minor))
+        .collect();
+    assert_eq!(booked, [("capture", 1000), ("refund", 400)]);
+
+    order["state"] = json!("cancelled");
+    shop.ensure(&order).await;
+    let state = shop.state("old").await;
+    assert!(
+        state.keys("ready").is_empty() && state.keys("pending").is_empty(),
+        "{state:?}"
+    );
+    state.balances([("cash", 600), ("refunds", 400), ("revenue", -1000)]);
+    shop.replay_matches().await;
+}
+
+#[tokio::test]
+#[ignore = "needs the database of the store_isolation suite"]
+async fn no_order_is_stored_without_its_agreement() {
+    veyndo_orders::ports::install_kernel(Box::new(KernelOrderAdapter));
+    let shop = Shop::open("refusal").await;
+    let order = document("loose", "placed", json!({"state": "pending"}));
+    let refused = shop
+        .within(false, async |c: &mut PgConnection, t: &str| {
+            let placed = NewOrder {
+                id: "loose",
+                tenant: t,
+                cart: "cart-1",
+                key: "loose-1",
+                fingerprint: "loose",
+                data: &order,
+            };
+            insert_order(c, &placed).await
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(refused.0.as_u16(), 409);
+    assert_eq!(
+        refused.1,
+        "An order needs its kernel agreement before it is stored"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs the database of the store_isolation suite"]
+async fn a_change_that_is_still_open_holds_up_no_other_order_of_the_shop() {
+    let shop = Shop::open("parallel").await;
+    for order in ["first", "second"] {
+        shop.ensure(&document(order, "placed", json!({"state": "pending"})))
+            .await;
+    }
+    let pay = async |c: &mut PgConnection, t: &str, order: &str| {
+        let posting = OrderPosting {
+            event: OrderLedgerEvent::Captured { amount_minor: 1000 },
+            currency: "EUR",
+            key: "receipt",
+        };
+        PORT.post_ledger(&mut *c, t, order, posting).await.unwrap();
+        let settle = AttestationMode::Settle;
+        let paid = fact(CAPTURE_PAYMENT, settle, "payment.captured", "receipt");
+        PORT.attest(c, t, order, paid).await.unwrap();
+    };
+    shop.within(true, async |c: &mut PgConnection, t: &str| {
+        pay(c, t, "first").await;
+        let other = shop.within(true, async |c: &mut PgConnection, t: &str| {
+            pay(c, t, "second").await;
+        });
+        tokio::time::timeout(std::time::Duration::from_secs(10), other)
+            .await
+            .expect("the second order waits for the first");
+    })
+    .await;
+    for order in ["first", "second"] {
+        shop.state(order)
+            .await
+            .balances([("cash", 1000), ("revenue", -1000)]);
+    }
 }

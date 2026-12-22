@@ -73,6 +73,7 @@ it("renders regional lifecycle labels with the shop main-language fallback and o
       }}
       busy={false}
       canEdit={true}
+      onConfirm={vi.fn()}
       onAction={execute}
     />,
     { wrapper: LocaleProvider },

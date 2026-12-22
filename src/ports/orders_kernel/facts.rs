@@ -1,6 +1,6 @@
 //! Evidence about one obligation of an agreement: which obligation a fact is about, and what recording it does.
+use super::kernel_error;
 use super::{MERCHANT, ensure_merchant};
-use crate::modular_commerce::map_kernel_err;
 use serde_json::json;
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
@@ -10,12 +10,9 @@ use veyndo_kernel::effects::{Attestation, AttestationMode};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_kernel::traits::canonical_sha256;
-use veyndo_orders::domain::kernel_steps::{LineKind, line_of};
+use veyndo_orders::domain::kernel_steps::{LINE_CLAIMED, LineKind, line_of};
 use veyndo_orders::ports::{OrderAttestation, OrderFact, OrderRecord, mirror_of, order_of};
 use veyndo_orders::store::commerce_models::project_open_obligations;
-
-/// Evidence that binds a record of the shop to a line of the agreement.
-const LINE_CLAIMED: &str = "line.claimed";
 
 pub(crate) type Obligation = (String, ObligationNode);
 
@@ -36,12 +33,35 @@ async fn obligations(
 ) -> Result<Vec<Obligation>> {
     let mut rows = PgKernelStore::list_obligations_in_conn(conn, tenant, &agreement.id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     // `rental_2` comes before `rental_10`.
     rows.sort_by(|a, b| {
         (a.1.node_key.len(), &a.1.node_key).cmp(&(b.1.node_key.len(), &b.1.node_key))
     });
     Ok(rows)
+}
+
+/// The open obligations nobody has done yet. One that only waits for an earlier step has its settling evidence.
+pub(super) async fn unsettled(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<Vec<Obligation>> {
+    let mut open = obligations(&mut *conn, tenant, agreement).await?;
+    open.retain(|(_, node)| is_open(node.state));
+    if open.is_empty() {
+        return Ok(open);
+    }
+    let done: BTreeSet<String> =
+        PgKernelStore::list_attestations_in_conn(conn, tenant, &agreement.id)
+            .await
+            .map_err(kernel_error)?
+            .into_iter()
+            .filter(|stored| stored.satisfies)
+            .map(|stored| stored.attestation.obligation_id)
+            .collect();
+    open.retain(|(id, _)| !done.contains(id));
+    Ok(open)
 }
 
 fn attestation(
@@ -95,7 +115,7 @@ async fn amend(
     PgKernelStore::record_order_change_in_conn(conn, &amendment)
         .await
         .map(drop)
-        .map_err(map_kernel_err)
+        .map_err(kernel_error)
 }
 
 /// Make the open obligations of a new agreement exactly the declared ones, and return them all.
@@ -140,7 +160,7 @@ pub(super) async fn cancel_open(
 ) -> Result<usize> {
     PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, &agreement.id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let open: Vec<String> = obligations(&mut *conn, tenant, agreement)
         .await?
         .into_iter()
@@ -193,7 +213,7 @@ async fn claim(
     let key = format!("order:{}:line:{}", order_of(agreement), record.id);
     let claimed = PgKernelStore::find_attestation_in_conn(&mut *conn, tenant, &key)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     if let Some(claimed) = claimed {
         let id = claimed.attestation.obligation_id;
         return Ok(known.iter().find(|(known, _)| *known == id).cloned());
@@ -201,7 +221,7 @@ async fn claim(
     let taken: BTreeSet<String> =
         PgKernelStore::list_attestations_in_conn(&mut *conn, tenant, &agreement.id)
             .await
-            .map_err(map_kernel_err)?
+            .map_err(kernel_error)?
             .into_iter()
             .filter(|a| a.attestation.attestation_type == LINE_CLAIMED)
             .map(|a| a.attestation.obligation_id)
@@ -238,7 +258,7 @@ async fn claim(
     )?;
     PgKernelStore::attest_in_conn(conn, &claim, AttestationMode::Evidence)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     Ok(Some(line))
 }
 
@@ -310,13 +330,13 @@ pub(super) async fn attest(
 ) -> Result<Option<OrderAttestation>> {
     PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, &agreement.id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let mut known = obligations(&mut *conn, tenant, agreement).await?;
     let open = |known: &[Obligation]| known.iter().filter(|(_, n)| is_open(n.state)).count();
     let key = format!("order:{}:{}", order_of(agreement), fact.key);
     let repeated = PgKernelStore::find_attestation_in_conn(&mut *conn, tenant, &key)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     if let Some(stored) = repeated {
         let stored = stored.attestation;
         let (_, node) = known
@@ -379,7 +399,7 @@ async fn write(
     let written = attestation(tenant, agreement, &id, fact.event, fact.evidence, fact.key)?;
     let receipt = PgKernelStore::attest_in_conn(&mut *conn, &written, mode)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let open = obligations(&mut *conn, tenant, agreement)
         .await?
         .iter()

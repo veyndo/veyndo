@@ -36,6 +36,7 @@ interface inputs {
   record merchant-legal-review-input {
     %id: string,
     %note: string,
+    %order-reference: option<string>,
     %revision: s64,
     %state: string,
   }

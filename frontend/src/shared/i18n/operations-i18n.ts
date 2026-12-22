@@ -2,11 +2,13 @@
 import { paymentEventWords } from "./payment-events-i18n";
 import { lifecycleOperationWords } from "./native-lifecycle-i18n";
 import { b2bEventWords } from "./b2b-events-i18n";
+import { orderObligationWords } from "./order-obligations-i18n";
 import { useLocale } from "./i18n";
 export const operationWords = {
   ...lifecycleOperationWords,
   ...paymentEventWords,
   ...b2bEventWords,
+  ...orderObligationWords,
   partially_captured: [
     "Partially captured",
     "Teilweise eingezogen",

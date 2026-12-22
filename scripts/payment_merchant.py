@@ -3,6 +3,7 @@
 (evidence, won, lost, held refunds), payout/balance reads and the reconciliation CSV, saved methods with off-session
 consent, subscription renewal with SCA and dunning, cancel/pause self-service, and a POS card-terminal sale."""
 from testing.app_approval import consent
+from testing import kernel_ledger
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
 import copy, csv, hashlib, hmac, io, json, os, pathlib, subprocess, time, urllib.error, urllib.request, uuid
@@ -366,6 +367,7 @@ env = {**os.environ, 'BIND_ADDR': '127.0.0.1:8796', 'PAYMENT_SERVICES': json.dum
 ROOT.joinpath('artifacts').mkdir(exist_ok=True)
 log = open(ROOT / 'artifacts/payment-merchant.log', 'w')
 server = None
+started = kernel_ledger.started()
 try:
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
     for _ in range(100):
@@ -386,6 +388,7 @@ try:
     # Later suites buy `notebook` as a one-off product: deactivate the plan this suite created.
     plan = next(p for p in call('/api/payments/subscription-plans', h=AH)['plans'] if p['productId'] == 'notebook')
     call('/api/payments/subscription-plans/notebook', {'revision': plan['revision'], 'plan': {**plan['plan'], 'active': False}}, AH, 'PUT')
+    kernel_ledger.report('workshop', started, 'dispute, subscription and terminal')
 finally:
     if server and server.poll() is None:
         server.terminate()

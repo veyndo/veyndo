@@ -228,6 +228,12 @@ const messages: Record<string, readonly string[]> = {
     "Ce numéro de produit est déjà utilisé. Choisissez un autre numéro.",
     "Este número de producto ya está en uso. Elige otro número.",
   ],
+  "No order matches the reference of this withdrawal": [
+    "No order of this shop has this number. Check it, or save the review without an order.",
+    "In diesem Shop gibt es keine Bestellung mit dieser Nummer. Prüfe sie oder speichere die Prüfung ohne Bestellung.",
+    "Aucune commande de cette boutique ne porte ce numéro. Vérifiez-le ou enregistrez l’examen sans commande.",
+    "Ningún pedido de esta tienda tiene este número. Compruébalo o guarda la revisión sin pedido.",
+  ],
   "Product sources changed; ask again": [
     "The product or its sources changed while answering. Please ask again for current information.",
     "Das Produkt oder seine Quellen wurden während der Antwort geändert. Frage erneut nach den aktuellen Angaben.",

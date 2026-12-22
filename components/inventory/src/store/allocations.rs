@@ -204,6 +204,25 @@ pub async fn attach_order(
     Ok(row)
 }
 
+/// The windows an order holds and has not given back, in the order every booking takes its resources.
+pub async fn held_by_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order_id: &str,
+) -> Result<Vec<AllocationRow>> {
+    Ok(sqlx::query_as!(
+        AllocationRow,
+        r#"SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state
+           FROM capacity_allocations
+           WHERE tenant=$1 AND order_id=$2 AND state <> 'released'
+           ORDER BY resource_key, id"#,
+        tenant,
+        order_id
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List current allocations for a capacity resource in chronological order.
 pub async fn list_for_resource(
     tx: &mut PgConnection,

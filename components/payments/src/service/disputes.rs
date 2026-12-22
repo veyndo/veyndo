@@ -6,7 +6,7 @@ use crate::domain::receipt_ref::identity;
 use crate::domain::settlements;
 use crate::store::disputes::{self as store, Dispute};
 use crate::store::order_ledger::order_document;
-use crate::store::{attempts, commands};
+use crate::store::{attempts, commands, kernel_ledger};
 use crate::types::events::DisputeRecorded;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -50,6 +50,14 @@ pub async fn admit(
         if held > captured.saturating_sub(p.refunded) && !disputes::terminal(&report.status) {
             return Err(bad("Disputed funds exceed the captured balance"));
         }
+        kernel_ledger::disputed(
+            tx,
+            p,
+            &report.id,
+            report.status == "lost",
+            (stored.withdrawn_minor, stored.reinstated_minor),
+        )
+        .await?;
         // The risk history learns what the dispute showed; guaranteed orders file a claim.
         crate::service::risk::dispute(
             tx,

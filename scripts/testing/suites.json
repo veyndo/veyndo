@@ -140,6 +140,7 @@
     "schema_upgrade",
     "query_plans",
     "store_isolation",
+    "kernel_order_lifecycle",
     "read_replica",
     "media_objects"
   ],

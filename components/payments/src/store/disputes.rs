@@ -44,6 +44,9 @@ impl Dispute {
 pub struct Stored {
     pub id: String,
     pub previous: Option<String>,
+    /// The totals after the report. An older report never lowers them.
+    pub withdrawn_minor: i64,
+    pub reinstated_minor: i64,
 }
 
 /// Stores one validated report of the attempt's provider; a dispute ID owned by another attempt is refused.
@@ -77,8 +80,8 @@ pub async fn upsert(
             return Err(conflict("Dispute belongs to another payment"));
         }
         crate::domain::disputes::transition(&row.status, &r.status)?;
-        sqlx::query!(
-            "UPDATE payment_disputes SET status=$3,reason=$4,amount_minor=$5,capture_id=coalesce($6,capture_id),withdrawn_minor=GREATEST(withdrawn_minor,$7),reinstated_minor=GREATEST(reinstated_minor,$8),fees=$9,evidence_due_by=coalesce($10::text::timestamptz,evidence_due_by),network_reason_code=coalesce($11,network_reason_code),evidence_submitted_at=coalesce(evidence_submitted_at,$12::text::timestamptz),closed_at=CASE WHEN $13 THEN coalesce(closed_at,now()) END,updated_at=now() WHERE tenant=$1 AND id=$2",
+        let totals = sqlx::query!(
+            "UPDATE payment_disputes SET status=$3,reason=$4,amount_minor=$5,capture_id=coalesce($6,capture_id),withdrawn_minor=GREATEST(withdrawn_minor,$7),reinstated_minor=GREATEST(reinstated_minor,$8),fees=$9,evidence_due_by=coalesce($10::text::timestamptz,evidence_due_by),network_reason_code=coalesce($11,network_reason_code),evidence_submitted_at=coalesce(evidence_submitted_at,$12::text::timestamptz),closed_at=CASE WHEN $13 THEN coalesce(closed_at,now()) END,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING withdrawn_minor,reinstated_minor",
             p.tenant,
             row.id,
             r.status,
@@ -93,12 +96,14 @@ pub async fn upsert(
             submitted,
             closed
         )
-        .execute(&mut *tx)
+        .fetch_one(&mut *tx)
         .await
         .map_err(|_| bad("Dispute report conflicts with the stored amounts"))?;
         return Ok(Stored {
             id: row.id,
             previous: Some(row.status),
+            withdrawn_minor: totals.withdrawn_minor,
+            reinstated_minor: totals.reinstated_minor,
         });
     }
     let id = uid();
@@ -129,7 +134,12 @@ pub async fn upsert(
     )
     .execute(&mut *tx)
     .await?;
-    Ok(Stored { id, previous: None })
+    Ok(Stored {
+        id,
+        previous: None,
+        withdrawn_minor: r.funds_withdrawn_minor,
+        reinstated_minor: r.funds_reinstated_minor,
+    })
 }
 
 /// The money all disputes of the attempt currently hold back.

@@ -1,4 +1,5 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
+use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -11,6 +12,13 @@ use veyndo_pricing::verified_kernel;
 pub fn terminal(m: &OrderMachine, state: &str) -> bool {
     m.states.iter().any(|s| s.id == state && s.terminal)
         || ["expired", "payment_review"].contains(&state)
+}
+
+/// Whether an order that reaches `target` is done for good: `completed`, or a final state a shop or an app added.
+/// Such an order owes nothing any more. A cancelled one gives everything back instead.
+pub fn finishes(m: &OrderMachine, target: &str) -> bool {
+    target != "cancelled"
+        && (target == COMPLETED || m.states.iter().any(|s| s.id == target && s.terminal))
 }
 
 /// The listed edge that moves an order from `current` to `target` (and, when given, has the
@@ -57,8 +65,7 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let delivered = deliveries
         .as_ref()
         .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered"));
-    let payment_ready = ["paid", "captured"].contains(&ps)
-        || order.payment.provider == "simulated" && ps == "authorized";
+    let payment_ready = ["paid", "captured"].contains(&ps) || settles_payment(o);
     match (kind, target) {
         ("order", "cancelled")
             if !verified_kernel::cancellation_admissible(
@@ -74,8 +81,9 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
                 "returnFirst"
             })
         }
-        ("order", "completed")
-            if !verified_kernel::completion_admissible(terminal, payment_ready, delivered) =>
+        ("order", target)
+            if finishes(m, target)
+                && !verified_kernel::completion_admissible(terminal, payment_ready, delivered) =>
         {
             Some(if !payment_ready {
                 "paymentFirst"
@@ -143,6 +151,12 @@ pub fn external(o: &Value) -> bool {
     view::<WorkflowOrder>(o).external()
 }
 
+/// Whether completing the order captures its payment: the simulated provider authorizes at checkout and settles with the order.
+pub fn settles_payment(o: &Value) -> bool {
+    let payment = view::<WorkflowOrder>(o).payment;
+    payment.provider == "simulated" && payment.state == "authorized"
+}
+
 /// The order facts its action catalogue and business guards read.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -203,8 +217,8 @@ struct Position {
 
 #[cfg(test)]
 mod tests {
-    use super::{admitted_edge, external, guard, workflow};
-    use crate::domain::order_machine::default_machine;
+    use super::{admitted_edge, external, finishes, guard, settles_payment, workflow};
+    use crate::domain::order_machine::{MachineState, default_machine};
     use serde_json::{Value, json};
     use veyndo_core::RequestContext;
 
@@ -218,6 +232,19 @@ mod tests {
         assert!(external(&json!({"payment":{"provider":"paypal"}})));
         for provider in [json!("manual"), json!("simulated"), Value::Null] {
             assert!(!external(&json!({"payment":{"provider":provider}})));
+        }
+    }
+
+    #[test]
+    fn only_an_authorized_simulated_payment_settles_with_the_order() {
+        for (provider, state, settles) in [
+            ("simulated", "authorized", true),
+            ("simulated", "paid", false),
+            ("manual", "authorized", false),
+            ("stripe", "authorized", false),
+        ] {
+            let o = order("packed", provider, state, "delivered");
+            assert_eq!(settles_payment(&o), settles, "{provider} {state}");
         }
     }
 
@@ -356,6 +383,35 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn every_final_state_but_cancelled_needs_what_completion_needs() {
+        let mut m = default_machine();
+        m.states.push(MachineState {
+            id: "archived".into(),
+            label: m.states[0].label.clone(),
+            terminal: true,
+        });
+        for (state, expected) in [
+            ("completed", true),
+            ("archived", true),
+            ("cancelled", false),
+            ("in_progress", false),
+            ("unlisted", false),
+        ] {
+            assert_eq!(finishes(&m, state), expected, "{state}");
+        }
+        for (payment, delivery, refused) in [
+            ("pending", "delivered", Some("paymentFirst")),
+            ("paid", "shipped", Some("deliveryFirst")),
+            ("paid", "delivered", None),
+        ] {
+            let o = order("in_progress", "manual", payment, delivery);
+            assert_eq!(guard(&o, &m, "order", "archived"), refused);
+        }
+        let open = order("placed", "manual", "pending", "open");
+        assert_eq!(guard(&open, &m, "order", "in_progress"), None);
     }
 
     fn action<'a>(w: &'a Value, id: &str) -> Option<&'a Value> {

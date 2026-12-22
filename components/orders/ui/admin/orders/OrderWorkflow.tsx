@@ -1,4 +1,4 @@
-/** Server-owned transitions: one source for permitted actions, labels and business guards. */
+/** Server-owned transitions: one source for permitted actions, labels, business guards, what the order still owes and which of it is confirmed here. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
@@ -12,16 +12,31 @@ export type OrderAction = {
   reason?: string;
   deliveryIndex?: number;
 };
+/** One step of the order's agreement that is neither done nor cancelled. */
+export type OpenObligation = {
+  nodeKey: string;
+  obligation: string;
+  line?: string;
+  state: string;
+  recorded: boolean;
+  confirm?: StepConfirmation;
+};
+/** What records a step that is ready and that no payment, parcel or return settles. */
+export type StepConfirmation =
+  | { kind: "word" }
+  | { kind: "rental"; id: string; action: string; revision: number };
 export default function OrderWorkflow({
   order,
   busy,
   canEdit,
   onAction,
+  onConfirm,
 }: {
   order: any;
   busy: boolean;
   canEdit: boolean;
   onAction: (action: OrderAction) => void;
+  onConfirm: (step: OpenObligation) => void;
 }) {
   const { o, locale } = useOperationsText();
   const workflow = order.workflow;
@@ -29,6 +44,12 @@ export default function OrderWorkflow({
   const actions = (workflow?.actions ?? []).filter(
     (a: OrderAction) => a.kind === "order",
   ) as OrderAction[];
+  const open: OpenObligation[] = workflow?.openObligations ?? [];
+  /** A step without a word of its own, from an extension's offer, shows the name it has in the agreement. */
+  const step = ({ obligation, nodeKey }: OpenObligation) => {
+    const word = o(obligation);
+    return word === obligation ? nodeKey : word;
+  };
   const title = (label?: Record<string, string>, fallback = "") =>
     contentText(label ?? {}, locale, workflow?.mainLocale ?? "en-GB") ||
     o(fallback);
@@ -60,6 +81,34 @@ export default function OrderWorkflow({
           ))
         ) : (
           <p>{o("noNextStep")}</p>
+        )}
+        {open.length > 0 && (
+          <div>
+            <small className="orders-eyebrow">{o("stillOpen")}</small>
+            <ul aria-label={o("stillOpen")}>
+              {open.map((entry) => (
+                <li key={entry.nodeKey}>
+                  {step(entry)}
+                  {entry.recorded && (
+                    <small> · {o("obligationRecorded")}</small>
+                  )}
+                  {entry.confirm && (
+                    <>
+                      {" "}
+                      <Button
+                        tone="secondary"
+                        disabled={busy || !canEdit}
+                        aria-label={`${o("confirmStep")}: ${step(entry)}`}
+                        onClick={() => onConfirm(entry)}
+                      >
+                        {o("confirmStep")}
+                      </Button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </section>

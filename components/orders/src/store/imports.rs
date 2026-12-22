@@ -38,11 +38,13 @@ pub async fn imported_fingerprint(
 }
 
 /// Inserts a historical order, its completed cart and its import activity.
+/// The agreement of the order has to exist in this transaction.
 pub async fn insert_historical(
     c: &mut sqlx::PgConnection,
     t: &str,
     o: HistoricalOrder<'_>,
 ) -> Result<()> {
+    super::placement::require_agreement(&mut *c, t, o.id).await?;
     crate::ports::carts()?
         .insert_completed(&mut *c, o.cart_id, t, &o.token, &o.cart)
         .await?;

@@ -94,7 +94,33 @@ pub struct Activity {
 }
 
 /// What the operator views, the settings view and the settings guards read from components that depend on the shop: customers, orders, apps, rules, flows, promotions and carts.
+/// The review of a withdrawal, carried over to the order the reviewer matched it with.
+#[derive(Clone, Copy, Debug)]
+pub struct WithdrawalReview<'a> {
+    pub request: &'a str,
+    /// The order number or id the reviewer named.
+    pub order_reference: &'a str,
+    pub state: &'a str,
+    pub reviewer: &'a str,
+}
+
+/// The order a withdrawal belongs to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WithdrawnOrder {
+    pub id: String,
+    pub number: String,
+}
+
 pub trait Dependants: Send + Sync {
+    /// Records the review of a withdrawal on its order in the caller's transaction: an accepted one cancels the
+    /// order, or opens the return and refund of what was delivered and paid. An unknown order is refused.
+    fn review_withdrawal<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        review: WithdrawalReview<'a>,
+    ) -> PortFuture<'a, WithdrawnOrder>;
     /// Customers of all shops outside `excluded`, on the caller's connection.
     fn customers_outside<'a>(
         &'a self,

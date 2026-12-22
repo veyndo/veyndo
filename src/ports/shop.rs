@@ -4,13 +4,35 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::HashMap;
 use std::sync::Arc;
-use veyndo_core::PortFuture;
-use veyndo_shop::ports::{Activity, Dependants};
+use veyndo_core::{PortFuture, RequestContext};
+use veyndo_orders::service::withdrawals;
+use veyndo_shop::ports::{Activity, Dependants, WithdrawalReview, WithdrawnOrder};
 use veyndo_shop::store::operator_metrics::{Amounts, Day};
 
 struct Server(veyndo_core::State);
 
 impl Dependants for Server {
+    fn review_withdrawal<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        review: WithdrawalReview<'a>,
+    ) -> PortFuture<'a, WithdrawnOrder> {
+        Box::pin(async move {
+            let reviewed = withdrawals::Reviewed {
+                request: review.request,
+                reference: review.order_reference,
+                state: review.state,
+                reviewer: review.reviewer,
+            };
+            let linked = withdrawals::review(tx, h, tenant, reviewed).await?;
+            Ok(WithdrawnOrder {
+                id: linked.order,
+                number: linked.number,
+            })
+        })
+    }
     fn customers_outside<'a>(
         &'a self,
         conn: &'a mut PgConnection,

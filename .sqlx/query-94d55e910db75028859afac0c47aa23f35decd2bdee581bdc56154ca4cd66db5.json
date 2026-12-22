@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT revision AS \"revision!\" FROM public.kernel_principals\n               WHERE tenant = $1 AND id = $2 AND party_ref = $3 AND display_kind = $4 AND active = $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "94d55e910db75028859afac0c47aa23f35decd2bdee581bdc56154ca4cd66db5"
+}

@@ -34,6 +34,7 @@ export interface Inputs0 {
   "merchant.legal.review": {
     id: string;
     note: string;
+    orderReference?: string;
     revision: number;
     state: string;
   };

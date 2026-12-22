@@ -1,7 +1,7 @@
 //! Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with.
 use super::map_kernel_err;
 use super::records::{attest_access, attest_rental};
-use crate::ports::orders_kernel::{capacity, opening};
+use crate::ports::orders_kernel::{capacity, document, opening};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -404,6 +404,7 @@ pub(crate) async fn bind_checkout_obligations(
     )
     .await?
     .agreement;
+    document::placed(&mut *tx, tenant, &agreement, order).await?;
     if parsed.obligations.is_empty() {
         return Ok(());
     }

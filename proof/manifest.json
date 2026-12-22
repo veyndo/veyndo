@@ -44,7 +44,7 @@
     },
     "revision_admissible": {
       "bindings": [
-        "components/orders/src/http/transitions.rs",
+        "components/orders/src/service/transitions.rs",
         "components/catalog/src/service/translation_apply.rs",
         "components/intelligence/src/service/platform_ai.rs",
         "components/shop/src/http/operator_quotas.rs",
@@ -1478,8 +1478,8 @@
     },
     "components/apps/src/store/external_orders.rs": {
       "status": "unproved",
-      "sha256": "c50e12ed4bfdfcd13f884ee8ea2c13ebd886cc10fa8cd5a652363c014fe4fe34",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9bc4c3279a11f978411b3bfe5d3ca6e16feb752d1fffcff501f8527913246195",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/apps/src/store/flows.rs": {
       "status": "unproved",
@@ -3573,8 +3573,8 @@
     },
     "components/intelligence/src/http/legal.rs": {
       "status": "unproved",
-      "sha256": "7355c96cbb94d93b603939f9f97e05c18a7b5e98185d3b1cb0eb9343a1cf949a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "844b270b2ce96437f686e3abb506303ce137694c87d8d9036051473623e621a2",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/intelligence/src/http/memory.rs": {
       "status": "unproved",
@@ -4118,8 +4118,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "ce5c48cb7c8b6f8e45f3e29538531c9c369f41d8d1345f80886ffb54ee2089f4",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "4fa22e0178880357981ca5f45c2874f20cad611e762909dcd0aa870dd720fcf4",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4579,7 +4579,7 @@
     "components/orders/src/domain/kernel_steps.rs": {
       "status": "unproved",
       "sha256": "8934b72de66ee11814c254a5a882b1feefc7ad03ea0bc95d6546adad189024cd",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/domain/logo_image.rs": {
       "status": "unproved",
@@ -4613,8 +4613,8 @@
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "0dc4d8679d6fee43ff6cb52779c6bb45fb066da575e050b85c2df23e934c42e6",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d826ac6c07d1ce18f0f017dacca111bbd924835133e0f88c1efc91785837fe36",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -4643,8 +4643,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "36219f61d6108973d1c69abb550bf316928b03373a6d3849442240636f539e83",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "19ccb1f17a7ea26f9cb226b407fd8fc1c7d82795c9da989e761fd6c1bfb92bfd",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -4663,8 +4663,8 @@
     },
     "components/orders/src/http/delivery_split.rs": {
       "status": "reviewed-binding",
-      "sha256": "2d566a59114fddfa6c5a6430259d8b02e0350f52a84132622b2294b65d433de9",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "8e6705b2fb9397e07b5224f3b5efd742c1461ee5bd30d99a31296f4b6fc832cc",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http/downloads.rs": {
       "status": "reviewed-binding",
@@ -4672,9 +4672,9 @@
       "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/http/transitions.rs": {
-      "status": "reviewed-binding",
-      "sha256": "125f8545bb6c83c1f78e23f911d53af4ac6bad317a26ff84cc4db8eb9a2ee742",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "status": "unproved",
+      "sha256": "6472399a1a6c1a9843c43cd5b0562941a8ba6880d6b245e0e68ad5b4f3e60779",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/http.rs": {
       "status": "unproved",
@@ -4693,8 +4693,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "9287c217eada8a45da4df2b0662f9786124d5abaac865f96c4ee1f64ba8398cb",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "0ac56afa93787730541f0342027215b2fe589d8ea096bf5883a82d27ea94c1ca",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4703,8 +4703,8 @@
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
-      "sha256": "f425d91cf29eb3c3e9738556e10e34b722b7d8aa5055539256d273634aa0f808",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "5c805dc89bf1edd731ee9d2324fe0f16c7135b813912cefae1cdc23978565596",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -4773,8 +4773,8 @@
     },
     "components/orders/src/store/imports.rs": {
       "status": "unproved",
-      "sha256": "ae5602dfe29146d4383782d7d9a25b5bce0eb63a39b8df07db1e0ba3fc669102",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "64c8b3898e7e038d55e4ad0369e9865f08402e93718ec98fd577cd261d117c81",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/store/machine.rs": {
       "status": "unproved",
@@ -4808,8 +4808,8 @@
     },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
-      "sha256": "74069738465b0c6e994f0259c23df3cd7ad0fbd5ec36cfec1d4cf0a537c14790",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "0343bda43ab31f51a1383bce643f67aa1ac9332a028deae546d18d065fecceeb",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/store/product_demand.rs": {
       "status": "unproved",
@@ -4828,8 +4828,8 @@
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "172dd0a6820f9992445e37f5bf8d8c2f834f455a401f5f9e826f55e69badd77e",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "47766b14165d3332baae3a023f033468a4aa689e564ca5ff5d95484c68557ffc",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/orders/src/store/report_orders.rs": {
       "status": "unproved",
@@ -4988,8 +4988,8 @@
     },
     "components/payments/src/domain/renewals.rs": {
       "status": "unproved",
-      "sha256": "7750e2dd49f0bcc860b96d997157ae591257c3e0c4106d61d31ad8c6ca428733",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "0a8d5a4e799c38c8a9bf6030ebd5a39ef68bef7b69798f50fb87add67ec2aa8b",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/domain/return_urls.rs": {
       "status": "unproved",
@@ -5023,8 +5023,8 @@
     },
     "components/payments/src/domain.rs": {
       "status": "unproved",
-      "sha256": "b2923caf31a3f27d568f699391ef1e2bb0f68d5696b43ff34c73f61cf689dfd2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "b2eb6fd4cd9317c843abf4bb3634c519d3e5331f5a593d66b87bee10a0990258",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/http/agent_payments.rs": {
       "status": "unproved",
@@ -5073,8 +5073,8 @@
     },
     "components/payments/src/service/disputes.rs": {
       "status": "unproved",
-      "sha256": "91f3024790d9b55c1b41c196bff05ee826d0290cec696a8a51187971dd4703cb",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "352da6d38d0d2740b906434a79397abdaaca3d91eba7876bdf6039df680264a6",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
@@ -5178,8 +5178,8 @@
     },
     "components/payments/src/store/disputes.rs": {
       "status": "unproved",
-      "sha256": "8304688c8d5495e91e80fb2f44027ac783f82a08c6aa50f91adcd1102ead6aca",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "d7b1def25f2073ef94b4849297ca5fb85f375d44f5b7213f3f0bf906cf2839c5",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/store/funding.rs": {
       "status": "unproved",
@@ -5203,8 +5203,8 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "c54fee3b31fab113616c5c23ae25e7498201989341451cb6a36145d6f29bc5c4",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "1b0a8a8554cb34995f2c23dda05b40b3fcfdc236d4edfe25aa18426cf15da588",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5268,8 +5268,8 @@
     },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "a4daf916fa201088bb0e25124cbcee1e52884775e9116335c98c50fb864f4fd9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "c91875482b8f5aed5d71cc88c4ddd87b46a98c54410b15b565b7fcaa8c46efc0",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/payments/src/types/agent_payments.rs": {
       "status": "unproved",
@@ -5828,8 +5828,8 @@
     },
     "components/shop/src/ports.rs": {
       "status": "unproved",
-      "sha256": "8e131bc30ff68c183547c7bc94200d09228616410251c8d2321f8cb4457f05e4",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "8868e5ee301ecf6f604670beba5dde3d5850598f944f160c1aa4dc2090af4c7e",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
@@ -5893,8 +5893,8 @@
     },
     "components/shop/src/store/consumer_requests.rs": {
       "status": "unproved",
-      "sha256": "183a67b958d76a4aa5bd8c40f40b1247b55f40b2937e3ebd17f8f297cc6d3d35",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e8e1dddbe6de562689db0a5392b0e841242613abf59fa196ea29450d45eca5f3",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "components/shop/src/store/group_usage.rs": {
       "status": "unproved",
@@ -6103,8 +6103,8 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "67a49c04253d71a478cd4dc80f1be3a151ebc12d639eabe5303375d323e3eadd",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "991cba006ab7b2b6aa181daa4d30e6bd2b06c1863dbb56b2ec7fbf5a2d86809d",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
@@ -6358,8 +6358,8 @@
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
-      "sha256": "4911ac26e0fa700fcd826a6376ea80ceaeed7afdc1dc579d1a785d3bbe6fc570",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ca75b9642f709703139fba0727a5e148a957849398f7897997775afb2139af08",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "components/studio/src/store/manual_orders.rs": {
       "status": "unproved",
@@ -6924,7 +6924,7 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "8f4d50fbcadda157a745aadb25097a329601074f39e8f4990b3b57f1ee7c4787",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -7688,8 +7688,8 @@
     },
     "extensions/apps/paypal/src/receipts.rs": {
       "status": "unproved",
-      "sha256": "6ef59f528fdc32194f7ee6a498df3e71e51c1f10912b5610fe4a74a09d310726",
-      "review": "F19: PayPal adapter as its own crate over the payments ledger"
+      "sha256": "08a20e8f60e6d1fe711d9de2b2940f1b3dde86b485bfc6f83a09f3b22fe6ddf6",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "extensions/apps/paypal/src/webhooks.rs": {
       "status": "unproved",
@@ -10224,7 +10224,7 @@
     "src/glass_ops.rs": {
       "status": "unproved",
       "sha256": "a7f896782ff5e2d129228e06fca3287404d5d9bd1a5ca20e545316335f6cc8e1",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
@@ -10509,7 +10509,7 @@
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
       "sha256": "9b272d02c05ca69d2b611601a2b2137d2673180d8674d081570e21eb8c09d51f",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -10518,13 +10518,13 @@
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "ff8b428b21ce40af72ca8f719da300af4b39d903d9358b23ccd02e8c720439c9",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "83e1ee3b423fa3ebd9ba3593c3e90117e76ac4851b004026af4614598fab9c01",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "a555b2d25f26c739eb05071dcdbdc25cf9ff2f9ebfaf694953d2d12dd3253f74",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10803,8 +10803,8 @@
     },
     "src/payments/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "7be87e3a6b3a6ab03b395d58bd9f3ccc30ceeda4ef8191981636fb78b9ca3e84",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "3138270d9aa8f2882d90d7648ab3abbd681e818e557c4c5f7b6def38928ed556",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/payments/worker.rs": {
       "status": "unproved",
@@ -10998,33 +10998,33 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "a9f3fbb6b2af42050f1409f615e9b929271a2cc9e816bc78e47a91af51ab09f1",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "31c7b90672cce130440a5d1524afa43a611b270752b3204a180ccc882c77a319",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
       "sha256": "31ae08fa057ffe79e034733a37b181cae690c9a2f8e767d0046009146c582bc6",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
-      "sha256": "ab02a7b07c6a471a468437d824c30bf812a31ed087599b65452dcf585ae207cc",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "7d958796e034c1c2fbb59aeab8703eb3e4b9c1de749c3f6cdb0555fdf0b7bb7c",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
       "sha256": "7fe0e61236578063735fb44fc2250faad9f6a1cc99f0e9545d25be98e3de3384",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
       "sha256": "1437446926d6542bbea4df6a94c8f4b998762b012d3c8dd7600621b79b838e00",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
       "sha256": "277934939d823be9500bab32c4b9fca7f8073189764a5aee7daa106ec4cfc766",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11053,8 +11053,8 @@
     },
     "src/ports/shop.rs": {
       "status": "unproved",
-      "sha256": "25b624a06f5be2138eabb2e8d4d4420e5e10cc1fed48aea02679f9293cb94645",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b5a3b84717f7f682f8d1d89230264844d02dd6f75393027891ff2fab19c241bd",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "src/ports.rs": {
       "status": "unproved",
@@ -11415,6 +11415,51 @@
       "status": "unproved",
       "sha256": "c7e6ab43cdd997801b308c788cb4ae31e39b6fcc968dc30e9f6c65fa50e9c995",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+    },
+    "components/orders/src/domain/open_obligations.rs": {
+      "status": "unproved",
+      "sha256": "732ad8aa6a7a746cb2c678131adefe0c17d5d2005bd92738ffdd2a2d2eb24406",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+    },
+    "components/orders/src/domain/shown_facts.rs": {
+      "status": "unproved",
+      "sha256": "96b5feb12fd9e1a28f6c1d98f2215274461b234514021ec837a496c0c12db379",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+    },
+    "components/orders/src/service/kernel_lifecycle.rs": {
+      "status": "unproved",
+      "sha256": "3c8236483b7a0d4c841f35e35022986e6f501ccc871c6103aa036bbb6e226254",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+    },
+    "components/orders/src/service/order_stage.rs": {
+      "status": "unproved",
+      "sha256": "37cce2dadae26dfeb8fcef8616ceea16ee556c8fed04fcb412a139c5d004b2b6",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+    },
+    "components/orders/src/service/transitions.rs": {
+      "status": "reviewed-binding",
+      "sha256": "4b2e745f05e95491c3d59533d00b22d63c1a6608f90b680e419b8aa0725dff00",
+      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+    },
+    "components/orders/src/service/withdrawals.rs": {
+      "status": "unproved",
+      "sha256": "1b76ae2a2129c4cab7db8d80a2fd7e683427d15c6b4c07e49d4cbab9f0e55468",
+      "review": "Agent review: a withdrawal waits for an open payment only where a provider holds it"
+    },
+    "components/payments/src/domain/money_moves.rs": {
+      "status": "unproved",
+      "sha256": "52403604fa82a8c9b33f7998c8291b209a7a17c72272f816d61bf73ee11cf636",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+    },
+    "components/payments/src/store/kernel_ledger.rs": {
+      "status": "unproved",
+      "sha256": "a84c829f95e1c666b9feec2fdf908428e9ed9e86aecd0cbb534bd90b46f993dc",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+    },
+    "src/ports/orders_kernel/document.rs": {
+      "status": "unproved",
+      "sha256": "1ced998123d5d140a5fbacc86f754e3507b4ae1c41fecd84605d766e13d2f8d9",
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     }
   },
   "inputs": {
@@ -11856,7 +11901,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "2bf87e3cdd29d88e48cba19b1ea9b824abf05db84a7274f012ae48e74375f7fe",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12004,7 +12049,7 @@
     },
     "proof/domain-inventory.json": {
       "sha256": "cd3f6181a8d478ee71854f8416886895975c042f252e6aa178b32807c4630a08",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -12088,7 +12133,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
