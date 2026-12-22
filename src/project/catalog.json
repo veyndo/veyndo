@@ -1102,7 +1102,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "e9a9d33e6c9c9f889e0ba2aaf22526535f63ce24a29e488138287d976824ddd2",
+    "sourceHash": "0ef7243dcbc61419e3521b01332ab9efdbb3ff9cf4c5033a1ff13c9cbe789799",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1670,7 +1670,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "01a96c6686c308589df2e225be629407d0379253dc621ad1669cc6bb4255757c",
+    "sourceHash": "afa306eeb9aecb19f310cd61e8ec0954febdb0afed03bfee5166823aef3c71c9",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2259,7 +2259,7 @@
         }
       ]
     },
-    "contractHash": "9f19db1b85fbc518ab17a0d4ba51a83138ae902f233b76a669c3ae6f6e112158",
+    "contractHash": "975093e8f1ff1a93f7c1d09ad01945a081701797e5c900554a838604b4a34b49",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2643,7 +2643,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "81aa9266eae20f9511f4ac810dd64b0088534f82889b0cbf0f3d88d0bb33cea6"
+        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
       },
       "merchant.run.create": {
         "hasOutput": true,
@@ -2655,7 +2655,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "09df6a8956ec58ae71e0137f6d27a66832b9f4291b0a4ba3a0a3f95b22f12a15"
+        "schemaHash": "a7cdc30bd3c788eeefa7a52d57075572c6ee164c8ff216fff7cde845008c60cb"
       },
       "merchant.run.develop": {
         "hasOutput": true,
@@ -2684,7 +2684,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "a274634f20cd9fa05d5e4d20b82d7971a068faf6c2021beb2ad6f44dc1425747"
+        "schemaHash": "8bbaeca9ac75541f0667565743b0873a21bac109ec1e4dbe2581fd5fa3c8497c"
       },
       "merchant.run.pause": {
         "hasOutput": true,
@@ -2698,7 +2698,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "81aa9266eae20f9511f4ac810dd64b0088534f82889b0cbf0f3d88d0bb33cea6"
+        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
       },
       "merchant.run.resume": {
         "hasOutput": true,
@@ -2712,7 +2712,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "81aa9266eae20f9511f4ac810dd64b0088534f82889b0cbf0f3d88d0bb33cea6"
+        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
       },
       "merchant.run.status": {
         "hasOutput": true,
@@ -2726,7 +2726,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "a274634f20cd9fa05d5e4d20b82d7971a068faf6c2021beb2ad6f44dc1425747"
+        "schemaHash": "8bbaeca9ac75541f0667565743b0873a21bac109ec1e4dbe2581fd5fa3c8497c"
       },
       "merchant.scenario.attacks": {
         "hasOutput": true,
@@ -2951,7 +2951,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b069843e3b49bc59b8c9538e16264a832ae23b91d2b7dc5fdf7b0b0b8540638f",
+    "sourceHash": "416a5319b0c1e3144157619618e1f26ffd27a44248e018f62f547b73eb57690d",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3645,7 +3645,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "bd1d4a74090934d20e4488b9f9a22431a4c25f559a5f346cf7a57d8bb03362d0",
+    "sourceHash": "418ca8245d17c65e02a7f8de9de3ed01a17b5264fcd33f887fe3d7524ebc54af",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4851,7 +4851,7 @@
         }
       ]
     },
-    "contractHash": "76a9896ce8a2b1f6a97ea40163fdc1e542b01bc44ae8171e58e6dc491d7e5a18",
+    "contractHash": "c4c19de0f6f3abe8a58c75ac9891a24188a0547f806a791953d836e565f2e616",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -5144,7 +5144,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "ddee4096f31b246ba5c73e96a3f35f7921783897203494302288b64238cc958f",
+    "sourceHash": "de4d0dd978d721d0c848c295d081028434d02452234677a71d8905639997ea79",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -5153,6 +5153,7 @@
       "components/studio/ui/admin/imports/studio-extension.ts",
       "components/studio/ui/admin/reports/studio-extension.ts",
       "components/studio/ui/admin/setup/studio-extension.ts",
+      "components/studio/ui/admin/views/studio-extension.ts",
       "components/studio/ui/admin/workspace/studio-extension.ts"
     ],
     "surfaces": [
