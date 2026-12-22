@@ -40,13 +40,14 @@ class Problem:
     scope: Optional[str] = None
     pointer: Optional[str] = None
     current_revision: Optional[int] = None
+    reasons: Optional[list] = None
 
     @staticmethod
     def parse(value: dict) -> "Problem":
         return Problem(**{f.name: value.get(_CAMEL[f.name]) for f in fields(Problem)})
 
 
-_CAMEL = {"kind": "kind", "retryable": "retryable", "scope": "scope", "pointer": "pointer", "current_revision": "currentRevision", "code": "code", "status": "status", "detail": "detail"}
+_CAMEL = {"kind": "kind", "retryable": "retryable", "scope": "scope", "pointer": "pointer", "current_revision": "currentRevision", "reasons": "reasons", "code": "code", "status": "status", "detail": "detail"}
 
 
 def _problems(body: Any) -> list[Problem]:

@@ -517,6 +517,20 @@
         ],
         "parameters": [
           {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "native",
+                "active",
+                "inactive",
+                "installable"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "kind",
             "in": "query",
             "required": false,
@@ -545,6 +559,16 @@
             "required": false,
             "schema": {
               "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "need",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 400,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -644,8 +668,14 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
-                          "active": {
-                            "type": "boolean"
+                          "availability": {
+                            "enum": [
+                              "native",
+                              "active",
+                              "inactive",
+                              "installable"
+                            ],
+                            "type": "string"
                           },
                           "bindings": {
                             "additionalProperties": {
@@ -677,6 +707,9 @@
                               "local",
                               "app"
                             ],
+                            "type": "string"
+                          },
+                          "license": {
                             "type": "string"
                           },
                           "name": {
@@ -727,11 +760,45 @@
                             },
                             "type": "array"
                           },
+                          "origin": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "digest": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "publisher": {
+                                "type": "string"
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "publisher",
+                              "name",
+                              "version",
+                              "digest",
+                              "verified"
+                            ],
+                            "type": "object"
+                          },
                           "ports": {
                             "items": {
                               "type": "string"
                             },
                             "type": "array"
+                          },
+                          "purpose": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
                           },
                           "routes": {
                             "items": {
@@ -760,6 +827,12 @@
                             },
                             "type": "array"
                           },
+                          "title": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
                           "unresolved": {
                             "type": "string"
                           },
@@ -772,7 +845,8 @@
                           "id",
                           "version",
                           "kind",
-                          "active",
+                          "availability",
+                          "title",
                           "contractHash",
                           "sourceHash",
                           "bindings",
@@ -837,7 +911,7 @@
                     },
                     "version": {
                       "enum": [
-                        1
+                        2
                       ],
                       "type": "integer"
                     }
@@ -5250,6 +5324,31 @@
           },
           "currentRevision": {
             "type": "integer"
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",

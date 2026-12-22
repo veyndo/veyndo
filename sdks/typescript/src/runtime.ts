@@ -27,6 +27,7 @@ export interface Problem {
   scope?: string;
   pointer?: string;
   currentRevision?: number;
+  reasons?: Array<Record<string, unknown>>;
   code: string;
   status: number;
   detail: string;

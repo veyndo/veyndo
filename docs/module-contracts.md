@@ -6,7 +6,7 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 591 | 9 | 87 | 13 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 592 | 9 | 87 | 13 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 7 | 291 | 27 | 58 | 5 |
@@ -20,7 +20,7 @@ Required, optional, projection and host describe the target installation contrac
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 4 | 190 | 46 | 59 | 16 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 3 | 7 | 94 | 21 | 38 | 9 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 3 | 7 | 100 | 21 | 38 | 9 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 4 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |

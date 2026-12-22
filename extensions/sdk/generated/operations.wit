@@ -1765,6 +1765,10 @@ interface inputs {
     %id: string,
     %revision: s64,
   }
+  record commerce-models-compile-input-bind-apps-item {
+    %app: string,
+    %version: option<string>,
+  }
   record commerce-models-compile-input-compose-profiles-item-resources-item {
     %line-id: string,
     %resource-key: string,
@@ -1776,6 +1780,7 @@ interface inputs {
     %version: string,
   }
   record commerce-models-compile-input {
+    %bind-apps: option<list<commerce-models-compile-input-bind-apps-item>>,
     %compose-profiles: option<list<commerce-models-compile-input-compose-profiles-item>>,
     %definitions: list<string>,
     %preview-only: option<bool>,
@@ -2001,9 +2006,11 @@ interface inputs {
     %steps: list<merchant-operations-check-input-steps-item>,
   }
   record merchant-operations-index-input {
+    %availability: option<string>,
     %kind: option<string>,
     %limit: option<s64>,
     %module: option<string>,
+    %need: option<string>,
     %offset: option<s64>,
     %operation: option<string>,
   }
@@ -4668,21 +4675,32 @@ interface typed-results {
     %requires-approval: bool,
     %schema-hash: string,
   }
+  record merchant-operations-index-output-modules-item-origin {
+    %digest: string,
+    %name: string,
+    %publisher: string,
+    %verified: bool,
+    %version: string,
+  }
   record merchant-operations-index-output-modules-item {
-    %active: bool,
+    %availability: string,
     %bindings: string,
     %contract-hash: string,
     %events: list<string>,
     %id: string,
     %kind: string,
+    %license: option<string>,
     %name: string,
     %operations: list<merchant-operations-index-output-modules-item-operations-item>,
+    %origin: option<merchant-operations-index-output-modules-item-origin>,
     %ports: list<string>,
+    %purpose: option<string>,
     %routes: list<string>,
     %source-hash: string,
     %studio: list<string>,
     %surfaces: list<string>,
     %tables: list<string>,
+    %title: string,
     %unresolved: option<string>,
     %version: string,
   }

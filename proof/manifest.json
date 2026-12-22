@@ -792,8 +792,8 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "1ee46278b56fcdce34dcadc3540ea98bebafd7cdb29cbd51bcf6d51e68f898b7",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "5cbf87da4db599d64b3803b7a39e9efbd2e033495b35c55dabfc3b835e661723",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
@@ -804,6 +804,11 @@
       "status": "unproved",
       "sha256": "ddb846e52f54445d64baf24f7586f88ad43c3389fc0e8cdb9a5755eeba55e935",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/apps/src/domain/bundled_purpose.rs": {
+      "status": "unproved",
+      "sha256": "2bcb0ead39fef88609e1e4df18bac7c2b7d8da2a93fbdcf5511853298b2a48e4",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -852,8 +857,8 @@
     },
     "components/apps/src/domain/distribution.rs": {
       "status": "unproved",
-      "sha256": "ea41256153f8ae695dabf5ec5dc7822d7716c8885e360e7caa1feca3ffb168f2",
-      "review": "Package approval, distribution, schema adapters, event projection and service transport policy moved into components/apps without a change in behaviour"
+      "sha256": "fbe2e830fb553d579a2dc6bacdcf36c3f0772c8da6d2d1034bafe0f5c5459e1b",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/domain/draft_document.rs": {
       "status": "unproved",
@@ -902,13 +907,13 @@
     },
     "components/apps/src/domain/generation_brief.rs": {
       "status": "unproved",
-      "sha256": "10c58b6ab7577f9d1de76951b6a924bf8c4ec1caefa0dd8c8cab0a4beeec0eaa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "28d4e72fa930eafbadd30492e9579eb609a329d0b52ce4aa2633dbccf5c4bf6c",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/domain/generation_contract.rs": {
       "status": "unproved",
-      "sha256": "aff18f512283986e48621e7d7423626e2171e23394a39babf7c1215f223fa08f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1d55775586cb127c0530eb9afc498f5bae607a192adb2ae95901d66c528b8b8c",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/domain/generation_edits.rs": {
       "status": "unproved",
@@ -1077,8 +1082,8 @@
     },
     "components/apps/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1577f08c0949c8f7fbbc875eaea744725e748566a697a528e9fcb7b256908c62",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "201b91c67b61ae5f0012857805e695b7a4d5ea9e68395eff5b4978de7751f974",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -2707,8 +2712,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "de96fa4ba580409df9781aacdb61fd1859b428a9f1788fdab94a3360b6e5aea2",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "ff452a67f3efbe75b4d3fd6c9480cb851d866c67823d22add0ae3c9591bbffab",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -4707,8 +4712,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "aefbc32af091bbcdfc4dfc89c98c86cb8c08cd535ea7dfc927d1521ab97ac2ee",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "bbd56e0856fb2ebe6512730fa3c8d10688c62eeeee4b9cfcb5242c60f86e35d9",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6642,13 +6647,13 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "682218d677988c8598b2e71b94340c9a9cebe48cecd8941c81330cb298117ae2",
-      "review": "P0 semantic offerPlan and atomic active app contracts"
+      "sha256": "39a788532e1143b113545d68922813a5e015876210e6eb558d42ebccefbd84e7",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
-      "sha256": "f920cd8f3e073c9fa3947c960102f917e3f213b1ea5b640c977ebd26e8e220c6",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "8863c3547d0b15e3f387367719edde3e4e2e621c41b72e117c7b60ad1a3b5a66",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/agreement.rs": {
       "status": "unproved",
@@ -6657,8 +6662,8 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "0c5630cbb5bce7d926084e1427de81d1274514148362a8250e01a8a22de90099",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "e9fa0e0a18fda6c2cc2d86be88642cfcdd4cd7dcf9a8d94c93904a325b8dff07",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/autonomous_dev.rs": {
       "status": "unproved",
@@ -6672,18 +6677,18 @@
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "c2b5127e7b61032ad336fe3e5698a1b5a77008ca0e0c28774bcf08940abe7437",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "bf791b4123909dcca837e8af6ce56ce9c6ea7aa92beaab55d9278f73606763bf",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
-      "sha256": "f871a5fce20879d06a9e73854caa349c0b32f72be3be6eb20ea5d2bfc95d4299",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "b9acb9a32053ce8afa0b6198871e1abdc3172a257ef839dac2df5fe352d241bc",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/design_system.rs": {
       "status": "unproved",
-      "sha256": "ca363045fbf0d73e0f734bac1ef14186c69ab3896bd21027730a324b13b74a60",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "51212bed7a5040dfe62984f5e315a5f401842a26791f97f0b84f9b65d0eed49b",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/edit.rs": {
       "status": "unproved",
@@ -6697,8 +6702,8 @@
     },
     "crates/host/src/glass_operations.rs": {
       "status": "unproved",
-      "sha256": "7deccb50d205a330e7b2770c2041271820a2bd2f965955b4822529be689dd4f3",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "2a0bc8c4d48ade0438909ce49e8fd0aacf94f2950fcb42e861fe7707a3f4bb5b",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/glass_regions.rs": {
       "status": "unproved",
@@ -6722,8 +6727,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "d9346aa1119cf30c017d3302f2e6f5f35477492a4ca60b6a977e7e071a20733a",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "d3f9129a96936d9ead975bcb53581499270cca46b1566b98e59d462f13be1c9f",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -6747,8 +6752,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "25c22dff51f9e1b298ff85af0e07849b8f1472a9ad493afc77d51fbc7ab544c4",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "4ef4d2cc1f32b75e350cb6826961c84192e5953ab634f85347fb76db3aa114ba",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -6767,28 +6772,38 @@
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "f0d336b28d0ab0be798169a5a817fba3d7d90628f6f6cac61ab296ec4a8216f1",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "d187e8e40677fee537c28139031af99e3332c825e60462d753d570d77715eae7",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "3f1c8420babc5b6f23a28695e2e2db3495177857be6b778809f8639692c5eded",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "eb4cd50bad08998b8ae6cf3d83d2dce5d28ef1984b3bf16586c263d8fc8c5233",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
       "sha256": "2576969210d001c61738ab634b018d77d5b536ea0c92c0af8da071d058e40f7b",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/host/src/resolved_plan.rs": {
+      "status": "unproved",
+      "sha256": "23554246af528790517b8e956e436f229086c0b40c529973fc1cecff319cc9ad",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+    },
+    "crates/host/src/resolved_plan_tests.rs": {
+      "status": "unproved",
+      "sha256": "8fd1285d0d60183d1b892c72520c7d79c643c0da931087f017dde65e8cd00c39",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+    },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
-      "sha256": "87f575724ddf4c30f089fb80bdc43e1f24169084eea74f02d1d9f3d28f3c4961",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "67eef15c0b46e225808f1db37a19b582768c3ad5b6308c9f8a195e22625e9ec5",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/tasks.rs": {
       "status": "unproved",
-      "sha256": "ae4aaa86e292560cf38aa6138ac450743a84a184c735639b9e042f1fc7f42c19",
-      "review": "V4 P1: machine-readable CapabilityContract (M1), swappability checks (M2), and automatic dependency resolution (M3) in veyndo-host"
+      "sha256": "66de1f6d7c05482fd34d0a90e41f0e95fc825c639cd5f9187d9dc6477b5f59ba",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/host/src/templates.rs": {
       "status": "unproved",
@@ -7952,8 +7967,8 @@
     },
     "extensions/services/app-storage/data-service/src/install_policy.rs": {
       "status": "unproved",
-      "sha256": "d78e3bea982a20e0950bac3676742f5a94e78a0f63079112a1d54d877bff0a49",
-      "review": "Reviewed Apps 0.28.0 model installer extraction: native core-extension compatibility, required-field guard, fixed-table projection rebuild, original transaction and native errors are retained. Independent installer admission and SQL remain unproved; real PostgreSQL package approval, immutable versions, rollback and quota tests pass."
+      "sha256": "ad04cb72cd67bad31b0fb6e4178f151a6cafb006389b463a6ca5fba6e61728bf",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/data-service/src/install_role.rs": {
       "status": "unproved",
@@ -8142,8 +8157,8 @@
     },
     "extensions/services/app-storage/model/src/compiler.rs": {
       "status": "unproved",
-      "sha256": "f032cb42cf97c5eb124b6d73981f225d45fb6f039f5f6c0647d95bd996866a76",
-      "review": "MCP read admission is bound to current actor, active installed manifest and the declared view revision. HTTP/PostgreSQL tests check both assistant audiences, cross-tenant denial, deactivation and bound pagination. The opaque browser frame was checked with real navigation. Existing model hosts deny the new placements unless they supply a matching view."
+      "sha256": "3e66d1ca6c3c0af08e9101b7df145b462d23499c6004400eabbf0c6c588666a0",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/model/src/configuration.rs": {
       "status": "unproved",
@@ -8197,8 +8212,8 @@
     },
     "extensions/services/app-storage/model/src/lib.rs": {
       "status": "unproved",
-      "sha256": "860d9a79ccce062da3f02b4c171b88ed32630826adab8b3b2b007ced7a46d706",
-      "review": "Reviewed App model 0.14.0 exact source import from veyndo/apps and native tool metadata adapter: generic list schemas expose only existing indexed nontranslated scalar fields, labels and choices; explicit app schemas and runtime identity/query admission remain unchanged. Independent model, SQL storage, image/service tests and native HTTP/MCP plus JavaScript SDK audience/filter regressions passed. No new schema, indexes, permission grants or commerce writes."
+      "sha256": "cd1315080d4aba29dd164cfcccdb9913a3a0cbc8841204de7fa9dea0974dd8c6",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/model/src/lifecycle.rs": {
       "status": "unproved",
@@ -8207,8 +8222,8 @@
     },
     "extensions/services/app-storage/model/src/manifest.rs": {
       "status": "unproved",
-      "sha256": "96a2bf8181b227270d94b5c5fd381b4d0c1434154c2828978dbff0bb972b7627",
-      "review": "Reviewed Apps 0.15/model 0.11 complete strict Manifest and remaining domain contract extraction. Core aliases the same wire, common projection, canonical fingerprints and signature message; recursive key ordering preserves original 34 package digests under default and preserve_order JSON builds. Native Ed25519 current operator keys, original metadata/signature/dependency order and native 400/403 kinds, unsigned namespace/service pins, tenant-scoped locks and financial effects stay attached. Shared dependency version/cycle/active-dependant checks retain behavior, malformed ranges fail closed. Independent 116 model plus eight ordered-JSON cases, actual synthetic Ed25519 example, 19 runtime and PostgreSQL contract pass; 74 native app and two provider contract units, current native fingerprints and actual install/schema/preview/release/tenant/signed-dependency fixtures pass. Kernel unchanged; shared model, crypto adapters and SQL/host effects remain unproved."
+      "sha256": "15ae1ad1c0a32662ef4d6652a4a9abed7ee7c75d8cc45c8dec700619d9726086",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/model/src/native_lifecycle.rs": {
       "status": "unproved",
@@ -8239,6 +8254,11 @@
       "status": "unproved",
       "sha256": "ebd724caaf8719e58ffa3186ebb630d48d9835d00559678f188576a572aaa01c",
       "review": "Reviewed Apps 0.9.0 exact source fab9d1c18faa43799278355582c6e47f7659a303: original native extension declaration rules, strict IntelligenceContract/Mapping types, tool/entity validation and bounded namespaced current-row graph projection now shared through pure model. Native complete Manifest ordering, current object/PII rights, immutable references, authorized list/extension projection, MCP/agent opt-in and direct verified configuration-release consumer retained. 71 independent model tests, 73 native app units, 34 unchanged bundle digests and 12 affected actual PostgreSQL/API/MCP/AI-generation/private-release/Marketplace fixtures pass. Pure graph and host/SQL remain unproved; kernel unchanged."
+    },
+    "extensions/services/app-storage/model/src/origin.rs": {
+      "status": "unproved",
+      "sha256": "98e4aec1e6bc4387c9d2874b2f18147081ee6c8f5c51e32952a0add930a9a4c1",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/model/src/package.rs": {
       "status": "unproved",
@@ -8404,6 +8424,11 @@
       "status": "unproved",
       "sha256": "3483d1f953ba0e7c23bfb0467910e86b88bbfab1e80238c82b47491135f199bc",
       "review": "Reviewed Apps 0.9.0 exact source fab9d1c18faa43799278355582c6e47f7659a303: original native extension declaration rules, strict IntelligenceContract/Mapping types, tool/entity validation and bounded namespaced current-row graph projection now shared through pure model. Native complete Manifest ordering, current object/PII rights, immutable references, authorized list/extension projection, MCP/agent opt-in and direct verified configuration-release consumer retained. 71 independent model tests, 73 native app units, 34 unchanged bundle digests and 12 affected actual PostgreSQL/API/MCP/AI-generation/private-release/Marketplace fixtures pass. Pure graph and host/SQL remain unproved; kernel unchanged."
+    },
+    "extensions/services/app-storage/model/tests/origin.rs": {
+      "status": "unproved",
+      "sha256": "a2a52f692cd9f10d746be51d502c00745a5c96e5dc77578cc6f492d5253b951f",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "extensions/services/app-storage/model/tests/package_actions.rs": {
       "status": "unproved",
@@ -9082,8 +9107,8 @@
     },
     "src/apps/approval.rs": {
       "status": "unproved",
-      "sha256": "6142484f386c1a097f02ccc410d599019ae96fa34570dcff7196cbb72e1de959",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "156a0336c1dcc407c078d436a2f0cc8964fddcffe820552fa8ffbebf17006d34",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/asset_surfaces.rs": {
       "status": "unproved",
@@ -9092,13 +9117,13 @@
     },
     "src/apps/capability_binding.rs": {
       "status": "unproved",
-      "sha256": "570b384899ffdff33efecdaf66ec7441dea47bd3409eb4fbe9c5139cf59e797b",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "8c0c6ea92f858f38d218b947804236f94e683ac4d9f1a8945b63e55da78c581f",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/capability_contract_bridge.rs": {
       "status": "unproved",
-      "sha256": "bc865dc146145c5eafbcebdc3727181fa95e799c9261ffc78fb3c61d4a2e52a5",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "0971c9fb1373117c0ded45e13142d35d1981b54bfe1d03cd30e51eceef804761",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/capability_projection.rs": {
       "status": "unproved",
@@ -9107,8 +9132,8 @@
     },
     "src/apps/capability_tests.rs": {
       "status": "unproved",
-      "sha256": "d5849c24217b5f414445e41d4852e8e9062b52c15d6d5e63d1c42c35e91eadaa",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "6bdd99f157e6be8f8128a54a67d701adb3429930cb943eaa45a507bc48420ea4",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/cart_contributions.rs": {
       "status": "unproved",
@@ -9237,8 +9262,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "f4f6e0e7cf3fd4382193f430bfb635b057584e22bdc9ddb2d5da663211e4810d",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "dde6a86413f7b2140cdb15d250e68c7708839c1549ff6e63b3362c3eba4411b4",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9249,6 +9274,11 @@
       "status": "unproved",
       "sha256": "fe84135140d52c086c889b43b10efcba3b078aa1b184c72d7212abbe5f42fee0",
       "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+    },
+    "src/apps/need_match.rs": {
+      "status": "unproved",
+      "sha256": "f9b9b4ad3f2897f59a98d8260f6daf8e3df1d691603aef4f29196c1e1cb1d5dd",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/observability.rs": {
       "status": "unproved",
@@ -9282,8 +9312,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "0d40fbf30ac15a314542fd14d6076725d371c974cf00852194d10895002be25c",
-      "review": "Capability contracts carry their implementation and the package owner's rights; the system index lists every module and installed app"
+      "sha256": "305387f04b344386a1692186bd3b729ccfcf8949b58f4f46339f4b92a59bfad2",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9342,13 +9372,13 @@
     },
     "src/apps/system_index.rs": {
       "status": "unproved",
-      "sha256": "829278caa9d87b462f85390068d7b7540fbd8412f5a7fd1dab41b204f4061c97",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "7915fd8eaa97c555344651ee3abf1be1106920f8987ce54c309f6f3536cc07fd",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/system_index_tests.rs": {
       "status": "unproved",
-      "sha256": "36218917d6441fd9677ebc35c8ae6c715f71d16ea0d9c578a96fc6d40705086b",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "1c9238f6ed082b59c9b95982aa8c62f3445d7d0507f02092fc91be440422c733",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/apps/tool_contract.rs": {
       "status": "unproved",
@@ -9682,13 +9712,13 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "a5d91110c73ad512ce64db06cc7e04c824d2df56e66d72f261302d36810ff90e",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "5f1235cb6bc2d01a6954ee29eab80e57234299cdfd2deece684f42fd7162b86c",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "206e1c24b16f3315148342e501128826101eeb791fc677f009fa6afd094f4694",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "1be491cfc5a2524e0645c01ec45a78f76276d633810758e538b210cb923b2586",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -10207,8 +10237,8 @@
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
-      "sha256": "fd77592bf65c1a49609f2db18f8cee5e69060d29ca47ae023ea988d70becfe40",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "94b8e1b2c939b6775dae00187fe692624985c8d8db92fca10d839d1764c5c887",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/glass_ops_checks.rs": {
       "status": "unproved",
@@ -10495,6 +10525,21 @@
       "sha256": "8fa6058064aeaa4aac094cd450f36b61c8de45be803914e46bed5e574f17b2c3",
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
+    "src/modular_commerce/plans.rs": {
+      "status": "unproved",
+      "sha256": "985fe03928d1cafa285891ac4e51c7c20802d10dcfc5620e0c06f5730fe8787a",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+    },
+    "src/modular_commerce/plans_tests.rs": {
+      "status": "unproved",
+      "sha256": "51da5b15a311259068fb2d3456b3442137439af2061b1aadc82ef225508fe8d8",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+    },
+    "src/modular_commerce/publishing.rs": {
+      "status": "unproved",
+      "sha256": "ff3e2b420d374b1e9b2254dd04467c37be5ea98429bc8f89cf48bea4688106df",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+    },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
       "sha256": "ff8b428b21ce40af72ca8f719da300af4b39d903d9358b23ccd02e8c720439c9",
@@ -10502,8 +10547,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "a555b2d25f26c739eb05071dcdbdc25cf9ff2f9ebfaf694953d2d12dd3253f74",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
+      "sha256": "86d213cd03e40f70b5bd1b0d8755e89ebc3f6b3bd555659c809c61656d01926e",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11077,13 +11122,13 @@
     },
     "src/project/installed.rs": {
       "status": "unproved",
-      "sha256": "53e0c0580074e5beaa7522c81602910f58361600d36a4203406fd2462ad9fc1f",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "62aef569340b7aea3834e4f2facc479655242fc33b6e7756aa0288614f2d6d86",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/project/native_contracts.rs": {
       "status": "unproved",
-      "sha256": "46283bf60d4dc7c8dad8ca57dd2b042102627ce6d6890a447be994597afede45",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "21783766d2446f227ed672fdc4f5cfeda8f456934b16c45481cb2fec89a3a543",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/project/runtime.rs": {
       "status": "unproved",
@@ -11102,8 +11147,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "05fdbffa80b772ac176b84907912660e1547f658e76e19c36191c05a11250f3c",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "ee6148274ee240d8b4d88f8c0a126cf0ff4d3c0a40187abef75b9a0fa29feaeb",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -11627,12 +11672,12 @@
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components.json": {
-      "sha256": "10d7945de08335b95f3f9adb39f31df3ebe9111e0aa6db25778585f4af6d6c24",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "45fdfd7b1ec2cc3fe23192b9ba827a687d0590d8a53020f71be013d54bffa955",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "components.lock.json": {
-      "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "1aacd2756f481a6aaf718cb99729c8f51b1b5f551d7a2af6cb100192fb467692",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -11843,12 +11888,12 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "bacffd14cf4db9271af04a5286c8ad2c174ceb1d25fa54521a287b8d17b88de6",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "ab6ef473bb9bee2dd34e4e01844b860b330b26403c266ba3ba7675b9ed065e86",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "fixtures/app-every-field.json": {
-      "sha256": "5a2bbb2941be7ce05e1c3a80d28b171cf42c2de4b8b2f3ff07bd0dfe1c082efa",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "8b768ed1c02e1ff53cae11b77a89b642f328cccecb189fbf04f92671d5f85f1b",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "fixtures/app-manifest-identity.json": {
       "sha256": "ad338e008cab5ac879c7e6e654ca39cec2dba35564d5be048024727c96d29ac8",
@@ -11999,8 +12044,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "37d09cd6146d7c0a75a4dd96a27766839d742e648004dbf682c304ffd262e20b",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "b169de2263693df0d5c8c42b494e8e57129aa3cee3b71216d1e66f8d28de30cc",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
@@ -12011,8 +12056,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
+      "sha256": "3fe6333140f9fb124ebdba2dbac547dc9d9f476deca0555d366b7445ebb01f14",
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

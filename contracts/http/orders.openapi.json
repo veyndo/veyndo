@@ -1965,6 +1965,31 @@
           "currentRevision": {
             "type": "integer"
           },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"
@@ -2870,6 +2895,28 @@
       },
       "CommerceModelsCompileInput": {
         "properties": {
+          "bindApps": {
+            "description": "Installed apps whose actions this model may use. Apps left out take no part in it.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "app": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "version": {
+                  "description": "Accepted versions such as ^1.2; the installed one when left out.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "app"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
           "composeProfiles": {
             "items": {
               "properties": {

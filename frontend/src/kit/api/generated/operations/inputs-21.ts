@@ -68,9 +68,11 @@ export interface Inputs21 {
     steps: Array<{ arguments?: JsonValue; name: string }>;
   };
   "merchant.operations.index": {
+    availability?: "native" | "active" | "inactive" | "installable";
     kind?: "native" | "local" | "app";
     limit?: number;
     module?: string;
+    need?: string;
     offset?: number;
     operation?: string;
   };

@@ -17529,6 +17529,28 @@
                           },
                           "arguments": {
                             "properties": {
+                              "bindApps": {
+                                "description": "Installed apps whose actions this model may use. Apps left out take no part in it.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "app": {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "description": "Accepted versions such as ^1.2; the installed one when left out.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "app"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 64,
+                                "type": "array"
+                              },
                               "composeProfiles": {
                                 "items": {
                                   "properties": {
@@ -19897,6 +19919,15 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "availability": {
+                                "enum": [
+                                  "native",
+                                  "active",
+                                  "inactive",
+                                  "installable"
+                                ],
+                                "type": "string"
+                              },
                               "kind": {
                                 "enum": [
                                   "native",
@@ -19912,6 +19943,11 @@
                               },
                               "module": {
                                 "maxLength": 120,
+                                "type": "string"
+                              },
+                              "need": {
+                                "maxLength": 400,
+                                "minLength": 1,
                                 "type": "string"
                               },
                               "offset": {
@@ -28459,8 +28495,14 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
-                    "active": {
-                      "type": "boolean"
+                    "availability": {
+                      "enum": [
+                        "native",
+                        "active",
+                        "inactive",
+                        "installable"
+                      ],
+                      "type": "string"
                     },
                     "bindings": {
                       "additionalProperties": {
@@ -28492,6 +28534,9 @@
                         "local",
                         "app"
                       ],
+                      "type": "string"
+                    },
+                    "license": {
                       "type": "string"
                     },
                     "name": {
@@ -28542,11 +28587,45 @@
                       },
                       "type": "array"
                     },
+                    "origin": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "publisher": {
+                          "type": "string"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "publisher",
+                        "name",
+                        "version",
+                        "digest",
+                        "verified"
+                      ],
+                      "type": "object"
+                    },
                     "ports": {
                       "items": {
                         "type": "string"
                       },
                       "type": "array"
+                    },
+                    "purpose": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
                     },
                     "routes": {
                       "items": {
@@ -28575,6 +28654,12 @@
                       },
                       "type": "array"
                     },
+                    "title": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
                     "unresolved": {
                       "type": "string"
                     },
@@ -28587,7 +28672,8 @@
                     "id",
                     "version",
                     "kind",
-                    "active",
+                    "availability",
+                    "title",
                     "contractHash",
                     "sourceHash",
                     "bindings",
@@ -28652,7 +28738,7 @@
               },
               "version": {
                 "enum": [
-                  1
+                  2
                 ],
                 "type": "integer"
               }

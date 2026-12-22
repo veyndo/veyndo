@@ -1796,6 +1796,7 @@ Compile versioned business-model definitions, reject dependency cycles, and pers
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `bindApps` | array of object | no |
 | `composeProfiles` | array of object | no |
 | `definitions` | array of object | yes |
 | `previewOnly` | boolean | no |
