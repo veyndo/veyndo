@@ -9,7 +9,7 @@ import urllib.request
 import uuid
 from decimal import Decimal
 
-from testing.database import psql
+from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
@@ -100,9 +100,8 @@ def filled_cart(public, items, name):
 
 def database(tenant, statement):
     """Read or tamper as the database owner, past the application."""
-    owner = os.environ.get("DATABASE_USER", "commerce")
     result = subprocess.run(
-        psql(os.environ["TEST_DB_CONTAINER"], owner, os.environ["TEST_DATABASE"], "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
+        psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
         input=statement, text=True, capture_output=True,
     )
     assert result.returncode == 0, result.stderr
@@ -330,8 +329,7 @@ def verify_metered_billing(auth, suffix):
 
 def verify_replay(tenant, auth, kernel, order):
     """Rebuild the shop's kernel rows from its history into empty tables and compare every row; then prove the check can fail."""
-    container, user, name = os.environ["TEST_DB_CONTAINER"], os.environ.get("DATABASE_USER", "commerce"), os.environ["TEST_DATABASE"]
-    report = rebuild(container, user, name, tenant)
+    report = rebuild(tenant)
     assert not differences(report), differences(report)
     for table in ("kernel_agreements", "kernel_obligations", "kernel_allocations", "kernel_ledger_accounts", "kernel_amendments", "kernel_meter_readings", "kernel_quotes"):
         assert report[table]["stored"] > 0, (table, report[table])
@@ -349,11 +347,11 @@ def verify_replay(tenant, auth, kernel, order):
          f"UPDATE kernel_obligations SET state='ready' WHERE tenant=:'shop' AND id='{obligation}';", "obligation"),
     ]:
         database(tenant, tamper)
-        assert differences(rebuild(container, user, name, tenant)).keys() == {table}
+        assert differences(rebuild(tenant)).keys() == {table}
         broken = kernel.read("?verify=replay")["replay"]
         assert not broken["matches"] and [d["entityKind"] for d in broken["differences"]] == [kind], broken
         database(tenant, restore)
-    assert not differences(rebuild(container, user, name, tenant)) and kernel.read("?verify=replay")["replay"]["matches"]
+    assert not differences(rebuild(tenant)) and kernel.read("?verify=replay")["replay"]["matches"]
     check(f"K9 {rows} kernel rows of the shop rebuilt from history into empty tables equal the stored rows; a changed balance or state is found")
 
 

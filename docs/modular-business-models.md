@@ -97,6 +97,21 @@ Every business model composes the same transactional building blocks in PostgreS
 > [!IMPORTANT]
 > Checkout hot paths contain **zero AI/LLM calls** and strictly isolate tenant rows using PostgreSQL Row-Level Security (`authenticated_scope` / `core_tenant_scope`).
 
+### The kernel record behind each operation
+
+Checkout commits one kernel agreement per order, with named obligations for every line. The table lists what later operations add in the same transaction. They accept the order ID as the reference.
+
+| Operation | Kernel record |
+| --- | --- |
+| Reserve, release capacity | Allocation in the pool of the resource. Checkout commits it to the agreement of the order. |
+| Grant, suspend, resume or revoke access | Attestation on `veyndo:access:grant` |
+| Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
+| Record and rate usage | Meter reading, and a period close with the total the tariff gave. A repeated rating returns the first close. |
+| Record split, release payout, refund split | Balanced ledger transaction |
+| `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
+
+Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
+
 ---
 
 ## 3. Twelve Composable Profiles (`D02`–`D13`) & Recursive Sub-Models

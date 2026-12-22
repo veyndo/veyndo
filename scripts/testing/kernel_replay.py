@@ -7,7 +7,7 @@ from the ledger entries, and closed readings from the recorded closes.
 import json
 import subprocess
 
-from testing.database import psql
+from testing.database import psql, target
 
 ENTITIES = {
     "principal": "kernel_principals",
@@ -66,7 +66,7 @@ def compare(table):
     )
 
 
-def rebuild(container, user, database, tenant):
+def rebuild(tenant):
     """`{table: {"stored", "rebuilt", "different"}}` for one shop; `different` lists the ids of unequal rows."""
     sql = [
         "BEGIN ISOLATION LEVEL REPEATABLE READ;",
@@ -93,7 +93,7 @@ def rebuild(container, user, database, tenant):
     )
     sql.append("ROLLBACK;")
     result = subprocess.run(
-        psql(container, user, database, "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
+        psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
         input="\n".join(sql), text=True, capture_output=True,
     )
     assert result.returncode == 0, result.stderr
