@@ -23,7 +23,7 @@ Required, optional, projection and host describe the target installation contrac
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 10 | 7 | 119 | 22 | 40 | 16 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 23 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
-| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 3 | 4 | 0 | 9 | 9 | 0 |
+| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 4 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
@@ -348,6 +348,7 @@ Receive the admitted context from the host. Return exact prices and provenance.
 
 - `core.kernel_agreement_terms` · read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)
+- `core.kernel_state_events` · read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)
 - `payments.payment_subscriptions` · read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)
 
 ## protocols

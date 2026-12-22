@@ -4298,8 +4298,8 @@
     },
     "components/marketing/src/domain/inputs.rs": {
       "status": "unproved",
-      "sha256": "4df8376c117b350e0a7d39259ba3901d8a244fffd4a452d80269b2bfef73eaa9",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "6842ef29fab8e6cd5f93d7184b7c4598fac3ab83566fb3c155c62fee1e6d86eb",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/marketing/src/domain/line_facts.rs": {
       "status": "unproved",
@@ -4413,8 +4413,8 @@
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "def02e482965ae216e530a804fa245835a37a6ce25f58b2fb993c755433093a2",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "203dc5b7e409bd5f2a94b87e7801a0f77602b2ece292bdc932e7567cd86b7441",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/marketing/src/service/coupons.rs": {
       "status": "unproved",
@@ -4553,8 +4553,8 @@
     },
     "components/marketing/src/store/inputs.rs": {
       "status": "unproved",
-      "sha256": "8a069f8c07c8edc032b61901326f32b09192b458f971b2a8408511e4a36f5b45",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "2350803cdf80873ef1e95d89b54b9da959361b2198210bd885505af590f03f05",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/marketing/src/store/manual_orders.rs": {
       "status": "unproved",
@@ -4898,8 +4898,8 @@
     },
     "components/orders/src/store/deadlines.rs": {
       "status": "unproved",
-      "sha256": "093682c4c6e3db0b00329adb4ccda8776f5192a3b5feb1ad1ad749dcbd146da1",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "e27a1bf6f022825fafadbc360d299f4822b35a9c0afd5cc3904252426c489c0d",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
@@ -5753,8 +5753,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "cfab86eff2d9dd28eb8b999ff5f0f8fbafa02cdeb34e43ec7cb02318cd08f6b5",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "9ca9a0ed7e8d9b6aeb7bc903f885a16a0c0b3ff9230e4602c8abc4fede3aa6cb",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -5763,8 +5763,8 @@
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
-      "sha256": "5fd6ba78a765e7207f36ba83d41c3d0aceb8b867f2348491ecaa2fb6a331eb13",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "9226c83e3081e082e8dcb8cb7714e976163c27b19ee33accd363c6451efd109e",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
@@ -6463,8 +6463,8 @@
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
-      "sha256": "19efef9b682fac6cce1e09d130f6377413dd6e577d7d94e28a5edbed2fb2a6d6",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "2c7228a3d326dc7b8040aab5bfb3e6dde427754a1b888637fcf93e29356b6138",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
@@ -7018,8 +7018,8 @@
     },
     "crates/kernel/src/billing.rs": {
       "status": "unproved",
-      "sha256": "c5d2a8b5c9dfc7530fa726ad447ea62de7cc740adf51e6f371ace9f0c3a1a0d2",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "e7bf7c6fe8790278c18b8126fb90c853866bee4d16f160bb342d81fa9f42bf19",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
@@ -7113,8 +7113,8 @@
     },
     "crates/kernel/src/store/deadlines.rs": {
       "status": "unproved",
-      "sha256": "d0746eac94dff559b21bb84e17faedc31c59fe5e5c59ded276b27448fa3648bd",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "9459d65a0ee50f1e39c58897ed77d67e38ba6c16086d7cef8f06a18d594787ff",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -7128,13 +7128,13 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "ba08d570f6f334e306cda02f9343efe2ab7b4fcfbb9850d4a2e5c31d34748879",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "43cc7411e42ab1f8df0a265b586efcf356b5fbed31a1df70b025134bac8cca1e",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "f9c16ec2d18deb7a2b014937aa73ebefd6da2b0773936404d23ad57fc7123929",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "f0902077e64808036c29dcca660ac7672052bd8b21a93f03acf1a29e4cb9fe5d",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -7143,13 +7143,13 @@
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
-      "sha256": "adc5997214151c98b07ccc3c7a2646334a9781f4eb31a2247ed7b1d4e469403e",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "881966e225a676106e6189b8a8edd46790d7ce1bbe6f3c3f6f35aaa3ecabecd3",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "ec61bfb53930af24151fc703357aa11fe82dccf4010d2c6f9fe59ab7af3c8661",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "2ea5c434bb5ab98acbb44be30849b46398049c4fab90383db28fae727b666151",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7238,8 +7238,8 @@
     },
     "crates/kernel/tests/pg_deadlines.rs": {
       "status": "unproved",
-      "sha256": "592143ebb7f1bca65973a046044ec785fde9bd21b13e86fd29f78f6425c50dd6",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "48437a6c512e8512557dd4f1181e7e57fbc404626049625fe7ae5545a5a9a29b",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
@@ -10783,13 +10783,13 @@
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
-      "sha256": "16e62fe06dabb7599dbe92b437758c3e29a98909cfad58fab7731b5bab64d952",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "764dbd4fde66b793388d294b55e0bf627016efdb6bbcebce3df6bc98f55f3416",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "16442078f58507d37e15856443081d538084ee881e47c033b975c694db8f640d",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "78fe94a086ed3863a7ef39dc50722ecce16bde620af670d311effacc2c4c78b5",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -10803,8 +10803,8 @@
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "e96820a4215e7487c5e5e35c7018455bc19ae744ddd9987d432fab9dafb362d5",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "8fa497591a7a6bffca0b49e8c2a50ac159ddab1976688339a0632062e5bf1d2e",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -12008,8 +12008,8 @@
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components.json": {
-      "sha256": "c2c1338c94bc8c5f48a1ae6aa91cd5de15b12a4531c06b09c318a2814c064485",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "0472062a0512179ae6d0ae89e7962e69ce60b89d9b9abd7cae918ee677702398",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -12164,8 +12164,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "4d095c72e3a5deb6895330ef676bbd71416cacd71268e8d5044cdb920518780d",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "6ca77cd452f893844eadaa2abe8a9f22b0c9268e73337af2b2a52d244638b7f9",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12396,8 +12396,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "eabf287473ef6e01417b95f03ae81b5c8257c7ca6b6dd37401d8b131182199d6",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "29e17022e7115db4fd779e65ed8152bb65f440145a4ece87448e2ebf71c07230",
+      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

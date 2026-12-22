@@ -1385,7 +1385,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "5f41d92b6b4c1a79ea07f5d1c049d664d24b1d4c4b0b3fdf7587bb7f92bbd721",
+    "sourceHash": "e9643537750e95873f627ae0be85186d0987f56526cd1ae2b8c78638cac93ee2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1987,7 +1987,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "ae34f73e3ecbe8ed4648283fc1998790e27aa318edb10ed3b753797d08acb92e",
+    "sourceHash": "c30676c47fb48be93e235a566d0faf871bdabb69d0f61dd2474cf6efc57a8a36",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3227,7 +3227,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "d26eba6286bae77f41ab549a30b0ccba86a1555823bdc017464f90a143e277c9",
+    "sourceHash": "c5ea0d81d6a1f23d43892a9723e067f8e1b8feb7937c8572c0976d3382aaef74",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3610,7 +3610,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "27e868911311fa8d523ce9df98e771a601b0095343d07190347405366be17625",
+    "sourceHash": "544d841f0a4382b3c3b4cd888774bb9821423b2a1c2aa3f97400b838c441ca58",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4359,7 +4359,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "040a164fb7f1acb405e2050e541e7e843bf9028399d5df6f2578017a9df6ae28",
+    "sourceHash": "72699c5c4711701a1670d6fc33004e8f138cb697bd66602a5b937267c7d46858",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -5048,7 +5048,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "732e8189fde921c0b5a89b5c6dad06427a8c5157ef5ff630ed00c090f0ba6ad1",
+    "sourceHash": "b1c548bad379eb84cbff737a685fd1950fa4168c2b5470a65055be68449ee263",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
