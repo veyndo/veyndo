@@ -185,7 +185,7 @@ container = os.environ.get('DB_CONTAINER') or os.environ['TEST_DB_CONTAINER']
 database = 'commerce_needs_' + uuid.uuid4().hex[:12]
 url = urlsplit(os.environ['DATABASE_URL'])
 env = {**os.environ, 'DATABASE_URL': urlunsplit(url._replace(path='/' + database)), 'OLLAMA_URL': origin,
-       'OPENAI_BASE_URL': origin + '/v1', 'OPENAI_API_KEY': 'synthetic-need-verdicts',
+       'OPENAI_BASE_URL': origin + '/v1', 'OPENAI_API_KEY': 'synthetic-need-verdicts', 'DEMO_CATALOG': 'fashion',
        # A killed worker keeps its share of the connection budget until its lease ends.
        'DB_CLUSTER_CONNECTION_BUDGET': '200',
        'EMBEDDING_MODEL': 'synthetic-needs-' + uuid.uuid4().hex[:8], 'EMBEDDING_MODEL_REVISION': '0'}
