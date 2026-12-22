@@ -1,6 +1,6 @@
 //! Taking a released App Studio build back out of the live shop. A shop that ran the app before returns to that
-//! version with the data steps its contract declares or both definitions imply; an app that is new with this build is switched off and keeps its
-//! data. Whatever was released after the build wins and stays.
+//! version with the data steps its contract declares or both definitions imply; an app that is new with this build
+//! is switched off and keeps its data. Whatever was released after the build wins and stays.
 use crate::domain::package_contract::Rollback;
 use crate::domain::schema_changes;
 use crate::ports::Platform;
