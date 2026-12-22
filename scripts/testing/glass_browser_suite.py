@@ -94,6 +94,75 @@ def check_rollback_needs_an_audit(base: str, tenant: dict, psql_bin: str, db_url
     assert http_req(base, "/release/status")[1]["releaseLedger"]["designAuditsPassed"] is False
 
 
+def empty_app_spec() -> dict:
+    """An app plan that names no operation; what is mandatory has to come from the server."""
+    surface = {
+        "surface": "storefront", "navigation": [], "pages": [], "errorRecoveryKeys": [], "supportedLocales": ["en"],
+        "accessibilityChecks": [], "breakpointsPx": [375],
+        "revision": {"revision": 1, "generatedBlocks": {}, "manualProtected": {}},
+    }
+    return {"appId": "own", "version": "1.0.0", "specDigest": "", **{k: surface for k in ("storefront", "admin", "account", "agent")}}
+
+
+def check_edit_routes(base: str, dtc: dict, fleet: dict, psql_bin: str, db_url: str) -> None:
+    """Studio edits, SDK upgrades and custom frontends follow the same rules as a new build and need their own measurement."""
+
+    def call(shop: dict, path: str, body: dict | None = None, expected: int = 200) -> dict:
+        hdrs = {"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}
+        return http_req(base, f"/api/merchant/commerce/glass/{path}", body, headers=hdrs, expected=expected)[1]
+
+    live = call(dtc, "active?surface=storefront")["deployment"]["activeDigest"]
+    page, headline = "src/index.html", "Hand made <em>since 1904</em>"
+    edit = {"targetFile": page, "selectedRegion": "headline", "instruction": "Warmer headline", "replacement": headline}
+    edited = call(dtc, f"artifacts/{live}/studio-edit", edit)
+    digest, sources = edited["artifact"]["digest"], edited["artifact"]["sourceFiles"]
+    assert digest != live and edited["run"]["state"] == "queued" and edited["promotion"]["allowed"] is False, edited["run"]
+    assert edited["auditInvalidated"] is True and "brandHero" in edited["preservedLockedRegions"], edited["preservedLockedRegions"]
+    assert edited["artifact"]["lockedRegions"][f"{page}::headline"]["kind"] == "manual"
+    assert set(edited["run"]["checks"]["mandatoryOperations"]) == {"commit_agreement", "discover_offers", "request_quote"}
+    for name in (page, "dist/index.html"):
+        assert headline in sources[name] and "Seit 1904 in Familienhand" in sources[name], name
+
+    # The locked hero stays: neither an edit nor a custom page without it gets through unasked.
+    refused = call(dtc, f"artifacts/{live}/studio-edit", {**edit, "selectedRegion": "brandHero"}, expected=400)
+    assert "protected by @veyndo:locked" in json.dumps(refused), refused
+    stored = psql_query(
+        psql_bin,
+        db_url,
+        "SELECT checks->>'sourcesDigest' FROM public.glass_build_runs "
+        f"WHERE tenant = '{fleet['id']}' AND state = 'verified' AND checks ? 'sourcesDigest' LIMIT 1;",
+    )
+    own = call(fleet, f"artifacts/{stored}")["artifact"]["sourceFiles"]
+    files = {name: own[name] for name in ("src/App.tsx", "src/app.css", "src/operations.json")}
+    brief = {
+        "brandName": "Own Frontend", "audience": "buyers", "positioning": "own page",
+        "informationArchitecture": ["offers"], "interactionConcept": "one page",
+    }
+
+    def custom(shop: dict, sources: dict, expected: int = 200, **wishes) -> dict:
+        body = {"modelLockId": shop["modelId"], "appSpec": empty_app_spec(), "brief": brief, "customFiles": sources, **wishes}
+        return call(shop, "custom", body, expected)
+
+    # The plan of the request names nothing, yet the model's operations are mandatory on every route.
+    missing = {**files, "src/operations.json": json.dumps([{"operation": "request_quote"}])}
+    for refused in (
+        custom(fleet, missing, 400),
+        call(fleet, f"artifacts/{stored}/upgrade-sdk", {"newSdkVersion": "1.0.0", "newBaseSources": missing}, 400),
+    ):
+        assert "omits the mandatory operation 'commit_agreement'" in json.dumps(refused), refused
+    complete = {**files, "src/operations.json": json.dumps([{"operation": o} for o in ("commit_agreement", "discover_offers", "request_quote")])}
+    assert "'brandHero' of the active experience has no place" in json.dumps(custom(dtc, complete, 400))
+    custom(dtc, complete, 409, releaseRegions=["brandHero"])
+    built = custom(dtc, complete, releaseRegions=["brandHero"], allowLockedOverride=True)
+    assert built["run"]["checks"]["regionOverride"]["regions"] == ["brandHero"], built["run"]["checks"]
+
+    # Both derived versions may go live after their own measurement, like every other one.
+    run_cmd([sys.executable, str(ROOT / "scripts/glass_qa_runner.py"), "--base", base, "--tenant", dtc["id"]])
+    for run in (edited["run"]["id"], built["run"]["id"]):
+        now = call(dtc, f"runs/{run}")
+        assert now["run"]["state"] == "verified" and now["promotion"]["allowed"] is True, now["run"]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-evidence", action="store_true")
@@ -298,6 +367,7 @@ def main() -> int:
             "OR checks->'build'->>'logSha256' IS NULL OR sandbox_driver <> 'local-docker')"
         )
         assert fixed_flags == 0, f"{fixed_flags} verified runs carry no measured build"
+        check_edit_routes(base, dtc_tenant, fleet_tenant, psql_bin, scratch_url)
         check_rollback_needs_an_audit(base, dtc_tenant, psql_bin, scratch_url)
 
         fleet_products = int(
