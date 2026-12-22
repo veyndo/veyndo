@@ -270,7 +270,11 @@ which depends only on the shop. `admitted` lists what this caller may run. A ser
 `configured`, `unapproved` or `missing`; addresses stay with the operator and
 reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
 participants. They are candidates for review and block nothing. The planner of an agent
-turn receives only entries that match the request and that this caller may run.
+turn receives the entries that match the request and that this caller may run, and a
+directory of everything the need may be answered with (`src/apps/need_index.rs`): native
+modules, active and inactive apps, and bundled apps this caller may install. Its answer is
+[one verdict per need](durable-agent-runs.md#one-entrance-for-every-need). What the planner
+may prepare is described by the same operation contracts, not by a second list.
 
 Studio shows both under *Developers*: *System* and, in an app draft, *App idea*. The
 suite `app_capability_contracts` proves the round trip for all bundled packages, the

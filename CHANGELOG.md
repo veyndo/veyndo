@@ -1,5 +1,17 @@
 # Changelog
 
+## One entrance for every need · 22 December 2026
+
+- A need stated in the workspace chat ends with one reasoned answer: use, combine, install, build or
+  refuse. It names the parts of the shop it rests on, what the run cost and the next step. The server
+  checks it against what exists for the asking person ([details](docs/durable-agent-runs.md#one-entrance-for-every-need)).
+- `POST /api/agent/runs/{id}/develop` approves proposed development. It runs inside the same saved run,
+  with pause, continue, shop stop and the daily AI limit, and ends with a version for review.
+- `POST /api/intelligence/autonomy.revert` accepts `taskId` and takes a released result of a run back.
+- Rejected builds are kept with their cost. With refused and cancelled runs they reach the next plan of the shop.
+- Migration `components/intelligence/migrations/0028-failed-builds.sql` adds one table. After the
+  update each shop projects its knowledge once more.
+
 ## Access rules of the commerce kernel API · 22 December 2026
 
 Breaking for API clients. These rules now hold:
