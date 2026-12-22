@@ -624,14 +624,16 @@ pub(super) struct Sale<'a> {
 impl Sale<'_> {
     /// Whether a storefront quote on this offer finds its price and an evaluator that applies it.
     fn sells(&self, offer: &OfferVersion) -> bool {
-        self.evaluators.iter().any(|evaluator| {
+        // The rule a model pins prices its offers whether or not the shop lists it for others.
+        let named = self.evaluators.iter().map(|rule| Some(rule.id.as_str()));
+        std::iter::once(None).chain(named).any(|requested| {
             published_price(
                 self.registry,
                 self.evaluators,
                 offer,
                 self.locks,
                 self.mandates,
-                Some(&evaluator.id),
+                requested,
             )
             .is_ok()
         })
@@ -910,6 +912,33 @@ mod tests {
         assert_eq!(seen(BUYER), ["sold"]);
         assert_eq!(seen(GUEST), ["sold"]);
         assert_eq!(seen("merchant"), ["sold", "withdrawn", "unpriced"]);
+    }
+
+    #[test]
+    fn the_storefront_sells_an_offer_whose_model_pins_a_rule_the_shop_does_not_list() {
+        let (registry, evaluators) = native();
+        let bundled = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let digest = &crate::traits::ValuationPort::port_id(&bundled).digest;
+        assert!(
+            evaluators
+                .iter()
+                .all(|rule| rule.artifact_digest != *digest)
+        );
+        let sells = |digest: &str| {
+            let locks = [model(json!({"_pinnedPorts": {"valuation": {
+                "portId": "veyndo.linear.valuation", "version": "1.0.0",
+                "runtimeKind": "nativeRust", "digest": digest,
+            }}}))];
+            Sale {
+                registry: &registry,
+                evaluators: &evaluators,
+                locks: &locks,
+                mandates: &[],
+            }
+            .sells(&offer(json!({"priceMinor": 1500, "currency": "EUR"})))
+        };
+        assert!(sells(digest));
+        assert!(!sells("of another host"), "missing code sells nothing");
     }
 
     #[test]
