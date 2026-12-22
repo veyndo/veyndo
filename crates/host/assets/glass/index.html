@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="%lang%" data-direction="__DIR_ID__">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__BRAND__ - __DIR_LABEL__</title>
+<style>
+<!--vy:styles-->
+</style>
+</head>
+<body>
+<header class="vy-topbar">
+  <div class="vy-topbar-inner">
+    <div class="vy-brand-mark">
+      <span class="vy-brand-glyph" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3h4v10H3zM9 3h4v6H9z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span>__BRAND__</span>
+    </div>
+    <div class="vy-pills" tabindex="0" role="group" aria-label="%experienceStatus%">
+      <span class="vy-pill">__SURFACE__</span>
+      <span class="vy-pill">__MODEL_ID__</span>
+      <span class="vy-pill">SDK v__SDK_VERSION__</span>
+      <span class="vy-pill vy-status"><i id="status-dot" class="vy-dot"></i><span id="status-label">%ready%</span></span>
+    </div>
+  </div>
+</header>
+<div class="vy-shell" data-direction="__DIR_ID__" data-model="__MODEL_ID__" data-sdk="__SDK_VERSION__">
+  <section class="vy-hero" aria-labelledby="vy-heading">
+    <div class="vy-hero-copy">
+      <div>
+        <p class="vy-eyebrow">__DIR_LABEL__</p>
+        <h1 id="vy-heading" data-region="headline" data-region-state="__STATE_headline__">
+<!-- @veyndo:editable:start:headline -->
+__BRAND__
+<!-- @veyndo:editable:end:headline -->
+        </h1>
+      </div>
+      <div id="locked-brand-hero" data-region="brandHero" data-region-state="__STATE_brandHero__">
+<!-- @veyndo:editable:start:brandHero -->
+<p class="vy-tagline">__BRAND__ · __DIR_LABEL__</p>
+<!-- @veyndo:editable:end:brandHero -->
+      </div>
+      <p id="direction-meta" class="vy-meta"><span>%isolation%</span></p>
+    </div>
+    <div class="vy-kpis" data-region="overview" role="group" aria-label="%liveSummary%">
+      <article class="vy-kpi"><small>%availableActions%</small><strong id="kpi-actions">0</strong><span>%liveCapabilities%</span></article>
+      <article class="vy-kpi"><small>%protectedRegions%</small><strong id="kpi-protected">__PROTECTED__</strong><span>%protectedKept%</span></article>
+      <article class="vy-kpi"><small>%direction%</small><strong>__DIR_LABEL__</strong><span>%visualDirection%</span></article>
+      <article class="vy-kpi"><small>%lastTotal%</small><strong id="kpi-total">—</strong><span id="kpi-agreement">%noAgreement%</span></article>
+    </div>
+  </section>
+  <section class="vy-workspace">
+    <main id="actions-root" class="vy-panel" data-region="actions" aria-label="%actionSurface%"></main>
+    <aside class="vy-panel" data-region="receipt" aria-label="%receiptRegion%">
+      <div class="vy-panel-head"><h2>%receiptHeading%</h2><span id="receipt-badge" class="vy-pill">%awaiting%</span></div>
+      <div id="receipt-summary" class="vy-receipt-summary"><div class="vy-empty">%receiptHint%</div></div>
+      <details class="vy-details" open><summary>%rawReceipt%</summary><pre id="receipt-out" data-testid="glass-receipt" tabindex="0" aria-label="%rawReceipt%">%awaitingAction%</pre></details>
+    </aside>
+  </section>
+</div>
+<aside id="studio-bar" class="vy-studio-dock" aria-label="%dockLabel%" data-studio-prompt="true" hidden>
+  <select id="studio-region" aria-label="%dockRegion%"></select>
+  <input id="studio-input" type="text" maxlength="2000" placeholder="%dockPlaceholder%" aria-label="%dockPrompt%" />
+  <small>%dockLocked%</small>
+  <button id="studio-submit" class="vy-btn" type="button">%dockSubmit%</button>
+</aside>
+<script type="application/json" id="vy-actions"><!--vy:actions--></script>
+<script type="application/json" id="vy-operations"><!--vy:operations--></script>
+<script type="application/json" id="vy-text"><!--vy:text--></script>
+<script>
+<!--vy:script-->
+</script>
+</body>
+</html>

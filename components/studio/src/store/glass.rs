@@ -1,4 +1,5 @@
 //! PostgreSQL store for crash-resumable Glass build runs, signed immutable ExperienceArtifacts, and CAS deployments.
+use super::glass_quality::require_verified_audit;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -122,6 +123,7 @@ pub async fn insert_build_run(
     .await?)
 }
 
+/// Takes over a run whose request ended before its sources were stored. Runs that wait for the quality runner are not touched.
 pub async fn acquire_resume_lease(
     conn: &mut PgConnection,
     tenant: &str,
@@ -137,6 +139,7 @@ pub async fn acquire_resume_lease(
             state = 'running',
             updated_at = now()
         WHERE tenant = $1 AND id = $2
+          AND step_cursor NOT IN ('awaiting_build', 'awaiting_browser_qa')
           AND (
             state IN ('queued', 'failed')
             OR (state = 'running' AND (lease_until IS NULL OR lease_until <= now()))
@@ -154,6 +157,45 @@ pub async fn acquire_resume_lease(
         lease_owner
     )
     .fetch_optional(conn)
+    .await?)
+}
+
+/// Hands a run with stored sources to the quality runner.
+pub async fn queue_build_run(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    checks: &Value,
+    candidate_digest: &str,
+) -> Result<GlassBuildRun> {
+    Ok(sqlx::query_as!(
+        GlassBuildRun,
+        r#"
+        UPDATE public.glass_build_runs
+        SET state = 'queued',
+            step_cursor = 'awaiting_build',
+            lease_owner = NULL,
+            lease_until = NULL,
+            attempts = 0,
+            checks = $3,
+            candidate_digest = $4,
+            error = NULL,
+            updated_at = now()
+        WHERE tenant = $1 AND id = $2
+        RETURNING
+            tenant, id, role, state, step_cursor, lease_owner,
+            lease_until::text AS lease_until,
+            model_lock_id, model_lock_digest, project_lock_digest, contract_digest,
+            direction_id, surface, sandbox_driver, checks, candidate_digest, error,
+            created_at::text AS "created_at!",
+            updated_at::text AS "updated_at!"
+        "#,
+        tenant,
+        id,
+        checks,
+        candidate_digest
+    )
+    .fetch_one(conn)
     .await?)
 }
 
@@ -374,6 +416,7 @@ pub async fn promote_deployment_cas(
             "experience artifact surface does not match promotion target",
         ));
     }
+    require_verified_audit(conn, &artifact).await?;
     let current = sqlx::query!(
         r#"
         SELECT active_digest, revision
@@ -485,6 +528,7 @@ pub async fn rollback_deployment(
     if artifact.surface != surface {
         return Err(bad("rollback target surface mismatch"));
     }
+    require_verified_audit(conn, &artifact).await?;
 
     Ok(sqlx::query_as!(
         GlassDeploymentRow,
@@ -581,18 +625,5 @@ pub async fn update_artifact_audit(
         audit_report
     )
     .fetch_optional(conn)
-    .await?)
-}
-
-pub async fn count_verified_artifacts(conn: &mut PgConnection, tenant: &str) -> Result<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"
-        SELECT count(*) AS "n!"
-        FROM public.glass_experience_artifacts
-        WHERE tenant = $1 AND (audit_report->>'passed')::boolean IS TRUE
-        "#,
-        tenant
-    )
-    .fetch_one(conn)
     .await?)
 }

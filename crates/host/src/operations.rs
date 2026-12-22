@@ -1094,8 +1094,10 @@ pub fn evaluate_release_status(inputs: ReleaseInputs) -> Check<serde_json::Value
     serde_json::to_value(report).map_err(|e| e.to_string())
 }
 
-/// Return true when verified Gate G4 Glass browser/accessibility audit evidence is present and valid.
-pub fn verified_glass_audit_file_present(root: &std::path::Path) -> bool {
+/// Return true when the checked-in Gate G4 Glass browser and accessibility evidence is valid and was measured on `release_commit`.
+///
+/// A running installation does not read this file; it asks the audits of its live experiences.
+pub fn verified_glass_audit_file_present(root: &std::path::Path, release_commit: &str) -> bool {
     let path = root.join("docs/evidence/architecture-v3/g4-glass.json");
     let Ok(raw) = std::fs::read_to_string(path) else {
         return false;
@@ -1103,6 +1105,10 @@ pub fn verified_glass_audit_file_present(root: &std::path::Path) -> bool {
     let Ok(doc) = serde_json::from_str::<serde_json::Value>(&raw) else {
         return false;
     };
+    let commit_ok = doc
+        .get("commit")
+        .and_then(|v| v.as_str())
+        .is_some_and(|measured| commits_match(measured, release_commit));
     let pg_ok = doc
         .get("pgCheck")
         .and_then(|v| v.get("ledgerImbalancedRows"))
@@ -1131,10 +1137,10 @@ pub fn verified_glass_audit_file_present(root: &std::path::Path) -> bool {
                 .and_then(|v| v.as_u64())
                 == Some(0)
         });
-    pg_ok && a4_ok && axe_ok
+    commit_ok && pg_ok && a4_ok && axe_ok
 }
 
-/// CLI entrypoint for `--release-check` (accepts optional `--manifest PATH`, `--commit SHA`, `--pg-version VER`, `--strict`, `--design-audits`).
+/// CLI entrypoint for `--release-check` (accepts optional `--manifest PATH`, `--commit SHA`, `--pg-version VER`, `--strict`).
 pub fn run_with_args(args: Vec<String>) -> Check<String> {
     let mut inputs = ReleaseInputs::default();
     let mut iter = args.into_iter();
@@ -1158,16 +1164,15 @@ pub fn run_with_args(args: Vec<String>) -> Check<String> {
             "--strict" => {
                 inputs.strict_commit_match = true;
             }
-            "--design-audits" => {
-                inputs.design_audits_passed = true;
-            }
             other => return Err(format!("unknown --release-check option '{other}'")),
         }
     }
-    if !inputs.design_audits_passed
-        && let Some(root) = detect_workspace_root()
-    {
-        inputs.design_audits_passed = verified_glass_audit_file_present(&root);
+    let root = detect_workspace_root();
+    if inputs.current_commit.is_none() {
+        inputs.current_commit = detect_current_commit(root.as_deref());
+    }
+    if let (Some(root), Some(commit)) = (&root, &inputs.current_commit) {
+        inputs.design_audits_passed = verified_glass_audit_file_present(root, commit);
     }
     let report = evaluate_release_status_report(inputs)?;
     let blocked = report.status == ReleaseStatus::Blocked;
@@ -1406,11 +1411,13 @@ mod tests {
         });
         assert_eq!(ledger.status, ReleaseStatus::Unverified);
         assert_eq!(ledger.missing_gates, vec!["G0", "G1", "G2", "G3", "G4"]);
-        assert!(!verified_glass_audit_file_present(&dir));
+        let commit = "4444444444444444444444444444444444444444";
+        assert!(!verified_glass_audit_file_present(&dir, commit));
 
         std::fs::write(
             dir.join("docs/evidence/architecture-v3/g4-glass.json"),
             serde_json::json!({
+                "commit": commit,
                 "pgCheck": { "ledgerImbalancedRows": 0 },
                 "browserEvidence": {
                     "a4HostileAndIsolation": { "hostileVectorsRejected": 3 },
@@ -1425,7 +1432,10 @@ mod tests {
             .to_string(),
         )
         .unwrap();
-        assert!(verified_glass_audit_file_present(&dir));
+        assert!(verified_glass_audit_file_present(&dir, commit));
+        // Evidence of another release proves nothing about this one.
+        let next = "5555555555555555555555555555555555555555";
+        assert!(!verified_glass_audit_file_present(&dir, next));
 
         let _ = std::fs::remove_dir_all(dir);
     }

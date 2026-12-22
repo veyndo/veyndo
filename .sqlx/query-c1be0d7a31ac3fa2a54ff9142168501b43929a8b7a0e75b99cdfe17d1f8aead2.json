@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT image\n        FROM public.glass_audit_screenshots\n        WHERE tenant = $1 AND audit_id = $2 AND viewport = $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "image",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "glass_audit_screenshots",
+            "name": "image"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c1be0d7a31ac3fa2a54ff9142168501b43929a8b7a0e75b99cdfe17d1f8aead2"
+}

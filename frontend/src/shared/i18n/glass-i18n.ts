@@ -58,6 +58,15 @@ const GLASS_MESSAGES = {
     rawReceiptLabel: "Raw receipt JSON",
     activeBundleLabel: "Active digest",
     candidateBundleLabel: "Candidate digest",
+    qualityWaitingText:
+      "The quality check is waiting to start. It builds this version, opens it at three screen sizes and tests it with the keyboard. It can go live once the check has passed.",
+    qualityRunningText: "The quality check is running.",
+    qualityPassedText:
+      "The quality check has passed for exactly this version. It can go live.",
+    qualityFailedText:
+      "The quality check has failed. This version cannot go live.",
+    rollbackBlockedText:
+      "The previous version has no passed quality check, so it cannot go live again. Build it once more.",
   },
   de: {
     controlledTitle: "Kontrollierter EIS-Workspace-Renderer",
@@ -115,6 +124,15 @@ const GLASS_MESSAGES = {
     rawReceiptLabel: "Rohes Quittungs-JSON",
     activeBundleLabel: "Aktiver Digest",
     candidateBundleLabel: "Kandidaten-Digest",
+    qualityWaitingText:
+      "Die Qualitätsprüfung wartet auf den Start. Sie baut diese Version, öffnet sie in drei Bildschirmgrößen und bedient sie mit der Tastatur. Nach bestandener Prüfung kann sie live gehen.",
+    qualityRunningText: "Die Qualitätsprüfung läuft.",
+    qualityPassedText:
+      "Genau diese Version hat die Qualitätsprüfung bestanden. Sie kann live gehen.",
+    qualityFailedText:
+      "Die Qualitätsprüfung ist fehlgeschlagen. Diese Version kann nicht live gehen.",
+    rollbackBlockedText:
+      "Für die vorherige Version gibt es keine bestandene Qualitätsprüfung. Sie kann deshalb nicht wieder live gehen. Bauen Sie sie neu.",
   },
   es: {
     controlledTitle: "Renderizador Controlado de EIS",
@@ -173,6 +191,15 @@ const GLASS_MESSAGES = {
     rawReceiptLabel: "JSON bruto del recibo",
     activeBundleLabel: "Digest activo",
     candidateBundleLabel: "Digest candidato",
+    qualityWaitingText:
+      "El control de calidad está a la espera. Compila esta versión, la abre en tres tamaños de pantalla y la prueba con el teclado. Podrá publicarse cuando lo supere.",
+    qualityRunningText: "El control de calidad está en curso.",
+    qualityPassedText:
+      "Esta versión exacta ha superado el control de calidad. Se puede publicar.",
+    qualityFailedText:
+      "El control de calidad ha fallado. Esta versión no se puede publicar.",
+    rollbackBlockedText:
+      "La versión anterior no tiene un control de calidad superado y no se puede volver a publicar. Compílala de nuevo.",
   },
   fr: {
     controlledTitle: "Moteur de Rendu EIS Contrôlé",
@@ -230,6 +257,15 @@ const GLASS_MESSAGES = {
     rawReceiptLabel: "JSON brut du reçu",
     activeBundleLabel: "Empreinte active",
     candidateBundleLabel: "Empreinte candidate",
+    qualityWaitingText:
+      "Le contrôle qualité attend de démarrer. Il construit cette version, l’ouvre dans trois tailles d’écran et la teste au clavier. Elle pourra être publiée une fois le contrôle réussi.",
+    qualityRunningText: "Le contrôle qualité est en cours.",
+    qualityPassedText:
+      "Cette version précise a réussi le contrôle qualité. Elle peut être publiée.",
+    qualityFailedText:
+      "Le contrôle qualité a échoué. Cette version ne peut pas être publiée.",
+    rollbackBlockedText:
+      "La version précédente n’a pas de contrôle qualité réussi et ne peut pas être remise en ligne. Reconstruisez-la.",
   },
 } as const;
 

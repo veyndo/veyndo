@@ -1,5 +1,11 @@
 /** Unit tests for @veyndo/headless bridge, ControlledWorkspaceRenderer, and TrustedHostShell sandbox boundary. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ControlledWorkspaceRenderer,
@@ -9,12 +15,156 @@ import {
   TrustedHostShell,
 } from "../../src/shared/glass";
 import { createHeadlessEisBridge, formatMinorUnits } from "../../src/kit/api";
+import { formatMinorUnits as sdkFormatMinorUnits } from "../../../sdks/headless/src/money";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 
 describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
   it("formats minor units cleanly without client price math", () => {
     expect(formatMinorUnits(4299, "EUR", "en-US")).toContain("42.99");
     expect(formatMinorUnits(5, "slot", "en-US")).toBe("5 slot");
+    // Decimals come from the currency; three letters alone do not make one.
+    expect(formatMinorUnits(4299, "JPY", "en-US")).toBe("¥4,299");
+    expect(formatMinorUnits(4299, "KWD", "en-US")).toContain("4.299");
+    expect(formatMinorUnits(4299, "ISK", "en-US")).toContain("4,299");
+    expect(formatMinorUnits(150, "kWh", "en-US")).toBe("150 kWh");
+    for (const [amount, unit] of [
+      [4299, "JPY"],
+      [4299, "KWD"],
+      [150, "kWh"],
+      [123456, "EUR"],
+    ] as const) {
+      expect(sdkFormatMinorUnits(amount, unit, "de")).toBe(
+        formatMinorUnits(amount, unit, "de"),
+      );
+    }
+  });
+
+  it("follows the quality check and unlocks publishing only when the server allows it", async () => {
+    const digest = "c".repeat(64);
+    let state = "queued";
+    const request = vi.fn(async (path: string) => {
+      const run = {
+        id: "grun-1",
+        state,
+        candidateDigest: digest,
+        error: state === "failed" ? "mobile: axe color-contrast at h1" : null,
+      };
+      const promotion = { allowed: state === "completed", reason: null };
+      if (path.endsWith("/glass/runs") || path.includes("/glass/runs/")) {
+        return { run, promotion };
+      }
+      if (path.includes("/glass/active")) {
+        return {
+          active: true,
+          deployment: {
+            activeDigest: "live",
+            previousDigest: "old",
+            revision: 2,
+          },
+          rollback: { allowed: false, reason: "auditMissing" },
+        };
+      }
+      return {};
+    });
+    render(
+      <LocaleProvider>
+        <TrustedHostShell request={request} tenant="demo" mode="merchant" />
+      </LocaleProvider>,
+    );
+    const promote = screen.getByTestId("trusted-promote-btn");
+    const rollback = screen.getByTestId("trusted-rollback-btn");
+    fireEvent.change(screen.getAllByRole("textbox")[0], {
+      target: { value: "retail@1.0.0" },
+    });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(
+        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/glass/runs",
+        expect.not.objectContaining({ sandboxDriver: expect.anything() }),
+        "POST",
+      );
+      expect((promote as HTMLButtonElement).disabled).toBe(true);
+      expect((rollback as HTMLButtonElement).disabled).toBe(true);
+
+      state = "failed";
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect((promote as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByText("mobile: axe color-contrast at h1")).toBeTruthy();
+
+      // A finished check is not asked for again.
+      const calls = request.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(20000));
+      expect(request.mock.calls.length).toBe(calls);
+
+      state = "queued";
+      fireEvent.click(
+        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      state = "completed";
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect((promote as HTMLButtonElement).disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens the design dock and takes proposals only in the merchant preview", async () => {
+    const request = vi.fn(async (path: string) =>
+      path.includes("/glass/active")
+        ? { active: true, activeDigest: "art-1", html: "<p>Page</p>" }
+        : {},
+    );
+    const cases = [
+      { mode: "merchant", handler: vi.fn(), opens: true },
+      { mode: "merchant", handler: undefined, opens: false },
+      { mode: "storefront", handler: vi.fn(), opens: false },
+    ] as const;
+    for (const { mode, handler, opens } of cases) {
+      const view = render(
+        <LocaleProvider>
+          <TrustedHostShell
+            request={request}
+            tenant="demo"
+            mode={mode}
+            onStudioProposal={handler}
+          />
+        </LocaleProvider>,
+      );
+      const frame = (await screen.findByTestId(
+        "isolated-glass-iframe",
+      )) as HTMLIFrameElement;
+      const post = vi.spyOn(frame.contentWindow!, "postMessage");
+      fireEvent.load(frame);
+      const host = { type: "veyndo.studio.host", mode: "merchant" };
+      if (opens) expect(post).toHaveBeenCalledWith(host, "*");
+      else expect(post).not.toHaveBeenCalledWith(host, "*");
+
+      const propose = (region: string) =>
+        act(() => {
+          window.dispatchEvent(
+            new MessageEvent("message", {
+              source: frame.contentWindow,
+              data: {
+                type: "veyndo.studio.propose",
+                region,
+                instruction: "Larger prices",
+              },
+            }),
+          );
+        });
+      propose("");
+      expect(screen.queryByTestId("studio-proposal-banner")).toBeNull();
+      propose("receipt");
+      const banner = screen.queryByTestId("studio-proposal-banner");
+      if (opens) expect(banner?.textContent).toContain("receipt");
+      else expect(banner).toBeNull();
+      view.unmount();
+    }
   });
 
   it("drives ControlledWorkspaceRenderer from ActionSpace without AI session", async () => {

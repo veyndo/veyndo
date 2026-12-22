@@ -264,4 +264,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "orders/0024-orders-state-index",
         include_str!("../../components/orders/migrations/0024-orders-state-index.sql"),
     ),
+    (
+        "studio/0025-glass-browser-audits",
+        include_str!("../../components/studio/migrations/0025-glass-browser-audits.sql"),
+    ),
 ];

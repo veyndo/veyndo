@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO public.glass_audit_screenshots (\n            tenant, audit_id, viewport, sha256, width_px, height_px, image\n        )\n        VALUES ($1, $2, $3, $4, $5, $6, $7)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2c2717dc4cb4568fe2b0cb28724cb4b2c0adc17cf8d328b9558de3af4952df2c"
+}

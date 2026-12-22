@@ -2810,7 +2810,7 @@ async fn evaluate_live_release(
             custom_models_stored,
             open_obligations,
             database_checked: true,
-            design_audits_passed: crate::glass_ops::check_design_audits_passed(a, None).await,
+            design_audits_passed: crate::glass_ops_quality::live_audits_passed(a, None).await,
             current_commit: crate::catalog_routes::build_commit().map(str::to_owned),
             postgres_version: Some(pg_version),
             strict_commit_match,
@@ -3263,7 +3263,7 @@ fn is_eis_read_verb(verb: &str) -> bool {
     )
 }
 
-fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
+pub(crate) fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
     matches!(
         verb,
         "discover_offers"

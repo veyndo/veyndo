@@ -72,38 +72,20 @@ export interface HeadlessOperationReceipt {
   result: Record<string, unknown>;
 }
 
-const ZERO_DECIMAL_UNITS = new Set([
-  "JPY",
-  "KRW",
-  "VND",
-  "CLP",
-  "slot",
-  "seat",
-  "unit",
-  "device",
-]);
-
+/** Amounts follow the decimals of their currency (JPY 0, KWD 3); other units, including kWh and day, are plain numbers. */
 export function formatMinorUnits(
   amountMinor: number,
   unit: string,
   locale = "en-US",
 ): string {
   const safeMinor = Number.isFinite(amountMinor) ? Math.trunc(amountMinor) : 0;
-  const upper = unit.trim().toUpperCase();
-  if (/^[A-Z]{3}$/.test(upper)) {
-    const decimals = ZERO_DECIMAL_UNITS.has(upper) ? 0 : 2;
-    try {
-      return new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: upper,
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      }).format(decimals === 0 ? safeMinor : safeMinor / 10 ** decimals);
-    } catch {
-      return `${safeMinor} ${upper}`;
-    }
+  const currency = unit.trim().toUpperCase();
+  if (!Intl.supportedValuesOf("currency").includes(currency)) {
+    return `${safeMinor} ${unit}`;
   }
-  return `${safeMinor} ${unit}`;
+  const format = new Intl.NumberFormat(locale, { style: "currency", currency });
+  const decimals = format.resolvedOptions().maximumFractionDigits ?? 2;
+  return format.format(safeMinor / 10 ** decimals);
 }
 
 export function createHeadlessEisBridge(
