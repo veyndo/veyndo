@@ -5,7 +5,7 @@ use sqlx::postgres::PgPoolOptions;
 use std::collections::BTreeMap;
 use std::env;
 use veyndo_kernel::allocation::{AllocationState, ResourcePool, ResourceRef, TimeWindow};
-use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion};
+use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion, SELLER_PARTY};
 use veyndo_kernel::effects::{
     Attestation, AttestationMode, DeterministicEffectAdapter, MeterReading,
 };
@@ -13,9 +13,7 @@ use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::EntityKind;
-use veyndo_kernel::store::{
-    AmendmentDelta, NewOutboxEffect, PeriodClose, PeriodSide, PgKernelStore,
-};
+use veyndo_kernel::store::{Acceptance, NewOutboxEffect, PeriodClose, PeriodSide, PgKernelStore};
 use veyndo_kernel::traits::{
     KernelError, ProjectSpec, VersionedPortId, canonical_sha256, compile_model, resolve_project,
 };
@@ -524,18 +522,24 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
     assert_eq!(elsewhere.unwrap_err(), "conflict");
 
     // An added step behind a satisfied one opens with the amendment.
-    shop.store
+    let proposed = shop
+        .store
         .propose_amendment(&Amendment {
             tenant: shop.tenant.clone(),
             id: "amendment".into(),
             agreement_id: shop.agreement.clone(),
             amendment_seq: 1,
-            delta_dag: json!({}),
+            delta_dag: json!({
+                "addNodes": [node("inspect")],
+                "addEdges": [edge("hand_over", "inspect")],
+                "cancelNodeKeys": ["return"],
+            }),
             delta_ledger: json!({}),
             state: "proposed".into(),
             proposer_principal_id: "seller".into(),
+            proposer_party: Some(SELLER_PARTY.into()),
             approved_by_principal_id: None,
-            digest: canonical_sha256(&"amendment").unwrap(),
+            digest: String::new(),
             idempotency_key: "amendment".into(),
         })
         .await
@@ -547,12 +551,10 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
                 &shop.tenant,
                 &shop.agreement,
                 "amendment",
-                "buyer",
-                AmendmentDelta {
-                    added_obligations: vec![node("inspect")],
-                    added_edges: vec![edge("hand_over", "inspect")],
-                    cancel_node_keys: vec!["return".into()],
-                    ..AmendmentDelta::default()
+                Acceptance {
+                    principal_id: "buyer",
+                    party: "buyer",
+                    proposal_digest: &proposed.digest,
                 },
             )
             .await
@@ -626,9 +628,14 @@ async fn metering_close_repeats_and_never_bills_twice() {
     assert_eq!(shop.close("p2", "c3").await, Ok((None, 0, true)));
     assert_eq!(shop.close("p2", "c3").await, Ok((None, 0, false)));
     assert_eq!(shop.close("p2", "c4").await, Err("conflict".into()));
+    // One key posts one period: another period stays open instead of closing without a posting.
+    assert_eq!(shop.meter("p4", "e4", 30).await, Ok(true));
+    assert_eq!(shop.close("p4", "c1").await, Err("conflict".into()));
+    let (own, _, created) = shop.close("p4", "c6").await.unwrap();
+    assert!(own.is_some() && own != posting && created);
     let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
     assert!(report.matches, "{:?}", report.differences);
-    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 2);
+    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 3);
 
     // A base fee is owed without any usage, once.
     let fee = Shop::open_with(
@@ -695,24 +702,25 @@ fn both_migration_sets_carry_the_same_kernel() {
             .map(|line| line.trim().to_string())
             .collect::<Vec<_>>()
     };
-    let history = body(include_str!(
-        "../../../migrations/kernel/0002-kernel-state-events.sql"
-    ));
-    assert!(history.len() > 60);
-    assert_eq!(
-        history,
-        body(include_str!(
-            "../../../components/core/migrations/0025-kernel-state-events.sql"
-        ))
-    );
-    let terms = body(include_str!(
-        "../../../migrations/kernel/0003-kernel-agreement-terms.sql"
-    ));
-    assert!(terms.len() > 30);
-    assert_eq!(
-        terms,
-        body(include_str!(
-            "../../../components/core/migrations/0026-kernel-agreement-terms.sql"
-        ))
-    );
+    for (standalone, commerce, lines) in [
+        (
+            include_str!("../../../migrations/kernel/0002-kernel-state-events.sql"),
+            include_str!("../../../components/core/migrations/0025-kernel-state-events.sql"),
+            60,
+        ),
+        (
+            include_str!("../../../migrations/kernel/0003-kernel-agreement-terms.sql"),
+            include_str!("../../../components/core/migrations/0026-kernel-agreement-terms.sql"),
+            30,
+        ),
+        (
+            include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
+            include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
+            60,
+        ),
+    ] {
+        let standalone = body(standalone);
+        assert!(standalone.len() > lines);
+        assert_eq!(standalone, body(commerce));
+    }
 }

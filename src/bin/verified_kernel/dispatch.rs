@@ -69,6 +69,8 @@ pub(super) fn eval(j: &Value) -> Result<Value, String> {
         | Some("external_amount_admissible")
         | Some("external_paid_total_admissible")
         | Some("line_total")
+        | Some("mandate_approval_admissible")
+        | Some("mandate_budget_admissible")
         | Some("net_amount")
         | Some("offer_honoured")
         | Some("pos_cash_admissible")

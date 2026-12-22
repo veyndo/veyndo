@@ -38,11 +38,9 @@ export interface Inputs21 {
   "commerce.eis.approve_mandate_action": {
     approvalDigest: string;
     mandateId: string;
+    ttlSeconds?: number | null;
   };
-  "commerce.eis.reconcile_effect": {
-    approvalDigest?: string | null;
-    effectId: string;
-  };
+  "commerce.eis.reconcile_effect": { effectId: string };
   "merchant.project.resolve": {
     desired: {
       capabilities: Array<{ id: string; provider?: string; version: string }>;

@@ -288,4 +288,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "intelligence/0026-paused-agent-runs",
         include_str!("../../components/intelligence/migrations/0026-paused-agent-runs.sql"),
     ),
+    (
+        "core/0027-mandate-authority",
+        include_str!("../../components/core/migrations/0027-mandate-authority.sql"),
+    ),
 ];

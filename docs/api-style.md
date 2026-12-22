@@ -136,6 +136,10 @@ Every failure is `application/problem+json` (RFC 9457):
   `/query/<name>` and headers use `/headers/<Name>`.
 - `scope` names the missing permission on `permission_denied`. `currentRevision`
   names the current revision on a revision conflict.
+- `approval` appears on a `permission_denied` that another person can lift: it names
+  the mandate, verb, subject, amount, unit and `approvalDigest` of the one action
+  they approve, its `state` and when the request expires. See
+  [mandates, budgets and approvals](kernel-authority.md).
 - `errors` keeps every problem the owner reported, in the envelope the older paths
   use (`code` is the status as text). The first one leads the document.
 - Retry only when `retryable` is `true`. `429` and `503` also send `Retry-After`

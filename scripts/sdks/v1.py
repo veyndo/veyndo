@@ -42,13 +42,14 @@ def problem_schema():
     entry = {'type': 'object', 'required': ['kind', 'status', 'detail'], 'properties': {
         'kind': {'type': 'string'}, 'status': {'type': 'integer'}, 'detail': {'type': 'string'},
         'retryable': {'type': 'boolean'}, 'pointer': {'type': 'string'}, 'scope': {'type': 'string'},
-        'currentRevision': {'type': 'integer'}}}
+        'currentRevision': {'type': 'integer'}, 'approval': {'type': 'object', 'additionalProperties': True}}}
     return {'type': 'object', 'description': 'RFC 9457 Problem JSON; `errors` keeps every problem the owner reported.',
             'required': ['type', 'title', 'status', 'kind', 'errors'], 'properties': {
                 'type': {'type': 'string', 'description': '`urn:veyndo:problem:<kind>`'}, 'title': {'type': 'string'},
                 'status': {'type': 'integer'}, 'detail': {'type': 'string'}, 'instance': {'type': 'string'},
                 'kind': {'type': 'string'}, 'retryable': {'type': 'boolean'}, 'pointer': {'type': 'string'},
                 'scope': {'type': 'string'}, 'currentRevision': {'type': 'integer'},
+                'approval': {'type': 'object', 'additionalProperties': True},
                 'errors': {'type': 'array', 'items': entry}}}
 
 

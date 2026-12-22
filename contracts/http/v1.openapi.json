@@ -8205,6 +8205,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "errors": {
             "type": "array",
             "items": {
@@ -8235,6 +8239,10 @@
                 },
                 "currentRevision": {
                   "type": "integer"
+                },
+                "approval": {
+                  "type": "object",
+                  "additionalProperties": true
                 }
               }
             }

@@ -2,7 +2,7 @@
 
 The SQL is written apart from `crates/kernel/src/store/replay.rs`, so an error there does not hide here: columns come
 from `kernel_state_events`, obligation states from walking the graph with the attestations, balances and revisions
-from the ledger entries, and closed readings from the recorded closes.
+from the ledger entries, what a mandate has bound from its reservations, and closed readings from the recorded closes.
 """
 import json
 import subprocess
@@ -12,6 +12,8 @@ from testing.database import psql, target
 ENTITIES = {
     "principal": "kernel_principals",
     "mandate": "kernel_mandates",
+    "mandate_spend": "kernel_mandate_spend",
+    "mandate_approval": "kernel_mandate_approvals",
     "resource_pool": "kernel_resource_pools",
     "allocation": "kernel_allocations",
     "evaluator": "kernel_evaluator_registry",
@@ -38,6 +40,12 @@ DO $walk$ BEGIN
     EXIT WHEN NOT FOUND;
   END LOOP;
 END $walk$;
+"""
+
+MANDATES = """
+UPDATE rebuilt_kernel_mandates m SET spent_minor = (
+  SELECT COALESCE(SUM(s.amount_minor), 0) FROM rebuilt_kernel_mandate_spend s
+  WHERE s.tenant = m.tenant AND s.mandate_id = m.id AND s.unit = m.budget_unit);
 """
 
 ACCOUNTS = """
@@ -80,7 +88,7 @@ def rebuild(tenant):
             f"CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = :'shop' AND e.entity_kind = '{kind}' "
             f"GROUP BY e.entity_id) h;"
         )
-    sql += [OBLIGATIONS, ACCOUNTS, READINGS]
+    sql += [MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
     sql += [compare(table) for table in [*ENTITIES.values(), "kernel_meter_readings"]]
     # Money: every transaction balances per unit.
     sql.append(

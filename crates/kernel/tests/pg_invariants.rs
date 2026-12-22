@@ -16,7 +16,7 @@ use veyndo_kernel::effects::{Attestation, EffectOutcome, EffectState};
 use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::{Mandate, Principal};
-use veyndo_kernel::store::{NewOutboxEffect, PgKernelStore};
+use veyndo_kernel::store::{Binding, NewOutboxEffect, PgKernelStore};
 use veyndo_kernel::traits::{
     EffectAdapterPort, KernelRegistry, PortRuntimeKind, ProjectSpec, ValuationPort,
     VersionedPortId, canonical_sha256, compile_model, resolve_project,
@@ -316,32 +316,61 @@ async fn seed_lifecycle_principals_and_mandate(
         })
         .await
         .unwrap();
-    let needs_approval = store
-        .authorize_mandate(
-            tenant,
-            buyer,
-            "commit_agreement",
-            Some((8_000, "EUR")),
-            None,
-        )
-        .await
-        .expect_err("over threshold must fail before approval");
-    assert_eq!(needs_approval.code, "unauthorized");
-    let approval_digest = canonical_sha256(&("approve", run_id)).unwrap();
     store
-        .approve_mandate_action(tenant, &format!("mandate-{run_id}"), &approval_digest)
+        .upsert_mandate(&Mandate {
+            tenant: tenant.to_string(),
+            id: format!("mandate-approver-{run_id}"),
+            principal_id: seller.to_string(),
+            role: "approver".into(),
+            allowed_actions: BTreeSet::from(["approve_mandate_action".into()]),
+            delegated_from: None,
+            approval_threshold_minor: None,
+            budget_ceiling_minor: None,
+            budget_unit: None,
+            spent_minor: 0,
+            expires_at_epoch_secs: None,
+            active: true,
+            revision: 1,
+        })
         .await
         .unwrap();
+    let bind = |approval: Option<String>| async move {
+        let action = store
+            .begin_action(tenant, buyer, "commit_agreement")
+            .await?;
+        action
+            .reserve(Binding {
+                subject: "quote:over-threshold",
+                amount_minor: 8_000,
+                unit: "EUR",
+                reference: "over-threshold",
+                approval_digest: approval.as_deref(),
+            })
+            .await?
+            .commit()
+            .await
+    };
+    let refused = bind(None)
+        .await
+        .expect_err("over threshold must fail before approval");
+    assert_eq!(refused.code, "approval_required");
+    let request = refused.approval.expect("the refusal names the request");
+    let mandate_id = format!("mandate-{run_id}");
+    assert_eq!(request.mandate_id, mandate_id);
     store
-        .authorize_mandate(
+        .approve_mandate_action(
             tenant,
-            buyer,
-            "commit_agreement",
-            Some((8_000, "EUR")),
-            Some(&approval_digest),
+            seller,
+            &mandate_id,
+            &request.approval_digest,
+            60,
+            "approve-invariants",
         )
         .await
-        .expect("explicit approval unlocks over-threshold mandate");
+        .unwrap();
+    bind(Some(request.approval_digest))
+        .await
+        .expect("another person's approval of this action unlocks it");
 }
 
 async fn verify_pg_ledger_triggers(store: &PgKernelStore) {

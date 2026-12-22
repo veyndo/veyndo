@@ -1,8 +1,9 @@
 //! What a storefront caller may do with the EIS verbs, whichever transport carries the call: which verbs, on whose quotes, holds and agreements, and at which price.
 use super::{
-    ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs, EvaluatorSummary, PRICE_KEYS,
-    ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
-    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
+    AcceptAmendmentArgs, ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs,
+    EvaluatorSummary, PRICE_KEYS, ProposeAmendmentArgs, ReadLedgerStatementArgs, RequestQuoteArgs,
+    SubmitAttestationArgs, default_valuation_input, normalize_eis_verb_name, parse_typed_args,
+    published_unit_minor, rules, stated_amounts,
 };
 use crate::binding::{Agreement, ModelLock, OfferVersion};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
@@ -24,13 +25,15 @@ pub const GUEST: &str = "guest";
 pub const GUEST_PRINCIPAL: &str = "buyer";
 
 /// The verbs a customer may use.
-pub const BUYER_VERBS: [&str; 7] = [
+pub const BUYER_VERBS: [&str; 9] = [
     "discover_offers",
     "inspect_action_space",
     "read_ledger_statement",
     "reserve_allocation",
     "request_quote",
     "commit_agreement",
+    "propose_amendment",
+    "accept_amendment",
     "submit_attestation",
 ];
 /// The verbs open to a visitor without an account, none of them on an agreement.
@@ -51,7 +54,7 @@ const RECORDED_FAMILIES: [&str; 3] = ["ledger", "effect", "allocation"];
 const MAX_UNITS: u64 = 1_000_000_000;
 
 /// The verbs of a storefront role; `None` for merchant roles, which these rules do not restrict.
-fn verbs(role: &str) -> Option<&'static [&'static str]> {
+pub(super) fn verbs(role: &str) -> Option<&'static [&'static str]> {
     match role {
         BUYER => Some(&BUYER_VERBS),
         GUEST => Some(&GUEST_VERBS),
@@ -61,19 +64,13 @@ fn verbs(role: &str) -> Option<&'static [&'static str]> {
 
 /// The one answer for an unknown ID and for an ID that belongs to someone else.
 fn not_found(what: &str) -> KernelError {
-    KernelError {
-        code: "not_found".into(),
-        message: format!("{what} not found"),
-        retryable: false,
-    }
+    KernelError::not_found(format!("{what} not found"))
 }
 
 fn sign_in() -> KernelError {
-    KernelError {
-        code: "unauthenticated".into(),
-        message: "Sign in first: without an account a visitor may only discover offers, request quotes and hold capacity".into(),
-        retryable: false,
-    }
+    KernelError::unauthenticated(
+        "Sign in first: without an account a visitor may only discover offers, request quotes and hold capacity",
+    )
 }
 
 /// A missing row of the store as the uniform answer; any other failure stays what it is.
@@ -128,6 +125,11 @@ pub(super) async fn admit(
             own_agreement(store, scope, &agreement).await?;
         }
         "commit_agreement" => own_commitment(store, scope, args.clone()).await?,
+        "propose_amendment" => own_proposal(store, scope, args.clone()).await?,
+        "accept_amendment" => {
+            let parsed: AcceptAmendmentArgs = parse_typed_args(verb, args.clone())?;
+            own_agreement(store, scope, &parsed.agreement_id).await?;
+        }
         "submit_attestation" => own_obligation(store, scope, args.clone()).await?,
         "request_quote" => {
             return published_quote(store, registry, scope, evaluators, args).await;
@@ -205,6 +207,23 @@ async fn own_commitment(
         return Err(not_found("Allocation"));
     }
     Ok(())
+}
+
+/// A buyer proposes a change of the obligations on their own agreement; postings and prices come from the shop.
+async fn own_proposal(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    args: Value,
+) -> Result<(), KernelError> {
+    let parsed: ProposeAmendmentArgs = parse_typed_args("propose_amendment", args)?;
+    let states_terms = parsed.terms.is_some()
+        || (parsed.delta_dag.as_ref()).is_some_and(|change| change.get("terms").is_some());
+    if parsed.amendment_id.is_some() || parsed.delta_ledger.is_some() || states_terms {
+        return Err(KernelError::unauthorized(
+            "Storefront callers propose with agreementId, reason, deltaDag and approvalDigest only",
+        ));
+    }
+    own_agreement(store, scope, &parsed.agreement_id).await
 }
 
 /// A buyer attests what [`attestable`] admits on their own agreement, without triggering an external effect.

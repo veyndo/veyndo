@@ -62,6 +62,7 @@ Every failure is `{"errors":[Problem, …]}` on HTTP and inside `structuredConte
 | `scope` | no |
 | `pointer` | no |
 | `currentRevision` | no |
+| `approval` | no |
 | `code` | yes |
 | `status` | yes |
 | `detail` | yes |

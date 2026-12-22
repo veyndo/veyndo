@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 pub enum EntityKind {
     Principal,
     Mandate,
+    MandateSpend,
+    MandateApproval,
     ResourcePool,
     Allocation,
     Evaluator,
@@ -25,9 +27,11 @@ pub enum EntityKind {
 
 impl EntityKind {
     /// Every recorded kind, in the order replay reports them.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 16] = [
         Self::Principal,
         Self::Mandate,
+        Self::MandateSpend,
+        Self::MandateApproval,
         Self::ResourcePool,
         Self::Allocation,
         Self::Evaluator,
@@ -46,6 +50,8 @@ impl EntityKind {
         match self {
             Self::Principal => "principal",
             Self::Mandate => "mandate",
+            Self::MandateSpend => "mandate_spend",
+            Self::MandateApproval => "mandate_approval",
             Self::ResourcePool => "resource_pool",
             Self::Allocation => "allocation",
             Self::Evaluator => "evaluator",

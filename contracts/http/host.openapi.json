@@ -3085,6 +3085,10 @@
           "currentRevision": {
             "type": "integer"
           },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "code": {
             "type": "string",
             "description": "HTTP status code as a string (compatible legacy field)"
@@ -3822,6 +3826,12 @@
               "null"
             ]
           },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deltaDag": {
             "type": [
               "object",
@@ -3882,11 +3892,16 @@
               "string",
               "null"
             ]
+          },
+          "proposalDigest": {
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "agreementId",
-          "amendmentId"
+          "amendmentId",
+          "proposalDigest"
         ],
         "type": "object"
       },
@@ -4084,6 +4099,14 @@
           "mandateId": {
             "minLength": 1,
             "type": "string"
+          },
+          "ttlSeconds": {
+            "maximum": 604800,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -4116,12 +4139,6 @@
       "CommerceEisReconcileEffectInput": {
         "additionalProperties": false,
         "properties": {
-          "approvalDigest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "effectId": {
             "minLength": 1,
             "type": "string"
@@ -5381,7 +5398,7 @@
     },
     {
       "name": "commerce.eis.accept_amendment",
-      "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+      "description": "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisAcceptAmendmentInput"
@@ -5524,7 +5541,7 @@
     },
     {
       "name": "commerce.eis.approve_mandate_action",
-      "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+      "description": "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisApproveMandateActionInput"

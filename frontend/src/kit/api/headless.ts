@@ -49,6 +49,28 @@ export interface HeadlessActionEntry {
   expectedReceiptFields: string[];
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface HeadlessApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: "requested" | "approved";
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  /** Whether the reader may approve it; its holder never may. */
+  canApprove?: boolean;
+}
+
+/** The approval a refused action waits for, when the rejection names one. */
+export function neededApproval(error: unknown): HeadlessApproval | null {
+  const approval = (error as { approval?: HeadlessApproval } | null)?.approval;
+  return approval?.approvalDigest ? approval : null;
+}
+
 export interface HeadlessActionSpace {
   tenant: string;
   principalId: string;
@@ -56,6 +78,8 @@ export interface HeadlessActionSpace {
   projectLockDigest: string;
   actions: HeadlessActionEntry[];
   blockedActions: HeadlessActionEntry[];
+  /** Requests of the reader and those the reader may approve. */
+  approvals: HeadlessApproval[];
   evaluators: Array<Record<string, unknown>>;
   mcpTools: Array<Record<string, unknown>>;
 }

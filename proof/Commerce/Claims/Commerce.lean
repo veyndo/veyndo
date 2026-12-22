@@ -142,6 +142,47 @@ theorem b2b_approval_exact (different authorized pending current : Bool) :
 theorem b2b_self_approval_denied (authorized pending current : Bool) :
     b2b_approval_admissible false authorized pending current = false := by simp [b2b_approval_admissible]
 
+theorem mandate_budget_exact (limited : Bool) (limit spent requested : Nat) :
+    mandate_budget_admissible limited limit spent requested = true ↔
+    0 < requested ∧ (limited = false ∨ (spent ≤ limit ∧ requested ≤ limit - spent)) := by
+  cases limited <;> simp [mandate_budget_admissible]
+
+/-- The budget suffices: what a limited mandate has bound plus the new amount stays within its limit. -/
+theorem mandate_budget_conserves (limit spent requested : Nat)
+    (h : mandate_budget_admissible true limit spent requested = true) : spent + requested ≤ limit := by
+  have safe := (mandate_budget_exact true limit spent requested).mp h
+  have fits := safe.2.resolve_left (by decide)
+  omega
+
+/-- Two reservations one after the other stay within the limit together. Serialized sums are an adapter premise. -/
+theorem mandate_budget_sequence_bounded (limit spent first second : Nat)
+    (_ : mandate_budget_admissible true limit spent first = true)
+    (b : mandate_budget_admissible true limit (spent + first) second = true) :
+    spent + first + second ≤ limit :=
+  mandate_budget_conserves limit (spent + first) second b
+
+/-- When two amounts do not fit together, the second is refused after the first. -/
+theorem mandate_budget_second_denied (limit spent first second : Nat) (h : limit < spent + first + second) :
+    mandate_budget_admissible true limit (spent + first) second = false := by
+  cases d : mandate_budget_admissible true limit (spent + first) second with
+  | false => rfl
+  | true => exact absurd (mandate_budget_conserves limit (spent + first) second d) (Nat.not_le_of_gt h)
+
+theorem mandate_approval_exact (other_person same_action granted in_time unused : Bool) :
+    mandate_approval_admissible other_person same_action granted in_time unused = true ↔
+    other_person = true ∧ same_action = true ∧ granted = true ∧ in_time = true ∧ unused = true := by
+  cases other_person <;> cases same_action <;> cases granted <;> cases in_time <;> cases unused <;>
+    simp [mandate_approval_admissible]
+
+/-- The approval is unused: once an action has consumed it, it lets no other through. -/
+theorem mandate_approval_used_denied (other_person same_action granted in_time : Bool) :
+    mandate_approval_admissible other_person same_action granted in_time false = false := by
+  simp [mandate_approval_admissible]
+
+theorem mandate_approval_own_denied (same_action granted in_time unused : Bool) :
+    mandate_approval_admissible false same_action granted in_time unused = false := by
+  simp [mandate_approval_admissible]
+
 /-- Exact guard only; percentage arithmetic, SQL and hardware adapters remain tested boundaries. -/
 theorem pos_discount_exact (actor currency reason : Bool) (minor goods : Nat) :
     pos_discount_admissible actor currency reason minor goods = true ↔

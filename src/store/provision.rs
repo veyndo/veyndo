@@ -29,18 +29,22 @@ pub(crate) async fn role_exists(db: &PgPool, role: &str) -> Result<bool> {
     .await
 }
 
-/// Grants for the runtime group: DML on every Core table, reads of views and sequences, and no
-/// access to connector tables, which belong to the connector service's own login.
+/// Grants for the runtime group: DML on every Core table, adding and reading on append-only ones, reads of views
+/// and sequences, and no access to connector tables, which belong to the connector service's own login.
 pub(crate) async fn runtime_statements(db: &PgPool, role: &str) -> Result<Vec<String>> {
     sqlx::query_scalar!(
         r#"SELECT format(CASE WHEN c.relkind='S' THEN 'GRANT USAGE,SELECT ON SEQUENCE public.%I TO %I'
                     WHEN left(c.relname,10)='connector_' THEN 'REVOKE ALL ON public.%I FROM %I'
                     WHEN c.relkind IN ('v','m') THEN 'GRANT SELECT ON public.%I TO %I'
+                    WHEN public.veyndo_append_only(c.relname) THEN 'GRANT SELECT,INSERT,REFERENCES ON public.%I TO %I'
                     ELSE 'GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I' END,
                 c.relname,$1::text) AS "statement!"
            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
            WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S')
-           ORDER BY c.relname"#,
+           UNION ALL
+           SELECT format('REVOKE UPDATE,DELETE ON public.%I FROM %I',c.relname,$1::text)
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname='public' AND c.relkind IN ('r','p') AND public.veyndo_append_only(c.relname)"#,
         role
     )
     .fetch_all(db)
@@ -85,7 +89,8 @@ pub(crate) async fn runtime_coverage(db: &PgPool, role: &str) -> Result<Coverage
             count(*) FILTER (WHERE c.relkind IN ('v','m') AND NOT has_table_privilege($1::text,c.oid,'SELECT')
                 OR c.relkind IN ('r','p') AND NOT (
                 has_table_privilege($1::text,c.oid,'SELECT') AND has_table_privilege($1::text,c.oid,'INSERT')
-                AND has_table_privilege($1::text,c.oid,'UPDATE') AND has_table_privilege($1::text,c.oid,'DELETE')
+                AND (public.veyndo_append_only(c.relname) OR has_table_privilege($1::text,c.oid,'UPDATE')
+                    AND has_table_privilege($1::text,c.oid,'DELETE'))
                 AND has_table_privilege($1::text,c.oid,'REFERENCES'))) AS "missing_tables!",
             count(*) FILTER (WHERE c.relkind='S') AS "sequences!",
             count(*) FILTER (WHERE c.relkind='S' AND NOT (has_sequence_privilege($1::text,c.oid,'USAGE')
@@ -144,8 +149,9 @@ pub(crate) async fn authority_coverage(db: &PgPool, tenant: &str) -> Result<Auth
     let row = sqlx::query!(
         r#"SELECT count(*) AS "tables!",
             count(*) FILTER (WHERE NOT (has_table_privilege($1::text,t.oid,'SELECT')
-                AND has_table_privilege($1::text,t.oid,'INSERT') AND has_table_privilege($1::text,t.oid,'UPDATE')
-                AND has_table_privilege($1::text,t.oid,'DELETE'))) AS "missing!",
+                AND has_table_privilege($1::text,t.oid,'INSERT') AND (public.veyndo_append_only(t.relname)
+                    OR has_table_privilege($1::text,t.oid,'UPDATE') AND has_table_privilege($1::text,t.oid,'DELETE'))))
+                AS "missing!",
             has_database_privilege($1::text,current_database(),'TEMPORARY') AS "temporary!"
            FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
            WHERE n.nspname='public' AND t.relkind='r' AND t.relrowsecurity AND t.relforcerowsecurity

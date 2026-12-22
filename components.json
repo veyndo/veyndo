@@ -23,6 +23,8 @@
         "kernel_ledger_accounts",
         "kernel_ledger_entries",
         "kernel_ledger_transactions",
+        "kernel_mandate_approvals",
+        "kernel_mandate_spend",
         "kernel_mandates",
         "kernel_meter_readings",
         "kernel_model_locks",

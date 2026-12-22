@@ -22,6 +22,14 @@ fn budgets_and_refunds_match_wide_arithmetic_at_every_edge() {
                 let fits = u128::from(spent) + u128::from(request) <= u128::from(limit);
                 assert_eq!(b2b_budget_admissible(limit, spent, request), fits);
                 assert_eq!(
+                    mandate_budget_admissible(true, limit, spent, request),
+                    request > 0 && fits
+                );
+                assert_eq!(
+                    mandate_budget_admissible(false, limit, spent, request),
+                    request > 0
+                );
+                assert_eq!(
                     refund_admissible(limit, spent, request),
                     request > 0 && fits
                 );

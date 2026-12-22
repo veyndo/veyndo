@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_mandate_approvals SET consumed_at = clock_timestamp(), consumed_reference = $3\n                WHERE tenant = $1 AND id = $2\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f62d2923b95eb1e77eaa2aea96f9cb689c10aa38fd8d361caba57e783dbdbd0d"
+}

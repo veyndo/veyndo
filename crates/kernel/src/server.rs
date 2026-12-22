@@ -3,6 +3,7 @@ use crate::eis::{
     all_eis_verbs, build_action_space_report, execute_eis_verb, register_wasm_evaluator_persistent,
     sync_and_collect_evaluators,
 };
+use crate::principal::ApprovalRequest;
 use crate::store::PgKernelStore;
 use crate::traits::{
     IdempotencyKey, KernelError, KernelRegistry, KernelVerb, OperationReceipt, ProjectLock,
@@ -106,12 +107,16 @@ struct KernelErrorBody {
     code: String,
     message: String,
     retryable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approval: Option<Box<ApprovalRequest>>,
 }
 
 /// Convert KernelError into deterministic HTTP status + typed JSON body.
 pub fn kernel_error_response(err: KernelError) -> Response {
     let status = match err.code.as_str() {
-        "unauthorized" => StatusCode::FORBIDDEN,
+        "unauthenticated" => StatusCode::UNAUTHORIZED,
+        "unauthorized" | KernelError::APPROVAL_REQUIRED => StatusCode::FORBIDDEN,
+        "not_found" => StatusCode::NOT_FOUND,
         "conflict" | "reconciliation_required" => StatusCode::CONFLICT,
         "validation_error" => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
@@ -122,6 +127,7 @@ pub fn kernel_error_response(err: KernelError) -> Response {
             code: err.code,
             message: err.message,
             retryable: err.retryable,
+            approval: err.approval,
         }),
     )
         .into_response()
@@ -263,9 +269,13 @@ fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
                 "valuationInput": valuation_input,
             }),
         ),
-        KernelVerb::CommitAgreement { quote_id } => {
-            ("commit_agreement", json!({ "quoteId": quote_id }))
-        }
+        KernelVerb::CommitAgreement {
+            quote_id,
+            approval_digest,
+        } => (
+            "commit_agreement",
+            json!({ "quoteId": quote_id, "approvalDigest": approval_digest }),
+        ),
         KernelVerb::ProposeAmendment {
             agreement_id,
             reason,
@@ -273,9 +283,19 @@ fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
             "propose_amendment",
             json!({ "agreementId": agreement_id, "reason": reason }),
         ),
-        KernelVerb::AcceptAmendment { amendment_id } => (
+        KernelVerb::AcceptAmendment {
+            agreement_id,
+            amendment_id,
+            proposal_digest,
+            approval_digest,
+        } => (
             "accept_amendment",
-            json!({ "agreementId": "", "amendmentId": amendment_id }),
+            json!({
+                "agreementId": agreement_id,
+                "amendmentId": amendment_id,
+                "proposalDigest": proposal_digest,
+                "approvalDigest": approval_digest,
+            }),
         ),
         KernelVerb::SubmitAttestation {
             agreement_id,
@@ -312,9 +332,14 @@ fn kernel_verb_to_eis(verb: KernelVerb) -> (&'static str, Value) {
         KernelVerb::CloseBillingPeriod {
             agreement_id,
             period_key,
+            approval_digest,
         } => (
             "close_billing_period",
-            json!({ "agreementId": agreement_id, "periodKey": period_key }),
+            json!({
+                "agreementId": agreement_id,
+                "periodKey": period_key,
+                "approvalDigest": approval_digest,
+            }),
         ),
         KernelVerb::ApproveMandateAction {
             mandate_id,
@@ -537,7 +562,11 @@ async fn kernel_mcp_handler(
             Json(json!({
                 "jsonrpc": "2.0",
                 "id": id,
-                "error": { "code": -32000, "message": err.message, "data": { "code": err.code } }
+                "error": {
+                    "code": -32000,
+                    "message": err.message,
+                    "data": { "code": err.code, "approval": err.approval },
+                }
             })),
         )
             .into_response(),

@@ -2411,7 +2411,7 @@ Called with JSON-RPC `tools/call` on `POST /mcp`. The facts come from the [typed
 
 ### `commerce.eis.accept_amendment` {: #tool-commerce-eis-accept_amendment }
 
-Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG.
+Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically.
 
 | Fact | Value |
 | --- | --- |
@@ -2432,6 +2432,7 @@ Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG.
 | `agreementId` | string (min length 1) | yes |
 | `amendmentId` | string (min length 1) | yes |
 | `approvalDigest` | string or null | no |
+| `proposalDigest` | string (min length 1) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -2444,32 +2445,32 @@ curl -fsS -X POST "$VEYNDO_URL/mcp" \
   -H "x-tenant: $VEYNDO_SHOP" \
   -H "authorization: Bearer $VEYNDO_TOKEN" \
   -H 'content-type: application/json' \
-  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.eis.accept_amendment", "arguments": {"agreementId": "<string>", "amendmentId": "<string>"}}}'
+  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.eis.accept_amendment", "arguments": {"agreementId": "<string>", "amendmentId": "<string>", "proposalDigest": "<string>"}}}'
 ```
 
 <p class="docs-example-label">TypeScript</p>
 
 ```typescript
-const result = await client.mcp.call("commerce.eis.accept_amendment", {"agreementId": "<string>", "amendmentId": "<string>"});
+const result = await client.mcp.call("commerce.eis.accept_amendment", {"agreementId": "<string>", "amendmentId": "<string>", "proposalDigest": "<string>"});
 ```
 
 <p class="docs-example-label">Python</p>
 
 ```python
-result = client.mcp.call("commerce.eis.accept_amendment", {"agreementId": "<string>", "amendmentId": "<string>"})
+result = client.mcp.call("commerce.eis.accept_amendment", {"agreementId": "<string>", "amendmentId": "<string>", "proposalDigest": "<string>"})
 ```
 
 <p class="docs-example-label">Rust</p>
 
 ```rust
-let result = client.mcp().call_raw("commerce.eis.accept_amendment", json!({"agreementId": "<string>", "amendmentId": "<string>"})).await?;
+let result = client.mcp().call_raw("commerce.eis.accept_amendment", json!({"agreementId": "<string>", "amendmentId": "<string>", "proposalDigest": "<string>"})).await?;
 ```
 
 </div>
 
 ### `commerce.eis.approve_mandate_action` {: #tool-commerce-eis-approve_mandate_action }
 
-Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions.
+Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named.
 
 | Fact | Value |
 | --- | --- |
@@ -2489,6 +2490,7 @@ Mutating EIS verb: record explicit mandate approval digest for threshold-gated a
 | --- | --- | --- |
 | `approvalDigest` | string (min length 1) | yes |
 | `mandateId` | string (min length 1) | yes |
+| `ttlSeconds` | integer or null (≥ 1, ≤ 604800) | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -2833,6 +2835,7 @@ Mutating EIS verb: propose a versioned DAG or ledger amendment against an Agreem
 | --- | --- | --- |
 | `agreementId` | string (min length 1) | yes |
 | `amendmentId` | string or null | no |
+| `approvalDigest` | string or null | no |
 | `deltaDag` | object or null | no |
 | `deltaLedger` | object or null | no |
 | `reason` | string (min length 1) | yes |
@@ -2948,7 +2951,6 @@ Mutating EIS verb: reconcile an Unknown or AwaitingReconciliation OutboxEffect.
 
 | Argument | Type | Required |
 | --- | --- | --- |
-| `approvalDigest` | string or null | no |
 | `effectId` | string (min length 1) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>

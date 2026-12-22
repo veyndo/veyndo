@@ -11,7 +11,7 @@ use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::{AttestationMode, MeterReading};
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
 use veyndo_kernel::store::{
-    PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore, RuleLookup,
+    Binding, PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore, RuleLookup,
 };
 use veyndo_orders::domain::kernel_steps::BILL_USAGE;
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, order_of};
@@ -31,6 +31,14 @@ fn kernel_period(agreement: &Agreement, subscription: &str, period: &str) -> Str
         period.to_string()
     } else {
         format!("{subscription}:{period}")
+    }
+}
+
+/// The key of a period's close. Releases before agreements carried terms named the tariff in it as well.
+fn close_key(agreement: &Agreement, period: &str, earlier_tariff: Option<&str>) -> String {
+    match earlier_tariff {
+        Some(tariff) => format!("rate:{}:{period}:{tariff}", agreement.id),
+        None => format!("rate:{}:{period}", agreement.id),
     }
 }
 
@@ -167,11 +175,10 @@ async fn close_in_kernel(
         PgKernelStore::meter_period_in_conn(&mut *conn, tenant, &agreement.id, &period)
             .await
             .map_err(map_kernel_err)?;
-    let key = match earlier_tariff {
-        Some(_) if !closed => return Ok(None),
-        Some(tariff) => format!("rate:{}:{period}:{tariff}", agreement.id),
-        None => format!("rate:{}:{period}", agreement.id),
-    };
+    if earlier_tariff.is_some() && !closed {
+        return Ok(None);
+    }
+    let key = close_key(agreement, &period, earlier_tariff);
     if !closed {
         copy_earlier_readings(
             &mut *conn,
@@ -242,15 +249,25 @@ fn tariff_version(agreement: &Agreement, terms_seq: i32) -> String {
     }
 }
 
-/// Bill a period of a subscription. The request names only the two; the agreement states the price.
-pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
+/// Bill a period of a subscription, within the mandate of the person who asks if they hold one. The request names only
+/// the subscription and the period; the agreement states the price.
+pub(super) async fn exec_rate_metering(
+    a: &App,
+    t: &str,
+    principal: &str,
+    req: RateMeterReq,
+) -> Result<Value> {
+    let store = kernel_store_for_app(a);
     // A process that has not priced for this shop yet loads the shop's own rules first.
-    let loaded =
-        sync_and_collect_evaluators(&kernel_store_for_app(a), host_kernel_registry(), t).await;
-    let mut tx = a.core.db.begin().await?;
-    let billed = meters::billed_period(&mut tx, t, &req.subscription_id, &req.period_key).await?;
+    let loaded = sync_and_collect_evaluators(&store, host_kernel_registry(), t).await;
+    let mut action = store
+        .begin_shop_action(t, principal, "close_billing_period")
+        .await
+        .map_err(map_kernel_err)?;
+    let billed =
+        meters::billed_period(action.conn(), t, &req.subscription_id, &req.period_key).await?;
     let agreement = kernel()?
-        .find_subscription_agreement(&mut tx, t, &req.subscription_id)
+        .find_subscription_agreement(action.conn(), t, &req.subscription_id)
         .await?;
     enforce_kernel_authority(
         agreement.is_some(),
@@ -264,7 +281,7 @@ pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> R
     let closed = match &agreement {
         Some(agreement) => {
             close_in_kernel(
-                &mut tx,
+                action.conn(),
                 t,
                 agreement,
                 &req,
@@ -282,7 +299,7 @@ pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> R
         (Some(row), _, _) => row,
         (None, Some(agreement), Some(closed)) => {
             meters::keep_billed_period(
-                &mut tx,
+                action.conn(),
                 t,
                 &req.subscription_id,
                 &req.period_key,
@@ -297,7 +314,23 @@ pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> R
             ));
         }
     };
-    tx.commit().await?;
+    if let (Some(agreement), Some(closed)) = (&agreement, &closed)
+        && closed.created
+    {
+        // The subject names the period as `eis.close_billing_period` does: it is the same action.
+        let period = kernel_period(agreement, &req.subscription_id, &req.period_key);
+        action = action
+            .reserve(Binding {
+                subject: &format!("period:{}|{period}", agreement.id),
+                amount_minor: closed.bill.total_minor,
+                unit: &closed.bill.currency,
+                reference: &close_key(agreement, &period, None),
+                approval_digest: req.approval_digest.as_deref(),
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+    action.commit().await.map_err(map_kernel_err)?;
     let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
     if let Some(fields) = val.as_object_mut() {
         describe(fields, agreement.as_ref());

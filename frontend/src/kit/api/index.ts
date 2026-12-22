@@ -21,6 +21,7 @@ export {
   HEADLESS_SDK_VERSION,
   EIS_VERBS,
   formatMinorUnits,
+  neededApproval,
   createHeadlessEisBridge,
 } from "./headless";
 export type {
@@ -28,5 +29,6 @@ export type {
   HeadlessRequest,
   HeadlessActionEntry,
   HeadlessActionSpace,
+  HeadlessApproval,
   HeadlessOperationReceipt,
 } from "./headless";

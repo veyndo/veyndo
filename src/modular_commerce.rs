@@ -257,6 +257,9 @@ struct RecordMeterReq {
 struct RateMeterReq {
     subscription_id: String,
     period_key: String,
+    /// The digest a refusal above the caller's approval threshold named, once another person approved it.
+    #[serde(default)]
+    approval_digest: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1709,7 +1712,9 @@ async fn rate_metering(
     Json(req): Json<RateMeterReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    Ok(Json(exec_rate_metering(&a, &t, req).await?))
+    Ok(Json(
+        exec_rate_metering(&a, &t, eis_access::own(&h), req).await?,
+    ))
 }
 
 fn build_split_ledger_tx(
@@ -3230,6 +3235,9 @@ fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
 }
 
 pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
+    if let Some(request) = err.approval {
+        return Error::needs_approval(err.message, json!(request));
+    }
     match err.code.as_str() {
         "conflict" => conflict(&err.message),
         "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
@@ -4124,7 +4132,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.eis.accept_amendment",
-        "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+        "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically",
     ),
     (
         "commerce.eis.submit_attestation",
@@ -4140,7 +4148,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.eis.approve_mandate_action",
-        "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+        "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named",
     ),
     (
         "commerce.eis.reconcile_effect",
@@ -4311,7 +4319,8 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
             "type": "object",
             "properties": {
                 "subscriptionId": {"type": "string", "minLength": 1},
-                "periodKey": {"type": "string", "minLength": 1, "description": "The period the readings were recorded for, such as 2027-01."}
+                "periodKey": {"type": "string", "minLength": 1, "description": "The period the readings were recorded for, such as 2027-01."},
+                "approvalDigest": {"type": ["string", "null"], "description": "Digest a refusal above the approval threshold named, once another person approved it."}
             },
             "required": ["subscriptionId", "periodKey"],
             "additionalProperties": false
@@ -4484,6 +4493,7 @@ pub(crate) async fn invoke_capability(
             exec_rate_metering(
                 a,
                 &t,
+                eis_access::own(h),
                 serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
             )
             .await

@@ -65,7 +65,7 @@ fn attestation(
     })
 }
 
-/// Propose and accept a change of the agreement by the shop itself, once per key.
+/// Record a change the shop's own order made to its agreement, once per key.
 async fn amend(
     conn: &mut PgConnection,
     tenant: &str,
@@ -83,28 +83,19 @@ async fn amend(
         id: format!("amd_{}", uid()),
         agreement_id: agreement.id.clone(),
         amendment_seq: 0,
-        digest: canonical_sha256(&(&agreement.id, &key, &delta_dag)).map_err(bad)?,
+        digest: String::new(),
         delta_dag,
         delta_ledger: json!({}),
         state: "proposed".into(),
         proposer_principal_id: MERCHANT.into(),
+        proposer_party: None,
         approved_by_principal_id: None,
         idempotency_key: key,
     };
-    let proposed = PgKernelStore::propose_amendment_in_conn(&mut *conn, &amendment)
+    PgKernelStore::record_order_change_in_conn(conn, &amendment)
         .await
-        .map_err(map_kernel_err)?;
-    PgKernelStore::accept_amendment_in_conn(
-        conn,
-        tenant,
-        &agreement.id,
-        &proposed.id,
-        MERCHANT,
-        delta,
-    )
-    .await
-    .map(drop)
-    .map_err(map_kernel_err)
+        .map(drop)
+        .map_err(map_kernel_err)
 }
 
 /// Make the open obligations of a new agreement exactly the declared ones, and return them all.
