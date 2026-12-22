@@ -37,6 +37,8 @@ const RECORDS: i64 = 100;
 struct RecordName {
     kind: &'static str,
     id: String,
+    /// What the record is about: the rented or booked resource, or what an access right opens.
+    name: Option<String>,
     state: Option<String>,
 }
 
@@ -116,16 +118,26 @@ impl Records {
     }
 
     fn name(&self, kind: LineKind, id: &str) -> Option<RecordName> {
-        let (list, state) = match kind {
-            LineKind::Rental => (Kind::Rentals, self.rentals.get(id).map(|r| &r.state)),
-            LineKind::Access => (Kind::Entitlements, self.access.get(id).map(|r| &r.state)),
-            LineKind::Capacity => (Kind::Reservations, self.windows.get(id).map(|r| &r.state)),
+        let (list, found) = match kind {
+            LineKind::Rental => (
+                Kind::Rentals,
+                self.rentals.get(id).map(|r| (&r.resource_key, &r.state)),
+            ),
+            LineKind::Access => (
+                Kind::Entitlements,
+                self.access.get(id).map(|r| (&r.subject_id, &r.state)),
+            ),
+            LineKind::Capacity => (
+                Kind::Reservations,
+                self.windows.get(id).map(|r| (&r.resource_key, &r.state)),
+            ),
             _ => return None,
         };
         Some(RecordName {
             kind: list.name(),
             id: id.into(),
-            state: state.cloned(),
+            name: found.map(|(name, _)| name.clone()),
+            state: found.map(|(_, state)| state.clone()),
         })
     }
 

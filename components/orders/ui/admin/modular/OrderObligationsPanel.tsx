@@ -26,7 +26,13 @@ type Obligation = {
   /** The open steps that come first. */
   waitsFor: string[];
   dueAt: number | null;
-  record: { kind: RecordKind; id: string; state: string | null } | null;
+  record: {
+    kind: RecordKind;
+    id: string;
+    /** What the record is about, such as the rented machine. */
+    name: string | null;
+    state: string | null;
+  } | null;
   actions: Offer[];
 };
 export type OrderObligations = {
@@ -55,6 +61,11 @@ const tone: Record<string, "accent" | "positive" | "neutral"> = {
   ready: "accent",
   satisfied: "positive",
 };
+/** What can be done now comes first, and among that what is due earliest. */
+const byUrgency = (a: Obligation, b: Obligation) =>
+  Number(b.state === "ready") - Number(a.state === "ready") ||
+  (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) ||
+  0;
 const isOpen = (step: Obligation) =>
   step.state === "ready" || step.state === "pending";
 
@@ -97,9 +108,14 @@ export default function OrderObligationsPanel({
       <tr key={step.nodeKey} data-obligation={step.type}>
         <td>
           {dutyName(step.type)}
-          {step.record?.state && (
+          {step.record && (
             <small className="grid-secondary">
-              {stateName(step.record.state)}
+              {[
+                step.record.name,
+                step.record.state && stateName(step.record.state),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </small>
           )}
         </td>
@@ -123,7 +139,7 @@ export default function OrderObligationsPanel({
         </td>
         <td>
           {step.actions.length
-            ? steps(step.actions, dutyName(step.type))
+            ? steps(step.actions, step.record?.name ?? dutyName(step.type))
             : step.state === "ready" && onOrderPage.includes(step.type)
               ? r("elsewhere")
               : r("noStep")}
@@ -153,7 +169,7 @@ export default function OrderObligationsPanel({
       </table>
     </div>
   );
-  const open = owed?.obligations.filter(isOpen) ?? [];
+  const open = (owed?.obligations.filter(isOpen) ?? []).sort(byUrgency);
   const closed = owed?.obligations.filter((step) => !isOpen(step)) ?? [];
   return (
     <Card

@@ -52,7 +52,12 @@ const owed = (more: Partial<OrderObligations> = {}) =>
         debtor: "buyer",
         creditor: "merchant",
         dueAt: 1_797_086_400,
-        record: { kind: "rentals", id: "r-1", state: "handed_over" },
+        record: {
+          kind: "rentals",
+          id: "r-1",
+          name: "crane-1",
+          state: "handed_over",
+        },
         actions: [handBack],
       }),
       step("deposit", "veyndo:rental:deposit.settle", "pending", {
@@ -94,7 +99,7 @@ describe("what an order still owes", () => {
   it("shows each open step with its state, party, date and next action", async () => {
     const request = show(() => owed());
     expect(
-      await screen.findByText("3 of 5 steps are still open."),
+      await screen.findByText("Open steps: 3 of 5."),
     ).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith(
       "/api/merchant/commerce/orders/o-1/obligations",
@@ -102,10 +107,10 @@ describe("what an order still owes", () => {
     const back = line("Bring back the rental item");
     expect(back).toHaveTextContent("Due now");
     expect(back).toHaveTextContent("Customer");
-    expect(back).toHaveTextContent("Handed over");
+    expect(back).toHaveTextContent("crane-1 · Handed over");
     expect(back).not.toHaveTextContent("No date");
     expect(within(back).getByRole("button")).toHaveAccessibleName(
-      "Take back undamaged: Bring back the rental item",
+      "Take back undamaged: crane-1",
     );
     const deposit = line("Settle the deposit");
     expect(deposit).toHaveTextContent("Waiting");
@@ -121,6 +126,31 @@ describe("what an order still owes", () => {
     expect(closed).toHaveTextContent("Done");
     expect(closed).toHaveTextContent("Cancelled");
     expect(closed).toHaveTextContent("Payment provider");
+  });
+
+  it("puts what can be done now first, the earliest due date on top", async () => {
+    const at = (nodeKey: string, state: string, dueAt: number | null) =>
+      step(nodeKey, "veyndo:rental:return", state, {
+        dueAt,
+        record: { kind: "rentals", id: nodeKey, name: nodeKey, state: null },
+      });
+    show(() =>
+      owed({
+        obligations: [
+          at("waiting", "pending", 1),
+          at("undated", "ready", null),
+          at("later", "ready", 1_797_086_400),
+          at("late", "ready", 1_797_000_000),
+        ],
+      }),
+    );
+    await screen.findByText("late");
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector("small")?.textContent),
+    ).toEqual(["late", "later", "undated", "waiting"]);
   });
 
   it("takes a step on its record and reads the order again", async () => {
@@ -172,11 +202,11 @@ describe("what an order still owes", () => {
     );
     expect(alert).toHaveTextContent("The server is not reachable");
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.queryByText(/is done|steps are still open/)).toBeNull();
+    expect(screen.queryByText(/is done|Open steps/)).toBeNull();
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByText("3 of 5 steps are still open."),
+      await screen.findByText("Open steps: 3 of 5."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });

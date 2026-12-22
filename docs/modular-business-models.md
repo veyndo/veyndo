@@ -27,7 +27,27 @@ The Studio sidebar then starts with the entries of your business and names the o
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
 
-`GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`.
+`GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`. The overview holds the newest records of each kind and their exact number in `totals`.
+
+## Work with the records of your business
+
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or due date, or search by text.
+
+Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
+
+A share is released only while the server finds a connected payment provider that can pay partners. The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider.
+
+The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+
+**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/merchant/commerce/records/{kind}` | One page of `rentals`, `entitlements`, `reservations`, `pools`, `usage`, `splits` or `agreements` with `total`, `nextCursor` and the offered `actions` of each record. Filters: `model` (an ID, `active` or `unassigned`), `state`, `order`, `query`, `endsBefore`, `after`, `limit` (1 to 100). An unknown filter or state is refused. Also available to agents as `commerce.records.list`. |
+| `GET /api/merchant/commerce/orders/{id}/obligations` | What the order still owes. |
+| `GET /api/merchant/reports/business` | The figures of the active models. |
+
+A record whose order names no business model belongs to the only active model that promises its kind. With several such models it is listed as `unassigned`, and the figures still count it.
 
 ## Read and publish models over the API
 
@@ -111,7 +131,7 @@ Every business model composes the same transactional building blocks in PostgreS
 | **Idempotent Usage Metering** | `components/pricing` (`0016-usage-metering.sql`) | `(tenant, subscription_id, external_event_id)` unique index with `ON CONFLICT DO NOTHING` guarantees duplicate telemetry is ignored while period rating produces exact minor-unit totals (`tariff_version`, `period_key`) |
 | **Entitlements & Subscription Cycles** | `components/orders` (`0018-agreements-entitlements-rentals.sql`), `components/payments` | CAS-guarded `order_entitlements` state machine (`active`, `suspended`, `revoked`), quota enforcement, lookup by the signed-in owner, the holder of the cart token or a merchant with `orders.read` (`/store-api/commerce/entitlements/{holder}`) |
 | **Rentals & Asset Handover** | `components/orders` (`0018-agreements-entitlements-rentals.sql`) | Deposit calculation + handover/return lifecycle (`handover` -> `return_clean`) atomically releases linked `capacity_allocations` windows |
-| **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Enforces verified-provider release gate (`409` if unverified), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
+| **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Releases a share only while the server finds a connected provider that can pay out (`409` otherwise), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
 | **Mixed-Cart ACID Checkout** | `components/checkout/src/service/purchase/commit.rs`, [`src/checkout/purchase.rs`](../src/checkout/purchase.rs) | Mixed cart containing `Deliver` (physical), `GrantAccess` (digital/subscription), `ReserveWindow` (capacity), and `LoanAndReturn` (rental) commits inventory deduction, entitlement, slot reservation, rental, and `agr_<orderId>` in **one** ACID transaction |
 | **Agreement & Obligation Reconciliation** | `components/orders/src/domain/reconciliation.rs`, [`src/modular_commerce.rs`](../src/modular_commerce.rs) | Real-time ledger comparison (`POST /api/merchant/commerce/reconcile`, MCP `commerce.reconcile`) across rentals, entitlements, and open settlement balances |
 

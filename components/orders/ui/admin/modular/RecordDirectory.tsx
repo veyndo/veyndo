@@ -16,6 +16,7 @@ import { useModularText, type ModularWord } from "./modular-i18n";
 import { useRecordText } from "./record-i18n";
 import RecordActions from "./RecordActions";
 import { recordView } from "./record-view";
+import "../../../../../frontend/src/shared/history/history.css";
 import {
   recordStates,
   type AgreementRow,
@@ -451,7 +452,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
       return onOrder && answer && id in answer.orderNumbers ? (
         <button
           type="button"
-          className="agent-grid-link"
+          className="entity-link"
           aria-label={r("openOrder", { number })}
           onClick={() => onOrder(id)}
         >

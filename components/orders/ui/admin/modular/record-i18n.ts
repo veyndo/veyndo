@@ -715,10 +715,10 @@ const words = {
     "Lo que queda pendiente",
   ],
   owedCount: [
-    "{open} of {all} steps are still open.",
-    "{open} von {all} Schritten sind noch offen.",
-    "{open} étapes sur {all} sont encore ouvertes.",
-    "{open} de {all} pasos siguen abiertos.",
+    "Open steps: {open} of {all}.",
+    "Offene Schritte: {open} von {all}.",
+    "Étapes ouvertes : {open} sur {all}.",
+    "Pasos abiertos: {open} de {all}.",
   ],
   owedNone: [
     "Everything agreed for this order is done.",

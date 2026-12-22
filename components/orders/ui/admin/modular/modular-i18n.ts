@@ -359,7 +359,7 @@ const text = {
   status: { en: "Status", de: "Status", fr: "Statut", es: "Estado" },
   usageHeading: {
     en: "Metered periods",
-    de: "Abgerechnete Messperioden",
+    de: "Messperioden",
     fr: "Périodes mesurées",
     es: "Periodos medidos",
   },

@@ -154,7 +154,7 @@ impl ActiveModels {
             return unnamed().collect();
         }
         if model == ACTIVE {
-            return self.all_names(kind).unwrap_or_default();
+            return self.every_name(kind);
         }
         let mut names = vec![model.to_string()];
         if self.promising(kind) == [model] {
@@ -163,18 +163,19 @@ impl ActiveModels {
         names
     }
 
-    /// The names records of any active model that promises the kind carry; none when no active model does.
-    pub(super) fn all_names(&self, kind: Kind) -> Option<Vec<String>> {
-        let mut names: Vec<String> = self
-            .promising(kind)
-            .into_iter()
-            .map(ToString::to_string)
-            .collect();
-        if names.is_empty() {
-            return None;
+    /// The names records of any active model carry, also of one that got a record of a kind it does not promise. The
+    /// records whose order names no model belong to them as soon as one of them promises the kind.
+    fn every_name(&self, kind: Kind) -> Vec<String> {
+        let mut names: Vec<String> = self.0.iter().map(|(id, _)| id.clone()).collect();
+        if !self.promising(kind).is_empty() {
+            names.extend(UNNAMED.iter().map(ToString::to_string));
         }
-        names.extend(UNNAMED.iter().map(ToString::to_string));
-        Some(names)
+        names
+    }
+
+    /// The names behind a figure of the kind; none when no active model promises it, and then there is no figure.
+    pub(super) fn all_names(&self, kind: Kind) -> Option<Vec<String>> {
+        (!self.promising(kind).is_empty()).then(|| self.every_name(kind))
     }
 }
 
@@ -621,6 +622,15 @@ mod tests {
             ["", "offer-lines", "dtc-retail"]
         );
         assert_eq!(two.all_names(Kind::Entitlements), None);
+        // A record of an active model counts even when another active model is the one that promises its kind.
+        assert_eq!(
+            one.all_names(Kind::Rentals).unwrap_or_default()[..2],
+            ["tool-rental", "music"]
+        );
+        assert_eq!(
+            two.names(Kind::Entitlements, ACTIVE),
+            ["tool-rental", "bikes"]
+        );
         assert_eq!(
             two.all_names(Kind::Rentals).map(|names| names.len()),
             Some(5)

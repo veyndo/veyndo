@@ -1,4 +1,6 @@
 /** Record lists of the business models: exact totals, filters, only the steps the server offers, and every end a step can have. */
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   fireEvent,
   render,
@@ -10,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { minorUnitDigits } from "../../src/kit/api";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import { recordErrors } from "../../src/shared/i18n/record-errors-i18n";
 import { clearPinnedView } from "../../src/shared/grid/pinned-view";
 import RecordDirectory from "../../../components/orders/ui/admin/modular/RecordDirectory";
 import { openRecords } from "../../../components/orders/ui/admin/modular/record-view";
@@ -613,6 +616,27 @@ describe("the arguments of a step", () => {
 });
 
 describe("words", () => {
+  it("knows every refusal it explains from the server's own source", () => {
+    const root = resolve(process.cwd(), "..");
+    const server = [
+      "src/modular_commerce.rs",
+      ...[
+        "src/modular_commerce",
+        ...["orders", "inventory", "pricing", "payments"].map(
+          (name) => `components/${name}/src`,
+        ),
+      ].flatMap((folder) =>
+        readdirSync(resolve(root, folder), { recursive: true })
+          .filter((file) => String(file).endsWith(".rs"))
+          .map((file) => `${folder}/${String(file)}`),
+      ),
+    ]
+      .map((file) => readFileSync(resolve(root, file), "utf8"))
+      .join("\n");
+    for (const refusal of Object.keys(recordErrors))
+      expect(server, refusal).toContain(`"${refusal}"`);
+  });
+
   it.each(["en", "de", "fr", "es"])(
     "names every state a list can be narrowed to in %s",
     async (locale) => {

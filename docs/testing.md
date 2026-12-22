@@ -299,13 +299,15 @@ back through the API:
 | `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
 | `nav-retail` | Owner, viewer and a custom role without `payments.read` see the default sidebar; the owner activates *Physical goods* in Studio and every role sees the reordered sidebar, also after a reload | `activeBusinessModels` in the commerce settings |
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
+| `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
 | `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action the server refuses is reported as refused |
 
 It starts its own server on a free loopback port, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue (no
 real model is ever called), and registers one disposable shop per journey. Fixture
-setup (provider order, B2B quote request, POS channel, platform operator) goes through
-the API; every step under test goes through the browser. Journeys are independent:
+setup (provider order, B2B quote request, POS channel) goes through
+the API; the platform operator and the connected payout provider are written to the test
+database; every step under test goes through the browser. Journeys are independent:
 a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
 others still run, and the suite fails at the end with the list of failed journeys.
 `JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. The 18 journeys before the four operations

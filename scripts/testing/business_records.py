@@ -33,12 +33,13 @@ def connect_payout_provider(sql, tenant, ready=True, pays_out=True):
 
 
 class Shop:
-    """One shop of its own, so that every number in it is known."""
+    """One shop of its own, so that every number in it is known; `made` is the answer of its registration, if it exists."""
 
-    def __init__(self, req, name):
+    def __init__(self, req, name, made=None):
         self.req, self.name = req, name
-        made = req('/api/auth/register', {'workspaceId': name, 'workspaceName': name, 'name': 'Record Owner',
-                                          'email': f'{name}@example.test', 'password': 'Synthetic-records-password-2026!'})
+        made = made or req('/api/auth/register', {
+            'workspaceId': name, 'workspaceName': name, 'name': 'Record Owner',
+            'email': f'{name}@example.test', 'password': 'Synthetic-records-password-2026!'})
         self.id = made['workspace']
         self.owner = {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['token']}
         self.public = {'x-tenant': self.id}
@@ -237,7 +238,7 @@ def verify(req, sql, check):
     check('Every offered rental step runs once with the revision of its record, and every step left out is refused')
 
     verify_access_and_usage(shop, orders[tools], tools, now)
-    verify_payouts(shop, sql, orders[tools], clerk, check)
+    verify_payouts(shop, sql, orders[tools], tools, clerk, check)
     verify_duties(shop, orders[boats], reader, check)
     verify_agents(shop, tools, reader, check)
     verify_additions(shop, orders[tools], now, check)
@@ -281,12 +282,21 @@ def verify_access_and_usage(shop, order, model, now):
     assert (preset['tariffVersion'], preset['currency'], preset['tariff.minorPerUnit']) == ('v1', 'EUR', 2), preset
 
 
-def verify_payouts(shop, sql, order, clerk, check):
+def verify_payouts(shop, sql, order, model, clerk, check):
     """Only a provider the server finds releases a share."""
     parties = {'seller': 7000, 'platform': 2000, 'installer': 1000}
     shares = [{'partyId': party, 'role': 'executor', 'obligationId': party, 'shareMinor': minor, 'providerVerified': True} for party, minor in parties.items()]
     split = shop.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': shares}})
     assert [share['providerVerified'] for share in split['shares']] == [False] * 3, split
+
+    # The dashboard counts a payout for the active model of its order, whichever active model promises payouts.
+    chosen = shop.req('/api/merchant/commerce', headers=shop.owner)['data']['activeBusinessModels']
+    for active, here in ((['marketplace', model], 3), (['marketplace'], 0)):
+        shop.activate(*active)
+        due = shop.req('/api/merchant/reports/business', headers=shop.owner)['duePayouts']
+        assert (due['shares'], due['elsewhere']) == (here, 3 - here), (active, due)
+        assert shop.records('splits', model='active', state='open')['total'] == here // 3
+    shop.activate(*(one['id'] for one in chosen))
 
     def listed():
         page = shop.records('splits', state='open')
@@ -349,6 +359,7 @@ def verify_duties(shop, order, reader, check):
     window = next(row for row in term if row['allocationId'])
     duty = next(node for node in first['obligations'] if node['record'] and node['record']['id'] == window['id'])
     assert duty['dueAt'] == window['startsAt'], (duty, window)
+    assert (duty['record']['name'], duty['record']['state']) == (window['resourceKey'], 'reserved'), duty
     seen = owed(reader)
     assert [node['state'] for node in seen['obligations']] == [node['state'] for node in first['obligations']]
     assert seen['create'] == [] and all(node['actions'] == [] for node in seen['obligations']), seen
