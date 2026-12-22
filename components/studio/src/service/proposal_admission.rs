@@ -1,4 +1,5 @@
 //! Native admission of model proposals and list views; every initial or repaired proposal traverses the same read-only checks and receives trusted aggregate and content clocks.
+use super::proposal_merge::DEFINITION;
 use super::work_plan::bind;
 use crate::domain::grid_criteria::validate as validate_criteria;
 use crate::domain::proposal::{Proposal, View, validate_proposal};
@@ -139,6 +140,8 @@ pub async fn admit<H: WorkHost>(
                 .and_then(|s| s.split_once('.'))
             {
                 step.arguments_json = shown.bind(app, &step.arguments_json)?;
+            } else if step.name == DEFINITION {
+                step.arguments_json = shown.bind_definition(&step.arguments_json)?;
             }
         }
         bind(host, t, authority, &mut p.operations).await?;

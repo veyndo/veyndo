@@ -180,6 +180,7 @@ fn proposed(c: &AppChange) -> Result<(Value, records::RecordMeta, String)> {
 }
 /// Binds a proposed save to the installed package and to the record version it started from, after checking its
 /// shape and rights. An older version named in the arguments is kept: the change since then is merged on apply.
+/// A record that exists is only saved from a version the proposal names; the current one is never assumed.
 pub async fn bind_change(
     a: &Platform,
     t: &str,
@@ -205,10 +206,16 @@ pub async fn bind_change(
     let (mut args, meta, id) = proposed(c)?;
     field_values::validate(e, &meta.fields)?;
     let (current, saved) = managed_data::readable(a, t, &m, e, &id).await?;
-    let started = meta
-        .revision
-        .filter(|revision| (1..current).contains(revision))
-        .unwrap_or(current);
+    let started = match meta.revision {
+        _ if current == 0 => 0,
+        Some(revision) if (1..=current).contains(&revision) => revision,
+        _ => {
+            return Err(bad(format!(
+                "The {} record {id} is at revision {current}; read it before proposing a change",
+                e.name
+            )));
+        }
+    };
     let base = if started == current {
         saved
     } else {

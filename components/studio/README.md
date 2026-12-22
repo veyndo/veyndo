@@ -29,3 +29,8 @@ now; `POST /api/agent/tasks/{id}/merge` shows the result without writing, `/appl
 it. Open places are answered with `merge_conflict` and the documents; only a person may
 decide them (`domain/decisions.rs`). A changed document without a starting version is
 refused.
+
+The starting version is the earliest one the assistant was shown: its planning context
+or its own reads (`domain/read_versions.rs`), whatever revision the proposal names. An
+existing record or definition it never read is refused. Parts that do not work together
+after the merge are asked about as one larger place, at last as the whole document.

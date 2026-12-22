@@ -9,8 +9,8 @@ from testing.database import psql, target
 from testing.native_tools import response as native_response
 from testing.runtime import ROOT, serve, stop
 
-# `proposal` is the model's next answer; `meanwhile` runs once while the model is still writing it.
-state = {'proposal': None, 'meanwhile': None}
+# `proposal` is the model's next answer; `meanwhile` runs once while the model is still writing it; `reads` are the tool calls it makes first.
+state = {'proposal': None, 'meanwhile': None, 'reads': []}
 seen = []
 
 
@@ -23,7 +23,8 @@ class Model(BaseHTTPRequestHandler):
         if self.path == '/api/embed':
             out = {'embeddings': [[1.0] + [0.0] * 1023 for _ in value['input']]}
         elif value.get('tools'):
-            out = native_response(value, {'tool_calls': []}, 'ollama')
+            calls, state['reads'] = state['reads'], []
+            out = native_response(value, {'tool_calls': calls}, 'ollama')
         else:
             seen.append(value)
             meanwhile, state['meanwhile'] = state['meanwhile'], None
@@ -70,6 +71,7 @@ private = {**live, 'x-tenant': stage}
 LANGUAGE = 'en-GB'
 section = lambda id, value, kind='text', **more: {'id': id, 'kind': kind, 'text': {LANGUAGE: value}, **more}
 merge_of = lambda task, body=None, status=200: call(f'/api/agent/tasks/{task}/merge', body or {}, private, status)['documents' if status == 200 else 'errors']
+tool = lambda name, **arguments: {'name': name, 'arguments_json': json.dumps(arguments)}
 queue = lambda task: next(t for t in call('/api/agent/tasks', h=private)['tasks'] if t['id'] == task)
 
 
@@ -214,6 +216,44 @@ def pages():
     assert (blocks()['hero']['text'][LANGUAGE], blocks()['late']['text'][LANGUAGE]) == ('Changed while it read', 'From the assistant')
     print('PASS AI workspace: a proposed page save is merged with the edit made after the assistant read the page', flush=True)
 
+    # The planning context shows the first pages only. Another one is bound to what the assistant's own read showed; a page it never saw is refused.
+    given = {**fields_of(page()), 'content': {'blocks': [section('hero', 'Generated heading', 'hero'), section('story', 'Our story')]}}
+    for n in range(14):
+        call('/api/apps/site_builder/actions/save_page', {'id': f'more-{n:02d}', 'revision': 0, 'fields': {**given, 'slug': f'more-{n:02d}'}}, private)
+    call('/api/apps/site_builder/actions/save_page', {'id': 'zz-last', 'revision': 0, 'fields': {**given, 'slug': 'zz-last'}}, private)
+    for read in (tool('app.site_builder.editor_pages', filter={'slug': 'zz-last'}, limit=1),
+                 tool('merchant.apps.read', app='site_builder', action='editor_pages', arguments={'filter': {'slug': 'zz-last'}, 'limit': 1})):
+        before, wanted = page('zz-last')['revision'], fields_of(page('zz-last'))
+        wanted['content']['blocks'][1]['text'][LANGUAGE] = f'Rewritten after {read["name"]}'
+        state['proposal']['app_action']['arguments_json'] = json.dumps({'id': 'zz-last', 'revision': before + 1, 'fields': wanted})
+        state['reads'] = [read]
+        state['meanwhile'] = lambda: person(text('hero', f'Changed after {read["name"]}'), id='zz-last')
+        chat = call('/api/agent/plan', {'instruction': 'Rewrite the story on the last page'}, private)
+        assert json.loads(chat['preview']['proposal']['app_action']['arguments_json'])['revision'] == before, 'bound to the version the read showed'
+        call(f"/api/agent/tasks/{chat['taskId']}/apply", {'approve': True}, private)
+        assert (blocks('zz-last')['hero']['text'][LANGUAGE], blocks('zz-last')['story']['text'][LANGUAGE]) == (f'Changed after {read["name"]}', f'Rewritten after {read["name"]}')
+    now = page('zz-last')
+    problem = call('/api/agent/plan', {'instruction': 'Rewrite the story on the last page'}, private, 400)['errors'][0]
+    assert 'read it before proposing a change' in problem['detail'] and page('zz-last') == now, problem
+    print('PASS AI workspace: a page outside the planning context is bound to what the assistant read, and one it never saw is refused', flush=True)
+
+    # The person moved a section into a column, the AI rewrote it where it was. Its version needs the whole content, which is asked once.
+    task = design([*[b for b in page()['content']['blocks'] if b['id'] != 'late'], section('late', 'Rewritten where it was')], page()['theme'])
+    now = fields_of(page())
+    late = next(b for b in now['content']['blocks'] if b['id'] == 'late')
+    now['content']['blocks'] = [b for b in now['content']['blocks'] if b['id'] != 'late'] + [
+        {'id': 'pair', 'kind': 'columns', 'text': {}, 'cells': [{'id': 'left', 'blocks': [late]}, {'id': 'right', 'blocks': []}]}]
+    call('/api/apps/site_builder/actions/save_page', {'id': 'home', 'revision': page()['revision'], 'fields': now}, private)
+    asked, merge = [], None
+    while len(asked) < 3 and merge_of(task, {'merge': merge} if merge else None)[0]['open']:
+        waiting = refused(call('/api/merchant/site/apply', {'taskId': task, 'approve': True, **({'merge': merge} if merge else {})}, private, 409))[0]
+        asked.append([c['pointer'] for c in waiting['conflicts']])
+        merge = {waiting['key']: {'revision': waiting['revision'], 'decisions': {pointer: 'ai' for pointer in asked[-1]}}}
+    assert asked == [['/content/blocks/late'], ['/content']], asked
+    call('/api/merchant/site/apply', {'taskId': task, 'approve': True, 'merge': merge}, private)
+    assert 'pair' not in blocks() and blocks()['late']['text'][LANGUAGE] == 'Rewritten where it was'
+    print('PASS page: a chosen section that does not fit the page is decided once with the content around it', flush=True)
+
     # 6. An external agent answers for the version it was given; once that version is gone, and for a plain stale save, the page is refused, never overwritten.
     given = page()
     answer = {'id': 'home', 'revision': given['revision'], 'instruction': 'Rewrite', 'summary': 'External',
@@ -292,8 +332,9 @@ def save(kind, id, change=None, status=200, revision=None):
     return call(f'/api/automation/{kind}/{id}', {'revision': now if revision is None else revision, 'data': data}, private, status, 'PUT')
 
 
-def work(*steps, status='ready'):
-    """The assistant proposes reviewed work; the revisions are those it read."""
+def work(*steps, status='ready', read=True):
+    """The assistant reads the definitions and proposes reviewed work; the revisions are those it claims."""
+    state['reads'] = [tool('automation.list')] if read else []
     state['proposal'] = {'summary': 'Automation work', 'changes': [], 'operations': [
         {'name': 'automation.save', 'label': f'{kind} {id}', 'arguments_json': json.dumps({'kind': kind, 'id': id, 'revision': revision, 'data': data})}
         for kind, id, revision, data in steps]}
@@ -382,10 +423,34 @@ def automation():
     assert (after['amount'], after.get('maxUses'), after['priority'], after['name']['en-GB']) == (20, None, 5, 'Spring offer'), after
     print('PASS promotion: a discount and its limit are never combined from two sides without a person', flush=True)
 
+    # Two periods that are right by themselves: a campaign that ends before it starts is asked about, not queued.
+    save('promotions', 'spring', lambda d: d.update(start='2027-03-01T00:00:00Z', end='2027-05-31T00:00:00Z'))
+    revision, data = definition('promotions', 'spring')
+    task, _ = work(('promotions', 'spring', revision, {**data, 'end': '2027-04-01T00:00:00Z'}))
+    save('promotions', 'spring', lambda d: d.update(start='2027-04-15T00:00:00Z'))
+    waiting = refused(call(f'/api/agent/tasks/{task}/apply', {'approve': True}, private, 409))[0]
+    assert [(c['pointer'], c['human']['start'], c['ai']['end']) for c in waiting['conflicts']] == [('', '2027-04-15T00:00:00Z', '2027-04-01T00:00:00Z')], waiting
+    call(f'/api/agent/tasks/{task}/apply', {'approve': True, 'merge': {waiting['key']: {'revision': waiting['revision'], 'decisions': {'': 'ai'}}}}, private)
+    assert finished(task)['state'] == 'ready'
+    after = definition('promotions', 'spring')[1]
+    assert (after['start'], after['end']) == ('2027-03-01T00:00:00Z', '2027-04-01T00:00:00Z'), after
+    print('PASS promotion: periods that do not fit together are one decision about the whole promotion', flush=True)
+
+    # The person saves while the assistant writes. The version it read counts, not the newer one it names.
+    revision, data = definition('rules', 'big_cart')
+    state['meanwhile'] = lambda: save('rules', 'big_cart', lambda d: d['name'].update({'de-DE': 'Beim Schreiben benannt'}))
+    task, chat = work(('rules', 'big_cart', revision + 1, {**data, 'active': False}))
+    assert json.loads(chat['run']['preview']['proposal']['operations'][0]['arguments_json'])['revision'] == revision
+    call(f'/api/agent/tasks/{task}/apply', {'approve': True}, private)
+    assert finished(task)['state'] == 'ready'
+    after = definition('rules', 'big_cart')[1]
+    assert (after['active'], after['name']['de-DE']) == (False, 'Beim Schreiben benannt'), after
+    print('PASS definitions: a proposal starts from the version the assistant read, whatever revision it names', flush=True)
+
     # 10. What the assistant never read, and what nobody can compare any more, is refused.
     revision, data = definition('rules', 'big_cart')
-    assert work(('rules', 'big_cart', 0, data), status='failed')[1]['run']['error']['status'] == 400
-    assert work(('rules', 'big_cart', revision + 1, data), status='failed')[1]['run']['error']['status'] == 400
+    for claimed in (0, revision, revision + 1):
+        assert work(('rules', 'big_cart', claimed, data), status='failed', read=False)[1]['run']['error']['status'] == 400, claimed
     task, _ = work(('rules', 'big_cart', revision, {**data, 'active': False}))
     forget_start(task, 'operations,0')
     save('rules', 'big_cart', lambda d: d['name'].update({'en-GB': 'Renamed'}))

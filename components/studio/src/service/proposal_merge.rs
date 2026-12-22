@@ -17,7 +17,7 @@ use veyndo_marketing::service::configuration_merge::{self, Proposed};
 /// The key of the one app save a proposal may carry; a work step is named by its position.
 pub const APP: &str = "app";
 /// The native operation that saves a rule, flow, promotion or channel.
-const DEFINITION: &str = "automation.save";
+pub const DEFINITION: &str = "automation.save";
 
 /// The arguments of a definition save as its schema requires them.
 #[derive(Deserialize)]
