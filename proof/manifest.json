@@ -10452,8 +10452,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "c19b0378348fb3b2b14a93ae0dfee2fe2e860823ddbfbf4af96212c38e613f0d",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "b7b89d752fdce1f439ee0bc9390361c19dd667c0367aec9b36dcb8e5b0359503",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled or attested only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11952,8 +11952,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "93443f89407ed50bc7f519ea7dc77667e03bed6816ad8f31c00be2ed5c8c9225",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "b4889eece5ee6c65c9a117bd0ad6c37ad8690835c9ece14c702191867b5b30a9",
+      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled or attested only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

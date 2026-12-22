@@ -1764,7 +1764,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "62f3b49f704cafefaa701f9df52360fc45fcd2ff441cf020592155663754b56a",
+    "sourceHash": "effd7365900e086585292fb4713e4c91cac103480f8175272b7d47607ef9af07",
     "studio": [],
     "surfaces": [],
     "tables": [
