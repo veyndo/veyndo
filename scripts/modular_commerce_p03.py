@@ -693,6 +693,17 @@ def main():
         headers=auth,
         expected=409,
     )
+    # An agreement may carry the shop's own name, such as that of a meter; contact data is no name.
+    named = {
+        "modelId": "messdienst-bundle",
+        "modelVersion": "1.0.0",
+        "compiledDigest": comp_a["digest"],
+        "obligations": ["ob-1"],
+        "openObligations": 1,
+    }
+    own = req("/api/merchant/commerce/agreements", {**named, "agreementId": "Zähler 4711"}, headers=auth)
+    assert own["authority"] == "kernel", own
+    req("/api/merchant/commerce/agreements", {**named, "agreementId": "buyer@example.test"}, headers=auth, expected=400)
     # Compile version 2.0.0 explicitly before binding agr-v2
     bundle_v2 = {**bundle_a, "version": "2.0.0"}
     comp_v2 = req(

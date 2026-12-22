@@ -50,6 +50,7 @@ use veyndo_kernel::obligation_dag::{
     ObligationNode as KernelObligationNode, ObligationState as KernelObligationState,
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
+use veyndo_kernel::references::impersonal;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::terms::{
     PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
@@ -883,6 +884,7 @@ async fn commit_merchant_agreement_in_kernel(
     shop_currency: &str,
     evaluators: &[EvaluatorSummary],
 ) -> Result<(veyndo_kernel::binding::Agreement, usize)> {
+    impersonal("agreementId", agreement_id).map_err(map_kernel_err)?;
     let lock = build_agreement_model_lock(
         &req.model_id,
         &req.model_version,
@@ -928,7 +930,8 @@ async fn commit_merchant_agreement_in_kernel(
         "principal:merchant",
         val_port.as_ref(),
         ValuationInput {
-            selection_key: format!("agreement:{agreement_id}"),
+            // The model is what is priced. The agreement may carry the shop's own name, such as that of a meter.
+            selection_key: "agreement".into(),
             unit_minor: price.unit_minor,
             quantity: 1,
             usage_units: 0,
