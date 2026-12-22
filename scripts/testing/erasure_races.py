@@ -4,7 +4,7 @@ import contextlib
 import time
 import uuid
 
-from testing.erasure_checks import BUSINESS_RECORDS, PASSWORD, buy, fill, holding, person, recorded_steps, settle, shop_tables, sql
+from testing.erasure_checks import BUSINESS_RECORDS, PASSWORD, RECORDING, buy, fill, holding, person, recorded_steps, recording_flow, settle, shop_tables, sql
 
 
 def answer(call, *request, **how):
@@ -113,11 +113,12 @@ def reached(query, value, what):
 
 def step_during(case):
     """A step whose worker is in the middle of it when the customer is erased takes effect and records nothing."""
+    recording_flow(case.call, case.merchant)
     email, _, _, session = case.person("step")
     buyer, erase = fill(case.call, session), case.erasure(email)
     with held_steps(case.tenant):
         order = case.call("/store-api/checkout/order", {}, {**buyer, "Idempotency-Key": uuid.uuid4().hex})["id"]
-        job = f"FROM flow_jobs WHERE tenant='{case.tenant}' AND definition->>'orderId'='{order}'"
+        job = f"FROM flow_jobs WHERE tenant='{case.tenant}' AND flow='{RECORDING}' AND definition->>'orderId'='{order}'"
         reached(f"SELECT count(*) {job} AND state='running'", "1", "no worker took the flow of the order")
         assert erase()[0] == 200
         steps = f"SELECT count(*) FROM flow_steps WHERE finished_at IS NOT NULL AND job IN (SELECT id {job})"
@@ -178,7 +179,7 @@ def sign_in_during(case):
     case.forgotten("a sign-in during the erasure", words, set())
 
 
-CASES = (similar_address, running_flow, step_during, straight_after_an_order, decided_later, order_during, cart_during, sign_in_during)
+CASES = (similar_address, running_flow, straight_after_an_order, decided_later, order_during, cart_during, sign_in_during, step_during)
 
 
 def check(call, shop):

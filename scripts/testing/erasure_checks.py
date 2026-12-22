@@ -10,6 +10,7 @@ from testing.database import psql
 PASSWORD = "Synthetic-erasure-2026!"
 # The business records of a purchase, which the shop keeps for as long as the law asks it to
 BUSINESS_RECORDS = {"orders", "order_receipts"}
+RECORDING = "erasure_steps"
 
 
 def sql(query):
@@ -45,11 +46,20 @@ def settle(tenant):
     raise AssertionError(f"events of {tenant} are still being delivered")
 
 
+def recording_flow(call, merchant):
+    """A flow of the shop whose one step records what it did to an order."""
+    words = {"en-GB": "Mark the order"}
+    step = {"kind": "action", "id": "mark", "action": "action.add.order.tag", "config": {"tags": ["seen"]}, "next": None}
+    flow = {"name": words, "active": True, "event": "order.placed", "condition": {"type": "alwaysValid"}, "action": "pipeline", "instruction": words, "locale": "en-GB",
+            "pipeline": {"entry": "mark", "nodes": [step]}}
+    call(f"/api/automation/flows/{RECORDING}", {"revision": 0, "data": flow}, merchant, method="PUT")
+
+
 def recorded_steps(tenant, *orders):
-    """How many steps of the flows of these orders keep a result or a reason. The table names no shop, its job does."""
+    """How many steps of that flow for these orders keep a result or a reason. The table names no shop, its job does."""
     listed = ",".join(f"'{order}'" for order in orders)
-    return int(sql(f"""SELECT count(*) FROM flow_steps s JOIN flow_jobs j ON j.id=s.job
-      WHERE j.tenant='{tenant}' AND j.definition->>'orderId' IN ({listed}) AND (s.result IS NOT NULL OR s.error IS NOT NULL)"""))
+    return int(sql(f"""SELECT count(*) FROM flow_steps s JOIN flow_jobs j ON j.id=s.job WHERE j.tenant='{tenant}' AND j.flow='{RECORDING}'
+      AND j.definition->>'orderId' IN ({listed}) AND (s.result IS NOT NULL OR s.error IS NOT NULL)"""))
 
 
 def saved_method(tenant, customer, order):
@@ -125,6 +135,7 @@ def check(call, shop):
     tenant, public = made["workspace"], {"x-tenant": made["workspace"], "x-commerce-locale": "de-DE"}
     email, words, registration, session = person(call, public, "ada")
     customer = call("/store-api/account/profile", h=session)["id"]
+    recording_flow(call, merchant)
     order, later = (buy(call, session)["id"] for _ in range(2))
     basket = {**session, "sw-context-token": call("/store-api/checkout/cart", {}, session)["token"]}
     unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR", "approvalAboveMinor": 0}
@@ -139,7 +150,7 @@ def check(call, shop):
     started = {"revision": call("/api/merchant/orders/" + order, h=merchant)["revision"], "kind": "order", "state": "in_progress", "requestKey": "start-" + order}
     call(f"/api/merchant/orders/{order}/transition", started, merchant)
     settle(tenant)
-    waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND definition->>'orderId'='{later}' RETURNING id")
+    waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND flow<>'{RECORDING}' AND definition->>'orderId'='{later}' RETURNING id")
     assert waiting, "no flow reacted to the order"
 
     before, found = standing(call, merchant, order)
@@ -148,7 +159,7 @@ def check(call, shop):
     kernel = [table for table in tables if table.startswith("kernel_")]
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
-    assert recorded_steps(tenant, order, later) > 0, "no step of a flow recorded what it did"
+    assert recorded_steps(tenant, order, later) == 2, "the flow recorded what it did to both orders"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "automation_inputs", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"
