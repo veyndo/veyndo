@@ -56,7 +56,7 @@ export function measureLayout() {
   return {
     scrollWidth: document.documentElement.scrollWidth,
     width,
-    overflow: document.documentElement.scrollWidth > width + 1 ? [`page is ${document.documentElement.scrollWidth}px wide`] : [],
+    overflow: document.documentElement.scrollWidth > width + 1 ? [`page (${document.documentElement.scrollWidth}px wide)`] : [],
     outside: [...outside, ...clipped].slice(0, 5).map(name),
     overlapping: overlapping.slice(0, 5),
     height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),

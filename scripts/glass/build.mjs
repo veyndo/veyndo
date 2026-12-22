@@ -190,7 +190,7 @@ async function main() {
   const result = {
     kind: custom ? "custom" : "standard",
     typecheckExitCode: check.exitCode,
-    log: check.log.replaceAll(`${WORK}/`, "").slice(0, 16_000),
+    log: check.log.replace(/(?:\.\.)?\/?w\/(?=src\/)/g, "").slice(0, 16_000),
     logSha256: sha256(check.log),
     network: await networkProbe(),
     tools: { node: process.version, typescript: ts.version },

@@ -62,7 +62,6 @@ type DeploymentState = {
   active: boolean;
   activeDigest?: string | null;
   frameUrl?: string | null;
-  html?: string | null;
   rollback?: Promotion | null;
   directionId?: string | null;
   sdkVersion?: string | null;
@@ -77,12 +76,11 @@ type DeploymentState = {
     directionId: string;
     sdkVersion: string;
     contractDigest: string;
-    sourceFiles?: Record<string, string>;
   } | null;
 };
 
 export function TrustedHostShell({
-  request,
+  request: currentRequest,
   tenant,
   surface = "storefront",
   mode = "merchant",
@@ -95,6 +93,16 @@ export function TrustedHostShell({
   onStudioProposal?: (proposal: StudioProposal) => void;
 }) {
   const t = useGlassText();
+  // Hosts pass a new function with every render; only a change of shop or surface may load the experience again.
+  const requestRef = useRef(currentRequest);
+  useEffect(() => {
+    // shell-effect: keep the newest transport for later calls
+    requestRef.current = currentRequest;
+  }, [currentRequest]);
+  const request = useCallback<HeadlessRequest>(
+    (path, body, method) => requestRef.current(path, body, method),
+    [],
+  );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const activeDigestRef = useRef<string | null>(null);
   const [modelId, setModelId] = useState("");
@@ -379,10 +387,6 @@ export function TrustedHostShell({
   };
 
   const activeFrameUrl = activeState?.frameUrl ?? null;
-  const activeHtml =
-    activeState?.html ??
-    activeState?.artifact?.sourceFiles?.["dist/index.html"] ??
-    null;
   const activeDigest =
     activeState?.deployment?.activeDigest ?? activeState?.activeDigest ?? "";
   const directions = [
@@ -556,7 +560,7 @@ export function TrustedHostShell({
           </div>
         )}
 
-        {(activeFrameUrl || activeHtml) && (
+        {activeFrameUrl && (
           <section aria-label={t("isolatedPreviewHeading")}>
             <h3 className="vy-glass-section-heading">
               {t("isolatedPreviewHeading")}
@@ -565,8 +569,7 @@ export function TrustedHostShell({
               ref={iframeRef}
               title={t("iframeTitle")}
               sandbox="allow-scripts allow-forms"
-              src={activeFrameUrl ?? undefined}
-              srcDoc={activeFrameUrl ? undefined : (activeHtml ?? undefined)}
+              src={activeFrameUrl}
               data-testid="isolated-glass-iframe"
               onLoad={() => {
                 if (acceptsProposals) {

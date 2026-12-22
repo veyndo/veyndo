@@ -488,6 +488,23 @@ async fn glass_rollback_http(
     })))
 }
 
+/// Surfaces a visitor may load without a login.
+const PUBLIC_SURFACES: [&str; 2] = ["storefront", "embed"];
+
+fn public_frame_url(tenant: &str, surface: &str, digest: &str) -> String {
+    format!("/store-api/commerce/glass/frame/{tenant}/{surface}/{digest}?shop={tenant}")
+}
+
+fn check_public_surface(surface: &str) -> Result<()> {
+    if PUBLIC_SURFACES.contains(&surface) {
+        return Ok(());
+    }
+    Err(Error(
+        StatusCode::FORBIDDEN,
+        "only storefront or embed deployments may load unauthenticated".into(),
+    ))
+}
+
 async fn glass_merchant_active_http(
     State(a): State<App>,
     h: RequestContext,
@@ -506,18 +523,22 @@ async fn glass_merchant_active_http(
     };
     tx.commit().await?;
     match active {
-        Some((dep, art)) => Ok(Json(json!({
-            "active": true,
-            "deployment": dep,
-            "rollback": rollback,
-            "artifact": art,
-            "frameUrl": if matches!(surface.as_str(), "storefront" | "embed") {
-                Value::String(format!("/store-api/commerce/glass/frame/{t}/{surface}/{}?shop={t}", dep.active_digest))
+        Some((dep, art)) => {
+            // The page policy of the Studio blocks inline scripts, so the preview always loads the sandboxed frame.
+            let frame_url = if PUBLIC_SURFACES.contains(&surface.as_str()) {
+                public_frame_url(&t, &surface, &dep.active_digest)
             } else {
-                Value::Null
-            },
-            "requiresRuntimeLlm": false,
-        }))),
+                quality::frame_url(&a, &t, &surface, &dep.active_digest)?
+            };
+            Ok(Json(json!({
+                "active": true,
+                "deployment": dep,
+                "rollback": rollback,
+                "artifact": art,
+                "frameUrl": frame_url,
+                "requiresRuntimeLlm": false,
+            })))
+        }
         None => Ok(Json(json!({
             "active": false,
             "deployment": Value::Null,
@@ -534,6 +555,7 @@ async fn glass_storefront_active_http(
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let surface = q.surface.unwrap_or_else(|| "storefront".to_string());
+    check_public_surface(&surface)?;
     let mut tx = a.core.db.begin().await?;
     let active = get_active_deployment(&mut tx, &t, &surface).await?;
     tx.commit().await?;
@@ -555,7 +577,7 @@ async fn glass_storefront_active_http(
                 "modelLockDigest": art.model_lock_digest,
                 "contractDigest": art.contract_digest,
                 "signature": art.signature,
-                "frameUrl": format!("/store-api/commerce/glass/frame/{t}/{surface}/{}?shop={t}", dep.active_digest),
+                "frameUrl": public_frame_url(&t, &surface, &dep.active_digest),
                 "html": html,
                 "requiresRuntimeLlm": false,
             })))
@@ -738,8 +760,8 @@ async fn ops_replica_read_http(
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct FrameQuery {
-    /// Pass the server gave the quality runner for one artifact that is not live yet.
-    qa: Option<String>,
+    /// Pass for one artifact that is not public; see `glass_ops_quality::frame_url`.
+    pass: Option<String>,
 }
 
 /// Serves an operator-promoted signed Glass HTML bundle in an opaque response-enforced sandbox
@@ -765,22 +787,17 @@ async fn glass_frame_document_http(
         return Err(bad("invalid artifact digest"));
     }
     let scope = Scope::Tenant(t.clone());
-    if let Some(pass) = &query.qa {
-        if !quality::frame_pass_valid(&t, &digest, pass) {
+    if let Some(pass) = &query.pass {
+        if !quality::frame_pass_valid(&a, &t, &digest, pass) {
             return Err(Error(
                 StatusCode::FORBIDDEN,
-                "invalid or expired measurement pass".into(),
+                "invalid or expired frame pass".into(),
             ));
         }
         let html = scoped(scope, quality::candidate_document(&a, &t, &digest)).await?;
         return Ok(sandboxed(html));
     }
-    if !matches!(surface.as_str(), "storefront" | "embed") {
-        return Err(Error(
-            StatusCode::FORBIDDEN,
-            "only storefront or embed deployments may load unauthenticated".into(),
-        ));
-    }
+    check_public_surface(&surface)?;
     let html = scoped(scope, async {
         let mut tx = a.core.db.begin().await?;
         let active = get_active_deployment(&mut tx, &t, &surface).await?;

@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist."""
+"""Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist.
+
+Starts its own server with a runner key, checks that the checked-in Glass runtime is what the isolated build
+yields, runs `frontend/tests/browser/glass.spec.ts` with the real quality runner in between and then compares
+the database with what the browser saw. Needs Docker with `node:24-bookworm-slim`.
+"""
 import argparse
 import json
 import os
 from pathlib import Path
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -23,6 +29,7 @@ from eis_contract_suite import (  # noqa: E402
     run_cmd,
     start_veyndo,
 )
+from testing.browser_driver import browser_driver  # noqa: E402
 from testing.runtime import require_fresh_binary, stop  # noqa: E402
 
 
@@ -40,6 +47,53 @@ def psql_query(psql_bin: str, db_url: str, sql: str) -> str:
     return res.stdout.strip()
 
 
+def start_patiently(db_url: str):
+    """Starts the server; a machine busy with other checks may need more than one readiness window."""
+    for attempt in range(6):
+        try:
+            return start_veyndo(db_url)
+        except RuntimeError as error:
+            if attempt == 5 or "did not become ready" not in str(error):
+                raise
+
+
+def check_rollback_needs_an_audit(base: str, tenant: dict, psql_bin: str, db_url: str) -> None:
+    """An experience from before the audits existed cannot come back; a measured one can."""
+    hdrs = {"Authorization": f"Bearer {tenant['token']}", "x-tenant": tenant["id"]}
+
+    def live() -> dict:
+        return http_req(base, "/api/merchant/commerce/glass/active?surface=storefront", headers=hdrs, expected=200)[1]
+
+    def rollback(expected: int) -> dict:
+        body = {"role": "operator", "surface": "storefront"}
+        return http_req(base, "/api/merchant/commerce/glass/rollback", body, headers=hdrs, expected=expected)[1]
+
+    before = live()["deployment"]
+    assert live()["rollback"]["allowed"] is True
+    rollback(200)
+    assert live()["deployment"]["activeDigest"] == before["previousDigest"]
+    psql_query(
+        psql_bin,
+        db_url,
+        "DELETE FROM public.glass_browser_audits "
+        f"WHERE tenant = '{tenant['id']}' AND artifact_digest = '{before['activeDigest']}';",
+    )
+    now = live()
+    assert now["deployment"]["previousDigest"] == before["activeDigest"], now["deployment"]
+    assert now["rollback"] == {"allowed": False, "reason": "auditMissing"}, now["rollback"]
+    refused = rollback(409)
+    assert "no verified browser audit" in json.dumps(refused), refused
+    # The release status follows the audits of what is live, not a file.
+    assert http_req(base, "/release/status")[1]["releaseLedger"]["designAuditsPassed"] is True
+    psql_query(
+        psql_bin,
+        db_url,
+        "DELETE FROM public.glass_browser_audits "
+        f"WHERE tenant = '{tenant['id']}' AND artifact_digest = '{before['previousDigest']}';",
+    )
+    assert http_req(base, "/release/status")[1]["releaseLedger"]["designAuditsPassed"] is False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write-evidence", action="store_true")
@@ -51,6 +105,11 @@ def main() -> int:
     axe_path = ROOT / "frontend/node_modules/axe-core/axe.min.js"
     assert axe_path.exists(), f"axe-core missing at {axe_path}"
 
+    node, browser_module = browser_driver()
+    # Server and runner share this key; the suite inherits it to both.
+    os.environ["GLASS_QA_SIGNING_KEY"] = secrets.token_hex(32)
+    run_cmd([node, str(ROOT / "scripts/glass/runtime.mjs")], capture=False)
+
     base_url = os.environ.get("DATABASE_URL")
     assert base_url, "DATABASE_URL env var required"
     db_name, scratch_url, pg_version, admin_url, psql_bin = create_temp_db(base_url, prefix="veyndo_g4_glass")
@@ -58,7 +117,9 @@ def main() -> int:
     proc = None
     log_handle = None
     try:
-        proc, base, log_path, log_handle = start_veyndo(scratch_url)
+        # Migrate first: the readiness window of the server is not meant for a complete schema on a busy machine.
+        run_cmd([str(ROOT / "target/debug/veyndo")], env={**os.environ, "DATABASE_URL": scratch_url, "BOOTSTRAP_MODE": "migrate"})
+        proc, base, log_path, log_handle = start_patiently(scratch_url)
 
         def create_browser_tenant(prefix: str, extra_models=None, evaluators=None):
             suffix = uuid.uuid4().hex[:8]
@@ -112,7 +173,10 @@ def main() -> int:
             extra_models={
                 "pools": [{"id": "pool-dtc", "owner": "merchant", "kind": "stock", "resourceId": "sku-dtc-1", "rev": 1, "capacity": 20, "unit": "unit"}],
                 "blueprints": [{**DTC_BLUEPRINT, "modelId": "dtc-glass-store", "version": "1.0.0"}],
-                "offers": [{"id": "offer-dtc", "modelLockId": "dtc-glass-store@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2500, "currency": "EUR"}, "active": True}],
+                "offers": [
+                    {"id": "offer-dtc", "modelLockId": "dtc-glass-store@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2500, "currency": "EUR"}, "active": True},
+                    {"id": "offer-dtc-jpy", "modelLockId": "dtc-glass-store@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2500, "currency": "JPY"}, "active": True},
+                ],
             },
         )
         fleet_tenant = create_browser_tenant(
@@ -184,14 +248,15 @@ def main() -> int:
                         "fleetTenant": fleet_tenant,
                         "holdoutTenant": holdout_tenant,
                         "revokedPrincipalId": "buyer-revoke",
+                        "runner": [sys.executable, str(ROOT / "scripts/glass_qa_runner.py")],
                         "summaryOut": str(summary_out),
                     },
                     indent=2,
                 ),
                 encoding="utf-8",
             )
-            env = {**os.environ, "GLASS_FIXTURE": str(fixture_path)}
-            run_cmd(["node", str(ROOT / "frontend/tests/browser/glass.spec.ts")], env=env, capture=False)
+            env = {**os.environ, "GLASS_FIXTURE": str(fixture_path), "BROWSER_NODE": node, "BROWSER_MODULE": browser_module}
+            run_cmd([node, str(ROOT / "frontend/tests/browser/glass.spec.ts")], env=env, capture=False)
             browser_evidence = json.loads(summary_out.read_text(encoding="utf-8"))
 
         # Verify PostgreSQL reality directly via psql!
@@ -204,14 +269,36 @@ def main() -> int:
         )
         assert failed_runs >= 3, f"expected >= 3 failed hostile runs in PG, got {failed_runs}"
 
-        verified_artifacts = int(
-            psql_query(
-                psql_bin,
-                scratch_url,
-                "SELECT count(*) FROM public.glass_experience_artifacts;",
-            )
+        def count(sql: str) -> int:
+            return int(psql_query(psql_bin, scratch_url, f"SELECT count(*) FROM {sql};"))
+
+        verified_artifacts = count(
+            "public.glass_experience_artifacts artifact WHERE audit_report->>'passed' = 'true' AND EXISTS ("
+            "SELECT 1 FROM public.glass_browser_audits audit WHERE audit.tenant = artifact.tenant "
+            "AND audit.artifact_digest = artifact.digest AND audit.passed)"
         )
-        assert verified_artifacts >= 6, f"expected >= 6 verified signed artifacts in PG, got {verified_artifacts}"
+        assert verified_artifacts >= 7, f"expected >= 7 measured artifacts in PG, got {verified_artifacts}"
+        unmeasured = count(
+            "public.glass_experience_artifacts artifact WHERE audit_report->>'passed' = 'true' AND NOT EXISTS ("
+            "SELECT 1 FROM public.glass_browser_audits audit WHERE audit.tenant = artifact.tenant "
+            "AND audit.artifact_digest = artifact.digest AND audit.passed)"
+        )
+        assert unmeasured == 0, f"{unmeasured} artifacts claim a passed audit nobody measured"
+        incomplete_audits = count(
+            "public.glass_browser_audits audit WHERE audit.passed AND 3 <> (SELECT count(*) "
+            "FROM public.glass_audit_screenshots shot WHERE shot.tenant = audit.tenant AND shot.audit_id = audit.id)"
+        )
+        assert incomplete_audits == 0, f"{incomplete_audits} passed audits lack a screenshot per size"
+        failed_builds = count(
+            "public.glass_build_runs WHERE step_cursor = 'build_failed' AND (checks->'build'->>'typecheckExitCode')::int <> 0"
+        )
+        assert failed_builds == 1, f"the type error must be stored with its exit code, got {failed_builds}"
+        fixed_flags = count(
+            "public.glass_build_runs WHERE state = 'verified' AND (checks->'build'->>'typecheckExitCode' IS DISTINCT FROM '0' "
+            "OR checks->'build'->>'logSha256' IS NULL OR sandbox_driver <> 'local-docker')"
+        )
+        assert fixed_flags == 0, f"{fixed_flags} verified runs carry no measured build"
+        check_rollback_needs_an_audit(base, dtc_tenant, psql_bin, scratch_url)
 
         fleet_products = int(
             psql_query(
@@ -258,6 +345,8 @@ def main() -> int:
             "pgCheck": {
                 "failedHostileRuns": failed_runs,
                 "verifiedArtifacts": verified_artifacts,
+                "passedWithoutMeasurement": unmeasured,
+                "typeErrorBuildsStored": failed_builds,
                 "fleetCatalogProducts": fleet_products,
                 "fleetCustomers": fleet_customers,
                 "holdoutCatalogProducts": holdout_products,

@@ -42,7 +42,7 @@ const RUNNER_KEY: &str = "GLASS_QA_SIGNING_KEY";
 const CLAIM: &str = "/api/glass/quality/claim";
 /// Three full screenshots and the built page fit into this.
 const MEASUREMENT_LIMIT: usize = 24 * 1024 * 1024;
-/// How long the runner may load an artifact that is not live.
+/// How long a pass opens an artifact that is not public.
 const FRAME_SECONDS: u64 = 900;
 
 fn denied(code: StatusCode, message: &str) -> Error {
@@ -66,24 +66,24 @@ fn frame_message(shop: &str, digest: &str) -> String {
     format!("frame.{shop}.{digest}")
 }
 
-/// Address under which the runner opens an artifact before it is live.
-fn frame_url(shop: &str, surface: &str, digest: &str) -> Result<String> {
-    let key = require_secret_env(RUNNER_KEY)?;
+/// Address of an artifact that is not public: a candidate for the runner, or a merchant's admin surface in the Studio.
+/// The server signs and checks the pass itself, so nobody else can issue one.
+pub(crate) fn frame_url(a: &App, shop: &str, surface: &str, digest: &str) -> Result<String> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
     let until = i64::try_from(now + FRAME_SECONDS).map_err(|e| bad(e.to_string()))?;
-    let mac = sign_timed(&key, until, frame_message(shop, digest).as_bytes());
+    let message = frame_message(shop, digest);
+    let mac = sign_timed(&glass_signing_secret(a)?, until, message.as_bytes());
     Ok(format!(
-        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&qa={until}.{mac}"
+        "/store-api/commerce/glass/frame/{shop}/{surface}/{digest}?shop={shop}&pass={until}.{mac}"
     ))
 }
 
-/// Whether a frame request carries a pass the server issued to the runner for exactly this artifact.
-pub(crate) fn frame_pass_valid(shop: &str, digest: &str, pass: &str) -> bool {
-    let (Ok(key), Some((until, mac))) = (require_secret_env(RUNNER_KEY), pass.split_once('.'))
-    else {
+/// Whether a frame request carries a valid pass for exactly this artifact.
+pub(crate) fn frame_pass_valid(a: &App, shop: &str, digest: &str, pass: &str) -> bool {
+    let (Ok(secret), Some((until, mac))) = (glass_signing_secret(a), pass.split_once('.')) else {
         return false;
     };
     let (Ok(until), Ok(now)) = (
@@ -92,7 +92,7 @@ pub(crate) fn frame_pass_valid(shop: &str, digest: &str, pass: &str) -> bool {
     ) else {
         return false;
     };
-    let expected = sign_timed(&key, until, frame_message(shop, digest).as_bytes());
+    let expected = sign_timed(&secret, until, frame_message(shop, digest).as_bytes());
     let same = expected.len() == mac.len()
         && expected
             .bytes()
@@ -103,10 +103,10 @@ pub(crate) fn frame_pass_valid(shop: &str, digest: &str, pass: &str) -> bool {
 }
 
 /// One step of work for the runner.
-fn work_item(run: &GlassBuildRun, artifact: &GlassArtifactRow) -> Result<Value> {
+fn work_item(a: &App, run: &GlassBuildRun, artifact: &GlassArtifactRow) -> Result<Value> {
     let frame = artifact.source_files[DOCUMENT]
         .is_string()
-        .then(|| frame_url(&run.tenant, &artifact.surface, &artifact.digest))
+        .then(|| frame_url(a, &run.tenant, &artifact.surface, &artifact.digest))
         .transpose()?;
     Ok(json!({
         "tenant": run.tenant,
@@ -169,7 +169,7 @@ async fn claim_http(State(a): State<App>, h: RequestContext, raw: Bytes) -> Resu
             return Ok::<_, Error>(Value::Null);
         };
         let artifact = candidate(&mut tx, &run).await?;
-        let work = work_item(&run, &artifact)?;
+        let work = work_item(&a, &run, &artifact)?;
         tx.commit().await?;
         Ok(work)
     })
@@ -327,7 +327,7 @@ async fn build_result_http(
         None => artifact,
     };
     let run = record_build(&mut tx, &run, &build.driver, &checks, &artifact.digest).await?;
-    let work = work_item(&run, &artifact)?;
+    let work = work_item(&a, &run, &artifact)?;
     tx.commit().await?;
     Ok(Json(json!({ "work": work })))
 }
@@ -666,7 +666,7 @@ pub(crate) async fn live_audits_passed(a: &App, tenant: Option<&str>) -> bool {
     matches!(counts, Ok((active, 0)) if active > 0)
 }
 
-/// The document of an artifact for the runner, which may be a candidate of any surface.
+/// The document of an artifact for a request with a pass: a candidate or an admin surface.
 pub(crate) async fn candidate_document(a: &App, shop: &str, digest: &str) -> Result<String> {
     validate_tenant(shop)?;
     let mut tx = a.core.db.begin().await?;

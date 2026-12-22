@@ -49,7 +49,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         candidateDigest: digest,
         error: state === "failed" ? "mobile: axe color-contrast at h1" : null,
       };
-      const promotion = { allowed: state === "completed", reason: null };
+      const promotion = { allowed: state === "verified", reason: null };
       if (path.endsWith("/glass/runs") || path.includes("/glass/runs/")) {
         return { run, promotion };
       }
@@ -105,7 +105,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
       );
       await act(() => vi.advanceTimersByTimeAsync(0));
-      state = "completed";
+      state = "verified";
       await act(() => vi.advanceTimersByTimeAsync(5000));
       expect((promote as HTMLButtonElement).disabled).toBe(false);
     } finally {
@@ -116,7 +116,11 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
   it("opens the design dock and takes proposals only in the merchant preview", async () => {
     const request = vi.fn(async (path: string) =>
       path.includes("/glass/active")
-        ? { active: true, activeDigest: "art-1", html: "<p>Page</p>" }
+        ? {
+            active: true,
+            activeDigest: "art-1",
+            frameUrl: "/store-api/commerce/glass/frame/demo/storefront/art",
+          }
         : {},
     );
     const cases = [
@@ -237,21 +241,35 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         return {
           active: true,
           activeDigest: "art-123",
-          html: "<!doctype html><html><body><p>Preview</p></body></html>",
+          frameUrl: "/store-api/commerce/glass/frame/demo/storefront/art",
         };
       }
       return {};
     });
 
-    render(
+    const shell = () => (
       <LocaleProvider>
-        <TrustedHostShell request={request} tenant="demo" mode="storefront" />
-      </LocaleProvider>,
+        <TrustedHostShell
+          request={(path) => request(path)}
+          tenant="demo"
+          mode="storefront"
+        />
+      </LocaleProvider>
     );
+    const view = render(shell());
 
     const frame = await screen.findByTestId("isolated-glass-iframe");
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
     expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
+
+    // Hosts hand over a new function with every render; that alone loads nothing again.
+    const loads = () =>
+      request.mock.calls.filter(([path]) => path.includes("/glass/active"))
+        .length;
+    expect(loads()).toBe(1);
+    view.rerender(shell());
+    await act(async () => {});
+    expect(loads()).toBe(1);
 
     const bridge = createHeadlessEisBridge(request);
     const space = await bridge.inspectActionSpace({ agreementId: "agr-1" });
@@ -264,7 +282,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
         return {
           active: true,
           activeDigest: "art-studio-1",
-          html: "<!doctype html><html><body><p>Studio</p></body></html>",
+          frameUrl: "/store-api/commerce/glass/frame/demo/storefront/art",
         };
       }
       return {};

@@ -1108,7 +1108,11 @@ pub fn verified_glass_audit_file_present(root: &std::path::Path, release_commit:
     let commit_ok = doc
         .get("commit")
         .and_then(|v| v.as_str())
-        .is_some_and(|measured| commits_match(measured, release_commit));
+        .is_some_and(|measured| {
+            // Checking the evidence in moves the commit on; nothing but evidence may lie between the two.
+            commits_match(measured, release_commit)
+                || verify_ancestor_and_only_evidence_diff(root, measured, release_commit).is_ok()
+        });
     let pg_ok = doc
         .get("pgCheck")
         .and_then(|v| v.get("ledgerImbalancedRows"))

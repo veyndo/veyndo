@@ -115,7 +115,7 @@ async function measureViewport(browser, work, operations, { name, width }) {
     ].map((finding) => `${name}: ${finding}`);
     return {
       name, width, png, servedSha256, findings, walk,
-      overflow: [...layout.overflow, ...layout.outside, ...merchantLayout.overflow],
+      overflow: [...new Set([...layout.overflow, ...layout.outside, ...merchantLayout.overflow])],
       overlapping: layout.overlapping,
       violations: [...violations, ...merchantViolations.map((violation) => ({ ...violation, merchantPreview: true }))],
     };
