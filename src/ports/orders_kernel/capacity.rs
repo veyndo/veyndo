@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use veyndo_core::{Result, bad};
 use veyndo_inventory::store::allocations::{self as windows, AllocationRow, CapacityPoolRow};
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
+use veyndo_kernel::references::reference;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::store::commerce_models::list_rentals_for_order;
 
@@ -113,6 +114,8 @@ pub(crate) async fn book(
 ) -> Result<AllocationRow> {
     let window = (booking.starts_at, booking.ends_at);
     TimeWindow::new(window.0, window.1).map_err(kernel_error)?;
+    // The caller may choose the ID, and the kernel keeps it. What an earlier release booked stays as it is.
+    reference("id", booking.id).map_err(kernel_error)?;
     open_pool(&mut *conn, tenant, booking.resource_key).await?;
     take_over(&mut *conn, tenant, booking.resource_key, window).await?;
     hold(&mut *conn, tenant, booking).await?;

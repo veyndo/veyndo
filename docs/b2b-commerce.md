@@ -121,6 +121,17 @@ Events include `b2b.organization_changed`, `b2b.employee_changed`,
 App subscriptions require `events:b2b.*` (or an exact event) and `b2b.read`;
 the app projection strips customer identity, addresses and private quote/cart tokens.
 
+### Company purchases in the commerce kernel
+
+An order placed in a company context belongs to the company: its agreement names
+`principal:company:<company ID>`, whoever of the employees ordered. An employee
+reaches the agreements of orders they placed for the company, and with
+`companyOrders` those of their unit. Someone who has left the company reaches none.
+A direct `commit_agreement` for the company needs `buy` and a unit without budget,
+approval threshold below the total, purchase order, private catalogue or method
+restriction; every other purchase goes through the company cart. The kernel record
+of a direct commit names the company, not the employee.
+
 ## Compared with established B2B suites
 
 [Shopware B2B Components](https://docs.shopware.com/en/shopware-6-en/commercial-features/b2b-components)

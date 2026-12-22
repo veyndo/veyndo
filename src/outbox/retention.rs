@@ -1,7 +1,8 @@
 //! Once a minute: expired sign-in buckets, behaviour evidence and delivered outbox payloads are retired.
 use crate::foundation::App;
 use sqlx::PgConnection;
-use veyndo_core::{PortFuture, Result, store::outbox::retention::RetentionGuard};
+use veyndo_core::store::outbox::retention::{RetentionGuard, person_pattern, retire_mentions};
+use veyndo_core::{PortFuture, Result};
 
 struct AppsRetention;
 impl RetentionGuard for AppsRetention {
@@ -64,6 +65,35 @@ impl RetentionGuard for IntelligenceRetention {
     }
 }
 
+/// Every component that may still need an event's payload, among those this process runs.
+fn guards() -> Vec<&'static dyn RetentionGuard> {
+    let mut guards: Vec<&dyn RetentionGuard> = Vec::new();
+    if crate::project::process_includes("apps") {
+        guards.push(&AppsRetention);
+    }
+    if crate::project::process_includes("marketing") {
+        guards.push(&MarketingRetention);
+    }
+    if crate::project::process_includes("intelligence") {
+        guards.push(&IntelligenceRetention);
+    }
+    guards
+}
+
+/// Drops what flow jobs and delivered events of a shop hold about a person: by account and address when they are
+/// erased, and by account alone for what started from events that were still on their way then.
+pub(crate) async fn forget(
+    conn: &mut PgConnection,
+    tenant: &str,
+    account: &str,
+    email: Option<&str>,
+) -> Result<()> {
+    let person = person_pattern(account, email);
+    // The flows come first: a job that waited for its next step would otherwise keep the payload of its event.
+    veyndo_marketing::store::outbox_retention::forget(&mut *conn, tenant, &person).await?;
+    retire_mentions(conn, tenant, &person, &guards()).await
+}
+
 pub(super) async fn once(a: &App) -> Result<()> {
     if !veyndo_core::store::outbox::retention::due() {
         return Ok(());
@@ -75,21 +105,11 @@ pub(super) async fn once(a: &App) -> Result<()> {
         crate::cognition::behavior::retire(a).await?;
     }
     let config = crate::runtime_config::get();
-    let mut guards: Vec<&dyn RetentionGuard> = Vec::new();
-    if crate::project::process_includes("apps") {
-        guards.push(&AppsRetention);
-    }
-    if crate::project::process_includes("marketing") {
-        guards.push(&MarketingRetention);
-    }
-    if crate::project::process_includes("intelligence") {
-        guards.push(&IntelligenceRetention);
-    }
     veyndo_core::store::outbox::retention::retire(
         a,
         config.outbox_retention_days as i32,
         config.outbox_metadata_days as i32,
-        &guards,
+        &guards(),
     )
     .await
 }

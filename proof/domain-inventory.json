@@ -15,6 +15,18 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/checkout/src/domain/buyer.rs::account": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/checkout/src/domain/buyer.rs::acting_actor": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/buyer.rs::economic_party": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/checkout/src/domain/cart_quote.rs::configuration_price": {
       "status": "unproved",
       "reason": "money-representation"

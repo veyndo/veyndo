@@ -2,6 +2,7 @@
 use super::PgKernelStore;
 use super::history::record;
 use crate::ledger::{EntrySide, LedgerAccount, LedgerEntry, LedgerTransaction};
+use crate::references::{impersonal, reference};
 use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
@@ -41,6 +42,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         acct: &LedgerAccount,
     ) -> Result<(), KernelError> {
+        reference("holderRef", &acct.holder_ref)?;
         let opened = sqlx::query!(
             r#"
             INSERT INTO public.kernel_ledger_accounts (
@@ -266,6 +268,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         ledger_tx: &LedgerTransaction,
     ) -> Result<(), KernelError> {
+        impersonal("description", &ledger_tx.description)?;
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_ledger_transactions (

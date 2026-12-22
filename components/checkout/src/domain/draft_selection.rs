@@ -1,4 +1,5 @@
 //! Stateless userland DraftSelection adapter mapping cart choices and quote totals to Ring-0 kernel contracts.
+use crate::domain::buyer::economic_party;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use veyndo_core::document::view;
@@ -20,9 +21,8 @@ pub struct DraftSelection {
     pub cart_id: String,
     pub order_id: String,
     pub model_id: String,
+    /// The buyer as the server knows them, see [`economic_party`].
     pub buyer_ref: String,
-    /// Whether `buyer_ref` is a company or customer account; without one the cart's session stands in.
-    pub buyer_account: bool,
     pub currency: String,
     pub total_minor: i64,
     pub items: Vec<DraftSelectionItem>,
@@ -61,16 +61,11 @@ struct OrderMoneyView {
     minor: Option<i64>,
 }
 
+/// The company of an order, written from the purchasing unit the checkout admitted under its lock.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct PartyRefView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyRefView,
+struct OrderCompanyView {
+    company_id: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -79,7 +74,7 @@ struct OrderProjectionInput {
     id: String,
     model_id: Option<String>,
     money: OrderMoneyView,
-    party_context: Option<PartyContextView>,
+    b2b: Option<OrderCompanyView>,
 }
 
 impl DraftSelection {
@@ -91,15 +86,8 @@ impl DraftSelection {
         default_model_id: &str,
     ) -> Self {
         let parsed: OrderProjectionInput = view(order);
-        let buyer_ref = parsed
-            .party_context
-            .as_ref()
-            .map(|p| p.economic_party.id.clone())
-            .filter(|id| !id.is_empty())
-            .or_else(|| cart.data.company.clone())
-            .or_else(|| cart.data.customer_id.clone())
-            .filter(|id| !id.is_empty())
-            .unwrap_or_else(|| cart.data.session.clone());
+        let company = parsed.b2b.as_ref().map(|b2b| b2b.company_id.as_str());
+        let buyer_ref = economic_party(cart, company).reference();
         let currency = if !parsed.money.currency.code.is_empty() {
             parsed.money.currency.code
         } else if !cart.data.currency.is_empty() {
@@ -127,7 +115,6 @@ impl DraftSelection {
             order_id: parsed.id,
             model_id,
             buyer_ref,
-            buyer_account: cart.data.company.is_some() || cart.data.customer_id.is_some(),
             currency,
             total_minor,
             items,
@@ -162,5 +149,13 @@ mod tests {
         assert_eq!(draft.total_minor, 3998);
         assert_eq!(draft.currency, "EUR");
         assert_eq!(draft.order_id, "ord-1");
+        assert_eq!(draft.buyer_ref, "cart:c1");
+        let company = json!({
+            "id": "ord-1",
+            "b2b": { "companyId": "acme", "unitId": "it" },
+            "partyContext": { "economicParty": { "id": "sess-1" } }
+        });
+        let draft = DraftSelection::from_cart_and_order("t", &cart, &company, "dtc-retail@1.0.0");
+        assert_eq!(draft.buyer_ref, "company:acme");
     }
 }

@@ -179,7 +179,37 @@ A storefront quote takes its price from the offer's parameters, or from the mode
 
 A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). A customer can attest an obligation on the storefront only if they owe it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. The debtor `buyer` is the principal the agreement was quoted for; a further party answers only for obligations that name its principal. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
 
-**For model authors:** declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`; an omitted one means `manual`. The kernel reads the declared type and trigger, not the name or the payload, and the compiler does not check them yet. The storefront treats an unknown trigger as the shop's.
+`triggerKind` is one of `manual`, `attestation`, `on_commit`, `auto`, `effect` and `outbox`; an omitted one means `manual`. The compiler, a blueprint and an amendment refuse any other value and name the known ones.
+
+**For model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`. The compiler does not check the family yet.
+
+### Who the buyer is
+
+The checkout names the buyer from what the server knows, never from text the client sent:
+
+| Who buys | Buyer reference | Kernel principal |
+| --- | --- | --- |
+| A signed-in customer | the account ID | `principal:<account ID>` |
+| An employee for their company | `company:<company ID>` | `principal:company:<company ID>` |
+| A visitor | `cart:<cart ID>` of the cart whose token they send | `principal:cart:<cart ID>` |
+
+The shop can bind such a reference to a principal of its own; the checkout then uses that one. A principal the shop has deactivated stays deactivated: the checkout answers 403 and asks the customer to contact the shop.
+
+Who reaches an agreement through `/store-api/commerce/eis/*` and the MCP tools:
+
+- **A customer**: the agreements their principal is a party of, and the agreements of the orders of their account, also of orders placed before this rule.
+- **A visitor**: with the cart token in `sw-context-token` the agreement of the order that cart became. On it they may use `inspect_action_space`, `read_ledger_statement` and `submit_attestation`, the last one with a mandate of the shop for the principal `buyer`. An order of an account or a company needs that session.
+- **An employee**: the orders bought for their company that they placed themselves, or that their unit placed if they hold `companyOrders`, and agreements bound directly for the company if they hold `buy`. They commit a quote for the company only with the permission `buy`, and only where their unit leaves nothing for the company cart to check (budget, approval, purchase order, restricted catalogue or methods, currency). Otherwise the answer is 403 and points to the company cart. The same rule covers a change of an agreement: an accepted change counts with the amount it adds, and new terms or a change the employee proposes need a unit without any limit, because nobody can state their sum beforehand.
+
+`GET /store-api/commerce/eis/action-space?orderId=<order>` finds the agreement of an order. `discover_offers` and the action space show a storefront caller the offers on sale; a merchant also sees drafts and withdrawn ones.
+
+### How long a hold or a quote lasts
+
+A caller may ask to hold capacity for at most 24 hours and for a quote of at most 30 days (`crates/kernel/src/validity.rs`). A longer or non-positive `ttlSeconds` is refused with 400, not shortened.
+
+### References, not people
+
+Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A principal, party, holder, quote selection, amendment ID, attestation type or proof digest that contains whitespace, an e-mail address or a phone number is refused with 400. An e-mail address or phone number is refused in every other text too: resources, pools, units, periods, idempotency keys, mandates, effects, offers and models. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A model that another shop exported passes the same check when it is imported. A single name inside a free text cannot be recognised. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
 
 ---
 

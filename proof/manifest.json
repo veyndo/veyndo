@@ -1703,8 +1703,8 @@
     },
     "components/b2b/src/domain.rs": {
       "status": "unproved",
-      "sha256": "b6fb0fc8cf348a6d2ea3044a676fb5081fed11fea97f4334f25c80c0dfa155d9",
-      "review": "Company quotes and their lifecycle rules move into b2b"
+      "sha256": "07e800089d3387eb2e1658ca32ec62aca9ac1d48b69243c223e6da61ff5d3dcc",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/lib.rs": {
       "status": "unproved",
@@ -1773,8 +1773,8 @@
     },
     "components/b2b/src/store/approvals.rs": {
       "status": "unproved",
-      "sha256": "2ad2a0aa0fd7096dd9c5fd673d16d41fb325e143a37d0e8ad7c092a486cf9ffc",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "f01d7bea45b31c5b8a4f55b3cde45a77b18d3ddff36fcda1bb2496e1be157637",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/b2b/src/store/carts.rs": {
       "status": "unproved",
@@ -1793,8 +1793,8 @@
     },
     "components/b2b/src/store/organization.rs": {
       "status": "unproved",
-      "sha256": "1f29d4dc69265c798d98322766731f872d0c3467705c0014e1e390a0de5e79d1",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5fe13f135b2d296571bc7e6deef5b6cce16adab154fb710453f1ffce4a3d2a99",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
@@ -1803,8 +1803,8 @@
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
-      "sha256": "a2046ec0d3552e9b6cea62f3fde4df777db58a2393419057862d78b8c09768ae",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "eb2d511f2cbec201b6abf7715c80773a0672a1b350e95fd90f3b79d841bdc362",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/b2b/src/store/references.rs": {
       "status": "unproved",
@@ -1818,8 +1818,8 @@
     },
     "components/b2b/src/store/units.rs": {
       "status": "unproved",
-      "sha256": "d52b4faaf9c3687f20116a7a9b5c0d020ba6d7d6c12635951b05f3e354152128",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ba7ac1ffa985bda8e9477b366c6fb201577f0e5ddd7706a81fc029886856d73c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/b2b/src/store.rs": {
       "status": "unproved",
@@ -2233,8 +2233,8 @@
     },
     "components/catalog/src/store/reviews.rs": {
       "status": "unproved",
-      "sha256": "8353b0434d68df8c47d918531c7a6a221d1bc7f6a7c0f498f1dc931871f8f4c8",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b4ebd85455ea0317625a77e7bea455c8ac65203f9e8f4675523cee332c28c704",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/catalog/src/store/rule_products.rs": {
       "status": "unproved",
@@ -2364,7 +2364,7 @@
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
       "sha256": "7e7758d2623e434a0532df97cfb46cb097bb520313cca05e9a7b26cb17216eed",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -2393,8 +2393,8 @@
     },
     "components/checkout/src/domain.rs": {
       "status": "unproved",
-      "sha256": "8302f6274e112183a2acb74aa50d3ca00c6d4fe1db88af77316cfea5699e1104",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "98aa60912dcbd4909e5cd45c2e4af327b2ca0e31d29c739abfaa4f6308af30ee",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
@@ -2428,8 +2428,8 @@
     },
     "components/checkout/src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "a4af3a7844e5f01e7270fb2c189c9e487a0bdd9993bbca07a01940175329acd2",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "4835cedc87f75618fd503f1e1f2182b7c495ce5b48cb808e0b2f16966daa90fb",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/ports/fulfilment.rs": {
       "status": "unproved",
@@ -2483,8 +2483,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "76ab40928db40956dd06ba13a89762bfd90fb4301d253498ebf277c76791511f",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "aab89b069b324c1f076e9a59abf91260b7708d1f9b06772aa3df62f142e7dc15",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2523,8 +2523,8 @@
     },
     "components/checkout/src/store/cart_create.rs": {
       "status": "unproved",
-      "sha256": "83494287c92472cc2e3cd06184339ca456b8172321f07f041f35315e63d9b954",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "1978578305d62bded8806f06c188d4de090dd2d613209d0e917f584038824390",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
@@ -2558,8 +2558,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "375e710e5561b95e899187bdb3cb50a748212d33e5f1f01a8a693510e66950e7",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "2e9634b602b4170b6c1cb857366b55bcbe1d09cce75da743aa8539281ab5efa6",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2588,8 +2588,8 @@
     },
     "components/checkout/src/store/order_snapshot.rs": {
       "status": "unproved",
-      "sha256": "07ad09c067e2471ac5ccce6e8bf9ff56d74be6b8439067d5e6313b420863b146",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "48b1413f11ce07da1f03621fa4642a56a4773585cbe798dceae751fd1433cf90",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/checkout/src/store/procurement_carts.rs": {
       "status": "unproved",
@@ -2788,8 +2788,8 @@
     },
     "components/core/src/party.rs": {
       "status": "unproved",
-      "sha256": "01908c845010e2243ba896564ebf68af6295ede23e5d52d2bd3938aab6a508cb",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "fb3621d032ea4ed075af4f63e4d81ad735e99ac7a73217c14481b37d8e75f866",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
@@ -2898,8 +2898,8 @@
     },
     "components/core/src/store/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "1c398d82cec3cd5345ca0d7e044e1b73bc2c364b57ea162b38b5644cf81892fa",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "dd77f01aaa98989bbc4967bf573852df807aba4366a2da06ba42dce2f6641f9e",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
@@ -3033,8 +3033,8 @@
     },
     "components/customers/src/http/merchant_crm.rs": {
       "status": "unproved",
-      "sha256": "3f80420bb883de79c552ca3501e00d91aea8891da0966f405ecc376c6c1a8218",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "578e348a556ce71aeec4d2d9d7d578222a3e8f69c6156e875c4e33ff2385b0a4",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/http.rs": {
       "status": "unproved",
@@ -3048,8 +3048,8 @@
     },
     "components/customers/src/ports.rs": {
       "status": "unproved",
-      "sha256": "472d1e26f886deef0c17edfc321dd14f01923c72a714f9c9153ed3a00e236fdb",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a95a1f844a0d8d61e40e87b88f50f5cb88dabb22db52727e4e7f89a82ccf6121",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/service/address_book.rs": {
       "status": "unproved",
@@ -3078,8 +3078,8 @@
     },
     "components/customers/src/service/sign_in.rs": {
       "status": "unproved",
-      "sha256": "80b55440d8134f6a5a9f94bed6845392bcf99361b43392b72bf130e26124579b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "6af5c91887bb30fcc228ef7f81c423059a82494a69f593c7cce51ccb9113c17b",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/service.rs": {
       "status": "unproved",
@@ -3163,8 +3163,8 @@
     },
     "components/customers/src/store/purchase_customers.rs": {
       "status": "unproved",
-      "sha256": "d148ad9df57ac992674b297159c856ab6702e8424ca1c306f537e5b23c0568da",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0a2ffe8fb1d5165f9a59ceef0768a02fbfd5bc1c43bfac7edbe93473eabb4897",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/store/references.rs": {
       "status": "unproved",
@@ -3183,18 +3183,18 @@
     },
     "components/customers/src/store/sign_in.rs": {
       "status": "unproved",
-      "sha256": "dc00d37628336f7b4eef2c6a4dbe9711b350b2f41c234594ed14787ab6ff2d54",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c4fbd39f5cea2ec34cc7a0cba987765f1766b69ccd8156e1e17c12af6b5b6741",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
-      "sha256": "c9ba7cf8fb63c2deed1c6a4c4a5d8fc792e33ab1d99f2a988dd8bdc116fa6a28",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "742316bde7971fc4d479cec7f73ab0893705723254713c8bb7ea1173c200a6a4",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "1e4a134ed5d3fb3d0ac6cb311ab1b03d32046683fd4e519012fa257a6c2703a7",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "bdebb9ad5c1699bcf241c0d47562f8eb4ae278b178563003e38fdcf757952b52",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/customers/src/types.rs": {
       "status": "unproved",
@@ -3908,8 +3908,8 @@
     },
     "components/intelligence/src/store/behavior.rs": {
       "status": "unproved",
-      "sha256": "49872404697407b997e598b377c44be6030f1d34a20ac816b11694cfc8d58a73",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "43fd2c0d5624d577327469db7e7dd9df706192fbf8dc82465e171667178cd461",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/intelligence/src/store/behavior_policies.rs": {
       "status": "unproved",
@@ -4009,7 +4009,7 @@
     "components/intelligence/src/store/preferences.rs": {
       "status": "unproved",
       "sha256": "16d5c5c5b09741debc3a787229410505b4fbcc09d2528fc022752a10dbc8a1f9",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
@@ -4458,8 +4458,8 @@
     },
     "components/marketing/src/store/outbox_retention.rs": {
       "status": "unproved",
-      "sha256": "9aea478b7949d5fdc46e8ebbfa8279517ad9b65d85588f45c82a49a3871f90d9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "23e6aa29db4f62c9f519b79ed2c69c467d0b89acbe21dc3e38f4617fcf7c02ae",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/marketing/src/store/pos_channels.rs": {
       "status": "unproved",
@@ -4694,7 +4694,7 @@
     "components/orders/src/ports.rs": {
       "status": "unproved",
       "sha256": "0ac56afa93787730541f0342027215b2fe589d8ea096bf5883a82d27ea94c1ca",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4708,8 +4708,8 @@
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
-      "sha256": "2c0e43da78d0444bc6cac3cf1248986efd636dd5ed15f8aaa089de3ea4c4b0e9",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a730a6caaace78bbc39888861749e2d380c9273867bd04b27e6d3b35324b41d8",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/orders/src/store/app_orders.rs": {
       "status": "unproved",
@@ -4753,8 +4753,8 @@
     },
     "components/orders/src/store/customer_orders.rs": {
       "status": "unproved",
-      "sha256": "bffdba2117cd985d21cd50b4509dc8bb8f07ea657f00e2d7100f011d61e5e738",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "9e1277e4aef68daf89ac4578f31c525155ba878beb580916401fe046c59a5d77",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
@@ -5199,7 +5199,7 @@
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
       "sha256": "0793ccc53a6f323b0c95566a99f0dba48fc3ad18c0b2a454a4315d72fcf4bfbc",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
@@ -5243,8 +5243,8 @@
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
-      "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "c1dfaa7f41a3f71981a7e43b498b01a64da30eb12d4b26ce78a7ec7a1e245bac",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
@@ -5258,8 +5258,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "3203da446c4fa7dbc17a8614fb8caa2f5d48df9be189e322daf33ba2a4820471",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "d69d6245d39299f99660a54099dfab18c9a469de9690890bfd10c7fb43eec5e7",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -6353,8 +6353,8 @@
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "967e56ba59f4c4a290b6e78c6a8628a711cfed2261b9fd68fbbeff7725b82015",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "8957edac9bd95109604af6490025fb100a35bf92eff047805d30d75e27d3a519",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -6824,12 +6824,12 @@
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
       "sha256": "0e4a9db07454b501a4d9fb4751773d7b3c29f094d095f849cd157ed6115ce602",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
-      "sha256": "9cef3c7dd0bbfd6e8e5904b9da662b81dd6f16c5513e854eef42549e2cfd4c93",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "771f0add61a8bfc7f374d7c330dc0bb23e7d875650fb1b960e7321712b853300",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
@@ -6849,12 +6849,12 @@
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
       "sha256": "0fabf1c94d238dac228e99296f5dcd5768800085fd43797e951d242198bce9fe",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
       "sha256": "ee1259109af54bd1b1ddd15bf948e644bd661249581fe4d448fab0c9a374e7cc",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6864,12 +6864,12 @@
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
       "sha256": "3195b87190eac48d5fbd43301ff1f9dafa4640a07dc66547bbe1decc1a49650d",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
-      "sha256": "0ac619f3b407727514b7312611b61c195fb354b5e49cc16d7d50113b32e359ae",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "ddaa3ab986ab42db7e698b04a26040a2703f0becc7a6caa50aa1f9e2c6fbe843",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
@@ -6884,17 +6884,17 @@
     "crates/kernel/src/server.rs": {
       "status": "unproved",
       "sha256": "f72fee1b36eed775b1d2b23d02398cdbc1fd76ff40a388a339729781f026f05f",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/amendments.rs": {
       "status": "unproved",
       "sha256": "d68aae727b07c171e9bb55e03ad5ecddfe3b3f51a35bd440d7464ca587f6c981",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/attestations.rs": {
       "status": "unproved",
-      "sha256": "2aaf90cc7129b2f9f7d4c664b568491b32d68afd7ce690047a43b91e2f3d8e48",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "7ed0fc8ea206dc117460bb8d8bffa0af2a20b54b8a769552175eed1cf52839e5",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -6903,18 +6903,18 @@
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
-      "sha256": "be745bea76bb0a610b0a5ebc972d380ea11e5af6aa26bb58dd0056ba3eea79c8",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "8befd94a418560b950baebb1045216720d23da7e87ea2e0e393f8728b313155e",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
       "sha256": "17f750d23d89f92c06c1181b757455f136075b6b4177e6a9c96d23d85a4324bc",
-      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
       "sha256": "a6b2833ef70a88baef5ddee49de1a10053e1bf63b4ac2213efca3645309a8806",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -6924,12 +6924,12 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "8f4d50fbcadda157a745aadb25097a329601074f39e8f4990b3b57f1ee7c4787",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
       "sha256": "2ca8153e8e95d3869e2b6436934118053797649774908f604f886eaddedf189b",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "crates/kernel/src/valuation.rs": {
       "status": "unproved",
@@ -6989,7 +6989,7 @@
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
       "sha256": "8054357094a6f86ef7a06eaef6b9decc6ade00fc8c2bd6a13d07e84ba0658599",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
@@ -10184,7 +10184,7 @@
     "src/eis_access.rs": {
       "status": "unproved",
       "sha256": "1b491b376d03f210454e064400f6cb5d326d9d2774f53c6f438218a1cec0bf01",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/events.rs": {
       "status": "unproved",
@@ -10224,7 +10224,7 @@
     "src/glass_ops.rs": {
       "status": "unproved",
       "sha256": "a7f896782ff5e2d129228e06fca3287404d5d9bd1a5ca20e545316335f6cc8e1",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
@@ -10509,7 +10509,7 @@
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
       "sha256": "9b272d02c05ca69d2b611601a2b2137d2673180d8674d081570e21eb8c09d51f",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -10524,7 +10524,7 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "a555b2d25f26c739eb05071dcdbdc25cf9ff2f9ebfaf694953d2d12dd3253f74",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10653,8 +10653,8 @@
     },
     "src/operations/routes.rs": {
       "status": "unproved",
-      "sha256": "19f74ffb889a45daad6bfcab2d7e9cba1a2bc223cb49fb3b5e2aa4e1c2baeb6a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "4630f3e0c9b07749d874355cce4065d9d48079d73cfbb9d1d421547a5ed59fc5",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/order_checkout.rs": {
       "status": "unproved",
@@ -10668,13 +10668,13 @@
     },
     "src/outbox/retention.rs": {
       "status": "unproved",
-      "sha256": "5e371390f27116f0c14ebd88101cb461ea80fa65f9c83fc37dd1b9dffe2abc8e",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "643ebda941250f9323917112936c815acda19e735b9c764d68e968687a50cb45",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "601e920e7d114b53f9c37847a2a1bfce8c24a8fa64fbec41b96e642734ce69a0",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "f58583a3be1c6975ff413379d789626eb333e5a3ba0f41e1a2cbb5f9e3e09449",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -10943,8 +10943,8 @@
     },
     "src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "fb93f4dd094547795047789e86701e689f0e849c1bf9d82671d80337d8f1e92d",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "fb6e950c31d8157da01a4696e4df836c0e26e78c59b3aeca9fef5e7159817b20",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/apps.rs": {
       "status": "unproved",
@@ -10963,8 +10963,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "a63977a984dc8d0a11b13d6ceaef48376ab796ca197da9912f304fec406b73e9",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "799974d24aaf6c8c48b01e93e2076e278c75fe626b3b2375c0076b25f2c62445",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
@@ -10973,8 +10973,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "0b499a63a72e17eb4ae468326972df1849dea997b468cc803f5fede22060df17",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "f8ec0c5c245c04c99d1a1d7c16c2cb7ff8f58085de88f3de986e1ea5cfb21181",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -10999,7 +10999,7 @@
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
       "sha256": "31c7b90672cce130440a5d1524afa43a611b270752b3204a180ccc882c77a319",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -11014,7 +11014,7 @@
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
       "sha256": "7fe0e61236578063735fb44fc2250faad9f6a1cc99f0e9545d25be98e3de3384",
-      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -11024,7 +11024,7 @@
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
       "sha256": "277934939d823be9500bab32c4b9fca7f8073189764a5aee7daa106ec4cfc766",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11460,6 +11460,41 @@
       "status": "unproved",
       "sha256": "1ced998123d5d140a5fbacc86f754e3507b4ae1c41fecd84605d766e13d2f8d9",
       "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+    },
+    "components/b2b/src/domain/representation.rs": {
+      "status": "unproved",
+      "sha256": "2702ed2a8e16126644b589adc60c331cc241231c6b3ac7e27bbadea292f4b273",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "components/checkout/src/domain/buyer.rs": {
+      "status": "unproved",
+      "sha256": "b9da0c541468abcdf6defc9f411d09cf16f2924e028dd6290879d29c75ef0ab6",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "components/customers/src/store/erasure.rs": {
+      "status": "unproved",
+      "sha256": "5afb98e43a15281ff1eb9f362875647078207a35a416979cddf63385872f7262",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+    },
+    "crates/kernel/src/references.rs": {
+      "status": "unproved",
+      "sha256": "803cce327bb6035290edf427c156096b09c744a44354a4a0d85db536a781ff69",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+    },
+    "crates/kernel/src/validity.rs": {
+      "status": "unproved",
+      "sha256": "95a0a56f1d4bdb0685ab7eea440a524943fc833af877541fa5a9047d5ebe8338",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "src/eis_access/company.rs": {
+      "status": "unproved",
+      "sha256": "7361f8461a94fd7928366b6970c40015dfef6e517128db13a4bfd8610146af3c",
+      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+    },
+    "src/eis_access/own_orders.rs": {
+      "status": "unproved",
+      "sha256": "39dd763664c3c865740ec82ce767756b8af4667b5b151eab4d0e94acbb453e57",
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     }
   },
   "inputs": {
@@ -11749,7 +11784,7 @@
     },
     "components.json": {
       "sha256": "10d7945de08335b95f3f9adb39f31df3ebe9111e0aa6db25778585f4af6d6c24",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute; V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -11901,7 +11936,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "2bf87e3cdd29d88e48cba19b1ea9b824abf05db84a7274f012ae48e74375f7fe",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged.; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12049,7 +12084,7 @@
     },
     "proof/domain-inventory.json": {
       "sha256": "cd3f6181a8d478ee71854f8416886895975c042f252e6aa178b32807c4630a08",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once; Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -12133,7 +12168,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
-      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version; V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved; Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production; Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once; Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

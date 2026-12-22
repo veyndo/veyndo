@@ -133,6 +133,17 @@ pub async fn revoke_consents(tx: &mut PgConnection, tenant: &str, instrument: &s
     Ok(())
 }
 
+/// Whether a subscription of the customer may still charge them.
+pub async fn running(conn: &mut PgConnection, tenant: &str, customer: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM payment_subscriptions WHERE tenant=$1 AND customer_id=$2 AND status NOT IN ('cancelled','unpaid')) AS "running!""#,
+        tenant,
+        customer
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// A new subscription created from its paid signup order.
 pub struct NewSubscription<'a> {
     pub tenant: &'a str,

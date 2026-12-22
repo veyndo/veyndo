@@ -36,7 +36,7 @@ use veyndo_kernel::binding::{
     OfferVersion as KernelOfferVersion,
 };
 use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
-use veyndo_kernel::eis::buyer::BUYER_VERBS;
+use veyndo_kernel::eis::buyer::{BUYER_VERBS, Subject as EisSubject};
 use veyndo_kernel::eis::{
     EisExecutionTrace, EvaluatorSummary, all_eis_verbs, build_action_space_report, build_mcp_tools,
     execute_eis_verb_traced, normalize_eis_verb_name, published_rule,
@@ -878,19 +878,7 @@ async fn commit_merchant_agreement_in_kernel(
         &req.obligations,
         req.open_obligations,
     )?;
-    PgKernelStore::upsert_principal_in_conn(
-        &mut *tx,
-        &KernelPrincipal {
-            tenant: tenant.into(),
-            id: "principal:merchant".into(),
-            party_ref: "merchant".into(),
-            display_kind: "merchant".into(),
-            active: true,
-            revision: 1,
-        },
-    )
-    .await
-    .map_err(map_kernel_err)?;
+    crate::ports::orders_kernel::ensure_merchant(&mut *tx, tenant).await?;
     PgKernelStore::publish_model_lock_in_conn(&mut *tx, tenant, &lock)
         .await
         .map_err(map_kernel_err)?;
@@ -3414,6 +3402,8 @@ fn resolve_idempotency_key(h: &RequestContext, explicit: Option<&str>) -> String
 #[serde(default, rename_all = "camelCase")]
 struct EisActionSpaceQuery {
     agreement_id: Option<String>,
+    /// On the storefront route, the order whose agreement is meant.
+    order_id: Option<String>,
     principal_id: Option<String>,
     role: Option<String>,
 }
@@ -3562,11 +3552,7 @@ async fn eis_action_space_http(
         .await
         .map_err(map_kernel_err)?;
     let lock = host_project_lock_from_registry(registry);
-    let scope = KernelRequestScope {
-        tenant: t,
-        principal_id: actor.principal,
-        role: actor.role,
-    };
+    let scope = actor.scope(t);
     let report =
         build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
             .await
@@ -3603,11 +3589,7 @@ async fn eis_execute_core(
     }
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();
-    let scope = KernelRequestScope {
-        tenant: tenant_id,
-        principal_id: actor.principal,
-        role: actor.role,
-    };
+    let scope = actor.scope(tenant_id);
     let req_started = std::time::Instant::now();
     let api_started_epoch_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -3893,23 +3875,32 @@ async fn storefront_eis_action_space_http(
     Query(q): Query<EisActionSpaceQuery>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    let actor =
-        eis_access::storefront(&a, &h, q.principal_id.as_deref(), "inspect_action_space").await?;
+    if q.agreement_id.is_some() && q.order_id.is_some() {
+        return Err(bad("Name either agreementId or orderId"));
+    }
+    let agreement = match &q.order_id {
+        Some(order) => Some(eis_access::agreement_of(&a, &t, order).await?),
+        None => q.agreement_id.filter(|id| !id.trim().is_empty()),
+    };
+    let claim = eis_access::Claim {
+        principal: q.principal_id.as_deref(),
+        verb: "inspect_action_space",
+        subject: EisSubject {
+            agreement: agreement.clone(),
+            ..EisSubject::default()
+        },
+    };
+    let actor = eis_access::storefront(&a, &h, &claim).await?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
     let _ = sync_and_collect_evaluators(&store, registry, &t)
         .await
         .map_err(map_kernel_err)?;
     let lock = host_project_lock_from_registry(registry);
-    let scope = KernelRequestScope {
-        tenant: t,
-        principal_id: actor.principal,
-        role: actor.role,
-    };
-    let report =
-        build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
-            .await
-            .map_err(map_kernel_err)?;
+    let scope = actor.scope(t);
+    let report = build_action_space_report(&store, registry, &lock, &scope, agreement.as_deref())
+        .await
+        .map_err(map_kernel_err)?;
     Ok(Json(
         serde_json::to_value(report).map_err(|e| bad(e.to_string()))?,
     ))
@@ -3938,7 +3929,12 @@ async fn storefront_eis_execute_http(
             format!("Storefront buyer callers may not execute merchant verb '{canon}'"),
         ));
     }
-    let actor = eis_access::storefront(&a, &h, req.principal_id.as_deref(), canon).await?;
+    let claim = eis_access::Claim {
+        principal: req.principal_id.as_deref(),
+        verb: canon,
+        subject: EisSubject::of(canon, &req.args),
+    };
+    let actor = eis_access::storefront(&a, &h, &claim).await?;
     let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
     let out = eis_execute_core(&a, &h, t, actor, &req.verb, req.args, idem, false).await?;
     Ok(Json(out))
@@ -3958,6 +3954,7 @@ pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Val
             tenant: t,
             principal_id: eis_access::own(h).into(),
             role: "merchant".into(),
+            agreement: None,
         };
         let report = build_action_space_report(&store, registry, &lock, &scope, None)
             .await
@@ -4038,7 +4035,12 @@ pub(crate) async fn invoke_eis_mcp(
             format!("Storefront buyer MCP caller cannot invoke '{canon}'"),
         ));
     }
-    let actor = eis_access::storefront(a, h, None, canon).await?;
+    let claim = eis_access::Claim {
+        principal: None,
+        verb: canon,
+        subject: EisSubject::of(canon, input),
+    };
+    let actor = eis_access::storefront(a, h, &claim).await?;
     eis_execute_core(a, h, t, actor, name, input.clone(), effective_idem, false).await
 }
 

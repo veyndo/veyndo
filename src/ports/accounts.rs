@@ -80,20 +80,21 @@ impl BuyerAccounts for Accounts {
     }
     fn cart_defaults<'a>(
         &'a self,
-        a: &'a State,
+        conn: &'a mut PgConnection,
         tenant: &'a str,
         email: &'a str,
-    ) -> PortFuture<'a, CartDefaults> {
+    ) -> PortFuture<'a, Option<CartDefaults>> {
         Box::pin(async move {
-            let r = directory::cart_defaults(&a.db, tenant, email).await?;
-            Ok(CartDefaults {
-                id: r.id,
-                group_name: r.group_name,
-                company: r.company,
-                default_billing_address_id: r.default_billing_address_id,
-                default_shipping_address_id: r.default_shipping_address_id,
-                profile: r.profile,
-            })
+            Ok(directory::cart_defaults(conn, tenant, email)
+                .await?
+                .map(|r| CartDefaults {
+                    id: r.id,
+                    group_name: r.group_name,
+                    company: r.company,
+                    default_billing_address_id: r.default_billing_address_id,
+                    default_shipping_address_id: r.default_shipping_address_id,
+                    profile: r.profile,
+                }))
         })
     }
 }

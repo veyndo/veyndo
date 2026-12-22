@@ -1,14 +1,15 @@
 //! What a storefront caller may do with the EIS verbs, whichever transport carries the call: which verbs, on whose quotes, holds and agreements, and at which price.
 use super::{
     AcceptAmendmentArgs, ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs,
-    EvaluatorSummary, PRICE_KEYS, ProposeAmendmentArgs, ReadLedgerStatementArgs, RequestQuoteArgs,
-    SubmitAttestationArgs, default_valuation_input, normalize_eis_verb_name, parse_typed_args,
-    published_unit_minor, rules, stated_amounts,
+    EvaluatorSummary, InspectActionSpaceArgs, PRICE_KEYS, ProposeAmendmentArgs,
+    ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
+    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
 };
-use crate::binding::{Agreement, ModelLock, OfferVersion};
+use crate::binding::{ModelLock, OfferVersion};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::ObligationNode;
 use crate::principal::Mandate;
+use crate::references::impersonal;
 use crate::store::PgKernelStore;
 use crate::traits::{KernelError, KernelRegistry, RequestScope};
 use crate::valuation::{SettledTaxValuation, ValuationInput};
@@ -19,6 +20,8 @@ use std::sync::{Arc, RwLock};
 
 /// Role of a signed-in customer, or of a merchant server acting for one.
 pub const BUYER: &str = "buyer";
+/// Role of a signed-in employee who acts as the principal of their company. The company decides which of its agreements an employee may open, so the host proves each one.
+pub const EMPLOYEE: &str = "employee";
 /// Role of a visitor without an account.
 pub const GUEST: &str = "guest";
 /// The kernel principal all visitors without an account share; it acts only with a mandate the shop gave it.
@@ -44,6 +47,16 @@ pub const GUEST_VERBS: [&str; 4] = [
     "request_quote",
 ];
 
+/// The verbs of a visitor who has proven one agreement as their own: the visitor's, and on that agreement what a customer may do.
+pub const GUEST_ORDER_VERBS: [&str; 6] = [
+    "discover_offers",
+    "inspect_action_space",
+    "reserve_allocation",
+    "request_quote",
+    "read_ledger_statement",
+    "submit_attestation",
+];
+
 /// Side names every model uses; they describe an obligation, never a person.
 const SIDES: [&str; 2] = ["buyer", "merchant"];
 /// Triggers with which a model leaves an obligation to a person's word; any other trigger names a step of the shop's own systems.
@@ -53,10 +66,11 @@ const RECORDED_FAMILIES: [&str; 3] = ["ledger", "effect", "allocation"];
 /// Largest quantity or usage of one storefront quote; keeps every evaluator inside its integer range.
 const MAX_UNITS: u64 = 1_000_000_000;
 
-/// The verbs of a storefront role; `None` for merchant roles, which these rules do not restrict.
-pub(super) fn verbs(role: &str) -> Option<&'static [&'static str]> {
-    match role {
-        BUYER => Some(&BUYER_VERBS),
+/// The verbs of a storefront caller; `None` for merchant roles, which these rules do not restrict.
+fn verbs(scope: &RequestScope) -> Option<&'static [&'static str]> {
+    match scope.role.as_str() {
+        BUYER | EMPLOYEE => Some(&BUYER_VERBS),
+        GUEST if scope.agreement.is_some() => Some(&GUEST_ORDER_VERBS),
         GUEST => Some(&GUEST_VERBS),
         _ => None,
     }
@@ -69,7 +83,7 @@ fn not_found(what: &str) -> KernelError {
 
 fn sign_in() -> KernelError {
     KernelError::unauthenticated(
-        "Sign in first: without an account a visitor may only discover offers, request quotes and hold capacity",
+        "Sign in first: without an account a visitor discovers offers, requests quotes, holds capacity and sees the agreement of an order whose cart token they send",
     )
 }
 
@@ -86,11 +100,16 @@ fn known<T>(found: Result<T, KernelError>, what: &str) -> Result<T, KernelError>
 
 /// The idempotency key as stored: two storefront callers with the same key never meet each other's rows.
 pub(super) fn own_key(scope: &RequestScope, key: &str) -> Result<String, KernelError> {
-    if verbs(&scope.role).is_none() {
+    if !is_storefront(scope) {
+        impersonal("idempotencyKey", key)?;
         return Ok(key.to_owned());
     }
-    let digest = crate::traits::canonical_sha256(&(&scope.principal_id, key))
-        .map_err(KernelError::internal)?;
+    // Visitors share one principal; what tells them apart is the agreement they have proven.
+    let digest = match scope.agreement.as_ref().filter(|_| scope.role == GUEST) {
+        Some(agreement) => crate::traits::canonical_sha256(&(&scope.principal_id, agreement, key)),
+        None => crate::traits::canonical_sha256(&(&scope.principal_id, key)),
+    }
+    .map_err(KernelError::internal)?;
     Ok(format!("buyer-{digest}"))
 }
 
@@ -103,7 +122,7 @@ pub(super) async fn admit(
     verb: &str,
     args: Value,
 ) -> Result<Value, KernelError> {
-    let Some(allowed) = verbs(&scope.role) else {
+    let Some(allowed) = verbs(scope) else {
         return Ok(args);
     };
     if !allowed.contains(&verb) {
@@ -139,14 +158,77 @@ pub(super) async fn admit(
     Ok(args)
 }
 
-/// The caller's own principal is a party of the agreement; side names do not count.
+/// The agreement, the proposed change and the quote a verb's arguments concern, read as the verb itself reads them; arguments it refuses name none.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Subject {
+    pub agreement: Option<String>,
+    pub amendment: Option<String>,
+    pub quote: Option<String>,
+}
+
+impl Subject {
+    pub fn of(verb: &str, args: &Value) -> Self {
+        let args = args.clone();
+        let mut amendment = None;
+        let agreement =
+            match normalize_eis_verb_name(verb) {
+                Some("inspect_action_space") => {
+                    parse_typed_args::<InspectActionSpaceArgs>(verb, args).map(|a| a.agreement_id)
+                }
+                Some("read_ledger_statement") => {
+                    parse_typed_args::<ReadLedgerStatementArgs>(verb, args).map(|a| a.agreement_id)
+                }
+                Some("submit_attestation") => parse_typed_args::<SubmitAttestationArgs>(verb, args)
+                    .map(|a| Some(a.agreement_id)),
+                Some("propose_amendment") => parse_typed_args::<ProposeAmendmentArgs>(verb, args)
+                    .map(|a| Some(a.agreement_id)),
+                Some("accept_amendment") => parse_typed_args::<AcceptAmendmentArgs>(verb, args)
+                    .map(|a| {
+                        amendment = Some(a.amendment_id);
+                        Some(a.agreement_id)
+                    }),
+                Some("commit_agreement") => {
+                    return Self {
+                        agreement: None,
+                        amendment,
+                        quote: parse_typed_args::<CommitAgreementArgs>(verb, args)
+                            .ok()
+                            .map(|a| a.quote_id),
+                    };
+                }
+                _ => Ok(None),
+            };
+        Self {
+            agreement: agreement
+                .ok()
+                .flatten()
+                .filter(|agreement| !agreement.trim().is_empty()),
+            amendment,
+            quote: None,
+        }
+    }
+}
+
+/// Whether the caller comes from the storefront and these rules restrict them.
+pub(super) fn is_storefront(scope: &RequestScope) -> bool {
+    verbs(scope).is_some()
+}
+
+/// The host has proven this agreement as the caller's own.
+fn proven(scope: &RequestScope, agreement_id: &str) -> bool {
+    scope.agreement.as_deref() == Some(agreement_id)
+}
+
+/// The caller's own principal is a party of the agreement, or the host has proven the agreement as theirs; side names do not count.
 pub(super) async fn own_agreement(
     store: &PgKernelStore,
     scope: &RequestScope,
     agreement_id: &str,
 ) -> Result<(), KernelError> {
     match scope.role.as_str() {
+        BUYER | EMPLOYEE | GUEST if proven(scope, agreement_id) => return Ok(()),
         BUYER => {}
+        EMPLOYEE => return Err(not_found("Agreement")),
         GUEST => return Err(sign_in()),
         _ => return Ok(()),
     }
@@ -162,17 +244,38 @@ pub(super) async fn own_agreement(
     Ok(())
 }
 
-/// Whether the caller is the principal the agreement was quoted for; it alone is the agreement's `buyer`, whoever else is a party.
+/// The principal the agreement was quoted for; it alone is the agreement's `buyer`, whoever else is a party.
+async fn buyer_of(
+    store: &PgKernelStore,
+    tenant: &str,
+    agreement_id: &str,
+) -> Result<String, KernelError> {
+    let agreement = known(store.get_agreement(tenant, agreement_id).await, "Agreement")?;
+    let quote = known(store.get_quote(tenant, &agreement.quote_id).await, "Quote")?;
+    Ok(quote.principal_id)
+}
+
+/// The party the caller speaks for on an agreement: its buyer where the host has proven the agreement, else their own principal.
+pub(super) async fn speaks_for(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    agreement_id: &str,
+) -> Result<String, KernelError> {
+    if proven(scope, agreement_id) {
+        buyer_of(store, &scope.tenant, agreement_id).await
+    } else {
+        Ok(scope.principal_id.clone())
+    }
+}
+
+/// Whether the caller speaks for the buyer of the agreement.
 pub(super) async fn is_buyer_of(
     store: &PgKernelStore,
     scope: &RequestScope,
-    agreement: &Agreement,
+    agreement_id: &str,
 ) -> Result<bool, KernelError> {
-    let quote = known(
-        store.get_quote(&scope.tenant, &agreement.quote_id).await,
-        "Quote",
-    )?;
-    Ok(quote.principal_id == scope.principal_id)
+    Ok(proven(scope, agreement_id)
+        || buyer_of(store, &scope.tenant, agreement_id).await? == scope.principal_id)
 }
 
 /// A buyer turns their own quote and their own holds into an agreement; parties, accounts and postings follow from the model.
@@ -246,15 +349,15 @@ async fn own_obligation(
         .iter()
         .find(|(id, _)| *id == parsed.obligation_id)
         .ok_or_else(|| not_found("Obligation"))?;
-    let agreement = store
-        .get_agreement(&scope.tenant, &parsed.agreement_id)
-        .await?;
-    attestable(node, scope, is_buyer_of(store, scope, &agreement).await?)
+    let buyer = is_buyer_of(store, scope, &parsed.agreement_id).await?;
+    attestable(node, scope, buyer)
 }
 
 /// Admits an obligation the caller owes, as the agreement's buyer or by name, and the model leaves to a person's word; what the shop's records settle stays with the shop, whichever trigger it names.
 fn attestable(node: &ObligationNode, scope: &RequestScope, buyer: bool) -> Result<(), KernelError> {
-    if node.debtor_party != scope.principal_id && !(buyer && node.debtor_party == BUYER) {
+    let named =
+        node.debtor_party == scope.principal_id && !SIDES.contains(&scope.principal_id.as_str());
+    if !named && !(buyer && node.debtor_party == BUYER) {
         return Err(KernelError::unauthorized(format!(
             "Obligation '{}' is owed by '{}'",
             node.node_key, node.debtor_party
@@ -274,13 +377,14 @@ fn attestable(node: &ObligationNode, scope: &RequestScope, buyer: bool) -> Resul
     Ok(())
 }
 
-/// The offers a storefront caller sees: published ones. A merchant sees drafts and withdrawn offers too.
+/// The offers a caller sees: a storefront caller those that can be bought, active and with a published price an available evaluator applies; a merchant also drafts, withdrawn and unpriced ones.
 pub(super) fn listed_offers(
     scope: &RequestScope,
+    sale: &Sale<'_>,
     mut offers: Vec<OfferVersion>,
 ) -> Vec<OfferVersion> {
-    if verbs(&scope.role).is_some() {
-        offers.retain(|offer| offer.active);
+    if is_storefront(scope) {
+        offers.retain(|offer| offer.active && sale.sells(offer));
     }
     offers
 }
@@ -293,17 +397,17 @@ pub(super) async fn own_statement(
     accounts: &mut Vec<LedgerAccount>,
     transactions: &mut Vec<LedgerTransaction>,
 ) -> Result<(), KernelError> {
-    if verbs(&scope.role).is_none() {
+    if !is_storefront(scope) {
         return Ok(());
     }
-    let party = store
-        .principal_party(&scope.tenant, &scope.principal_id)
-        .await?;
+    let agreement_id =
+        agreement_id.ok_or_else(|| KernelError::validation("agreementId required"))?;
+    let own = speaks_for(store, scope, agreement_id).await?;
+    let party = store.principal_party(&scope.tenant, &own).await?;
     accounts.retain(|account| {
-        account.holder_ref == scope.principal_id
+        account.holder_ref == own
             || party.as_deref() == Some(account.holder_ref.as_str())
-            || (agreement_id.is_some()
-                && account.agreement_id.as_deref() == agreement_id
+            || (account.agreement_id.as_deref() == Some(agreement_id)
                 && account.account_kind == "receivable")
     });
     reduce_to_accounts(accounts, transactions)
@@ -502,19 +606,41 @@ async fn published_quote(
 
 /// Live state an action space is computed from, as far as the storefront view needs it.
 pub(super) struct Offered<'a> {
+    pub sale: &'a Sale<'a>,
+    pub offers: &'a [OfferVersion],
+    pub obligations: &'a [(String, ObligationNode)],
+    /// Whether the caller speaks for the buyer of the inspected agreement.
+    pub buyer: bool,
+}
+
+/// What decides whether an offer finds its price on the storefront.
+pub(super) struct Sale<'a> {
     pub registry: &'a Arc<RwLock<KernelRegistry>>,
     pub evaluators: &'a [EvaluatorSummary],
-    pub offers: &'a [OfferVersion],
     pub locks: &'a [ModelLock],
     pub mandates: &'a [Mandate],
-    pub obligations: &'a [(String, ObligationNode)],
-    /// Whether the caller is the buyer of the inspected agreement.
-    pub buyer: bool,
+}
+
+impl Sale<'_> {
+    /// Whether a storefront quote on this offer finds its price and an evaluator that applies it.
+    fn sells(&self, offer: &OfferVersion) -> bool {
+        self.evaluators.iter().any(|evaluator| {
+            published_price(
+                self.registry,
+                self.evaluators,
+                offer,
+                self.locks,
+                self.mandates,
+                Some(&evaluator.id),
+            )
+            .is_ok()
+        })
+    }
 }
 
 /// Reduces an action space to what a storefront caller can execute, with the defaults [`admit`] accepts.
 pub(super) fn shape(report: &mut ActionSpaceReport, scope: &RequestScope, offered: &Offered<'_>) {
-    let Some(allowed) = verbs(&scope.role) else {
+    let Some(allowed) = verbs(scope) else {
         return;
     };
     let on_agreement = report.agreement_id.is_some();
@@ -563,11 +689,11 @@ fn price_entry(entry: &mut ActionSpaceEntry, offered: &Offered<'_>) -> Result<()
         .find(|o| Some(o.id.as_str()) == id && Some(i64::from(o.offer_version)) == version)
         .ok_or_else(|| not_found("Offer"))?;
     let price = published_price(
-        offered.registry,
-        offered.evaluators,
+        offered.sale.registry,
+        offered.sale.evaluators,
         offer,
-        offered.locks,
-        offered.mandates,
+        offered.sale.locks,
+        offered.sale.mandates,
         None,
     )?;
     if let Some(defaults) = entry.defaults.as_object_mut() {
@@ -598,6 +724,7 @@ mod tests {
             tenant: "shop".into(),
             principal_id: principal.into(),
             role: role.into(),
+            agreement: None,
         }
     }
 
@@ -684,6 +811,105 @@ mod tests {
             own_key(&scope("merchant", "operator"), "key").unwrap(),
             "key"
         );
+        let visitor = |agreement: Option<&str>| RequestScope {
+            agreement: agreement.map(str::to_owned),
+            ..scope(GUEST, GUEST_PRINCIPAL)
+        };
+        let keys: BTreeSet<String> = [None, Some("one"), Some("two")]
+            .into_iter()
+            .map(|agreement| own_key(&visitor(agreement), "key").unwrap())
+            .collect();
+        assert_eq!(
+            keys.len(),
+            3,
+            "visitors with different orders share no result"
+        );
+    }
+
+    #[test]
+    fn the_subject_of_a_call_is_what_its_verb_reads() {
+        let agreement = |verb: &str, args: Value| Subject::of(verb, &args).agreement;
+        assert_eq!(
+            agreement("read_ledger_statement", json!({"agreement_id": "a"})),
+            Some("a".into())
+        );
+        assert_eq!(
+            agreement("eis.inspect_action_space", json!({"agreementId": "a"})),
+            Some("a".into())
+        );
+        assert_eq!(agreement("inspect_action_space", Value::Null), None);
+        assert_eq!(
+            agreement("read_ledger_statement", json!({"agreementId": " "})),
+            None
+        );
+        let answer = json!({"agreementId": "a", "amendmentId": "m", "proposalDigest": "d"});
+        let answer = Subject::of("accept_amendment", &answer);
+        assert_eq!(answer.agreement, Some("a".into()));
+        assert_eq!(answer.amendment, Some("m".into()));
+        let commit = Subject::of("commit_agreement", &json!({"quote_id": "q"}));
+        assert_eq!(commit.quote, Some("q".into()));
+        assert_eq!(
+            Subject::of("commit_agreement", &json!({"quoteId": "q", "more": 1})),
+            Subject::default()
+        );
+    }
+
+    #[test]
+    fn a_visitor_with_a_proven_order_gets_its_agreement_and_no_purchase() {
+        let without = scope(GUEST, GUEST_PRINCIPAL);
+        let with = RequestScope {
+            agreement: Some("agreement".into()),
+            ..without.clone()
+        };
+        assert_eq!(verbs(&without), Some(&GUEST_VERBS[..]));
+        let opened: Vec<&str> = verbs(&with)
+            .unwrap()
+            .iter()
+            .copied()
+            .filter(|verb| !GUEST_VERBS.contains(verb))
+            .collect();
+        assert_eq!(opened, ["read_ledger_statement", "submit_attestation"]);
+        assert!(proven(&with, "agreement") && !proven(&with, "another"));
+        let merchant = RequestScope {
+            role: "merchant".into(),
+            ..with
+        };
+        assert_eq!(verbs(&merchant), None);
+    }
+
+    #[test]
+    fn the_storefront_lists_offers_it_can_sell_and_a_merchant_all() {
+        let (registry, evaluators) = native();
+        let locks = [model(json!({}))];
+        let sale = Sale {
+            registry: &registry,
+            evaluators: &evaluators,
+            locks: &locks,
+            mandates: &[],
+        };
+        let named = |id: &str, active: bool, parameters: Value| OfferVersion {
+            id: id.into(),
+            active,
+            ..offer(parameters)
+        };
+        let offers = vec![
+            named("sold", true, json!({"priceMinor": 1500, "currency": "USD"})),
+            named(
+                "withdrawn",
+                false,
+                json!({"priceMinor": 1500, "currency": "USD"}),
+            ),
+            named("unpriced", true, json!({})),
+        ];
+        let seen = |role: &str| {
+            listed_offers(&scope(role, "principal:one"), &sale, offers.clone())
+                .into_iter()
+                .map(|offer| offer.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(seen(BUYER), ["sold"]);
+        assert_eq!(seen(GUEST), ["sold"]);
+        assert_eq!(seen("merchant"), ["sold", "withdrawn", "unpriced"]);
     }
 
     #[test]
@@ -770,14 +996,17 @@ mod tests {
     }
 
     #[test]
-    fn a_party_owes_by_name_and_only_the_buyer_as_buyer() {
-        let owes = |debtor: &str, buyer: bool| {
+    fn only_the_buyer_of_an_agreement_owes_what_the_buyer_owes() {
+        let owes = |debtor: &str, principal: &str, buyer: bool| {
             let node = spoken(debtor, "veyndo:fleet:return", "manual");
-            attestable(&node, &scope(BUYER, "principal:one"), buyer).is_ok()
+            attestable(&node, &scope(BUYER, principal), buyer).is_ok()
         };
-        assert!(owes("buyer", true) && !owes("buyer", false));
-        assert!(owes("principal:one", true) && owes("principal:one", false));
-        assert!(!owes("merchant", true) && !owes("principal:two", true));
+        assert!(owes("buyer", "principal:one", true));
+        assert!(owes("principal:one", "principal:one", false));
+        assert!(!owes("buyer", "principal:one", false));
+        assert!(!owes("merchant", "principal:one", true));
+        assert!(!owes("principal:two", "principal:one", true));
+        assert!(!owes("merchant", "merchant", false) && !owes("buyer", GUEST_PRINCIPAL, false));
     }
 
     #[test]

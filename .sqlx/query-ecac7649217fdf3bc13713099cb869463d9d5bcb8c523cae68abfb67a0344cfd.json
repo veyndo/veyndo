@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs j SET response=NULL FROM payment_attempts p WHERE p.tenant=$1 AND p.order_id=ANY($2) AND j.tenant=p.tenant AND j.attempt_id=p.id AND j.state='succeeded' AND j.response IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ecac7649217fdf3bc13713099cb869463d9d5bcb8c523cae68abfb67a0344cfd"
+}

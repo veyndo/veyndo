@@ -5,6 +5,7 @@ use crate::effects::{EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
 use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
+use crate::references::{impersonal, impersonal_document, proof, reference, without_contact_data};
 use crate::terms::StatedTerms;
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
@@ -259,6 +260,7 @@ impl PgKernelStore {
                 "principal id and party_ref required",
             ));
         }
+        Self::admit_principal(principal)?;
         // An upsert locks the row even when nothing changes. The shop itself is one principal, so every order
         // of the shop would wait for the others here.
         let unchanged = sqlx::query_scalar!(
@@ -344,6 +346,12 @@ impl PgKernelStore {
     /// What the mandate has bound follows from its reservations alone: `mandate.spent_minor` is ignored, a new mandate
     /// starts at zero and saving keeps the sum. The mandate stays with the principal it was given to.
     pub async fn upsert_mandate(&self, mandate: &Mandate) -> Result<(), KernelError> {
+        impersonal("mandateId", &mandate.id)?;
+        impersonal("role", &mandate.role)?;
+        mandate
+            .allowed_actions
+            .iter()
+            .try_for_each(|action| impersonal("allowedActions", action))?;
         let filled = |value: &Option<String>| value.clone().filter(|v| !v.trim().is_empty());
         let (delegated_from, budget_unit) = (
             filled(&mandate.delegated_from),
@@ -475,7 +483,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         if pool.capacity < 0 {
             return Err(KernelError::validation(
                 "resource pool capacity must be >= 0",
@@ -521,7 +529,7 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         pool: &ResourcePool,
     ) -> Result<(), KernelError> {
-        pool.resource.validate()?;
+        pool.admit()?;
         let created = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit)
@@ -779,7 +787,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry.
+    /// Atom 2: Reserve scarce capacity atomically under `FOR UPDATE` pool lock with logical TTL expiry, for a requested duration up to [`crate::validity::HOLD`].
     #[allow(clippy::too_many_arguments)]
     pub async fn reserve_allocation(
         &self,
@@ -791,6 +799,7 @@ impl PgKernelStore {
         slot: Option<TimeWindow>,
         idempotency_key: &str,
     ) -> Result<Allocation, KernelError> {
+        let ttl_seconds = crate::validity::HOLD.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let alloc_id = uuid::Uuid::new_v4().to_string();
         let alloc = Self::reserve_allocation_with_id_in_conn(
@@ -1121,6 +1130,9 @@ impl PgKernelStore {
             }
             return Ok(());
         }
+        // Every new model passes here, also one that was compiled elsewhere.
+        dag.nodes.iter().try_for_each(ObligationNode::validate)?;
+        impersonal_document("model", &canonical)?;
 
         let published = sqlx::query!(
             r#"
@@ -1202,6 +1214,8 @@ impl PgKernelStore {
         let params = serde_json::to_value(&offer.parameters).map_err(|e| {
             KernelError::internal(format!("serialize offer parameters failed: {e}"))
         })?;
+        impersonal("offerId", &offer.id)?;
+        impersonal_document("offer parameters", &params)?;
         let published = sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -1339,6 +1353,7 @@ impl PgKernelStore {
         mut input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        reference("selectionKey", &input.selection_key)?;
         let offer_active = sqlx::query_scalar!(
             r#"
             SELECT active AS "active!"
@@ -1459,7 +1474,7 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims).
+    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims), for a requested duration up to [`crate::validity::QUOTE`].
     #[allow(clippy::too_many_arguments)]
     pub async fn create_quote(
         &self,
@@ -1472,6 +1487,7 @@ impl PgKernelStore {
         input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
+        let ttl_seconds = crate::validity::QUOTE.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let quote = Self::create_quote_in_conn(
             &mut tx,
@@ -1709,6 +1725,17 @@ impl PgKernelStore {
     }
 
     /// Insert the effects that are new by idempotency key and record each of them once.
+    /// Refuses an effect that holds contact data, before anything it belongs to is written.
+    pub(crate) fn admit_effect(
+        adapter_id: &str,
+        action: &str,
+        payload: &serde_json::Value,
+    ) -> Result<(), KernelError> {
+        impersonal("adapterId", adapter_id)?;
+        impersonal("action", action)?;
+        proof("payload", payload)
+    }
+
     async fn enqueue_effects(
         conn: &mut PgConnection,
         tenant: &str,
@@ -1716,6 +1743,7 @@ impl PgKernelStore {
         effects: Vec<NewOutboxEffect>,
     ) -> Result<(), KernelError> {
         for eff in effects {
+            Self::admit_effect(&eff.adapter_id, &eff.action, &eff.payload)?;
             let enqueued = sqlx::query_scalar!(
                 r#"
                 INSERT INTO public.kernel_outbox_effects (
@@ -1823,6 +1851,9 @@ impl PgKernelStore {
         {
             return Ok(existing);
         }
+        parties
+            .iter()
+            .try_for_each(|party| reference("partyIds", party))?;
 
         let q_row = sqlx::query!(
             r#"
@@ -2392,7 +2423,7 @@ impl PgKernelStore {
             "#,
             tenant,
             effect_id,
-            detail
+            without_contact_data(detail.to_owned())
         )
         .fetch_optional(&mut *tx)
         .await
@@ -2466,6 +2497,11 @@ impl PgKernelStore {
             EffectOutcome::Failed { reason, .. } => ("failed", None, Some(reason)),
             EffectOutcome::Unknown { detail } => ("unknown", None, Some(detail)),
         };
+        // An outcome is recorded whatever the adapter wrote; only what names a person is left out.
+        let (ext_ref, err_msg) = (
+            ext_ref.map(without_contact_data),
+            err_msg.map(without_contact_data),
+        );
 
         // Never downgrade a Confirmed effect back to Failed/Unknown during concurrent webhook races
         if current.state != "confirmed" {
@@ -3205,6 +3241,9 @@ impl PgKernelStore {
         amount_minor: Option<i64>,
         unit: Option<&str>,
     ) -> Result<serde_json::Value, KernelError> {
+        impersonal("eventId", event_id)?;
+        impersonal("eventType", event_type)?;
+        impersonal("externalRef", external_ref.unwrap_or_default())?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let wh_idem = format!("psp:webhook:{event_id}");
         let wh_id = format!("wh-{event_id}");

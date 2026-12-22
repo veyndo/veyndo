@@ -9,6 +9,7 @@ pub mod cashier;
 pub mod crm;
 pub mod custom_values;
 pub mod customers;
+pub mod erasure;
 pub mod export_pages;
 pub mod imports;
 pub mod manual_orders;

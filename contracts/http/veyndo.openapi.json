@@ -14186,6 +14186,55 @@
       }
     },
     "/api/merchant/customers/{email}": {
+      "delete": {
+        "operationId": "deleteMerchantCustomersByEmail",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/operations/routes.rs",
+        "x-veyndo-permission": "customers.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
       "get": {
         "operationId": "getMerchantCustomersByEmail",
         "tags": [
@@ -47043,6 +47092,7 @@
             ]
           },
           "ttlSeconds": {
+            "maximum": 86400,
             "minimum": 1,
             "type": "integer"
           }
@@ -47087,6 +47137,7 @@
             "type": "integer"
           },
           "ttlSeconds": {
+            "maximum": 2592000,
             "minimum": 1,
             "type": [
               "integer",

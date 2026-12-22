@@ -14,7 +14,7 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | core | 0 | 0 | 0 |
 | pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
-| checkout | 27 | 3 | 24 |
+| checkout | 30 | 3 | 27 |
 | payments | 132 | 3 | 129 |
 | orders | 79 | 4 | 75 |
 | **all** | **373** | **20** | **353** |
@@ -140,6 +140,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
+- `components/checkout/src/domain/buyer.rs`: `acting_actor`, `economic_party`
 - `components/checkout/src/domain/cart_quote.rs`: `normalized_quantity`
 - `components/checkout/src/domain/session_payment.rs`: `attempt`, `has_saved_funding`, `provider`, `test_environment`
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
@@ -176,6 +177,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 
 Builds or reads a value without a decision of its own.
 
+- `components/checkout/src/domain/buyer.rs`: `account`
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`

@@ -3069,7 +3069,7 @@ Mutating EIS verb: evaluate authoritative pricing via pinned Rust or Wasm Valuat
 | --- | --- | --- |
 | `offerId` | string (min length 1) | yes |
 | `offerVersion` | integer (≥ 1) | yes |
-| `ttlSeconds` | integer or null (≥ 1) | no |
+| `ttlSeconds` | integer or null (≥ 1, ≤ 2592000) | no |
 | `valuationInput` | object | yes |
 | `valuationPortId` | string or null | no |
 
@@ -3131,7 +3131,7 @@ Mutating EIS verb: idempotently hold scarce pool capacity or time windows with l
 | `quantity` | integer (≥ 1) | yes |
 | `slotEndSecs` | integer or null | no |
 | `slotStartSecs` | integer or null | no |
-| `ttlSeconds` | integer (≥ 1) | yes |
+| `ttlSeconds` | integer (≥ 1, ≤ 86400) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

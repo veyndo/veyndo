@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_links WHERE tenant=$1 AND customer_id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bae6407e551fbf8f5064b808a316bf3fd4545627bbfa99049afd9ffcf1ab87d9"
+}

@@ -6,7 +6,7 @@ use crate::modular_commerce::load_builtin_profile;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
-use veyndo_core::{Result, bad};
+use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{Agreement, ModelLock, OfferVersion};
 use veyndo_kernel::effects::AttestationMode;
@@ -113,8 +113,6 @@ pub(crate) enum Origin {
 pub(crate) struct Terms<'a> {
     pub order: &'a str,
     pub buyer: &'a str,
-    /// Whether `buyer` is a company or customer account, which keeps the principal the shop gave it.
-    pub buyer_account: bool,
     pub currency: &'a str,
     pub total_minor: i64,
     pub cart: &'a str,
@@ -239,6 +237,32 @@ pub(crate) fn buyer_of(terms: &Terms<'_>) -> String {
     }
 }
 
+/// The principal the buyer trades as. A purchase is refused while the shop has it deactivated; an order that
+/// exists already keeps its record and leaves the principal as it is.
+async fn buyer_principal(
+    conn: &mut PgConnection,
+    tenant: &str,
+    terms: &Terms<'_>,
+    buyer: &str,
+) -> Result<String> {
+    let kind = match buyer.split_once(':') {
+        Some((kind @ ("company" | "order"), _)) => kind,
+        Some(("cart", _)) => "guest",
+        _ => "customer",
+    };
+    let principal = PgKernelStore::party_principal_in_conn(conn, tenant, buyer, kind)
+        .await
+        .map_err(kernel_error)?;
+    if !principal.active && terms.origin == Origin::Checkout {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "This buyer cannot order at the moment because the shop has deactivated them; please contact the shop"
+                .into(),
+        ));
+    }
+    Ok(principal.id)
+}
+
 /// Commit the agreement of an order once; a second call returns the first agreement unchanged.
 pub(crate) async fn open(
     conn: &mut PgConnection,
@@ -262,10 +286,7 @@ pub(crate) async fn open(
     }
     let buyer = buyer_of(terms);
     ensure_merchant(&mut *conn, tenant).await?;
-    let principal_id =
-        PgKernelStore::purchase_principal_in_conn(&mut *conn, tenant, &buyer, terms.buyer_account)
-            .await
-            .map_err(kernel_error)?;
+    let principal_id = buyer_principal(&mut *conn, tenant, terms, &buyer).await?;
     PgKernelStore::publish_model_lock_in_conn(&mut *conn, tenant, lock)
         .await
         .map_err(kernel_error)?;

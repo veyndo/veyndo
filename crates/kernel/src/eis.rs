@@ -8,6 +8,7 @@ use crate::principal::{APPROVAL_SECS_MAX, Mandate, OpenApproval};
 use crate::terms::{AgreementTerms, NO_TARIFF};
 use crate::terms::{published_currency, publishes_gross_tariff};
 use crate::traits::{KernelError, PortRuntimeKind, ProjectLock, VersionedPortId};
+use crate::validity;
 use crate::valuation::{DEFAULT_RULE, SettledTaxValuation, ValuationInput};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -203,7 +204,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "properties": {
                     "poolId": { "type": "string", "minLength": 1 },
                     "quantity": { "type": "integer", "minimum": 1 },
-                    "ttlSeconds": { "type": "integer", "minimum": 1 },
+                    "ttlSeconds": { "type": "integer", "minimum": 1, "maximum": validity::HOLD.max_secs },
                     "slotStartSecs": { "type": ["integer", "null"] },
                     "slotEndSecs": { "type": ["integer", "null"] }
                 },
@@ -224,7 +225,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "offerId": { "type": "string", "minLength": 1 },
                     "offerVersion": { "type": "integer", "minimum": 1 },
                     "valuationPortId": { "type": ["string", "null"] },
-                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": validity::QUOTE.max_secs },
                     "valuationInput": {
                         "type": "object",
                         "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency", "timeEpochSecs"],
@@ -1550,11 +1551,17 @@ pub async fn build_action_space_report(
 ) -> Result<ActionSpaceReport, KernelError> {
     let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
     let model_locks = store.list_model_locks(&scope.tenant).await?;
-    let offers = store.list_offers(&scope.tenant, None).await?;
     let pools = store.list_resource_pools(&scope.tenant).await?;
     let mandates = store
         .effective_mandates(&scope.tenant, &scope.principal_id)
         .await?;
+    let sale = buyer::Sale {
+        registry,
+        evaluators: &evaluators,
+        locks: &model_locks,
+        mandates: &mandates,
+    };
+    let offers = buyer::listed_offers(scope, &sale, store.list_offers(&scope.tenant, None).await?);
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
@@ -1593,9 +1600,9 @@ pub async fn build_action_space_report(
         &effects,
         &mandates,
     );
-    let is_buyer = match &agreement {
-        Some(agreement) if scope.role == buyer::BUYER => {
-            buyer::is_buyer_of(store, scope, agreement).await?
+    let speaks_for_buyer = match &agreement {
+        Some(agreement) if buyer::is_storefront(scope) => {
+            buyer::is_buyer_of(store, scope, &agreement.id).await?
         }
         _ => false,
     };
@@ -1610,18 +1617,21 @@ pub async fn build_action_space_report(
         .open_approvals(
             &scope.tenant,
             &scope.principal_id,
-            buyer::verbs(&scope.role).is_none(),
+            !buyer::is_storefront(scope),
         )
         .await?;
-    authority::shape(&mut report, scope, &amendments, approvals);
+    let side = match &agreement {
+        Some(agreement) if scope.role != buyer::GUEST => {
+            Some(authority::party(store, scope, &agreement.id).await?)
+        }
+        _ => None,
+    };
+    authority::shape(&mut report, scope, &amendments, side.as_deref(), approvals);
     let offered = buyer::Offered {
-        registry,
-        evaluators: &evaluators,
+        sale: &sale,
         offers: &offers,
-        locks: &model_locks,
-        mandates: &mandates,
         obligations: &obligations,
-        buyer: is_buyer,
+        buyer: speaks_for_buyer,
     };
     buyer::shape(&mut report, scope, &offered);
     Ok(report)
@@ -1715,13 +1725,23 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
+            let model_locks = store.list_model_locks(&scope.tenant).await?;
+            let mandates = store
+                .list_mandates(&scope.tenant, Some(&scope.principal_id))
+                .await?;
+            let sale = buyer::Sale {
+                registry,
+                evaluators,
+                locks: &model_locks,
+                mandates: &mandates,
+            };
             let offers = buyer::listed_offers(
                 scope,
+                &sale,
                 store
                     .list_offers(&scope.tenant, parsed.model_id.as_deref())
                     .await?,
             );
-            let model_locks = store.list_model_locks(&scope.tenant).await?;
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
             let enriched: Vec<Value> = offers
@@ -2017,7 +2037,7 @@ async fn eis_exec_binding_verb(
                         &scope.principal_id,
                         port.as_ref(),
                         parsed.valuation_input,
-                        parsed.ttl_seconds.unwrap_or(300),
+                        parsed.ttl_seconds.unwrap_or(validity::DEFAULT_QUOTE_SECS),
                     )
                     .await?
             };
@@ -2194,7 +2214,7 @@ pub async fn execute_eis_verb_traced(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     project_lock: &ProjectLock,
-    scope: RequestScope,
+    mut scope: RequestScope,
     raw_operation: &str,
     mut args: Value,
     idempotency: IdempotencyKey,
@@ -2291,6 +2311,10 @@ pub async fn execute_eis_verb_traced(
         .saturating_sub(st.exec_trace.outbox_duration_us)
         .saturating_sub(st.exec_trace.effect_adapter_duration_us);
 
+    if canonical_verb == "commit_agreement" && buyer::is_storefront(&scope) {
+        // What a caller has just bound is theirs to see.
+        scope.agreement = st.agreement_hint.clone();
+    }
     let post_space = build_action_space_report(
         store,
         registry,

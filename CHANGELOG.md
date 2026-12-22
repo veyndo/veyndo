@@ -20,6 +20,7 @@ Breaking for API clients. These rules now hold:
 - An idempotency key closes one period. Each reading is billed with the tariff of the line its meter names when
   several lines price the same unit, and `capMinor` limits a period whatever the price rule adds.
 - `handover/import` publishes imported compositions with their tariffs.
+
 ## Mandates, approvals and amendments · 22 December 2026
 
 Breaking for API clients. These rules now hold, see
@@ -54,19 +55,29 @@ Breaking for API clients. These rules now hold:
   with `settings.write` for a write and `orders.read` for a read. A call in the role `buyer` follows
   the buyer rules below. A Glass run for a named principal or agreement needs `orders.read`.
 - **Signed-in customers** on `/store-api/commerce/eis/*` and over MCP act as their own principal and
-  see and change only agreements they are a party of. A server acts for a customer with a merchant
-  credential, under the same two permissions. A linked shopping agent never commits or attests; it
-  buys through `checkout.complete`.
-- **Visitors** may discover offers, request quotes and hold capacity as the shared principal `buyer`.
-  Naming a principal, any agreement and every other verb are refused.
+  see and change only agreements they are a party of or whose order is theirs. A server acts for a
+  customer with a merchant credential, under the same two permissions. A linked shopping agent never
+  commits or attests; it buys through `checkout.complete`.
+- **Employees** act as their company on its agreements, within the purchase rights of their unit.
+- **Visitors** may discover offers, request quotes and hold capacity as the shared principal `buyer`,
+  and reach the agreement of an order with the cart token it was placed with. Naming a principal,
+  another agreement and every other verb are refused with 401.
+- **Who the buyer is:** the checkout names the signed-in account, the company or the cart the token
+  proves; the `session` text of a cart names nobody. A principal the shop has deactivated stays
+  deactivated, and its owner's checkout is refused with 403.
 - **`read_ledger_statement`** needs an `agreementId` from a buyer and shows their accounts, balances
   and entries of that agreement. **`commit_agreement`** accepts `quoteId`, `allocationIds` and
   `approvalDigest`. **`submit_attestation`** covers obligations the caller owes, as the principal the
   agreement was quoted for or by name, that the model leaves to a person (`triggerKind` `manual` or
-  `attestation`), never a `ledger`, `effect` or `allocation` type and no `outboxEffect`.
+  `attestation`), never a `ledger`, `effect` or `allocation` type and no `outboxEffect`. **`GET
+  /store-api/commerce/eis/action-space`** accepts `orderId`.
 - **Quotes:** unit price, tax rate, currency and evaluator come from the published offer and its
   model. A request may leave them out; a contradicting value is refused, as is an offer without one
-  published price. Buyers and visitors see active offers only.
+  published price. Buyers and visitors see offers on sale only.
+- **Durations:** `ttlSeconds` is at most 24 hours for a hold and 30 days for a quote; a longer one is
+  refused.
+- **References, not people:** the kernel refuses names and contact data in references, evidence and
+  payloads with 400, and a model with an unknown `triggerKind`.
 - **`GET /store-api/commerce/entitlements/{holder}`** needs the customer session of the holder or of
   the order, the cart token (`sw-context-token`) for a cart or order ID, or a merchant credential
   with `orders.read`, which looks up by holder.
@@ -78,14 +89,22 @@ What to set up, through `POST /api/merchant/commerce/eis/setup`
 ([details](docs/modular-business-models.md#who-may-act-and-at-which-price)):
 
 - Each customer who quotes, holds or commits over EIS needs a principal with `partyRef` = account ID
-  and an active mandate in the role `buyer`. The mandate of the shared principal `buyer` covers
-  visitors only. The normal checkout needs neither.
+  and an active mandate in the role `buyer`; a company needs one for `company:<company ID>`. The
+  mandate of the shared principal `buyer` covers visitors only. The normal checkout needs neither.
 - An offer or its model states the price as `priceMinor`, the rate as `taxBps` or `taxRateBps`, and
   the `currency`. **Without a rate a quote carries no tax.**
 - A Wasm evaluator prices storefront quotes only if the model pins it under `pinnedPorts`; otherwise
   the built-in linear one applies. Rebuild storefront experiences made before this release.
 - Quotes issued before this release keep their price until they expire; expire open ones with the
   rollout if the shop wants them issued under these rules.
+
+## Customer erasure · 22 December 2026
+
+- `DELETE /api/merchant/customers/{email}` removes the person behind an account at its revision and
+  emits `customer.erased`. It also covers product reviews, company quotes and approvals, running
+  flows and what payment providers reported about the payer. Orders, agreements and balances keep the
+  account ID ([what it covers and what stays](docs/european-operation.md#erase-a-customer)).
+- A sign-in or a new cart that arrives while the account is erased is answered with 401.
 
 ## V4 foundation · 21 December 2026
 

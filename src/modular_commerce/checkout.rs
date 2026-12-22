@@ -21,22 +21,9 @@ use veyndo_orders::store::commerce_models as order_store;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct PartyRefView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyRefView,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
 struct CheckoutOrderView {
     id: String,
     obligations: Vec<Obligation>,
-    party_context: Option<PartyContextView>,
 }
 
 #[derive(serde::Serialize)]
@@ -390,7 +377,6 @@ pub(crate) async fn bind_checkout_obligations(
         &opening::Terms {
             order: &order_id,
             buyer: &draft.buyer_ref,
-            buyer_account: draft.buyer_account,
             currency: &draft.currency,
             total_minor: draft.total_minor,
             cart: &draft.cart_id,
@@ -408,17 +394,11 @@ pub(crate) async fn bind_checkout_obligations(
     if parsed.obligations.is_empty() {
         return Ok(());
     }
-    let holder_id = parsed
-        .party_context
-        .as_ref()
-        .map(|p| p.economic_party.id.clone())
-        .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| order_id.clone());
     let records = attach_fulfilment_records(
         &mut *tx,
         tenant,
         &agreement,
-        &holder_id,
+        &draft.buyer_ref,
         &parsed.obligations,
         &windows,
     )

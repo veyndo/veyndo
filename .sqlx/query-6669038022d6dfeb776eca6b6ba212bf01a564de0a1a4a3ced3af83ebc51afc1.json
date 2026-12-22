@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE customers SET email=$1,password_hash='!',profile='{}',company=NULL,automation='{}',custom=NULL,active=false,first_login=NULL,last_login=NULL,last_payment_method_id=NULL,revision=revision+1 WHERE tenant=$2 AND id=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6669038022d6dfeb776eca6b6ba212bf01a564de0a1a4a3ced3af83ebc51afc1"
+}

@@ -59,6 +59,13 @@ pub async fn login(host: &dyn SignIn, a: &State, h: &RequestContext, v: &Value) 
     if c.status != "open" {
         return Err(conflict("Cart is terminal"));
     }
+    // The password check takes a while; the account must still be there when the cart takes on its data.
+    if !store::record_login(&mut tx, &t, email).await? {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Invalid credentials".into(),
+        ));
+    }
     c.data.email = Some(email.into());
     c.data.customer_id = Some(r.id.clone());
     let mut selected = selection(&c.data);
@@ -84,7 +91,6 @@ pub async fn login(host: &dyn SignIn, a: &State, h: &RequestContext, v: &Value) 
     purchases()?
         .bind_cart(&mut tx, &c.id, &json!(c.data), &new_token)
         .await?;
-    store::record_login(&mut tx, &t, email).await?;
     tx.commit().await?;
     c.token = new_token;
     c.revision += 1;

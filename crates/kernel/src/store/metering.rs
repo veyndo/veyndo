@@ -3,6 +3,7 @@ use super::PgKernelStore;
 use super::history::{meter_period_id, record_meter_close};
 use crate::effects::MeterReading;
 use crate::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
+use crate::references::impersonal;
 use crate::terms::{MeteredUsage, PeriodBill, TermsInForce};
 use crate::traits::{KernelError, ValuationPort, VersionedPortId};
 use sqlx::PgConnection;
@@ -117,6 +118,14 @@ impl PgKernelStore {
                 "billing period '{}' is closed",
                 reading.period_key
             )));
+        }
+        for (field, value) in [
+            ("periodKey", &reading.period_key),
+            ("meterKey", &reading.meter_key),
+            ("unit", &reading.unit),
+            ("idempotencyKey", &reading.idempotency_key),
+        ] {
+            impersonal(field, value)?;
         }
         sqlx::query!(
             r#"

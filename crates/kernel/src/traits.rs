@@ -580,6 +580,9 @@ pub fn compile_model(def: ModelDefinition, lock: &ProjectLock) -> Result<ModelLo
             )));
         }
     }
+    for node in &def.obligations {
+        node.validate().map_err(|e| CompileError(e.message))?;
+    }
     let dag = ObligationDag::new(def.obligations.clone(), def.edges.clone());
     dag.validate_acyclic()
         .map_err(|e| CompileError(format!("obligation DAG cycle detected: {e}")))?;
@@ -613,6 +616,10 @@ pub struct RequestScope {
     pub tenant: String,
     pub principal_id: String,
     pub role: String,
+    /// The one agreement a storefront host has proven to be the caller's although its principal is no party, for
+    /// example by the token of the cart it was ordered with. Only the host sets it; it is never read from a request.
+    #[serde(skip)]
+    pub agreement: Option<String>,
 }
 
 /// Deterministic 64-hex idempotency token required on mutating kernel verbs.

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM session_signal_events WHERE tenant=$1 AND customer_id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4fbdb9bebf65f0a8437f2d636ba2cb02ef3952aeec3d8720cbb42cd36e40b889"
+}

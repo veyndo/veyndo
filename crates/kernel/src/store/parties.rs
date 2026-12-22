@@ -1,5 +1,9 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
-use super::{Kind, PgKernelStore, record};
+use super::PgKernelStore;
+use super::history::record;
+use crate::principal::Principal;
+use crate::references::reference;
+use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
@@ -33,50 +37,115 @@ impl PgKernelStore {
         }
     }
 
-    /// The principal a purchase is booked for. An account keeps the principal the shop gave it, with its state; otherwise the purchase names `principal:<buyer>`.
-    pub async fn purchase_principal_in_conn(
+    /// The principal a party trades as: the one the shop gave it, in the state the shop gave it, else a new
+    /// active `principal:<party>`. Trading never changes whether a principal is active.
+    pub async fn party_principal_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
-        buyer: &str,
-        account: bool,
-    ) -> Result<String, KernelError> {
-        if account
-            && let Some(known) = sqlx::query_scalar!(
-                r#"SELECT id AS "id!" FROM public.kernel_principals WHERE tenant = $1 AND party_ref = $2"#,
-                tenant,
-                buyer
-            )
-            .fetch_optional(&mut *conn)
-            .await
-            .map_err(|e| KernelError::internal(format!("query purchase principal failed: {e}")))?
-        {
+        party: &str,
+        display_kind: &str,
+    ) -> Result<Principal, KernelError> {
+        if let Some(known) = Self::trading_principal(&mut *conn, tenant, party).await? {
             return Ok(known);
         }
-        let id = format!("principal:{buyer}");
-        let changed = sqlx::query_scalar!(
-            r#"INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
-               VALUES ($1, $2, $3, 'customer', true, 1)
-               ON CONFLICT (tenant, id) DO UPDATE SET
-                   party_ref = EXCLUDED.party_ref,
-                   revision = public.kernel_principals.revision + 1
-               WHERE public.kernel_principals.party_ref IS DISTINCT FROM EXCLUDED.party_ref
-               RETURNING id AS "id!""#,
+        let new = Principal {
+            tenant: tenant.into(),
+            id: format!("principal:{party}"),
+            party_ref: party.into(),
+            display_kind: display_kind.into(),
+            active: true,
+            revision: 1,
+        };
+        if Self::add_principal(&mut *conn, &new).await? {
+            return Ok(new);
+        }
+        // Someone else named this party meanwhile; what they decided about it stands.
+        Self::trading_principal(conn, tenant, party)
+            .await?
+            .ok_or_else(|| KernelError::conflict("the principal of this party is being changed"))
+    }
+
+    /// The principal a party already has, held until the caller's transaction ends.
+    async fn trading_principal(
+        conn: &mut PgConnection,
+        tenant: &str,
+        party: &str,
+    ) -> Result<Option<Principal>, KernelError> {
+        let Some(known) = sqlx::query!(
+            r#"SELECT id AS "id!", party_ref AS "party_ref!", display_kind AS "display_kind!",
+                      active AS "active!", revision AS "revision!"
+               FROM public.kernel_principals
+               WHERE tenant = $1 AND (party_ref = $2 OR id = 'principal:' || $2::text)
+               ORDER BY party_ref = $2 DESC LIMIT 1 FOR SHARE"#,
             tenant,
-            id,
-            buyer
+            party
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("upsert purchase principal failed: {e}")))?;
-        if changed.is_some() {
-            let saved = std::slice::from_ref(&id);
-            record(conn, tenant, Kind::Principal, saved, "principal.saved").await?;
+        .map_err(|e| KernelError::internal(format!("query trading principal failed: {e}")))?
+        else {
+            return Ok(None);
+        };
+        let principal = Principal {
+            tenant: tenant.into(),
+            id: known.id,
+            party_ref: party.into(),
+            display_kind: known.display_kind,
+            active: known.active,
+            revision: known.revision,
+        };
+        if known.party_ref == party {
+            return Ok(Some(principal));
         }
-        Ok(id)
+        // `principal:<party>` belongs to this party alone, whatever it was registered for before.
+        Self::upsert_principal_in_conn(conn, &principal)
+            .await
+            .map(Some)
+    }
+
+    /// Adds a principal; `false` when its ID or its party already has one, which stays as it is.
+    async fn add_principal(
+        conn: &mut PgConnection,
+        principal: &Principal,
+    ) -> Result<bool, KernelError> {
+        Self::admit_principal(principal)?;
+        let added = sqlx::query!(
+            r#"INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
+               VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING"#,
+            principal.tenant,
+            principal.id,
+            principal.party_ref,
+            principal.display_kind,
+            principal.active,
+            principal.revision
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("add principal failed: {e}")))?
+        .rows_affected()
+            == 1;
+        if added {
+            record(
+                conn,
+                &principal.tenant,
+                Kind::Principal,
+                std::slice::from_ref(&principal.id),
+                "principal.saved",
+            )
+            .await?;
+        }
+        Ok(added)
+    }
+
+    /// Admits a principal by its names: references without a person in them.
+    pub(super) fn admit_principal(principal: &Principal) -> Result<(), KernelError> {
+        reference("principalId", &principal.id)?;
+        reference("partyRef", &principal.party_ref)?;
+        reference("displayKind", &principal.display_kind)
     }
 
     /// The party a principal stands for.
-    pub(crate) async fn principal_party(
+    pub async fn principal_party(
         &self,
         tenant: &str,
         principal_id: &str,

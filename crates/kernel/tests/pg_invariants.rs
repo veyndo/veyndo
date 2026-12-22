@@ -929,6 +929,13 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         .await
         .unwrap();
     assert_eq!(marked.state, EffectState::Unknown);
+    let noted = store
+        .mark_effect_unknown(&tenant, &effect_id, "no answer for vera@example.test")
+        .await
+        .unwrap()
+        .last_error
+        .unwrap();
+    assert!(!noted.contains("vera"), "the record names nobody: {noted}");
 
     let reconciled = store
         .reconcile_effect_outside_tx(&tenant, &effect_id, &recovery_adapter)
@@ -969,4 +976,123 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         1
     );
     server_handle.abort();
+}
+
+/// The shop deactivates a buyer in the moment they first trade: the first purchase waits for that decision and keeps it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_first_purchase_keeps_a_principal_deactivated_meanwhile() {
+    let store = connect_store().await;
+    let tenant = format!("t-meanwhile-{}", uuid::Uuid::new_v4());
+    // The shop may use the name the checkout would give, or one of its own.
+    for (party, name) in [("acct-1", "principal:acct-1"), ("acct-2", "crm-2")] {
+        let mut shop = scoped(&store, &tenant).await;
+        PgKernelStore::upsert_principal_in_conn(
+            &mut shop,
+            &Principal {
+                tenant: tenant.clone(),
+                id: name.into(),
+                party_ref: party.into(),
+                display_kind: "customer".into(),
+                active: false,
+                revision: 1,
+            },
+        )
+        .await
+        .unwrap();
+        let mut purchase = scoped(&store, &tenant).await;
+        let trading = tokio::spawn({
+            let tenant = tenant.clone();
+            async move {
+                let found = PgKernelStore::party_principal_in_conn(
+                    &mut purchase,
+                    &tenant,
+                    party,
+                    "customer",
+                )
+                .await;
+                purchase.commit().await.unwrap();
+                found
+            }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        assert!(!trading.is_finished(), "the purchase waits for the shop");
+        shop.commit().await.unwrap();
+        let principal = trading.await.unwrap().expect("the party has a principal");
+        assert_eq!(
+            (principal.id.as_str(), principal.active),
+            (name, false),
+            "{party}"
+        );
+    }
+}
+
+/// A model compiled elsewhere passes the same checks as one compiled here before it is stored.
+#[tokio::test]
+async fn a_model_from_elsewhere_is_checked_before_it_is_stored() {
+    let store = connect_store().await;
+    let tenant = format!("t-elsewhere-{}", uuid::Uuid::new_v4());
+    let lock = |change: fn(&mut ObligationNode)| {
+        let mut lock = compile_model(
+            ModelDefinition {
+                model_id: "elsewhere".into(),
+                version: "1.0.0".into(),
+                required_capabilities: Vec::new(),
+                parameters: BTreeMap::new(),
+                obligations: vec![ObligationNode {
+                    node_key: "deliver".into(),
+                    debtor_party: "merchant".into(),
+                    creditor_party: "buyer".into(),
+                    type_uri: "veyndo:test:deliver".into(),
+                    payload: serde_json::json!({}),
+                    state: ObligationState::Pending,
+                    trigger_kind: "manual".into(),
+                }],
+                edges: Vec::new(),
+            },
+            &resolve_project(
+                ProjectSpec {
+                    project_id: "elsewhere".into(),
+                    module_requirements: BTreeMap::new(),
+                    required_capabilities: Vec::new(),
+                },
+                &[],
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        change(&mut lock.definition.obligations[0]);
+        lock
+    };
+    for (what, changed) in [
+        (
+            "a trigger",
+            lock(|node| node.trigger_kind = "whenever".into()),
+        ),
+        (
+            "contact data",
+            lock(|node| node.payload = serde_json::json!({"notify": "vera@example.test"})),
+        ),
+        (
+            "contact data as a side",
+            lock(|node| node.creditor_party = "vera@example.test".into()),
+        ),
+    ] {
+        let refused = store.publish_model_lock(&tenant, &changed).await;
+        assert_eq!(refused.expect_err(what).code, "validation_error", "{what}");
+    }
+    store
+        .publish_model_lock(&tenant, &lock(|_| ()))
+        .await
+        .expect("nothing of a refused model is stored");
+}
+
+/// A transaction that sees and writes the rows of one shop.
+async fn scoped(store: &PgKernelStore, tenant: &str) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = store.pool().begin().await.unwrap();
+    sqlx::query("SELECT set_config('rac.tenant', $1, true)")
+        .bind(tenant)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx
 }

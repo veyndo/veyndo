@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE flow_jobs j SET\n            definition=jsonb_build_object('flow',definition->'flow','event',definition->'event','orderId',definition->'orderId'),\n            execution='{}',result=NULL,cursor=NULL,lease_until=NULL,\n            error=CASE state WHEN 'queued' THEN 'The customer was erased before this step' WHEN 'running' THEN 'The customer was erased during this step; it may have taken effect' ELSE error END,\n            state=CASE WHEN state IN ('queued','running') THEN 'cancelled' ELSE state END\n          WHERE tenant=$1 AND to_jsonb(j)::text ~* $2 RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "flow_jobs",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "67e87e6b330695416628a6450db686c5251683eb4c8fe2e204f1282228582a36"
+}

@@ -26,14 +26,14 @@ pub async fn active_account(a: &State, t: &str, email: &str) -> Result<Option<Ac
     .await?)
 }
 
-/// Records the first and the latest login of the account.
-pub async fn record_login(conn: &mut PgConnection, t: &str, email: &str) -> Result<()> {
-    sqlx::query!(
-        "UPDATE customers SET first_login=coalesce(first_login,now()),last_login=now() WHERE tenant=$1 AND email=$2",
+/// Records the first and the latest login of the account and holds it for the transaction; `false` when it is gone or inactive by now.
+pub async fn record_login(conn: &mut PgConnection, t: &str, email: &str) -> Result<bool> {
+    let recorded = sqlx::query!(
+        "UPDATE customers SET first_login=coalesce(first_login,now()),last_login=now() WHERE tenant=$1 AND email=$2 AND active",
         t,
         email
     )
     .execute(conn)
     .await?;
-    Ok(())
+    Ok(recorded.rows_affected() == 1)
 }

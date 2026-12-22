@@ -10,7 +10,14 @@ pub trait SignIn: Send + Sync {
     fn view<'a>(&'a self, cart: &'a StoredCart) -> PortFuture<'a, Value>;
 }
 
-/// What a customer's order metrics, guest contacts and buyer sign-in need from the carts and orders above the customers component.
+/// The account whose person is being removed: the ID that stays and the address that goes.
+#[derive(Clone, Copy)]
+pub struct Erased<'a> {
+    pub id: &'a str,
+    pub email: &'a str,
+}
+
+/// What a customer's order metrics, guest contacts, buyer sign-in and erasure need from the components above the customers component.
 pub trait Purchases: Send + Sync {
     /// The cart of a context token under an update lock.
     fn lock_cart<'a>(
@@ -34,6 +41,22 @@ pub trait Purchases: Send + Sync {
         t: &'a str,
         email: &'a str,
         salt: &'a str,
+    ) -> PortFuture<'a, ()>;
+    /// Locks every cart of the account. A purchase and a sign-in take the cart before the account; so does an erasure.
+    fn hold_carts<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        person: Erased<'a>,
+    ) -> PortFuture<'a, ()>;
+    /// Removes the person from what the components above keep about an account: contact data and choices of its carts,
+    /// reviews, observations, company memberships with their quotes and approvals, saved payment methods and the change
+    /// history. Refuses while a subscription runs.
+    fn forget<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        person: Erased<'a>,
     ) -> PortFuture<'a, ()>;
     /// Count, total amount and latest date of the orders bound to the account ID.
     fn order_totals<'a>(

@@ -110,11 +110,9 @@ impl veyndo_orders::ports::OrderCarts for OrderCartAdapter {
         cart: &'a str,
         order: &'a serde_json::Value,
     ) -> PortFuture<'a, ()> {
-        Box::pin(
-            veyndo_checkout::store::order_snapshot::mirror_if_not_compact(
-                conn, tenant, cart, order,
-            ),
-        )
+        Box::pin(veyndo_checkout::store::order_snapshot::mirror(
+            conn, tenant, cart, order,
+        ))
     }
     fn custom<'a>(
         &'a self,

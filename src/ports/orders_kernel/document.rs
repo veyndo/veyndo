@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::document::{self, lenient};
+use veyndo_core::party::PartyRef;
 use veyndo_core::{Result, bad};
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::AttestationMode;
@@ -33,17 +34,11 @@ struct MoneyView {
     minor: i64,
 }
 
+/// The company of a business order.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-struct PartyView {
-    id: String,
-    kind: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyView,
+struct CompanyView {
+    company_id: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -73,7 +68,7 @@ struct OrderView {
     #[serde(deserialize_with = "lenient")]
     money: Option<MoneyView>,
     #[serde(deserialize_with = "lenient")]
-    party_context: Option<PartyContextView>,
+    b2b: Option<CompanyView>,
     #[serde(deserialize_with = "lenient")]
     order_customer: Option<CustomerView>,
     #[serde(deserialize_with = "lenient")]
@@ -86,6 +81,27 @@ struct OrderView {
 impl OrderView {
     fn historical(&self) -> bool {
         self.state.as_deref() == Some("historical") || self.historical_import.is_some()
+    }
+
+    /// The buyer the server recorded: the company, the customer account or the cart of the order. The party a
+    /// document describes in other words identifies nobody.
+    fn buyer(&self, tenant: &str) -> String {
+        let company = self.b2b.as_ref().map(|b2b| b2b.company_id.as_str());
+        let account = self
+            .order_customer
+            .as_ref()
+            .and_then(|customer| customer.customer_id.as_deref());
+        let cart = self.cart.as_ref().and_then(|cart| cart.id.as_deref());
+        let known = |id: &&str| !id.trim().is_empty();
+        company
+            .filter(known)
+            .map(|id| PartyRef::company(tenant, id))
+            .or(account
+                .filter(known)
+                .map(|id| PartyRef::account(tenant, id)))
+            .or(cart.filter(known).map(|id| PartyRef::cart(tenant, id)))
+            .map(|party| party.reference())
+            .unwrap_or_default()
     }
 }
 
@@ -264,27 +280,11 @@ async fn opened(
         .money
         .as_ref()
         .ok_or_else(|| bad("The order has no price its agreement could open with"))?;
-    let party = view
-        .party_context
-        .as_ref()
-        .map(|party| &party.economic_party)
-        .filter(|party| !party.id.is_empty());
-    let company = party.is_some_and(|party| party.kind == "organization");
-    let customer = view
-        .order_customer
-        .as_ref()
-        .and_then(|customer| customer.customer_id.as_deref())
-        .filter(|id| !id.is_empty());
-    let buyer = party
-        .map(|party| party.id.as_str())
-        .or(customer)
-        .unwrap_or_default();
     let cart = view.cart.as_ref();
     let items = cart.and_then(|cart| cart.line_items.as_ref());
     let terms = Terms {
         order: &view.id,
-        buyer,
-        buyer_account: company || customer.is_some_and(|account| account == buyer),
+        buyer: &view.buyer(tenant),
         currency: money.currency.as_ref().map_or("", |c| c.code.as_str()),
         total_minor: money.minor,
         cart: cart.and_then(|cart| cart.id.as_deref()).unwrap_or_default(),
@@ -299,4 +299,32 @@ async fn opened(
         },
     };
     open(conn, tenant, &terms, &lock).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recorded_order_names_its_company_account_or_cart_and_no_text() {
+        let buyer = |order: Value| document::view::<OrderView>(&order).buyer("shop");
+        let text = json!({"economicParty": {"id": "account-1"}});
+        assert_eq!(
+            buyer(json!({"id": "o", "partyContext": text, "cart": {"id": "c1"}})),
+            "cart:c1"
+        );
+        assert_eq!(
+            buyer(
+                json!({"id": "o", "partyContext": text, "cart": {"id": "c1"},
+                "orderCustomer": {"customerId": "account-2"}})
+            ),
+            "account-2"
+        );
+        assert_eq!(
+            buyer(json!({"id": "o", "b2b": {"companyId": "acme"},
+                "orderCustomer": {"customerId": "account-2"}})),
+            "company:acme"
+        );
+        assert_eq!(buyer(json!({"id": "o", "partyContext": text})), "");
+    }
 }

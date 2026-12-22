@@ -189,6 +189,12 @@ def manual_order(headers):
     order = request(headers, path+'complete', completion)
     assert order['orderCustomer']['customerId'] == buyer['id']
     assert request(headers, path+'complete', completion)['id'] == order['id']
+    # Erasing the buyer reaches the components this server has, and leaves the order.
+    account = '/api/merchant/customers/'+headers['x-tenant']+'-buyer@example.test'
+    revision = request(headers, account)['revision']
+    assert request(headers, account, {'revision': revision}, method='DELETE') == {'erased': True, 'customerId': buyer['id']}
+    kept = request(headers, '/api/merchant/orders/'+order['id'])
+    assert kept['orderCustomer']['customerId'] == buyer['id']
 
 
 def company(headers):
@@ -441,6 +447,13 @@ def packaged_server(bundle, omitted):
         finally:
             stop(process)
         if 'b2b' in omitted:
+            # The standard server contains company code, but this database has no company tables yet.
+            process = serve(env, 'http://'+address, log, project_lock=lock)
+            try:
+                manual_order(owner)
+                print('PASS standard server erases a customer before company tables exist')
+            finally:
+                stop(process)
             enable_procurement(env, owner['x-tenant'])
         process = serve(env, 'http://'+address, log)
         try:

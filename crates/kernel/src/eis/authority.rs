@@ -1,5 +1,5 @@
 //! How the EIS verbs bind money and change agreements: which amount an action states, for which side a caller speaks, who still has to approve, and what the action space shows of it.
-use super::buyer::{BUYER, GUEST};
+use super::buyer::{self, GUEST};
 use super::{
     AcceptAmendmentArgs, ActionSpaceEntry, ActionSpaceReport, ApproveMandateActionArgs,
     CommitAgreementArgs, EisExecState, OutboxRequestSpec, ProposeAmendmentArgs,
@@ -9,6 +9,7 @@ use crate::binding::{Agreement, Amendment, Quote, SELLER_PARTY};
 use crate::bound_amount::BoundAmount;
 use crate::effects::{Attestation, EffectState, OutboxEffect};
 use crate::principal::{APPROVAL_SECS, OpenApproval};
+use crate::references::stated_proof;
 use crate::store::{
     Acceptance, AmendmentDelta, Binding, BoundAction, NewOutboxEffect, PgKernelStore,
 };
@@ -26,14 +27,21 @@ fn short(digest: &str) -> &str {
     &digest[..16]
 }
 
-/// The side a caller speaks for: a customer as their own principal, every merchant role as the seller.
-fn party(scope: &RequestScope) -> Result<&str, KernelError> {
-    match scope.role.as_str() {
-        BUYER => Ok(&scope.principal_id),
-        GUEST => Err(KernelError::unauthenticated(
-            "Sign in first: a visitor without an account is no party of an agreement",
-        )),
-        _ => Ok(SELLER_PARTY),
+/// The side of an agreement a caller speaks for: a customer or an employee as its buyer, every merchant role as the seller.
+pub(super) async fn party(
+    store: &PgKernelStore,
+    scope: &RequestScope,
+    agreement_id: &str,
+) -> Result<String, KernelError> {
+    if scope.role == GUEST {
+        return Err(KernelError::unauthenticated(
+            "Sign in first: a visitor without an account changes no agreement",
+        ));
+    }
+    if buyer::is_storefront(scope) {
+        buyer::speaks_for(store, scope, agreement_id).await
+    } else {
+        Ok(SELLER_PARTY.into())
     }
 }
 
@@ -138,6 +146,7 @@ pub(super) async fn propose_amendment(
         parsed.agreement_id,
         digest(&(&delta_dag, &delta_ledger))?
     );
+    let side = party(store, scope, &parsed.agreement_id).await?;
     let mut action = store
         .begin_action(&scope.tenant, &scope.principal_id, "propose_amendment")
         .await?;
@@ -152,7 +161,7 @@ pub(super) async fn propose_amendment(
             delta_ledger,
             state: "proposed".into(),
             proposer_principal_id: scope.principal_id.clone(),
-            proposer_party: Some(party(scope)?.to_string()),
+            proposer_party: Some(side),
             approved_by_principal_id: None,
             digest: String::new(),
             idempotency_key: idem_str.to_string(),
@@ -190,6 +199,7 @@ pub(super) async fn accept_amendment(
     st: &mut EisExecState,
 ) -> Result<Value, KernelError> {
     let parsed: AcceptAmendmentArgs = parse_typed_args("accept_amendment", args)?;
+    let side = party(store, scope, &parsed.agreement_id).await?;
     let mut action = store
         .begin_action(&scope.tenant, &scope.principal_id, "accept_amendment")
         .await?;
@@ -200,7 +210,7 @@ pub(super) async fn accept_amendment(
         &parsed.amendment_id,
         Acceptance {
             principal_id: &scope.principal_id,
-            party: party(scope)?,
+            party: &side,
             proposal_digest: &parsed.proposal_digest,
         },
     )
@@ -241,6 +251,10 @@ pub(super) async fn submit_attestation(
     st: &mut EisExecState,
 ) -> Result<Value, KernelError> {
     let parsed: SubmitAttestationArgs = parse_typed_args("submit_attestation", args)?;
+    stated_proof("evidence", &parsed.evidence)?;
+    if let Some(effect) = &parsed.outbox_effect {
+        PgKernelStore::admit_effect(&effect.adapter_id, &effect.action, &effect.payload)?;
+    }
     let attestation = Attestation {
         tenant: scope.tenant.clone(),
         id: format!(
@@ -253,7 +267,7 @@ pub(super) async fn submit_attestation(
         ),
         agreement_id: parsed.agreement_id.clone(),
         obligation_id: parsed.obligation_id.clone(),
-        attester_principal_id: scope.principal_id.clone(),
+        attester_principal_id: buyer::speaks_for(store, scope, &parsed.agreement_id).await?,
         attestation_type: parsed.attestation_type,
         proof_digest: parsed.proof_digest,
         evidence: parsed.evidence,
@@ -264,7 +278,7 @@ pub(super) async fn submit_attestation(
         .await?;
     let (stored, newly_satisfied) =
         PgKernelStore::submit_attestation_in_conn(action.conn(), &attestation).await?;
-    if stored.attester_principal_id != scope.principal_id {
+    if stored.attester_principal_id != attestation.attester_principal_id {
         return Err(KernelError::conflict(
             "this idempotency key already attested for another principal",
         ));
@@ -414,13 +428,13 @@ pub(super) fn shape(
     report: &mut ActionSpaceReport,
     scope: &RequestScope,
     amendments: &[Amendment],
+    side: Option<&str>,
     approvals: Vec<OpenApproval>,
 ) {
-    let own = party(scope).ok();
     let mut actions = Vec::with_capacity(report.actions.len());
     for mut entry in std::mem::take(&mut report.actions) {
         let denial = match entry.verb.as_str() {
-            "accept_amendment" => proposed_by_caller(&entry, amendments, scope, own),
+            "accept_amendment" => proposed_by_caller(&entry, amendments, scope, side),
             "approve_mandate_action" => {
                 let waiting: Vec<ActionSpaceEntry> = approvals
                     .iter()
@@ -451,14 +465,14 @@ fn proposed_by_caller(
     entry: &ActionSpaceEntry,
     amendments: &[Amendment],
     scope: &RequestScope,
-    own: Option<&str>,
+    side: Option<&str>,
 ) -> Option<String> {
     let amendment = amendments
         .iter()
         .find(|am| entry.defaults.get("amendmentId") == Some(&json!(am.id)))?;
     match amendment.proposer_party.as_deref() {
         None => Some("the proposal does not say which side made it; propose it again".into()),
-        proposer if proposer == own || amendment.proposer_principal_id == scope.principal_id => {
+        proposer if proposer == side || amendment.proposer_principal_id == scope.principal_id => {
             Some("only the other party accepts a proposed change".into())
         }
         Some(_) => None,
