@@ -1948,7 +1948,11 @@ export interface CommerceAgreementsBindOutput {
 
 /** Input of `commerce.agreements.settle`. */
 export interface CommerceAgreementsSettleInput {
+  /** The agreement, or the order it belongs to. */
   "agreementId": string;
+  /** Node key or type of the obligation; the first ready one when left out. */
+  "obligation"?: string;
+  /** The agreement's revision, or its settlementRevision when it has no revision of its own. */
   "revision": number;
   [key: string]: unknown;
 }

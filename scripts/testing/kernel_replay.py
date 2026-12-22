@@ -1,0 +1,104 @@
+"""Rebuilds the kernel rows of a shop from its history into empty tables and compares every row with the stored one.
+
+The SQL is written apart from `crates/kernel/src/store/replay.rs`, so an error there does not hide here: columns come
+from `kernel_state_events`, obligation states from walking the graph with the attestations, balances and revisions
+from the ledger entries, and closed readings from the recorded closes.
+"""
+import json
+import subprocess
+
+from testing.database import psql, target
+
+ENTITIES = {
+    "principal": "kernel_principals",
+    "mandate": "kernel_mandates",
+    "resource_pool": "kernel_resource_pools",
+    "allocation": "kernel_allocations",
+    "evaluator": "kernel_evaluator_registry",
+    "model_lock": "kernel_model_locks",
+    "offer": "kernel_offers",
+    "quote": "kernel_quotes",
+    "agreement": "kernel_agreements",
+    "amendment": "kernel_amendments",
+    "obligation": "kernel_obligations",
+    "ledger_account": "kernel_ledger_accounts",
+    "effect": "kernel_outbox_effects",
+}
+
+OBLIGATIONS = """
+UPDATE rebuilt_kernel_obligations SET state = 'pending' WHERE state <> 'cancelled';
+DO $walk$ BEGIN
+  LOOP
+    UPDATE rebuilt_kernel_obligations o SET state = CASE WHEN EXISTS (
+        SELECT 1 FROM kernel_attestations a WHERE a.tenant = o.tenant AND a.obligation_id = o.id AND a.satisfies
+      ) THEN 'satisfied' ELSE 'ready' END
+    WHERE o.state = 'pending' AND NOT EXISTS (
+        SELECT 1 FROM kernel_obligation_edges e JOIN rebuilt_kernel_obligations b ON b.tenant = e.tenant AND b.id = e.from_node_id
+        WHERE e.tenant = o.tenant AND e.to_node_id = o.id AND b.state <> 'satisfied');
+    EXIT WHEN NOT FOUND;
+  END LOOP;
+END $walk$;
+"""
+
+ACCOUNTS = """
+UPDATE rebuilt_kernel_ledger_accounts r SET
+  balance_minor = (SELECT COALESCE(SUM(n.debit_minor - n.credit_minor), 0) FROM kernel_ledger_entries n WHERE n.tenant = r.tenant AND n.account_id = r.id),
+  revision = 1 + (SELECT count(DISTINCT n.transaction_id) FROM kernel_ledger_entries n WHERE n.tenant = r.tenant AND n.account_id = r.id);
+"""
+
+READINGS = """
+CREATE TEMP TABLE rebuilt_kernel_meter_readings (LIKE kernel_meter_readings) ON COMMIT DROP;
+INSERT INTO rebuilt_kernel_meter_readings SELECT (jsonb_populate_record(m, jsonb_build_object('period_closed', EXISTS (
+    SELECT 1 FROM kernel_state_events e WHERE e.tenant = m.tenant AND e.entity_kind = 'meter_period'
+      AND e.payload->>'agreement_id' = m.agreement_id AND e.payload->>'period_key' = m.period_key)))).*
+FROM kernel_meter_readings m WHERE m.tenant = :'shop';
+"""
+
+
+def compare(table):
+    """Rows in the table, rows rebuilt, and rows that exist on one side only."""
+    return (
+        f"INSERT INTO compared SELECT '{table}', (SELECT count(*) FROM {table} WHERE tenant = :'shop'), "
+        f"(SELECT count(*) FROM rebuilt_{table}), "
+        f"(SELECT COALESCE(jsonb_agg(d.id), '[]') FROM (SELECT DISTINCT x.id FROM ("
+        f"(SELECT * FROM {table} WHERE tenant = :'shop' EXCEPT SELECT * FROM rebuilt_{table}) UNION ALL "
+        f"(SELECT * FROM rebuilt_{table} EXCEPT SELECT * FROM {table} WHERE tenant = :'shop')) x) d);\n"
+    )
+
+
+def rebuild(tenant):
+    """`{table: {"stored", "rebuilt", "different"}}` for one shop; `different` lists the ids of unequal rows."""
+    sql = [
+        "BEGIN ISOLATION LEVEL REPEATABLE READ;",
+        "CREATE TEMP TABLE compared (name text, stored bigint, rebuilt bigint, different jsonb) ON COMMIT DROP;",
+    ]
+    for kind, table in ENTITIES.items():
+        sql.append(
+            f"CREATE TEMP TABLE rebuilt_{table} (LIKE {table}) ON COMMIT DROP;\n"
+            f"INSERT INTO rebuilt_{table} SELECT (jsonb_populate_record(NULL::{table}, h.fields)).* FROM ("
+            f"SELECT jsonb_object_agg(f.key, f.value ORDER BY e.seq) AS fields FROM kernel_state_events e "
+            f"CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = :'shop' AND e.entity_kind = '{kind}' "
+            f"GROUP BY e.entity_id) h;"
+        )
+    sql += [OBLIGATIONS, ACCOUNTS, READINGS]
+    sql += [compare(table) for table in [*ENTITIES.values(), "kernel_meter_readings"]]
+    # Money: every transaction balances per unit.
+    sql.append(
+        "INSERT INTO compared SELECT 'unbalanced_transactions', count(*), count(*), COALESCE(jsonb_agg(u.transaction_id), '[]') FROM ("
+        "SELECT transaction_id FROM kernel_ledger_entries WHERE tenant = :'shop' GROUP BY transaction_id, unit "
+        "HAVING SUM(debit_minor) <> SUM(credit_minor)) u;"
+    )
+    sql.append(
+        "SELECT jsonb_object_agg(name, jsonb_build_object('stored', stored, 'rebuilt', rebuilt, 'different', different)) FROM compared;"
+    )
+    sql.append("ROLLBACK;")
+    result = subprocess.run(
+        psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
+        input="\n".join(sql), text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def differences(report):
+    return {name: row for name, row in report.items() if row["different"] or row["stored"] != row["rebuilt"]}

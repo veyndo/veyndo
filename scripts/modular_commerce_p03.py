@@ -3,12 +3,19 @@
 import concurrent.futures
 import json
 import os
+import subprocess
 import urllib.error
 import urllib.request
 import uuid
+from decimal import Decimal
+
+from testing.database import psql, target
+from testing.kernel_replay import differences, rebuild
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 checks = []
+# Every answer to a write that says who recorded it: `(path, request, answer)`.
+answers = []
 
 
 def check(name):
@@ -36,7 +43,353 @@ def req(path, body=None, headers=None, method=None, expected=200):
             payload = {"raw": e.read().decode("utf-8", errors="replace")}
     expected_codes = expected if isinstance(expected, (tuple, list, set)) else (expected,)
     assert status in expected_codes, (path, status, expected, str(payload)[:300])
+    if body is not None and isinstance(payload, dict) and "authority" in payload:
+        answers.append((path, body, payload))
     return payload
+
+
+def product(auth, label, stock=5):
+    sku = str(uuid.uuid4())
+    req(
+        "/api/merchant/products",
+        {
+            "id": sku,
+            "revision": 0,
+            "catalog": {"active": True, "parentId": None, "productNumber": f"KRN-{sku[:8]}", "options": {}, "categoryIds": []},
+            "commerce": {"price": 25.0, "taxRate": 19, "stock": stock, "minPurchase": 1, "purchaseSteps": 1, "maxPurchase": None, "deliveryDays": 2, "listPrice": None, "advancedPrices": [], "media": [], "properties": {}},
+            "extra": {},
+            "translations": {"en": {"name": label, "description": label}},
+        },
+        headers=auth,
+    )
+    return sku
+
+
+def offer(tenant, sku, line, commitment, resource, term=None):
+    """One typed cart line; without a commitment it is an ordinary product line."""
+    if commitment is None:
+        return {"referencedId": sku, "quantity": 1}
+    terms = {
+        "lineId": line,
+        "offerId": "kernel-offer",
+        "offerVersion": 1,
+        "subject": {"tenant": tenant, "source": "inventory", "resourceType": "resource", "id": resource, "version": "1"},
+        "commitment": {"kind": commitment},
+        "charge": {"kind": "once"},
+    }
+    if term:
+        terms["term"] = {"startEpochSecs": term[0], "endEpochSecs": term[1]}
+    return {"referencedId": sku, "quantity": 1, "offer": terms}
+
+
+def filled_cart(public, items, name):
+    """A storefront cart that only has to be ordered: consent, lines, address."""
+    cart = req("/store-api/checkout/cart", {}, headers=public)
+    buyer = {**public, "sw-context-token": cart["token"]}
+    policy = req("/store-api/legal", headers=buyer)
+    req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=buyer, method="PUT")
+    cart = req("/store-api/checkout/cart/line-item", {"items": items}, headers=buyer)
+    addr = {"name": "Kernel Buyer", "firstName": "Kernel", "lastName": "Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+    selected = {**cart["checkout"], "customerEmail": f"{name}@example.test", "address": addr, "billingAddress": addr}
+    cart = req("/store-api/checkout/context", {"revision": cart["revision"], "checkout": selected}, headers=buyer, method="PUT")
+    minor = int(Decimal(str(cart["price"]["totalPrice"])) * 100)
+    return minor, {
+        **buyer,
+        "Idempotency-Key": name,
+        "x-commerce-cart-revision": str(cart["revision"]),
+        "x-commerce-total-minor": str(minor),
+        "x-commerce-currency": "EUR",
+    }
+
+
+def database(tenant, statement):
+    """Read or tamper as the database owner, past the application."""
+    result = subprocess.run(
+        psql(*target(), "-qAt", "-v", "ON_ERROR_STOP=1", "-v", f"shop={tenant}"),
+        input=statement, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+class KernelOrder:
+    """What the kernel holds for one order, read through the merchant API."""
+
+    def __init__(self, auth, order):
+        self.auth, self.order = auth, order
+
+    def read(self, query=""):
+        found = req(f"/api/merchant/orders/{self.order}/projection{query}", headers=self.auth)
+        assert found["orderId"] == self.order, found
+        return found
+
+    def states(self):
+        return {node["nodeKey"]: node["state"] for _, node in self.read()["obligations"]}
+
+    def balances(self):
+        return {account["id"]: account["balanceMinor"] for account in self.read()["ledgerAccounts"]}
+
+    def attested(self, response, node, event):
+        """The response names a stored attestation of this event on this obligation."""
+        assert response["authority"] == "kernel", response
+        found = [a for a in self.read()["attestations"] if a["id"] == response["kernelAttestationId"]]
+        assert found and found[0]["attestationType"] == event, (response, found)
+        nodes = {ob: n["nodeKey"] for ob, n in self.read()["obligations"]}
+        assert nodes[found[0]["obligationId"]] == node == response["kernelNodeKey"], (response, nodes)
+        return found[0]["evidence"]
+
+
+def verify_kernel_order(tenant, auth, public, suffix):
+    """One order from the real storefront checkout, and every modular write on its plain order id."""
+    commerce = "/api/merchant/commerce"
+    room, gear = f"kernel-room-{suffix}", f"kernel-gear-{suffix}"
+    for key in (room, gear):
+        req(f"{commerce}/capacity/pools", {"resourceKey": key, "totalCapacity": 1, "unit": "slot"}, headers=auth)
+    items = [
+        offer(tenant, product(auth, "Kernel goods"), "goods", "deliver", "goods"),
+        offer(tenant, product(auth, "Kernel access"), "pass", "grant_access", f"pass-{suffix}"),
+        offer(tenant, product(auth, "Kernel room"), "room", "reserve_window", room, (5000, 6000)),
+        offer(tenant, product(auth, "Kernel gear"), "gear", "loan_and_return", gear, (5000, 6000)),
+    ]
+    total, headers = filled_cart(public, items, f"kernel-{suffix}")
+    order = req("/store-api/checkout/order", {}, headers=headers)["id"]
+    kernel = KernelOrder(auth, order)
+    opened = {
+        "allocate_stock": "satisfied", "book_receivable": "satisfied", "capture_payment": "ready",
+        "ship_parcel": "pending", "attest_delivery": "pending",
+        "access_1_grant": "satisfied",
+        "capacity_1_reserve": "satisfied", "capacity_1_provide": "ready",
+        "rental_1_reserve": "satisfied", "rental_1_hold_deposit": "satisfied", "rental_1_hand_over": "ready",
+        "rental_1_return": "pending", "rental_1_settle_deposit": "pending",
+    }
+    assert kernel.states() == opened, kernel.states()
+    receivable, revenue = f"acct:receivable:{order}:EUR", f"acct:revenue:{order}:EUR"
+    assert kernel.balances() == {receivable: total, revenue: -total}
+    placed = {a["attestationType"] for a in kernel.read()["attestations"]}
+    assert {"checkout.stock_reserved", "ledger.receivable_booked", "access.granted", "capacity.reserved", "rental.reserved", "rental.deposit_held"} <= placed, placed
+    # Both windows of the checkout belong to the agreement and to the window table.
+    agreement = kernel.read()["agreement"]["id"]
+    held = database(tenant, f"SELECT id||':'||quantity||':'||state FROM kernel_allocations WHERE tenant=:'shop' AND agreement_id='{agreement}' ORDER BY id;").split()
+    assert held == [f"cap_{order}_gear:1:committed", f"cap_{order}_room:1:committed"], held
+    check("K1 storefront checkout commits named obligations, evidence, windows and receivable for access, booking, rental and goods")
+
+    # Split, payout and split refund on the order id
+    shares = [("seller-a", "executor", 7000), ("platform", "commission", 2000), ("installer-b", "service", 1000)]
+    split = req(f"{commerce}/splits", {"orderId": order, "split": {"currency": "EUR", "currencyScale": 2, "grossMinor": 10000, "shares": [
+        {"partyId": p, "role": role, "obligationId": f"ob-{p}", "shareMinor": minor, "providerVerified": True} for p, role, minor in shares]}}, headers=auth)
+    payout = req(f"{commerce}/splits/release", {"orderId": order, "partyId": "seller-a", "revision": split["revision"]}, headers=auth)
+    refund = req(f"{commerce}/splits/refund", {"orderId": order, "refundMinor": 3333, "revision": split["revision"] + 1}, headers=auth)
+    transactions = [r["kernelLedgerTxId"] for r in (split, payout, refund)]
+    assert {r["authority"] for r in (split, payout, refund)} == {"kernel"} and len(set(transactions)) == 3, transactions
+    assert {r["kernelAgreementId"] for r in (split, payout, refund)} == {agreement}
+    parts = dict(refund["parts"])
+    legs = {}
+    for account, minor in (row.split("|") for row in database(
+            tenant, f"SELECT account_id, SUM(credit_minor-debit_minor) FROM kernel_ledger_entries WHERE tenant=:'shop' AND transaction_id IN ({','.join(repr(t) for t in transactions)}) GROUP BY 1;").splitlines()):
+        legs[account] = int(minor)
+    assert sum(legs.values()) == 0 and sum(parts.values()) == 3333, legs
+    # The seller's share was paid out, so only the refund part is left as a claim on the seller.
+    assert legs["acct:party:seller-a:EUR"] == -parts["seller-a"], legs
+    assert legs["acct:party:platform:EUR"] == 2000 - parts["platform"], legs
+    stored = {a["id"]: a["balanceMinor"] for a in kernel.read()["ledgerAccounts"]}
+    assert all(stored[account] == -minor for account, minor in legs.items() if account in stored), (stored, legs)
+    check("K2 split, payout and split refund post balanced ledger transactions on the checkout's own agreement")
+
+    # Rental with a deposit: a second rental line through an accepted amendment, then its whole life
+    rental = req(f"{commerce}/rentals", {"id": f"rent-{suffix}", "orderId": order, "resourceKey": gear, "depositMinor": 5000}, headers=auth)
+    kernel.attested(rental, "rental_2_hold_deposit", "rental.deposit_held")
+    owed = f"acct:deposit_owed:{order}:rent-{suffix}"
+    assert kernel.balances()[owed] == -5000 and len(rental["kernelLedgerTxIds"]) == 1, kernel.balances()
+
+    def move(action, revision, **more):
+        return req(f"{commerce}/rentals/transition", {"id": f"rent-{suffix}", "action": action, "revision": revision, **more}, headers=auth)
+
+    out = move("handover", rental["revision"])
+    kernel.attested(out, "rental_2_hand_over", "rental.handed_over")
+    back = move("return_clean", out["rental"]["revision"])
+    kernel.attested(back, "rental_2_return", "rental.returned")
+    claim = move("claim_damage", back["rental"]["revision"], damageMinor=1200)
+    evidence = kernel.attested(claim, "rental_2_settle_deposit", "rental.damage_claimed")
+    assert evidence["amountMinor"] == 1200 and evidence["ledgerTransactionId"] == claim["kernelLedgerTxIds"][0]
+    assert kernel.states()["rental_2_settle_deposit"] == "ready", "a claim documents, it does not settle"
+    closed = move("close", claim["rental"]["revision"])
+    evidence = kernel.attested(closed, "rental_2_settle_deposit", "rental.deposit_settled")
+    assert evidence["amountMinor"] == 3800, evidence
+    balances = kernel.balances()
+    assert (balances[owed], balances[f"acct:deposit_held:{order}:rent-{suffix}"], balances[f"acct:deposit_claimed:{order}:rent-{suffix}"]) == (0, 1200, -1200), balances
+    assert balances[receivable] == total, "a deposit never touches the price"
+    req(f"{commerce}/rentals/transition", {"id": f"rent-{suffix}", "action": "close", "revision": claim["rental"]["revision"]}, headers=auth, expected=409)
+    check("K3 rental reservation, deposit, handover, return, damage and release are attested and balanced in the deposit's own unit")
+
+    # Entitlement: grant, redeem and revoke
+    grant = req(f"{commerce}/entitlements", {"id": f"ent-{suffix}", "orderId": order, "subjectId": "kernel-course", "holderId": order, "paid": False, "maxUses": 3}, headers=auth)
+    kernel.attested(grant, "access_2_grant", "access.grant")
+    assert kernel.states()["access_2_grant"] == "ready", "unpaid access is not granted"
+    active = req(f"{commerce}/entitlements/cycle", {"entitlementId": f"ent-{suffix}", "revision": grant["revision"], "subscriptionStatus": "active", "cycleOutcome": "paid", "newValidUntil": 9999999}, headers=auth)
+    kernel.attested(active, "access_2_grant", "access.renew")
+    assert kernel.states()["access_2_grant"] == "satisfied"
+    revoked = req(f"{commerce}/entitlements/transition", {"id": f"ent-{suffix}", "action": "revoke", "revision": active["entitlement"]["revision"]}, headers=auth)
+    evidence = kernel.attested(revoked, "access_2_grant", "access.revoke")
+    assert evidence["state"] == revoked["state"] == "revoked", evidence
+    check("K4 entitlement grant, renewal and revocation are attested; nothing settles before the payment")
+
+    # Settling named obligations by order id
+    parity = req(f"{commerce}/agreements/{order}", headers=auth)
+    assert parity["parity"]["matches"] and parity["agreementId"] == f"agr_{order}", parity
+    req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "ship_parcel"}, headers=auth, expected=409)
+    req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "no_such_step"}, headers=auth, expected=400)
+    settled = req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"], "obligation": "veyndo:capacity:provide"}, headers=auth)
+    kernel.attested(settled, "capacity_1_provide", "merchant_settlement")
+    assert settled["kernelOpenObligations"] == settled["openObligations"] == parity["openObligations"] - 1, settled
+    req(f"{commerce}/agreements/settle", {"agreementId": order, "revision": parity["revision"]}, headers=auth, expected=409)
+    check("K5 settlement by order id attests the named obligation, refuses waiting ones and stale revisions")
+    return kernel, order
+
+
+def verify_untyped_order(tenant, auth, public, suffix):
+    """A plain retail order has no mirror row: its settlement revision comes from the kernel."""
+    total, headers = filled_cart(public, [offer(tenant, product(auth, "Plain goods"), "", None, "")], f"plain-{suffix}")
+    order = req("/store-api/checkout/order", {}, headers=headers)["id"]
+    kernel = KernelOrder(auth, order)
+    before = kernel.read()
+    assert before["agreement"]["modelLockId"] == "dtc-retail@1.0.0" and len(before["obligations"]) == 5
+    revision = before["settlementRevision"]
+    url = "/api/merchant/commerce/agreements/settle"
+    for node, remaining in (("capture_payment", 2), ("ship_parcel", 1), ("attest_delivery", 0)):
+        settled = req(url, {"agreementId": order, "revision": revision}, headers=auth)
+        kernel.attested(settled, node, "merchant_settlement")
+        assert settled["kernelOpenObligations"] == settled["openObligations"] == remaining, settled
+        req(url, {"agreementId": order, "revision": revision}, headers=auth, expected=409)
+        revision = settled["revision"]
+        assert kernel.read()["settlementRevision"] == revision
+    assert settled["status"] == "settled"
+    check("K6 a plain retail order settles payment, shipment and delivery in order by its order id")
+
+
+def verify_last_window(tenant, auth, public, suffix):
+    """Parallel storefront checkouts for the last place: one order, and the kernel pool equals the window table."""
+    room = f"last-room-{suffix}"
+    req("/api/merchant/commerce/capacity/pools", {"resourceKey": room, "totalCapacity": 2, "unit": "seat"}, headers=auth)
+    # One place is booked past the kernel, the way a release without kernel allocations did it.
+    database(tenant, f"INSERT INTO capacity_allocations(tenant,id,resource_key,starts_at,ends_at,quantity,state) VALUES (:'shop','old-{suffix}','{room}',7000,8000,1,'committed');")
+    sku = product(auth, "Last seat", stock=50)
+    seat = offer(tenant, sku, "seat", "reserve_window", room, (7000, 8000))
+
+    def fill(n):
+        return filled_cart(public, [seat], f"last-{n}-{suffix}")[1]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        carts = list(pool.map(fill, range(5)))
+
+    def buy(headers):
+        request = urllib.request.Request(BASE + "/store-api/checkout/order", data=b"{}", headers={"Content-Type": "application/json", **headers}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.status, ""
+        except urllib.error.HTTPError as error:
+            return error.code, json.load(error)["errors"][0]["detail"]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        results = sorted(pool.map(buy, carts))
+    assert [status for status, _ in results] == [200, 409, 409, 409, 409], results
+    assert all("capacity" in detail for _, detail in results[1:]), results
+    windows = database(tenant, f"SELECT id, quantity, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop' AND resource_key='{room}' AND state<>'released' ORDER BY id;").splitlines()
+    pool_rows = database(tenant, f"SELECT id, quantity, extract(epoch FROM slot_start)::bigint, extract(epoch FROM slot_end)::bigint FROM kernel_allocations WHERE tenant=:'shop' AND pool_id='pool:{room}' AND state IN ('held','committed') ORDER BY id;").splitlines()
+    assert len(windows) == 2 and windows == pool_rows, (windows, pool_rows)
+    check("K7 five parallel checkouts for the last place admit one; kernel pool and window table hold the same rows")
+
+
+def verify_metered_billing(auth, suffix):
+    """A bound agreement bills the tariff's total once, in the rating and in the kernel."""
+    commerce = "/api/merchant/commerce"
+    profile = next(m for m in req("/store-api/commerce/models", headers=auth)["models"] if m["id"] == "usage-billing")
+    model = {"rootId": f"metered-{suffix}", "versionReq": "=1.0.0", "definitions": [], "composeProfiles": [{"id": profile["id"], "version": profile["version"]}]}
+    preview = req(f"{commerce}/models/compile", {**model, "previewOnly": True}, headers=auth)
+    published = req(f"{commerce}/models/compile", {**model, "reviewedDigest": preview["reviewedDigest"]}, headers=auth)
+    subscription = f"sub-kernel-{suffix}"
+    bound = req(f"{commerce}/agreements", {"agreementId": subscription, "modelId": model["rootId"], "modelVersion": "1.0.0", "compiledDigest": published["digest"], "openObligations": 1}, headers=auth)
+
+    def record(event, quantity):
+        return req(f"{commerce}/metering/record", {"subscriptionId": subscription, "externalEventId": event, "source": "meter-1", "meterUnit": "reading", "quantity": quantity, "periodKey": "2026-12"}, headers=auth)
+
+    rate = {"subscriptionId": subscription, "periodKey": "2026-12", "tariffVersion": "v3", "currency": "EUR", "meterUnit": "reading", "tariff": {"baseMinor": 2900, "includedUnits": 1000, "minorPerUnit": 2}}
+    assert record("m1", 800)["authority"] == "kernel"
+    assert record("m2", 500)["kernelAgreementId"] == bound["kernelAgreementId"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        bills = list(pool.map(lambda _: req(f"{commerce}/metering/rate", rate, headers=auth), range(4)))
+    assert all(bill == bills[0] for bill in bills), bills
+    bill = bills[0]
+    assert bill["rated"]["totalMinor"] == bill["kernelTotalMinor"] == 3500 and bill["kernelPeriodQty"] == bill["totalUnits"] == 1300, bill
+    found = req(f"/api/merchant/orders/{subscription}/projection", headers=auth)
+    balances = {a["accountKind"]: a["balanceMinor"] for a in found["ledgerAccounts"]}
+    assert balances == {"receivable": 3500, "revenue": -3500}, balances
+    billed = [a for a in found["attestations"] if a["attestationType"] == "usage.period_billed"]
+    assert len(billed) == 1 and billed[0]["evidence"]["ledgerTransactionId"] == bill["kernelLedgerTxId"], billed
+    assert [node["state"] for _, node in found["obligations"]] == ["ready"], "the next period is still to come"
+    req(f"{commerce}/metering/rate", {**rate, "tariffVersion": "v4"}, headers=auth, expected=409)
+    req(f"{commerce}/metering/record", {"subscriptionId": subscription, "externalEventId": "m3", "source": "meter-1", "meterUnit": "reading", "quantity": 1, "periodKey": "2026-12"}, headers=auth, expected=409)
+    check("K8 1300 metered units cost 3500 in the rating and in the kernel ledger; repeats return the same bill")
+
+
+def verify_replay(tenant, auth, kernel, order):
+    """Rebuild the shop's kernel rows from its history into empty tables and compare every row; then prove the check can fail."""
+    report = rebuild(tenant)
+    assert not differences(report), differences(report)
+    for table in ("kernel_agreements", "kernel_obligations", "kernel_allocations", "kernel_ledger_accounts", "kernel_amendments", "kernel_meter_readings", "kernel_quotes"):
+        assert report[table]["stored"] > 0, (table, report[table])
+    rows = sum(row["stored"] for row in report.values())
+    live = kernel.read("?verify=replay")["replay"]
+    assert live["matches"] and live["differenceCount"] == 0 and live["tables"]["obligation"]["equal"] == len(kernel.states()), live
+    assert "replay" in req(f"/api/merchant/commerce/agreements/{order}?verify=replay", headers=auth)
+
+    account = f"acct:receivable:{order}:EUR"
+    obligation = next(ob for ob, node in kernel.read()["obligations"] if node["nodeKey"] == "capture_payment")
+    for table, tamper, restore, kind in [
+        ("kernel_ledger_accounts", f"UPDATE kernel_ledger_accounts SET balance_minor=balance_minor+1 WHERE tenant=:'shop' AND id='{account}';",
+         f"UPDATE kernel_ledger_accounts SET balance_minor=balance_minor-1 WHERE tenant=:'shop' AND id='{account}';", "ledger_account"),
+        ("kernel_obligations", f"UPDATE kernel_obligations SET state='satisfied' WHERE tenant=:'shop' AND id='{obligation}';",
+         f"UPDATE kernel_obligations SET state='ready' WHERE tenant=:'shop' AND id='{obligation}';", "obligation"),
+    ]:
+        database(tenant, tamper)
+        assert differences(rebuild(tenant)).keys() == {table}
+        broken = kernel.read("?verify=replay")["replay"]
+        assert not broken["matches"] and [d["entityKind"] for d in broken["differences"]] == [kind], broken
+        database(tenant, restore)
+    assert not differences(rebuild(tenant)) and kernel.read("?verify=replay")["replay"]["matches"]
+    check(f"K9 {rows} kernel rows of the shop rebuilt from history into empty tables equal the stored rows; a changed balance or state is found")
+
+
+CLAIMED = {
+    "kernelAgreementId": "kernel_agreements",
+    "kernelAttestationId": "kernel_attestations",
+    "kernelObligationId": "kernel_obligations",
+    "kernelLedgerTxId": "kernel_ledger_transactions",
+    "kernelLedgerTxIds": "kernel_ledger_transactions",
+    "kernelAllocationId": "kernel_allocations",
+    "kernelPoolId": "kernel_resource_pools",
+}
+
+
+def verify_authority(tenant):
+    """Every write of this run that answered `kernel` names rows that exist; a write for an unknown order never says it."""
+    claims, unbacked = set(), set()
+    for path, body, answer in answers:
+        operation = path.rpartition("/api/merchant/commerce/")[2]
+        named = {(CLAIMED[field], row) for field, value in answer.items() if field in CLAIMED and value for row in (value if isinstance(value, list) else [value])}
+        if answer["authority"] == "kernel":
+            assert named, f"{operation} claims the kernel without naming a row: {answer}"
+            claims |= named
+        else:
+            assert not any(table != "kernel_agreements" for table, _ in named), (operation, answer)
+        if body.get("orderId") == "ord-mess-1":
+            assert answer["authority"] == "projection_only_no_kernel_agreement", (operation, answer)
+            unbacked.add(operation)
+    assert {"entitlements", "rentals", "splits", "splits/release", "splits/refund", "reconcile"} == unbacked, unbacked
+    for table in sorted(set(CLAIMED.values())):
+        wanted = sorted(row for kind, row in claims if kind == table)
+        found = json.loads(database(tenant, f"SELECT coalesce(json_agg(id ORDER BY id COLLATE \"C\"), '[]') FROM {table} WHERE tenant=:'shop' AND id = ANY(ARRAY(SELECT jsonb_array_elements_text($j${json.dumps(wanted)}$j$::jsonb)));"))
+        assert wanted and wanted == found, (table, set(wanted) - set(found))
+    check(f"K10 {len(claims)} kernel rows named by {len(answers)} answers exist; writes for an unknown order do not claim the kernel")
 
 
 def main():
@@ -570,7 +923,6 @@ def main():
     check("Live HTTP endpoints for profiles, TaskSpec channels, tool discovery, design plan and release status")
 
     # 9. Mixed-Model Checkout: Physical + Digital Entitlement + Capacity Booking + Rental in ONE Cart -> ONE Order
-    from decimal import Decimal
     phys_sku, ent_sku, cap_sku, rent_sku = (str(uuid.uuid4()) for _ in range(4))
     for sku, label in [
         (phys_sku, "Mixed Physical Sensor"),
@@ -704,6 +1056,14 @@ def main():
     rec_res = req("/mcp", {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "commerce.reconcile", "arguments": {"orderId": order["id"], "openBalanceMinor": 0}}}, headers=auth)["result"]
     assert not rec_res.get("isError") and rec_res["structuredContent"]["openObligations"] == 2, rec_res
     check("Native MCP tools/list & tools/call execute modular commerce operations against PostgreSQL")
+
+    # 11. The kernel as the authority: a real order, every modular write on its order id, and the replay of its history
+    kernel, kernel_order = verify_kernel_order(tenant, auth, public, suffix)
+    verify_untyped_order(tenant, auth, public, suffix)
+    verify_last_window(tenant, auth, public, suffix)
+    verify_metered_billing(auth, suffix)
+    verify_replay(tenant, auth, kernel, kernel_order)
+    verify_authority(tenant)
 
     print(f"ALL {len(checks)} P0.3 REAL POSTGRESQL & HTTP CHECKS PASSED", flush=True)
 

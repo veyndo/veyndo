@@ -1214,7 +1214,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "d1ae5ab976ed98178f36d40310744b10736ad96d2a88f9528b03b19a8c79d2fa",
+    "contractHash": "8bd8e873d76a054b56fcf39a3aafa131b796720d8b1173a70a4c73666b4028ad",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1226,12 +1226,13 @@
       "components/core/migrations/0014-api-idempotency.sql",
       "components/core/migrations/0015-operations-telemetry.sql",
       "components/core/migrations/0020-kernel-atoms.sql",
-      "components/core/migrations/0023-conditional-scope-grants.sql"
+      "components/core/migrations/0023-conditional-scope-grants.sql",
+      "components/core/migrations/0025-kernel-state-events.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "f6afd5d34def0c6deac77d55a1972d4c972828a4269cd0881bf679439970b95b",
+    "sourceHash": "66ba6cc8cdd4502b1d7120715bdf081de6e061c691fcacb5efcc7be31c8992d7",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1257,6 +1258,7 @@
       "kernel_principals",
       "kernel_quotes",
       "kernel_resource_pools",
+      "kernel_state_events",
       "outbox",
       "outbox_checkpoints",
       "outbox_subscriber_failures",
@@ -1757,7 +1759,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "1ac22480cbe8a709bab1aca93b40b8a100b21e39b83b5945db8c0983f5e26076",
+    "sourceHash": "0bedc7c0543c9b838e0c689ebcbc290893d4e9b6caa82e410f24974a484d18a8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2653,7 +2655,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "f2842e992779422087456fa9070cf57db6aedba01f808d8baccb77ea80ffca10",
+    "sourceHash": "153abbdb615df1b2318b6396bfb931bc6bfafcac9b32ba7649eeafb983a15ad3",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2833,7 +2835,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "aab230588555fa61554089b051c60455c32ba24e6cbd578e1efcd51ac88d30f2",
+    "contractHash": "ef3e32fd5d06d94ccbcae45e72df89e45e49e8ae418b329b124413c1a44208db",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2871,7 +2873,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "476f5bd50280c5d8c948e63f69d8630c98ad77692b1a1be4b2c2735e5f027e6d"
+        "schemaHash": "c185c45d02174022f4f1cc33a334d759baec3d78767905b9993c61f820f8a166"
       },
       "commerce.entitlements.grant": {
         "hasOutput": true,
@@ -3073,7 +3075,7 @@
     "ports": [
       "veyndo_orders::ports::OrderAccounts",
       "veyndo_orders::ports::OrderCarts",
-      "veyndo_orders::ports::OrderKernelProjection",
+      "veyndo_orders::ports::OrderKernel",
       "veyndo_orders::ports::OrderReservations",
       "veyndo_orders::ports::ParcelAllocation",
       "veyndo_orders::ports::Payments",
@@ -3119,7 +3121,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "cb9e584439f99cd6605698b89059ba1c5abf332be50a4785e247b963b911eb98",
+    "sourceHash": "ba3a203a54c966804d44c02a84d4fecba600488a59d0ffd2dd80b626d5771d2e",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3742,7 +3744,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "97e67fe037916836f8817cb95de90ddc98bf1b103d7bb29eaff55b71b9ed6c9f",
+    "sourceHash": "dff8b5fdcb250d4d4c7e456b8c2f34b38b759f96800ea8790f9f299e4bce5fad",
     "studio": [],
     "surfaces": [],
     "tables": [

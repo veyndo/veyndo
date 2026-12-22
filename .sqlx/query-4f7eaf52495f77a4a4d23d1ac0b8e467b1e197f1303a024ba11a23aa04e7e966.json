@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload) SELECT t.tenant, 'principal', t.id, NULL::text, $3, CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e WHERE e.tenant = t.tenant AND e.entity_kind = 'principal' AND e.entity_id = t.id) THEN jsonb_build_object('party_ref', t.party_ref, 'display_kind', t.display_kind, 'metadata', t.metadata, 'active', t.active, 'revision', t.revision) ELSE to_jsonb(t) END FROM public.kernel_principals t WHERE t.tenant = $1 AND t.id = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f7eaf52495f77a4a4d23d1ac0b8e467b1e197f1303a024ba11a23aa04e7e966"
+}

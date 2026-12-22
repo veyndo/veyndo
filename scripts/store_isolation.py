@@ -5,6 +5,8 @@ Two parts, both on a dedicated non-owner login (NOSUPERUSER NOBYPASSRLS, no tabl
 
 1. `tests/store_isolation.rs` calls component store functions: it writes under shop A and
    proves that under shop B the same functions read nothing of it and change nothing.
+   `src/ports/orders_kernel/port_tests.rs` does the same for the kernel port of an order and
+   proves that its facts commit and roll back with the caller.
 2. A sweep over every tenant table each component owns (`components.json`): under shop B no
    row of another shop is visible, an update or delete aimed at shop A touches zero rows,
    and under shop A a row cannot be moved to another shop (row security WITH CHECK). Shop A is
@@ -149,9 +151,10 @@ try:
         f"GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON ALL TABLES IN SCHEMA public TO {role}; "
         f"GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO {role};")
     runtime_url = urllib.parse.urlunsplit(url._replace(netloc=f'{role}:{password}@{url.hostname}:{url.port}'))
-    subprocess.run(['cargo', 'test', '--locked', '--test', 'store_isolation', '--', '--ignored', '--nocapture'],
-                   cwd=ROOT, env={**env, 'STORE_ISOLATION_RUNTIME_URL': runtime_url, 'STORE_ISOLATION_SHOP': shop_a},
-                   check=True)
+    for target in (['--test', 'store_isolation'], ['--bin', 'veyndo', 'ports::orders_kernel::port_tests']):
+        subprocess.run(['cargo', 'test', '--locked', *target, '--', '--ignored', '--nocapture'],
+                       cwd=ROOT, env={**env, 'STORE_ISOLATION_RUNTIME_URL': runtime_url, 'STORE_ISOLATION_SHOP': shop_a},
+                       check=True)
     report, failures = sweep()
     for component, counts in report.items():
         print(f"PASS {component}: {counts['tables']} tables, {counts.get('with_rows', 0)} hold shop rows; "

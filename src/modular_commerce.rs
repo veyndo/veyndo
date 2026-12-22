@@ -1,6 +1,7 @@
 //! Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks).
 use crate::auth::SecureRoutes;
 use crate::foundation::{App, merchant};
+use crate::ports::orders_kernel::{capacity, facts, opening};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -8,7 +9,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock, RwLock};
-use veyndo_checkout::domain::draft_selection::DraftSelection;
 use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::{header as req_header, tenant};
@@ -25,19 +25,15 @@ use veyndo_host::tasks::{
 };
 use veyndo_host::templates::TemplateCatalog;
 use veyndo_inventory::store::allocations as cap_store;
-use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
+use veyndo_kernel::algebra::AlgebraicBlueprint;
 use veyndo_kernel::allocation::{
     ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
-    TimeWindow as KernelTimeWindow,
 };
 use veyndo_kernel::binding::{
-    ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
+    Agreement as KernelAgreement, ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
 };
-use veyndo_kernel::effects::{
-    Attestation as KernelAttestation, DeterministicEffectAdapter,
-    MeterReading as KernelMeterReading,
-};
+use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
 use veyndo_kernel::eis::{
     EisExecutionTrace, all_eis_verbs, build_action_space_report, execute_eis_verb_traced,
     normalize_eis_verb_name, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
@@ -57,15 +53,27 @@ use veyndo_kernel::traits::{
     canonical_sha256,
 };
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
+use veyndo_orders::domain::kernel_steps::{PAY_OUT_SHARES, SPLIT_SETTLEMENT};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
+use veyndo_orders::ports::{OrderFact, mirror_of, order_of};
 use veyndo_orders::store::commerce_models as order_store;
+use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_payments::domain::payouts::SettlementSplit;
-use veyndo_payments::domain::subscriptions::{Outcome as CycleOutcome, entitlement_directive};
 use veyndo_payments::store::settlement_splits as split_store;
 use veyndo_pricing::domain::metering::UsageTariff;
 use veyndo_pricing::domain::offer::SubjectRef;
 use veyndo_pricing::store::metering as meter_store;
+
+mod checkout;
+mod metering;
+mod records;
+pub(crate) use checkout::bind_checkout_obligations;
+use metering::{exec_rate_metering, exec_record_metering};
+use records::{
+    exec_create_rental, exec_drive_entitlement, exec_grant_entitlement,
+    exec_transition_entitlement, exec_transition_rental,
+};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,8 +128,13 @@ struct BindAgreementReq {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SettleAgreementReq {
+    /// The agreement, or the order it belongs to.
     agreement_id: String,
+    /// The `revision` of the agreement, or the `settlementRevision` of one without a row of its own.
     revision: i64,
+    /// Node key or type of the obligation to settle; the first ready one when left out.
+    #[serde(default)]
+    obligation: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -610,7 +623,7 @@ async fn exec_compile_models(a: &App, t: &str, mut req: CompileModelReq) -> Resu
         },
     };
     let mut tx = a.core.db.begin().await?;
-    veyndo_orders::ports::kernel_projection()?
+    veyndo_orders::ports::kernel()?
         .store_model_lock(&mut tx, t, &kernel_lock)
         .await?;
     let default_offer = KernelOfferVersion {
@@ -657,6 +670,39 @@ async fn compile_models(
     Ok(Json(exec_compile_models(&a, &t, req).await?))
 }
 
+/// The obligations a merchant declares for an agreement: the named ones, filled up to the number that is open.
+fn declared_obligations(obligations: &Value, open_obligations: i64) -> Vec<String> {
+    let mut keys: Vec<String> = obligations
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|declared| declared.as_str().or_else(|| declared.get("id")?.as_str()))
+        .filter(|key| !key.trim().is_empty())
+        .map(str::to_string)
+        .collect();
+    let mut number = keys.len();
+    while i64::try_from(keys.len()).is_ok_and(|count| count < open_obligations) {
+        number += 1;
+        let key = format!("ob-{number}");
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    keys
+}
+
+fn agreement_obligation(key: &str, model_id: &str) -> KernelObligationNode {
+    KernelObligationNode {
+        node_key: key.into(),
+        debtor_party: "merchant".into(),
+        creditor_party: "buyer".into(),
+        type_uri: "veyndo:agreement:obligation".into(),
+        payload: json!({ "obligation": key, "modelId": model_id }),
+        state: KernelObligationState::Ready,
+        trigger_kind: "manual".into(),
+    }
+}
+
 fn build_agreement_model_lock(
     model_id: &str,
     model_version: &str,
@@ -667,30 +713,10 @@ fn build_agreement_model_lock(
     if compiled_digest.trim().is_empty() {
         return Err(bad("Agreement compiledDigest must not be empty"));
     }
-    let mut keys: Vec<String> = obligations
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| v.as_str().map(str::to_string))
-                .filter(|s| !s.trim().is_empty())
-                .collect()
-        })
-        .unwrap_or_default();
-    let target = usize::try_from(open_obligations.max(0)).unwrap_or(0);
-    while keys.len() < target {
-        keys.push(format!("ob-{}", keys.len() + 1));
-    }
+    let keys = declared_obligations(obligations, open_obligations);
     let nodes: Vec<KernelObligationNode> = keys
         .iter()
-        .map(|k| KernelObligationNode {
-            node_key: k.clone(),
-            debtor_party: "merchant".into(),
-            creditor_party: "buyer".into(),
-            type_uri: "veyndo:agreement:obligation".into(),
-            payload: json!({ "obligation": k, "modelId": model_id }),
-            state: KernelObligationState::Ready,
-            trigger_kind: "manual".into(),
-        })
+        .map(|key| agreement_obligation(key, model_id))
         .collect();
     let project_lock_digest = canonical_sha256(&keys).map_err(bad)?;
     Ok(KernelModelLock {
@@ -804,14 +830,15 @@ async fn commit_merchant_agreement_in_kernel(
     )
     .await
     .map_err(map_kernel_err)?;
-    let obligations = PgKernelStore::list_obligations_in_conn(&mut *tx, tenant, &agr.id)
-        .await
-        .map_err(map_kernel_err)?;
-    let open_count = obligations
+    // The model was published with its own obligations. What this agreement declares instead becomes an amendment,
+    // so the kernel holds the same promises as the agreement.
+    let declared = declared_obligations(&req.obligations, req.open_obligations);
+    let nodes = declared
         .iter()
-        .filter(|(_, node)| node.state != KernelObligationState::Satisfied)
-        .count();
-    Ok((agr, open_count))
+        .map(|key| agreement_obligation(key, &req.model_id))
+        .collect();
+    let obligations = facts::declare(&mut *tx, tenant, &agr, nodes).await?;
+    Ok((agr, open_count(&obligations)))
 }
 
 async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Result<Value> {
@@ -899,7 +926,7 @@ async fn exec_bind_agreement(a: &App, t: &str, mut req: BindAgreementReq) -> Res
         &req.compiled_digest,
         &req.providers,
         &req.obligations,
-        req.open_obligations,
+        i64::try_from(kernel_open_obligations).map_err(|_| bad("Too many obligations"))?,
     )
     .await?;
     tx.commit().await?;
@@ -946,76 +973,158 @@ fn enforce_kernel_authority(has_kernel: bool, op: &str, strict: bool) -> Result<
     Ok(())
 }
 
+/// The kernel agreement behind a reference. A real order without one gets it in this transaction.
+async fn known_agreement(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    reference: &str,
+) -> Result<Option<KernelAgreement>> {
+    let port = veyndo_orders::ports::kernel()?;
+    if let Some(found) = port.find_agreement(&mut *conn, tenant, reference).await? {
+        return Ok(Some(found));
+    }
+    let order = reference.strip_prefix("agr_").unwrap_or(reference);
+    let Some(document) = find_order_document(&mut *conn, tenant, order).await? else {
+        return Ok(None);
+    };
+    let ensured = port.ensure_agreement(conn, tenant, &document).await?;
+    Ok(Some(ensured.agreement))
+}
+
+/// The kernel agreement an operation writes to; strict mode refuses one without.
+async fn agreement_for(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    reference: &str,
+    op: &str,
+) -> Result<Option<KernelAgreement>> {
+    let found = known_agreement(conn, tenant, reference).await?;
+    enforce_kernel_authority(found.is_some(), op, strict_kernel_only_enabled())?;
+    Ok(found)
+}
+
+fn is_open(state: KernelObligationState) -> bool {
+    matches!(
+        state,
+        KernelObligationState::Ready | KernelObligationState::Pending
+    )
+}
+
+fn open_count(obligations: &[(String, KernelObligationNode)]) -> usize {
+    obligations
+        .iter()
+        .filter(|(_, node)| is_open(node.state))
+        .count()
+}
+
+/// The revision a settlement of an agreement without a mirror row has to name; every settled obligation changes it.
+fn settlement_revision(
+    agreement: &KernelAgreement,
+    obligations: &[(String, KernelObligationNode)],
+) -> i64 {
+    let satisfied = obligations
+        .iter()
+        .filter(|(_, node)| node.state == KernelObligationState::Satisfied)
+        .count();
+    agreement.revision + i64::try_from(satisfied).unwrap_or(i64::MAX - agreement.revision)
+}
+
+/// The obligation a settlement names, or the first one that is ready.
+fn obligation_to_settle(
+    obligations: Vec<(String, KernelObligationNode)>,
+    wanted: Option<&str>,
+) -> Result<(String, KernelObligationNode)> {
+    let known = wanted.is_none_or(|wanted| {
+        obligations
+            .iter()
+            .any(|(_, node)| node.node_key == wanted || node.type_uri == wanted)
+    });
+    if !known {
+        return Err(bad("The agreement has no such obligation"));
+    }
+    obligations
+        .into_iter()
+        .find(|(_, node)| {
+            node.state == KernelObligationState::Ready
+                && wanted.is_none_or(|wanted| node.node_key == wanted || node.type_uri == wanted)
+        })
+        .ok_or_else(|| conflict("Agreement conflict or no remaining open obligations"))
+}
+
 async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let mut kernel_meta: Option<(String, String, String, usize)> = None;
-    let mut has_kernel_agr = false;
-    if let Some(agr) =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.agreement_id)
-            .await
-            .map_err(map_kernel_err)?
-    {
-        has_kernel_agr = true;
-        let obs = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
-            .await
-            .map_err(map_kernel_err)?;
-        if let Some((ob_id, _)) = obs
-            .iter()
-            .find(|(_, node)| node.state == KernelObligationState::Ready)
-        {
-            let evidence = json!({
-                "source": "merchant_settle_agreement",
-                "agreementId": req.agreement_id,
-                "revision": req.revision,
-            });
-            let proof_digest = canonical_sha256(&evidence).map_err(bad)?;
-            let att_id = format!("att_{}_{}", agr.id, ob_id);
-            let idem_key = format!("settle:{}:{}:{}", agr.id, ob_id, req.revision);
-            let (att, _) = PgKernelStore::submit_attestation_in_conn(
-                &mut tx,
-                &KernelAttestation {
-                    tenant: t.into(),
-                    id: att_id,
-                    agreement_id: agr.id.clone(),
-                    obligation_id: ob_id.clone(),
-                    attester_principal_id: "principal:merchant".into(),
-                    attestation_type: "merchant_settlement".into(),
-                    proof_digest,
-                    evidence,
-                    idempotency_key: idem_key,
-                },
-            )
-            .await
-            .map_err(map_kernel_err)?;
-            let remaining = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
-                .await
-                .map_err(map_kernel_err)?
-                .iter()
-                .filter(|(_, node)| node.state != KernelObligationState::Satisfied)
-                .count();
-            kernel_meta = Some((agr.id, att.id, ob_id.clone(), remaining));
+    let Some(agreement) = agreement_for(&mut tx, t, &req.agreement_id, "settle_agreement").await?
+    else {
+        if req.obligation.is_some() {
+            return Err(bad("Only a kernel agreement has named obligations"));
         }
-    }
-    enforce_kernel_authority(
-        has_kernel_agr,
-        "settle_agreement",
-        strict_kernel_only_enabled(),
-    )?;
-    let stored =
-        order_store::settle_agreement_obligation(&mut tx, t, &req.agreement_id, req.revision)
-            .await?;
-    tx.commit().await?;
-    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        if let Some((agr_id, att_id, ob_id, remaining)) = kernel_meta {
-            obj.insert("authority".into(), json!("kernel"));
-            obj.insert("kernelAgreementId".into(), json!(agr_id));
-            obj.insert("kernelAttestationId".into(), json!(att_id));
-            obj.insert("kernelObligationId".into(), json!(ob_id));
-            obj.insert("kernelOpenObligations".into(), json!(remaining));
-        } else {
+        let stored =
+            order_store::settle_agreement_obligation(&mut tx, t, &req.agreement_id, req.revision)
+                .await?;
+        tx.commit().await?;
+        let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+        if let Some(obj) = val.as_object_mut() {
             obj.insert("authority".into(), json!("legacy_unmigrated"));
         }
+        return Ok(val);
+    };
+    PgKernelStore::lock_agreement_in_conn(&mut tx, t, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let obligations = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let mirror = mirror_of(&agreement);
+    let revision = order_store::get_agreement(&mut tx, t, &mirror)
+        .await?
+        .map_or_else(
+            || settlement_revision(&agreement, &obligations),
+            |row| row.revision,
+        );
+    if revision != req.revision {
+        return Err(conflict(
+            "Agreement conflict or no remaining open obligations",
+        ));
+    }
+    let obligation = obligation_to_settle(obligations, req.obligation.as_deref())?;
+    let key = format!("settle:{}:{}:{}", agreement.id, obligation.0, req.revision);
+    let written = facts::settle(
+        &mut tx,
+        t,
+        &agreement,
+        obligation,
+        json!({
+            "source": "merchant_settle_agreement",
+            "agreementId": req.agreement_id,
+            "revision": req.revision,
+        }),
+        key,
+    )
+    .await?;
+    let obligations = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let mut val = match order_store::get_agreement(&mut tx, t, &mirror).await? {
+        Some(row) => serde_json::to_value(row).map_err(|e| bad(e.to_string()))?,
+        None => json!({
+            "agreementId": req.agreement_id,
+            "openObligations": written.open_obligations,
+            "status": if written.open_obligations == 0 { "settled" } else { "open" },
+            "revision": settlement_revision(&agreement, &obligations),
+        }),
+    };
+    tx.commit().await?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert("authority".into(), json!("kernel"));
+        obj.insert("orderId".into(), json!(order_of(&agreement)));
+        obj.insert("kernelAgreementId".into(), json!(agreement.id));
+        obj.insert("kernelAttestationId".into(), json!(written.attestation_id));
+        obj.insert("kernelObligationId".into(), json!(written.obligation_id));
+        obj.insert("kernelNodeKey".into(), json!(written.node_key));
+        obj.insert(
+            "kernelOpenObligations".into(),
+            json!(written.open_obligations),
+        );
     }
     Ok(val)
 }
@@ -1030,12 +1139,7 @@ async fn settle_agreement(
 }
 
 fn derived_kernel_status(proj: &veyndo_kernel::store::AgreementProjection) -> &str {
-    if !proj.obligations.is_empty()
-        && proj
-            .obligations
-            .iter()
-            .all(|(_, node)| node.state == KernelObligationState::Satisfied)
-    {
+    if !proj.obligations.is_empty() && open_count(&proj.obligations) == 0 {
         "settled"
     } else {
         proj.agreement.state.as_str()
@@ -1072,6 +1176,13 @@ fn agreement_parity_response(
                 mismatches.push(format!(
                     "status: legacy='{}' kernel='{}'",
                     agr.status, effective_kernel
+                ));
+            }
+            let open = i64::try_from(open_count(&proj.obligations)).unwrap_or(i64::MAX);
+            if !proj.obligations.is_empty() && open != agr.open_obligations {
+                mismatches.push(format!(
+                    "openObligations: legacy='{}' kernel='{open}'",
+                    agr.open_obligations
                 ));
             }
             let matches = mismatches.is_empty();
@@ -1117,38 +1228,84 @@ fn agreement_parity_response(
     }
 }
 
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ProjectionQuery {
+    /// `replay` rebuilds every row from the history and reports the comparison.
+    verify: Option<String>,
+}
+
+impl ProjectionQuery {
+    fn wants_replay(&self) -> Result<bool> {
+        match self.verify.as_deref() {
+            None | Some("") => Ok(false),
+            Some("replay") => Ok(true),
+            Some(_) => Err(bad("verify accepts only replay")),
+        }
+    }
+}
+
+/// Add the revision a settlement names and, when asked for, the replay of the agreement.
+async fn describe_kernel_state(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    projection: &veyndo_kernel::store::AgreementProjection,
+    query: &ProjectionQuery,
+) -> Result<Vec<(&'static str, Value)>> {
+    let agreement = &projection.agreement;
+    let mut fields = vec![
+        ("orderId", json!(order_of(agreement))),
+        (
+            "settlementRevision",
+            json!(settlement_revision(agreement, &projection.obligations)),
+        ),
+    ];
+    if query.wants_replay()? {
+        let report = veyndo_orders::ports::kernel()?
+            .replay(conn, tenant, &agreement.id)
+            .await?;
+        fields.push(("replay", json!(report)));
+    }
+    Ok(fields)
+}
+
 async fn get_agreement(
     State(a): State<App>,
     h: RequestContext,
     Path(id): Path<String>,
+    Query(q): Query<ProjectionQuery>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let legacy = order_store::get_agreement(&mut tx, &t, &id).await?;
-    let port = veyndo_orders::ports::kernel_projection()?;
-    let mut kernel_proj = port.rebuild_order_projection(&mut tx, &t, &id).await?;
-    if kernel_proj.is_none()
-        && let Some(order_id) = id.strip_prefix("agr_")
-    {
-        let checkout_key = format!("checkout:order:{order_id}");
-        kernel_proj = port
-            .rebuild_order_projection(&mut tx, &t, &checkout_key)
-            .await?;
-    }
+    let projection = veyndo_orders::ports::kernel()?
+        .rebuild_order_projection(&mut tx, &t, &id)
+        .await?;
+    let mirror = projection
+        .as_ref()
+        .map_or_else(|| id.clone(), |found| mirror_of(&found.agreement));
+    let legacy = order_store::get_agreement(&mut tx, &t, &mirror).await?;
+    let fields = match &projection {
+        Some(projection) => describe_kernel_state(&mut tx, &t, projection, &q).await?,
+        None => Vec::new(),
+    };
     tx.commit().await?;
-    Ok(Json(agreement_parity_response(legacy, kernel_proj)?))
+    let mut val = agreement_parity_response(legacy, projection)?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.extend(fields.into_iter().map(|(k, v)| (k.to_string(), v)));
+    }
+    Ok(Json(val))
 }
 
 async fn order_kernel_projection(
     State(a): State<App>,
     h: RequestContext,
     Path(id): Path<String>,
+    Query(q): Query<ProjectionQuery>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let key = format!("checkout:order:{id}");
-    let proj = veyndo_orders::ports::kernel_projection()?
-        .rebuild_order_projection(&mut tx, &t, &key)
+    let projection = veyndo_orders::ports::kernel()?
+        .rebuild_order_projection(&mut tx, &t, &id)
         .await?
         .ok_or_else(|| {
             Error(
@@ -1156,10 +1313,13 @@ async fn order_kernel_projection(
                 "Order kernel projection not found".into(),
             )
         })?;
+    let fields = describe_kernel_state(&mut tx, &t, &projection, &q).await?;
     tx.commit().await?;
-    Ok(Json(
-        serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
-    ))
+    let mut val = serde_json::to_value(projection).map_err(|e| bad(e.to_string()))?;
+    if let Some(obj) = val.as_object_mut() {
+        obj.extend(fields.into_iter().map(|(k, v)| (k.to_string(), v)));
+    }
+    Ok(Json(val))
 }
 
 async fn retire_check(
@@ -1190,24 +1350,17 @@ async fn retire_check(
 
 async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let pool_id = format!("pool:{}", req.resource_key);
-    PgKernelStore::upsert_resource_pool_in_conn(
-        &mut tx,
-        &KernelResourcePool {
-            tenant: t.into(),
-            id: pool_id.clone(),
-            resource: KernelResourceRef {
-                owner: "merchant".into(),
-                kind: "capacity".into(),
-                id: req.resource_key.clone(),
-                rev: 1,
-            },
-            capacity: i64::from(req.total_capacity),
+    let pool = capacity::kernel_pool(
+        t,
+        &cap_store::CapacityPoolRow {
+            resource_key: req.resource_key.clone(),
+            total_capacity: req.total_capacity,
             unit: req.unit.clone(),
         },
-    )
-    .await
-    .map_err(map_kernel_err)?;
+    );
+    PgKernelStore::upsert_resource_pool_in_conn(&mut tx, &pool)
+        .await
+        .map_err(map_kernel_err)?;
     cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
     tx.commit().await?;
     Ok(json!({
@@ -1215,7 +1368,7 @@ async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
         "totalCapacity": req.total_capacity,
         "unit": req.unit,
         "authority": "kernel",
-        "kernelPoolId": pool_id,
+        "kernelPoolId": pool.id,
     }))
 }
 
@@ -1231,50 +1384,43 @@ async fn upsert_pool(
 async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<Value> {
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
-    let slot = KernelTimeWindow::new(req.starts_at, req.ends_at).map_err(map_kernel_err)?;
-    PgKernelStore::upsert_principal_in_conn(
+    // A window can be booked before its order exists; then it stays held until the order takes it.
+    let agreement = match req.order_id.as_deref() {
+        Some(order) => known_agreement(&mut tx, t, order).await?,
+        None => None,
+    };
+    let window = capacity::book(
         &mut tx,
-        &KernelPrincipal {
-            tenant: t.into(),
-            id: "principal:merchant".into(),
-            party_ref: "merchant".into(),
-            display_kind: "merchant".into(),
-            active: true,
-            revision: 1,
+        t,
+        &capacity::Booking {
+            id: &id,
+            resource_key: &req.resource_key,
+            order: agreement.as_ref().map(order_of).or(req.order_id.as_deref()),
+            starts_at: req.starts_at,
+            ends_at: req.ends_at,
+            quantity: req.quantity,
         },
     )
-    .await
-    .map_err(map_kernel_err)?;
-    let pool_id = format!("pool:{}", req.resource_key);
-    let kernel_alloc = PgKernelStore::reserve_allocation_with_id_in_conn(
-        &mut tx,
-        t,
-        &id,
-        &pool_id,
-        "principal:merchant",
-        i64::from(req.quantity),
-        365 * 86_400,
-        Some(slot),
-        &id,
-    )
-    .await
-    .map_err(map_kernel_err)?;
-    let alloc = cap_store::reserve_window(
-        &mut tx,
-        t,
-        &id,
-        &req.resource_key,
-        req.order_id.as_deref(),
-        req.starts_at,
-        req.ends_at,
-        req.quantity,
-    )
     .await?;
+    if let Some(agreement) = &agreement {
+        PgKernelStore::commit_allocations_in_conn(
+            &mut tx,
+            t,
+            &agreement.id,
+            std::slice::from_ref(&window.id),
+        )
+        .await
+        .map_err(map_kernel_err)?;
+        checkout::attest_window(&mut tx, t, agreement, &window, None, false).await?;
+    }
     tx.commit().await?;
-    let mut val = serde_json::to_value(alloc).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(window).map_err(|e| bad(e.to_string()))?;
     if let Some(obj) = val.as_object_mut() {
         obj.insert("authority".into(), json!("kernel"));
-        obj.insert("kernelAllocationId".into(), json!(kernel_alloc.id));
+        obj.insert("kernelAllocationId".into(), json!(id));
+        if let Some(agreement) = agreement {
+            obj.insert("kernelAgreementId".into(), json!(agreement.id));
+        }
     }
     Ok(val)
 }
@@ -1301,11 +1447,11 @@ async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<V
     )?;
     let released = cap_store::release_window(&mut tx, t, &req.id).await?;
     tx.commit().await?;
-    Ok(json!({
-        "id": req.id,
-        "released": released || kernel_released,
-        "authority": if kernel_released { "kernel" } else { "legacy_unmigrated" },
-    }))
+    Ok(if kernel_released {
+        json!({"id": req.id, "released": true, "authority": "kernel", "kernelAllocationId": req.id})
+    } else {
+        json!({"id": req.id, "released": released, "authority": "legacy_unmigrated"})
+    })
 }
 
 async fn release_capacity(
@@ -1331,49 +1477,6 @@ async fn list_capacity(
     ))
 }
 
-async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> Result<Value> {
-    let id = req.id.unwrap_or_else(uid);
-    let mut tx = a.core.db.begin().await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "grant_entitlement",
-        strict_kernel_only_enabled(),
-    )?;
-    let stored = order_store::grant_entitlement(
-        &mut tx,
-        t,
-        &id,
-        &req.order_id,
-        &req.subject_id,
-        &req.holder_id,
-        req.paid,
-        req.valid_from,
-        req.valid_until,
-        req.max_uses,
-    )
-    .await?;
-    tx.commit().await?;
-    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert(
-            "authority".into(),
-            json!(if kernel_agr.is_some() {
-                "kernel"
-            } else {
-                "projection_only_no_kernel_agreement"
-            }),
-        );
-        if let Some(agr) = kernel_agr {
-            obj.insert("kernelAgreementId".into(), json!(agr.id));
-        }
-    }
-    Ok(val)
-}
-
 async fn grant_entitlement(
     State(a): State<App>,
     h: RequestContext,
@@ -1381,25 +1484,6 @@ async fn grant_entitlement(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     Ok(Json(exec_grant_entitlement(&a, &t, req).await?))
-}
-
-async fn exec_transition_entitlement(
-    a: &App,
-    t: &str,
-    req: TransitionEntitlementReq,
-) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let stored = order_store::transition_entitlement(
-        &mut tx,
-        t,
-        &req.id,
-        &req.action,
-        req.revision,
-        req.new_valid_until,
-    )
-    .await?;
-    tx.commit().await?;
-    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
 }
 
 async fn transition_entitlement(
@@ -1417,55 +1501,7 @@ async fn drive_entitlement_from_cycle(
     Json(req): Json<CycleDriveReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let outcome = match req.cycle_outcome.as_str() {
-        "paid" => CycleOutcome::Paid,
-        "declined" => CycleOutcome::Declined,
-        "action_required" => CycleOutcome::ActionRequired,
-        "pending" => CycleOutcome::Pending,
-        _ => return Err(bad("Unknown subscription cycle outcome")),
-    };
-    let directive = entitlement_directive(&req.subscription_status, outcome);
-    let mut tx = a.core.db.begin().await?;
-    let updated = match directive {
-        veyndo_payments::domain::subscriptions::EntitlementDirective::Renew => Some(
-            order_store::transition_entitlement(
-                &mut tx,
-                &t,
-                &req.entitlement_id,
-                "renew",
-                req.revision,
-                req.new_valid_until,
-            )
-            .await?,
-        ),
-        veyndo_payments::domain::subscriptions::EntitlementDirective::Suspend => Some(
-            order_store::transition_entitlement(
-                &mut tx,
-                &t,
-                &req.entitlement_id,
-                "suspend",
-                req.revision,
-                None,
-            )
-            .await?,
-        ),
-        veyndo_payments::domain::subscriptions::EntitlementDirective::Revoke => Some(
-            order_store::transition_entitlement(
-                &mut tx,
-                &t,
-                &req.entitlement_id,
-                "revoke",
-                req.revision,
-                None,
-            )
-            .await?,
-        ),
-        veyndo_payments::domain::subscriptions::EntitlementDirective::NoChange => None,
-    };
-    tx.commit().await?;
-    Ok(Json(
-        json!({"directive": directive, "entitlement": updated}),
-    ))
+    Ok(Json(exec_drive_entitlement(&a, &t, req).await?))
 }
 
 async fn list_holder_entitlements(
@@ -1480,46 +1516,6 @@ async fn list_holder_entitlements(
     Ok(Json(json!({"holderId": holder, "entitlements": rows})))
 }
 
-async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
-    let id = req.id.unwrap_or_else(uid);
-    let mut tx = a.core.db.begin().await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "create_rental",
-        strict_kernel_only_enabled(),
-    )?;
-    let rental = order_store::create_rental(
-        &mut tx,
-        t,
-        &id,
-        &req.order_id,
-        &req.resource_key,
-        req.allocation_id.as_deref(),
-        req.deposit_minor,
-    )
-    .await?;
-    tx.commit().await?;
-    let mut val = serde_json::to_value(rental).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert(
-            "authority".into(),
-            json!(if kernel_agr.is_some() {
-                "kernel"
-            } else {
-                "projection_only_no_kernel_agreement"
-            }),
-        );
-        if let Some(agr) = kernel_agr {
-            obj.insert("kernelAgreementId".into(), json!(agr.id));
-        }
-    }
-    Ok(val)
-}
-
 async fn create_rental(
     State(a): State<App>,
     h: RequestContext,
@@ -1527,41 +1523,6 @@ async fn create_rental(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     Ok(Json(exec_create_rental(&a, &t, req).await?))
-}
-
-async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let rental = order_store::transition_rental(
-        &mut tx,
-        t,
-        &req.id,
-        &req.action,
-        req.revision,
-        req.damage_minor,
-    )
-    .await?;
-    let mut capacity_released = false;
-    let mut kernel_released = false;
-    if matches!(req.action.as_str(), "return_clean" | "close")
-        && let Some(alloc_id) = rental.allocation_id.as_deref()
-    {
-        kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, alloc_id)
-            .await
-            .map_err(map_kernel_err)?
-            .is_some();
-        enforce_kernel_authority(
-            kernel_released,
-            "transition_rental",
-            strict_kernel_only_enabled(),
-        )?;
-        capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
-    }
-    tx.commit().await?;
-    Ok(json!({
-        "rental": rental,
-        "capacityReleased": capacity_released,
-        "authority": if kernel_released { "kernel" } else { "projection_only_no_kernel_allocation" },
-    }))
 }
 
 async fn transition_rental(
@@ -1573,65 +1534,6 @@ async fn transition_rental(
     Ok(Json(exec_transition_rental(&a, &t, req).await?))
 }
 
-async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.subscription_id)
-            .await
-            .map_err(map_kernel_err)?;
-    let kernel_recorded = if let Some(agr) = kernel_agr {
-        let reading_id = format!("mtr_{}_{}", agr.id, req.external_event_id);
-        PgKernelStore::record_meter_reading_in_conn(
-            &mut tx,
-            &KernelMeterReading {
-                tenant: t.into(),
-                id: reading_id,
-                agreement_id: agr.id,
-                period_key: req.period_key.clone(),
-                meter_key: req.source.clone(),
-                quantity: req.quantity,
-                unit: req.meter_unit.clone(),
-                idempotency_key: req.external_event_id.clone(),
-                period_closed: false,
-            },
-        )
-        .await
-        .map_err(map_kernel_err)?;
-        true
-    } else {
-        false
-    };
-    enforce_kernel_authority(
-        kernel_recorded,
-        "record_metering",
-        strict_kernel_only_enabled(),
-    )?;
-    let res = meter_store::record_measurement(
-        &mut tx,
-        t,
-        &req.subscription_id,
-        &req.external_event_id,
-        &req.source,
-        &req.meter_unit,
-        req.quantity,
-        &req.period_key,
-    )
-    .await?;
-    tx.commit().await?;
-    let mut val = serde_json::to_value(res).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert(
-            "authority".into(),
-            json!(if kernel_recorded {
-                "kernel"
-            } else {
-                "projection_only_no_kernel_agreement"
-            }),
-        );
-    }
-    Ok(val)
-}
-
 async fn record_metering(
     State(a): State<App>,
     h: RequestContext,
@@ -1639,94 +1541,6 @@ async fn record_metering(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     Ok(Json(exec_record_metering(&a, &t, req).await?))
-}
-
-async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.subscription_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "rate_metering",
-        strict_kernel_only_enabled(),
-    )?;
-    let kernel_meta = if let Some(ref agr) = kernel_agr {
-        let buyer_acct = format!("acct:buyer:{}:{}", agr.id, req.currency);
-        let seller_acct = format!("acct:seller:{}:{}", agr.id, req.currency);
-        for (acct_id, holder, kind) in [
-            (&buyer_acct, "buyer", "receivable"),
-            (&seller_acct, "seller", "revenue"),
-        ] {
-            PgKernelStore::ensure_ledger_account_in_conn(
-                &mut tx,
-                &KernelLedgerAccount {
-                    tenant: t.into(),
-                    id: acct_id.clone(),
-                    agreement_id: Some(agr.id.clone()),
-                    holder_ref: holder.into(),
-                    account_kind: kind.into(),
-                    unit: req.currency.clone(),
-                    balance_minor: 0,
-                    revision: 1,
-                },
-            )
-            .await
-            .map_err(map_kernel_err)?;
-        }
-        let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
-        let idem_key = format!("rate:{}:{}:{}", agr.id, req.period_key, req.tariff_version);
-        let (ltx, qty) = PgKernelStore::close_billing_period_in_conn(
-            &mut tx,
-            t,
-            &agr.id,
-            &req.period_key,
-            &val_port,
-            &buyer_acct,
-            &seller_acct,
-            req.tariff.minor_per_unit,
-            0,
-            &req.currency,
-            &idem_key,
-        )
-        .await
-        .map_err(map_kernel_err)?;
-        Some((agr.id.clone(), qty, ltx.map(|x| x.id)))
-    } else {
-        None
-    };
-    let rated = meter_store::rate_period(
-        &mut tx,
-        t,
-        &req.subscription_id,
-        &req.period_key,
-        &req.tariff_version,
-        &req.currency,
-        &req.meter_unit,
-        &req.tariff,
-    )
-    .await?;
-    tx.commit().await?;
-    let mut val = serde_json::to_value(rated).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert(
-            "authority".into(),
-            json!(if kernel_meta.is_some() {
-                "kernel"
-            } else {
-                "projection_only_no_kernel_agreement"
-            }),
-        );
-        if let Some((agr_id, qty, ltx_id)) = kernel_meta {
-            obj.insert("kernelAgreementId".into(), json!(agr_id));
-            obj.insert("kernelPeriodQty".into(), json!(qty));
-            if let Some(id) = ltx_id {
-                obj.insert("kernelLedgerTxId".into(), json!(id));
-            }
-        }
-    }
-    Ok(val)
 }
 
 async fn rate_metering(
@@ -1916,48 +1730,90 @@ async fn post_accounts_and_tx_in_conn(
             .await
             .map_err(map_kernel_err)?;
     }
-    PgKernelStore::post_ledger_in_conn(&mut *conn, &ledger_tx)
+    let receipt = PgKernelStore::post_ledger_in_conn(&mut *conn, &ledger_tx)
         .await
         .map_err(map_kernel_err)?;
-    Ok(Some(ledger_tx.id))
+    Ok(Some(receipt.transaction_id))
+}
+
+/// Name the ledger transaction behind a settlement. Without one the response says why the kernel holds nothing.
+fn describe_posting(
+    response: &mut Value,
+    agreement: Option<&KernelAgreement>,
+    transaction: Option<String>,
+) {
+    let Some(obj) = response.as_object_mut() else {
+        return;
+    };
+    let authority = match (agreement, &transaction) {
+        (Some(_), Some(_)) => "kernel",
+        (Some(_), None) => "projection_only_no_kernel_posting",
+        (None, _) => "projection_only_no_kernel_agreement",
+    };
+    obj.insert("authority".into(), json!(authority));
+    if let Some(agreement) = agreement {
+        obj.insert("kernelAgreementId".into(), json!(agreement.id));
+    }
+    if let Some(id) = transaction {
+        obj.insert("kernelLedgerTxId".into(), json!(id));
+    }
+}
+
+/// Attest a settlement step where the order promised one; other orders have nothing to attest.
+async fn attest_settlement(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    agreement: &KernelAgreement,
+    (obligation, mode): (&str, AttestationMode),
+    (event, evidence): (&str, Value),
+    key: &str,
+) -> Result<()> {
+    veyndo_orders::ports::kernel()?
+        .attest(
+            conn,
+            tenant,
+            order_of(agreement),
+            OrderFact {
+                obligation,
+                record: None,
+                mode,
+                event,
+                evidence,
+                key,
+            },
+        )
+        .await
+        .map(drop)
 }
 
 async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "record_split",
-        strict_kernel_only_enabled(),
-    )?;
-    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
-        let bundle = build_split_ledger_tx(t, &agr.id, &req.order_id, &req.split)?;
-        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
-    } else {
-        None
-    };
-    let stored = split_store::record_split(&mut tx, t, &req.order_id, &req.split).await?;
+    let agreement = agreement_for(&mut tx, t, &req.order_id, "record_split").await?;
+    let order = agreement
+        .as_ref()
+        .map_or(req.order_id.as_str(), order_of)
+        .to_string();
+    let mut posted = None;
+    if let Some(agreement) = &agreement {
+        let bundle = build_split_ledger_tx(t, &agreement.id, &order, &req.split)?;
+        posted = post_accounts_and_tx_in_conn(&mut tx, bundle).await?;
+        attest_settlement(
+            &mut tx,
+            t,
+            agreement,
+            (SPLIT_SETTLEMENT, AttestationMode::SettleWhenReady),
+            (
+                "settlement.split",
+                json!({"grossMinor": req.split.gross_minor, "currency": req.split.currency, "ledgerTransactionId": posted}),
+            ),
+            "settlement:split",
+        )
+        .await?;
+    }
+    let stored = split_store::record_split(&mut tx, t, &order, &req.split).await?;
     tx.commit().await?;
     let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
-    if let Some(obj) = val.as_object_mut() {
-        obj.insert(
-            "authority".into(),
-            json!(if kernel_agr.is_some() {
-                "kernel"
-            } else {
-                "projection_only_no_kernel_agreement"
-            }),
-        );
-        if let Some(agr) = kernel_agr {
-            obj.insert("kernelAgreementId".into(), json!(agr.id));
-        }
-        if let Some(tx_id) = kernel_tx_id {
-            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
-        }
-    }
+    describe_posting(&mut val, agreement.as_ref(), posted);
     Ok(val)
 }
 
@@ -1972,47 +1828,45 @@ async fn record_split(
 
 async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let agreement = agreement_for(&mut tx, t, &req.order_id, "release_payout").await?;
+    let order = agreement
+        .as_ref()
+        .map_or(req.order_id.as_str(), order_of)
+        .to_string();
     let (currency, released_minor) =
-        split_store::release_party_payout(&mut tx, t, &req.order_id, &req.party_id, req.revision)
-            .await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "release_payout",
-        strict_kernel_only_enabled(),
-    )?;
-    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
+        split_store::release_party_payout(&mut tx, t, &order, &req.party_id, req.revision).await?;
+    let mut posted = None;
+    if let Some(agreement) = &agreement {
         let bundle = build_payout_ledger_tx(
             t,
-            &agr.id,
-            &req.order_id,
+            &agreement.id,
+            &order,
             &currency,
             &req.party_id,
             released_minor,
             req.revision,
         )?;
-        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
-    } else {
-        None
-    };
+        posted = post_accounts_and_tx_in_conn(&mut tx, bundle).await?;
+        attest_settlement(
+            &mut tx,
+            t,
+            agreement,
+            (PAY_OUT_SHARES, AttestationMode::Evidence),
+            (
+                "settlement.paid_out",
+                json!({"partyId": req.party_id, "releasedMinor": released_minor, "currency": currency, "ledgerTransactionId": posted}),
+            ),
+            &format!("settlement:payout:{}", req.party_id),
+        )
+        .await?;
+    }
     tx.commit().await?;
     let mut out = json!({
-        "orderId": req.order_id,
+        "orderId": order,
         "partyId": req.party_id,
         "releasedMinor": released_minor,
-        "authority": if kernel_agr.is_some() { "kernel" } else { "projection_only_no_kernel_agreement" },
     });
-    if let Some(obj) = out.as_object_mut() {
-        if let Some(agr) = kernel_agr {
-            obj.insert("kernelAgreementId".into(), json!(agr.id));
-        }
-        if let Some(tx_id) = kernel_tx_id {
-            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
-        }
-    }
+    describe_posting(&mut out, agreement.as_ref(), posted);
     Ok(out)
 }
 
@@ -2027,46 +1881,35 @@ async fn release_payout(
 
 async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let agreement = agreement_for(&mut tx, t, &req.order_id, "refund_split").await?;
+    let order = agreement
+        .as_ref()
+        .map_or(req.order_id.as_str(), order_of)
+        .to_string();
     let (currency, parts) =
-        split_store::record_refund_split(&mut tx, t, &req.order_id, req.refund_minor, req.revision)
+        split_store::record_refund_split(&mut tx, t, &order, req.refund_minor, req.revision)
             .await?;
-    let kernel_agr =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?;
-    enforce_kernel_authority(
-        kernel_agr.is_some(),
-        "refund_split",
-        strict_kernel_only_enabled(),
-    )?;
-    let kernel_tx_id = if let Some(ref agr) = kernel_agr {
-        let bundle = build_refund_split_ledger_tx(
-            t,
-            &agr.id,
-            &req.order_id,
-            &currency,
-            req.revision,
-            &parts,
-        )?;
-        post_accounts_and_tx_in_conn(&mut tx, bundle).await?
-    } else {
-        None
+    let posted = match &agreement {
+        Some(agreement) => {
+            let bundle = build_refund_split_ledger_tx(
+                t,
+                &agreement.id,
+                &order,
+                &currency,
+                req.revision,
+                &parts,
+            )?;
+            post_accounts_and_tx_in_conn(&mut tx, bundle).await?
+        }
+        None => None,
     };
     tx.commit().await?;
     let mut out = json!({
-        "orderId": req.order_id,
+        "orderId": order,
         "refundMinor": req.refund_minor,
         "parts": parts,
-        "authority": if kernel_agr.is_some() { "kernel" } else { "projection_only_no_kernel_agreement" },
     });
-    if let Some(obj) = out.as_object_mut() {
-        if let Some(agr) = kernel_agr {
-            obj.insert("kernelAgreementId".into(), json!(agr.id));
-        }
-        if let Some(tx_id) = kernel_tx_id {
-            obj.insert("kernelLedgerTxId".into(), json!(tx_id));
-        }
-    }
+    describe_posting(&mut out, agreement.as_ref(), posted);
     Ok(out)
 }
 
@@ -2081,25 +1924,24 @@ async fn refund_split(
 
 async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let kernel_meta = if let Some(agr) =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut tx, t, &req.order_id)
-            .await
-            .map_err(map_kernel_err)?
-    {
-        let obs = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
-            .await
-            .map_err(map_kernel_err)?;
-        let open = obs
-            .iter()
-            .filter(|(_, node)| node.state != KernelObligationState::Satisfied)
-            .count();
-        Some((agr.id, obs.len(), open))
-    } else {
-        None
+    let agreement = veyndo_orders::ports::kernel()?
+        .find_agreement(&mut tx, t, &req.order_id)
+        .await?;
+    let order = agreement
+        .as_ref()
+        .map_or(req.order_id.as_str(), order_of)
+        .to_string();
+    let kernel_meta = match agreement {
+        Some(agr) => {
+            let obs = PgKernelStore::list_obligations_in_conn(&mut tx, t, &agr.id)
+                .await
+                .map_err(map_kernel_err)?;
+            Some((agr.id, obs.len(), open_count(&obs)))
+        }
+        None => None,
     };
-    let rentals = order_store::list_rentals_for_order(&mut tx, t, &req.order_id).await?;
-    let mut entitlements =
-        order_store::list_entitlements_for_order(&mut tx, t, &req.order_id).await?;
+    let rentals = order_store::list_rentals_for_order(&mut tx, t, &order).await?;
+    let mut entitlements = order_store::list_entitlements_for_order(&mut tx, t, &order).await?;
     if entitlements.is_empty() {
         entitlements = order_store::list_entitlements_for_holder(&mut tx, t, &req.order_id).await?;
     }
@@ -3014,7 +2856,7 @@ fn builtin_catalog() -> Result<&'static [BusinessModelProfile]> {
     Ok(CATALOG.get_or_init(|| profiles))
 }
 
-fn load_builtin_profile(id: &str) -> Result<BusinessModelProfile> {
+pub(crate) fn load_builtin_profile(id: &str) -> Result<BusinessModelProfile> {
     builtin_catalog()?
         .iter()
         .find(|p| p.id == id)
@@ -3030,83 +2872,6 @@ fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
         "embed" => Ok(SurfaceChannel::Embed),
         _ => Err(bad("Unknown surface channel")),
     }
-}
-
-const DEFAULT_USERLAND_BLUEPRINT: &str = include_str!("../profiles/dtc-retail/blueprint.json");
-
-fn compile_userland_blueprint_lock(raw: &str) -> Result<KernelModelLock> {
-    let bp: AlgebraicBlueprint = serde_json::from_str(raw).map_err(|e| bad(e.to_string()))?;
-    compile_blueprint_obj(bp)
-}
-
-fn compile_blueprint_obj(bp: AlgebraicBlueprint) -> Result<KernelModelLock> {
-    let lock_digest = canonical_sha256(&bp.required_capabilities).map_err(bad)?;
-    let project_lock = KernelProjectLock {
-        project_id: format!("userland:{}", bp.model_id),
-        modules: BTreeMap::new(),
-        capabilities: bp.required_capabilities.clone(),
-        lock_digest,
-    };
-    let model_id = bp.model_id.clone();
-    let version = bp.version.clone();
-    compile_algebraic_model(&model_id, &version, &[bp], &project_lock).map_err(|e| bad(e.0))
-}
-
-async fn resolve_checkout_model_lock(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    model_id: &str,
-) -> Result<KernelModelLock> {
-    let clean_id = model_id.split('@').next().unwrap_or(model_id);
-    if let Ok(defs) = order_store::list_model_definitions(&mut *tx, tenant).await
-        && let Some(row) = defs
-            .into_iter()
-            .find(|r| r.model_id == clean_id || r.model_id == model_id)
-        && let Ok(bp) = serde_json::from_value::<AlgebraicBlueprint>(row.definition.clone())
-        && let Ok(lock) = compile_blueprint_obj(bp)
-    {
-        return Ok(lock);
-    }
-    if let Ok(bp) = serde_json::from_str::<AlgebraicBlueprint>(DEFAULT_USERLAND_BLUEPRINT)
-        && bp.model_id == clean_id
-    {
-        return compile_blueprint_obj(bp);
-    }
-    if let Ok(profile) = load_builtin_profile(clean_id) {
-        let caps: Vec<String> = profile.capabilities.iter().map(|c| c.id.clone()).collect();
-        let obligations: Vec<KernelObligationNode> = profile
-            .capabilities
-            .iter()
-            .enumerate()
-            .map(|(idx, cap)| KernelObligationNode {
-                node_key: format!("cap_{idx}_{}", cap.id.replace('.', "_")),
-                debtor_party: "merchant".into(),
-                creditor_party: "buyer".into(),
-                type_uri: format!("veyndo:capability:{}", cap.id),
-                payload: serde_json::json!({ "capability": cap.id }),
-                state: KernelObligationState::Ready,
-                trigger_kind: "manual".into(),
-            })
-            .collect();
-        let exports = obligations
-            .last()
-            .map(|o| vec![o.node_key.clone()])
-            .unwrap_or_default();
-        return compile_blueprint_obj(AlgebraicBlueprint {
-            model_id: profile.id,
-            version: profile.version,
-            required_capabilities: caps,
-            pinned_ports: BTreeMap::new(),
-            parameters: BTreeMap::new(),
-            values: BTreeMap::new(),
-            obligations,
-            edges: Vec::new(),
-            submodels: Vec::new(),
-            cross_edges: Vec::new(),
-            exports,
-        });
-    }
-    compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
 }
 
 pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
@@ -3744,7 +3509,7 @@ async fn eis_setup_http(
 
     let mut compiled_locks = Vec::new();
     for bp in req.blueprints {
-        let model_lock = compile_blueprint_obj(bp)?;
+        let model_lock = opening::compile_blueprint(bp)?;
         store
             .publish_model_lock(&t, &model_lock)
             .await
@@ -3992,518 +3757,6 @@ pub(crate) async fn invoke_eis_mcp(
     .await
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyRefView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyRefView,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CheckoutOrderView {
-    id: String,
-    obligations: Vec<Obligation>,
-    party_context: Option<PartyContextView>,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AttachedRecord {
-    kind: &'static str,
-    id: String,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ModularAttachment {
-    modular_commerce: ModularDetails,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ModularDetails {
-    agreement_id: String,
-    kernel_agreement_id: String,
-    agreement_digest: String,
-    model_id: String,
-    records: Vec<AttachedRecord>,
-}
-
-async fn build_checkout_initial_ledger(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    order_id: &str,
-    buyer_ref: &str,
-    currency: &str,
-    total_minor: i64,
-) -> Result<Option<KernelLedgerTransaction>> {
-    if total_minor <= 0 {
-        return Ok(None);
-    }
-    let receivable_acct = format!("acct:receivable:{order_id}:{currency}");
-    let revenue_acct = format!("acct:revenue:{order_id}:{currency}");
-    PgKernelStore::ensure_ledger_account_in_conn(
-        &mut *tx,
-        &KernelLedgerAccount {
-            tenant: tenant.to_string(),
-            id: receivable_acct.clone(),
-            agreement_id: None,
-            holder_ref: buyer_ref.to_string(),
-            account_kind: "receivable".into(),
-            unit: currency.to_string(),
-            balance_minor: 0,
-            revision: 1,
-        },
-    )
-    .await
-    .map_err(map_kernel_err)?;
-    PgKernelStore::ensure_ledger_account_in_conn(
-        &mut *tx,
-        &KernelLedgerAccount {
-            tenant: tenant.to_string(),
-            id: revenue_acct.clone(),
-            agreement_id: None,
-            holder_ref: "merchant".into(),
-            account_kind: "revenue".into(),
-            unit: currency.to_string(),
-            balance_minor: 0,
-            revision: 1,
-        },
-    )
-    .await
-    .map_err(map_kernel_err)?;
-    Ok(Some(KernelLedgerTransaction {
-        tenant: tenant.to_string(),
-        id: format!("ltx:checkout:{order_id}"),
-        agreement_id: None,
-        idempotency_key: format!("ledger:checkout:{order_id}"),
-        description: format!("Order {order_id} receivable and revenue recognition"),
-        reversals_tx_id: None,
-        entries: vec![
-            KernelLedgerEntry::debit(receivable_acct, currency, total_minor),
-            KernelLedgerEntry::credit(revenue_acct, currency, total_minor),
-        ],
-    }))
-}
-
-async fn commit_checkout_kernel_agreement(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    draft: &DraftSelection,
-    order_id: &str,
-    model_lock: &veyndo_kernel::binding::ModelLock,
-) -> Result<veyndo_kernel::binding::Agreement> {
-    let idem_key = format!("checkout:order:{order_id}");
-    if let Some(existing) =
-        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, &idem_key)
-            .await
-            .map_err(map_kernel_err)?
-    {
-        return Ok(existing);
-    }
-    let buyer_ref = if draft.buyer_ref.trim().is_empty() {
-        format!("order:{order_id}")
-    } else {
-        draft.buyer_ref.clone()
-    };
-    let principal_id = format!("principal:{buyer_ref}");
-    PgKernelStore::upsert_principal_in_conn(
-        &mut *tx,
-        &KernelPrincipal {
-            tenant: tenant.to_string(),
-            id: principal_id.clone(),
-            party_ref: buyer_ref.clone(),
-            display_kind: "customer".into(),
-            active: true,
-            revision: 1,
-        },
-    )
-    .await
-    .map_err(map_kernel_err)?;
-
-    PgKernelStore::publish_model_lock_in_conn(&mut *tx, tenant, model_lock)
-        .await
-        .map_err(map_kernel_err)?;
-
-    let offer_id = format!("offer:{}", model_lock.id);
-    let offer_digest = canonical_sha256(&(&model_lock.digest, 1_i32)).map_err(bad)?;
-    PgKernelStore::publish_offer_in_conn(
-        &mut *tx,
-        &KernelOfferVersion {
-            tenant: tenant.to_string(),
-            id: offer_id.clone(),
-            model_lock_id: model_lock.id.clone(),
-            offer_version: 1,
-            digest: offer_digest,
-            parameters: BTreeMap::new(),
-            active: true,
-        },
-    )
-    .await
-    .map_err(map_kernel_err)?;
-
-    let currency = {
-        let up = draft.currency.trim().to_ascii_uppercase();
-        if up.len() == 3 && up.bytes().all(|b| b.is_ascii_uppercase()) {
-            up
-        } else {
-            "EUR".to_string()
-        }
-    };
-    let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
-    let quote_id = format!("quote:checkout:{order_id}");
-    let mut quote_ctx = BTreeMap::new();
-    quote_ctx.insert("modelId".to_string(), model_lock.id.clone());
-    quote_ctx.insert("cartId".to_string(), draft.cart_id.clone());
-    let item_count: i64 = draft.items.iter().map(|i| i.quantity).sum();
-    quote_ctx.insert("itemCount".to_string(), item_count.max(1).to_string());
-    let quote = PgKernelStore::create_quote_in_conn(
-        &mut *tx,
-        tenant,
-        &quote_id,
-        &offer_id,
-        1,
-        &principal_id,
-        &val_port,
-        ValuationInput {
-            selection_key: format!("order:{order_id}"),
-            unit_minor: draft.total_minor.max(0),
-            quantity: 1,
-            usage_units: 0,
-            tax_bps: 0,
-            currency: currency.clone(),
-            time_epoch_secs: 0,
-            context: quote_ctx,
-        },
-        300,
-    )
-    .await
-    .map_err(map_kernel_err)?;
-
-    let initial_ledger_tx = build_checkout_initial_ledger(
-        &mut *tx,
-        tenant,
-        order_id,
-        &buyer_ref,
-        &currency,
-        draft.total_minor,
-    )
-    .await?;
-
-    let mut pinned_providers = BTreeMap::new();
-    pinned_providers.insert(
-        val_port.port_id().port_id.clone(),
-        val_port.port_id().digest.clone(),
-    );
-    PgKernelStore::commit_agreement_in_conn(
-        &mut *tx,
-        tenant,
-        &quote.id,
-        &[],
-        vec![principal_id, "merchant".into()],
-        pinned_providers,
-        initial_ledger_tx,
-        Vec::new(),
-        &idem_key,
-    )
-    .await
-    .map_err(map_kernel_err)
-}
-
-async fn attach_fulfilment_records(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    order_id: &str,
-    holder_id: &str,
-    obligations: &[Obligation],
-) -> Result<Vec<AttachedRecord>> {
-    let mut records = Vec::new();
-    for ob in obligations {
-        let subject_key = format!(
-            "{}:{}:{}",
-            ob.subject.source, ob.subject.resource_type, ob.subject.id
-        );
-        match &ob.fulfilment {
-            FulfilmentKind::Entitlement => {
-                let ent_id = format!("ent_{}_{}", order_id, ob.line_id);
-                let ent = order_store::grant_entitlement(
-                    &mut *tx,
-                    tenant,
-                    &ent_id,
-                    order_id,
-                    &subject_key,
-                    holder_id,
-                    true,
-                    ob.term.map(|t| t.start_epoch_secs),
-                    ob.term.map(|t| t.end_epoch_secs),
-                    None,
-                )
-                .await?;
-                records.push(AttachedRecord {
-                    kind: "entitlement",
-                    id: ent.id,
-                });
-            }
-            FulfilmentKind::CapacityReservation => {
-                let term = ob
-                    .term
-                    .ok_or_else(|| bad("Capacity reservation line requires term window"))?;
-                let alloc = if let Some(alloc_id) = ob.subject.id.strip_prefix("alloc:") {
-                    cap_store::attach_order(&mut *tx, tenant, alloc_id, order_id).await?
-                } else {
-                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
-                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
-                    cap_store::reserve_window(
-                        &mut *tx,
-                        tenant,
-                        &cap_id,
-                        &ob.subject.id,
-                        Some(order_id),
-                        term.start_epoch_secs,
-                        term.end_epoch_secs,
-                        qty,
-                    )
-                    .await?
-                };
-                records.push(AttachedRecord {
-                    kind: "capacity_allocation",
-                    id: alloc.id,
-                });
-            }
-            FulfilmentKind::RentalHandover => {
-                let alloc_id = if let Some(id) = ob.subject.id.strip_prefix("alloc:") {
-                    Some(
-                        cap_store::attach_order(&mut *tx, tenant, id, order_id)
-                            .await?
-                            .id,
-                    )
-                } else if let Some(term) = ob.term
-                    && cap_store::pool_exists(&mut *tx, tenant, &ob.subject.id).await?
-                {
-                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
-                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
-                    let alloc = cap_store::reserve_window(
-                        &mut *tx,
-                        tenant,
-                        &cap_id,
-                        &ob.subject.id,
-                        Some(order_id),
-                        term.start_epoch_secs,
-                        term.end_epoch_secs,
-                        qty,
-                    )
-                    .await?;
-                    Some(alloc.id)
-                } else {
-                    None
-                };
-                let rent_id = format!("rent_{}_{}", order_id, ob.line_id);
-                let rental = order_store::create_rental(
-                    &mut *tx,
-                    tenant,
-                    &rent_id,
-                    order_id,
-                    &ob.subject.id,
-                    alloc_id.as_deref(),
-                    0,
-                )
-                .await?;
-                records.push(AttachedRecord {
-                    kind: "rental",
-                    id: rental.id,
-                });
-            }
-            FulfilmentKind::Shipment
-            | FulfilmentKind::MeteredSettlement
-            | FulfilmentKind::Extension { .. } => {}
-        }
-    }
-    Ok(records)
-}
-
-/// Bind every checkout DraftSelection into Ring-0 kernel atoms (`ModelLock -> OfferVersion -> Quote -> Agreement + DAG + Ledger`) plus userland fulfilment records.
-/// A composed order has one immutable lock. Never let a partial selection,
-/// different version or changed commercial term fall through to the DTC path.
-async fn checkout_composition(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    items: &[veyndo_pricing::cart::Item],
-    order_id: &str,
-) -> Result<Option<KernelModelLock>> {
-    use veyndo_pricing::offer::{ChargeKind, CommitmentKind};
-    let Some(id) = items
-        .iter()
-        .filter_map(|i| i.offer.as_ref()?.offer_id.strip_prefix("offer:"))
-        .find(|id| id.contains('@'))
-    else {
-        return Ok(None);
-    };
-    let lock = PgKernelStore::get_model_lock_in_conn(&mut *tx, tenant, id)
-        .await
-        .map_err(map_kernel_err)?;
-    let params = &lock.definition.parameters;
-    if !params.contains_key("composedOf") || items.len() != lock.definition.obligations.len() {
-        return Err(conflict(
-            "checkout requires one complete published composition",
-        ));
-    }
-    let prices: BTreeMap<String, String> = serde_json::from_value(
-        params
-            .get("priceProducts")
-            .cloned()
-            .unwrap_or_else(|| json!({})),
-    )
-    .map_err(|e| bad(e.to_string()))?;
-    let mut seen = BTreeSet::new();
-    for item in items {
-        let offer = item
-            .offer
-            .as_ref()
-            .ok_or_else(|| conflict("unbound item in composed order"))?;
-        if offer.offer_id.strip_prefix("offer:") != Some(id)
-            || offer.offer_version != 1
-            || offer.subject.tenant != tenant
-            || !seen.insert(&offer.line_id)
-        {
-            return Err(conflict("inconsistent offer identity"));
-        }
-        let node = lock
-            .definition
-            .obligations
-            .iter()
-            .find(|node| node.node_key == offer.line_id)
-            .ok_or_else(|| conflict("unknown offer line"))?;
-        let line: veyndo_host::profile::CommitmentSpec =
-            serde_json::from_value(node.payload.clone()).map_err(|e| bad(e.to_string()))?;
-        let expected = match line.commitment.as_str() {
-            "deliver" => CommitmentKind::Deliver,
-            "grant_access" => CommitmentKind::GrantAccess,
-            "reserve_window" => CommitmentKind::ReserveWindow,
-            "loan_and_return" => CommitmentKind::LoanAndReturn,
-            "meter_usage" => CommitmentKind::ProcessUsage,
-            code => CommitmentKind::Custom { code: code.into() },
-        };
-        let timing_matches =
-            |t: &veyndo_pricing::offer::ChargeTiming| json!(t) == json!(line.timing);
-        let matches_charge = match &offer.charge {
-            ChargeKind::Once => line.charge == "once",
-            ChargeKind::Recurring { period, timing } => {
-                line.charge == "recurring"
-                    && line.period.as_ref() == Some(period)
-                    && timing_matches(timing)
-            }
-            ChargeKind::Metered { timing, .. } => line.charge == "usage" && timing_matches(timing),
-            ChargeKind::Milestone { schedule } => {
-                line.charge == "milestone" && schedule == "acceptance"
-            }
-        };
-        if let Some(product) = prices.get(&line.line_id) {
-            if product != &item.id {
-                return Err(conflict("price product changed"));
-            }
-        } else if line.resource_type != "catalog_product" {
-            return Err(conflict("bind a price product before storefront checkout"));
-        }
-        if expected != offer.commitment
-            || !matches_charge
-            || (line.requires_slot && offer.term.is_none())
-            || (line.resource_type == "catalog_product"
-                && (offer.subject.source != "catalog" || offer.subject.id != item.id))
-        {
-            return Err(conflict("order differs from reviewed offer"));
-        }
-        if line.resource_type == "capacity_window" {
-            let alloc_id = offer
-                .subject
-                .id
-                .strip_prefix("alloc:")
-                .ok_or_else(|| conflict("reservation required"))?;
-            let alloc = cap_store::attach_order(&mut *tx, tenant, alloc_id, order_id).await?;
-            let term = offer.term.ok_or_else(|| conflict("time window required"))?;
-            if line.resource_key.as_ref() != Some(&alloc.resource_key)
-                || alloc.starts_at != term.start_epoch_secs
-                || alloc.ends_at != term.end_epoch_secs
-                || i64::from(alloc.quantity) != i64::from(item.quantity)
-            {
-                return Err(conflict(
-                    "reservation differs from reviewed resource or term",
-                ));
-            }
-        }
-    }
-    Ok(Some(lock))
-}
-
-pub(crate) async fn bind_checkout_obligations(
-    tx: &mut sqlx::PgConnection,
-    tenant: &str,
-    draft: &DraftSelection,
-    items: &[veyndo_pricing::cart::Item],
-    order: &mut Value,
-) -> Result<()> {
-    let parsed: CheckoutOrderView = veyndo_core::document::view(order);
-    let order_id = if !draft.order_id.is_empty() {
-        draft.order_id.clone()
-    } else {
-        parsed.id.clone()
-    };
-    if order_id.is_empty() {
-        return Ok(());
-    }
-    let model_lock = match checkout_composition(tx, tenant, items, &order_id).await? {
-        Some(lock) => lock,
-        None => resolve_checkout_model_lock(&mut *tx, tenant, &draft.model_id).await?,
-    };
-    let kernel_agreement =
-        commit_checkout_kernel_agreement(&mut *tx, tenant, draft, &order_id, &model_lock).await?;
-    if parsed.obligations.is_empty() {
-        return Ok(());
-    }
-    let holder_id = parsed
-        .party_context
-        .as_ref()
-        .map(|p| p.economic_party.id.clone())
-        .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| order_id.clone());
-    let records =
-        attach_fulfilment_records(&mut *tx, tenant, &order_id, &holder_id, &parsed.obligations)
-            .await?;
-    let agreement_id = format!("agr_{order_id}");
-    let obligations_val =
-        serde_json::to_value(&parsed.obligations).map_err(|e| bad(e.to_string()))?;
-    order_store::bind_agreement(
-        &mut *tx,
-        tenant,
-        &agreement_id,
-        &model_lock.model_id,
-        &model_lock.version,
-        &model_lock.digest,
-        &json!({"catalog": "1"}),
-        &obligations_val,
-        parsed.obligations.len() as i64,
-    )
-    .await?;
-    veyndo_core::document::merge(
-        order,
-        ModularAttachment {
-            modular_commerce: ModularDetails {
-                agreement_id,
-                kernel_agreement_id: kernel_agreement.id,
-                agreement_digest: kernel_agreement.agreement_digest,
-                model_id: model_lock.model_id,
-                records,
-            },
-        },
-    )?;
-    Ok(())
-}
-
 /// Native MCP and SDK operations exposed by modular commerce primitives.
 pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     (
@@ -4692,8 +3945,9 @@ fn schema_core(name: &str) -> Option<Value> {
         "commerce.agreements.settle" => json!({
             "type": "object",
             "properties": {
-                "agreementId": {"type": "string", "minLength": 1},
-                "revision": {"type": "integer", "minimum": 1}
+                "agreementId": {"type": "string", "minLength": 1, "description": "The agreement, or the order it belongs to."},
+                "revision": {"type": "integer", "minimum": 1, "description": "The agreement's revision, or its settlementRevision when it has no revision of its own."},
+                "obligation": {"type": "string", "minLength": 1, "description": "Node key or type of the obligation; the first ready one when left out."}
             },
             "required": ["agreementId", "revision"]
         }),
@@ -5243,15 +4497,16 @@ pub(crate) fn router() -> Router<App> {
 #[cfg(test)]
 mod strangler_tests {
     use super::{
-        DEFAULT_USERLAND_BLUEPRINT, SurfaceChannel, SurfacePlan, compile_surface_plan,
-        compile_userland_blueprint_lock, load_builtin_profile, merge_contract_and_profile_plans,
+        SurfaceChannel, SurfacePlan, compile_surface_plan, load_builtin_profile,
+        merge_contract_and_profile_plans,
     };
 
     #[test]
     fn dtc_retail_profile_and_blueprint_compile_via_algebra_compiler() {
         let profile = load_builtin_profile("dtc-retail").expect("dtc-retail userland profile");
         assert_eq!(profile.id, "dtc-retail");
-        let lock = compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
+        let blueprint = super::opening::retail_blueprint().expect("retail blueprint");
+        let lock = super::opening::compile_blueprint(blueprint)
             .expect("compile profiles/dtc-retail/blueprint.json");
         assert_eq!(lock.id, "dtc-retail@1.0.0");
         assert_eq!(lock.definition.obligations.len(), 5);
@@ -5300,6 +4555,7 @@ mod strangler_tests {
             edges: vec![],
             ledger_accounts: vec![],
             outbox_effects: vec![],
+            attestations: vec![],
         };
 
         let legacy_only = agreement_parity_response(Some(legacy.clone()), None).unwrap();

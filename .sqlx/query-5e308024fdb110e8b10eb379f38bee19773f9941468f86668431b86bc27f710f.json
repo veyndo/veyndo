@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE business_model_agreements\n           SET open_obligations = $3,\n               status = CASE WHEN $3 = 0 THEN 'settled' ELSE 'open' END,\n               revision = revision + 1\n           WHERE tenant=$1 AND agreement_id=$2 AND open_obligations <> $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5e308024fdb110e8b10eb379f38bee19773f9941468f86668431b86bc27f710f"
+}

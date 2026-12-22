@@ -1764,6 +1764,7 @@ interface inputs {
   }
   record commerce-agreements-settle-input {
     %agreement-id: string,
+    %obligation: option<string>,
     %revision: s64,
   }
   record commerce-capacity-pool-save-input {

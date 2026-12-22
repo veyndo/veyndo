@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT external_event_id, source, meter_unit, quantity\n           FROM usage_measurements\n           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3\n           ORDER BY recorded_at, external_event_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "external_event_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_measurements",
+            "name": "external_event_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_measurements",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "meter_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_measurements",
+            "name": "meter_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "quantity",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_measurements",
+            "name": "quantity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "658bbf45ba97cd09f4beeb3f0a6a6dc42700a2eeed2e8b194c68a7b16d164a50"
+}

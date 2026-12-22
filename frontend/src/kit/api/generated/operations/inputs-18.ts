@@ -141,6 +141,7 @@ export interface Inputs18 {
   } & Record<string, JsonValue>;
   "commerce.agreements.settle": {
     agreementId: string;
+    obligation?: string;
     revision: number;
   } & Record<string, JsonValue>;
 }

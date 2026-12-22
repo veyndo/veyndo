@@ -1,0 +1,235 @@
+//! Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction.
+use super::PeriodClose;
+use crate::replay::EntityKind;
+use crate::traits::KernelError;
+use sqlx::PgConnection;
+
+/// Appends the current row of each entity: the complete row as its first event, later only the columns that can change.
+macro_rules! append {
+    ($conn:expr, $tenant:expr, $ids:expr, $event:expr, $kind:literal, $table:literal, $agreement:literal, $changed:literal) => {
+        sqlx::query!(
+            "INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload) SELECT t.tenant, '"
+                + $kind
+                + "', t.id, "
+                + $agreement
+                + ", $3, CASE WHEN EXISTS (SELECT 1 FROM public.kernel_state_events e WHERE e.tenant = t.tenant AND e.entity_kind = '"
+                + $kind
+                + "' AND e.entity_id = t.id) THEN jsonb_build_object("
+                + $changed
+                + ") ELSE to_jsonb(t) END FROM public."
+                + $table
+                + " t WHERE t.tenant = $1 AND t.id = ANY($2)",
+            $tenant,
+            $ids,
+            $event
+        )
+        .execute($conn)
+        .await
+    };
+}
+
+/// Balances come from the ledger entries, so an account needs its opening only.
+async fn open_accounts(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    sqlx::query!(
+        r#"
+            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
+            SELECT t.tenant, 'ledger_account', t.id, t.agreement_id, $3, to_jsonb(t)
+            FROM public.kernel_ledger_accounts t
+            WHERE t.tenant = $1 AND t.id = ANY($2) AND NOT EXISTS (
+                SELECT 1 FROM public.kernel_state_events e
+                WHERE e.tenant = t.tenant AND e.entity_kind = 'ledger_account' AND e.entity_id = t.id
+            )
+            "#,
+        tenant,
+        ids,
+        event
+    )
+    .execute(conn)
+    .await
+}
+
+/// Record that the rows `ids` of `kind` now have the state they hold in this transaction.
+///
+/// Call it after the write, while the row lock is held, so the sequence follows the order of the changes.
+pub(super) async fn record(
+    conn: &mut PgConnection,
+    tenant: &str,
+    kind: EntityKind,
+    ids: &[String],
+    event: &str,
+) -> Result<(), KernelError> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let written = match kind {
+        EntityKind::Principal => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "principal",
+            "kernel_principals",
+            "NULL::text",
+            "'party_ref', t.party_ref, 'display_kind', t.display_kind, 'metadata', t.metadata, 'active', t.active, 'revision', t.revision"
+        ),
+        EntityKind::Mandate => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "mandate",
+            "kernel_mandates",
+            "NULL::text",
+            "'role', t.role, 'scope', t.scope, 'delegated_from', t.delegated_from, 'approval_threshold_minor', t.approval_threshold_minor, 'budget_ceiling_minor', t.budget_ceiling_minor, 'budget_unit', t.budget_unit, 'spent_minor', t.spent_minor, 'expires_at', t.expires_at, 'active', t.active, 'revision', t.revision"
+        ),
+        EntityKind::ResourcePool => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "resource_pool",
+            "kernel_resource_pools",
+            "NULL::text",
+            "'capacity', t.capacity, 'unit', t.unit, 'metadata', t.metadata, 'revision', t.revision"
+        ),
+        EntityKind::Allocation => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "allocation",
+            "kernel_allocations",
+            "t.agreement_id",
+            "'agreement_id', t.agreement_id, 'state', t.state, 'expires_at', t.expires_at, 'revision', t.revision"
+        ),
+        EntityKind::Evaluator => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "evaluator",
+            "kernel_evaluator_registry",
+            "NULL::text",
+            "'status', t.status, 'metadata', t.metadata, 'revision', t.revision"
+        ),
+        EntityKind::ModelLock => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "model_lock",
+            "kernel_model_locks",
+            "NULL::text",
+            "'status', t.status"
+        ),
+        EntityKind::Offer => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "offer",
+            "kernel_offers",
+            "NULL::text",
+            "'active', t.active"
+        ),
+        EntityKind::Quote => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "quote",
+            "kernel_quotes",
+            "NULL::text",
+            "'consumed', t.consumed"
+        ),
+        EntityKind::Agreement => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "agreement",
+            "kernel_agreements",
+            "t.id",
+            "'state', t.state, 'revision', t.revision"
+        ),
+        EntityKind::Amendment => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "amendment",
+            "kernel_amendments",
+            "t.agreement_id",
+            "'state', t.state, 'approved_by_principal_id', t.approved_by_principal_id"
+        ),
+        EntityKind::Obligation => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "obligation",
+            "kernel_obligations",
+            "t.agreement_id",
+            "'state', t.state, 'revision', t.revision"
+        ),
+        EntityKind::Effect => append!(
+            conn,
+            tenant,
+            ids,
+            event,
+            "effect",
+            "kernel_outbox_effects",
+            "t.agreement_id",
+            "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
+        ),
+        EntityKind::LedgerAccount => open_accounts(conn, tenant, ids, event).await,
+        EntityKind::MeterPeriod => {
+            return Err(KernelError::internal(
+                "a metered period is recorded by its close",
+            ));
+        }
+    };
+    written.map_err(|e| {
+        KernelError::internal(format!("record {} history failed: {e}", kind.as_str()))
+    })?;
+    Ok(())
+}
+
+/// The identity of a closed metering period in the history.
+pub(super) fn meter_period_id(agreement_id: &str, period_key: &str) -> String {
+    format!("{agreement_id}|{period_key}")
+}
+
+/// Record the one-way close of a metering period: its usage, the billed amount and the key that closed it.
+pub(super) async fn record_meter_close(
+    conn: &mut PgConnection,
+    close: &PeriodClose<'_>,
+) -> Result<(), KernelError> {
+    sqlx::query!(
+        r#"
+        INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)
+        SELECT m.tenant, 'meter_period', $4, m.agreement_id, 'meter.closed',
+               jsonb_build_object('agreement_id', m.agreement_id, 'period_key', m.period_key,
+                                  'quantity', SUM(m.quantity)::bigint, 'readings', count(*)::bigint,
+                                  'total_minor', $5::bigint, 'idempotency_key', $6::text)
+        FROM public.kernel_meter_readings m
+        WHERE m.tenant = $1 AND m.agreement_id = $2 AND m.period_key = $3
+        GROUP BY m.tenant, m.agreement_id, m.period_key
+        "#,
+        close.tenant,
+        close.agreement_id,
+        close.period_key,
+        meter_period_id(close.agreement_id, close.period_key),
+        close.total_minor,
+        close.idempotency_key
+    )
+    .execute(conn)
+    .await
+    .map_err(|e| KernelError::internal(format!("record meter close failed: {e}")))?;
+    Ok(())
+}

@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH closed AS (\n            SELECT m.agreement_id || '|' || m.period_key AS id,\n                   jsonb_build_object('agreement_id', m.agreement_id, 'period_key', m.period_key,\n                                      'quantity', SUM(m.quantity)::bigint, 'readings', count(*)::bigint,\n                                      'closed', bool_and(m.period_closed)) AS row\n            FROM public.kernel_meter_readings m\n            WHERE m.tenant = $1 AND ($2::text IS NULL OR m.agreement_id = $2)\n            GROUP BY m.agreement_id, m.period_key HAVING bool_or(m.period_closed)\n        ), ids AS (\n            SELECT id FROM closed WHERE id > $3\n            UNION SELECT e.entity_id FROM public.kernel_state_events e\n            WHERE e.tenant = $1 AND e.entity_kind = 'meter_period' AND e.entity_id > $3\n              AND ($2::text IS NULL OR e.agreement_id = $2)\n            ORDER BY 1 LIMIT $4\n        )\n        SELECT ids.id AS \"id!\", (SELECT closed.row FROM closed WHERE closed.id = ids.id) AS stored,\n               (SELECT jsonb_build_object('agreement_id', e.payload->'agreement_id', 'period_key', e.payload->'period_key',\n                                          'quantity', e.payload->'quantity', 'readings', e.payload->'readings', 'closed', true)\n                FROM public.kernel_state_events e\n                WHERE e.tenant = $1 AND e.entity_kind = 'meter_period' AND e.entity_id = ids.id\n                ORDER BY e.seq DESC LIMIT 1) AS replayed,\n               false AS \"settled!\",\n               (SELECT count(*) FROM public.kernel_state_events e\n                WHERE e.tenant = $1 AND e.entity_kind = 'meter_period' AND e.entity_id = ids.id) AS \"events!\"\n        FROM ids ORDER BY ids.id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "stored",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "replayed",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "settled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5434b616b5fb3c883d01b151a7a0fd5f21ed5d3ff346c87097561b482b3439a7"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_state_events (tenant, entity_kind, entity_id, agreement_id, event_type, payload)\n            SELECT t.tenant, 'ledger_account', t.id, t.agreement_id, $3, to_jsonb(t)\n            FROM public.kernel_ledger_accounts t\n            WHERE t.tenant = $1 AND t.id = ANY($2) AND NOT EXISTS (\n                SELECT 1 FROM public.kernel_state_events e\n                WHERE e.tenant = t.tenant AND e.entity_kind = 'ledger_account' AND e.entity_id = t.id\n            )\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f9c24c0095ffaa304e036e25f13f2ee92bf8691df50b76d675d14219ff8b3811"
+}

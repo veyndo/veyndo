@@ -4047,8 +4047,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "7bf158b559bfa7c0ea696416480a983923e2b3b7f5c96f72ca212feb6bc101ca",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "d7316c8ed0656a90f204e74695c07e80fedee49865a137b0215070314c272f93",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4500,6 +4500,16 @@
       "sha256": "8e8424dfffe1f9c21b60467eeecc7eeafb0bed9896976af368545e685eb53b72",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/orders/src/domain/kernel_ledger.rs": {
+      "status": "unproved",
+      "sha256": "40c3590d691b9adabf0a1273aad83be447871b2e337092ae9f4dfb01f3dbd7aa",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "components/orders/src/domain/kernel_steps.rs": {
+      "status": "unproved",
+      "sha256": "2a3e3c5d32bef329a2625bc49662a749737b43a2c7a0b0b88ddd1c8199165fee",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "components/orders/src/domain/logo_image.rs": {
       "status": "unproved",
       "sha256": "0d0afcbce62206c2ce556861fbee0356fc63b06a26818e11ac95532796c9c7fc",
@@ -4562,8 +4572,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "a6b58faddd1a84203fa7a9a7df661424a5f143b3a262350c89dbcba63c020684",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "36219f61d6108973d1c69abb550bf316928b03373a6d3849442240636f539e83",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -4612,8 +4622,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "bb9e0c210ca276d8a1151ebcc1fe7f64da17e30fdc7d88ee140df2659413a47c",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "9287c217eada8a45da4df2b0662f9786124d5abaac865f96c4ee1f64ba8398cb",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4647,8 +4657,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "71d340f36bda8fe98787581ee02c8b25de1634eb46051e39bd40717031438d12",
-      "review": "Reviewed tenant-scoped offer composition, immutable publication, per-line contract binding and active permission-filtered planner views. PostgreSQL composition/replay/tenant tests, compiler subset matrix and capability bridge controls. Adapter changes remain outside Lean policy proofs."
+      "sha256": "3f376f44f4d79c746f58f289dd4f431c56c275679b317762e5f66b04e7e6ba94",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4722,8 +4732,8 @@
     },
     "components/orders/src/store/payment_ledger.rs": {
       "status": "unproved",
-      "sha256": "7abb1c79b271529ca95c919e4ae0030df0a284a154eb18ed90d445c914d7440e",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "f198381e158d53ce60423b22aed6034b28b65ee5e210106447df1358650633d3",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
@@ -5497,8 +5507,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "a1caf4367af1df3d02d9758a51aa91716f3373e43b6f1999b840908c36872914",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "c5ccfd37ecf8557fb10460d0297782bc558c835621bc13587775b213dc99ba90",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -6737,8 +6747,8 @@
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
-      "sha256": "747adf9812cdefd7dc3b157213cb7a0872a1aad7ff0855bbc283e4f04258c400",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "493c2e716c109239a035a3ef58fb005ce8f9eabb89a2e35fecb464dc8dfc60ad",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6747,8 +6757,8 @@
     },
     "crates/kernel/src/effects.rs": {
       "status": "unproved",
-      "sha256": "9840349a2724f8cfcde1ff67f301c3321e12970702609d112b65f2ac46eba0b2",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "43d10cf8cbf2a29df830fb735f1fe0e471bfe841426bdd2ed92d74c0e899f788",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
@@ -6762,8 +6772,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "0e9b210a551eefc8d3d9843311828207e39cac63f52ccefc12a247e01d593a40",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "f4b25d4393dc6f876e89f4d609655f590355077c0bb2e3a2cd69f186ac3ae504",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -6775,15 +6785,50 @@
       "sha256": "5f69b19cf070a0110e56d93ff1d8136084be8b603516fcad3694c5b2123bb2ca",
       "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
+    "crates/kernel/src/replay.rs": {
+      "status": "unproved",
+      "sha256": "2cd881277a6ea6b1892a3fb66e6e859deeed6a917ed33a01c84ec9d5bab087cf",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
       "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/src/store/amendments.rs": {
+      "status": "unproved",
+      "sha256": "028b1763a0ed205221a8c7674d0ba93b48608e45816a08ced50520d889a36c01",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/kernel/src/store/attestations.rs": {
+      "status": "unproved",
+      "sha256": "2aaf90cc7129b2f9f7d4c664b568491b32d68afd7ce690047a43b91e2f3d8e48",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/kernel/src/store/history.rs": {
+      "status": "unproved",
+      "sha256": "6ed2038ae28e5faf851b68f64c37d0dce32fff969f1489e2173a69653713d965",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/kernel/src/store/ledger_posting.rs": {
+      "status": "unproved",
+      "sha256": "be745bea76bb0a610b0a5ebc972d380ea11e5af6aa26bb58dd0056ba3eea79c8",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/kernel/src/store/metering.rs": {
+      "status": "unproved",
+      "sha256": "720b2bc0ee5ac1524f2579a5e2f6f605284da5234312dff10d4d18ea51e32778",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "crates/kernel/src/store/replay.rs": {
+      "status": "unproved",
+      "sha256": "19784dc8ee784aa2c61fd017ca1a13218226dcc11def6b8ed707f8eafbe05910",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "7a8af993ac8cb749b0393e6bda2b6e7cbed0b70b9002a497a08dd3a288879c7e",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "a0650c46fa217c480abae986130cf96883dfee103d689bfe2e6de7d635c01b44",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6854,6 +6899,11 @@
       "status": "unproved",
       "sha256": "c9c39c7c197bc31480ff68c6050ac16e617852eace55add4f7907b97d2a6b42d",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "crates/kernel/tests/pg_state_history.rs": {
+      "status": "unproved",
+      "sha256": "035c58fe0f9a2f5c1fd865efb9ad54bce9bd00bcff33f01aafa2989da0bc4e25",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -9467,8 +9517,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "71be5cd33e28df20f2ecaa1551550b7e99daa27c268788214716dd13d6a6b09e",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "c33e193a91973736e6f8de1b3706cca5af2ea02ea3cdfc5a17d66bf12924e9e5",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -10262,8 +10312,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "a416fc26a833f89a36801919cdca2e743a8d115f468a4f629d137424689ab6e0",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "50559b0317c73db966dd3b0543fb45d3039e3781c633aa1840ce447793daeae8",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10275,10 +10325,25 @@
       "sha256": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc",
       "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
+    "src/modular_commerce/checkout.rs": {
+      "status": "unproved",
+      "sha256": "12259859e56b0470a668f1392768fc225a6a8e0bc4b66d71ce739d37d71485af",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/modular_commerce/metering.rs": {
+      "status": "unproved",
+      "sha256": "8fa6058064aeaa4aac094cd450f36b61c8de45be803914e46bed5e574f17b2c3",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/modular_commerce/records.rs": {
+      "status": "unproved",
+      "sha256": "ff8b428b21ce40af72ca8f719da300af4b39d903d9358b23ccd02e8c720439c9",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "873156ad2cb0d29e0ed0387d30c67aaa1cffea2f5ea2f7fecff25a47c80bd39f",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "e8653fa7224959b765524ba1dd28bf70a9e8fdd0ff3adc84cb6145d6bdaf0316",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -10750,10 +10815,35 @@
       "sha256": "fe1fa65631ee47a1ace5ae5640121bd3666f23591c59ca931a4c9a7f196a1b65",
       "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
+    "src/ports/orders_kernel/capacity.rs": {
+      "status": "unproved",
+      "sha256": "a9f3fbb6b2af42050f1409f615e9b929271a2cc9e816bc78e47a91af51ab09f1",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/ports/orders_kernel/facts.rs": {
+      "status": "unproved",
+      "sha256": "c19af1393b561acfa4dd0f4ab2df42e13d53664561e81b22b06faa09575364d4",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/ports/orders_kernel/money.rs": {
+      "status": "unproved",
+      "sha256": "ab02a7b07c6a471a468437d824c30bf812a31ed087599b65452dcf585ae207cc",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/ports/orders_kernel/opening.rs": {
+      "status": "unproved",
+      "sha256": "f10ca2413aff5b77f430b3cbe9adab6a4be17a4bc8dd88546d00761442f2a5a4",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
+    "src/ports/orders_kernel/port_tests.rs": {
+      "status": "unproved",
+      "sha256": "d075633fed672709d94a39e2f23e9f60abe1e20004adf164be90da2b2de01db5",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "1a123f953a6186c7067c3b65850a7dc1819cf2c42d229ab19d7ae8e83fbbacdc",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "393fd4fe2bb5ef5a8d3584129fa294249aa6711808d4c4ea0d0f507baa4cff70",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -10787,8 +10877,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "66739e245a1b3f2e06c23ec012682533c1e48021777e4a04a2a9e58974be60aa",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "fb76043f9193628fa75f4f1798c33d35040f6a90368da32d1d65f105c171b0ab",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11219,6 +11309,10 @@
       "sha256": "242884ae49d871121c0f12b406b2f3a739c09c6402bb8cbacf48a87627425f77",
       "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
+    "components/core/migrations/0025-kernel-state-events.sql": {
+      "sha256": "406c22e09cfe5fc576ea3755e34456a8dcbc7104b963bcd6b8302bcc1431bf2f",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11352,8 +11446,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "2711e387016e89df874b8a04389b25172aac729257f378cdf3f74cfdb5f640a6",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11504,8 +11598,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "5467deb047b180caf7bb80960dd66674918dab6ed42b13a5bd2da3b4be0519de",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "2b44502b7f65eb96cb39c5f7d3be72242abfa4f1910adf284b622fc6950c3a55",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11640,8 +11734,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "15e3214d55dc3abe2b0cf9e562cfbe501cab3d11a987c2735e96c3b0a0b4ed21",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "ad8e8ffc684b3784df86ca14d295ea68396c5a272cf1833bdc70b88050fb6301",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11724,8 +11818,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "64c5ef867d309e24192bd032d6c95cedaa39d53835c675e15e971e561a5cc6d6",
-      "review": "Checkout now reads the exact published composition within the active order transaction and matches each line to its pinned product, terms and reservation. Verified the physical plus access order stays on v1 after publishing v2 and partial or repriced carts return 409. Same SQL and policy scope, adapter behavior remains outside Lean proofs."
+      "sha256": "feb32586ec5b63c047a0f1b1b3c848cbdaeb0f80d16c7c8d898808d0d4fde125",
+      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

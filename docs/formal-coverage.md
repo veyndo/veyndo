@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 27 | 3 | 24 |
 | payments | 132 | 3 | 129 |
-| orders | 57 | 4 | 53 |
-| **all** | **352** | **20** | **332** |
+| orders | 78 | 4 | 74 |
+| **all** | **373** | **20** | **353** |
 
 ## Functions that bind proved rules
 
@@ -61,7 +61,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (40)
+### document-shape (43)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -72,6 +72,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/orders/src/domain/company_model.rs`: `order_prefix`, `public`, `resolve`
 - `components/orders/src/domain/import_product.rs`: `projection`
 - `components/orders/src/domain/import_relations.rs`: `identity`, `product`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::line`, `chain`, `order_blueprint`
 - `components/orders/src/domain/order_fields.rs`: `order_fields`
 - `components/orders/src/domain/order_patches.rs`: `TrackingUrl::of`, `strip_cart_token`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::deliveries`
@@ -131,7 +132,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (84)
+### decision-outside-subset (88)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -141,6 +142,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_step`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
@@ -165,13 +167,15 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
 - `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (55)
+### constructor-or-accessor (64)
 
 Builds or reads a value without a decision of its own.
 
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
+- `components/orders/src/domain/kernel_ledger.rs`: `OrderLedgerEvent::amount_minor`, `OrderLedgerEvent::unit`, `receivable_account`, `revenue_account`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::closing_step`, `LineKind::composed_type`, `LineKind::opening_step`, `line_of`, `step`
 - `components/orders/src/domain/obligations.rs`: `FulfilmentKind::from`, `Obligation::from_items`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::new`
 - `components/payments/src/domain/agent_policy.rs`: `Policy::default`
@@ -190,19 +194,22 @@ Builds or reads a value without a decision of its own.
 - `components/pricing/src/domain/pricing.rs`: `PriceInput::default`, `decimals`, `hundred`, `interval`, `yes`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::new`
 
-### catalogue-data (8)
+### catalogue-data (12)
 
 Returns fixed catalogue data (states, providers, schema); reviewed data, no rule.
 
 - `components/orders/src/domain/creation_schema.rs`: `schema`
+- `components/orders/src/domain/kernel_ledger.rs`: `OrderLedgerEvent::name`
+- `components/orders/src/domain/kernel_steps.rs`: `LineKind::commitment`, `LineKind::name`, `LineKind::steps`
 - `components/orders/src/domain/order_machine.rs`: `default_machine`
 - `components/payments/src/domain/risk.rs`: `Policy::default`, `Thresholds::default`, `day`, `review`, `yes`
 - `components/payments/src/domain/state.rs`: `code`
 
-### signed-arithmetic (16)
+### signed-arithmetic (17)
 
 Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 
+- `components/orders/src/domain/kernel_ledger.rs`: `OrderLedgerEvent::legs`
 - `components/orders/src/domain/obligations.rs`: `Obligation::remaining_quantity`
 - `components/payments/src/domain/disputes.rs`: `held`, `refundable`
 - `components/payments/src/domain/payouts.rs`: `Transaction::validate`, `totals`

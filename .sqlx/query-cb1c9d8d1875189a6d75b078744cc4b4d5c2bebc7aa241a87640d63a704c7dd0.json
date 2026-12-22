@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_obligations o\n                SET state = 'satisfied', revision = o.revision + 1\n                WHERE o.tenant = $1 AND o.agreement_id = $2 AND o.state = 'ready'\n                  AND EXISTS (\n                      SELECT 1 FROM public.kernel_attestations a\n                      WHERE a.tenant = o.tenant AND a.agreement_id = o.agreement_id\n                        AND a.obligation_id = o.id AND a.satisfies\n                  )\n                RETURNING o.id AS \"id!\"\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cb1c9d8d1875189a6d75b078744cc4b4d5c2bebc7aa241a87640d63a704c7dd0"
+}

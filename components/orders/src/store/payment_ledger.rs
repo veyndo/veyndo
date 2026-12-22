@@ -19,6 +19,21 @@ pub async fn order_document<'e>(
     .await?)
 }
 
+/// The order document of an order, or `None` for an id that is not an order.
+pub async fn find_order_document(
+    db: impl PgExecutor<'_>,
+    tenant: &str,
+    order: &str,
+) -> Result<Option<Value>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT data FROM orders WHERE tenant=$1 AND id=$2",
+        tenant,
+        order
+    )
+    .fetch_optional(db)
+    .await?)
+}
+
 /// Locks and returns the order document `FOR UPDATE`.
 pub async fn order_document_locked(
     conn: &mut PgConnection,

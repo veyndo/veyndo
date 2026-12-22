@@ -24212,10 +24212,17 @@
       "inputSchema": {
         "properties": {
           "agreementId": {
+            "description": "The agreement, or the order it belongs to.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "obligation": {
+            "description": "Node key or type of the obligation; the first ready one when left out.",
             "minLength": 1,
             "type": "string"
           },
           "revision": {
+            "description": "The agreement's revision, or its settlementRevision when it has no revision of its own.",
             "minimum": 1,
             "type": "integer"
           }

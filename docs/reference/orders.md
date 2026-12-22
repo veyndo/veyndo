@@ -1621,6 +1621,7 @@ Settle one obligation on an open version-pinned commercial agreement using optim
 | Argument | Type | Required |
 | --- | --- | --- |
 | `agreementId` | string (min length 1) | yes |
+| `obligation` | string (min length 1) | no |
 | `revision` | integer (≥ 1) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>

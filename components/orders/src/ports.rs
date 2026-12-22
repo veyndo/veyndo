@@ -160,8 +160,106 @@ fn missing_allocation_provider_refuses_shipping() {
     assert!(allocation().is_err());
 }
 
-/// Port delegating compiled ModelLock persistence and Agreement projection assembly to the Ring-0 kernel store.
-pub trait OrderKernelProjection: Send + Sync {
+/// The record of an order a fact belongs to: an entitlement, a rental, a booking or a return.
+///
+/// The first fact of a record claims the obligations of one line of its kind, all later facts find them again.
+#[derive(Clone, Copy, Debug)]
+pub struct OrderRecord<'a> {
+    pub id: &'a str,
+    /// The line of a composed offer the record was sold as, when the caller knows it.
+    pub line: Option<&'a str>,
+    /// Whether an order without a free line of that kind gets the obligations through an accepted amendment.
+    /// Otherwise the fact has nothing to attest there.
+    pub may_add: bool,
+}
+
+/// Evidence about one obligation of an order, named by its type from `domain::kernel_steps`.
+#[derive(Clone, Debug)]
+pub struct OrderFact<'a> {
+    pub obligation: &'a str,
+    /// `None` means the step the order has once, or the first open one of that type.
+    /// All parcels of an order share one delivery; only a composed offer has one per line, named by `record.line`.
+    pub record: Option<OrderRecord<'a>>,
+    /// `Settle` needs all earlier steps, `SettleWhenReady` waits for them, `Evidence` changes no state.
+    /// A fact about an obligation that is satisfied or cancelled already is kept as evidence.
+    pub mode: veyndo_kernel::effects::AttestationMode,
+    /// What happened, such as `parcel.delivered`.
+    pub event: &'a str,
+    pub evidence: Value,
+    /// Unique within the order. A repeat returns the first attestation and writes nothing.
+    pub key: &'a str,
+}
+
+/// The stored evidence and what it did to the obligation.
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrderAttestation {
+    pub agreement_id: String,
+    pub attestation_id: String,
+    pub obligation_id: String,
+    pub node_key: String,
+    pub state: veyndo_kernel::obligation_dag::ObligationState,
+    /// Obligations of the agreement that are neither satisfied nor cancelled.
+    pub open_obligations: usize,
+    /// Whether this call wrote the evidence.
+    pub created: bool,
+}
+
+/// A money event of an order with its currency and the key that makes it happen once.
+#[derive(Clone, Copy, Debug)]
+pub struct OrderPosting<'a> {
+    pub event: crate::domain::kernel_ledger::OrderLedgerEvent<'a>,
+    pub currency: &'a str,
+    /// The receipt, refund or dispute behind the event; unique per order and event.
+    pub key: &'a str,
+}
+
+/// The ledger transaction behind an event.
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrderPosted {
+    pub agreement_id: String,
+    /// `None` when the event moved nothing, such as the cancellation of a paid order.
+    pub ledger_transaction_id: Option<String>,
+    pub amount_minor: i64,
+    /// What the buyer still owes afterwards; negative when more was paid than owed.
+    pub open_receivable_minor: i64,
+    /// Whether this call posted it.
+    pub created: bool,
+}
+
+/// The agreement of an order and whether this call committed it.
+#[derive(Clone, Debug)]
+pub struct EnsuredAgreement {
+    pub agreement: veyndo_kernel::binding::Agreement,
+    pub created: bool,
+}
+
+const CHECKOUT_KEY: &str = "checkout:order:";
+
+/// The key the agreement of an order is committed under.
+pub fn agreement_key(order: &str) -> String {
+    format!("{CHECKOUT_KEY}{order}")
+}
+
+/// The order an agreement belongs to; for one the merchant bound directly, the id it was bound under.
+pub fn order_of(agreement: &veyndo_kernel::binding::Agreement) -> &str {
+    let key = agreement.idempotency_key.as_str();
+    key.strip_prefix(CHECKOUT_KEY).unwrap_or(key)
+}
+
+/// The id of the row in `business_model_agreements` that mirrors an agreement for older readers.
+pub fn mirror_of(agreement: &veyndo_kernel::binding::Agreement) -> String {
+    let key = agreement.idempotency_key.as_str();
+    key.strip_prefix(CHECKOUT_KEY)
+        .map_or_else(|| key.to_string(), |order| format!("agr_{order}"))
+}
+
+/// The kernel agreement of an order: its obligations, evidence and ledger.
+///
+/// Every method works on the caller's connection and opens no transaction of its own, so a kernel fact
+/// commits or rolls back together with the order, payment or return write it belongs to.
+pub trait OrderKernel: Send + Sync {
     fn store_model_lock<'a>(
         &'a self,
         conn: &'a mut PgConnection,
@@ -169,24 +267,89 @@ pub trait OrderKernelProjection: Send + Sync {
         lock: &'a veyndo_kernel::binding::ModelLock,
     ) -> PortFuture<'a, ()>;
 
+    /// The agreement behind an order id, `agr_<order id>`, an agreement id or the key it was bound under.
+    fn find_agreement<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        reference: &'a str,
+    ) -> PortFuture<'a, Option<veyndo_kernel::binding::Agreement>>;
+
+    /// The agreement a metered subscription is billed under: its own, or that of the order it was signed up with.
+    fn find_subscription_agreement<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        subscription: &'a str,
+    ) -> PortFuture<'a, Option<veyndo_kernel::binding::Agreement>>;
+
+    /// The agreement of an order that did not come through checkout, committed from the order document when missing.
+    ///
+    /// The document is the order as it was before the event the caller is about to record: what it shows as
+    /// captured, refunded or cancelled is booked right away. An order imported as history opens settled.
+    /// The order row need not exist yet.
+    fn ensure_agreement<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a Value,
+    ) -> PortFuture<'a, EnsuredAgreement>;
+
+    /// Record a fact about one obligation. `None`: the agreement has no obligation of that type.
+    /// An order without an agreement is a conflict; call `ensure_agreement` first.
+    fn attest<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        fact: OrderFact<'a>,
+    ) -> PortFuture<'a, Option<OrderAttestation>>;
+
+    /// Post a money event of an order as balanced ledger entries, once per key.
+    /// An order without an agreement is a conflict; call `ensure_agreement` first.
+    fn post_ledger<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        posting: OrderPosting<'a>,
+    ) -> PortFuture<'a, OrderPosted>;
+
+    /// Cancel the obligations of an order that are still open, once per key, and return how many there were.
+    /// The money of a cancelled order is a separate `post_ledger`; held windows are released with their booking.
+    fn cancel_open_obligations<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        key: &'a str,
+    ) -> PortFuture<'a, usize>;
+
     fn rebuild_order_projection<'a>(
         &'a self,
         conn: &'a mut PgConnection,
         tenant: &'a str,
-        agreement_or_idempotency: &'a str,
+        reference: &'a str,
     ) -> PortFuture<'a, Option<veyndo_kernel::binding::AgreementProjection>>;
+
+    /// Rebuild the agreement and everything it rests on from the kernel history and compare every row.
+    fn replay<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        agreement: &'a str,
+    ) -> PortFuture<'a, veyndo_kernel::replay::ReplayReport>;
 }
 
-static KERNEL_PROJECTION: std::sync::OnceLock<Box<dyn OrderKernelProjection>> =
-    std::sync::OnceLock::new();
+static KERNEL: std::sync::OnceLock<Box<dyn OrderKernel>> = std::sync::OnceLock::new();
 
-pub fn install_kernel_projection(provider: Box<dyn OrderKernelProjection>) {
-    let _ = KERNEL_PROJECTION.set(provider);
+pub fn install_kernel(provider: Box<dyn OrderKernel>) {
+    let _ = KERNEL.set(provider);
 }
 
-pub fn kernel_projection() -> veyndo_core::Result<&'static dyn OrderKernelProjection> {
-    KERNEL_PROJECTION
+pub fn kernel() -> veyndo_core::Result<&'static dyn OrderKernel> {
+    KERNEL
         .get()
         .map(Box::as_ref)
-        .ok_or_else(|| veyndo_core::conflict("Kernel order projection provider unavailable"))
+        .ok_or_else(|| veyndo_core::conflict("Order kernel provider unavailable"))
 }

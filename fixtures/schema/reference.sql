@@ -1151,6 +1151,11 @@ ALTER TABLE ONLY public.kernel_resource_pools
 
 ALTER TABLE ONLY public.kernel_resource_pools FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.kernel_state_events
+    ADD CONSTRAINT kernel_state_events_pkey PRIMARY KEY (tenant, seq);
+
+ALTER TABLE ONLY public.kernel_state_events FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.knowledge_chunk_lexemes
     ADD CONSTRAINT knowledge_chunk_lexemes_pkey PRIMARY KEY (tenant, lexeme, document_id, "position");
 
@@ -2465,6 +2470,17 @@ ALTER TABLE public.kernel_quotes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_resource_pools ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.kernel_state_events ALTER COLUMN seq ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.kernel_state_events_seq_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE public.kernel_state_events ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.knowledge_chunk_lexemes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_chunks ENABLE ROW LEVEL SECURITY;
@@ -3312,6 +3328,22 @@ BEGIN
             USING ERRCODE = 'check_violation';
     END IF;
     RETURN NULL;
+END;
+$$;
+
+CREATE FUNCTION public.kernel_guard_meter_reading() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.period_closed AND NOT OLD.period_closed
+       AND to_jsonb(NEW) - 'period_closed' = to_jsonb(OLD) - 'period_closed' THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'UPDATE' AND to_jsonb(NEW) = to_jsonb(OLD) THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'kernel meter readings are immutable; only an open period may close'
+        USING ERRCODE = 'check_violation';
 END;
 $$;
 
@@ -4277,6 +4309,12 @@ CREATE INDEX intelligence_live_payment_cart ON public.payment_attempts USING btr
 
 CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING btree (tenant, pool_id, state, expires_at);
 
+CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations USING btree (tenant, agreement_id, obligation_id);
+
+CREATE INDEX kernel_state_events_agreement_idx ON public.kernel_state_events USING btree (tenant, agreement_id, entity_kind, entity_id) WHERE (agreement_id IS NOT NULL);
+
+CREATE INDEX kernel_state_events_entity_idx ON public.kernel_state_events USING btree (tenant, entity_kind, entity_id, seq);
+
 CREATE INDEX knowledge_chunk_lexemes_source ON public.knowledge_chunk_lexemes USING btree (tenant, document_id, "position");
 
 CREATE INDEX knowledge_chunk_search ON public.knowledge_chunks USING gin (to_tsvector('simple'::regconfig, text));
@@ -4721,6 +4759,8 @@ CREATE POLICY authenticated_scope ON public.kernel_quotes AS RESTRICTIVE USING (
 
 CREATE POLICY authenticated_scope ON public.kernel_resource_pools AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.kernel_state_events AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.knowledge_chunk_lexemes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_chunks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5152,6 +5192,8 @@ CREATE POLICY core_tenant_scope ON public.kernel_principals USING (((current_set
 CREATE POLICY core_tenant_scope ON public.kernel_quotes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_resource_pools USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_state_events USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_chunk_lexemes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6835,7 +6877,8 @@ CREATE TABLE public.kernel_attestations (
     proof_digest text NOT NULL,
     evidence jsonb DEFAULT '{}'::jsonb NOT NULL,
     idempotency_key text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    satisfies boolean DEFAULT true NOT NULL
 );
 
 CREATE TABLE public.kernel_evaluator_registry (
@@ -7026,6 +7069,19 @@ CREATE TABLE public.kernel_resource_pools (
     revision bigint DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT kernel_resource_pools_nonneg_cap CHECK ((capacity >= 0))
+);
+
+CREATE TABLE public.kernel_state_events (
+    tenant text NOT NULL,
+    seq bigint NOT NULL,
+    entity_kind text NOT NULL,
+    entity_id text NOT NULL,
+    agreement_id text,
+    event_type text NOT NULL,
+    payload jsonb NOT NULL,
+    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT kernel_state_events_kind_chk CHECK ((entity_kind = ANY (ARRAY['principal'::text, 'mandate'::text, 'resource_pool'::text, 'allocation'::text, 'evaluator'::text, 'model_lock'::text, 'offer'::text, 'quote'::text, 'agreement'::text, 'amendment'::text, 'obligation'::text, 'ledger_account'::text, 'effect'::text, 'meter_period'::text]))),
+    CONSTRAINT kernel_state_events_payload_chk CHECK ((jsonb_typeof(payload) = 'object'::text))
 );
 
 CREATE TABLE public.knowledge_chunk_lexemes (
@@ -8721,6 +8777,12 @@ CREATE TRIGGER trg_kernel_ledger_entries_immutable BEFORE DELETE OR UPDATE ON pu
 
 CREATE TRIGGER trg_kernel_ledger_tx_immutable BEFORE DELETE OR UPDATE ON public.kernel_ledger_transactions FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
+CREATE TRIGGER trg_kernel_meter_readings_guard BEFORE DELETE OR UPDATE ON public.kernel_meter_readings FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_meter_reading();
+
+CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON public.kernel_obligation_edges FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
+CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
 CREATE TRIGGER work_ready AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.app_deliveries FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
@@ -9108,7 +9170,7 @@ COPY public.kernel_allocations (tenant, id, pool_id, holder_principal_id, agreem
 COPY public.kernel_amendments (tenant, id, agreement_id, amendment_seq, delta_dag, delta_ledger, state, proposer_principal_id, approved_by_principal_id, digest, idempotency_key, created_at) FROM stdin;
 
 
-COPY public.kernel_attestations (tenant, id, agreement_id, obligation_id, attester_principal_id, attestation_type, proof_digest, evidence, idempotency_key, created_at) FROM stdin;
+COPY public.kernel_attestations (tenant, id, agreement_id, obligation_id, attester_principal_id, attestation_type, proof_digest, evidence, idempotency_key, created_at, satisfies) FROM stdin;
 
 
 COPY public.kernel_evaluator_registry (tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata, revision, created_at) FROM stdin;
@@ -9151,6 +9213,9 @@ COPY public.kernel_quotes (tenant, id, offer_id, offer_version, principal_id, di
 
 
 COPY public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit, metadata, revision, created_at) FROM stdin;
+
+
+COPY public.kernel_state_events (tenant, seq, entity_kind, entity_id, agreement_id, event_type, payload, recorded_at) FROM stdin;
 
 
 COPY public.knowledge_chunk_lexemes (tenant, document_id, "position", lexeme) FROM stdin;

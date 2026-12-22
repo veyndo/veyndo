@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT balance_minor AS \"balance_minor!\"\n            FROM public.kernel_ledger_accounts\n            WHERE tenant = $1 AND id = $2\n            FOR UPDATE\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "balance_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_accounts",
+            "name": "balance_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d82830b7eb3213fc321013731130df8bd5c871d4b5d7ce1afc35d416b8e8d865"
+}

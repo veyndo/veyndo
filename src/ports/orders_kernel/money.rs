@@ -1,0 +1,186 @@
+//! Money events of an order as balanced kernel ledger transactions, each posted once per key.
+use crate::modular_commerce::map_kernel_err;
+use sqlx::PgConnection;
+use veyndo_core::{Result, bad, conflict};
+use veyndo_kernel::binding::Agreement;
+use veyndo_kernel::ledger::{EntrySide, LedgerAccount, LedgerEntry, LedgerTransaction};
+use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::kernel_ledger::{OrderLedgerEvent, OrderLeg, receivable_account};
+use veyndo_orders::ports::{OrderPosted, OrderPosting, order_of};
+
+/// The key of the entry that opened the receivable of an order.
+pub(super) fn opening_key(order: &str) -> String {
+    format!("ledger:checkout:{order}")
+}
+
+fn debits(entries: &[LedgerEntry]) -> i64 {
+    entries
+        .iter()
+        .filter(|entry| entry.side == EntrySide::Debit)
+        .map(|entry| entry.amount_minor)
+        .sum()
+}
+
+/// Open the accounts a posting needs and that the order does not have yet.
+pub(super) async fn open_accounts(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    buyer: &str,
+    legs: &[OrderLeg],
+) -> Result<()> {
+    for leg in legs {
+        let holder = if matches!(leg.kind, "receivable" | "deposit_owed") {
+            buyer
+        } else {
+            "merchant"
+        };
+        PgKernelStore::ensure_ledger_account_in_conn(
+            &mut *conn,
+            &LedgerAccount {
+                tenant: tenant.into(),
+                id: leg.account.clone(),
+                agreement_id: agreement.map(str::to_string),
+                holder_ref: holder.into(),
+                account_kind: leg.kind.into(),
+                unit: leg.unit.clone(),
+                balance_minor: 0,
+                revision: 1,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+    }
+    Ok(())
+}
+
+pub(super) fn entries(legs: Vec<OrderLeg>) -> Vec<LedgerEntry> {
+    legs.into_iter()
+        .map(|leg| match leg.side {
+            EntrySide::Debit => LedgerEntry::debit(leg.account, leg.unit, leg.amount_minor),
+            EntrySide::Credit => LedgerEntry::credit(leg.account, leg.unit, leg.amount_minor),
+        })
+        .collect()
+}
+
+/// The transaction an earlier call posted under the same key, if it is the same event.
+async fn posted_before(
+    conn: &mut PgConnection,
+    tenant: &str,
+    key: &str,
+    event: &OrderLedgerEvent<'_>,
+    unit: &str,
+) -> Result<Option<(String, i64)>> {
+    let Some(id) = PgKernelStore::find_ledger_transaction_in_conn(&mut *conn, tenant, key)
+        .await
+        .map_err(map_kernel_err)?
+    else {
+        return Ok(None);
+    };
+    let stored = PgKernelStore::ledger_transaction_in_conn(conn, tenant, &id)
+        .await
+        .map_err(map_kernel_err)?;
+    let amount = debits(&stored.entries);
+    let same_amount = event.amount_minor().is_none_or(|wanted| wanted == amount);
+    if !same_amount || stored.entries.iter().any(|entry| entry.unit != unit) {
+        return Err(conflict(
+            "The ledger event was already posted with another amount or currency",
+        ));
+    }
+    Ok(Some((id, amount)))
+}
+
+pub(super) async fn post(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    posting: OrderPosting<'_>,
+) -> Result<OrderPosted> {
+    let OrderPosting {
+        event,
+        currency,
+        key,
+    } = posting;
+    if currency.len() != 3 || !currency.bytes().all(|b| b.is_ascii_uppercase()) {
+        return Err(bad("Ledger events need a three-letter currency code"));
+    }
+    if key.trim().is_empty() {
+        return Err(bad("Ledger events need a key"));
+    }
+    // What an event posts depends on what is open, so the events of one order run one after the other.
+    PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let order = order_of(agreement);
+    let receivable = receivable_account(order, currency);
+    let open = PgKernelStore::lock_ledger_balance_in_conn(&mut *conn, tenant, &receivable)
+        .await
+        .map_err(map_kernel_err)?
+        .unwrap_or(0);
+    let unit = event.unit(currency);
+    let idempotency_key = format!("order:{order}:{}:{key}", event.name());
+    if let Some((id, amount_minor)) =
+        posted_before(&mut *conn, tenant, &idempotency_key, &event, &unit).await?
+    {
+        return Ok(OrderPosted {
+            agreement_id: agreement.id.clone(),
+            ledger_transaction_id: Some(id),
+            amount_minor,
+            open_receivable_minor: open,
+            created: false,
+        });
+    }
+    let legs = event.legs(order, currency, open)?;
+    if legs.is_empty() {
+        return Ok(OrderPosted {
+            agreement_id: agreement.id.clone(),
+            ledger_transaction_id: None,
+            amount_minor: 0,
+            open_receivable_minor: open,
+            created: false,
+        });
+    }
+    let buyer = agreement.parties.first().map_or("buyer", |party| {
+        party.strip_prefix("principal:").unwrap_or(party)
+    });
+    open_accounts(&mut *conn, tenant, Some(&agreement.id), buyer, &legs).await?;
+    let entries = entries(legs);
+    let reverses = match event {
+        OrderLedgerEvent::Cancelled => {
+            PgKernelStore::find_ledger_transaction_in_conn(&mut *conn, tenant, &opening_key(order))
+                .await
+                .map_err(map_kernel_err)?
+        }
+        _ => None,
+    };
+    let amount_minor = debits(&entries);
+    let moved: i64 = entries
+        .iter()
+        .filter(|entry| entry.account_id == receivable)
+        .map(|entry| match entry.side {
+            EntrySide::Debit => entry.amount_minor,
+            EntrySide::Credit => -entry.amount_minor,
+        })
+        .sum();
+    let receipt = PgKernelStore::post_ledger_in_conn(
+        conn,
+        &LedgerTransaction {
+            tenant: tenant.into(),
+            id: format!("ltx:{}:{order}:{key}", event.name()),
+            agreement_id: Some(agreement.id.clone()),
+            idempotency_key,
+            description: format!("Order {order}: {}", event.name().replace('_', " ")),
+            reversals_tx_id: reverses,
+            entries,
+        },
+    )
+    .await
+    .map_err(map_kernel_err)?;
+    Ok(OrderPosted {
+        agreement_id: agreement.id.clone(),
+        ledger_transaction_id: Some(receipt.transaction_id),
+        amount_minor,
+        open_receivable_minor: open + moved,
+        created: receipt.created,
+    })
+}
