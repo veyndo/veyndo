@@ -150,6 +150,11 @@
       "id": "native-module-task@1",
       "path": "prompts/native-module-task.v1.txt",
       "sha256": "8a27e17faad3908d04099e35459d28ad832c42ba639a217015fc7340ff004c52"
+    },
+    {
+      "id": "business-actor@1",
+      "path": "prompts/business-actor.v1.txt",
+      "sha256": "a749a70f3f49c7c5f3909f2e2ba2ab86ca60311c5921b40d28866f708ac42b8d"
     }
   ]
 }

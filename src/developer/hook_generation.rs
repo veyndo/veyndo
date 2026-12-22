@@ -56,7 +56,7 @@ struct Order<'a> {
 }
 
 enum Specified {
-    Agreed(Agreed, Writer),
+    Agreed(Box<Agreed>, Writer),
     Undecidable(Vec<String>),
 }
 
@@ -95,7 +95,7 @@ async fn contract(a: &App, t: &str, order: &Order<'_>) -> Result<Specified> {
                     attempts: attempt,
                     corrections,
                 };
-                return Ok(Specified::Agreed(agreed, writer));
+                return Ok(Specified::Agreed(Box::new(agreed), writer));
             }
             Err(refused) => {
                 correction = format!(
@@ -282,7 +282,7 @@ pub(super) async fn write(a: &App, t: &str, input: &GenerationRequest) -> Result
         )
     } else {
         match contract(a, t, &order).await? {
-            Specified::Agreed(agreed, writer) => (agreed, Some(writer)),
+            Specified::Agreed(agreed, writer) => (*agreed, Some(writer)),
             Specified::Undecidable(missing) => return Ok(Rule::Undecidable(missing)),
         }
     };
