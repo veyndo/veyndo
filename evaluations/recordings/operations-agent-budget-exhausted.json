@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged"
+  "recordedAt": "2026-12-22T15:51:57+00:00",
+  "head": "5121342b670dd90062ee08524eec7ecb4ff6d799",
+  "reason": "The system index names the availability of every entry and answers a need, the task plan reads one resolved plan, and a model can be published with bound apps"
  },
  "steps": []
 }
