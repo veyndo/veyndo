@@ -148,10 +148,11 @@ euros". The workspace answers with the structured goal for your approval: what i
 every limit and the deadline in plain words. Nothing is stored before you approve. If you
 did not name a limit, an amount or a deadline, the workspace should ask for it.
 
-A model reads the sentence, so check the figures. With the local model `qwen3.6:35b`, seven
-of nine complete sentences in English, German and Spanish became the right goal on
-22 December 2026; twice the model described the goal without preparing it. Six sentences
-with a missing part led to no goal. The form in the Studio needs no model.
+A model reads the sentence, so check the figures. On 22 December 2026 the local model
+`qwen3.6:35b` got three complete sentences (English, German, Spanish) three times each:
+seven of the nine attempts led to the right goal, two only to a description without one.
+Two sentences with a missing part led to no goal in six attempts. The form in the Studio
+needs no model.
 
 | Field | Meaning |
 | --- | --- |
