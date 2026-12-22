@@ -162,14 +162,14 @@ def run():
         m["actions"].append({"name":"settings_probe","description":"Configured private service","handler":"service","public":False,"permission":"apps.manage","mcp":False,"inputSchema":{"type":"object","properties":{"invalidResult":{"type":"boolean"},"padding":{"type":"array","items":{"type":"string"}}},"additionalProperties":False},"outputSchema":{"type":"object","properties":{"configured":{"type":"boolean"}},"required":["configured"],"additionalProperties":False}})
         busy = copy.deepcopy(m)
         busy.pop("settings")
-        busy["version"] = "1.2.0"
+        busy["version"] = "2.1.0"
         busy["actions"].append({"name": "slow", "description": "Local slow fixture", "handler": "service", "entity": None, "readOnly": True, "permission": "catalog.read", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}})
         config[app_id]["uiDigests"] = {"v1/index.html": hashlib.sha256(module.UI).hexdigest()}
         allowed = copy.deepcopy(m)
         allowed["version"] = "1.1.1"
         next(a for a in allowed["actions"] if a["name"] == "save_entry")["mcp"] = True
         blocked = copy.deepcopy(m)
-        blocked["version"] = "1.1.2"
+        blocked["version"] = "2.0.0"  # Withdrawing an action from agents needs a new major version.
         for manifest in (m, allowed, blocked, busy):
             pin(config,app_id,manifest)
         # This provider fixture owns both HTTP and queued planning; unrelated test workers must not claim its jobs.
