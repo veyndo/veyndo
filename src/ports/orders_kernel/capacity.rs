@@ -2,13 +2,15 @@
 use super::{MERCHANT, ensure_merchant};
 use crate::modular_commerce::map_kernel_err;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad};
+use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::{self as windows, AllocationRow, CapacityPoolRow};
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
 use veyndo_kernel::store::PgKernelStore;
 
 /// How long a window stays held when nobody commits it to an agreement. Never shorter than the window itself.
 const HOLD_SECS: i64 = 365 * 86_400;
+/// How the kernel starts its answer when a pool has no place left. A merchant reads the words of the window table.
+const POOL_FULL: &str = "insufficient pool";
 
 /// One booking to make.
 #[derive(Clone, Copy, Debug)]
@@ -58,7 +60,13 @@ async fn hold(conn: &mut PgConnection, tenant: &str, booking: &Booking<'_>) -> R
     )
     .await
     .map(drop)
-    .map_err(map_kernel_err)
+    .map_err(|error| {
+        if error.message.starts_with(POOL_FULL) {
+            conflict("Insufficient capacity for requested time window")
+        } else {
+            map_kernel_err(error)
+        }
+    })
 }
 
 /// Hold in the kernel what only the window table knows: bookings from an earlier release that overlap this window.

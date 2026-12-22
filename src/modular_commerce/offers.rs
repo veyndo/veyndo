@@ -2,13 +2,14 @@
 //! An offer exists only when the record's state allows the step and the member holds the operation's right.
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 use veyndo_core::uid;
 use veyndo_inventory::store::record_lists::{PoolRecord, ReservationRecord};
 use veyndo_orders::domain::record_steps::{
-    ACCESS_STEPS, RENTAL_STEPS, access_after, has_use_left, rental_after,
+    ACCESS_STEPS, RENTAL_STEPS, access_after, has_use_left, is_valid_at, rental_after,
 };
 use veyndo_orders::store::record_lists::{AgreementRecord, EntitlementRecord, RentalRecord};
-use veyndo_payments::domain::payouts::BeneficiaryShare;
+use veyndo_payments::domain::payouts::{BeneficiaryShare, SettlementSplit};
 use veyndo_payments::store::split_list::SplitRecord;
 use veyndo_pricing::domain::metering::UsageTariff;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
@@ -146,9 +147,8 @@ pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
             continue;
         }
         let fields = match step {
-            // Without a deposit there is nothing a damage could be kept from.
-            "claim_damage" if row.deposit_minor == 0 => continue,
-            "claim_damage" => vec![
+            // A deposit of zero leaves nothing to ask for; the damage is recorded all the same.
+            "claim_damage" if row.deposit_minor > 0 => vec![
                 Field::new("damageMinor", Entry::Money)
                     .from(1)
                     .to(row.deposit_minor)
@@ -168,10 +168,11 @@ pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
 
 pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Offer> {
     let mut offers = Offers::new(member);
+    let now = chrono::Utc::now().timestamp();
     for step in ACCESS_STEPS {
-        if access_after(&row.state, step).is_none()
-            || (step == "redeem" && !has_use_left(row.used_count, row.max_uses))
-        {
+        let usable = has_use_left(row.used_count, row.max_uses)
+            && is_valid_at(row.valid_from, row.valid_until, now);
+        if access_after(&row.state, step).is_none() || (step == "redeem" && !usable) {
             continue;
         }
         let fields = if step == "renew" {
@@ -372,22 +373,41 @@ pub(super) struct Share {
     pub(super) party_id: String,
     role: String,
     share_minor: i64,
+    /// What refunds took back from this share.
+    refunded_minor: i64,
     released: bool,
     pub(super) actions: Vec<Offer>,
 }
 
-/// The shares of a split; one is paid out only while a verified payout provider is connected.
+/// The shares of a split; one is paid out only while a verified payout provider is connected and refunds left something.
+/// A payout pays every share of its partner, so the step stands at the first one.
 pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> Vec<Share> {
     let parties: Vec<BeneficiaryShare> =
         serde_json::from_value(row.shares.clone()).unwrap_or_default();
     let paid: Vec<String> =
         serde_json::from_value(row.released_parties.clone()).unwrap_or_default();
-    parties
+    let split = SettlementSplit {
+        currency: row.currency.clone(),
+        currency_scale: row.currency_scale,
+        gross_minor: row.gross_minor,
+        shares: parties,
+    };
+    let refunded = split.refunded_parts(row.refunded_minor);
+    let refunded = refunded.unwrap_or_else(|_| vec![0; split.shares.len()]);
+    let mut offered = BTreeSet::new();
+    split
+        .shares
         .into_iter()
-        .map(|share| {
+        .zip(refunded)
+        .map(|(share, refunded_minor)| {
             let released = paid.contains(&share.party_id);
             let mut offers = Offers::new(member);
-            if !released && provider && share.share_minor > 0 {
+            if !released
+                && provider
+                && share.share_minor > 0
+                && row.refunded_minor < row.gross_minor
+                && offered.insert(share.party_id.clone())
+            {
                 offers = offers.add(
                     "release",
                     "commerce.splits.release",
@@ -399,6 +419,7 @@ pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> V
                 party_id: share.party_id,
                 role: share.role,
                 share_minor: share.share_minor,
+                refunded_minor,
                 released,
                 actions: offers.list(),
             }

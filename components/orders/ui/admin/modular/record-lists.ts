@@ -20,7 +20,7 @@ export const recordStates: Record<RecordKind, string[]> = {
   reservations: ["tentative", "committed", "consumed", "released"],
   pools: [],
   usage: ["open", "rated"],
-  splits: ["open", "released"],
+  splits: ["open", "released", "refunded"],
   agreements: ["open", "settled", "cancelled"],
 };
 
@@ -107,6 +107,8 @@ export type SplitShare = {
   partyId: string;
   role: string;
   shareMinor: number;
+  /** What refunds took back from this share; a payout is what is left. */
+  refundedMinor: number;
   released: boolean;
   actions: Offer[];
 };

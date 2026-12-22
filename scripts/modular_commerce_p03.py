@@ -803,7 +803,7 @@ def main():
             "revision": ent["revision"],
             "subscriptionStatus": "active",
             "cycleOutcome": "paid",
-            "newValidUntil": 9999999,
+            "newValidUntil": 4102444800,
         },
         headers=auth,
     )

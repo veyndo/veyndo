@@ -18,6 +18,13 @@ const recorded = [
   "Este registro ya existe. Vuelve a cargar la lista para verlo.",
 ] as const;
 
+const order = [
+  "The end must be later than the start.",
+  "Das Ende muss nach dem Beginn liegen.",
+  "La fin doit être postérieure au début.",
+  "El fin debe ser posterior al inicio.",
+] as const;
+
 export const recordErrors: Record<string, readonly string[]> = {
   "Stale rental revision": changed,
   "Stale entitlement revision": changed,
@@ -54,6 +61,38 @@ export const recordErrors: Record<string, readonly string[]> = {
     "Die Auszahlung an diesen Partner ist bereits freigegeben.",
     "Le versement à ce partenaire est déjà libéré.",
     "El pago a este socio ya está liberado.",
+  ],
+  "Refunds took back the whole amount": [
+    "Refunds took back the whole amount. Nothing is left to pay out.",
+    "Der gesamte Betrag wurde erstattet. Es bleibt nichts auszuzahlen.",
+    "Le montant total a été remboursé. Il ne reste rien à verser.",
+    "Se ha reembolsado el importe completo. No queda nada por pagar.",
+  ],
+  "This order is already divided differently": [
+    "This order is already divided between other partners or amounts. Load the current record.",
+    "Diese Bestellung ist bereits auf andere Partner oder Beträge aufgeteilt. Lade den aktuellen Stand.",
+    "Cette commande est déjà répartie entre d’autres partenaires ou montants. Chargez l’état actuel.",
+    "Este pedido ya está repartido entre otros socios o importes. Carga el estado actual.",
+  ],
+  "The shares of this order are not paid out yet": [
+    "Partners still wait for their shares. Divide the amount and release each payout instead.",
+    "Partner warten noch auf ihre Anteile. Teile den Betrag auf und gib jede Auszahlung frei.",
+    "Des partenaires attendent encore leur part. Répartissez le montant et libérez chaque versement.",
+    "Hay socios que aún esperan su parte. Reparte el importe y libera cada pago.",
+  ],
+  "A rental ends after it starts": order,
+  "time window end must be strictly greater than start": order,
+  "A rental term has a start and an end": [
+    "Enter both the start and the end, or leave both empty.",
+    "Gib Beginn und Ende an oder lass beides leer.",
+    "Indiquez le début et la fin, ou laissez les deux vides.",
+    "Indica el inicio y el fin, o deja ambos vacíos.",
+  ],
+  "Unknown capacity resource pool": [
+    "This resource is not set up yet. Add it under resources first.",
+    "Diese Ressource ist noch nicht angelegt. Lege sie zuerst unter Ressourcen an.",
+    "Cette ressource n’existe pas encore. Ajoutez-la d’abord aux ressources.",
+    "Este recurso aún no existe. Añádelo primero en los recursos.",
   ],
   "Refund exceeds remaining gross settlement amount": [
     "The refund is larger than what is left of the amount.",

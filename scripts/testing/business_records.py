@@ -112,6 +112,24 @@ class Shop:
             'term': {'startEpochSecs': term[0], 'endEpochSecs': term[1]}}}, f'{model}-order')
 
 
+    def promise(self, code, **commitment):
+        """An order whose one line promises something beyond goods, outside any business model."""
+        name = f'{code}-{uuid.uuid4().hex[:6]}'
+        return self.order({'referencedId': self.product(name), 'quantity': 1, 'offer': {
+            'lineId': 'line', 'offerId': 'promise', 'offerVersion': 1,
+            'subject': {'tenant': self.id, 'source': 'inventory', 'resourceType': 'resource', 'id': name, 'version': '1'},
+            'commitment': commitment or {'kind': 'custom', 'code': code}, 'charge': {'kind': 'once'}}}, name)
+
+    def owed(self, order, headers=None):
+        """What an order owes, by the key of the obligation, next to the whole answer."""
+        answer = self.req(f'{COMMERCE}/orders/{order}/obligations', headers=headers or self.owner)
+        return answer, {node['nodeKey']: node for node in answer['obligations']}
+
+    def balances(self, order):
+        accounts = self.req(f'/api/merchant/orders/{order}/projection', headers=self.owner)['ledgerAccounts']
+        return {account['id']: account['balanceMinor'] for account in accounts}
+
+
 def offered(row):
     return [offer['id'] for offer in row['actions']]
 
@@ -242,6 +260,182 @@ def verify(req, sql, check):
     verify_duties(shop, orders[boats], reader, check)
     verify_agents(shop, tools, reader, check)
     verify_additions(shop, orders[tools], now, check)
+    verify_retail(shop, tools, goods, check)
+    verify_times(shop, orders[tools], now, check)
+    money = Shop(req, f'records-money-{tag}')
+    connect_payout_provider(sql, money.id)
+    money.activate('marketplace')
+    verify_refunded_payouts(money, check)
+    verify_division(money, check)
+    verify_panel_amounts(money, check)
+
+
+def verify_retail(shop, model, goods, check):
+    """Retail is no model of its own until the shop has it active; then its records are in its list alone."""
+    chosen = [one['id'] for one in shop.req('/api/merchant/commerce', headers=shop.owner)['data']['activeBusinessModels']]
+    shop.activate(model)
+    assert goods in {row['orderId'] for row in pages(shop, 'rentals', 30, model=model)}
+    shop.activate('dtc-retail', model)
+    retail = pages(shop, 'rentals', 30, model='dtc-retail')
+    assert {row['orderId'] for row in retail} == {goods} and {row['model']['id'] for row in retail} == {'dtc-retail'}, retail
+    assert goods not in {row['orderId'] for row in pages(shop, 'rentals', 30, model=model)}
+    assert goods not in {row['orderId'] for row in pages(shop, 'rentals', 30, model='unassigned')}
+    assert goods in {row['orderId'] for row in pages(shop, 'rentals', 30, model='active')}
+    shop.activate(*chosen)
+    check('With retail as an active model of its own, no record of a goods order is in the list of another model')
+
+
+def verify_times(shop, order, now, check):
+    """The agreed time of an access right and of a rental counts for the step itself, not only for what a list offers."""
+    day = 86400
+
+    def access(name):
+        return shop.records('entitlements', query=name)['elements'][0]
+    for name, term in (('over', {'validUntil': now - day}), ('ahead', {'validFrom': now + day})):
+        shop.post('/entitlements', {'id': name, 'orderId': order, 'subjectId': 'hall', 'holderId': 'holder', 'paid': True, **term})
+        assert 'redeem' not in offered(access(name)), access(name)
+        shop.post('/entitlements/transition', {'id': name, 'action': 'redeem', 'revision': access(name)['revision']}, expected=409)
+        assert access(name)['usedCount'] == 0
+    check('An access right is used only within its agreed time')
+
+    # One machine: a rental the merchant adds for a time takes the machine for it, as an order in the shop does.
+    machine = f'single-{uuid.uuid4().hex[:6]}'
+    shop.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 1, 'unit': 'device'})
+    term = {'startsAt': now + 40 * day, 'endsAt': now + 41 * day}
+
+    def add():
+        return next(one for one in shop.owed(order)[0]['create'] if one['id'] == 'createRental')
+    values = {'resourceKey': machine, 'depositMinor': 0, **term}
+    offer = add()
+    shop.run(offer, values)
+    repeated = shop.run(offer, values, expected=409)
+    assert repeated['errors'][0]['detail'] == 'This rental is already recorded', repeated
+    window = shop.records('reservations', query=machine)
+    assert window['total'] == 1 and window['elements'][0]['orderId'] == order, window
+    refused = shop.run(add(), values, expected=409)
+    assert refused['errors'][0]['detail'] == 'Insufficient capacity for requested time window', refused
+    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=shop.public, expected=409)
+    assert shop.records('rentals', query=machine)['total'] == 1, 'a refused rental leaves no record'
+
+    # Without a deposit the member still says that the machine came back damaged.
+    def rental():
+        return shop.records('rentals', query=machine)['elements'][0]
+    for step in ('handover', 'claim_damage', 'close'):
+        offer = next(one for one in rental()['actions'] if one['id'] == step)
+        assert offer['fields'] == [], offer
+        shop.run(offer)
+    assert rental()['state'] == 'closed' and rental()['depositCapturedMinor'] == 0
+    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=shop.public)
+    check('A rental added for a time takes its place in the pool and gives it back; damage is recorded with or without a deposit')
+
+
+def divide(shop, order, parts, expected=200):
+    """`parts` are (partner, amount); one partner can have several."""
+    shares = [{'partyId': party, 'role': 'executor', 'obligationId': f'{party}-{at}', 'shareMinor': minor} for at, (party, minor) in enumerate(parts)]
+    return shop.post('/splits', {'orderId': order, 'split': {
+        'currency': 'EUR', 'currencyScale': 2, 'grossMinor': sum(minor for _, minor in parts), 'shares': shares}}, expected=expected)
+
+
+def verify_refunded_payouts(shop, check):
+    """A partner gets what refunds left of the shares; the list, the figure and the ledger name the same amount."""
+    def split(order):
+        return shop.records('splits', order=order)['elements'][0]
+
+    def refund(order, minor):
+        return dict(shop.post('/splits/refund', {'orderId': order, 'refundMinor': minor, 'revision': split(order)['revision']})['parts'])
+
+    def release(order, party):
+        return shop.run(next(one for share in split(order)['shares'] if share['partyId'] == party for one in share['actions']))['releasedMinor']
+
+    def waiting():
+        due = shop.req('/api/merchant/reports/business', headers=shop.owner)['duePayouts']
+        return due['shares'], sum(row['amountMinor'] for row in due['amounts'])
+
+    def account(order, party):
+        return shop.balances(order).get(f'acct:party:{party}:EUR', 0)
+    assert waiting() == (0, 0)
+    order = shop.promise('split_settlement')
+    divide(shop, order, [('north', 7000), ('platform', 2000), ('south', 1000)])
+    assert waiting() == (3, 10000)
+    parts = refund(order, 3333)
+    assert sum(parts.values()) == 3333 and waiting() == (3, 6667), parts
+    assert release(order, 'north') == 7000 - parts['north'] and account(order, 'north') == 0, shop.balances(order)
+    # A second refund after the first payout: the figure counts what the ledger still owes the others.
+    refund(order, 1111)
+    left = {party: -account(order, party) for party in ('platform', 'south')}
+    assert waiting() == (2, sum(left.values())), (waiting(), left)
+    listed = {share['partyId']: share['shareMinor'] - share['refundedMinor'] for share in split(order)['shares'] if not share['released']}
+    assert listed == left, (listed, left)
+    assert {party: release(order, party) for party in left} == left
+    assert waiting() == (0, 0) and split(order)['state'] == 'released'
+    assert account(order, 'platform') == account(order, 'south') == 0
+
+    # An account collects a partner's shares of all orders, so every order here has its own partners.
+    # Refunded in full, nothing waits: no step is offered and none is accepted.
+    order = shop.promise('split_settlement')
+    divide(shop, order, [('east', 7000), ('platform', 3000)])
+    refund(order, 10000)
+    row = split(order)
+    assert row['state'] == 'refunded' and offered(row) == [] and all(offered(share) == [] for share in row['shares']), row
+    assert waiting() == (0, 0) and shop.records('splits', state='open')['total'] == 0
+    shop.post('/splits/release', {'orderId': order, 'partyId': 'east', 'revision': row['revision']}, expected=409)
+    assert account(order, 'east') == 0
+    check('A payout is what refunds left of a share; list, dashboard figure and ledger name the same amount')
+
+    # Two shares of one partner are one payout.
+    order = shop.promise('split_settlement')
+    divide(shop, order, [('west', 6000), ('platform', 3000), ('west', 1000)])
+    assert [offered(share) for share in split(order)['shares']] == [['release'], ['release'], []], split(order)
+    assert release(order, 'west') == 7000 and account(order, 'west') == 0
+    assert waiting() == (1, 3000) and [share['released'] for share in split(order)['shares']] == [True, False, True]
+    assert release(order, 'platform') == 3000
+    check('A partner with several shares of an order gets all of them with one payout')
+
+
+def verify_division(shop, check):
+    """An order is divided once, and its payout obligation ends with the payouts."""
+    clerk = shop.key('orders.read', 'orders.write')
+    order = shop.promise('split_settlement')
+    first = divide(shop, order, [('north', 1500), ('platform', 1000)])
+    assert divide(shop, order, [('north', 1500), ('platform', 1000)])['revision'] == first['revision'], 'the same split again changes nothing'
+    for reference in (order, f'outside-{order[:6]}'):
+        divide(shop, reference, [('north', 1500), ('platform', 1000)])
+        for other in ([('south', 1500), ('platform', 1000)], [('north', 1400), ('platform', 1100)], [('north', 2500)]):
+            refused = divide(shop, reference, other, expected=409)
+            assert refused['errors'][0]['detail'] == 'This order is already divided differently', refused
+    check('An order is divided once: the same split again changes nothing, another one is refused')
+
+    def settle(headers, expected):
+        revision = shop.req(f'/api/merchant/commerce/agreements/{order}', headers=shop.owner)['revision']
+        return shop.post('/agreements/settle', {'agreementId': order, 'revision': revision, 'obligation': 'settlement_1_pay_out'}, headers=headers, expected=expected)
+    assert {one['subject'] for one in shop.owed(order)[1]['settlement_1_pay_out']['actions']} == {'north', 'platform'}
+    assert shop.owed(order, clerk)[1]['settlement_1_pay_out']['actions'] == []
+    for headers in (clerk, shop.owner):
+        settle(headers, 409)
+    assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'ready'
+    row = shop.records('splits', order=order)['elements'][0]
+    shop.post('/splits/refund', {'orderId': order, 'refundMinor': 2500, 'revision': row['revision']})
+    shop.run(next(one for one in shop.owed(order)[1]['settlement_1_pay_out']['actions'] if one['id'] == 'settle'))
+    assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied'
+    check('Nobody states a payout that has not happened: the obligation stays open while a share waits')
+
+
+def verify_panel_amounts(shop, check):
+    """The order panel leaves out the same amounts as the list."""
+    clerk, order = shop.key('orders.read', 'orders.write'), shop.promise('meter_usage', kind='process_usage')
+    for event, period in (('one', '2026-10'), ('two', '2026-11')):
+        shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': event, 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': 5, 'periodKey': period})
+        if event == 'one':
+            shop.post('/metering/rate', {'subscriptionId': order, 'periodKey': period, 'tariffVersion': 'partner-v7', 'currency': 'EUR',
+                                         'meterUnit': 'kWh', 'tariff': {'baseMinor': 12345, 'includedUnits': 1, 'minorPerUnit': 77}})
+
+    def presets(headers):
+        steps = shop.owed(order, headers)[1]['usage_1_meter']['actions']
+        assert [one['id'] for one in steps] == ['read', 'rate'], steps
+        return {field['name']: field.get('value') for one in steps for field in one['fields']}
+    assert presets(shop.owner)['tariff.baseMinor'] == 12345 and presets(shop.owner)['tariffVersion'] == 'partner-v7'
+    assert set(presets(clerk).values()) == {None}, presets(clerk)
+    check('The order panel shows a member without the payment right no terms of earlier periods, as the list does')
 
 
 def verify_access_and_usage(shop, order, model, now):

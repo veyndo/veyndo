@@ -79,7 +79,7 @@ impl Kind {
             Self::Reservations => &["tentative", "committed", "consumed", "released"],
             Self::Pools => &[],
             Self::Usage => &["open", "rated"],
-            Self::Splits => &["open", "released"],
+            Self::Splits => &["open", "released", "refunded"],
             Self::Agreements => &["open", "settled", "cancelled"],
         }
     }
@@ -146,19 +146,40 @@ impl ActiveModels {
             .collect()
     }
 
+    /// The names that stand for no model here: not those of a model the shop itself has active.
+    fn unnamed(&self) -> impl Iterator<Item = String> + '_ {
+        UNNAMED
+            .iter()
+            .filter(|name| !self.0.iter().any(|(id, _)| id == *name))
+            .map(ToString::to_string)
+    }
+
+    /// The model a lock names, as the lists of the active models show it. A lock is named `<model>@<version>`, with the
+    /// shape of the order's lines after a `+`.
+    pub(super) fn model_name(&self, lock: Option<&str>) -> Option<ModelName> {
+        let (id, version) = lock?.split_once('@')?;
+        self.named(id, version.split('+').next().unwrap_or(version))
+    }
+
+    fn named(&self, id: &str, version: &str) -> Option<ModelName> {
+        (!self.unnamed().any(|name| name == id)).then(|| ModelName {
+            id: id.into(),
+            version: version.into(),
+        })
+    }
+
     /// The names records of `model` carry. A record whose order names no model belongs to the one active model that
     /// promises this kind; with several such models it belongs to none of them.
     fn names(&self, kind: Kind, model: &str) -> Vec<String> {
-        let unnamed = || UNNAMED.iter().map(ToString::to_string);
         if model == UNASSIGNED {
-            return unnamed().collect();
+            return self.unnamed().collect();
         }
         if model == ACTIVE {
             return self.every_name(kind);
         }
         let mut names = vec![model.to_string()];
         if self.promising(kind) == [model] {
-            names.extend(unnamed().filter(|name| name != model));
+            names.extend(self.unnamed());
         }
         names
     }
@@ -168,7 +189,7 @@ impl ActiveModels {
     fn every_name(&self, kind: Kind) -> Vec<String> {
         let mut names: Vec<String> = self.0.iter().map(|(id, _)| id.clone()).collect();
         if !self.promising(kind).is_empty() {
-            names.extend(UNNAMED.iter().map(ToString::to_string));
+            names.extend(self.unnamed());
         }
         names
     }
@@ -249,19 +270,6 @@ pub(super) struct ModelName {
     version: String,
 }
 
-/// A lock is named `<model>@<version>`, with the shape of the order's lines after a `+`.
-pub(super) fn model_name(lock: Option<&str>) -> Option<ModelName> {
-    let (id, version) = lock?.split_once('@')?;
-    if UNNAMED.contains(&id) {
-        return None;
-    }
-    let version = version.split('+').next().unwrap_or(version);
-    Some(ModelName {
-        id: id.into(),
-        version: version.into(),
-    })
-}
-
 /// A record with its model and what the member can do with it.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -288,7 +296,7 @@ pub(super) struct SplitRow {
 }
 
 impl SplitRow {
-    /// Whether every share was paid out.
+    /// Whether no share waits to be paid out.
     pub(super) fn is_paid(&self) -> bool {
         self.state != "open"
     }
@@ -374,11 +382,12 @@ fn rows<T>(
 
 pub(super) fn split_row(
     member: offers::Member<'_>,
+    active: &ActiveModels,
     row: split_list::SplitRecord,
     provider: bool,
 ) -> Row<SplitRow> {
     Row {
-        model: model_name(row.model_lock.as_deref()),
+        model: active.model_name(row.model_lock.as_deref()),
         actions: offers::split(member, &row),
         record: SplitRow {
             shares: offers::shares(member, &row, provider),
@@ -402,11 +411,27 @@ fn without_amounts(row: &mut usage_periods::PeriodRecord) {
     row.last_currency = None;
 }
 
+/// The metered periods as the member may read them, and whether their amounts are left out.
+pub(super) async fn metered(
+    conn: &mut PgConnection,
+    tenant: &str,
+    filter: &RecordFilter,
+    h: &RequestContext,
+) -> Result<(RecordPage<usage_periods::PeriodRecord>, bool)> {
+    let mut page = usage_periods::periods(conn, tenant, filter).await?;
+    let withheld = permit(h, "payments.read").is_err();
+    if withheld {
+        page.elements.iter_mut().for_each(without_amounts);
+    }
+    Ok((page, withheld))
+}
+
 async fn read(
     conn: &mut PgConnection,
     tenant: &str,
     kind: Kind,
     filter: &RecordFilter,
+    active: &ActiveModels,
     h: &RequestContext,
 ) -> Result<RecordListing> {
     let may = member(h);
@@ -415,19 +440,19 @@ async fn read(
     let (elements, total, next_cursor) = match kind {
         Kind::Rentals => {
             let page = orders::rentals(&mut *conn, tenant, filter).await?;
-            let model = |r: &orders::RentalRecord| model_name(r.model_lock.as_deref());
+            let model = |r: &orders::RentalRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::rental(may, r));
             (Elements::Rentals(list), total, next)
         }
         Kind::Entitlements => {
             let page = orders::entitlements(&mut *conn, tenant, filter).await?;
-            let model = |r: &orders::EntitlementRecord| model_name(r.model_lock.as_deref());
+            let model = |r: &orders::EntitlementRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r));
             (Elements::Entitlements(list), total, next)
         }
         Kind::Reservations => {
             let page = windows::reservations(&mut *conn, tenant, filter).await?;
-            let model = |r: &windows::ReservationRecord| model_name(r.model_lock.as_deref());
+            let model = |r: &windows::ReservationRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::reservation(may, r));
             (Elements::Reservations(list), total, next)
         }
@@ -438,12 +463,12 @@ async fn read(
             (Elements::Pools(list), total, next)
         }
         Kind::Usage => {
-            let mut page = usage_periods::periods(&mut *conn, tenant, filter).await?;
-            if permit(h, "payments.read").is_err() {
+            let (page, without) = metered(&mut *conn, tenant, filter, h).await?;
+            if without {
                 withheld.push("amounts");
-                page.elements.iter_mut().for_each(without_amounts);
             }
-            let model = |r: &usage_periods::PeriodRecord| model_name(r.model_lock.as_deref());
+            let model =
+                |r: &usage_periods::PeriodRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::period(may, r, &uid()));
             (Elements::Usage(list), total, next)
         }
@@ -452,17 +477,14 @@ async fn read(
             payout_provider = Some(provider);
             let page = split_list::splits(&mut *conn, tenant, filter).await?;
             let list = page.elements.into_iter();
-            let list = list.map(|row| split_row(may, row, provider)).collect();
+            let list = list
+                .map(|row| split_row(may, active, row, provider))
+                .collect();
             (Elements::Splits(list), page.total, page.next_cursor)
         }
         Kind::Agreements => {
             let page = orders::agreements(&mut *conn, tenant, filter).await?;
-            let model = |r: &orders::AgreementRecord| {
-                (!UNNAMED.contains(&r.model_id.as_str())).then(|| ModelName {
-                    id: r.model_id.clone(),
-                    version: r.model_version.clone(),
-                })
-            };
+            let model = |r: &orders::AgreementRecord| active.named(&r.model_id, &r.model_version);
             let (list, total, next) = rows(page, model, |r| offers::agreement(may, r));
             (Elements::Agreements(list), total, next)
         }
@@ -502,7 +524,7 @@ async fn list_records(
     let mut tx = a.core.db.begin_read_snapshot().await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let filter = query.filter(kind, &active)?;
-    let mut listing = read(&mut tx, tenant, kind, &filter, h).await?;
+    let mut listing = read(&mut tx, tenant, kind, &filter, &active, h).await?;
     tx.commit().await?;
     listing.model.clone_from(&query.model);
     listing.includes_unassigned = filter
@@ -622,6 +644,22 @@ mod tests {
             ["", "offer-lines", "dtc-retail"]
         );
         assert_eq!(two.all_names(Kind::Entitlements), None);
+        // Retail without a model of its own names none; as an active model it keeps its records to itself.
+        let retail = models(&[
+            ("tool-rental", &["loan_and_return"]),
+            ("dtc-retail", &["deliver"]),
+        ]);
+        assert_eq!(
+            retail.names(Kind::Rentals, "tool-rental"),
+            ["tool-rental", "", "offer-lines"]
+        );
+        assert_eq!(retail.names(Kind::Rentals, UNASSIGNED), ["", "offer-lines"]);
+        assert_eq!(
+            retail.all_names(Kind::Rentals).unwrap_or_default(),
+            ["tool-rental", "dtc-retail", "", "offer-lines"]
+        );
+        let lock = Some("dtc-retail@1.0.0+goods");
+        assert!(one.model_name(lock).is_none() && retail.model_name(lock).is_some());
         // A record of an active model counts even when another active model is the one that promises its kind.
         assert_eq!(
             one.all_names(Kind::Rentals).unwrap_or_default()[..2],
@@ -674,12 +712,18 @@ mod tests {
 
     #[test]
     fn the_name_of_a_model_is_read_from_its_lock() {
-        let name = model_name(Some("tool-rental@2.1.0+named.1.rental.1")).unwrap();
+        let none = models(&[]);
+        let name = none
+            .model_name(Some("tool-rental@2.1.0+named.1.rental.1"))
+            .unwrap();
         assert_eq!(
             (name.id.as_str(), name.version.as_str()),
             ("tool-rental", "2.1.0")
         );
-        assert!(model_name(Some("offer-lines@1.0.0+named.1.rental.1")).is_none());
-        assert!(model_name(None).is_none());
+        assert!(
+            none.model_name(Some("offer-lines@1.0.0+named.1.rental.1"))
+                .is_none()
+        );
+        assert!(none.model_name(None).is_none());
     }
 }

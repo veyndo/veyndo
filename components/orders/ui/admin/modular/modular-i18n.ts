@@ -538,6 +538,12 @@ const text = {
       fr: "Libéré",
       es: "Liberado",
     },
+    refunded: {
+      en: "Refunded",
+      de: "Erstattet",
+      fr: "Remboursé",
+      es: "Reembolsado",
+    },
     rated: { en: "Billed", de: "Abgerechnet", fr: "Facturé", es: "Facturado" },
     cancelled: {
       en: "Cancelled",

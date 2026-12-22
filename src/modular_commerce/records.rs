@@ -433,19 +433,42 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
     if let (Some(agreement), Some(allocation)) = (&agreement, &req.allocation_id) {
         take_window(&mut tx, t, agreement, allocation).await?;
     }
+    let order = agreement.as_ref().map_or(req.order_id.as_str(), order_of);
+    // A rented thing that is counted per window takes its place for the agreed time, as it does at the checkout.
+    let window = match (term, &req.allocation_id) {
+        (Some(term), None) => windows::pool(&mut tx, t, &req.resource_key)
+            .await?
+            .map(|_| (format!("rental_{id}"), term)),
+        _ => None,
+    };
+    let held = window.as_ref().map(|(window, _)| window.as_str());
     let rental = rows::create_rental(
         &mut tx,
         t,
         &id,
-        agreement.as_ref().map_or(req.order_id.as_str(), order_of),
+        order,
         &rows::Rented {
             resource_key: &req.resource_key,
-            allocation_id: req.allocation_id.as_deref(),
+            allocation_id: req.allocation_id.as_deref().or(held),
             term,
         },
         req.deposit_minor,
     )
     .await?;
+    if let Some((window, (starts_at, ends_at))) = &window {
+        let booking = capacity::Booking {
+            id: window,
+            resource_key: &req.resource_key,
+            order: Some(order),
+            starts_at: *starts_at,
+            ends_at: *ends_at,
+            quantity: 1,
+        };
+        capacity::book(&mut tx, t, &booking).await?;
+        if let Some(agreement) = &agreement {
+            take_window(&mut tx, t, agreement, window).await?;
+        }
+    }
     let proof = match &agreement {
         Some(agreement) => attest_rental(&mut tx, t, agreement, &rental, None, "reserve").await?,
         None => Proof::default(),

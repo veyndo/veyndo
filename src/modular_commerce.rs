@@ -57,7 +57,7 @@ use veyndo_kernel::traits::{
     canonical_sha256,
 };
 use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
-use veyndo_orders::domain::kernel_steps::{PAY_OUT_SHARES, SPLIT_SETTLEMENT};
+use veyndo_orders::domain::kernel_steps::{LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
 use veyndo_orders::domain::record_steps::{ACCESS_STEPS, RENTAL_STEPS};
@@ -1102,6 +1102,12 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
         ));
     }
     let obligation = obligation_to_settle(obligations, req.obligation.as_deref())?;
+    // Partners are paid by releasing their shares. Nobody states a payout that has not happened.
+    if LineKind::of_obligation(&obligation.1.type_uri) == Some(LineKind::Settlement)
+        && !split_store::nothing_waits(&mut tx, t, order_of(&agreement)).await?
+    {
+        return Err(conflict("The shares of this order are not paid out yet"));
+    }
     let key = format!("settle:{}:{}:{}", agreement.id, obligation.0, req.revision);
     let written = facts::settle(
         &mut tx,
@@ -1805,6 +1811,8 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
+    let provider = payout_provider::connected(&mut tx, t).await?;
+    let stored = split_store::record_split(&mut tx, t, &order, &req.split, provider).await?;
     let mut posted = None;
     if let Some(agreement) = &agreement {
         let bundle = build_split_ledger_tx(t, &agreement.id, &order, &req.split)?;
@@ -1822,8 +1830,6 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         )
         .await?;
     }
-    let provider = payout_provider::connected(&mut tx, t).await?;
-    let stored = split_store::record_split(&mut tx, t, &order, &req.split, provider).await?;
     tx.commit().await?;
     let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
     describe_posting(&mut val, agreement.as_ref(), posted);

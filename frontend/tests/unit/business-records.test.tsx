@@ -157,8 +157,8 @@ describe("record lists", () => {
         "/api/merchant/commerce/records/rentals?limit=30&model=active&state=handed_over&endsBefore=1797086400",
       ),
     );
-    if (!screen.queryByLabelText("Due")) await filters();
-    expect(screen.getByLabelText<HTMLSelectElement>("Due").value).toBe(
+    if (!screen.queryByLabelText("Agreed end")) await filters();
+    expect(screen.getByLabelText<HTMLSelectElement>("Agreed end").value).toBe(
       "1797086400",
     );
   });
@@ -360,6 +360,7 @@ describe("payouts", () => {
         partyId: "trader-a",
         role: "executor",
         shareMinor: 7500,
+        refundedMinor: 0,
         released: false,
         actions: [release],
       },
@@ -367,6 +368,7 @@ describe("payouts", () => {
         partyId: "platform",
         role: "platform",
         shareMinor: 2500,
+        refundedMinor: 0,
         released: true,
         actions: [],
       },
@@ -395,6 +397,40 @@ describe("payouts", () => {
     const row = screen.getAllByRole("row").at(-1)!;
     expect(row).toHaveTextContent("€75.00");
     expect(row).toHaveTextContent("€25.00");
+  });
+
+  it("shows what refunds took from each share, also when a partner has two", async () => {
+    const [seller] = split.shares;
+    const shares = [
+      { ...seller, shareMinor: 6000, refundedMinor: 3000 },
+      { ...seller, shareMinor: 4000, refundedMinor: 2000, actions: [] },
+    ];
+    show("splits", () =>
+      page("splits", [
+        { ...split, refundedMinor: 5000, shares },
+        {
+          ...split,
+          orderId: "o-2",
+          state: "refunded",
+          refundedMinor: 10000,
+          shares: [
+            {
+              ...seller,
+              shareMinor: 10000,
+              refundedMinor: 10000,
+              actions: [],
+            },
+          ],
+        },
+      ]),
+    );
+    const parts = await screen.findAllByRole("listitem");
+    expect(parts.map((part) => part.textContent)).toEqual([
+      expect.stringMatching(/€60\.00.*€30\.00 refunded.*Open.*Release/),
+      expect.stringMatching(/€40\.00.*€20\.00 refunded.*Open$/),
+      expect.stringMatching(/€100\.00.*€100\.00 refunded.*Refunded$/),
+    ]);
+    expect(screen.getAllByRole("button", { name: /^Release/ })).toHaveLength(1);
   });
 
   it("explains missing payouts when the server names no provider", async () => {
@@ -622,6 +658,7 @@ describe("words", () => {
       "src/modular_commerce.rs",
       ...[
         "src/modular_commerce",
+        "crates/kernel/src",
         ...["orders", "inventory", "pricing", "payments"].map(
           (name) => `components/${name}/src`,
         ),

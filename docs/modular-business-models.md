@@ -31,13 +31,15 @@ Several models combine. Each member sees only the entries their role opens, and 
 
 ## Work with the records of your business
 
-Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or due date, or search by text.
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. For what is overdue, choose the state **Handed over** and an end that is already over.
 
 Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
 
-A share is released only while the server finds a connected payment provider that can pay partners. The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider.
+A share is released only while the server finds a connected payment provider that can pay partners. The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. The obligation to pay out ends with the payouts; `agreements/settle` refuses it while a share waits.
 
 The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+
+A rental you add with a start and an end takes a place of its resource for that time, if the resource has a capacity. An access right is used only within its agreed time.
 
 **Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
 
@@ -47,7 +49,7 @@ The order page shows **What is still owed**: each agreed step with its state, wh
 | `GET /api/merchant/commerce/orders/{id}/obligations` | What the order still owes. |
 | `GET /api/merchant/reports/business` | The figures of the active models. |
 
-A record whose order names no business model belongs to the only active model that promises its kind. With several such models it is listed as `unassigned`, and the figures still count it.
+A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
 
 ## Read and publish models over the API
 

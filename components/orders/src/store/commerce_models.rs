@@ -1,5 +1,6 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
-use crate::domain::record_steps::{access_after, has_use_left, rental_after};
+use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, rental_after};
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -285,6 +286,9 @@ pub async fn transition_entitlement(
         .ok_or_else(|| conflict("Invalid entitlement state transition"))?;
     let (mut next_uses, mut next_until) = (cur.used_count, cur.valid_until);
     match action {
+        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, Utc::now().timestamp()) => {
+            return Err(conflict("Entitlement is not active at this time"));
+        }
         "redeem" if !has_use_left(cur.used_count, cur.max_uses) => {
             return Err(conflict("Entitlement redemption quota exhausted"));
         }

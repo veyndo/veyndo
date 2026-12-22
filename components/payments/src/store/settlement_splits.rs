@@ -1,8 +1,10 @@
 //! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09).
-use crate::domain::payouts::SettlementSplit;
+use super::split_list::count_splits;
+use crate::domain::payouts::{BeneficiaryShare, SettlementSplit};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
+use veyndo_core::record_page::RecordFilter;
 use veyndo_core::{Result, bad, conflict};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -19,7 +21,8 @@ pub struct StoredSettlementSplit {
 }
 
 /// Validate and persist a multi-provider split for `order_id`. Every share carries whether the server found a verified
-/// payout provider, for a release that still reads it from the row.
+/// payout provider, for a release that still reads it from the row. An order has one split: the same one again returns
+/// the stored row, another one is refused.
 pub async fn record_split(
     tx: &mut PgConnection,
     tenant: &str,
@@ -50,7 +53,7 @@ pub async fn record_split(
     .execute(&mut *tx)
     .await?;
 
-    Ok(sqlx::query_as!(
+    let stored = sqlx::query_as!(
         StoredSettlementSplit,
         r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
            FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2"#,
@@ -58,7 +61,36 @@ pub async fn record_split(
         order_id
     )
     .fetch_one(&mut *tx)
-    .await?)
+    .await?;
+    let known: Vec<BeneficiaryShare> =
+        serde_json::from_value(stored.shares.clone()).map_err(|e| bad(e.to_string()))?;
+    let unflagged = |shares: &[BeneficiaryShare]| -> Vec<BeneficiaryShare> {
+        shares
+            .iter()
+            .cloned()
+            .map(|share| BeneficiaryShare {
+                provider_verified: false,
+                ..share
+            })
+            .collect()
+    };
+    if (&stored.currency, stored.currency_scale, stored.gross_minor)
+        != (&split.currency, split.currency_scale, split.gross_minor)
+        || unflagged(&known) != unflagged(&split.shares)
+    {
+        return Err(conflict("This order is already divided differently"));
+    }
+    Ok(stored)
+}
+
+/// Whether the order has a split of which no share waits to be paid out any more.
+pub async fn nothing_waits(tx: &mut PgConnection, tenant: &str, order_id: &str) -> Result<bool> {
+    let settled = RecordFilter {
+        order: Some(order_id.into()),
+        states: Some(vec!["released".into(), "refunded".into()]),
+        ..RecordFilter::default()
+    };
+    Ok(count_splits(tx, tenant, &settled).await? > 0)
 }
 
 /// A share that was paid out.
@@ -70,7 +102,7 @@ pub struct PaidShare {
     pub last: bool,
 }
 
-/// Release a payout to `party_id` only if the server found a verified payout provider and it has not already been released.
+/// Release what refunds left of the shares of `party_id`, only if the server found a verified payout provider and it has not already been released.
 pub async fn release_party_payout(
     tx: &mut PgConnection,
     tenant: &str,
@@ -100,12 +132,15 @@ pub async fn release_party_payout(
         gross_minor: row.gross_minor,
         shares: serde_json::from_value(row.shares.clone()).map_err(|e| bad(e.to_string()))?,
     };
-    let amount = split.release_payout(party_id, provider_verified)?;
+    let amount = split.release_payout(party_id, row.refunded_minor, provider_verified)?;
 
     let mut released: Vec<String> =
         serde_json::from_value(row.released_parties.clone()).map_err(|e| bad(e.to_string()))?;
     if released.iter().any(|p| p == party_id) {
         return Err(conflict("Beneficiary payout already released"));
+    }
+    if row.refunded_minor > 0 && row.refunded_minor >= row.gross_minor {
+        return Err(conflict("Refunds took back the whole amount"));
     }
     released.push(party_id.into());
     let next_released = serde_json::to_value(&released).map_err(|e| bad(e.to_string()))?;
@@ -170,7 +205,7 @@ pub async fn record_refund_split(
         gross_minor: row.gross_minor,
         shares: serde_json::from_value(row.shares).map_err(|e| bad(e.to_string()))?,
     };
-    let parts = split.split_refund(refund_minor)?;
+    let parts = split.split_refund(row.refunded_minor, refund_minor)?;
 
     sqlx::query!(
         r#"UPDATE order_settlement_splits

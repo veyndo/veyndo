@@ -113,10 +113,10 @@ const effects = {
     "El artículo ha vuelto sin daños. Su franja reservada queda libre.",
   ],
   claim_damage: [
-    "Records the damage and how much of the deposit you keep for it.",
-    "Erfasst den Schaden und wie viel du dafür von der Kaution einbehältst.",
-    "Enregistre le dommage et la part de la caution conservée.",
-    "Registra el daño y cuánto retienes de la fianza.",
+    "Records that the item came back damaged and what you keep from a deposit.",
+    "Erfasst, dass die Sache beschädigt zurückkam und was du von einer Kaution einbehältst.",
+    "Enregistre que l’article est revenu endommagé et ce que vous gardez d’une caution.",
+    "Registra que el artículo volvió dañado y lo que retienes de una fianza.",
   ],
   close: [
     "Ends the rental. Nothing more can be recorded for it afterwards.",
@@ -191,10 +191,10 @@ const effects = {
     "Calcula el importe del periodo y lo cierra. Las lecturas posteriores ya no cuentan.",
   ],
   release: [
-    "Records this share as paid out. This does not start a bank transfer.",
-    "Erfasst diesen Anteil als ausgezahlt. Eine Überweisung wird damit nicht ausgelöst.",
-    "Enregistre cette part comme versée. Aucun virement n’est lancé.",
-    "Registra esta parte como pagada. No inicia ninguna transferencia.",
+    "Records as paid out what refunds left of this partner’s shares. This does not start a bank transfer.",
+    "Erfasst als ausgezahlt, was nach Erstattungen von den Anteilen dieses Partners bleibt. Eine Überweisung wird damit nicht ausgelöst.",
+    "Enregistre comme versé ce que les remboursements laissent des parts de ce partenaire. Aucun virement n’est lancé.",
+    "Registra como pagado lo que los reembolsos dejan de las partes de este socio. No inicia ninguna transferencia.",
   ],
   refund: [
     "Takes the refund from every share in proportion. The money is refunded in the order’s payment.",
@@ -675,7 +675,12 @@ const words = {
     "Modelo de negocio",
   ],
   filterState: ["Status", "Status", "Statut", "Estado"],
-  filterDue: ["Due", "Fällig", "Échéance", "Vencimiento"],
+  filterEnd: [
+    "Agreed end",
+    "Vereinbartes Ende",
+    "Fin convenue",
+    "Fin acordado",
+  ],
   everyActive: [
     "All active models",
     "Alle aktiven Modelle",
@@ -688,12 +693,12 @@ const words = {
     "Sans modèle économique",
     "Sin modelo de negocio",
   ],
-  overdue: ["Overdue", "Überfällig", "En retard", "Vencido"],
+  ended: ["Already over", "Bereits vorbei", "Déjà passée", "Ya pasado"],
   withinDay: [
-    "Within 24 hours",
-    "Innerhalb von 24 Stunden",
-    "Sous 24 heures",
-    "En 24 horas",
+    "By this time tomorrow",
+    "Bis morgen um diese Zeit",
+    "D’ici demain à la même heure",
+    "Hasta mañana a esta hora",
   ],
   before: ["Before {date}", "Vor {date}", "Avant le {date}", "Antes de {date}"],
   noProvider: [

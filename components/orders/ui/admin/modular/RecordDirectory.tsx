@@ -266,9 +266,9 @@ function useShown(tools: Tools): {
           label: r("shares"),
           render: (row) => (
             <Stack gap="2" role="list">
-              {row.shares.map((share) => (
+              {row.shares.map((share, index) => (
                 <Stack
-                  key={share.partyId}
+                  key={`${share.partyId}:${index}`}
                   role="listitem"
                   direction="row"
                   align="center"
@@ -281,9 +281,22 @@ function useShown(tools: Tools): {
                       {roleName(share.role)}
                     </small>
                   </span>
-                  <span>{money(share.shareMinor, row.currency)}</span>
+                  <span>
+                    {money(share.shareMinor, row.currency)}
+                    {share.refundedMinor > 0 && (
+                      <small className="grid-secondary">
+                        {r("refunded", {
+                          amount: money(share.refundedMinor, row.currency),
+                        })}
+                      </small>
+                    )}
+                  </span>
                   <span className="agent-grid-tag">
-                    {m(share.released ? "payoutReleased" : "payoutOpen")}
+                    {share.released
+                      ? m("payoutReleased")
+                      : row.state === "refunded"
+                        ? stateName("refunded")
+                        : m("payoutOpen")}
                   </span>
                   {tools.steps(share.actions, share.partyId)}
                 </Stack>
@@ -377,7 +390,7 @@ function useFilters(
     });
   if (kind === "rentals" || kind === "reservations") {
     const options = [
-      { value: String(now), label: r("overdue") },
+      { value: String(now), label: r("ended") },
       { value: String(now + DAY), label: r("withinDay") },
     ];
     const chosen = String(criteria.endsBefore ?? "");
@@ -389,7 +402,7 @@ function useFilters(
           date: date(new Date(Number(chosen) * 1000).toISOString()),
         }),
       });
-    filters.push({ key: "endsBefore", label: r("filterDue"), options });
+    filters.push({ key: "endsBefore", label: r("filterEnd"), options });
   }
   return filters;
 }

@@ -34,6 +34,11 @@ pub fn has_use_left(used: i64, max: Option<i64>) -> bool {
     max.is_none_or(|max| used < max)
 }
 
+/// Whether an access right is in the time it was agreed for.
+pub fn is_valid_at(from: Option<i64>, until: Option<i64>, now: i64) -> bool {
+    from.is_none_or(|from| from <= now) && until.is_none_or(|until| now < until)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +74,7 @@ mod tests {
             "pending: activate renew revoke; active: redeem renew suspend revoke; suspended: activate renew revoke; revoked: ; expired: renew revoke"
         );
         assert!(has_use_left(2, Some(3)) && !has_use_left(3, Some(3)) && has_use_left(9, None));
+        assert!(is_valid_at(None, None, 5) && is_valid_at(Some(5), Some(6), 5));
+        assert!(!is_valid_at(Some(6), None, 5) && !is_valid_at(None, Some(5), 5));
     }
 }

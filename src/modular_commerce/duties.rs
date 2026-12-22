@@ -1,5 +1,5 @@
 //! What an order still owes: every obligation of its agreement with who owes it, what it waits for, the record behind it and what the signed-in member can do about it.
-use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, model_name, split_row};
+use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, metered, split_row};
 use super::offers::{self, Member, NewRecord, Offer, Offers};
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
@@ -26,7 +26,7 @@ use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list::splits;
-use veyndo_pricing::store::usage_periods::{PeriodRecord, periods};
+use veyndo_pricing::store::usage_periods::PeriodRecord;
 use veyndo_pricing::types::currency::scale;
 
 /// More records of one order than this are named in the panel but offer no steps there.
@@ -86,6 +86,7 @@ impl Records {
         conn: &mut PgConnection,
         tenant: &str,
         order: &str,
+        active: &ActiveModels,
         h: &RequestContext,
     ) -> Result<Self> {
         let filter = RecordFilter {
@@ -96,7 +97,7 @@ impl Records {
         let rentals = rentals(&mut *conn, tenant, &filter).await?.elements;
         let access = entitlements(&mut *conn, tenant, &filter).await?.elements;
         let windows = reservations(&mut *conn, tenant, &filter).await?.elements;
-        let periods = periods(&mut *conn, tenant, &filter).await?.elements;
+        let (periods, _) = metered(&mut *conn, tenant, &filter, h).await?;
         let split = if Kind::Splits.readable(h) {
             let provider = payout_provider::connected(&mut *conn, tenant).await?;
             let found = splits(conn, tenant, &filter).await?.elements;
@@ -104,7 +105,7 @@ impl Records {
             found
                 .into_iter()
                 .next()
-                .map(|row| split_row(&may, row, provider))
+                .map(|row| split_row(&may, active, row, provider))
         } else {
             None
         };
@@ -112,7 +113,7 @@ impl Records {
             rentals: rentals.into_iter().map(|r| (r.id.clone(), r)).collect(),
             access: access.into_iter().map(|r| (r.id.clone(), r)).collect(),
             windows: windows.into_iter().map(|r| (r.id.clone(), r)).collect(),
-            periods,
+            periods: periods.elements,
             split,
         })
     }
@@ -357,9 +358,9 @@ async fn read(
             || settlement_revision(agreement, &projection.obligations),
             |row| row.revision,
         );
-    let records = Records::read(&mut *conn, tenant, order, h).await?;
     let (settings, _) = super::shop_settings(&a.core, tenant).await?;
-    let active = ActiveModels::read(conn, tenant, &settings.active_business_models).await?;
+    let active = ActiveModels::read(&mut *conn, tenant, &settings.active_business_models).await?;
+    let records = Records::read(conn, tenant, order, &active, h).await?;
     let may = member(h);
     let steps = Steps {
         member: &may,
@@ -382,7 +383,7 @@ async fn read(
     Ok(Duties {
         order_id: order.into(),
         agreed: true,
-        model: model_name(Some(&agreement.model_lock_id)),
+        model: active.model_name(Some(&agreement.model_lock_id)),
         open,
         obligations: duties(&projection, &records, &steps),
         create,
