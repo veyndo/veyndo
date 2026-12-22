@@ -10553,8 +10553,8 @@
     },
     "src/developer/brief.rs": {
       "status": "unproved",
-      "sha256": "87d805e2929ae5dd9e9d8e3b6075d08f48c7f3bc006b0fba36cf3ade2eee1e4e",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "31f56fba8773b63f07f92f89cfa4d9f672ef45f0acb39ab9b089c9da719317c4",
+      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
     },
     "src/developer/builds.rs": {
       "status": "unproved",
@@ -10598,8 +10598,8 @@
     },
     "src/developer/run_builds.rs": {
       "status": "unproved",
-      "sha256": "362eccb75ba509b7c0307ca900732bc843ced4822204cddeb63a7e64d743ff58",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "cef8053f4bf2804b8eb3486ea66a994f780f553b325ebd37bf617ad75edcec31",
+      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
     },
     "src/developer/runner.rs": {
       "status": "unproved",
@@ -12503,8 +12503,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "4c9090a4d50f64fd45247aee5a9d1277a1e7db4499faf56154bd19e98b2b660d",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "0245262352ae74dcd20fad162781b8848f12a4b0c1a30ba059d35a8009bf96e6",
+      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -12671,8 +12671,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "73d67c9b36d67659bb0e32de4df74251a482d73de362499220cf682966bdae6f",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "feaf10ce03ad4b8195a9ea5967691e9e29677c6c3214ea1e036a2af87042a140",
+      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
