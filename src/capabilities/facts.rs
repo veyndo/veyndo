@@ -1234,6 +1234,37 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii(),
     ),
     (
+        "knowledge.goals",
+        F::read(Audience::Merchant, &["knowledge.read"])
+            .on(&[E::Experiment])
+            .money(),
+    ),
+    (
+        "knowledge.goal.create",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Compensatable {
+                by: "knowledge.goal.close",
+            },
+            Risk::High,
+        )
+        .on(&[E::Experiment])
+        .money(),
+    ),
+    (
+        "knowledge.goal.close",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Experiment])
+        .effects(&[S::Event])
+        .requires(&["knowledge.goal.create"]),
+    ),
+    (
         "knowledge.experiments",
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Experiment]),
     ),
@@ -1287,6 +1318,19 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Experiment])
         .effects(&[S::Event])
         .requires(&["knowledge.experiment.start"]),
+    ),
+    (
+        "knowledge.experiment.publish",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Experiment])
+        .money()
+        .effects(&[S::Publication, S::Event])
+        .requires(&["knowledge.goal.create", "knowledge.experiment.finish"]),
     ),
     (
         "knowledge.experiment.suggest",

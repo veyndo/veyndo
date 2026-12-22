@@ -2308,8 +2308,8 @@
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
-      "sha256": "b3560bf4f814abc3d7ec17fcd24e991ce8d3094bb1a7d88ed238e2b8937c9b80",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "3c3b80bf1d6bcf81c9e4fb351849c4b843957f1d2cabd9e0fb6e8550fc2f4eb7",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
@@ -2763,13 +2763,13 @@
     },
     "components/core/src/admission/tests.rs": {
       "status": "unproved",
-      "sha256": "12bb109b2ad27c5be67a07ba4050bd30b4840d5ee9c353fa7498f625f0c1e651",
-      "review": "Request admission moved into the core crate; no rule changed"
+      "sha256": "cb6820ef5781a3aef3ed88b046dddd63ad8c421d776fb55d846258050e04d219",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/core/src/admission.rs": {
       "status": "unproved",
-      "sha256": "509ca68667bb0426d028957f5a41277527ca454698e2cd79c85a6e5cac8fdbdb",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "1e9571fa9765637d8477ce2b4eb68076af0df8a890092a5465a56b2194136ea7",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/core/src/agent_purchase.rs": {
       "status": "unproved",
@@ -2983,8 +2983,8 @@
     },
     "components/core/src/store/environments.rs": {
       "status": "unproved",
-      "sha256": "5df78e3b08aebf0f19fc64fd3ab5974a62763822f0773b6a26baf2b78ecf0918",
-      "review": "Restore /health under shop_domains::resolve and avoid JOIN tenants in completed_work under forced RLS"
+      "sha256": "2e956b88baffa3780b0e3af60ed3688cc613a9c3fde97965a7e0d8324a4f436e",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/core/src/store/environments_write.rs": {
       "status": "unproved",
@@ -3629,7 +3629,7 @@
     "components/intelligence/src/domain/actors/roles.rs": {
       "status": "unproved",
       "sha256": "8c60287766b4f927a9c9bfa089641a1856eaa400f4c510cdf6c025377f2c8880",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/domain/actors/rules.rs": {
       "status": "unproved",
@@ -3684,7 +3684,7 @@
     "components/intelligence/src/domain/knowledge_projection.rs": {
       "status": "unproved",
       "sha256": "6bac978f396721e632e4538e17c658224d8deac78f0ec1345d410e12bb099c5d",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -3739,7 +3739,7 @@
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
       "sha256": "2add5f90adbcfb991d8d6436339cca8876039891aae2d57c97c6cad65328ae12",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
@@ -3758,8 +3758,8 @@
     },
     "components/intelligence/src/http/experience.rs": {
       "status": "unproved",
-      "sha256": "8f4ee70eee5079bc2691a15514d9504a4efc3e61701f872cc00dc0902b58651c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "fea6520fa9f969524b6b736ab7f0d11aa52ef32eec0155a4a53e87142d3ddce6",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/http/ingestion.rs": {
       "status": "unproved",
@@ -3844,7 +3844,7 @@
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
       "sha256": "17be64c10e9aeb51f31737e3900f032262c748e0aaec032548d996a2e31e4d6d",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3869,7 +3869,7 @@
     "components/intelligence/src/service/autonomy_revert.rs": {
       "status": "unproved",
       "sha256": "3fb63d00c0309b493194bf33b02fa88066ae81b1d3d21617250f54cb214da7d6",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/behavior.rs": {
       "status": "unproved",
@@ -3938,8 +3938,8 @@
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
-      "sha256": "705d7a6fcf0ff729087c3543b31edbb1015f140ad8ca8f2a9aeb825992d4f973",
-      "review": "P5-P6 4-domain Knowledge Graph, multi-actor scenario roles, experiment mandate guard"
+      "sha256": "0addcdac09d38a5d29c4ab7d77eeeeef562204ff6488e02114714ee7a3f60c94",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/extraction.rs": {
       "status": "unproved",
@@ -3948,8 +3948,8 @@
     },
     "components/intelligence/src/service/fact_compiler.rs": {
       "status": "reviewed-binding",
-      "sha256": "4d0de4324cc1219aed28fbfaf1ae59fefb289de14297dcff52cf697ed7cf1d4b",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "ef03adeea0994b3c315cab07c7afd51e2a2d9096220ca383443655463ac9bf29",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/fact_signing.rs": {
       "status": "unproved",
@@ -4044,7 +4044,7 @@
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
       "sha256": "4e0757d5c9de046f38f780d859aa0a57a43b7add8dc21151a20ca73aaac32e6d",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/service/scenarios/business/plan.rs": {
       "status": "unproved",
@@ -4119,7 +4119,7 @@
     "components/intelligence/src/service.rs": {
       "status": "unproved",
       "sha256": "4c29bc022491e6a2e3caa6ca00a4a1b3a782b907e38e5fc78e8a6e277006a816",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
@@ -4198,8 +4198,8 @@
     },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "d295425883888d778b0aa4dadebf44c717ab77d803b42debcf1932974321a9ff",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/store/failed_builds.rs": {
       "status": "unproved",
@@ -4219,7 +4219,7 @@
     "components/intelligence/src/store/knowledge_projection.rs": {
       "status": "unproved",
       "sha256": "25faa8b030e63f872e6e2bfc449c8f705098b2440266b9790d8c79f95e05893f",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
@@ -4238,8 +4238,8 @@
     },
     "components/intelligence/src/store/personalization.rs": {
       "status": "unproved",
-      "sha256": "3c416c9310de5644cc4b3ce00abcaea745753f16b8a96c45250e7b40f0f18621",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "33dc34812987e1256727358c8feeaffe64276442b11d08d8d48f7a1838a438c2",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/store/policy_outcomes.rs": {
       "status": "unproved",
@@ -4248,8 +4248,8 @@
     },
     "components/intelligence/src/store/preferences.rs": {
       "status": "unproved",
-      "sha256": "e258041a3458c43587490e0b07a0eda261a32f21f43f78aed29dd50242c43cd8",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "e1e1d8d75dd4e4fd5ef478d843a319bb8b62ca5822d529b85eb5528096099ae1",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
@@ -4299,12 +4299,12 @@
     "components/intelligence/src/store.rs": {
       "status": "unproved",
       "sha256": "9604a6c883cefe7d7a9148287e2d20c8d599f25ca6b2457bfde0fd2dc2412385",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
       "sha256": "03572d4a7fcb627163ee5f529d4ebf767b3ef739df54474ecf9f18f96b6e5c8d",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/intelligence/src/types.rs": {
       "status": "unproved",
@@ -5394,7 +5394,7 @@
     "components/payments/src/service/payout_provider.rs": {
       "status": "unproved",
       "sha256": "6b567a476ce239746da070e10c72d9c60f04365a92c76f63655b8ecdf7db0574",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds; Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/payments/src/service/payouts.rs": {
       "status": "unproved",
@@ -6208,8 +6208,8 @@
     },
     "components/shop/src/store/consumer_requests.rs": {
       "status": "unproved",
-      "sha256": "e8e1dddbe6de562689db0a5392b0e841242613abf59fa196ea29450d45eca5f3",
-      "review": "Agent review: every final state except cancelled needs what completion needs, records of an ended order are refused, and an accepted withdrawal ends its order once"
+      "sha256": "ba898d24025474f1952604cf2fda8310d37616ecf58ac88ff417a338e6d5b7e8",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/shop/src/store/group_usage.rs": {
       "status": "unproved",
@@ -6359,7 +6359,7 @@
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
       "sha256": "1f7c0f70bc0a47401281ca570053314a3b1f5821a04951f2bba9d8758cf65fc6",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
@@ -6649,7 +6649,7 @@
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
       "sha256": "b156480473541645ff28efc1bca2a5c56ae121f70ae91d74cb99788138658fd8",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
@@ -7021,11 +7021,6 @@
       "sha256": "bdba1c54e7895ea91c5447d8a6e511e39ad957ba28135c871d8b161d664f89ab",
       "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
     },
-    "crates/host/src/autonomous_opt.rs": {
-      "status": "unproved",
-      "sha256": "d03a1aa2e636a3e152bf2682879314cfd482db7c7f315d15d75b58a6ef89279c",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
-    },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
       "sha256": "aa374c92f2a3d772a667930df22835fcf768790f01cb3560358949c7006b67f5",
@@ -7084,7 +7079,7 @@
     "crates/host/src/lib.rs": {
       "status": "unproved",
       "sha256": "da3190776350b720695b75d682523a70f74a4a08c4e7d59a290146522a646e39",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -10134,7 +10129,7 @@
     "src/capabilities/catalog.rs": {
       "status": "unproved",
       "sha256": "88b710230eb532849f737decd690c0581c0ecbcfc2fde96f1f77c1fef875586c",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -10144,12 +10139,12 @@
     "src/capabilities/facts.rs": {
       "status": "unproved",
       "sha256": "e95989a7f3fe3c2330c139e7e68429cad6f1737f3e8b60e89d3d04866b0c1f49",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
       "sha256": "5f1235cb6bc2d01a6954ee29eab80e57234299cdfd2deece684f42fd7162b86c",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -10159,7 +10154,7 @@
     "src/capabilities/registry.rs": {
       "status": "unproved",
       "sha256": "f08dce0ef9aa342c4650e9889121be74551fe87f33fa31a2d3e473d98c5b7b93",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -10284,7 +10279,7 @@
     "src/cognition/contracts.rs": {
       "status": "unproved",
       "sha256": "1f15324f9dfca06dadf0c2b1ec46cfff290c752de3932e6f97ff4823d878fd1a",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/cognition/evidence.rs": {
       "status": "unproved",
@@ -10293,8 +10288,8 @@
     },
     "src/cognition/experiments/mod.rs": {
       "status": "unproved",
-      "sha256": "8ac7710725165c4ac4f338ce8324c556a0c083b6071034e6cff0b1d57487a3e7",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "cd60cf4f6e5d2db47904c8ab7ee82f515a4e7f8b5b1e65edc11417ceeb0a3aa7",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/cognition/extraction.rs": {
       "status": "unproved",
@@ -10984,7 +10979,7 @@
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "1c40e8d7950366bcc5ac4091b2c4bd6daa351727345dff75b4b5cede0ef4ba23",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11059,12 +11054,12 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "2a2ba22a96b6ad781048c94de3d5d71602b8dc2e3e602a9f216e44d461bb45fc",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were.; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
       "sha256": "d195f13dfc867927dd8918c976ac796cb2a972500b5fbb9702704781899268f7",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11613,8 +11608,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "a6a8c4e7bcbb0301d957e09a07f5d02854a4f161a58f6a20369ee16156341602",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "6631cc9d92863b0f4c431b0dc3981be781e37594f41417e4e66c957c31920502",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11915,6 +11910,71 @@
       "status": "unproved",
       "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "components/intelligence/src/domain/experiment_outcome.rs": {
+      "status": "unproved",
+      "sha256": "0e93d8bfbf474062a0ba6303847970bc694e29e27e6ee28ece94c863be4e6601",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/experiment_schema.rs": {
+      "status": "unproved",
+      "sha256": "2942ff7fcacb7891f50396baec420cb196bd2ea725510ccdd496ccf9a35c0e61",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/goal.rs": {
+      "status": "unproved",
+      "sha256": "fed593f12d35fda8cfbf0acef8b97bc138070565e2862185ec8f82aedb2ac427",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/domain/signals.rs": {
+      "status": "unproved",
+      "sha256": "0722d68b4b6be13e9c462a0fe5fc9dfbe507d803fad4d3474b46654a9f87f369",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_publication.rs": {
+      "status": "unproved",
+      "sha256": "4db3e4da2b462a043df23cf7e5a5302958fd73a8b65cbd8806d2397c0e335ccd",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_report.rs": {
+      "status": "unproved",
+      "sha256": "60edb38d933aab3747ca5d5bd2a0c970d40af7989ec1289a65c365d7df58010c",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_suggestion.rs": {
+      "status": "unproved",
+      "sha256": "4291d4e3e0cb7bcc97c08d41de26f6e6fb6156aa2348f9b32ccf815197c7c6f2",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/experiment_watch.rs": {
+      "status": "unproved",
+      "sha256": "d3c770615e674948d0496e676599c654e61b2712ff1bb7b8f34ba8a3a17146a8",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/service/goals.rs": {
+      "status": "unproved",
+      "sha256": "d3cd0e44d7f841b35efb323c0529ecbd8c07a41660b1879fc533580cb78437ac",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/store/experiment_figures.rs": {
+      "status": "unproved",
+      "sha256": "48f2820b966f37bf904e4c212f006e3b49e2bb6a5e0ce564a3865d8adf8d877b",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/store/goals.rs": {
+      "status": "unproved",
+      "sha256": "624aa1b4657b7ffe0d11b452f8a4f68a9b9aa79ac02456c7278016d4241af6e5",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "components/intelligence/src/store/signals.rs": {
+      "status": "unproved",
+      "sha256": "f7ac37a004c5707272eb349475492e548c88aae1721037222fa0aa8f6037285f",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+    },
+    "src/ports/goals.rs": {
+      "status": "unproved",
+      "sha256": "dee63b867db6b2b347edbe620535b42ab0022963c455c805eea6a8445bf56334",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     }
   },
   "inputs": {
@@ -12244,7 +12304,7 @@
     },
     "components.json": {
       "sha256": "23931ddce462d05c686ae8953fd5d5d57992ef4aa1f433f05aa99d2445b13239",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12672,11 +12732,15 @@
     },
     "src/project/catalog.json": {
       "sha256": "e7cb273590cd8b56492722fd13ff59bd26add01b3692cd0eac753673466d6079",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were.; Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
+    },
+    "components/intelligence/migrations/0032-goals.sql": {
+      "sha256": "d962ace85b8e348147d725b16144627a974729e9352f2624b517c2893f3f1e24",
+      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
     }
   }
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## Goals with limits, a budget and one honest result · 22 December 2026
+
+- A merchant states a goal in **Shop knowledge → Experiments** or in a sentence in the AI workspace: a measure,
+  limits, a budget with an amount per step, and a deadline. New operations `knowledge.goals`,
+  `knowledge.goal.create` and `knowledge.goal.close`. The budget is a kernel mandate of its own; a start or a
+  publication it does not cover does not begin.
+- A broken limit stops the run and everybody sees the control layout. `knowledge.experiment.publish` keeps the layout
+  it replaces, and a limit that breaks during the watch period restores it unless a person changed the layout since.
+- `knowledge.experiment.report` answers exactly one `result`: `improved`, `takenBack` or `notProvable`, with visitors per
+  group, interval, limits and assumptions. Measurements of a private sandbox are marked and never published.
+- `knowledge.experiment.suggest` names one counted signal with its base and period, uses earlier results of the shop
+  and proposes nothing when nothing fits.
+- Breaking for API clients: `POST /api/merchant/commerce/optimization/evaluate` is gone. `automation.apply` needs a goal.
+- Parallel paid orders of one product no longer wait for each other in a circle at the checkout.
+
+See [goals and experiments](docs/knowledge-workspace.md#goals-and-experiments).
+
 ## App Studio writes rules, and five reviews release a version · 22 December 2026
 
 Breaking for API clients:

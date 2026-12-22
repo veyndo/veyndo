@@ -8514,11 +8514,257 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "knowledge.goals"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.goal.create"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "goal": {
+                                "additionalProperties": false,
+                                "description": "What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.",
+                                "properties": {
+                                  "budget": {
+                                    "additionalProperties": false,
+                                    "description": "What the merchant is ready to risk",
+                                    "properties": {
+                                      "currency": {
+                                        "description": "Leave out for the shop's currency",
+                                        "maxLength": 3,
+                                        "minLength": 3,
+                                        "type": "string"
+                                      },
+                                      "stepMinor": {
+                                        "description": "What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000",
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "totalMinor": {
+                                        "description": "Everything the goal may put at stake, in minor units: 500 euros are 50000",
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "totalMinor"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "channel": {
+                                    "description": "The sales channel; leave out for the current one",
+                                    "type": "string"
+                                  },
+                                  "deadline": {
+                                    "description": "The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds",
+                                    "maxLength": 10,
+                                    "minLength": 10,
+                                    "type": "string"
+                                  },
+                                  "limits": {
+                                    "additionalProperties": false,
+                                    "description": "At least one limit. A run that breaks one stops by itself",
+                                    "properties": {
+                                      "failedCheckoutsMaxBps": {
+                                        "description": "The highest share of orders whose payment failed, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "marginMinBps": {
+                                        "description": "The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "minimumOrders": {
+                                        "description": "A share is judged from this many orders on; 20 if left out",
+                                        "maximum": 1000,
+                                        "minimum": 5,
+                                        "type": "integer"
+                                      },
+                                      "refundRateMaxBps": {
+                                        "description": "The highest refunded share of the captured amount, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "measure": {
+                                    "description": "netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order",
+                                    "enum": [
+                                      "netRevenue",
+                                      "paidOrders"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "description": "The goal in the merchant's own words",
+                                    "maxLength": 600,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "watchDays": {
+                                    "description": "How long a published layout is watched; 7 if left out",
+                                    "maximum": 30,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "limits",
+                                  "budget",
+                                  "deadline"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "goal"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.goal.close"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "knowledge.experiments"
                           },
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {},
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8566,8 +8812,12 @@
                               },
                               "design": {
                                 "type": "object"
+                              },
+                              "goalId": {
+                                "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8610,6 +8860,9 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "approvalDigest": {
+                                "type": "string"
+                              },
                               "approve": {
                                 "type": "boolean"
                               },
@@ -8620,6 +8873,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8672,6 +8926,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8724,6 +8979,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8765,7 +9021,68 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "goalId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.experiment.publish"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approvalDigest": {
+                                "type": "string"
+                              },
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8812,6 +9129,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -22815,6 +23133,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -22836,6 +23157,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -22861,6 +23185,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -22882,6 +23209,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -22907,6 +23237,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -22928,6 +23261,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -22953,6 +23289,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -22974,6 +23313,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -22999,6 +23341,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23020,6 +23365,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23045,6 +23393,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23066,6 +23417,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24624,6 +24978,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24645,6 +25002,87 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goals": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goal.create": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goal.close": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24670,6 +25108,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24691,6 +25132,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24716,6 +25160,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24737,6 +25184,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24762,6 +25212,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24785,6 +25238,35 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.publish": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24806,6 +25288,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24876,6 +25361,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24897,6 +25385,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24922,6 +25413,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24943,6 +25437,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -24968,6 +25465,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -24989,6 +25489,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25014,6 +25517,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25035,6 +25541,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {

@@ -1,12 +1,13 @@
 //! What agent runs, planning and shopping advice need from the server: native read operations, installed app tools and contracts, private app evidence, order facts, the native work vocabulary, proposal admission and publication.
 use crate::domain::development::{Outcome, Work};
+use crate::domain::experiment_outcome::RefusalReason;
 use crate::domain::verdict::NeedIndex;
 use crate::service::models::Models;
 use crate::store::agent_runs::Resting;
 use crate::store::preferences::AdviceContext;
 use serde_json::Value;
 use veyndo_cognition::inference::Choice;
-use veyndo_core::{PortFuture, RequestContext};
+use veyndo_core::{PortFuture, RequestContext, State};
 use veyndo_pricing::catalog::Product;
 
 /// The schemas the server contributes to a planning response.
@@ -221,4 +222,120 @@ pub trait IntakeHost: Send + Sync {
     fn readiness<'a>(&'a self, h: &'a RequestContext) -> PortFuture<'a, Value>;
     /// Creates one product through the native product editor.
     fn create<'a>(&'a self, h: &'a RequestContext, product: Value) -> PortFuture<'a, Value>;
+}
+
+/// The kernel verb that starts an experiment of a goal.
+pub const START_EXPERIMENT: &str = "start_experiment";
+/// The kernel verb that publishes a proved layout of a goal.
+pub const PUBLISH_EXPERIMENT: &str = "publish_experiment";
+
+/// The budget a new goal gets: a mandate of the goal's own principal, limited by the mandate of the person who gives it.
+pub struct BudgetTerms<'a> {
+    /// The goal the budget is for.
+    pub goal: &'a str,
+    /// The person who gives it.
+    pub giver: &'a str,
+    /// Its ceiling in minor units of `currency`.
+    pub total_minor: i64,
+    /// The currency it counts.
+    pub currency: &'a str,
+    /// When it ends, in seconds since 1970.
+    pub ends_at: i64,
+}
+
+/// One step of a goal and what it reserves.
+pub struct StepTerms<'a> {
+    /// The goal whose budget pays.
+    pub goal: &'a str,
+    /// The experiment the step belongs to; the same step of the same experiment reserves once.
+    pub experiment: &'a str,
+    /// [`START_EXPERIMENT`] or [`PUBLISH_EXPERIMENT`].
+    pub verb: &'static str,
+    /// The reserved amount in minor units of `currency`.
+    pub amount_minor: i64,
+    /// The currency of the goal.
+    pub currency: &'a str,
+    /// The approval another person gave for exactly this step.
+    pub approval_digest: Option<&'a str>,
+}
+
+/// What the kernel counted for a goal.
+#[derive(Clone, Debug)]
+pub struct BudgetState {
+    /// The mandate that is the budget.
+    pub mandate: String,
+    /// Its ceiling.
+    pub total_minor: i64,
+    /// What its steps reserved.
+    pub reserved_minor: i64,
+    /// Whether it still permits a step: neither revoked nor expired, and neither is any mandate it rests on.
+    pub usable: bool,
+}
+
+/// An admitted step: its amount is reserved in the open transaction, and nothing of it remains without [`Self::commit`].
+pub trait OpenStep: Send {
+    /// The transaction the step writes in.
+    fn conn(&mut self) -> &mut sqlx::PgConnection;
+    /// Keeps the step and its amount.
+    fn commit(self: Box<Self>) -> PortFuture<'static, ()>;
+}
+
+/// Whether the kernel lets a step start.
+pub enum Admission {
+    /// The step's amount is reserved; its transaction is open.
+    Open(Box<dyn OpenStep>),
+    /// Nothing started: the goal's budget does not cover the step, or another person has to approve it.
+    Refused(RefusalReason, veyndo_core::Error),
+}
+
+/// The budgets of goals. The kernel owns them: this component stores the id of a mandate and never a sum.
+pub trait GoalBudgets: Send + Sync {
+    /// The principal a signed-in person or credential acts as.
+    fn holder<'a>(&self, h: &'a RequestContext) -> &'a str;
+    /// Refuses a person whose own mandates do not permit the verb; a person without any mandate acts on the shop's permission.
+    fn admit<'a>(
+        &'a self,
+        a: &'a State,
+        t: &'a str,
+        person: &'a str,
+        verb: &'static str,
+    ) -> PortFuture<'a, ()>;
+    /// Gives a goal its budget and returns the id of its mandate.
+    fn open<'a>(
+        &'a self,
+        a: &'a State,
+        t: &'a str,
+        terms: BudgetTerms<'a>,
+    ) -> PortFuture<'a, String>;
+    /// Reserves a step from the goal's budget and leaves its transaction open, or says why it does not start.
+    fn step<'a>(
+        &'a self,
+        a: &'a State,
+        t: &'a str,
+        terms: StepTerms<'a>,
+    ) -> PortFuture<'a, Admission>;
+    /// What the kernel counted for the named goals.
+    fn states<'a>(
+        &'a self,
+        a: &'a State,
+        t: &'a str,
+        mandates: &'a [String],
+    ) -> PortFuture<'a, Vec<BudgetState>>;
+    /// Ends a goal's budget; what was reserved stays counted.
+    fn close<'a>(&'a self, a: &'a State, t: &'a str, mandate: &'a str) -> PortFuture<'a, ()>;
+}
+
+static BUDGETS: std::sync::OnceLock<Box<dyn GoalBudgets>> = std::sync::OnceLock::new();
+
+/// Registers the server's kernel for goals; repeated calls keep the first registration.
+pub fn install_budgets(budgets: Box<dyn GoalBudgets>) {
+    let _ = BUDGETS.set(budgets);
+}
+
+/// The registered kernel; without it no goal is opened and no step starts.
+pub(crate) fn budgets() -> veyndo_core::Result<&'static dyn GoalBudgets> {
+    BUDGETS
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("The kernel is unavailable for goals"))
 }

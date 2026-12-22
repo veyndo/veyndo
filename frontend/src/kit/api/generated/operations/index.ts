@@ -717,6 +717,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -725,6 +726,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -733,6 +735,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -741,6 +744,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -749,6 +753,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -757,6 +762,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -765,6 +771,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -773,6 +780,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -781,6 +789,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -789,6 +798,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -797,6 +807,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -805,6 +816,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1217,6 +1229,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1225,6 +1238,34 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goals": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goal.create": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goal.close": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1233,6 +1274,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1241,6 +1283,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1249,6 +1292,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1257,6 +1301,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1265,6 +1310,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1273,6 +1319,16 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.publish": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1281,6 +1337,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1299,6 +1356,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1307,6 +1365,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1315,6 +1374,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1323,6 +1383,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1331,6 +1392,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1339,6 +1401,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1347,6 +1410,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1355,6 +1419,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;

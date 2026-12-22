@@ -4150,6 +4150,7 @@ export interface KnowledgeGraphOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4166,6 +4167,7 @@ export interface KnowledgeSearchOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4182,6 +4184,7 @@ export interface KnowledgeExternalOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4198,6 +4201,7 @@ export interface KnowledgeProductOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4217,6 +4221,7 @@ export interface KnowledgeWorkspaceOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4235,6 +4240,7 @@ export interface KnowledgePreviewOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4252,6 +4258,7 @@ export interface KnowledgeDomainSearchOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4268,6 +4275,7 @@ export interface KnowledgeSourceDetailOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4297,6 +4305,7 @@ export interface KnowledgeSourceCreateOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4326,6 +4335,7 @@ export interface KnowledgeSourceEditOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4345,6 +4355,7 @@ export interface KnowledgeSourceVisibilityOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4364,6 +4375,7 @@ export interface KnowledgeSourceArchiveOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4937,6 +4949,7 @@ export interface KnowledgeBehaviorOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4953,6 +4966,101 @@ export interface KnowledgeBehaviorJourneyOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goals`. */
+export interface KnowledgeGoalsInput {
+}
+
+/** Output of `knowledge.goals`. */
+export interface KnowledgeGoalsOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoalBudget {
+  /** Leave out for the shop's currency */
+  "currency"?: string;
+  /** What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000 */
+  "stepMinor"?: number;
+  /** Everything the goal may put at stake, in minor units: 500 euros are 50000 */
+  "totalMinor": number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoalLimits {
+  /** The highest share of orders whose payment failed, in basis points: 8 percent is 800 */
+  "failedCheckoutsMaxBps"?: number;
+  /** The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800 */
+  "marginMinBps"?: number;
+  /** A share is judged from this many orders on; 20 if left out */
+  "minimumOrders"?: number;
+  /** The highest refunded share of the captured amount, in basis points: 8 percent is 800 */
+  "refundRateMaxBps"?: number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoal {
+  /** What the merchant is ready to risk */
+  "budget": KnowledgeGoalCreateInputGoalBudget;
+  /** The sales channel; leave out for the current one */
+  "channel"?: string;
+  /** The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds */
+  "deadline": string;
+  /** At least one limit. A run that breaks one stops by itself */
+  "limits": KnowledgeGoalCreateInputGoalLimits;
+  /** netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order */
+  "measure"?: "netRevenue" | "paidOrders";
+  /** The goal in the merchant's own words */
+  "title": string;
+  /** How long a published layout is watched; 7 if left out */
+  "watchDays"?: number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInput {
+  "approve"?: boolean;
+  /** What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one. */
+  "goal": KnowledgeGoalCreateInputGoal;
+}
+
+/** Output of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goal.close`. */
+export interface KnowledgeGoalCloseInput {
+  "approve"?: boolean;
+  "id"?: string;
+  "revision"?: number;
+}
+
+/** Output of `knowledge.goal.close`. */
+export interface KnowledgeGoalCloseOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4968,6 +5076,7 @@ export interface KnowledgeExperimentsOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4978,6 +5087,7 @@ export interface KnowledgeExperimentsOutput {
 export interface KnowledgeExperimentCreateInput {
   "approve"?: boolean;
   "design"?: JsonValue;
+  "goalId"?: string;
 }
 
 /** Output of `knowledge.experiment.create`. */
@@ -4985,6 +5095,7 @@ export interface KnowledgeExperimentCreateOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4993,6 +5104,7 @@ export interface KnowledgeExperimentCreateOutput {
 
 /** Input of `knowledge.experiment.start`. */
 export interface KnowledgeExperimentStartInput {
+  "approvalDigest"?: string;
   "approve"?: boolean;
   "id"?: string;
   "revision"?: number;
@@ -5003,6 +5115,7 @@ export interface KnowledgeExperimentStartOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5021,6 +5134,7 @@ export interface KnowledgeExperimentStopOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5039,6 +5153,7 @@ export interface KnowledgeExperimentFinishOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5047,6 +5162,7 @@ export interface KnowledgeExperimentFinishOutput {
 
 /** Input of `knowledge.experiment.suggest`. */
 export interface KnowledgeExperimentSuggestInput {
+  "goalId"?: string;
 }
 
 /** Output of `knowledge.experiment.suggest`. */
@@ -5054,6 +5170,27 @@ export interface KnowledgeExperimentSuggestOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.experiment.publish`. */
+export interface KnowledgeExperimentPublishInput {
+  "approvalDigest"?: string;
+  "approve"?: boolean;
+  "id"?: string;
+  "revision"?: number;
+}
+
+/** Output of `knowledge.experiment.publish`. */
+export interface KnowledgeExperimentPublishOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5070,6 +5207,7 @@ export interface KnowledgeExperimentReportOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5086,6 +5224,7 @@ export interface KnowledgeAutonomyApplyOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5104,6 +5243,7 @@ export interface KnowledgeAutonomyRevertOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5119,6 +5259,7 @@ export interface KnowledgeAutonomyStatusOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5135,6 +5276,7 @@ export interface KnowledgeClaimsOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5158,6 +5300,7 @@ export interface KnowledgeClaimProposeOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5177,6 +5320,7 @@ export interface KnowledgeClaimReviewOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5196,6 +5340,7 @@ export interface KnowledgeExtractOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5219,6 +5364,7 @@ export interface KnowledgeCompileOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -6509,12 +6655,16 @@ export interface ToolInputs {
   "merchant.agents.control": MerchantAgentsControlInput;
   "knowledge.behavior": KnowledgeBehaviorInput;
   "knowledge.behavior.journey": KnowledgeBehaviorJourneyInput;
+  "knowledge.goals": KnowledgeGoalsInput;
+  "knowledge.goal.create": KnowledgeGoalCreateInput;
+  "knowledge.goal.close": KnowledgeGoalCloseInput;
   "knowledge.experiments": KnowledgeExperimentsInput;
   "knowledge.experiment.create": KnowledgeExperimentCreateInput;
   "knowledge.experiment.start": KnowledgeExperimentStartInput;
   "knowledge.experiment.stop": KnowledgeExperimentStopInput;
   "knowledge.experiment.finish": KnowledgeExperimentFinishInput;
   "knowledge.experiment.suggest": KnowledgeExperimentSuggestInput;
+  "knowledge.experiment.publish": KnowledgeExperimentPublishInput;
   "knowledge.experiment.report": KnowledgeExperimentReportInput;
   "knowledge.autonomy.apply": KnowledgeAutonomyApplyInput;
   "knowledge.autonomy.revert": KnowledgeAutonomyRevertInput;
@@ -6780,12 +6930,16 @@ export interface ToolOutputs {
   "merchant.agents.control": MerchantAgentsControlOutput;
   "knowledge.behavior": KnowledgeBehaviorOutput;
   "knowledge.behavior.journey": KnowledgeBehaviorJourneyOutput;
+  "knowledge.goals": KnowledgeGoalsOutput;
+  "knowledge.goal.create": KnowledgeGoalCreateOutput;
+  "knowledge.goal.close": KnowledgeGoalCloseOutput;
   "knowledge.experiments": KnowledgeExperimentsOutput;
   "knowledge.experiment.create": KnowledgeExperimentCreateOutput;
   "knowledge.experiment.start": KnowledgeExperimentStartOutput;
   "knowledge.experiment.stop": KnowledgeExperimentStopOutput;
   "knowledge.experiment.finish": KnowledgeExperimentFinishOutput;
   "knowledge.experiment.suggest": KnowledgeExperimentSuggestOutput;
+  "knowledge.experiment.publish": KnowledgeExperimentPublishOutput;
   "knowledge.experiment.report": KnowledgeExperimentReportOutput;
   "knowledge.autonomy.apply": KnowledgeAutonomyApplyOutput;
   "knowledge.autonomy.revert": KnowledgeAutonomyRevertOutput;
@@ -7053,13 +7207,17 @@ export const toolCatalog = {
   "merchant.agents.control": { component: "intelligence", readOnly: false, description: "Explicitly stop or re-enable shop agents with current revision" },
   "knowledge.behavior": { component: "intelligence", readOnly: true, description: "Read consent-bound traffic, browser, destination and product knowledge projections" },
   "knowledge.behavior.journey": { component: "intelligence", readOnly: false, description: "Read a private bounded customer or guest journey with PII permission" },
+  "knowledge.goals": { component: "intelligence", readOnly: true, description: "List the shop's goals with their limits, deadline and what their kernel budget has left" },
+  "knowledge.goal.create": { component: "intelligence", readOnly: false, description: "State a goal with limits, a budget and a deadline; experiments of the goal run within them" },
+  "knowledge.goal.close": { component: "intelligence", readOnly: false, description: "Close a goal: its running experiments stop and its budget ends" },
   "knowledge.experiments": { component: "intelligence", readOnly: true, description: "List immutable preregistered controlled experiments" },
   "knowledge.experiment.create": { component: "intelligence", readOnly: false, description: "Register a bounded consent-required fixed-horizon experiment" },
   "knowledge.experiment.start": { component: "intelligence", readOnly: false, description: "Approve starting a registered channel experiment" },
   "knowledge.experiment.stop": { component: "intelligence", readOnly: false, description: "Stop early; invalidate causal final readout" },
   "knowledge.experiment.finish": { component: "intelligence", readOnly: false, description: "Close enrollment after the preregistered horizon" },
-  "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Prefill an experiment preregistration from the shop's live payment figures; saves nothing" },
-  "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read delayed live-cash outcomes with conservative final-only inference" },
+  "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing" },
+  "knowledge.experiment.publish": { component: "intelligence", readOnly: false, description: "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks" },
+  "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions" },
   "knowledge.autonomy.apply": { component: "intelligence", readOnly: false, description: "Apply a price-only proposal within explicit current merchant policy and daily budget" },
   "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built" },
   "knowledge.autonomy.status": { component: "intelligence", readOnly: true, description: "Read the price autopilot level, daily limits and today's use" },

@@ -280,8 +280,6 @@ export const routeSources = {
   "POST /api/merchant/commerce/ops/psp/webhook": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/replica-read": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
-  "POST /api/merchant/commerce/optimization/evaluate":
-    "src/modular_commerce_v4.rs",
   "GET /api/merchant/commerce/orders/{id}/obligations":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":

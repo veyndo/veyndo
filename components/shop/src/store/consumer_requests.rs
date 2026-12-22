@@ -293,3 +293,19 @@ struct PublicData {
 fn public_data(v: &Value) -> Value {
     json!(view::<PublicData>(v))
 }
+
+/// The orders withdrawals of the last `days` days were matched with, except rejected withdrawals.
+pub async fn withdrawn_orders(
+    e: impl sqlx::PgExecutor<'_>,
+    tenant: &str,
+    days: i32,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT data->>'orderId' AS "order!" FROM consumer_requests
+           WHERE tenant=$1 AND kind='withdrawal' AND state<>'rejected' AND data->>'orderId' IS NOT NULL AND created_at>=now()-make_interval(days=>$2)"#,
+        tenant,
+        days
+    )
+    .fetch_all(e)
+    .await?)
+}

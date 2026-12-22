@@ -42,6 +42,16 @@ pub async fn parent(a: &crate::State, t: &str) -> Result<Option<String>> {
     .await?)
 }
 
+/// The private sandboxes of a live shop. They are shops of their own, so only a privileged transaction sees them.
+pub async fn sandboxes(e: impl sqlx::PgExecutor<'_>, live: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT tenant FROM shop_environments WHERE live_tenant=$1 ORDER BY tenant",
+        live
+    )
+    .fetch_all(e)
+    .await?)
+}
+
 /// Resolved environment & tenant status for access control snapshots.
 pub struct AccessScopeRow {
     pub parent: Option<String>,

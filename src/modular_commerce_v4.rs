@@ -1,4 +1,4 @@
-//! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3).
+//! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2) and spec compilation (AU1).
 use crate::foundation::{App, merchant};
 use axum::Json;
 use axum::Router;
@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 use veyndo_core::{RequestContext, Result, bad};
-use veyndo_host::autonomous_opt::{ExperimentMetrics, OptimizationMandate, evaluate_experiment};
 use veyndo_host::capability_contract::CapabilityContract;
 use veyndo_host::goal_spec::{ExecutableSpec, compile_goal_spec};
 use veyndo_host::model_relations::{BASE_PROFILE_JSONS, RelationGraph, evaluate_subset_matrix};
@@ -24,14 +23,6 @@ struct ValidateRelationsReq {
     active_conditions: BTreeSet<String>,
     /// The instance a customer cancels or returns; the answer then lists what happens to every other one.
     cancelled: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct EvaluateExperimentReq {
-    baseline: ExperimentMetrics,
-    variant: ExperimentMetrics,
-    mandate: OptimizationMandate,
 }
 
 fn cached_matrix_summary() -> &'static Value {
@@ -102,16 +93,6 @@ async fn compile_spec_http(
     Ok(Json(json!({ "spec": compiled })))
 }
 
-async fn evaluate_experiment_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<EvaluateExperimentReq>,
-) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let outcome = evaluate_experiment(&req.baseline, &req.variant, &req.mandate);
-    Ok(Json(json!({ "outcome": outcome })))
-}
-
 pub(crate) fn router() -> Router<App> {
     Router::new()
         .secure_route(
@@ -133,10 +114,5 @@ pub(crate) fn router() -> Router<App> {
             "/api/merchant/commerce/specs/compile",
             &[("POST", "settings.read")],
             post(compile_spec_http),
-        )
-        .secure_route(
-            "/api/merchant/commerce/optimization/evaluate",
-            &[("POST", "orders.read")],
-            post(evaluate_experiment_http),
         )
 }

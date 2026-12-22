@@ -3,8 +3,10 @@
 //! all free text, instructions, people and message bodies, never reaches a source, a vector or a
 //! prompt. Rendering is pure and deterministic, so an unchanged origin gives an unchanged digest.
 use super::development::{self, Outcome as Built};
+use super::experiment_outcome;
+use super::goal::{Limit, Measure};
 use super::knowledge_domain::{KnowledgeDomain, classify_source_domain};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_cognition::inference::meter::Cost;
@@ -12,7 +14,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::hash;
 
 /// The projection format. Raising it asks every shop to rebuild its projections once.
-pub const VERSION: i32 = 2;
+pub const VERSION: i32 = 3;
 /// At most this many bytes per section, so a retrieved passage fits a planning budget whole.
 const SECTION: usize = 900;
 /// At most this many sections per origin; the last one says how much is missing.
@@ -532,6 +534,94 @@ struct ExperimentDesign {
     settlement_days: i64,
     #[serde(deserialize_with = "lenient")]
     minimum_per_arm: i64,
+    #[serde(deserialize_with = "lenient")]
+    locale: String,
+}
+
+/// How an experiment ended and what its goal watched, as its report states them.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Ending {
+    #[serde(deserialize_with = "lenient")]
+    outcome: Option<experiment_outcome::Outcome>,
+    #[serde(deserialize_with = "lenient")]
+    phase: Option<experiment_outcome::Phase>,
+    #[serde(deserialize_with = "lenient")]
+    course: experiment_outcome::Course,
+    #[serde(deserialize_with = "lenient")]
+    conditions: Conditions,
+}
+
+/// The conditions a result held under.
+#[derive(Deserialize, Serialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Conditions {
+    #[serde(deserialize_with = "lenient")]
+    locale: String,
+    #[serde(deserialize_with = "lenient")]
+    currency: String,
+    #[serde(deserialize_with = "lenient")]
+    control: String,
+    #[serde(deserialize_with = "lenient")]
+    treatment: String,
+    #[serde(deserialize_with = "lenient")]
+    measure: Option<Measure>,
+    #[serde(deserialize_with = "lenient")]
+    from: String,
+    #[serde(deserialize_with = "lenient")]
+    until: String,
+}
+
+impl Ending {
+    /// What the experiment ended in, and why, in plain words.
+    fn sentences(&self) -> Vec<String> {
+        use experiment_outcome::{Phase, Reason, Verdict};
+        let mut out = Vec::new();
+        if let Some(end) = self.outcome {
+            let result = match end.result {
+                Verdict::Improved => "outcome improved",
+                Verdict::TakenBack => "outcome taken back",
+                Verdict::NotProvable => "outcome not provable",
+            };
+            let reason = match end.reason {
+                Reason::Proved => "the interval lies above zero",
+                Reason::LimitBroken => "a limit of the goal broke during the run",
+                Reason::LimitBrokenAfterPublication => {
+                    "a limit of the goal broke while the published layout was watched"
+                }
+                Reason::StoppedEarly => "the run was stopped before its fixed end",
+                Reason::Simulated => "a private sandbox measures no real payments",
+                Reason::ConsentWithdrawn => "visitors withdrew their consent",
+                Reason::MixedCurrency => "orders were paid in another currency",
+                Reason::TooFewUnits => "a group had too few visitors",
+                Reason::NoDifference => "the interval includes zero",
+            };
+            out.push(format!("{result}: {reason}"));
+        } else if self.phase == Some(Phase::Watching) {
+            out.push("the proved layout is published and its limits are watched".into());
+        }
+        let watched = self.course.watched.as_ref();
+        let check = (self.course.stopped.as_ref().map(|stop| stop.check))
+            .or_else(|| watched.and_then(|watched| watched.check));
+        if let Some(check) = check {
+            let limit = match check.limit {
+                Limit::RefundRate => "refund rate in basis points",
+                Limit::FailedCheckouts => "failed checkouts in basis points",
+                Limit::Margin => "margin in basis points",
+                Limit::Budget => "shortfall in minor units",
+            };
+            out.push(format!(
+                "broken limit {limit}: {} observed, {} allowed, on {} orders",
+                check.observed.unwrap_or_default(),
+                check.allowed,
+                check.base
+            ));
+        }
+        if watched.is_some_and(|watched| watched.changed_since) {
+            out.push("a person changed the published layout later; that change stayed".into());
+        }
+        out
+    }
 }
 
 /// The measured fields of a readout. The collected amount stays with the payment ledger.
@@ -585,9 +675,12 @@ pub fn experiment(facts: &ExperimentFacts<'_>) -> Option<Projection> {
             format!("{} settlement days", design.settlement_days),
             format!("minimum {} units per arm", design.minimum_per_arm),
             format!("currency {}", token(&design.currency).unwrap_or("unknown")),
+            format!("language {}", token(&design.locale).unwrap_or("unknown")),
         ],
     );
+    let ending: Ending = facts.report.map(view).unwrap_or_default();
     let mut result = vec![format!("state {}", facts.state)];
+    result.extend(ending.sentences());
     // The same rule the readout itself applies: a stop or a withdrawal takes the proof away.
     let invalidated = facts.state == "stopped" || facts.withdrawn > 0;
     if invalidated {
@@ -625,6 +718,10 @@ pub fn experiment(facts: &ExperimentFacts<'_>) -> Option<Projection> {
             match outcome.decision.as_deref() {
                 Some("published") => result.push("decision treatment published".into()),
                 Some("kept") => result.push("decision previous layout kept".into()),
+                Some("refused") => {
+                    result.push("decision publication refused, previous layout kept".into());
+                }
+                Some("restored") => result.push("decision previous layout restored".into()),
                 _ => {}
             }
         } else {
@@ -1038,6 +1135,18 @@ fn repair(id: &str, title: String, sections: Sections) -> Projection {
 /// The fields of a stored experiment result a plan may read as experience.
 pub fn experiment_result(id: &str, channel: &str, data: &Value) -> Option<Value> {
     let outcome: Outcome = view(data);
+    let ending: Ending = view(data);
+    // Conditions are codes, layouts, a currency, a language and dates; anything else stays behind.
+    let known = &ending.conditions;
+    let conditions = [
+        &known.locale,
+        &known.currency,
+        &known.control,
+        &known.treatment,
+    ]
+    .into_iter()
+    .all(|part| token(part).is_some())
+    .then_some(known);
     Some(json!({
         "experimentId": token(id)?,
         "channel": token(channel)?,
@@ -1046,6 +1155,11 @@ pub fn experiment_result(id: &str, channel: &str, data: &Value) -> Option<Value>
         "normalizedDelta": outcome.normalized_delta,
         "interval95": outcome.interval95,
         "minimumMet": outcome.minimum_met,
+        "outcome": ending.outcome,
+        "phase": ending.phase,
+        "brokenLimit": ending.course.stopped.map(|stop| stop.check)
+            .or_else(|| ending.course.watched.and_then(|watched| watched.check)),
+        "conditions": conditions,
     }))
 }
 
@@ -1204,6 +1318,39 @@ mod tests {
             assert!(!p.contains("uplift of the treatment proven"), "{p}");
         }
         assert!(experiment(&facts("running", 0)).is_none());
+    }
+
+    #[test]
+    fn an_experiment_tells_how_it_ended_which_limit_broke_and_under_which_conditions() {
+        let design = json!({"title":"Test for Anna Buyer","channel":"web","locale":"en-GB","control":"discovery","treatment":"comparison",
+            "currency":"EUR","durationHours":168,"settlementDays":14,"minimumPerArm":100});
+        let report = json!({"unitsPerArm":[60,55],"causalUpliftProven":false,"finalLook":false,"minimumMet":false,
+            "outcome":{"result":"takenBack","reason":"limitBroken"},
+            "course":{"layout":"balanced","stopped":{"at":"t","layout":"balanced","check":{"limit":"refundRate","allowed":1000,"observed":2500,"base":24,"judged":true,"broken":true}}},
+            "conditions":{"channel":"web","locale":"en-GB","currency":"EUR","control":"discovery","treatment":"comparison","measure":"netRevenue",
+                "from":"2027-01-01","until":"2027-01-08","note":"Anna Buyer"}});
+        let p = experiment(&ExperimentFacts {
+            id: "e1",
+            design: &design,
+            state: "stopped",
+            withdrawn: 0,
+            report: Some(&report),
+        });
+        let told = text(&p.unwrap());
+        assert!(told.contains("outcome taken back: a limit of the goal broke during the run"));
+        assert!(
+            told.contains("refund rate in basis points: 2500 observed, 1000 allowed, on 24 orders")
+        );
+        assert!(told.contains("language en-GB") && !told.contains("Anna"));
+        let evidence = experiment_result("e1", "web", &report).unwrap();
+        assert_eq!(evidence["outcome"]["result"], "takenBack");
+        assert_eq!(evidence["brokenLimit"]["limit"], "refundRate");
+        assert_eq!(evidence["conditions"]["until"], "2027-01-08");
+        assert!(!evidence.to_string().contains("Anna"));
+        // A result of the previous format has no conditions to tell.
+        let old = json!({"unitsPerArm":[1,2],"causalUpliftProven":false});
+        let evidence = experiment_result("e1", "web", &old).unwrap();
+        assert!(evidence["conditions"].is_null() && evidence["outcome"].is_null());
     }
 
     #[test]

@@ -58,6 +58,7 @@ pub async fn experience(
         channel: &c.data.sales_channel,
         open: c.status == "open",
         currency: &c.data.currency,
+        layout: e.mode.as_str().unwrap_or("balanced"),
     };
     if let Some(assignment) = experiments::assign(&mut tx, secret, subject).await? {
         tx.commit().await?;

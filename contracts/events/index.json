@@ -795,7 +795,7 @@
         "flows",
         "cognition"
       ],
-      "description": "An experiment was saved or moved by an operation (start, stop, finish). | Experiment automation decided a settled experiment: the treatment was `published` or `kept`.",
+      "description": "An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself. | A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`. After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.",
       "file": "intelligence.experiment.changed.v1.json",
       "kind": "intelligence.experiment.changed",
       "producers": [
@@ -813,7 +813,7 @@
         "flows",
         "cognition"
       ],
-      "description": "A mature experiment readout was recorded for its channel.",
+      "description": "The result of an experiment was recorded for its channel, or changed after a publication.",
       "file": "intelligence.experiment.result.v1.json",
       "kind": "intelligence.experiment.result",
       "producers": [

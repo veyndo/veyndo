@@ -3284,6 +3284,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3315,6 +3318,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -3350,6 +3356,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3380,6 +3389,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -3422,6 +3434,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -3468,6 +3483,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3511,6 +3529,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3541,6 +3562,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -3632,6 +3656,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3721,6 +3748,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3767,6 +3797,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -3807,6 +3840,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5763,6 +5799,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -5797,6 +5836,221 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalsInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeGoalsOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalCreateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "goal": {
+            "additionalProperties": false,
+            "description": "What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.",
+            "properties": {
+              "budget": {
+                "additionalProperties": false,
+                "description": "What the merchant is ready to risk",
+                "properties": {
+                  "currency": {
+                    "description": "Leave out for the shop's currency",
+                    "maxLength": 3,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "stepMinor": {
+                    "description": "What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "description": "Everything the goal may put at stake, in minor units: 500 euros are 50000",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "channel": {
+                "description": "The sales channel; leave out for the current one",
+                "type": "string"
+              },
+              "deadline": {
+                "description": "The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds",
+                "maxLength": 10,
+                "minLength": 10,
+                "type": "string"
+              },
+              "limits": {
+                "additionalProperties": false,
+                "description": "At least one limit. A run that breaks one stops by itself",
+                "properties": {
+                  "failedCheckoutsMaxBps": {
+                    "description": "The highest share of orders whose payment failed, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "marginMinBps": {
+                    "description": "The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "minimumOrders": {
+                    "description": "A share is judged from this many orders on; 20 if left out",
+                    "maximum": 1000,
+                    "minimum": 5,
+                    "type": "integer"
+                  },
+                  "refundRateMaxBps": {
+                    "description": "The highest refunded share of the captured amount, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "measure": {
+                "description": "netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order",
+                "enum": [
+                  "netRevenue",
+                  "paidOrders"
+                ],
+                "type": "string"
+              },
+              "title": {
+                "description": "The goal in the merchant's own words",
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              "watchDays": {
+                "description": "How long a published layout is watched; 7 if left out",
+                "maximum": 30,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "title",
+              "limits",
+              "budget",
+              "deadline"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "type": "object"
+      },
+      "KnowledgeGoalCreateOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalCloseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeGoalCloseOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -5812,6 +6066,7 @@
       "KnowledgeExperimentsInput": {
         "additionalProperties": false,
         "properties": {},
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentsOutput": {
@@ -5823,6 +6078,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5845,8 +6103,12 @@
           },
           "design": {
             "type": "object"
+          },
+          "goalId": {
+            "type": "string"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentCreateOutput": {
@@ -5858,6 +6120,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5875,6 +6140,9 @@
       "KnowledgeExperimentStartInput": {
         "additionalProperties": false,
         "properties": {
+          "approvalDigest": {
+            "type": "string"
+          },
           "approve": {
             "type": "boolean"
           },
@@ -5885,6 +6153,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentStartOutput": {
@@ -5896,6 +6165,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5923,6 +6195,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentStopOutput": {
@@ -5934,6 +6207,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5961,6 +6237,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentFinishOutput": {
@@ -5972,6 +6249,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -5988,7 +6268,12 @@
       },
       "KnowledgeExperimentSuggestInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "goalId": {
+            "type": "string"
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentSuggestOutput": {
@@ -6000,6 +6285,54 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExperimentPublishInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "type": "string"
+          },
+          "approve": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeExperimentPublishOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6021,6 +6354,7 @@
             "type": "string"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentReportOutput": {
@@ -6032,6 +6366,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6064,6 +6401,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6106,6 +6446,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -6132,6 +6475,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6164,6 +6510,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6239,6 +6588,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -6285,6 +6637,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -6324,6 +6679,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -6376,6 +6734,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -7818,6 +8179,116 @@
       }
     },
     {
+      "name": "knowledge.goals",
+      "description": "List the shop's goals with their limits, deadline and what their kernel budget has left",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalsInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalsOutput"
+      }
+    },
+    {
+      "name": "knowledge.goal.create",
+      "description": "State a goal with limits, a budget and a deadline; experiments of the goal run within them",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalCreateInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "knowledge.goal.close",
+          "kind": "compensatable"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalCreateOutput"
+      }
+    },
+    {
+      "name": "knowledge.goal.close",
+      "description": "Close a goal: its running experiments stop and its budget ends",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalCloseInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "event"
+        ],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalCloseOutput"
+      }
+    },
+    {
       "name": "knowledge.experiments",
       "description": "List immutable preregistered controlled experiments",
       "readOnly": true,
@@ -8010,7 +8481,7 @@
     },
     {
       "name": "knowledge.experiment.suggest",
-      "description": "Prefill an experiment preregistration from the shop's live payment figures; saves nothing",
+      "description": "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/KnowledgeExperimentSuggestInput"
@@ -8045,8 +8516,49 @@
       }
     },
     {
+      "name": "knowledge.experiment.publish",
+      "description": "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeExperimentPublishInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "publication",
+          "event"
+        ],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create",
+          "knowledge.experiment.finish"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentPublishOutput"
+      }
+    },
+    {
       "name": "knowledge.experiment.report",
-      "description": "Read delayed live-cash outcomes with conservative final-only inference",
+      "description": "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/KnowledgeExperimentReportInput"

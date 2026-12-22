@@ -324,4 +324,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0028-release-evidence",
         include_str!("../../components/apps/migrations/0028-release-evidence.sql"),
     ),
+    (
+        "intelligence/0032-goals",
+        include_str!("../../components/intelligence/migrations/0032-goals.sql"),
+    ),
 ];

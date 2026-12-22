@@ -2,40 +2,40 @@
 import { Button, Notice } from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
-import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import {
   useExperimentAutomationText,
   type ExperimentAutomationWord,
 } from "./experiment-automation-i18n";
+import { useExperimentFormat } from "./experiment-format";
+import type { Automation, Signal, Suggestion } from "./experiment-types";
+import { codeWord, useGoalText, type GoalWord } from "./goal-i18n";
 import "./autopilot.css";
-export type Automation = { finish?: boolean; apply?: boolean };
-type Suggestion = {
-  design: Record<string, unknown> & { automation?: Automation };
-  basis: {
-    livePayments30Days: number;
-    p95PaymentMinor: number;
-    currentMode: string;
-    currency: string;
-    scale: number;
-  };
-  warnings: string[];
-};
 const warningWords: Record<string, ExperimentAutomationWord> = {
   no_live_payments: "warnNoLivePayments",
   low_volume: "warnLowVolume",
   already_running: "warnAlreadyRunning",
 };
+const goalWarnings: Record<string, GoalWord> = {
+  analytics_off: "warnAnalyticsOff",
+  goal_closed: "warnGoalClosed",
+  goal_budget_spent: "budgetSpent",
+  goal_deadline: "warnGoalDeadline",
+};
 export function ExperimentSuggestion({
   request,
   disabled,
+  goalId,
   onUse,
 }: {
   request: RequestFn;
   disabled: boolean;
-  onUse: (design: Suggestion["design"]) => void;
+  /** The goal the next experiment is for; without one it only measures. */
+  goalId?: string;
+  onUse: (design: NonNullable<Suggestion["design"]>) => void;
 }) {
   const t = useExperimentAutomationText(),
-    { locale } = useLocale();
+    g = useGoalText(),
+    { money, day } = useExperimentFormat();
   const [value, setValue] = useState<Suggestion>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -45,28 +45,29 @@ export function ExperimentSuggestion({
     try {
       const next = (await request(
         "/api/intelligence/experiment.suggest",
-        {},
+        goalId ? { goalId } : {},
         "POST",
       )) as Suggestion;
-      if (!next?.design || !next.basis) return;
       setValue(next);
-      onUse({ ...next.design, title: t("suggestedName") });
+      if (next.design) onUse({ ...next.design, title: t("suggestedName") });
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
-  const money = (minor: number, currency: string, scale: number) => {
-    try {
-      return new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency,
-      }).format(minor / 10 ** scale);
-    } catch {
-      return `${(minor / 10 ** scale).toFixed(scale)} ${currency}`;
-    }
+  const said = (signal: Signal) => {
+    const word = codeWord("", signal.kind);
+    return (
+      word &&
+      g("lastDays", { days: signal.days }) +
+        " " +
+        g(word, { count: signal.count, base: signal.base })
+    );
   };
+  const fit = value && !value.signal && codeWord("fit", value.fit);
+  const earlier = value?.earlier;
+  const why = earlier && codeWord("reason", earlier.reason);
   return (
     <section className="autopilot experiment-suggestion">
       <div>
@@ -95,15 +96,41 @@ export function ExperimentSuggestion({
               mode: value.basis.currentMode,
             })}
           </p>
-          {value.warnings.map(
-            (code) =>
-              warningWords[code] && (
-                <p key={code} className="experiment-warning">
-                  {t(warningWords[code])}
-                </p>
-              ),
+          {value.signals.length > 0 && (
+            <ul>
+              {value.signals.map((signal) => (
+                <li key={signal.kind}>{said(signal)}</li>
+              ))}
+            </ul>
           )}
-          <p>{t("suggestUsed")}</p>
+          {earlier && why && (
+            <p>
+              {g("earlier", {
+                date: day(earlier.until),
+                result: g(earlier.result),
+                reason: g(why),
+              })}
+            </p>
+          )}
+          {value.signal && (
+            <p>
+              <strong>{g("answers")}</strong> {said(value.signal)}
+            </p>
+          )}
+          {fit && <Notice>{g(fit)}</Notice>}
+          {value.warnings.map((code) => {
+            const text = warningWords[code]
+              ? t(warningWords[code])
+              : goalWarnings[code] && g(goalWarnings[code]);
+            return (
+              text && (
+                <p key={code} className="experiment-warning">
+                  {text}
+                </p>
+              )
+            );
+          })}
+          {value.design && <p>{t("suggestUsed")}</p>}
         </div>
       )}
     </section>
@@ -111,9 +138,12 @@ export function ExperimentSuggestion({
 }
 export function AutomationFields({
   value,
+  canApply,
   onChange,
 }: {
   value?: Automation;
+  /** Publishing needs a goal: its limits, its budget and its watch. */
+  canApply: boolean;
   onChange: (next: Automation) => void;
 }) {
   const t = useExperimentAutomationText();
@@ -138,8 +168,8 @@ export function AutomationFields({
       <label className="experiment-switch">
         <input
           type="checkbox"
-          checked={!!value?.apply}
-          disabled={!value?.finish}
+          checked={canApply && !!value?.apply}
+          disabled={!canApply || !value?.finish}
           onChange={(e) => onChange({ finish: true, apply: e.target.checked })}
         />
         <span>
@@ -155,6 +185,7 @@ export function AutomationNote({
   decision,
 }: {
   automation?: Automation;
+  /** What the worker decided; a person's decision is told by the course of the experiment. */
   decision?: string;
 }) {
   const t = useExperimentAutomationText();

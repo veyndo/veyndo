@@ -1,0 +1,10 @@
+{
+  "format": "veyndo-unknown-models-seal@1",
+  "author": "Veyndo runner tests",
+  "synthetic": true,
+  "sealedAt": "2026-12-22T18:52:34+00:00",
+  "briefs": {
+    "repair-hour.json": "6f626470573f0d59cabdc89d2041f37853bad85cf01231ee9443592a93a50f55",
+    "yesterday.json": "7c0abbc4436d28e97cfe8ebc39915e35aac7a0154dd63470ab73864d61f3b3a7"
+  }
+}
