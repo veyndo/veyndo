@@ -215,7 +215,16 @@ describe("first-party registry", () => {
       const first = firstStudioEntry(allRights, [kind!])!;
       expect([first.id, first.view].filter(Boolean).join(":")).toBe(entry);
     }
-    expect(canOpenStudio("modularCommerce", allRights, "unknown")).toBe(false);
+  });
+
+  it("opens a view by its address only with the rights of that view", () => {
+    const open = (view: string, ...rights: string[]) =>
+      canOpenStudio("modularCommerce", rights, view);
+    expect(open("reservations", "orders.read")).toBe(true);
+    expect(open("reservations", "settings.read")).toBe(false);
+    expect(open("settlements", "orders.read")).toBe(false);
+    expect(open("settlements", "orders.read", "payments.read")).toBe(true);
+    expect(open("unknown", ...allRights)).toBe(false);
   });
 
   it("registers the report board as a dashboard card", () => {
