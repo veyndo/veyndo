@@ -23,6 +23,7 @@ import type { Inputs19 } from "./inputs-19";
 import type { Inputs20 } from "./inputs-20";
 import type { Inputs21 } from "./inputs-21";
 import type { Inputs22 } from "./inputs-22";
+import type { Inputs23 } from "./inputs-23";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -45,7 +46,8 @@ export type OperationInputs = Inputs0 &
   Inputs19 &
   Inputs20 &
   Inputs21 &
-  Inputs22;
+  Inputs22 &
+  Inputs23;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;

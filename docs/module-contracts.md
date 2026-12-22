@@ -9,24 +9,24 @@ Required, optional, projection and host describe the target installation contrac
 | [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 621 | 9 | 98 | 13 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
-| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 7 | 291 | 27 | 58 | 5 |
+| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 8 | 291 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 33 | 7 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 69 | 22 | 61 | 0 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 34 | 8 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 70 | 22 | 62 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 210 | 53 | 63 | 17 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 1 | 2 | 0 | 3 | 6 | 1 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 211 | 53 | 63 | 17 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 2 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 173 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 10 | 7 | 125 | 22 | 40 | 16 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 5 | 8 | 42 | 11 | 42 | 23 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 10 | 7 | 139 | 28 | 46 | 17 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 8 | 49 | 11 | 44 | 24 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 4 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 47 | 4 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 170 | 9 | 47 | 4 |
 | [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
 
 ## apps
@@ -128,7 +128,7 @@ Shared foundation: errors, request context, database scope, outbox, admission an
 Keep transaction scope and outbox fences shared. Expose read models for retention dependencies.
 
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `identity`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `pricing`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `api_idempotency_keys`, `channel_metrics`, `channel_metrics_hourly`, `custom_types`, `kernel_agreement_terms`, `kernel_agreements`, `kernel_allocations`, `kernel_amendments`, `kernel_attestations`, `kernel_billing_schedule`, `kernel_evaluator_registry`, `kernel_ledger_accounts`, `kernel_ledger_entries`, `kernel_ledger_transactions`, `kernel_mandate_approvals`, `kernel_mandate_spend`, `kernel_mandates`, `kernel_meter_readings`, `kernel_model_locks`, `kernel_obligation_edges`, `kernel_obligations`, `kernel_offers`, `kernel_outbox_effects`, `kernel_principals`, `kernel_quotes`, `kernel_resource_pools`, `kernel_state_events`, `outbox`, `outbox_checkpoints`, `outbox_subscriber_failures`, `outbox_tenant_dispatch`, `platform_capacity_samples`, `projections`, `read_context_versions`, `resource_leases`, `shop_environments`, `tenant_ai_usage`, `tenant_rate_limits`, `tenant_resource_limits`, `tenants`, `veyndo_authority`
+- Owned tables · `api_idempotency_keys`, `channel_metrics`, `channel_metrics_hourly`, `custom_types`, `kernel_agreement_acts`, `kernel_agreement_terms`, `kernel_agreements`, `kernel_allocations`, `kernel_amendments`, `kernel_attestations`, `kernel_billing_schedule`, `kernel_evaluator_registry`, `kernel_ledger_accounts`, `kernel_ledger_entries`, `kernel_ledger_transactions`, `kernel_mandate_approvals`, `kernel_mandate_spend`, `kernel_mandates`, `kernel_meter_readings`, `kernel_model_locks`, `kernel_obligation_edges`, `kernel_obligations`, `kernel_offers`, `kernel_outbox_effects`, `kernel_principals`, `kernel_quotes`, `kernel_resource_pools`, `kernel_state_events`, `outbox`, `outbox_checkpoints`, `outbox_subscriber_failures`, `outbox_tenant_dispatch`, `platform_capacity_samples`, `projections`, `read_context_versions`, `resource_leases`, `shop_environments`, `tenant_ai_usage`, `tenant_rate_limits`, `tenant_resource_limits`, `tenants`, `veyndo_authority`
 - Published events · none
 - UI surfaces · none
 - Checks · `schema_contracts`
@@ -143,7 +143,7 @@ Expose scoped customer snapshots and keep historical purchases bound to their or
 - Optional · marketing, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `agent_gateway_settings`, `agent_link_purchases`, `agent_links`, `customer_addresses`, `customer_sessions`, `customers`, `personal_agents`
-- Published events · `customer.address_changed.v1.json`, `customer.address_deleted.v1.json`, `customer.created.v1.json`, `customer.custom_fields_changed.v1.json`, `customer.erased.v1.json`, `customer.updated.v1.json`, `migration.record.imported.v1.json`
+- Published events · `customer.address_changed.v1.json`, `customer.address_deleted.v1.json`, `customer.created.v1.json`, `customer.custom_fields_changed.v1.json`, `customer.erased.v1.json`, `customer.guest_erased.v1.json`, `customer.updated.v1.json`, `migration.record.imported.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `customer_accounts`
 
@@ -241,6 +241,7 @@ Accept resource quantities from a resolver and own the final capacity lock.
 ### Foreign table decisions
 
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)
+- `core.kernel_allocations` · read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)
 
 ## marketing
 
@@ -275,8 +276,8 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - Optional via `veyndo_orders::ports::OrderAccounts` · customers
 - Optional via `veyndo_orders::ports::ParcelAllocation` · shipping
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `business_model_agreements`, `business_model_definitions`, `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_entitlements`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_rentals`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
-- Published events · `agreement.committed.v1.json`, `commerce.model.compiled.v1.json`, `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `entitlement.changed.v1.json`, `obligation.overdue.v1.json`, `obligation.satisfied.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `rental.handed_over.v1.json`, `rental.returned.v1.json`, `settings.master_data_changed.v1.json`, `usage.period_closed.v1.json`
+- Owned tables · `business_model_agreements`, `business_model_definitions`, `commerce_write_authority`, `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_entitlements`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_rentals`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
+- Published events · `agreement.committed.v1.json`, `commerce.model.compiled.v1.json`, `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `entitlement.changed.v1.json`, `obligation.overdue.v1.json`, `obligation.satisfied.v1.json`, `order.custom_fields_changed.v1.json`, `order.return_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `rental.handed_over.v1.json`, `rental.returned.v1.json`, `settings.master_data_changed.v1.json`, `usage.period_closed.v1.json`
 - UI surfaces · `admin`
 - Checks · `order_projections`
 
@@ -304,7 +305,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - Optional via `veyndo_payments::ports::PaymentReservations` · inventory
 - Forbidden direct dependencies · `apps`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `order_settlement_splits`, `payment_attempts`, `payment_consents`, `payment_disputes`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_risk_assessments`, `payment_risk_policies`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`
-- Published events · `payment.captured.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `payout.released.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
+- Published events · `payment.captured.v1.json`, `payment.clarification_required.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `payout.released.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
 - UI surfaces · `admin`
 - Checks · `payments`
 
@@ -313,6 +314,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - `apps.app_packages` · read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)
+- `core.kernel_outbox_effects` · read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
 

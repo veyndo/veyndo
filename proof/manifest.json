@@ -2648,8 +2648,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "e253be160cf15d7db48c83fa4252eece0b03d53e4b994f792565f85c3d490f5b",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "232ca7773e11366f608c8ffdac8813b9629d4610a80d1c21dbbc8400d9159122",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -4433,8 +4433,8 @@
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
-      "sha256": "73eb9754eb8799f8fa1b06a7930efd6900cf96f66b0a9de3d9f7f6fa87dfccef",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "4355785f7a7e5dd63ef2cea9534f7c903df3c79049f23df1e56304b370ce9a7c",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/inventory/src/store/test_stock.rs": {
       "status": "unproved",
@@ -4871,6 +4871,11 @@
       "sha256": "40b802738a809d891d36140696f6c8f9a720d5df3fb2f4070edf414c3512add2",
       "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
+    "components/orders/src/domain/access_unlock.rs": {
+      "status": "reviewed-binding",
+      "sha256": "52a3ca9e6b6b5ad6274f7a90defc18fc08e773116813e3a004fec84f1268fc83",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "components/orders/src/domain/company_model.rs": {
       "status": "unproved",
       "sha256": "77ab58d5daf14ba39bc874fd92f4d7d2e321527ec2c237a18b381aee3a8b90aa",
@@ -4971,10 +4976,25 @@
       "sha256": "41a3db80bb1ad616d12f9efc012953367f9f2fdc2b37a8d67f78890878362452",
       "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
     },
+    "components/orders/src/domain/refund_shares.rs": {
+      "status": "unproved",
+      "sha256": "3fac0bdbe35fdd2cae34946a5966e515bb4bc78071170e5b6c0fb2d46edcb141",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "components/orders/src/domain/rentals.rs": {
       "status": "unproved",
       "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+    },
+    "components/orders/src/domain/returns.rs": {
+      "status": "unproved",
+      "sha256": "8949853a23da631945f5174407b568799e3505f5f5fd2175863298dc1a070a32",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
+    "components/orders/src/domain/returns_tests.rs": {
+      "status": "unproved",
+      "sha256": "52fef209b987515e4d69bc56c2049d107f7dfff6a8e53cdde226591163624cd2",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "components/orders/src/domain/shown_facts.rs": {
       "status": "unproved",
@@ -4983,8 +5003,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1603ef8a44c0fc07db2a956df4e2eeb522c761f2a383b0b2f383705e0b7f3a95",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "4a89a71fb79918327df3d0311c94c7f2fab621c0c718552be5f2827ba96a51b9",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -5036,10 +5056,15 @@
       "sha256": "6f3c406d6abfcea8b7903645aaa343c96297044b43545b2f38c654520e57499b",
       "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
+    "components/orders/src/service/access.rs": {
+      "status": "unproved",
+      "sha256": "4d67a234a15489f31a90c0cd03ceab774216824dbc9ff29f45ec1debc162bb87",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "18964d0bfd2ba5f19483978838fdde6a43cbe20ddbed2d9830da609c48255c6e",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "d92eab5f87856cfbbbe6440c69f50cc1689657be261f45d2b8c4ad80b49dae14",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5050,6 +5075,11 @@
       "status": "unproved",
       "sha256": "082b3f744bd680ee5fdaf6f63ad4deb5b51422af4be51c9ba5cefa430606f918",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/src/service/return_steps.rs": {
+      "status": "unproved",
+      "sha256": "cc42362a66a141937da0e38cd879629e3de296d7670e99abd56b9ef9b0877cce",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
@@ -5063,8 +5093,8 @@
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
-      "sha256": "1255ecc9e089c0614f0718c5cd91679c06607ec0cf8f77db3c10a13b77df4623",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "74c5479a4e8dbc6d9bd2d1022fcdf463bb83b1cea14747ae01532632c0394c05",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -5088,8 +5118,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "19e635fd170ffa992969295a144aac6c632e220d1b4640e06a2c7e950276b207",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "4a12bee40ecfbfe9aa490c16975ee07e4f3c434498dff0038582cba028662ee5",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5231,15 +5261,20 @@
       "sha256": "b7a5dc94b24a0089051dd7c8f9e0aa629f5fb9e45df1b42a31578edbbde7d0c2",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/orders/src/store/write_authority.rs": {
+      "status": "unproved",
+      "sha256": "536430ed6d65fbacf5259afb38dcb15f433d1a6c7889a549ca07e566143413ef",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "6c1990624316f63248b2d2bbfdb7c9e363af8d62c7595ec29937023bf2642f9d",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "179992eb22e6e4211444cf5e511daff89c4fa27441393732c6bc5782767fa2e5",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "2c7272d5c7e688ff289c61b475480d68622f447199fa328e30bc2ba3873faee6",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "1dc456c28323faccdf1adff861c61e409b2c81c578301990e152826d090de80b",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
@@ -5401,6 +5436,16 @@
       "sha256": "a6ea50369fe958596ff44ddd06bc9ebd4a8fbe41546840b4f28bef304d4ef054",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "components/payments/src/domain/unclear.rs": {
+      "status": "unproved",
+      "sha256": "adecbe9bb659e2c032624fff88a02d7f7a456645147a96390c46b3a891cd97f4",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
+    "components/payments/src/domain/unclear_tests.rs": {
+      "status": "unproved",
+      "sha256": "27bc724e66f316331d9cdd0b61df98fc63bbdd0999d5585ab51eb5a8761aa7bf",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "components/payments/src/domain.rs": {
       "status": "unproved",
       "sha256": "6323aa4386c615b51041629ae7c864db71be9681fddc7d5fc1e912a2407d3d69",
@@ -5526,6 +5571,11 @@
       "sha256": "a33783b8182d3726da7f3558a6c24947f6666ec12ee4e72e3edf2923431830be",
       "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
+    "components/payments/src/service/unclear.rs": {
+      "status": "unproved",
+      "sha256": "7a940c57c250f46375bd06d8b817ca138f6820570b20f3696a1dcb4c5549e4ed",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "components/payments/src/service/worker.rs": {
       "status": "unproved",
       "sha256": "0ae3e465a7ebad6eb326dfa07534f0b4a5323603009e59ced9593eb9d5cbf0c6",
@@ -5584,6 +5634,11 @@
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
       "sha256": "b75e668ea242d13019c198f63ab5a356733ec9cdc9c18a9cac4c6a00c8cd33ae",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
+    "components/payments/src/store/kernel_effects.rs": {
+      "status": "unproved",
+      "sha256": "7519dfd02a5494114e9f2fd2cda0e147bdbca1e4cf05d8024dd376be6c4c47e1",
       "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "components/payments/src/store/kernel_ledger.rs": {
@@ -5673,8 +5728,8 @@
     },
     "components/payments/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "93ce1136bff8a70480110d485b88129adfa96fc108f439ccf60b1f83bfba03c0",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "2a997e169a76cee03f59e680bfee354d07c0d854498c9140e9f23f258c246562",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/payments/src/types/risk.rs": {
       "status": "unproved",
@@ -5983,8 +6038,8 @@
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
-      "sha256": "9226c83e3081e082e8dcb8cb7714e976163c27b19ee33accd363c6451efd109e",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "4adc355b257207b686cec3cfda7b34b9de50713a033af7372a0b317d81c15fa5",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
@@ -6228,8 +6283,8 @@
     },
     "components/shop/src/ports.rs": {
       "status": "unproved",
-      "sha256": "0f66bc74dbf8542516acbce1bc8c50a57d55b723faa078d403e4f78928f5c96a",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "213f6791a618b6d536a324a72cd3faae509ded60ea7cb24a31d33b4686318a20",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
@@ -6293,8 +6348,8 @@
     },
     "components/shop/src/store/consumer_requests.rs": {
       "status": "unproved",
-      "sha256": "ba898d24025474f1952604cf2fda8310d37616ecf58ac88ff417a338e6d5b7e8",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "f6ba200498366b1a909c8f481213e305f09668e6d4b383bb29b4a49274f5ea68",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/shop/src/store/group_usage.rs": {
       "status": "unproved",
@@ -7293,8 +7348,13 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "758c5b9851a0f9ac4aea39aeb2f0b5dd4421bfbbbb7131d2a37601f6e4427484",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "392e89392eaf15c4688d697d3a09c4743b250a595371a611c842212e0e139d1a",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+    },
+    "crates/kernel/src/eis/caller.rs": {
+      "status": "unproved",
+      "sha256": "2c2a1a416cb88370bc371634c40432d8040be99b316f31fb76946fcb2d2d8b7a",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -7303,8 +7363,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "34b8c4897dce3232cc08261e46a9eb5b77d3d62b38092db0d61e136e738f02a1",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "21efd066f9622b3ef83d420ea6ee6845b9d8798cd47438721625722d675c5508",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7341,6 +7401,11 @@
       "sha256": "40be3e26ce710c0283c618ac6db1ceff0d724c4ac418f4b1c099843f34beea09",
       "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
     },
+    "crates/kernel/src/store/acts.rs": {
+      "status": "unproved",
+      "sha256": "ded433ebcf5efa09ab70fd86f834167631ab6f8ecbebc9458aff8d1fe1b24d2f",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "crates/kernel/src/store/amendments.rs": {
       "status": "unproved",
       "sha256": "a3dbdee3977e6c30b81e77b549a17e9cc238595db58866700e46049fe7348576",
@@ -7363,8 +7428,8 @@
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "d7b784c54c5a024576ac16f2cc2fdc6237f1f90ced05ceeab7e536e812b0e9cc",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "45a58180ffb4c055292e46dd325ab2728ba016671aa7c3ac795772ce5af11bf1",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
@@ -7376,15 +7441,30 @@
       "sha256": "43cc7411e42ab1f8df0a265b586efcf356b5fbed31a1df70b025134bac8cca1e",
       "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
     },
+    "crates/kernel/src/store/offers.rs": {
+      "status": "unproved",
+      "sha256": "1bf7a0ff9e29a31afb647546e64a43e4fb7ed6d7a166f06ef738116b2d2f97e2",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "f0902077e64808036c29dcca660ac7672052bd8b21a93f03acf1a29e4cb9fe5d",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "683a938fbb73f712f04c0cb4df3b3ea9b7a73b2102e154324d9b0c47cecbdaa2",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+    },
+    "crates/kernel/src/store/party_names.rs": {
+      "status": "unproved",
+      "sha256": "42a997eb2e871bd12a7709bb91531dc307373d7e12f90dc090099ee837f392cb",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
       "sha256": "a810f9f006f6f4dcbb7c92eec21c4c8bb1264c83c0ce7661531bdc3362e02c12",
       "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
+    "crates/kernel/src/store/stock.rs": {
+      "status": "unproved",
+      "sha256": "4a7c18b43508142c0113806b7ea340b12a05b767639edd63ff483cb1bf4fcaf6",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
@@ -7393,8 +7473,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "0ac3575abf5946f1ab3f28e4ee11bd510f56e34fc6d0bc0fe5dfd6b0274ce0c5",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "644782ad6849ce4b27f57f8ed6dacdbb932ca65bfdbf21ee08674650b316010e",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7498,8 +7578,8 @@
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "53551842e547611201b9231e7b42fd9556efabc2d5503558b36fe8ed44c35ffc",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "dcee125d43a9d0ea57dc518d5c2ee97ea9b14a7a4c6303c93f747d36f75abec1",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/load/src/clients.rs": {
       "status": "unproved",
@@ -8191,6 +8271,11 @@
       "sha256": "ff08be557f76be177188da1387b12d3c4b0769f1d221468360a45185a8eb91f3",
       "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
+    "extensions/apps/paypal/src/refunds.rs": {
+      "status": "unproved",
+      "sha256": "779d51265ba2268c1b68a3150b04f34a9216d7ee78a116b3e70bd958711c31ac",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "extensions/apps/paypal/src/webhooks.rs": {
       "status": "unproved",
       "sha256": "428f647e0496f222a310783231273931a0e25e7cd419c656c1fe051f4acf8089",
@@ -8315,6 +8400,11 @@
       "status": "unproved",
       "sha256": "4ba2ecd32af1c432f197fbdb4362ca1aa15c184974187c6a99be2d344d7087b0",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/effects.rs": {
+      "status": "unproved",
+      "sha256": "f0458044b171255cba173329d7af79dc20886b4b4835ac48d9ffec69a64425fc",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "extensions/apps/stripe/src/failure.rs": {
       "status": "unproved",
@@ -10198,8 +10288,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "f5ce133566d1c9f71ce7fe6639a17e6d919441776855e168d816a27daf25f48c",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "cb4197549a34bfc6d3960b4ab220adb7f66d1a862dc73cc107b860274b501a26",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -10238,8 +10328,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "6f2ed09c7bc66f75b9720ae392f14bf44bc8282f45c9259b348f0661cafc121f",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "5c6253b4350cbad8c5b60bb61e8ecf18440146ec0df78cf85639e006f86fffb8",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10253,13 +10343,13 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "7690ca9debb82c8af335b33e358e27721709a09a00f06917cbaeab9c04d95fcd",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "933de9b616f332e876cd95fdab453adda50e0cd032c33b67124df2c6a11eca2c",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "50b6716dae4f18d8564d3d2bc62ba3aa74836ac0b765cf59e93d6289d30bd162",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "fecba31989caab7fd92035045bff574e9ad11cd3cfff968e4e0857b8a9a188fc",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -11078,8 +11168,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "b0b24f283a312e5cc6c00894f69442add440cc67cfa9490c58bdad210c59f75c",
-      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c6fb5608993bd9dcda42adcd583ddb15f8e8907ed41c6a09197a914db94b950c",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11091,10 +11181,15 @@
       "sha256": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc",
       "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
+    "src/modular_commerce/authority.rs": {
+      "status": "unproved",
+      "sha256": "aa4fd41590a11f26208b20f903fea835a0f4cebfb10b0f4a352f92f966556247",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "09f6a4db477a8733cd79a9d795fafa2483e43aba3019dbb98f29331b3bf713bd",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "edbe73e25a1b674b96aa22c6441f84917dc93daa032517e5d26d96fe25e804dd",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11111,6 +11206,11 @@
       "sha256": "28e0448c25a83323d75a7a3b2dbed2e3441d1f47ae009f96d009c46266e709be",
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
+    "src/modular_commerce/holds.rs": {
+      "status": "unproved",
+      "sha256": "dbc94a393c8da8203d937bffea8639d2f0981c7c7dcbe3ab998e5f6d9eacecdb",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
       "sha256": "12394089a0f3e82239504ceaa02a7387dda95d8d568fe5b47669d6300c79e249",
@@ -11118,13 +11218,23 @@
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "8fa497591a7a6bffca0b49e8c2a50ac159ddab1976688339a0632062e5bf1d2e",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "afeb02f5224ee20962f4ea9d9a939542c0e4697677ffff8e3e7aca24852edafd",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+    },
+    "src/modular_commerce/offer_versions.rs": {
+      "status": "unproved",
+      "sha256": "5725af9cbb235387a3b5f61492930762e0145efe3660dc5888d206f8f5ff0fca",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
       "sha256": "24a8edff61df2593188457a34e6f25527d4bbbf4ae1af367fec01ed489c6ac80",
       "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
+    "src/modular_commerce/partner_accounts.rs": {
+      "status": "unproved",
+      "sha256": "8ce07a1059f9b0f5e16a8b4381c30ec01f45fa9ab34498da33a9f65f2df8e39f",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
@@ -11148,8 +11258,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "367340c40fbabd5ba94c7c436b0d909c90e4018f3dad239358c2660fc756ecbb",
-      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "1962dd79da0614e4395f361845cba3db44428d38e36ee0f254ccab9a4aa447e0",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11161,10 +11271,20 @@
       "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
+    "src/modular_commerce/sale.rs": {
+      "status": "unproved",
+      "sha256": "b72e83ec46a6d89021bfdaa19ff563eb4c677ec0a9036a77f6db6dee4f5e5249",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
+    "src/modular_commerce/sale_tests.rs": {
+      "status": "unproved",
+      "sha256": "85d14d44309b9f283ff22f7a0e2de795750e5353066bda5c2fbef26b322d5c10",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "d76ed5eb2472802f9f67c65f2b41350cd5abc26f178dfb261e9df62d8bfac5fd",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "72574c8190fc5f75208947d075ebd3d26b609e24eb3e66879baedec845a5a86c",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11618,8 +11738,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "284af2e3121b1dce2ebf3f9cfdec4d393d34f0576df8ce352536ca504845726a",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "6a701d0affd7815a18a77466954d3faf5aaacafc50a370984dd12a6cb438ff1a",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/goals.rs": {
       "status": "unproved",
@@ -11638,13 +11758,18 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "7c7cba67f0e24632b26bf763e6be048ce52adb40ba84176440ca68351202fd9f",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "d8464ada57d39d4060e17eea8a04bc14f3f1e02783dab22f733e3aa01cd4e2a4",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
       "sha256": "844724c32d8071e991d495bfa8842fcbcdc130ac8f2ba0ae266338f5d8c89bb2",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
+    "src/ports/orders_kernel/buyer_names.rs": {
+      "status": "unproved",
+      "sha256": "7eb5ecb3c830dd33fba30661f3ba9ee3b177072aced4c579a7ccb6ae47a4972d",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
@@ -11653,13 +11778,13 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "8994563880fa030fc4edcaf7c741540f97f118f1ce3408b6893354f6e3c310f1",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c096561207bf50ac09b03156ca873d8f243162993cde3f12c3466d2f254c1edd",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "42909e87e7a0f54713e3b422dbb1e1767df72b2e296583a69212bdf2fd4c69fd",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c403b15bbaccdc6c8ff3aed64a1666f79f635db9e29bbd646ff76cf0ade631dd",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -11668,8 +11793,8 @@
     },
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
-      "sha256": "d98c6eae041a727980ba262408f0f631a55f6fe6e030964a2953bb06c93e51c3",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "db1e952cef68e4fca68ec3277ab8329468ad0673747d444c7f310bcfce68a18b",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -11688,8 +11813,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "7ee2ba030d3b3754b75aec08987b72ed00925cce5eed707f3873b16bcbfd39bc",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "1c4d699ec24e9c759f8e7e945d677f29f20066a0ff1899f0579d7b232f5f939b",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11723,8 +11848,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "6631cc9d92863b0f4c431b0dc3981be781e37594f41417e4e66c957c31920502",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "0317042832bacfb88bc62c83f913256f66b9a7715172b2cbe2950737f1c51630",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -12028,133 +12153,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "f87f67892b1ecf3a6c14e5b23eefc8a16094a3973bd86aec07d2f67c20bd7836",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/orders/src/domain/access_unlock.rs": {
-      "status": "reviewed-binding",
-      "sha256": "52a3ca9e6b6b5ad6274f7a90defc18fc08e773116813e3a004fec84f1268fc83",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/orders/src/service/access.rs": {
-      "status": "unproved",
-      "sha256": "4d67a234a15489f31a90c0cd03ceab774216824dbc9ff29f45ec1debc162bb87",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/orders/src/store/write_authority.rs": {
-      "status": "unproved",
-      "sha256": "536430ed6d65fbacf5259afb38dcb15f433d1a6c7889a549ca07e566143413ef",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "crates/kernel/src/store/offers.rs": {
-      "status": "unproved",
-      "sha256": "1bf7a0ff9e29a31afb647546e64a43e4fb7ed6d7a166f06ef738116b2d2f97e2",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "crates/kernel/src/store/stock.rs": {
-      "status": "unproved",
-      "sha256": "1f21e34f4ffb994e5ac1a213b81ed51be2a77107c972ec0cc05d4ec897724bc6",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "src/modular_commerce/authority.rs": {
-      "status": "unproved",
-      "sha256": "aa4fd41590a11f26208b20f903fea835a0f4cebfb10b0f4a352f92f966556247",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "src/modular_commerce/holds.rs": {
-      "status": "unproved",
-      "sha256": "dbc94a393c8da8203d937bffea8639d2f0981c7c7dcbe3ab998e5f6d9eacecdb",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "src/modular_commerce/offer_versions.rs": {
-      "status": "unproved",
-      "sha256": "5725af9cbb235387a3b5f61492930762e0145efe3660dc5888d206f8f5ff0fca",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "src/modular_commerce/sale.rs": {
-      "status": "unproved",
-      "sha256": "b72e83ec46a6d89021bfdaa19ff563eb4c677ec0a9036a77f6db6dee4f5e5249",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "src/modular_commerce/sale_tests.rs": {
-      "status": "unproved",
-      "sha256": "85d14d44309b9f283ff22f7a0e2de795750e5353066bda5c2fbef26b322d5c10",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/orders/src/domain/refund_shares.rs": {
-      "status": "unproved",
-      "sha256": "3fac0bdbe35fdd2cae34946a5966e515bb4bc78071170e5b6c0fb2d46edcb141",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/orders/src/domain/returns.rs": {
-      "status": "unproved",
-      "sha256": "8949853a23da631945f5174407b568799e3505f5f5fd2175863298dc1a070a32",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/orders/src/domain/returns_tests.rs": {
-      "status": "unproved",
-      "sha256": "52fef209b987515e4d69bc56c2049d107f7dfff6a8e53cdde226591163624cd2",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/orders/src/service/return_steps.rs": {
-      "status": "unproved",
-      "sha256": "cc42362a66a141937da0e38cd879629e3de296d7670e99abd56b9ef9b0877cce",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/payments/src/domain/unclear.rs": {
-      "status": "unproved",
-      "sha256": "adecbe9bb659e2c032624fff88a02d7f7a456645147a96390c46b3a891cd97f4",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/payments/src/domain/unclear_tests.rs": {
-      "status": "unproved",
-      "sha256": "27bc724e66f316331d9cdd0b61df98fc63bbdd0999d5585ab51eb5a8761aa7bf",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/payments/src/service/unclear.rs": {
-      "status": "unproved",
-      "sha256": "7a940c57c250f46375bd06d8b817ca138f6820570b20f3696a1dcb4c5549e4ed",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/payments/src/store/kernel_effects.rs": {
-      "status": "unproved",
-      "sha256": "7519dfd02a5494114e9f2fd2cda0e147bdbca1e4cf05d8024dd376be6c4c47e1",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "crates/kernel/src/eis/caller.rs": {
-      "status": "unproved",
-      "sha256": "2c2a1a416cb88370bc371634c40432d8040be99b316f31fb76946fcb2d2d8b7a",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "crates/kernel/src/store/acts.rs": {
-      "status": "unproved",
-      "sha256": "ded433ebcf5efa09ab70fd86f834167631ab6f8ecbebc9458aff8d1fe1b24d2f",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "crates/kernel/src/store/party_names.rs": {
-      "status": "unproved",
-      "sha256": "42a997eb2e871bd12a7709bb91531dc307373d7e12f90dc090099ee837f392cb",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "extensions/apps/paypal/src/refunds.rs": {
-      "status": "unproved",
-      "sha256": "779d51265ba2268c1b68a3150b04f34a9216d7ee78a116b3e70bd958711c31ac",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "extensions/apps/stripe/src/effects.rs": {
-      "status": "unproved",
-      "sha256": "f0458044b171255cba173329d7af79dc20886b4b4835ac48d9ffec69a64425fc",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "src/modular_commerce/partner_accounts.rs": {
-      "status": "unproved",
-      "sha256": "8ce07a1059f9b0f5e16a8b4381c30ec01f45fa9ab34498da33a9f65f2df8e39f",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "src/ports/orders_kernel/buyer_names.rs": {
-      "status": "unproved",
-      "sha256": "7eb5ecb3c830dd33fba30661f3ba9ee3b177072aced4c579a7ccb6ae47a4972d",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "01a9f0991cc8e054785f5076197224699dfb943e61b763cdc8830c1726595097",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     }
   },
   "inputs": {
@@ -12314,6 +12314,14 @@
       "sha256": "95fc5e92e109c0421086a0ca2cd391ec5eeef4a025eb39a896c67ddeeb542d24",
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
+    "components/core/migrations/0030-offer-versions.sql": {
+      "sha256": "7864e6b1d17256249f77b51e7f250ad0a6995a75290fe04294c709e1e362e221",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+    },
+    "components/core/migrations/0031-kernel-aftermath.sql": {
+      "sha256": "771653a4bc02e49c6bc131f17bed896b1423bf3c7a63ba57c9089751948d474a",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12382,6 +12390,10 @@
       "sha256": "37e4e036f7c25e04ae805a628495095dbbdd994741c7c50af6328a0c1b0740eb",
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
+    "components/inventory/migrations/0030-capacity-holds.sql": {
+      "sha256": "6e2d9e6f85953892d3fc25f9ce455c2cbfcce8c5769372ae894347c805d10105",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12430,6 +12442,10 @@
       "sha256": "c2a9dadc14eaa9e3c3c53fafe83f6013648aa1217b6412a33b30758d3dc48aaa",
       "review": "Agent review: migration orders/0028 adds one trigger that keeps the stored content of a published business model version when an update brings other content; the reference schema and the ordered migration list follow; no kernel atom, verb or extracted function changed"
     },
+    "components/orders/migrations/0030-write-authority.sql": {
+      "sha256": "c152766612b5f18146f3ad0786c9ed89d9ecc1dcce61af99cdc8f08de9de33c1",
+      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+    },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12453,6 +12469,10 @@
     "components/payments/migrations/0026-split-pages.sql": {
       "sha256": "0c7772ef37487f3624170ae1548ada4defddacdca21adc47efcab99791b1edd3",
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+    },
+    "components/payments/migrations/0031-unclear-effects.sql": {
+      "sha256": "f3b4ec89a9538d811d0fa1832856e038f2558093569c4fd63028fd2b95e68f2f",
+      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
@@ -12503,8 +12523,8 @@
       "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components.json": {
-      "sha256": "70cbb35887b845371a356d0a05f1629044ff0472da96f0be85faae99cea7d941",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "3e10b7b6ee60ac4c4849740fbbfa203610bfdbb91cd9d81ed2f77723a1029cc9",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12699,8 +12719,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "af09fd5f55c1e88f0360aa8398a73f9d4c97a9fd672c92d66cec63c2487debe8",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "2335bee9788d62333e2f8b2de05d6650faa5a79aa3cce3ca3b22a6c79ca991cd",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12763,8 +12783,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "0245262352ae74dcd20fad162781b8848f12a4b0c1a30ba059d35a8009bf96e6",
-      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed; Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged"
+      "sha256": "1185d9c7d6a01dd08e0ff5bc11ec37c683958dc7e26f82b9beb6599641124880",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -12847,8 +12867,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "af9466bca9bfc75bf7e3e40907bca22a0f86bfb9551085ee8ddb9e714825f441",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c5ccc070af7d2e67d64c7b1ed179b78e26755fee6805c4deab57f39fabc050fb",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -12931,32 +12951,12 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "7c1949ddf1983e160904e87e3b2b8f209033239239dcb015398e8b5187ca68b2",
-      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed.; Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "0087fac771ddb73a78907c8f405ee96b062d1f6e3af95a19e5db454f5f580da1",
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
-    },
-    "components/core/migrations/0030-offer-versions.sql": {
-      "sha256": "a77a2c8b39c2d3d5a23753fdf6f91a4034b49c50a340de424956053ec8c017bf",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/inventory/migrations/0030-capacity-holds.sql": {
-      "sha256": "6e2d9e6f85953892d3fc25f9ce455c2cbfcce8c5769372ae894347c805d10105",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/orders/migrations/0030-write-authority.sql": {
-      "sha256": "c152766612b5f18146f3ad0786c9ed89d9ecc1dcce61af99cdc8f08de9de33c1",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
-    },
-    "components/core/migrations/0031-kernel-aftermath.sql": {
-      "sha256": "771653a4bc02e49c6bc131f17bed896b1423bf3c7a63ba57c9089751948d474a",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
-    },
-    "components/payments/migrations/0031-unclear-effects.sql": {
-      "sha256": "f3b4ec89a9538d811d0fa1832856e038f2558093569c4fd63028fd2b95e68f2f",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     }
   }
 }

@@ -1019,6 +1019,14 @@ ALTER TABLE ONLY public.inventory_reservations
 
 ALTER TABLE ONLY public.inventory_reservations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.kernel_agreement_acts
+    ADD CONSTRAINT kernel_agreement_acts_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
+
+ALTER TABLE ONLY public.kernel_agreement_acts
+    ADD CONSTRAINT kernel_agreement_acts_pkey PRIMARY KEY (tenant, agreement_id, verb, reference);
+
+ALTER TABLE ONLY public.kernel_agreement_acts FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.kernel_agreement_terms
     ADD CONSTRAINT kernel_agreement_terms_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
 
@@ -2596,6 +2604,8 @@ ALTER TABLE public.intelligence_goals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.inventory_reservations ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.kernel_agreement_acts ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.kernel_agreement_terms ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_agreements ENABLE ROW LEVEL SECURITY;
@@ -3597,6 +3607,43 @@ BEGIN
     RAISE EXCEPTION 'kernel meter readings are immutable; only an open period may close'
         USING ERRCODE = 'check_violation';
 END;
+$$;
+
+CREATE FUNCTION public.kernel_guard_state_event() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    party jsonb := NULLIF(current_setting('rac.kernel_party', true), '')::jsonb;
+BEGIN
+    IF party->>'named' !~ '^(company|cart|order):' THEN
+        IF TG_OP = 'UPDATE' AND OLD.entity_kind IN ('quote', 'agreement', 'ledger_account')
+           AND to_jsonb(NEW) - 'payload' = to_jsonb(OLD) - 'payload'
+           AND NEW.payload = public.kernel_referred(OLD.payload, party) THEN
+            RETURN NEW;
+        END IF;
+        IF TG_OP = 'DELETE' AND OLD.entity_kind = 'principal' AND OLD.entity_id = party->>'namedPrincipal'
+           AND NOT EXISTS (SELECT 1 FROM public.kernel_principals p WHERE p.tenant = OLD.tenant AND p.id = OLD.entity_id) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+    RAISE EXCEPTION 'kernel table % is append-only; use reversing entries', TG_TABLE_NAME
+        USING ERRCODE = 'check_violation';
+END;
+$$;
+
+CREATE FUNCTION public.kernel_referred(entry jsonb, party jsonb) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    SELECT entry
+        || CASE WHEN entry->'principal_id' = party->'namedPrincipal'
+            THEN jsonb_build_object('principal_id', party->'principal') ELSE '{}'::jsonb END
+        || CASE WHEN entry->'holder_ref' = party->'named'
+            THEN jsonb_build_object('holder_ref', party->'reference') ELSE '{}'::jsonb END
+        || CASE WHEN jsonb_typeof(entry->'parties') = 'array'
+            THEN jsonb_build_object('parties', (
+                SELECT COALESCE(jsonb_agg(CASE WHEN one.value = party->'namedPrincipal' THEN party->'principal' ELSE one.value END ORDER BY one.position), '[]'::jsonb)
+                FROM jsonb_array_elements(entry->'parties') WITH ORDINALITY AS one(value, position)))
+            ELSE '{}'::jsonb END
 $$;
 
 CREATE FUNCTION public.kernel_reject_mutation() RETURNS trigger
@@ -4646,11 +4693,17 @@ CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations US
 
 CREATE INDEX kernel_billing_schedule_turn_idx ON public.kernel_billing_schedule USING btree (tenant, available_at);
 
+CREATE INDEX kernel_ledger_entries_transaction_idx ON public.kernel_ledger_entries USING btree (tenant, transaction_id);
+
+CREATE INDEX kernel_ledger_transactions_agreement_idx ON public.kernel_ledger_transactions USING btree (tenant, agreement_id);
+
 CREATE INDEX kernel_mandate_approvals_action_idx ON public.kernel_mandate_approvals USING btree (tenant, mandate_id, action_digest);
 
 CREATE INDEX kernel_mandate_approvals_open_idx ON public.kernel_mandate_approvals USING btree (tenant, expires_at) WHERE (consumed_at IS NULL);
 
 CREATE INDEX kernel_obligations_deadline_idx ON public.kernel_obligations USING btree (tenant, due_at) WHERE ((state = 'ready'::text) AND (due_at IS NOT NULL) AND (overdue_at IS NULL));
+
+CREATE INDEX kernel_outbox_effects_open ON public.kernel_outbox_effects USING btree (updated_at) WHERE (state = ANY (ARRAY['dispatched'::text, 'awaiting_reconciliation'::text, 'unknown'::text]));
 
 CREATE INDEX kernel_state_events_agreement_idx ON public.kernel_state_events USING btree (tenant, agreement_id, entity_kind, entity_id) WHERE (agreement_id IS NOT NULL);
 
@@ -4777,6 +4830,8 @@ CREATE INDEX payment_disputes_open ON public.payment_disputes USING btree (tenan
 CREATE INDEX payment_instruments_customer ON public.payment_instruments USING btree (tenant, customer_id, state, created_at);
 
 CREATE INDEX payment_jobs_pending ON public.payment_jobs USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
+
+CREATE INDEX payment_jobs_unclear ON public.payment_jobs USING btree (tenant, available_at) WHERE (state = 'uncertain'::text);
 
 CREATE INDEX payment_risk_assessments_agent ON public.payment_risk_assessments USING btree (tenant, agent_key, created_at) WHERE (agent_key IS NOT NULL);
 
@@ -5099,6 +5154,8 @@ CREATE POLICY authenticated_scope ON public.intelligence_experiments AS RESTRICT
 CREATE POLICY authenticated_scope ON public.intelligence_goals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.kernel_agreement_acts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_agreement_terms AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5563,6 +5620,8 @@ CREATE POLICY core_tenant_scope ON public.intelligence_experiments USING (((curr
 CREATE POLICY core_tenant_scope ON public.intelligence_goals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_agreement_acts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_agreement_terms USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7371,6 +7430,16 @@ CREATE TABLE public.inventory_reservations (
     CONSTRAINT inventory_reservations_quantity_check CHECK ((quantity > 0))
 );
 
+CREATE TABLE public.kernel_agreement_acts (
+    tenant text NOT NULL,
+    agreement_id text NOT NULL,
+    verb text NOT NULL,
+    reference text NOT NULL,
+    principal_id text NOT NULL,
+    person_ref text NOT NULL,
+    acted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE public.kernel_agreement_terms (
     tenant text NOT NULL,
     agreement_id text NOT NULL,
@@ -8354,7 +8423,11 @@ CREATE TABLE public.payment_jobs (
     available_at timestamp with time zone DEFAULT now() NOT NULL,
     response jsonb,
     error text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    unclear_since timestamp with time zone,
+    checks integer DEFAULT 0 NOT NULL,
+    refused boolean DEFAULT false NOT NULL,
+    review_since timestamp with time zone
 );
 
 CREATE TABLE public.payment_provider_accounts (
@@ -9433,6 +9506,8 @@ CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFEREN
 
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
 
+CREATE TRIGGER trg_kernel_agreement_acts_immutable BEFORE DELETE OR UPDATE ON public.kernel_agreement_acts FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
 CREATE TRIGGER trg_kernel_agreement_terms_immutable BEFORE DELETE OR UPDATE ON public.kernel_agreement_terms FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
 CREATE TRIGGER trg_kernel_agreements_terms_fixed BEFORE UPDATE ON public.kernel_agreements FOR EACH ROW WHEN ((old.terms IS DISTINCT FROM new.terms)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
@@ -9453,7 +9528,7 @@ CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON 
 
 CREATE TRIGGER trg_kernel_obligations_due_fixed BEFORE UPDATE ON public.kernel_obligations FOR EACH ROW WHEN ((old.due_at IS DISTINCT FROM new.due_at)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
 
-CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_state_event();
 
 CREATE TRIGGER trg_kernel_state_events_publish AFTER INSERT ON public.kernel_state_events FOR EACH ROW WHEN ((new.event_type = ANY (ARRAY['agreement.committed'::text, 'obligation.satisfied'::text, 'obligation.overdue'::text, 'meter.closed'::text]))) EXECUTE FUNCTION public.publish_kernel_event();
 
@@ -9873,6 +9948,9 @@ COPY public.intelligence_goals (tenant, id, channel, data, revision, state, mand
 COPY public.inventory_reservations (tenant, attempt_id, product_id, quantity, released) FROM stdin;
 
 
+COPY public.kernel_agreement_acts (tenant, agreement_id, verb, reference, principal_id, person_ref, acted_at) FROM stdin;
+
+
 COPY public.kernel_agreement_terms (tenant, agreement_id, terms_seq, amendment_id, terms, effective_from, created_at) FROM stdin;
 
 
@@ -10113,7 +10191,7 @@ COPY public.payment_inbox (tenant, provider, event_id, data, received_at) FROM s
 COPY public.payment_instruments (tenant, id, customer_id, provider, adapter_version, account_ref, environment, method, reference, attempt_id, metadata, consent_version, state, created_at, revoked_at) FROM stdin;
 
 
-COPY public.payment_jobs (id, tenant, attempt_id, operation, request, fingerprint, state, lease_until, attempts, available_at, response, error, created_at) FROM stdin;
+COPY public.payment_jobs (id, tenant, attempt_id, operation, request, fingerprint, state, lease_until, attempts, available_at, response, error, created_at, unclear_since, checks, refused, review_since) FROM stdin;
 
 
 COPY public.payment_provider_accounts (tenant, app, channel, account_ref, environment, ready, data, updated_at) FROM stdin;
