@@ -288,7 +288,7 @@ pub async fn recent_attempts(a: &State, t: &str) -> Result<Vec<Value>> {
     } else {
         vec![t.to_owned(), live]
     };
-    let runs = ended_runs(&mut tx, &shops, None, false, ATTEMPTS).await?;
+    let runs = ended_runs(&mut tx, &shops, None, false, 5 * ATTEMPTS).await?;
     tx.commit().await?;
     let repeated = |digest: &str| builds.iter().filter(|b| b.brief_digest == digest).count();
     let mut attempts = builds
@@ -296,13 +296,14 @@ pub async fn recent_attempts(a: &State, t: &str) -> Result<Vec<Value>> {
         .take(ATTEMPTS as usize)
         .map(|b| projection::build_attempt(&b.facts(repeated(&b.brief_digest))))
         .collect::<Vec<_>>();
-    // A run whose builds are listed above adds nothing.
+    // A run whose builds are listed above adds nothing, nor does one that does not say what it was about; both are
+    // skipped before counting, so that they do not push out an attempt the next plan can learn from.
     attempts.extend(
         runs.iter()
             .filter(|run| builds.iter().all(|b| b.run_id.as_ref() != Some(&run.id)))
-            .filter_map(|run| projection::run_attempt(&run.facts())),
+            .filter_map(|run| projection::run_attempt(&run.facts()))
+            .take(ATTEMPTS as usize),
     );
-    attempts.truncate(2 * ATTEMPTS as usize);
     Ok(attempts)
 }
 

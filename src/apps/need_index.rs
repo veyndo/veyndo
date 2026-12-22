@@ -19,12 +19,22 @@ use veyndo_studio::domain::proposal::NATIVE;
 /// The bytes the directory may take in a planning prompt.
 const DIRECTORY: usize = 2800;
 
-/// The names a merchant may call an app by: its identifier and its name in every language of the package.
+/// The names a merchant may call an app by: its name in every language of the package, the English one first because the
+/// planning prompt is written in English, and its identifier.
 fn names(m: &Manifest) -> Vec<String> {
-    let mut names = vec![m.id.clone()];
-    names.extend(m.name.values().cloned());
-    names.sort();
-    names.dedup();
+    let english = |language: &str| language.split('-').next() == Some("en");
+    let (first, others): (Vec<_>, Vec<_>) = m.name.iter().partition(|(l, _)| english(l));
+    let mut names = Vec::new();
+    for name in first
+        .into_iter()
+        .chain(others)
+        .map(|(_, name)| name)
+        .chain([&m.id])
+    {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
     names
 }
 /// The entry of an app or of one of its operations.
@@ -158,9 +168,7 @@ fn directory(index: &NeedIndex) -> Value {
                 None => !e.id.contains('.'),
             })
             .filter_map(|e| {
-                // The longest name says the most; every language stays searchable on the server.
-                let name = e.names.iter().max_by_key(|n| n.chars().count());
-                let listed = match name {
+                let listed = match e.names.first() {
                     Some(name) => json!({"id":e.id,"name":name}),
                     None => json!(e.id),
                 };
@@ -267,6 +275,12 @@ mod tests {
         let listed = directory(&reader);
         assert_eq!(listed["restricted"], json!(reader.withheld.len()));
         assert!(!listed.to_string().contains("google_analytics"));
+        assert!(
+            directory(&manager)["installable"]
+                .as_array()
+                .unwrap()
+                .contains(&json!({"id":"app.engraving","name":"Product personalization"}))
+        );
         let hidden = build("shop", &[], &caller(&["catalog.read"]));
         assert!(!hidden.readable && hidden.withheld.is_empty());
         assert!(hidden.entries.iter().all(|e| e.app.is_none()));

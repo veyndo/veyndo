@@ -26,7 +26,7 @@ pub struct Explanation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Action {
-    /// `toolCall`, `proposal`, `simulation` or `applied`.
+    /// `toolCall`, `verdict`, `proposal`, `simulation` or `applied`.
     pub kind: String,
     /// The native operation of a tool call.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -59,7 +59,7 @@ pub struct Rationale {
 #[serde(rename_all = "camelCase")]
 pub struct Source {
     pub id: String,
-    /// `instruction`, `product`, `operation`, `document`, `externalSource`, `knowledge`, `facts`, `rule`, `orders`, `app`, `event`, `model` or `history`.
+    /// `instruction`, `product`, `operation`, `document`, `externalSource`, `knowledge`, `facts`, `rule`, `orders`, `app`, `indexEntry`, `event`, `model` or `history`.
     #[serde(rename = "type")]
     pub kind: String,
     /// The referenced record: an ID or a stable name, never its content.
@@ -97,10 +97,30 @@ pub struct RunEvidence {
     #[serde(deserialize_with = "lenient")]
     pub policy_revision: Option<i64>,
     pub proposal_repair: Value,
+    #[serde(deserialize_with = "lenient")]
+    pub verdict: Option<Decided>,
     pub simulation: Value,
     /// The prompt of a proposal that did not come from the merchant planner.
     #[serde(deserialize_with = "lenient")]
     pub prompt_id: Option<String>,
+}
+
+/// The verdict of a run: its kind, the reason and the index entries it rests on.
+#[derive(Deserialize)]
+pub struct Decided {
+    kind: String,
+    reason: String,
+    entries: Vec<Named>,
+    #[serde(default)]
+    derived: bool,
+}
+
+/// One index entry a verdict names.
+#[derive(Deserialize)]
+struct Named {
+    id: String,
+    #[serde(default)]
+    app: Option<String>,
 }
 
 /// Identity fields of a referenced record, as stored.
@@ -258,6 +278,9 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
             source_ids: instruction.iter().chain(call.iter()).cloned().collect(),
         });
     }
+    if let Some(decided) = &e.verdict {
+        actions.push(verdict(&mut sources, decided, instruction.as_ref()));
+    }
     let mut used: Vec<String> = instruction.iter().chain(started.iter()).cloned().collect();
     let written = view::<Written>(&e.proposal);
     let changed = written
@@ -368,6 +391,32 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
         actions,
         sources: sources.list,
         omitted_sources: sources.omitted,
+    }
+}
+
+/// The verdict's action: how the need was answered and the index entries that answer rests on.
+fn verdict(sources: &mut Sources, decided: &Decided, instruction: Option<&String>) -> Action {
+    let mut used: Vec<String> = instruction.into_iter().cloned().collect();
+    for entry in &decided.entries {
+        let scope = if entry.app.is_some() {
+            "apps.read"
+        } else {
+            "assistant.use"
+        };
+        used.extend(sources.add("indexEntry", &entry.id, None, None, scope));
+    }
+    Action {
+        kind: "verdict".into(),
+        tool: None,
+        at: None,
+        actor: None,
+        rationale: Rationale {
+            origin: if decided.derived { "planner" } else { "model" }.into(),
+            untrusted: true,
+            text: Some(decided.reason.clone()),
+            code: Some(decided.kind.clone()),
+        },
+        source_ids: used,
     }
 }
 
@@ -661,6 +710,41 @@ mod tests {
                 .source_ids
                 .iter()
                 .any(|id| source(id).scope == "orders.read")
+        );
+    }
+
+    #[test]
+    fn a_verdict_names_the_index_entries_it_rests_on() {
+        let mut e = evidence();
+        e.verdict = serde_json::from_value(json!({
+            "kind":"install","reason":"The app asks buyers.","derived":false,
+            "entries":[{"id":"catalog","app":null},{"id":"app.engraving","app":"engraving"}]
+        }))
+        .unwrap();
+        let full = json!(proposal(&e, None));
+        let action = &full["actions"][1];
+        assert_eq!(
+            (
+                &action["kind"],
+                &action["rationale"]["code"],
+                &action["rationale"]["untrusted"]
+            ),
+            (&json!("verdict"), &json!("install"), &json!(true))
+        );
+        let entries = |v: &Value| {
+            v["sources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| s["type"] == "indexEntry")
+                .map(|s| s["reference"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(entries(&full), ["catalog", "app.engraving"]);
+        assert_eq!(
+            entries(&visible(&full, |scope| scope == "assistant.use")),
+            ["catalog"],
+            "apps are named only to readers of apps"
         );
     }
 

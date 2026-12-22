@@ -169,11 +169,15 @@ impl DevelopmentHost for Host<'_> {
     }
 }
 impl veyndo_studio::ports::WorkHost for Host<'_> {
-    fn work_operations(&self, h: &RequestContext) -> Vec<(&'static str, Value)> {
+    fn work_operations(&self, h: &RequestContext) -> Vec<veyndo_studio::ports::WorkOperation> {
         capabilities::OPERATIONS
             .iter()
             .filter(|o| o.admitted(self.0, h))
-            .map(|o| (o.name, o.input_schema()))
+            .map(|o| veyndo_studio::ports::WorkOperation {
+                name: o.name,
+                description: o.purpose(),
+                input_schema: o.input_schema(),
+            })
             .collect()
     }
     fn bind_change<'a>(
