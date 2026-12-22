@@ -1248,8 +1248,8 @@
     },
     "components/apps/src/service/build_lineage.rs": {
       "status": "unproved",
-      "sha256": "7d4e9e4eabae876cffef947fabc7f6287f16732f7cde02e018b07cec61ce1b3b",
-      "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged"
+      "sha256": "5f910abcfd2c64b66c4ef964dee62a513888f7668cf543f64e823421acb14b77",
+      "review": "Agent review: the comment names the contract run of a new description next to a person as the source of new examples; the check of handed in versions is unchanged"
     },
     "components/apps/src/service/business_policy.rs": {
       "status": "unproved",
@@ -12242,8 +12242,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "c37f6a11ea32e7801dab77424f1c47ef523da95272f9bf88506dffd31e0a767c",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "670b3b302ebc848f60d805b5a7c13dbed8809281edd57eee9353460b50c75623",
+      "review": "Agent review: the comment names the contract run of a new description next to a person as the source of new examples; the check of handed in versions is unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12474,8 +12474,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "527d8e0a20ec75503ee9f0a2ea807af340db03d79019d4ef24caecd69fe74adc",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "c59c6f2e204ec1117c61931eb406822c5c23ab07ba3bdc2027dc2becc10c2b87",
+      "review": "Agent review: the comment names the contract run of a new description next to a person as the source of new examples; the check of handed in versions is unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
