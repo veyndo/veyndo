@@ -3,7 +3,7 @@
 use crate::domain::credentials::{email, hash_password, password, verify_password};
 use crate::store::broker::{self, Claims, assertion};
 use crate::store::merchant_accounts;
-use crate::store::sessions::{self, issue_session, issue_session_with_proof};
+use crate::store::sessions::{self, issue_password_session, issue_session_with_proof};
 use crate::types::events::PasswordChanged;
 use axum::Json;
 use axum::extract::State;
@@ -40,13 +40,14 @@ pub async fn credentials(
             "Merchant identity unavailable".into(),
         ))?;
     let user = row.id.clone();
-    if action == "verify-password" {
-        if !verify_password(secret, row.password_hash).await? {
+    let current = if action == "verify-password" {
+        if !verify_password(secret, row.password_hash.clone()).await? {
             return Err(Error(
                 StatusCode::UNAUTHORIZED,
                 "Invalid credentials".into(),
             ));
         }
+        row.password_hash
     } else {
         if row.password_initialized && claims.credential_revision != Some(row.credential_revision) {
             return Err(conflict(
@@ -54,18 +55,21 @@ pub async fn credentials(
             ));
         }
         let saved = hash_password(secret).await?;
-        broker::set_password(&mut tx, &user, saved).await?;
-        // Password recovery also invalidates older Studio sessions and unredeemed handoffs.
-        sessions::revoke_sessions_and_handoffs(&mut tx, &user).await?;
+        broker::set_password(&mut tx, &user, saved.clone()).await?;
+        // Password recovery also ends older Studio sessions, unredeemed handoffs and sign-ins that wait for a second factor.
+        sessions::revoke_all(&mut tx, &user).await?;
         let changed = PasswordChanged {
             user_id: &user,
             action: "password.changed",
             credential_revision: row.credential_revision + 1,
         };
         veyndo_core::events::emit(&mut *tx, shop, &changed).await?;
-    }
+        saved
+    };
     tx.commit().await?;
-    Ok(Json(issue_session(&a, &user, shop).await?))
+    Ok(Json(
+        issue_password_session(&a, &user, shop, &current).await?,
+    ))
 }
 /// Lists the active workspaces of a broker-verified account; it never provisions a shop.
 pub async fn lookup(

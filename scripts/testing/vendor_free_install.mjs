@@ -241,7 +241,7 @@ await step("recovers a password with a mailed link", async () => {
   }
   assert.equal(links.length, 1, "One mail with one link");
   assert.ok(links[0].startsWith(`${base}/#recover/`), "The link opens here");
-  await recovery.goto("about:blank");
+  // The link opens in the tab that asked for it, where only the fragment changes.
   await recovery.goto(links[0]);
   shop.password = `Recovered-owner-${randomUUID()}`;
   await recovery.getByLabel("Neues Passwort").fill(shop.password);

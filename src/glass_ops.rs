@@ -461,7 +461,10 @@ async fn glass_promote_http(
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
     let promotion = promotion_state(&mut tx, &t, &req.candidate_digest).await?;
+    tx.commit().await?;
+    // The state of the verifier is read over a connection of its own; nobody may wait for a second one while holding a first.
     quality::refuse_unmeasured(&a, promotion.as_ref()).await?;
+    let mut tx = a.core.db.begin().await?;
     let deployment = promote_deployment_cas(
         &mut tx,
         &t,

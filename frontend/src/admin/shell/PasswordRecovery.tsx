@@ -1,5 +1,5 @@
 /** Password recovery by mail: asks for the account's address, or sets the password a mailed link admits. It never signs anyone in. */
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Field, TextInput } from "../../kit/ui";
 import { shopApi } from "../../shared/api/shop-api";
 import { useLocale } from "../../shared/i18n/i18n";
@@ -23,6 +23,18 @@ export default function PasswordRecovery() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // A link opened in this tab changes only the fragment: the page stays and takes the new token itself.
+  useEffect(() => {
+    const change = () => {
+      const opened = takeToken();
+      if (!opened) return;
+      setToken(opened);
+      setNotice("");
+      setError("");
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;

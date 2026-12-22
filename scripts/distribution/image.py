@@ -8,12 +8,14 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 CRATE = re.compile(rb'/registry/src/[^/\0]+/([A-Za-z0-9_-]+?)-(\d+\.\d+\.\d+[A-Za-z0-9.+-]*)/')
-#: What each image keeps where. The binary is None for an image that only runs scripts.
+#: What each image keeps where. The binary is None for an image that only runs scripts. `programs` are the notices of
+#: programs that no package manager of the base system knows; their text belongs to the copied program, not to the repository.
 LAYOUT = {
     'commerce': {'root': 'app', 'binary': 'app/veyndo', 'bundles': 'app/frontend/dist/licenses'},
     'connectors': {'root': 'app', 'binary': 'app/connectors', 'bundles': None},
     'migration': {'root': 'app', 'binary': 'usr/local/bin/migration-assistant', 'bundles': None},
-    'verifier': {'root': 'app', 'binary': None, 'bundles': None},
+    'verifier': {'root': 'app', 'binary': None, 'bundles': None,
+                 'programs': {'Node.js': r'app/licenses/node\.txt', 'Chromium': r'ms-playwright/[^/]+/[^/]+/LICENSE\.headless_shell'}},
 }
 STANDARD_LIBRARY = 'licenses/rust-standard-library.html'
 
@@ -29,6 +31,7 @@ def repository_notices():
 
 def read(stream, layout):
     """One pass over the exported file system; keeps only the names and the few files the check needs."""
+    programs = re.compile('|'.join(layout.get('programs', {}).values()) or r'(?!)')
     names, links, kept = set(), {}, {}
     wanted = (layout['root'] + '/', layout['binary'] or 'app/', 'var/lib/dpkg/status')
     with tarfile.open(fileobj=stream, mode='r|') as archive:
@@ -38,6 +41,9 @@ def read(stream, layout):
                 links[name] = member.linkname
                 continue
             names.add(name)
+            if member.isfile() and programs.fullmatch(name):
+                kept[name] = archive.extractfile(member).read()
+                continue
             if not member.isfile() or not name.startswith(wanted):
                 continue
             below = name.removeprefix(layout['root'] + '/')
@@ -76,6 +82,9 @@ def problems(kind, names, links, kept, record):
             found.append(f'/{layout["root"]}/{target} is missing')
         elif hashlib.sha256(actual).digest() != hashlib.sha256(expected).digest():
             found.append(f'/{layout["root"]}/{target} differs from the repository')
+    for program, path in layout.get('programs', {}).items():
+        if not any(re.fullmatch(path, name) and b'opyright' in data for name, data in kept.items()):
+            found.append(f'the notices of {program} are missing')
     known = {(row['ecosystem'], row['name'], row['version']) for row in record['packages'] if kind in row['images']}
     if layout['binary']:
         binary = kept.get(layout['binary'])

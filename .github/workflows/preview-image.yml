@@ -10,10 +10,16 @@ on:
       - 'scripts/testing/ci_scope.py'
       - 'scripts/testing/test_ci_scope.py'
       # What decides which packages ship, what their notices say and how an installation starts.
+      # A changed feature links another crate without a changed lock file.
       - 'Cargo.lock'
+      - '**/Cargo.toml'
+      - 'frontend/package.json'
       - 'frontend/package-lock.json'
+      - 'frontend/vite*.config.ts'
+      - 'frontend/scripts/shipped-packages.ts'
       - 'deploy/**'
       - 'extensions/services/connectors/Dockerfile'
+      - 'extensions/apps/migration/Dockerfile'
       - 'compose.try.yaml'
       - 'scripts/try.sh'
       - 'scripts/glass/**'

@@ -64,7 +64,7 @@ pub(crate) fn get() -> &'static Config {
             http_api_only,
             shop_domain_suffix: env::var("SHOP_DOMAIN_SUFFIX").unwrap_or_default(),
             addresses: crate::page_shell::addresses(|name| env::var(name).ok()),
-            account_mail_shop: account_mail_shop(env::var("ACCOUNT_MAIL_SHOP").ok()),
+            account_mail_shop: account_mail_shop(|name| env::var(name).ok()),
             listener_url: database.listener_url.clone(),
             allow_bootstrap: flag("ALLOW_BOOTSTRAP_AUTH", true),
             paypal_accounts,
@@ -101,11 +101,16 @@ use veyndo_core::store::config::flag;
 pub(crate) use veyndo_core::store::config::number;
 
 /// The shop that sends account mail; an empty setting names none, an impossible shop ID stops the start.
-fn account_mail_shop(setting: Option<String>) -> Option<String> {
-    let shop = setting.filter(|s| !s.trim().is_empty())?;
+/// The links in these mails lead to this installation, so its address has no default here.
+fn account_mail_shop(setting: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let shop = setting("ACCOUNT_MAIL_SHOP").filter(|s| !s.trim().is_empty())?;
     assert!(
         veyndo_core::validate_tenant(&shop).is_ok(),
         "ACCOUNT_MAIL_SHOP must be a shop ID"
+    );
+    assert!(
+        setting("COMMERCE_PUBLIC_ORIGIN").is_some_and(|value| web_address(&value)),
+        "ACCOUNT_MAIL_SHOP needs COMMERCE_PUBLIC_ORIGIN, the address its password links lead to"
     );
     Some(shop)
 }
@@ -205,6 +210,19 @@ fn frame_origin(origin: &str) -> bool {
     })
 }
 
+/// An address a browser can open, without a path. `host:port` alone is none: it reads as a scheme.
+fn web_address(value: &str) -> bool {
+    reqwest::Url::parse(value).is_ok_and(|url| {
+        ["http", "https"].contains(&url.scheme())
+            && url.host_str().is_some()
+            && url.path() == "/"
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
+}
+
 /// A setting's name, how a refusal describes it, and whether a value is usable.
 type Needed = (&'static str, &'static str, fn(&str) -> bool);
 
@@ -241,7 +259,7 @@ fn missing_settings(setting: impl Fn(&str) -> Option<String>) -> Vec<&'static st
         (
             "COMMERCE_PUBLIC_ORIGIN",
             "COMMERCE_PUBLIC_ORIGIN (address under which browsers reach this installation)",
-            |value| reqwest::Url::parse(value).is_ok(),
+            web_address,
         ),
     ];
     needed
@@ -262,7 +280,7 @@ fn json_object(key: &str, fallback: Option<&str>) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use super::{connector_services, frame_origins, missing_settings};
+    use super::{account_mail_shop, connector_services, frame_origins, missing_settings};
     use std::collections::BTreeMap;
 
     fn complete() -> BTreeMap<&'static str, String> {
@@ -299,6 +317,30 @@ mod tests {
             missing(&unknown),
             ["INSTALLATION must be complete or unset"]
         );
+    }
+
+    #[test]
+    fn account_mail_needs_the_address_its_links_lead_to() {
+        let shop = |origin: Option<&'static str>| {
+            std::panic::catch_unwind(|| {
+                account_mail_shop(|name| match name {
+                    "ACCOUNT_MAIL_SHOP" => Some("account-mail".into()),
+                    _ => origin.map(str::to_owned),
+                })
+            })
+        };
+        for origin in ["https://shop.example.test", "http://192.168.1.5:8788/"] {
+            assert_eq!(shop(Some(origin)).unwrap().as_deref(), Some("account-mail"));
+        }
+        for origin in [
+            None,
+            Some(""),
+            Some("shop.example.test:8443"),
+            Some("https://shop.example.test/studio"),
+        ] {
+            assert!(shop(origin).is_err(), "{origin:?}");
+        }
+        assert_eq!(account_mail_shop(|_| None), None);
     }
 
     #[test]

@@ -52,7 +52,7 @@ pub async fn prepare(a: &State, email: &str, locale: &str, origin: &str) -> Resu
     }))
 }
 
-/// Sets the password of the account the link names, revokes its sessions and records the change. The person signs in afterwards, with the second factor if the account has one.
+/// Sets the password of the account the link names, ends its sessions and every sign-in begun with the old password, and records the change. The person signs in afterwards, with the second factor if the account has one.
 pub async fn complete(a: &State, token: &str, password: String) -> Result<()> {
     let refused = || {
         Error(
@@ -71,7 +71,7 @@ pub async fn complete(a: &State, token: &str, password: String) -> Result<()> {
     broker::set_password(&mut tx, &user, saved).await?;
     // Opening the link proves access to the mailbox.
     broker::mark_verified(&mut tx, &user).await?;
-    sessions::revoke_sessions_and_handoffs(&mut tx, &user).await?;
+    sessions::revoke_all(&mut tx, &user).await?;
     if let Some(shop) = broker::workspaces(&mut tx, &user).await?.first() {
         let changed = PasswordChanged {
             user_id: &user,

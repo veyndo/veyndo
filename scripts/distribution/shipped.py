@@ -66,7 +66,7 @@ def cargo_graph(output):
         depth, name, version, origin, licence = int(match[1]), match[2], match[3], match[4], match[5].strip()
         key = f'{name} {version}'
         rows[key] = {'ecosystem': 'cargo', 'name': name, 'version': version, 'licence': licence or None,
-                     'local': '(/' in origin}
+                     'local': next(iter(re.findall(r'\((/[^)]*)\)', origin)), None)}
         edges.setdefault(key, set())
         path[depth:] = [key]
         if depth:
@@ -115,6 +115,26 @@ def crates():
     shipped = [dict(row, images=sorted(row['images'])) for _, row in sorted(linked.items())]
     tools = [row for name, row in sorted(others.items()) if name not in linked and not row['local']]
     return shipped, tools
+
+
+def own_crates(rows, components, policy):
+    """Names of the linked crates that are built from folders of this repository and stand under its licence. The registry
+    check does not see such a folder, so one that states another licence is the work of others and needs a vendored entry."""
+    reviewed = [path.rstrip('/') for path in (*(row['path'] for row in components.values()),
+                                              *(path for row in policy['vendored'] for path in row['paths']))]
+    own, foreign = [], []
+    for row in filter(lambda row: row['local'], rows):
+        folder = os.path.relpath(row['local'], ROOT)
+        stated = tomllib.loads((Path(row['local']) / 'Cargo.toml').read_text())['package']
+        ours = 'license' not in stated and stated.get('license-file') == ('LICENSE' if folder == '.' else {'workspace': True})
+        if ours or any(folder == path or folder.startswith(path + '/') for path in reviewed):
+            own.append(row['name'])
+        else:
+            foreign.append(f'cargo package {row["name"]} {row["version"]} in {folder} ({stated.get("license") or stated.get("license-file") or "no licence"})')
+    if foreign:
+        raise ValueError('Folders of this repository that do not state its own licence are linked into an image without a vendored entry in '
+                         'deploy/licenses/policy.json: ' + ', '.join(foreign))
+    return own
 
 
 def cargo_checksums():

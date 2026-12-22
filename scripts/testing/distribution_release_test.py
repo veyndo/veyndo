@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Negative controls for a release: an unallowed licence, a removed notice, an image behind a sign-in and a fixed address of ours each stop it."""
+from fnmatch import fnmatchcase
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import json
+import os
 from pathlib import Path
+import re
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
@@ -82,9 +85,33 @@ class ShippedCrates(unittest.TestCase):
         self.assertIsNone(rows['three 3.0.0']['licence'])
         self.assertTrue(rows['veyndo 1.0.0']['local'])
 
+    def test_a_folder_of_the_repository_under_another_licence_needs_a_vendored_entry(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder).resolve()
+            row = {'name': 'copied', 'version': '1.0.0', 'local': str(path)}
+            for licence, stated in (('license = "GPL-3.0"', 'GPL-3.0'), ('license-file = "COPYING"', 'COPYING'), ('', 'no licence')):
+                (path / 'Cargo.toml').write_text(f'[package]\nname = "copied"\nversion = "1.0.0"\n{licence}\n')
+                with self.assertRaisesRegex(ValueError, rf'cargo package copied 1\.0\.0 in \S+ \({stated}\)'):
+                    shipped.own_crates([row], {}, RULES)
+                listed = {'vendored': [{'paths': [os.path.relpath(path, shipped.ROOT)]}]}
+                self.assertEqual(shipped.own_crates([row], {}, listed), ['copied'])
+            (path / 'Cargo.toml').write_text('[package]\nname = "copied"\nversion = "1.0.0"\nlicense-file.workspace = true\n')
+            self.assertEqual(shipped.own_crates([row], {}, RULES), ['copied'])
+
     def test_every_image_of_the_record_links_crates(self):
         summary = json.loads(notices.RECORD.read_text())['summary']
         self.assertTrue(all(count > 100 for count in summary['crates'].values()), summary)
+
+
+class PullRequests(unittest.TestCase):
+    def test_a_change_of_what_ships_is_measured_before_it_is_merged(self):
+        workflow = (shipped.ROOT / '.github/workflows/preview-image.yml').read_text()
+        listed = re.findall(r"^      - '([^']+)'$", workflow.split('pull_request:')[1].split('workflow_dispatch:')[0], re.M)
+        deciding = [*shipped.IMAGES.values(), 'deploy/Dockerfile.verifier', 'Cargo.lock', 'Cargo.toml', 'components/core/Cargo.toml',
+                    'frontend/package-lock.json', 'frontend/package.json', 'frontend/vite.config.ts', 'frontend/scripts/shipped-packages.ts',
+                    'deploy/licenses/policy.json', 'deploy/verifier/package-lock.json']
+        self.assertEqual([path for path in deciding if not any(fnmatchcase(path, pattern.replace('**/', '*')) for pattern in listed)], [])
+        self.assertTrue(all((shipped.ROOT / path).is_file() for path in deciding))
 
 
 class VerifierTools(unittest.TestCase):
@@ -131,9 +158,13 @@ class FinishedImage(unittest.TestCase):
     def contents(self, kind='commerce'):
         files = {f'app/{name}': data for name, data in image.repository_notices().items()}
         crates = [row for row in self.record['packages'] if row['ecosystem'] == 'cargo' and kind in row['images']]
-        files[image.LAYOUT[kind]['binary']] = b'\0'.join(
-            f'/usr/local/cargo/registry/src/index.crates.io-1/{row["name"]}-{row["version"]}/src/lib.rs'.encode() for row in crates)
-        files[f'app/{image.STANDARD_LIBRARY}'] = b'Copyright notices for the Rust standard library'
+        if kind == 'verifier':
+            files.update({'app/licenses/node.txt': b'Copyright Node.js contributors',
+                          'ms-playwright/chromium_headless_shell-1/linux/LICENSE.headless_shell': b'Copyright The Chromium Authors'})
+        else:
+            files[image.LAYOUT[kind]['binary']] = b'\0'.join(
+                f'/usr/local/cargo/registry/src/index.crates.io-1/{row["name"]}-{row["version"]}/src/lib.rs'.encode() for row in crates)
+            files[f'app/{image.STANDARD_LIBRARY}'] = b'Copyright notices for the Rust standard library'
         for bundle in ('main', 'mcp', 'gallery') if kind == 'commerce' else ():
             packages = ['node_modules/' + row['name'] for row in self.record['packages'] if bundle in row.get('bundles', [])]
             files[f'app/frontend/dist/licenses/{bundle}.json'] = json.dumps({'packages': packages}).encode()
@@ -154,6 +185,17 @@ class FinishedImage(unittest.TestCase):
     def test_complete_images_pass(self):
         self.assertEqual(self.problems(self.contents()), [])
         self.assertEqual(self.problems(self.contents('connectors'), 'connectors'), [])
+        self.assertEqual(self.problems(self.contents('verifier'), 'verifier'), [])
+
+    def test_a_program_without_its_notices_stops_the_run(self):
+        for name, program in (('app/licenses/node.txt', 'Node.js'),
+                              ('ms-playwright/chromium_headless_shell-1/linux/LICENSE.headless_shell', 'Chromium')):
+            for change in (None, b''):
+                files = self.contents('verifier')
+                del files[name]
+                if change is not None:
+                    files[name] = change
+                self.assertEqual(self.problems(files, 'verifier'), [f'the notices of {program} are missing'])
 
     def test_a_removed_or_changed_notice_stops_the_run(self):
         for name in ('app/licenses/THIRD_PARTY_NOTICES.txt', 'app/LICENSE', 'app/THIRD_PARTY.md',
@@ -239,7 +281,8 @@ class FixedAddresses(unittest.TestCase):
         self.assertIn('PASS 1 reviewed', addresses.check([known], self.rows))
         for path, text in (('src/b.rs', '\nlet server = "https://api.veyndo.ai";'), ('frontend/src/x.ts', '\nhost.endsWith(".veyndo.ai")'),
                            ('src/b.rs', '\n"shop.p01.code.run"'), ('compose.try.yaml', '\nimage: ghcr.io/elsewhere/server:preview'),
-                           ('src/b.rs', '\n// raw.githubusercontent.com/veyndo/packages/main/index.json')):
+                           ('src/b.rs', '\n// raw.githubusercontent.com/veyndo/packages/main/index.json'),
+                           ('fixtures/demo/products.json', '\n"https://www.veyndo.ai/media/coat.jpg"')):
             with self.assertRaisesRegex(ValueError, f'{path}:2 contains '):
                 addresses.check([known, (path, text)], self.rows)
 
@@ -260,6 +303,11 @@ class FixedAddresses(unittest.TestCase):
         self.assertEqual(after, {('src/a.rs', 'b.veyndo.ai'): 5})
         self.assertFalse(addresses.shipped('src/README.md') or addresses.shipped('extensions/x/tests/a.rs'))
         self.assertTrue(addresses.shipped('scripts/try.sh') and addresses.shipped('sdks/cli/src/main.rs'))
+
+    def test_every_folder_an_image_is_built_from_is_searched(self):
+        """Configuration of the build tools and saved query metadata hold no text that a server shows or opens."""
+        copied = {path for path in shipped.build_inputs() if not path.startswith(('.cargo/', '.sqlx/')) and not addresses.OUTSIDE.search(path)}
+        self.assertEqual([path for path in sorted(copied) if '/' in path and not addresses.shipped(path) and path not in addresses.LISTS], [])
 
     def test_the_repository_names_none(self):
         self.assertIn('PASS', addresses.check())

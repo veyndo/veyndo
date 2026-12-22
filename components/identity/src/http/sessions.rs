@@ -1,7 +1,7 @@
 //! Login, logout and personal workspace discovery.
 use crate::domain::credentials::{email, verify_password};
 use crate::store::merchant_accounts;
-use crate::store::sessions::{self, issue_session, user_data};
+use crate::store::sessions::{self, issue_password_session, user_data};
 use crate::types::envelopes::Login;
 use axum::Json;
 use axum::extract::State;
@@ -22,20 +22,23 @@ pub async fn user_login(
     }
     let row = merchant_accounts::by_email(&a.db, &email).await?;
     let saved=row.as_ref().map(|r|r.password_hash.clone()).unwrap_or_else(||"$argon2id$v=19$m=19456,t=2,p=1$MTIzNDU2Nzg5MDEyMzQ1Ng$lo5xAWIznNfPKgoIj+puNrTmiUVwvthCpdHQt31aaCk".into());
-    if !verify_password(p.into(), saved).await? || row.is_none() {
+    let verified = verify_password(p.into(), saved).await?;
+    let Some(account) = row.filter(|_| verified) else {
         return Err(Error(
             StatusCode::UNAUTHORIZED,
             "Invalid credentials".into(),
         ));
-    }
-    let user = row.unwrap().id;
+    };
+    let user = account.id;
     let membership = merchant_accounts::first_shop(&a.db, &user)
         .await?
         .ok_or(Error(
             StatusCode::FORBIDDEN,
             "No active workspace membership".into(),
         ))?;
-    Ok(Json(issue_session(&a, &user, &membership).await?))
+    Ok(Json(
+        issue_password_session(&a, &user, &membership, &account.password_hash).await?,
+    ))
 }
 pub async fn user_session(
     State(a): State<veyndo_core::State>,

@@ -140,6 +140,8 @@ export function TrustedHostShell({
   );
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const activeDigestRef = useRef<string | null>(null);
+  /** Counts the reads of the live experience: an answer that a later read has overtaken is dropped. */
+  const activeReadRef = useRef(0);
   const [chosenSurface, setChosenSurface] = useState<Surface | null>(null);
   const surface = chosenSurface ?? firstSurface;
   const [modelId, setModelId] = useState("");
@@ -200,6 +202,8 @@ export function TrustedHostShell({
   );
 
   const loadActive = useCallback(async () => {
+    const read = ++activeReadRef.current;
+    const overtaken = () => read !== activeReadRef.current;
     setError("");
     try {
       const path = withQuery(
@@ -209,6 +213,7 @@ export function TrustedHostShell({
         { surface },
       );
       const res = (await request(path, undefined, "GET")) as DeploymentState;
+      if (overtaken()) return;
       activeDigestRef.current =
         res?.deployment?.activeDigest ?? res?.activeDigest ?? null;
       setActiveState(res);
@@ -244,6 +249,7 @@ export function TrustedHostShell({
                 )) as { result?: unknown };
                 ledgerResult = led?.result ?? null;
               }
+              if (overtaken()) return;
               const verifiedSnapshot = {
                 reloadedFromServer: true,
                 lastIdempotencyKey: ref.idempotencyKey || null,
@@ -269,7 +275,8 @@ export function TrustedHostShell({
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (!overtaken())
+        setError(err instanceof Error ? err.message : String(err));
     }
   }, [request, mode, surface, storageKey, eisBasePath]);
 
@@ -351,7 +358,12 @@ export function TrustedHostShell({
         undefined,
         "GET",
       )) as RunResponse;
-      setCandidate((current) => candidateOf(res) ?? current);
+      // After a change of the surface there is no candidate any more; a late answer brings none back.
+      setCandidate((current) =>
+        current?.runId === candidateRun
+          ? (candidateOf(res) ?? current)
+          : current,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }

@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 from testing import app_approval
 from testing.runtime import ROOT
@@ -180,7 +181,9 @@ class Installation:
     def publish_page(self, shop, offer):
         self.allow_quotes(shop, offer)
         page = self.build_page(shop, offer)
-        self.promote(shop, page, 409)
+        # More refusals at once than the server has database connections: each one still gets its answer.
+        with ThreadPoolExecutor(12) as together:
+            list(together.map(lambda _: self.promote(shop, page, 409), range(12)))
         self.measured(shop, page)
         self.promote(shop, page)
         return self.live_page(shop, page)

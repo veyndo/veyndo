@@ -46,7 +46,7 @@ def anonymous_headers(answer, reference):
 
 
 def anonymous_image(reference, platforms=('linux/amd64',)):
-    """Read the manifest and find every layer without signing in; returns the digests per platform."""
+    """Read the manifest of every platform without signing in; returns the image digest per platform. Layers share the visibility of their package."""
     registry, repository, tag = split(reference)
     scheme = 'http' if registry.split(':')[0] in ('127.0.0.1', 'localhost') else 'https'
     base = f'{scheme}://{registry}/v2/{repository}'

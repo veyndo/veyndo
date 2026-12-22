@@ -49,7 +49,9 @@ gets a link that sets a new password. No service outside the installation is nee
    controls that app also controls the messages with the links.
 2. Allow its mail server: `EMAIL_SMTP_HOSTS=mail.example.com` for the connector service.
 3. Connect the Email app in that shop and switch delivery on.
-4. Set `ACCOUNT_MAIL_SHOP=<shop ID>` for the commerce service and restart it.
+4. Set `ACCOUNT_MAIL_SHOP=<shop ID>` for the commerce service and restart it. The
+   server refuses to start when `COMMERCE_PUBLIC_ORIGIN` is missing, because the links
+   lead there.
 
 What holds for every link:
 
@@ -57,8 +59,9 @@ What holds for every link:
   and is signed with a key derived from `PLATFORM_SECRET_KEY`. Any password change makes
   it unusable, so it works once.
 - It leads to `COMMERCE_PUBLIC_ORIGIN`. A request cannot choose another address.
-- Using it ends all sessions of the account and signs nobody in. Two-factor sign-in
-  stays switched on and is asked for at the next sign-in.
+- Using it ends all sessions of the account and every sign-in begun with the old
+  password, and signs nobody in. Two-factor sign-in stays switched on and is asked for
+  at the next sign-in.
 - The answer to a request is the same for a known and an unknown address. Requests are
   limited per network and per account like sign-in attempts.
 

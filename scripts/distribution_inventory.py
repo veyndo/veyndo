@@ -247,7 +247,7 @@ def judge(packages, rules):
     return packages
 
 
-def shipped_packages(rules, bundles=shipped.BUNDLES):
+def shipped_packages(rules, components, bundles=shipped.BUNDLES):
     """Everything the images ship, with its licence decision, plus the crates that are not linked."""
     crates, tools = shipped.crates()
     checksums = shipped.cargo_checksums()
@@ -255,14 +255,13 @@ def shipped_packages(rules, bundles=shipped.BUNDLES):
     packages = judge(external + shipped.npm_packages(bundles), rules)
     for row in packages:
         row.pop('local', None)
-    own = [row['name'] for row in crates if row['local']]
-    return packages, own, tools
+    return packages, shipped.own_crates(crates, components, rules), tools
 
 
 def release_notices(rules, bundles=shipped.BUNDLES):
     """The two generated files: the notices text and the record that later checks compare."""
-    packages, own, tools = shipped_packages(rules, bundles)
     components = json.loads((ROOT / 'components.lock.json').read_text())['components']
+    packages, own, tools = shipped_packages(rules, components, bundles)
     vendored = [dict(row) for row in shipped.vendored(rules, components)]
     facts = notices.collect(packages)
     text = notices.render(packages, facts, vendored, components)

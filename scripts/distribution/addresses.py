@@ -14,11 +14,13 @@ OURS = re.compile(
     r'|sthamann\.github\.io|[a-z0-9.-]+\.code\.run'
     r'|(?:github\.com|raw\.githubusercontent\.com|api\.github\.com/repos)/(?:veyndo|vendune|sthamann)(?:/[\w.-]+)?'
     r'|ghcr\.io(?:/[\w.-]+)*)(?![\w-])', re.I)
-#: Everything a server, a browser, a command line tool or an installation script is made of.
+#: Everything a server, a browser, a command line tool or an installation script is made of. Migrations, profiles, reviewed
+#: app manifests and the demo shop below fixtures/ are compiled into the server.
 SHIPPED = ('src/', 'components/', 'crates/', 'extensions/', 'contracts/', 'sdks/', 'templates/', 'deploy/', 'frontend/',
+           'migrations/', 'profiles/', 'fixtures/', 'reference/app-manifests/', 'tools/',
            'compose.yaml', 'compose.try.yaml', 'scripts/try.sh', 'scripts/prepare_host.py', 'scripts/glass/')
 #: Documents and tests describe or exercise addresses; they do not run in an installation.
-OUTSIDE = re.compile(r'\.md$|(?:^|/)(?:tests?|fixtures|\.github)/|(?:^|/)tests?\.rs$|\.test\.tsx?$|^deploy/(?:notices|licenses)/')
+OUTSIDE = re.compile(r'\.md$|(?:^|/)(?:tests?|\.github)/|/fixtures/|(?:^|/)tests?\.rs$|\.test\.tsx?$|^deploy/(?:notices|licenses)/')
 #: A formatted Rust test module: it ends at the closing brace with the indentation of its attribute.
 TEST_MODULE = re.compile(r'^( *)#\[cfg\(test\)\]\n(?: *#\[[^\n]*\]\n)*\1(?:pub(?:\([^)]*\))? )?mod \w+ \{\n.*?^\1\}$', re.M | re.S)
 KINDS = {

@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 KEYS = ('DB_PASSWORD', 'PLATFORM_SECRET_KEY', 'CONNECTOR_SECRET_KEY', 'CONNECTOR_GATEWAY_TOKEN', 'GLASS_QA_SIGNING_KEY')
 DOCKER = '''#!/bin/sh
+[ "$*" != info ] || exit "${DOCKER_STOPPED:-0}"
 echo "$*" >> "$RECORD"
 case "$*" in
   "volume inspect "*) exit "${VOLUME_MISSING:-1}";;
@@ -74,6 +75,13 @@ class TryScript(unittest.TestCase):
         done = self.run_script(VOLUME_MISSING='0')
         self.assertEqual(done.returncode, 1)
         self.assertIn('Restore that file', done.stderr)
+        self.assertFalse(self.keys.exists())
+
+    def test_without_docker_nothing_is_generated(self):
+        """A stopped Docker cannot say whether data exists, so new keys could lock that data out."""
+        done = self.run_script(DOCKER_STOPPED='1')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('Docker does not answer', done.stderr)
         self.assertFalse(self.keys.exists())
 
     def test_a_service_that_does_not_run_fails_the_start_and_is_named(self):

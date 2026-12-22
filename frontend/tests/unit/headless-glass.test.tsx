@@ -148,6 +148,59 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     expect((promote as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("shows only what belongs to the chosen surface when earlier answers arrive late", async () => {
+    const late: (() => void)[] = [];
+    const run = {
+      id: "g",
+      state: "queued",
+      candidateDigest: "c".repeat(64),
+    };
+    let measured = false;
+    const request = vi.fn(async (path: string) => {
+      if (path.includes("/glass/active")) {
+        const storefront = path.includes("surface=storefront");
+        if (storefront)
+          await new Promise<void>((resolve) => late.push(resolve));
+        const activeDigest = (storefront ? "a" : "b").repeat(64);
+        return { active: true, deployment: { activeDigest, revision: 1 } };
+      }
+      if (path.endsWith("/glass/runs/g")) {
+        measured = true;
+        await new Promise<void>((resolve) => late.push(resolve));
+      }
+      return { run, promotion: { allowed: false, reason: "auditMissing" } };
+    });
+    render(
+      <LocaleProvider>
+        <TrustedHostShell request={request} tenant="demo" mode="merchant" />
+      </LocaleProvider>,
+    );
+    fireEvent.change(screen.getAllByRole("textbox")[0], {
+      target: { value: "retail@1.0.0" },
+    });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(
+        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(measured).toBe(true);
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "admin" },
+      });
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(document.body.textContent).toContain("b".repeat(64));
+      late.forEach((arrive) => arrive());
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(document.body.textContent).toContain("b".repeat(64));
+      expect(document.body.textContent).not.toContain("a".repeat(64));
+      expect(screen.queryByTestId("glass-quality-status")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens the design dock and takes proposals only in the merchant preview", async () => {
     const request = vi.fn(async (path: string) =>
       path.includes("/glass/active")

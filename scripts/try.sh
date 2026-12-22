@@ -46,6 +46,8 @@ refuse_key() {
 }
 
 check_keys() {
+  # A stopped Docker cannot say whether data exists, and new keys would lock existing data out.
+  docker info >/dev/null 2>&1 || { echo 'Docker does not answer. Start it, then run this again.' >&2; exit 1; }
   # Data without its keys would start with a wrong database password and unreadable secrets.
   if [ ! -f "$env_file" ] && docker volume inspect "${project}_try-data" >/dev/null 2>&1; then
     echo "The data of this installation exists (volume ${project}_try-data), but its keys in $env_file do not. Restore that file from your copy, or choose another TRY_PROJECT for a new installation." >&2

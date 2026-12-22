@@ -1,5 +1,5 @@
 /** Password recovery by mail: the offered entry, the constant answer, the one-time link and a refused one. */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import PasswordRecovery from "../../src/admin/shell/PasswordRecovery";
@@ -64,6 +64,19 @@ it("takes the token out of the address and sets the password with it", async () 
     password: "a new passphrase",
   });
   expect(screen.getByRole("link")).toHaveAttribute("href", "#login");
+});
+it("takes a link that is opened in the tab that asked for it", async () => {
+  api.mockResolvedValue({ accepted: true, minutes: 30 });
+  render(<PasswordRecovery />, { wrapper: LocaleProvider });
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("E-Mail-Adresse"), "a@example.test");
+  await user.click(screen.getByRole("button", { name: "Link senden" }));
+  await screen.findByRole("status");
+  history.replaceState(null, "", "/#recover/one-time.token");
+  fireEvent(window, new HashChangeEvent("hashchange"));
+  expect(await screen.findByLabelText("Neues Passwort")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(location.hash).toBe("#recover");
 });
 it("names a refused link and offers a new one", async () => {
   history.replaceState(null, "", "/#recover/used");
