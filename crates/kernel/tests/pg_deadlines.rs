@@ -9,11 +9,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use veyndo_kernel::billing::BillingInterval;
 use veyndo_kernel::binding::{Amendment, ModelDefinition, OfferVersion, SELLER_PARTY};
-use veyndo_kernel::effects::MeterReading;
+use veyndo_kernel::effects::{Attestation, AttestationMode, MeterReading};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::store::{
-    Acceptance, DuePeriod, PeriodClose, PeriodSide, PgKernelStore, SHOP_WORKER,
+    Acceptance, DuePeriod, PeriodClaim, PeriodClose, PeriodSide, PgKernelStore, SHOP_WORKER,
 };
 use veyndo_kernel::terms::{TermsChange, period_begin};
 use veyndo_kernel::traits::{
@@ -293,6 +293,13 @@ impl Shop {
         Ok(())
     }
 
+    async fn claim(&self, agreement: &str, period: &str) -> PeriodClaim {
+        let mut tx = self.begin().await;
+        PgKernelStore::period_claim_in_conn(&mut tx, &self.tenant, agreement, period)
+            .await
+            .unwrap()
+    }
+
     async fn obligations(&self, agreement: &str) -> BTreeMap<String, String> {
         let mut tx = self.begin().await;
         PgKernelStore::list_obligations_in_conn(&mut tx, &self.tenant, agreement)
@@ -301,6 +308,29 @@ impl Shop {
             .into_iter()
             .map(|(id, node)| (node.node_key, id))
             .collect()
+    }
+
+    async fn attest(&self, agreement: &str, obligation: &str) {
+        let mut tx = self.begin().await;
+        let id = uuid::Uuid::new_v4().to_string();
+        PgKernelStore::attest_in_conn(
+            &mut tx,
+            &Attestation {
+                tenant: self.tenant.clone(),
+                id: id.clone(),
+                agreement_id: agreement.into(),
+                obligation_id: obligation.into(),
+                attester_principal_id: "merchant".into(),
+                attestation_type: "test:done".into(),
+                proof_digest: canonical_sha256(&id).unwrap(),
+                evidence: json!({}),
+                idempotency_key: id,
+            },
+            AttestationMode::Settle,
+        )
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
     }
 
     async fn mark(&self, ids: &[String]) -> Vec<String> {
@@ -352,7 +382,7 @@ async fn a_period_is_taken_by_one_worker_and_closed_once() {
     // The second worker finds nothing to take while the first one has it, and does not wait.
     assert_eq!(shop.take_now().await, None);
     assert_eq!(shop.close(&mut first, &due).await, 570);
-    PgKernelStore::plan_next_period_in_conn(&mut first, &shop.tenant, &due, true)
+    PgKernelStore::plan_next_period_in_conn(&mut first, &shop.tenant, &due, PeriodClaim::Used)
         .await
         .unwrap();
     // The first worker stops before its transaction ends.
@@ -364,7 +394,7 @@ async fn a_period_is_taken_by_one_worker_and_closed_once() {
     let again = shop.take(&mut second).await.unwrap();
     assert_eq!(again, due);
     assert_eq!(shop.close(&mut second, &again).await, 577);
-    PgKernelStore::plan_next_period_in_conn(&mut second, &shop.tenant, &again, true)
+    PgKernelStore::plan_next_period_in_conn(&mut second, &shop.tenant, &again, PeriodClaim::Used)
         .await
         .unwrap();
     second.commit().await.unwrap();
@@ -424,6 +454,138 @@ async fn a_failed_period_is_tried_again_later_with_its_reason() {
     assert_eq!(pauses, [30, 60, 120]);
 }
 
+/// Usage goes only where a bill will find it: into a period of the agreed length that is not over for the shop yet.
+#[tokio::test]
+async fn usage_is_taken_for_periods_the_shop_still_bills_only() {
+    let shop = Shop::open("due-keys").await;
+    let agreement = shop.agree(vec![node("usage", monthly())], vec![]).await;
+    for other in ["2027-01-15", "2027", "January", "sub-1:2027-Q1"] {
+        let refused = shop.meter(&agreement, other, 1).await.unwrap_err();
+        assert!(
+            refused.message.contains("billed by month"),
+            "{}",
+            refused.message
+        );
+    }
+    let named = shop.meter(&agreement, "2027-01-15", 1).await.unwrap_err();
+    assert!(named.message.contains("such as '2027-01'"));
+    shop.meter(&agreement, "2027-01", 10).await.unwrap();
+    shop.meter(&agreement, "sub-1:2027-01", 1).await.unwrap();
+    shop.january(&agreement).await;
+    let mut tx = shop.begin().await;
+    let due = shop.take(&mut tx).await.unwrap();
+    shop.close(&mut tx, &due).await;
+    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, PeriodClaim::Used)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    // January is over for every subscription of the agreement, also for one nobody measured before.
+    for late in ["2027-01", "sub-2:2027-01", "2026-12"] {
+        let refused = shop.meter(&agreement, late, 1).await.unwrap_err();
+        assert!(refused.message.contains("is closed"), "{}", refused.message);
+    }
+    shop.meter(&agreement, "sub-2:2027-02", 1).await.unwrap();
+
+    // Without an interval the merchant closes periods of any length.
+    let manual = json!({"tariff": {"unit": "call", "minorPerUnit": 7}});
+    let free = shop.agree(vec![node("usage", manual)], vec![]).await;
+    for period in ["2026-11", "2026-11-15", "autumn"] {
+        shop.meter(&free, period, 1).await.unwrap();
+    }
+    shop.amend(&free, json!({"billing": {"interval": "month"}}))
+        .await
+        .unwrap();
+    // Periods from before the interval was agreed stay with the merchant; later ones have the agreed length.
+    shop.meter(&free, "2026-11-15", 1).await.unwrap();
+    let following = BillingInterval::Month.first_from(chrono_now());
+    let day = BillingInterval::Day.period_at(following.begin);
+    assert!(shop.meter(&free, &day.key, 1).await.is_err());
+    shop.meter(&free, &following.key, 1).await.unwrap();
+    shop.replays().await;
+}
+
+/// A metered line that waits for another obligation costs nothing before its turn; its first period is the one in which
+/// its turn comes.
+#[tokio::test]
+async fn a_line_that_waits_is_billed_from_its_turn_on() {
+    let shop = Shop::open("due-waits").await;
+    let edge = ObligationEdge {
+        from_node: "goods".into(),
+        to_node: "usage".into(),
+        edge_kind: "depends_on".into(),
+    };
+    let nodes = vec![node("goods", json!({})), node("usage", monthly())];
+    let agreement = shop.agree(nodes, vec![edge]).await;
+    let month = |moment: i64| BillingInterval::Month.period_at(moment);
+    let running = month(chrono_now());
+    let before = month(running.begin - 1);
+    assert_eq!(
+        shop.claim(&agreement, &running.key).await,
+        PeriodClaim::NotYet
+    );
+    let due = DuePeriod {
+        agreement_id: agreement.clone(),
+        period_key: running.key.clone(),
+        attempts: 0,
+    };
+    let mut tx = shop.begin().await;
+    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, PeriodClaim::NotYet)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    // The plan goes on, so the line is found when its turn has come.
+    let next = month(running.end);
+    assert_eq!(
+        shop.plan(&agreement).await.map(|plan| plan.0),
+        Some(next.key.clone())
+    );
+    let goods = shop.obligations(&agreement).await["goods"].clone();
+    shop.attest(&agreement, &goods).await;
+    assert_eq!(
+        shop.claim(&agreement, &before.key).await,
+        PeriodClaim::NotYet
+    );
+    for period in [&running.key, &next.key] {
+        assert_eq!(shop.claim(&agreement, period).await, PeriodClaim::Open);
+    }
+}
+
+/// A release that does not know billing intervals leaves them out of the terms it amends; the agreed one stays in force.
+#[tokio::test]
+async fn an_interval_a_release_left_out_stays_agreed() {
+    let shop = Shop::open("due-left-out").await;
+    let agreement = shop.agree(vec![node("usage", monthly())], vec![]).await;
+    let price = json!([{"key": "usage", "tariff": {"unit": "call", "minorPerUnit": 9}}]);
+    shop.amend(&agreement, json!({"positions": price}))
+        .await
+        .unwrap();
+    let mut tx = shop.begin().await;
+    sqlx::query("SET LOCAL session_replication_role = replica")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let left_out = sqlx::query(
+        "UPDATE kernel_agreement_terms SET terms = terms - 'billing', effective_from = '2026-12-01' WHERE tenant = $1",
+    )
+    .bind(&shop.tenant)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(left_out.rows_affected(), 1);
+    tx.commit().await.unwrap();
+    shop.january(&agreement).await;
+    let mut tx = shop.begin().await;
+    let due = shop.take(&mut tx).await.unwrap();
+    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, PeriodClaim::Used)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(
+        shop.plan(&agreement).await.map(|plan| plan.0),
+        Some("2027-02".into())
+    );
+}
+
 /// The month in which the metered obligation ends is the last one; without the plan nothing is billed any more.
 #[tokio::test]
 async fn an_agreement_that_ended_is_billed_for_its_last_period_only() {
@@ -434,20 +596,12 @@ async fn an_agreement_that_ended_is_billed_for_its_last_period_only() {
             vec![],
         )
         .await;
-    let owes = async |period: &str| {
-        PgKernelStore::owes_period_in_conn(
-            &mut *shop.begin().await,
-            &shop.tenant,
-            &agreement,
-            period,
-        )
-        .await
-        .unwrap()
-    };
     let month = |moment: i64| BillingInterval::Month.period_at(moment);
     let running = month(chrono_now());
     let next = month(running.end);
-    assert!(owes(&running.key).await && owes(&next.key).await);
+    for period in [&running.key, &next.key] {
+        assert_eq!(shop.claim(&agreement, period).await, PeriodClaim::Open);
+    }
     let mut tx = shop.begin().await;
     PgKernelStore::record_order_change_in_conn(
         &mut tx,
@@ -470,10 +624,14 @@ async fn an_agreement_that_ended_is_billed_for_its_last_period_only() {
     .unwrap();
     tx.commit().await.unwrap();
     // The setup is still open, but nothing is metered under it.
-    assert!(owes(&running.key).await && !owes(&next.key).await);
+    assert_eq!(
+        shop.claim(&agreement, &running.key).await,
+        PeriodClaim::Last
+    );
+    assert_eq!(shop.claim(&agreement, &next.key).await, PeriodClaim::Ended);
     // Usage somebody measured afterwards is billed all the same.
     shop.meter(&agreement, &next.key, 1).await.unwrap();
-    assert!(owes(&next.key).await);
+    assert_eq!(shop.claim(&agreement, &next.key).await, PeriodClaim::Used);
 
     let mut tx = shop.begin().await;
     let due = DuePeriod {
@@ -481,7 +639,7 @@ async fn an_agreement_that_ended_is_billed_for_its_last_period_only() {
         period_key: running.key.clone(),
         attempts: 0,
     };
-    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, false)
+    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, PeriodClaim::Ended)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -527,7 +685,7 @@ async fn an_amendment_adds_an_interval_for_later_periods_and_keeps_it() {
         period_key: following.key.clone(),
         attempts: 0,
     };
-    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, true)
+    PgKernelStore::plan_next_period_in_conn(&mut tx, &shop.tenant, &due, PeriodClaim::Used)
         .await
         .unwrap();
     tx.commit().await.unwrap();
@@ -578,5 +736,16 @@ async fn a_late_obligation_is_marked_once_and_nobody_waits_for_a_busy_agreement(
     assert_eq!(shop.mark(&all).await.len(), 1);
     let marked_by = shop.actors(&agreement, "obligation.overdue").await;
     assert_eq!(marked_by, [Some(SHOP_WORKER.to_string())]);
+    // Nobody else can carry the name the history gives the shop.
+    let posing = Principal {
+        tenant: shop.tenant.clone(),
+        id: SHOP_WORKER.into(),
+        party_ref: "ext:somebody".into(),
+        display_kind: "external".into(),
+        active: true,
+        revision: 1,
+    };
+    let refused = shop.store.upsert_principal(&posing).await.unwrap_err();
+    assert!(refused.message.contains("names the shop itself"));
     shop.replays().await;
 }

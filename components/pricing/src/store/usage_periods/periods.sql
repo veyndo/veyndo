@@ -20,7 +20,7 @@ SELECT p.period_key AS "period_key!", p.subscription_id AS "subscription_id!",
        EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(
          (SELECT a.terms FROM kernel_agreement_terms a WHERE a.tenant=$1 AND a.agreement_id=o.id ORDER BY a.terms_seq DESC LIMIT 1),
          o.terms)->'positions') agreed WHERE agreed ? 'tariff') AS "priced!",
-       o.model_lock_id AS "model_lock?"
+       c.closed_by AS "closed_by?", o.model_lock_id AS "model_lock?"
 FROM periods p
 LEFT JOIN usage_period_ratings r ON r.tenant=$1 AND r.subscription_id=p.subscription_id AND r.period_key=p.period_key
 LEFT JOIN LATERAL (
@@ -32,6 +32,10 @@ LEFT JOIN LATERAL (
 LEFT JOIN LATERAL (
   SELECT sum(u.quantity)::bigint AS units, max(u.meter_unit) AS meter_unit, max(u.source) AS source FROM usage_measurements u
   WHERE u.tenant=$1 AND u.subscription_id=p.subscription_id AND u.period_key=p.period_key) t ON true
+LEFT JOIN LATERAL (
+  SELECT CASE WHEN e.actor='shop:worker' THEN 'shop' ELSE 'member' END AS closed_by FROM kernel_state_events e
+  WHERE e.tenant=$1 AND e.entity_kind='meter_period' AND e.event_type='meter.closed'
+    AND e.entity_id IN (o.id||'|'||p.period_key, o.id||'|'||p.subscription_id||':'||p.period_key) LIMIT 1) c ON r.period_key IS NOT NULL
 WHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))
   AND ($3::text[] IS NULL OR (CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END)=ANY($3))
   AND ($4::text IS NULL OR p.subscription_id IN ($4,'agr_'||$4,'subscription:'||$4,'checkout:order:'||$4) OR EXISTS(

@@ -33,7 +33,7 @@ pub struct StoredPeriodRating {
 
 /// Serialize ingestion with close, including when there are no measurements to lock yet.
 /// The subscription boundary also serializes retries that try to move an event to a new period.
-async fn lock_meter(tx: &mut PgConnection, tenant: &str, subscription: &str) -> Result<()> {
+pub async fn hold(tx: &mut PgConnection, tenant: &str, subscription: &str) -> Result<()> {
     let key = serde_json::json!([tenant, subscription]).to_string();
     sqlx::query!(
         "SELECT pg_advisory_xact_lock(hashtextextended($1, 7734))",
@@ -66,7 +66,7 @@ pub async fn record_measurement(
         return Err(bad("Invalid metered usage measurement"));
     }
 
-    lock_meter(tx, tenant, subscription_id).await?;
+    hold(tx, tenant, subscription_id).await?;
     let prior=sqlx::query!(
         "SELECT source, meter_unit, quantity, period_key FROM usage_measurements WHERE tenant=$1 AND subscription_id=$2 AND external_event_id=$3",
         tenant,subscription_id,external_event_id
@@ -168,7 +168,7 @@ pub async fn billed_period(
     if subscription_id.trim().is_empty() || period_key.trim().is_empty() {
         return Err(bad("Name the subscription and the billing period"));
     }
-    lock_meter(tx, tenant, subscription_id).await?;
+    hold(tx, tenant, subscription_id).await?;
     let Some(row) = sqlx::query!(
         "SELECT tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, pricing_terms
          FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3",

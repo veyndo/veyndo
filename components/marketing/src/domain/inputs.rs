@@ -265,6 +265,45 @@ fn replace(
     missing
 }
 
+/// An input without the address of a person, or nothing when it does not hold it. A list of addresses keeps the others;
+/// any other text that holds the address goes as a whole.
+pub fn without_address(input: &Input, address: &str) -> Option<Input> {
+    let value = input.value.as_deref()?;
+    let kept = if input.kind == InputKind::Mail {
+        let all: Vec<&str> = value.split(',').map(str::trim).collect();
+        let others: Vec<&str> = all
+            .iter()
+            .copied()
+            .filter(|other| !other.eq_ignore_ascii_case(address))
+            .collect();
+        if others.len() == all.len() {
+            return None;
+        }
+        others.join(", ")
+    } else if holds_address(value, address) {
+        String::new()
+    } else {
+        return None;
+    };
+    Some(Input {
+        kind: input.kind,
+        value: Some(kept).filter(|rest| !rest.is_empty()),
+    })
+}
+
+/// Whether a text names the mailbox, also written for a web address. `joanna@shop.test` is not `anna@shop.test`.
+fn holds_address(text: &str, address: &str) -> bool {
+    let plain = |text: &str| text.to_lowercase().replace("%40", "@");
+    let (text, address) = (plain(text), plain(address));
+    let of_mailbox = |c: char| c.is_alphanumeric() || "._+-".contains(c);
+    !address.is_empty()
+        && text.match_indices(&address).any(|(start, found)| {
+            let (before, after) = (&text[..start], &text[start + found.len()..]);
+            !before.ends_with(of_mailbox)
+                && !after.starts_with(|c: char| c.is_alphanumeric() || c == '-')
+        })
+}
+
 /// Why something does not run in this shop.
 pub fn without_value(missing: &BTreeSet<String>) -> String {
     let names: Vec<&str> = missing.iter().map(String::as_str).collect();
@@ -351,6 +390,7 @@ struct Node {
     name: Value,
     action: String,
     field: String,
+    path: String,
     operator: String,
 }
 
@@ -378,6 +418,19 @@ fn condition_kind(name: &str) -> Option<InputKind> {
     })
 }
 
+/// What a compared value of an event is, when it names a record of the shop. An app and a model have the same id in every
+/// shop, and so does the main channel.
+fn event_kind(path: &str) -> Option<InputKind> {
+    Some(match path.rsplit('.').next()? {
+        "productId" => InputKind::Product,
+        "salesChannelId" | "channelId" | "channel" => InputKind::SalesChannel,
+        "sourceId" => InputKind::KnowledgeSource,
+        "appId" | "modelId" => return None,
+        name if name == "id" || name.ends_with("Id") => InputKind::Text,
+        _ => return None,
+    })
+}
+
 /// What a compared field of the cart or the customer holds.
 fn field_kind(field: &str) -> Option<InputKind> {
     Some(match field {
@@ -398,6 +451,11 @@ fn in_condition(node: &Node, fields: &mut Map<String, Value>, visit: &mut Visit)
         "customerEmail" => texts(fields.get_mut("email"), InputKind::Mail, visit),
         "contextField" if ["=", "!="].contains(&node.operator.as_str()) => {
             if let Some(kind) = field_kind(&node.field) {
+                texts(fields.get_mut("value"), kind, visit);
+            }
+        }
+        "eventField" if ["=", "!="].contains(&node.operator.as_str()) => {
+            if let Some(kind) = event_kind(&node.path) {
                 texts(fields.get_mut("value"), kind, visit);
             }
         }
@@ -430,6 +488,7 @@ fn in_source(name: &str, config: Option<&mut Value>, visit: &mut Visit) {
         "cartLineItem" => Some(("identifiers", InputKind::Product)),
         "cartLineItemWithQuantity" => Some(("id", InputKind::Product)),
         "customerEmail" => Some(("email", InputKind::Mail)),
+        "customerCustomerNumber" => Some(("numbers", InputKind::Text)),
         _ => None,
     };
     let selected = entity_fields(name)
@@ -499,7 +558,8 @@ pub fn agree(named: &BTreeMap<String, InputKind>, inputs: &Inputs) -> Result<()>
 mod tests {
     //! Which values of a definition become named inputs, how they are named, and what a shop without a value gets.
     use super::{
-        Input, InputKind, Inputs, agree, filled, name_literals, named, resolve, without_value,
+        Input, InputKind, Inputs, agree, filled, name_literals, named, resolve, without_address,
+        without_value,
     };
     use crate::types::flow::Flow;
     use serde_json::{Value, json};
@@ -682,6 +742,67 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_record_an_event_or_a_customer_number_names_belongs_to_one_shop() {
+        let compared = |path: &str, operator: &str| json!({"type": "eventField", "path": path, "operator": operator, "value": "x-1"});
+        for (mut condition, named) in [
+            (
+                compared("productId", "="),
+                Some("input:product:product_x_1"),
+            ),
+            (
+                compared("order.salesChannelId", "!="),
+                Some("input:salesChannel:channel_x_1"),
+            ),
+            (compared("customerId", "="), Some("input:text:text_x_1")),
+            // Part of an id, a state, an app and a model are no record of a shop.
+            (compared("productId", "contains"), None),
+            (compared("state", "="), None),
+            (compared("appId", "="), None),
+            (compared("agreement.modelId", "="), None),
+        ] {
+            name_literals(&mut condition, &Inputs::new());
+            assert_eq!(condition["value"], named.unwrap_or("x-1"), "{condition}");
+        }
+        let mut numbers = json!({"type": "shopwareCondition", "name": "customerCustomerNumber", "config": {"operator": "=", "numbers": ["10001"]}});
+        name_literals(&mut numbers, &Inputs::new());
+        assert_eq!(
+            numbers["config"]["numbers"],
+            json!(["input:text:text_10001"])
+        );
+    }
+
+    #[test]
+    fn an_input_gives_up_the_address_of_one_person_only() {
+        for (kind, value, rest) in [
+            (
+                InputKind::Mail,
+                "Anna@shop.test, team@shop.test",
+                Some(Some("team@shop.test")),
+            ),
+            (InputKind::Mail, "anna@shop.test", Some(None)),
+            (InputKind::Mail, "joanna@shop.test", None),
+            (InputKind::Text, "Ask anna@shop.test first", Some(None)),
+            (
+                InputKind::Text,
+                "Ask joanna@shop.test, not anna@shop.testing",
+                None,
+            ),
+            (
+                InputKind::Webhook,
+                "https://hooks.test/?to=anna%40shop.test&x=1",
+                Some(None),
+            ),
+        ] {
+            let left = without_address(&input(kind, Some(value)), "anna@shop.test");
+            assert_eq!(
+                left.map(|input| input.value),
+                rest.map(|rest| rest.map(str::to_string)),
+                "{value}"
+            );
+        }
     }
 
     #[test]

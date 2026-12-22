@@ -124,8 +124,10 @@ def check(call, shop):
     call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
     call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
     call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy", "quotes"]}}, merchant)
-    for name, value in (("mail_ada", email), ("mail_desk", f"desk@example.test, {email.upper()}")):
-        call(f"/api/automation/inputs/{name}", {"revision": 0, "data": {"kind": "mail", "value": value}}, merchant, method="PUT")
+    for name, kind, value in (("mail_ada", "mail", email), ("mail_desk", "mail", f"desk@example.test, {email.upper()}"),
+                              ("note", "text", f"Ask {email} first"), ("hook", "webhook", "https://hooks.example.test/?to=" + email.replace("@", "%40")),
+                              ("other_hook", "webhook", "https://hooks.example.test/")):
+        call(f"/api/automation/inputs/{name}", {"revision": 0, "data": {"kind": kind, "value": value}}, merchant, method="PUT")
     company_requests(call, session, words)
     saved_method(tenant, customer, order)
     paid_through_a_provider(tenant, order, words)
@@ -164,7 +166,8 @@ def check(call, shop):
         kept = sql(f"SELECT (data->'quote'->'lineItems'->0->>'id')||':'||(data->'quote'->'price'->>'currency') FROM b2b_{asked} WHERE tenant='{tenant}' AND buyer_id='{customer}'")
         assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
     rest = {row["id"]: row["data"].get("value") for row in call("/api/automation", h=merchant)["inputs"]}
-    assert rest == {"mail_ada": None, "mail_desk": "desk@example.test"}, "a named address of the person has no value left, another one stays"
+    assert rest == {"mail_ada": None, "mail_desk": "desk@example.test", "note": None, "hook": None, "other_hook": "https://hooks.example.test/"}, (
+        "no named value holds the address of the person, the others stay", rest)
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
     call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)

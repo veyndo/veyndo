@@ -34,7 +34,7 @@ use crate::replay::EntityKind as Kind;
 pub use amendments::{Acceptance, AmendmentDelta, AmendmentReceipt};
 pub use attestations::AttestationReceipt;
 pub use authority::{Binding, BoundAction};
-pub use deadlines::DuePeriod;
+pub use deadlines::{DuePeriod, PeriodClaim};
 pub use history::SHOP_WORKER;
 use history::record;
 pub use ledger_posting::LedgerReceipt;

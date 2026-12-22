@@ -19,7 +19,12 @@ darüber an Flows und Apps, und eine Form, in der ein Flow ohne Adressen und Ken
   Plan der Folgeperiode sind eine Transaktion. Wer eine Periode sperrt, schließt sie; der andere Arbeiter geht weiter.
 - Shops wechseln sich mit je einem begrenzten Schritt ab. Ein Fehlschlag betrifft einen Vertrag und wird mit
   wachsendem Abstand wiederholt; Rückstand, Alter und Grund sind sichtbar.
-- Der Arbeiter handelt für den Shop. Die Historie nennt `shop:worker`.
+- Der Arbeiter handelt für den Shop. Die Historie nennt `shop:worker`; niemand sonst kann diesen Namen tragen.
+- Mit einem Intervall gelten nur Perioden dieser Länge, die der Shop noch abrechnet. Sonst läge Verbrauch in einer
+  Periode, die niemand schließt.
+- Eine Grundgebühr fällt an, solange die Verbrauchszeile an der Reihe und nicht beendet ist. Eine stornierte Bestellung
+  schuldet für den Zeitraum der Stornierung nur gemessenen Verbrauch.
+- Wer mehrere Sperren braucht, nimmt erst alle Abonnements eines Vertrags in fester Reihenfolge, dann den Vertrag.
 
 ### 2. Die Historie meldet, was geschehen ist
 
@@ -40,6 +45,7 @@ darüber an Flows und Apps, und eine Form, in der ein Flow ohne Adressen und Ken
   noch wörtlich dasteht. Gespeichertes ändert sich nie von selbst.
 - Fehlt ein Wert, läuft der Flow nicht, auch nicht sein erster Schritt, und nennt den Namen. Aktionen, Steuern und
   Einstellungen entscheiden im Warenkorb und dürfen deshalb nur Eingaben mit Wert benutzen, über eine Regel.
+- Ein Wert, den ein Flow benutzt, ist Teil dieses Flows: Wer ihn ändert, braucht dessen Rechte.
 - Der Auftrag eines Flows trägt die eingesetzten Werte, wie er auch die übrigen Fakten einfriert.
 
 ## Folgen

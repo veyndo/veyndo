@@ -1,6 +1,6 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
 use super::PgKernelStore;
-use super::history::record;
+use super::history::{SHOP_WORKER, record};
 use crate::principal::Principal;
 use crate::references::reference;
 use crate::replay::EntityKind as Kind;
@@ -140,6 +140,11 @@ impl PgKernelStore {
     /// Admits a principal by its names: references without a person in them.
     pub(super) fn admit_principal(principal: &Principal) -> Result<(), KernelError> {
         reference("principalId", &principal.id)?;
+        if principal.id == SHOP_WORKER {
+            return Err(KernelError::validation(format!(
+                "principalId '{SHOP_WORKER}' names the shop itself in the history"
+            )));
+        }
         reference("partyRef", &principal.party_ref)?;
         reference("displayKind", &principal.display_kind)
     }

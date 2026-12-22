@@ -96,6 +96,14 @@ that arrive late. The interval is part of the reviewed plan and of the agreed te
 amendment can give an agreement its first interval, or change how long later periods stay open
 (`billing.closeAfterSecs`); an agreed interval stays. Without an interval the merchant closes periods by hand.
 
+An agreement with an interval takes readings and closes only for periods of that length that the shop still bills. The
+key of another period is refused with 400 and the expected form, a period the shop is done with with 409. Periods from
+before the interval was agreed stay with the merchant.
+
+What a period without usage costs depends on the usage line. Its base fee is owed from the period in which the turn of
+the line comes, so a line that `depends_on` the delivery costs nothing before it. The period in which the line ends is
+the last one. A cancelled order owes no base fee for the period of its cancellation. Measured usage is always billed.
+
 A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for:
 
 - It closes each period of an agreement once it is over, in order, with the same operation as a person. The close, the
@@ -105,7 +113,9 @@ A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for
 - Shops take turns with one bounded step each. A period that cannot be closed is tried again after 30 seconds, then at
   growing intervals of up to six hours. The shop's health page shows how many periods wait, since when, and the reason;
   [operations](observability.md#work-that-has-become-due) sees it for all shops.
-- The history of the agreement names `shop:worker` as the actor, not a person.
+- The history of the agreement names `shop:worker` as the actor, not a person. The list of metered periods says
+  `closedBy` (`shop` or `member`), and the open steps of an order say `overdueAt`. Studio shows both. No principal can
+  have the id `shop:worker`.
 
 ### What an agreement keeps
 

@@ -107,11 +107,16 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("read amended terms failed: {e}")))?;
         for row in amended {
+            let mut terms = decode(row.terms)?;
+            // An agreed interval stays as long as there is a tariff. A release that did not know it left it out.
+            if terms.billing.is_none() && terms.has_tariff() {
+                terms.billing = versions.last().and_then(|before| before.terms.billing);
+            }
             versions.push(TermsInForce::amended(
                 row.seq,
                 row.amendment_id,
                 row.from_micros,
-                decode(row.terms)?,
+                terms,
             ));
         }
         Ok(versions)

@@ -6,6 +6,7 @@ use crate::store::staging_release as db;
 use serde_json::Value;
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_marketing::ports::ConfigurationHost;
+use veyndo_marketing::service::configuration_writes::authorize_input;
 use veyndo_marketing::store::channel_config::validate_channel_config;
 use veyndo_marketing::store::configuration_lifecycle::validate_references;
 use veyndo_marketing::store::inputs;
@@ -38,6 +39,9 @@ pub async fn validate<H: ReleaseHost>(
                     &current[key],
                 )
                 .await?;
+            }
+            if kind == "input" {
+                authorize_input(tx, t, h, unit).await?;
             }
             if kind == "rule" || kind == "flow" {
                 inputs::require(tx, t, &current[key]).await?;

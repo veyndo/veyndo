@@ -65,7 +65,8 @@ impl PgKernelStore {
     /// Atom 7: Deduplicated usage reading inside an active tenant transaction.
     ///
     /// Returns whether the reading is new. A repeated key with other facts is a conflict; a repeated key
-    /// after the period closed still reports the stored reading, a new reading does not.
+    /// after the period closed still reports the stored reading, a new reading does not. An agreement the shop bills
+    /// by itself takes readings for the periods it still bills only.
     pub async fn record_meter_reading_in_conn(
         conn: &mut PgConnection,
         reading: &MeterReading,
@@ -121,6 +122,13 @@ impl PgKernelStore {
                 reading.period_key
             )));
         }
+        Self::admit_period(
+            &mut *conn,
+            &reading.tenant,
+            &reading.agreement_id,
+            &reading.period_key,
+        )
+        .await?;
         for (field, value) in [
             ("periodKey", &reading.period_key),
             ("meterKey", &reading.meter_key),
@@ -290,6 +298,13 @@ impl PgKernelStore {
         if closed {
             return Self::closed_before(conn, close, units).await;
         }
+        Self::admit_period(
+            &mut *conn,
+            close.tenant,
+            close.agreement_id,
+            close.period_key,
+        )
+        .await?;
         let TermsInForce { seq, terms, .. } = Self::period_terms(
             &mut *conn,
             close.tenant,

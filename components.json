@@ -411,6 +411,7 @@
       "foreign_tables": {
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
+        "kernel_state_events": "read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)",
         "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
       },
       "glob_imports": 0,
