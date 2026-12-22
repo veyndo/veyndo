@@ -77,8 +77,12 @@ export default function DesignAgent({
   const latest = useRef(fingerprint),
     currentRequest = useRef(request),
     generation = useRef(0);
+  // Set while rendering, not in an effect: an effect that runs just after a click would drop that click's request.
+  const target = `${scope}:${selected}`,
+    currentTarget = useRef(target);
   latest.current = fingerprint;
   currentRequest.current = request;
+  currentTarget.current = target;
   const prepared = useRef<string | undefined>(undefined);
   const undecided = proposal?.target === "choose";
   const x = useWysiwygText(),
@@ -105,14 +109,21 @@ export default function DesignAgent({
     }
   }, [fingerprint]);
   useEffect(() => {
-    generation.current++;
     setPlan(undefined);
     setTask(undefined);
     onPreview(null);
   }, [selected, scope, request]);
+  /** Starts a request for the shown target; the returned check says whether another one, target or shop took over. */
+  const begin = () => {
+    const ticket = ++generation.current;
+    return () =>
+      ticket !== generation.current ||
+      request !== currentRequest.current ||
+      target !== currentTarget.current;
+  };
   const generate = async () => {
     if (disabled || undecided || guarded || busy || preparingImages) return;
-    const ticket = ++generation.current;
+    const stale = begin();
     setBusy(true);
     setError("");
     setPlan(undefined);
@@ -134,12 +145,7 @@ export default function DesignAgent({
         }
       }
       const current = await onPrepare();
-      if (
-        !current ||
-        ticket !== generation.current ||
-        request !== currentRequest.current
-      )
-        return;
+      if (!current || stale()) return;
       const expected = JSON.stringify(current);
       prepared.current = expected;
       const selectedId = scope === "selected" ? selected : "";
@@ -164,19 +170,13 @@ export default function DesignAgent({
             }
           : { ...input, agent: engine },
       );
-      if (
-        ticket !== generation.current ||
-        latest.current !== expected ||
-        request !== currentRequest.current
-      )
-        return;
+      if (stale() || latest.current !== expected) return;
       if (engine === "platform") {
         setPlan(result);
         setIndex(-1);
       } else setTask(result);
     } catch (e) {
-      if (ticket === generation.current && request === currentRequest.current)
-        setError((e as Error).message);
+      if (!stale()) setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -270,7 +270,7 @@ export default function DesignAgent({
         disabled={disabled}
         onImport={async (value) => {
           if (disabled || busy) return;
-          const ticket = ++generation.current,
+          const stale = begin(),
             expected = fingerprint;
           setBusy(true);
           setError("");
@@ -283,12 +283,7 @@ export default function DesignAgent({
             )
               throw new Error(w("unavailable"));
             const result = await request("/api/merchant/site/propose", value);
-            if (
-              ticket !== generation.current ||
-              latest.current !== expected ||
-              request !== currentRequest.current
-            )
-              return;
+            if (stale() || latest.current !== expected) return;
             prepared.current = expected;
             setPlan(result);
             setIndex(-1);

@@ -1,5 +1,6 @@
 /** Graphical insertion and shared agent controls exercise the same native editor state. */
 import {
+  act,
   render as testingRender,
   screen,
   fireEvent,
@@ -8,7 +9,7 @@ import {
   it,
   vi,
 } from "../../../../frontend/tests/unit/package-test-support";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LocaleScope } from "../../../../frontend/src/shared/i18n/i18n";
 const render = (ui: ReactNode) =>
   testingRender(<LocaleScope locale="en-GB">{ui}</LocaleScope>);
@@ -205,6 +206,68 @@ it("binds a Glass proposal to the section it names and sends that section as the
       content: true,
     }),
   );
+});
+
+it("sends a request started in the moment its section was chosen, and drops the answer once another is", async () => {
+  let choose = (_: string) => {};
+  let answer = (_: unknown) => {};
+  const request = vi.fn(
+    (_path: string, _body?: unknown) =>
+      new Promise((resolve) => (answer = resolve)),
+  );
+  const page = { ...twoSections };
+  function Agent() {
+    const [selected, setSelected] = useState("");
+    choose = setSelected;
+    return (
+      <DesignAgent
+        request={request}
+        page={page}
+        selected={selected}
+        disabled={false}
+        onPreview={() => {}}
+        onApplied={async () => {}}
+        onPrepare={async () => page}
+      />
+    );
+  }
+  render(<Agent />);
+  fireEvent.change(promptBox(), { target: { value: "Shorten this" } });
+  const send = screen.getByRole("button", { name: "Prepare a proposal" });
+  // The click lands after the choice is painted and before React runs the effects of that paint.
+  const clicked = new Promise<void>((resolve) => {
+    const painted = new MutationObserver(() => {
+      const scope = screen.queryByRole<HTMLSelectElement>("combobox", {
+        name: "Work on",
+      });
+      if (scope?.value !== "selected") return;
+      painted.disconnect();
+      send.click();
+      resolve();
+    });
+    painted.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+  const react = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  react.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    choose("story");
+    await clicked;
+  } finally {
+    react.IS_REACT_ACT_ENVIRONMENT = true;
+  }
+  await waitFor(() =>
+    expect(sentPlan(request)).toMatchObject({ selected: "story" }),
+  );
+  act(() => choose("opening"));
+  await act(async () =>
+    answer({ interpretation: "For the story", sources: [], variants: [] }),
+  );
+  expect(screen.queryByText("For the story")).toBeNull();
+  expect(send).toBeEnabled();
 });
 
 it("asks for the section when the page does not have it, instead of changing the whole page", async () => {
