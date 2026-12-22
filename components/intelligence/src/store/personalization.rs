@@ -20,6 +20,36 @@ pub async fn experience(e: impl PgExecutor<'_>, tenant: &str) -> Result<Experien
     .await?)
 }
 
+/// The shop's layout setting: `balanced`, or one fixed layout.
+pub async fn layout(e: impl PgExecutor<'_>, tenant: &str) -> Result<String> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT coalesce(data->>'mode','balanced') AS "mode!" FROM experiences WHERE tenant=$1"#,
+        tenant
+    )
+    .fetch_optional(e)
+    .await?
+    .unwrap_or_else(|| "balanced".into()))
+}
+
+/// Changes the shop's layout setting while it still is `expected`; false when it changed.
+pub async fn replace_layout(
+    c: &mut PgConnection,
+    tenant: &str,
+    expected: &str,
+    layout: &str,
+) -> Result<bool> {
+    Ok(sqlx::query!(
+        "UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($3::text)),revision=revision+1 WHERE tenant=$1 AND coalesce(data->>'mode','balanced')=$2",
+        tenant,
+        expected,
+        layout
+    )
+    .execute(c)
+    .await?
+    .rows_affected()
+        == 1)
+}
+
 /// The layout variant a session saw, with the probability it was chosen with.
 pub struct Exposure {
     pub variant: String,

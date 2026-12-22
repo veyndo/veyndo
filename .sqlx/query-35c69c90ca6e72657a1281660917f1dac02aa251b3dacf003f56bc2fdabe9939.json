@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE intelligence_experiments SET state='running',started_at=now(),ends_at=now()+($3*interval '1 hour'),course=$4,revision=revision+1 WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Float8",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "35c69c90ca6e72657a1281660917f1dac02aa251b3dacf003f56bc2fdabe9939"
+}

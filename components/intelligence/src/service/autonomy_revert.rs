@@ -1,7 +1,9 @@
-//! Takes today's automatic price changes back to the day's baseline, by request or when the daily exposure limit is exceeded.
+//! Takes automatic changes back: today's prices to the day's baseline, by request or when the daily exposure limit is exceeded, and a published layout to the setting it replaced.
 use super::autonomy::today;
+use crate::domain::experiment_outcome::Publication;
 use crate::knowledge;
 use crate::store::autonomy as store;
+use crate::store::personalization::replace_layout;
 use crate::types::events::{AutonomyReverted, PriceReverted};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -116,6 +118,15 @@ pub async fn request(a: &State, t: &str, h: &RequestContext, v: &Value) -> Resul
         false,
     )
     .await
+}
+/// Puts the layout setting back that a publication replaced. A shop that no longer carries the published layout keeps
+/// what a person set since; the answer is false then.
+pub async fn restore_layout(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    published: &Publication,
+) -> Result<bool> {
+    replace_layout(tx, t, &published.after, &published.before).await
 }
 /// Worker guard: at most every 30 seconds per process, restore shops whose exposure today is above their limit.
 pub async fn guard_once(a: &State) -> Result<bool> {

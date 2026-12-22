@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many consenting visitors looked, asked, filled a cart and went on; $4 names the carts whose consent covers analytics now.\nWITH visitors AS (\n SELECT e.session,bool_or(e.kind='product_view') AS viewed,bool_or(e.kind='product_question') AS asked,\n bool_or(e.kind='cart_add') AS added,bool_or(e.kind='checkout_start') AS started,\n EXISTS(SELECT 1 FROM orders o WHERE o.tenant=$1 AND o.cart_id=min(e.cart_id)) AS ordered\n FROM session_signal_events e\n WHERE e.tenant=$1 AND e.channel_id=$2 AND e.purpose='analytics' AND e.created_at>=now()-make_interval(days=>$3) AND e.expires_at>now() AND e.cart_id=ANY($4)\n GROUP BY e.session\n)\nSELECT count(*) FILTER(WHERE viewed) AS \"viewed!\",\n count(*) FILTER(WHERE viewed AND NOT added AND NOT ordered) AS \"viewed_only!\",\n count(*) FILTER(WHERE viewed AND asked) AS \"asked!\",\n count(*) FILTER(WHERE added) AS \"added!\",\n count(*) FILTER(WHERE added AND NOT started AND NOT ordered) AS \"added_only!\"\nFROM visitors\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "viewed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "viewed_only!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "asked!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "added!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "added_only!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "34aea030c33e1c05219166f67719ca49dd891439769dc2a4477098aaad10d2c1"
+}

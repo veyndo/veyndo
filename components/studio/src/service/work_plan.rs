@@ -1,6 +1,6 @@
 //! Reviewed work binds bounded native configuration commands and managed app saves before any worker effect; approval re-binds and queues it.
 use super::work_execution::validate_translation;
-use crate::domain::proposal::{NATIVE, Step};
+use crate::domain::proposal::{GOAL, NATIVE, Step};
 use crate::domain::views::{Evidence, ProposalParts};
 use crate::ports::WorkHost;
 use crate::store::{products, tasks};
@@ -16,6 +16,7 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::environments::parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, hash};
 use veyndo_identity::allowed;
+use veyndo_intelligence::service::goals;
 use veyndo_intelligence::store::agent_runs::claim_conversation;
 
 /// A native operation the planner may propose, with the product write contract for product operations.
@@ -78,7 +79,7 @@ pub async fn bind<H: WorkHost>(
     if steps.len() > 12 || json!(steps).to_string().len() > 16384 {
         return Err(bad("Work plan exceeds 12 steps or 16 KiB"));
     }
-    if parent(a, t).await?.is_none() {
+    if steps.iter().any(|step| step.name != GOAL) && parent(a, t).await?.is_none() {
         return Err(bad("Agent configuration work requires a private workspace"));
     }
     let mut created_products: Vec<String> = Vec::new();
@@ -112,6 +113,10 @@ pub async fn bind<H: WorkHost>(
                     "Operation is not admitted for private configuration work",
                 ))?;
             validate_native(&schema, &args)?;
+            if step.name == GOAL {
+                step.arguments_json = goals::reviewed(a, t, h, &args).await?.to_string();
+                continue;
+            }
             let work: WorkArguments = view(&args);
             if step.name.starts_with("merchant.product.") {
                 admit_product_write(&work.product, step.name.ends_with(".create"))?;

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE intelligence_goals SET state='closed',closed_at=now(),revision=revision+1 WHERE tenant=$1 AND id=$2 AND revision=$3 AND state='open'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d27a0f7fdc40d162157e50474a4c52551ddbf94c61c493786f19e1b4d7206baf"
+}

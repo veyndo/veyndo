@@ -105,6 +105,18 @@ const COGNITIVE: &[(&str, &str)] = &[
         "Read a private bounded customer or guest journey with PII permission",
     ),
     (
+        "knowledge.goals",
+        "List the shop's goals with their limits, deadline and what their kernel budget has left",
+    ),
+    (
+        "knowledge.goal.create",
+        "State a goal with limits, a budget and a deadline; experiments of the goal run within them",
+    ),
+    (
+        "knowledge.goal.close",
+        "Close a goal: its running experiments stop and its budget ends",
+    ),
+    (
         "knowledge.experiments",
         "List immutable preregistered controlled experiments",
     ),
@@ -126,11 +138,15 @@ const COGNITIVE: &[(&str, &str)] = &[
     ),
     (
         "knowledge.experiment.suggest",
-        "Prefill an experiment preregistration from the shop's live payment figures; saves nothing",
+        "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing",
+    ),
+    (
+        "knowledge.experiment.publish",
+        "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks",
     ),
     (
         "knowledge.experiment.report",
-        "Read delayed live-cash outcomes with conservative final-only inference",
+        "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions",
     ),
     (
         "catalog.facts",

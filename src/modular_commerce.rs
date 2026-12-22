@@ -3448,7 +3448,11 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
 }
 
 pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
-    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())))
+    kernel_store_for_state(&a.core)
+}
+
+pub(crate) fn kernel_store_for_state(a: &veyndo_core::State) -> PgKernelStore {
+    PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.db.clone())))
 }
 
 pub(crate) fn host_kernel_registry() -> &'static Arc<RwLock<KernelPortRegistry>> {

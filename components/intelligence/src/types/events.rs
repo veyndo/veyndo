@@ -135,7 +135,7 @@ event! {
 }
 
 event! {
-    /// An experiment was saved or moved by an operation (start, stop, finish).
+    /// An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself.
     #[event(kinds = ["intelligence.experiment.changed"], version = 1)]
     pub struct ExperimentChanged<'a> {
         id: &'a str => "id",
@@ -145,7 +145,8 @@ event! {
 }
 
 event! {
-    /// Experiment automation decided a settled experiment: the treatment was `published` or `kept`.
+    /// A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`.
+    /// After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.
     #[event(kinds = ["intelligence.experiment.changed"], version = 1)]
     pub struct ExperimentDecided<'a> {
         id: &'a str => "id",
@@ -156,7 +157,7 @@ event! {
 }
 
 event! {
-    /// A mature experiment readout was recorded for its channel.
+    /// The result of an experiment was recorded for its channel, or changed after a publication.
     #[event(kinds = ["intelligence.experiment.result"], version = 1)]
     pub struct ExperimentResult<'a> {
         id: &'a str => "id",

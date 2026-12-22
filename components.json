@@ -1355,6 +1355,7 @@
         "experiences",
         "intelligence_assignments",
         "intelligence_experiments",
+        "intelligence_goals",
         "knowledge_chunk_lexemes",
         "knowledge_chunks",
         "knowledge_documents",
@@ -1399,8 +1400,8 @@
         "order_projection_state": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_total_deltas": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
-        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
-        "payment_attempts": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
+        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence; goal limits and shop signals count orders with their decided payment (behavior.rs, experiment_figures.sql, experiments_report.sql, observations.rs, overview.sql, product_reads.rs, signals.rs, signals_behavior.sql)",
+        "payment_attempts": "read: experiment reports, goal limits, shop signals and suggestions join the payment attempts of the orders in one statement (experiment_figures.sql, experiments.rs, experiments_report.sql, signals.rs)",
         "product_reviews": "read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)",
         "products": "read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)"
       },

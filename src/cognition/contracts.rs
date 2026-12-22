@@ -70,7 +70,7 @@ pub(crate) async fn invoke_contract(
     }
     let t = merchant(a, h)?;
     auth::permit(h, "knowledge.read")?;
-    if name == "knowledge.experiments" || name.starts_with("knowledge.experiment.") {
+    if experiments_schema(name).is_some() {
         return experiments::invoke(a, h, name, v).await;
     }
     let product = || input.product_id.as_deref().ok_or(bad("Product required"));
@@ -95,10 +95,9 @@ pub(crate) async fn invoke_contract(
         _ => Err(bad("Unknown intelligence contract")),
     }
 }
+use veyndo_intelligence::domain::experiment_schema::schema as experiments_schema;
 pub(crate) use veyndo_intelligence::service::fact_compiler::compile;
-use veyndo_intelligence::service::fact_compiler::{
-    experiments_schema, public_compile, public_facts,
-};
+use veyndo_intelligence::service::fact_compiler::{public_compile, public_facts};
 async fn api(
     State(a): State<App>,
     h: RequestContext,

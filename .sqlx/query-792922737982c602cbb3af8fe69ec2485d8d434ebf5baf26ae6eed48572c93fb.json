@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($3::text)),revision=revision+1 WHERE tenant=$1 AND coalesce(data->>'mode','balanced')=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "792922737982c602cbb3af8fe69ec2485d8d434ebf5baf26ae6eed48572c93fb"
+}

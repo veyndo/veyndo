@@ -109,6 +109,7 @@ fn assemble(
                     | "automation.catalog"
                     | "automation.compare_history"
                     | "knowledge.claims"
+                    | "knowledge.goals"
                     | "knowledge.experiments"
                     | "knowledge.experiment.report"
                     | "knowledge.experiment.suggest"

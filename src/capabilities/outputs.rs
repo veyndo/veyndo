@@ -141,7 +141,7 @@ fn legal_result() -> Value {
 fn knowledge_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"status":{"type":"string"},"items":{"type":"array"},
-        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"}
+        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"},"goals":{"type":"array"}
     }})
 }
 

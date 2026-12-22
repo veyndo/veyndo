@@ -9,6 +9,7 @@ mod catalog;
 pub(crate) mod checkout;
 mod checkout_policy;
 mod customers;
+mod goals;
 mod identity;
 pub(crate) mod inference;
 mod inventory;
@@ -54,6 +55,9 @@ pub(crate) fn install() {
     ));
     if crate::project::process_includes("marketing") {
         veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));
+    }
+    if crate::project::process_includes("intelligence") {
+        veyndo_intelligence::ports::install_budgets(Box::new(goals::Goals));
     }
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
     #[cfg(feature = "b2b")]
