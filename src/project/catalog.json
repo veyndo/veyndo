@@ -261,7 +261,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "9d0f38f4e497f6f4d6a95431f15619731ed4b726d5cc98fe55dfe32e6c7ffa59",
+    "sourceHash": "94a94f828db602de87d9a50e4b5482cfdc32cc09ba9d0662d95a476ce686da5a",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1382,7 +1382,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "da81085b6bfcf983a8039f130f6be19b7e14abd86015593e4ca317b4e4b86aac",
+    "sourceHash": "9cedb356ee671044be13f9de98b7b862456b008a17c06b665fde3d47cb7d69ae",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3178,7 +3178,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "b07894f8bb4413802f53a94f4adbe74455e5f39582596952c34c3e69683faac8",
+    "sourceHash": "67e21506785ced412f4e0129502cb61fb35e546be3ca16707ccd8205573702d1",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -4974,7 +4974,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "17a26416d9ce8807ff01a83298e91e6722549352c8d9d0d1475daae765f17fd7",
+    "sourceHash": "e7b005b8ab2b1721134e706e76ef83b9e040e89bb3ecd4c40c58235948cd460e",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

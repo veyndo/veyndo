@@ -1552,8 +1552,8 @@
     },
     "components/apps/src/store/planning.rs": {
       "status": "unproved",
-      "sha256": "beb04a580bab8e1d31e4872472ae50521f7fe2bfb85fedb2e605d0bc207b1efd",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "8b2205a75d7da1407d52512162a3e4e6dcfcf67a8e113e30eb7162739ad0c599",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/apps/src/store/policy_lock.rs": {
       "status": "unproved",
@@ -2702,28 +2702,28 @@
     },
     "components/core/src/document_merge/merge_tests.rs": {
       "status": "unproved",
-      "sha256": "cde354d5c6a477a7ea7ceeaf0e364e86f255c21a5f494dc74f6f58ed490b940d",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "fc031706d87f52ca42ef0d829624a8ee6d6af6df9ea04ebcd008922b29f2a659",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/core/src/document_merge/property_tests.rs": {
       "status": "unproved",
-      "sha256": "8028a741a7c7a4939fa1d999ee9bdebd059abf4369b812d004d5d16babb12157",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "47b1f3e59a17e39f5dc95fc5a84151df5d2f5f0d9553bd329148c7604bc4d1ef",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/core/src/document_merge/proposal.rs": {
       "status": "unproved",
-      "sha256": "36d7c276a30829a298fa3064b750a6e992d863330cf956594b9599d1d43cb4b9",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "e878cf5f3a6eb7f6ce9e37915a6d0fc947cceba69ecf6a7c3075bee49c94e55a",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/core/src/document_merge/shape.rs": {
       "status": "unproved",
-      "sha256": "21d6c03bd9a083e7617fc0d7e90e129a06d24e6fd07afc7eada45a9a82b67d11",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "889d26da57f224f702f9820b27988d936812c9a02c48f22dc993b851bdbdbf94",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/core/src/document_merge.rs": {
       "status": "unproved",
-      "sha256": "7de411269be4c12361539161203a7cc94980f4aaa72b55c52c52040bca570e08",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "08bed95ad6b639660ac7dded7ec8a22d381ff33499daf87bd5d7e73fef840348",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/core/src/document_slot.rs": {
       "status": "unproved",
@@ -4327,8 +4327,8 @@
     },
     "components/marketing/src/service/configuration_merge.rs": {
       "status": "unproved",
-      "sha256": "32815095c6c14f48f509a9114d7b57810cca09b3e29be0d3e5807511400d4b77",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "6bd47bb20edaeb467871391ccb8cbfac9cde8b2e8c142cee13087f62a10c6a65",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
@@ -6062,8 +6062,8 @@
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
-      "sha256": "6395cc83e93d7dec2bcfd3764ba596748700f12204d916596540a4c7704ea810",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "2f90900108ef2b41db5b696762702cc274783dc5662b7a64ba1bfe4bbdf3785d",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/domain/report_config.rs": {
       "status": "unproved",
@@ -6282,8 +6282,8 @@
     },
     "components/studio/src/service/proposal_admission.rs": {
       "status": "unproved",
-      "sha256": "01ba6fcd9cb496cea6936f321fec198247777aa41efdc0b6f71bb20532066cab",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "0ab5a28bb7d6bf5bcb8b2258b1e767aac283fc750b15b05189ec8d6c2a2155dc",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/service/proposal_apply.rs": {
       "status": "unproved",
@@ -6292,8 +6292,8 @@
     },
     "components/studio/src/service/proposal_merge.rs": {
       "status": "unproved",
-      "sha256": "3fb497a7c68aa843dc16bbd89f717160ab9cc11df03caa1ea0c676006867466b",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "48d69e9152202609e3ac57fac4976947525baf7411e03c2d54c1ddee56843a8c",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/service/proposal_simulation.rs": {
       "status": "unproved",
@@ -6342,8 +6342,8 @@
     },
     "components/studio/src/service/work_execution.rs": {
       "status": "unproved",
-      "sha256": "f31b795637e2e0b819cf42c16edaf1a143a8fa2264d48cbb5b0b43a1a13b403a",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "94d0335cb00a9492fad7708547ff8908e113d896f09044afe0d908defd3c4708",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
@@ -11407,8 +11407,8 @@
       "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "Cargo.lock": {
-      "sha256": "563f8609f87d3ad4e0f0d1eec2ea6cc81c30e434d8de44ea7b543b10fd4f2b21",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "35275018e6dd740924d465221f604dc5505f1bdff0d3ff857a1e2828c7073d1a",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "Cargo.toml": {
       "sha256": "118877b44fd8bb157c7a43587e92f065575ad87f91da23914540ba311e945258",
@@ -11927,8 +11927,8 @@
       "review": "Reviewed international configuration, destination tax predicates and native bindings; targeted PostgreSQL international/catalog cases plus Rust tests pass. Translation fixtures verify restart, provider rejection, tenant permissions and revision conflicts. Config/product/apply share row locks. Additive schema 028 and versioned MIT geography reviewed; surrounding SQL/provider behavior remains unproved."
     },
     "fixtures/document-identity.json": {
-      "sha256": "a3ab9e92499110378c71e6147ed19ec82d7a926ed866ee6b1b87c5b4783cd245",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "36799b1ee83d3f20b216920738b2846fcdea815b483900c34e88022300a225e4",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "fixtures/fashion-artwork.json": {
       "sha256": "9e0f479d0ee6f6b55ebb22f61d5f5195e57d125becc25b2b8e255c24d7b9583e",
@@ -12071,8 +12071,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "ab6cb4426899facff35e5ff2b8fc25ceffaa9daff087f5aa5f37d347802b024a",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "a45d10ed20d3c1314fb47028f388d98281c036ce71f43acbc8f114a0e44db433",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
