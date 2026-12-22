@@ -10,7 +10,8 @@ import {
   Select,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { neededApproval } from "../../../../../frontend/src/kit/api";
 import type { Config } from "../../../../../frontend/src/shared/api/shop-api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useKnowledgeText } from "../../../../../frontend/src/shared/i18n/knowledge-i18n";
@@ -75,7 +76,11 @@ export default function ExperimentStudio({ request }: { request: RequestFn }) {
   const [goalId, setGoalId] = useState("");
   const [busy, setBusy] = useState(false),
     [actionError, setError] = useState(""),
-    [reports, setReports] = useState<Record<string, Readout>>({});
+    [reports, setReports] = useState<Record<string, Readout>>({}),
+    // The approvals another person has to give, by experiment and step; the same step names its approval when it is repeated.
+    [approvals, setApprovals] = useState<Record<string, string>>({});
+  // A request that is sent again after a lost answer states the same goal.
+  const pendingGoal = useRef<{ fingerprint: string; id: string }>(undefined);
   const canWrite = access.includes("settings.write");
   // An experiment of a goal runs in the goal's channel and currency.
   const goal = open.find((row) => row.id === goalId);
@@ -123,13 +128,26 @@ export default function ExperimentStudio({ request }: { request: RequestFn }) {
   };
   const transition = (row: Experiment, operation: string) =>
     run(async () => {
+      const step = `${operation}:${row.id}`;
+      const approvalDigest = approvals[step];
       try {
         await request(
           `/api/intelligence/experiment.${operation}`,
-          { id: row.id, revision: row.revision, approve: true },
+          {
+            id: row.id,
+            revision: row.revision,
+            approve: true,
+            ...(approvalDigest && { approvalDigest }),
+          },
           "POST",
         );
+        setApprovals(({ [step]: _, ...others }) => others);
         setReports(({ [row.id]: _, ...others }) => others);
+      } catch (e) {
+        const approval = neededApproval(e);
+        if (!approval) throw e;
+        setApprovals((all) => ({ ...all, [step]: approval.approvalDigest }));
+        throw new Error(g("approvalNeeded"));
       } finally {
         // A refused step is noted on the experiment, so the list is read in both cases.
         await refresh();
@@ -175,11 +193,15 @@ export default function ExperimentStudio({ request }: { request: RequestFn }) {
         disabled={busy || !canWrite}
         onCreate={(next) =>
           run(async () => {
+            const fingerprint = JSON.stringify(next);
+            if (pendingGoal.current?.fingerprint !== fingerprint)
+              pendingGoal.current = { fingerprint, id: crypto.randomUUID() };
             await request(
               "/api/intelligence/goal.create",
-              { goal: next, approve: true },
+              { id: pendingGoal.current.id, goal: next, approve: true },
               "POST",
             );
+            pendingGoal.current = undefined;
             await refresh();
           })
         }

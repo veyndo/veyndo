@@ -155,6 +155,7 @@ it("states a goal in minor units and basis points and shows what the kernel coun
     expect(request).toHaveBeenCalledWith(
       "/api/intelligence/goal.create",
       {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         goal: {
           title: "Umsatz halten",
           channel: "fashion",
@@ -169,6 +170,74 @@ it("states a goal in minor units and basis points and shows what the kernel coun
       "POST",
     ),
   );
+});
+it("sends the same goal again under the same id after a lost answer, and a changed one under another", async () => {
+  const answers: Answers = {
+    "/api/intelligence/goal.create": new Error("Connection lost"),
+  };
+  const request = transport(answers);
+  render(<ExperimentStudio request={request} />);
+  fireEvent.click(await screen.findByText("Neues Ziel"));
+  const fill = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fill("Das Ziel in deinen Worten", "Umsatz halten");
+  fill("Budget, das du riskierst", "50000");
+  fill("Frist", "2099-02-01");
+  fill("Erstattungsquote, höchstens (%)", "8");
+  const save = screen.getByRole("button", {
+    name: "Ziel und Budget freigeben",
+  });
+  const ids = () =>
+    request.mock.calls
+      .filter(([path]) => path === "/api/intelligence/goal.create")
+      .map(([, body]) => (body as { id: string }).id);
+  for (const times of [1, 2, 3]) {
+    if (times === 3) fill("Budget, das du riskierst", "60000");
+    fireEvent.click(save);
+    await waitFor(() => expect(ids()).toHaveLength(times));
+    await waitFor(() => expect(save).toBeEnabled());
+  }
+  const [first, second, third] = ids();
+  expect(second).toBe(first);
+  expect(third).not.toBe(first);
+});
+it("names the approval of another person when a refused step is repeated", async () => {
+  const draft = { ...row, state: "draft", goalId: "goal-1", endsAt: null };
+  const answers: Answers = {
+    "/api/intelligence/experiments": { experiments: [draft] },
+    "/api/intelligence/experiment.start": Object.assign(
+      new Error("amount exceeds mandate approval threshold"),
+      { approval: { approvalDigest: "digest-1", state: "requested" } },
+    ),
+  };
+  const request = transport(answers);
+  render(<ExperimentStudio request={request} />);
+  const start = await screen.findByRole("button", {
+    name: "Zufällige Zuweisung starten",
+  });
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Freigabe einer weiteren Person",
+    ),
+  );
+  delete answers["/api/intelligence/experiment.start"];
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(request).toHaveBeenLastCalledWith(
+      "/api/intelligence/goals",
+      {},
+      "POST",
+    ),
+  );
+  const starts = request.mock.calls.filter(
+    ([path]) => path === "/api/intelligence/experiment.start",
+  );
+  expect(starts.map(([, body]) => body)).toEqual([
+    { id: "fixed", revision: 2, approve: true },
+    { id: "fixed", revision: 2, approve: true, approvalDigest: "digest-1" },
+  ]);
 });
 it("registers an experiment of a goal in the goal's channel and currency", async () => {
   const request = transport();

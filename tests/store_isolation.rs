@@ -455,7 +455,11 @@ async fn carts_orders_and_reads(f: &Fixture) {
     }
     let session = format!("session-{}", f.run);
     let planted = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
-        veyndo_intelligence::store::personalization::expose(c, a, &session, "control", 0.5).await
+        let shown = veyndo_intelligence::store::personalization::Exposure {
+            variant: "control".into(),
+            propensity: 0.5,
+        };
+        veyndo_intelligence::store::personalization::expose(c, a, &session, &shown).await
     })
     .await;
     assert!(

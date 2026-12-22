@@ -95,7 +95,11 @@ impl Goal {
     pub fn validate(&self, today: NaiveDate) -> Result<()> {
         let share = |value: Option<i64>| value.is_none_or(|bps| (0..=WHOLE).contains(&bps));
         let limits = &self.limits;
-        if self.title.trim().is_empty() || self.title.len() > 600 || self.channel.is_empty() {
+        if self.title.trim().is_empty()
+            || self.title.len() > 600
+            || self.title.contains('\0')
+            || self.channel.is_empty()
+        {
             return Err(bad(
                 "A goal needs its own words (at most 600 bytes) and a sales channel",
             ));
@@ -335,6 +339,7 @@ mod tests {
     fn a_goal_without_a_limit_a_budget_or_a_future_deadline_is_refused() {
         for (path, value) in [
             ("/title", json!(" ")),
+            ("/title", json!("a\0b")),
             ("/limits", json!({})),
             ("/limits/refundRateMaxBps", json!(10001)),
             ("/limits/marginMinBps", json!(-1)),

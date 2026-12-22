@@ -100,6 +100,22 @@ fn select_app_lane(role: &str, value: Option<&str>) -> Option<bool> {
     }
 }
 
+/// Judges the limits of the autopilot and of experiments. They are safety rules, so their lane waits for no agent run
+/// and for no slot the runs share. Both guards rate-limit themselves per process and use one connection at a time.
+fn guard_limits(a: App) {
+    veyndo::tenant_scope::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            if let Err(e) = cognition::autonomy_revert::guard_once(&a).await {
+                eprintln!("autopilot guard status={}", e.0.as_u16());
+            }
+            if let Err(e) = cognition::experiments::auto_once(&a).await {
+                eprintln!("experiment automation status={}", e.0.as_u16());
+            }
+        }
+    });
+}
+
 pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers> {
     assert!(
         [
@@ -129,16 +145,10 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("agent worker status={}", e.0.as_u16()),
                     }
-                    // The autopilot guard shares this lane; it rate-limits itself per process.
-                    if let Err(e) = cognition::autonomy_revert::guard_once(&worker).await {
-                        eprintln!("autopilot guard status={}", e.0.as_u16());
-                    }
-                    if let Err(e) = cognition::experiments::auto_once(&worker).await {
-                        eprintln!("experiment automation status={}", e.0.as_u16());
-                    }
                 }
             });
         }
+        guard_limits(a.clone());
     }
     if ["all", "translation-worker"].contains(&role) && crate::project::process_includes("catalog")
     {

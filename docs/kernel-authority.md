@@ -42,7 +42,7 @@ You create mandates with `POST /api/merchant/commerce/eis/setup` (permission
 | `submit_attestation` with an `outboxEffect` | `amountMinor` and `currency` of the effect's payload |
 | `close_billing_period` | The amount the period posts |
 | `POST /api/merchant/commerce/metering/rate` and `commerce.metering.rate` | The same, as `close_billing_period` |
-| `start_experiment` and `publish_experiment` | The amount per step of the [goal](knowledge-workspace.md#goals-and-experiments), against the goal's own mandate |
+| `start_experiment` and `publish_experiment` | The amount per step of the [goal](knowledge-workspace.md#goals-and-experiments), against the goal's own mandate. An experiment without a goal has no amount, but its start needs the permission as well |
 
 The amount is written in the transaction of the action. If two actions of 40,000
 run at the same time under a limit of 50,000, one succeeds and the other is

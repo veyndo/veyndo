@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tenant,id FROM intelligence_experiments WHERE watch_until IS NOT NULL ORDER BY watch_until,id LIMIT 200",
+  "query": "SELECT tenant,id FROM intelligence_experiments WHERE goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,16 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
     },
     "nullable": [
       false,
       false
     ]
   },
-  "hash": "7bfe18aae8a935ff5f53220712c78c402c711c35edc62277fded2f4d7eb6aee1"
+  "hash": "24b13169f1add1b9532fb52acd8740e370bbe74ba5584df186bca26ebf5de3fc"
 }

@@ -50,7 +50,8 @@ pub async fn replace_layout(
         == 1)
 }
 
-/// The layout variant a session saw, with the probability it was chosen with.
+/// The layout variant a session saw, with the probability it was chosen with; a layout the shop fixed has probability one.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Exposure {
     pub variant: String,
     pub propensity: f64,
@@ -90,23 +91,26 @@ pub async fn variant_stats(e: impl PgExecutor<'_>, tenant: &str) -> Result<Vec<V
     .await?)
 }
 
-/// Records the session's first exposure and counts its view; an existing exposure stays.
+/// Records the layout a session sees from now on, and counts a view when it saw another one or none before.
 pub async fn expose(
     tx: &mut PgConnection,
     tenant: &str,
     session: &str,
-    variant: &str,
-    propensity: f64,
+    shown: &Exposure,
 ) -> Result<()> {
-    let inserted = veyndo_checkout::store::cart_signals::record_exposure(
-        tx, tenant, session, variant, propensity,
+    let viewed = veyndo_checkout::store::cart_signals::record_exposure(
+        tx,
+        tenant,
+        session,
+        &shown.variant,
+        shown.propensity,
     )
     .await?;
-    if inserted {
+    if viewed {
         sqlx::query!(
             "UPDATE policy SET views=views+1 WHERE tenant=$1 AND variant=$2",
             tenant,
-            variant
+            shown.variant
         )
         .execute(&mut *tx)
         .await?;

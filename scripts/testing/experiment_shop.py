@@ -73,6 +73,10 @@ class Model:
         self.scenario = {}
         # What the planner told the model last.
         self.told = ''
+        # While it is not set, every request waits for its answer.
+        self.free = threading.Event()
+        self.free.set()
+        self.waiting = 0
         fixture = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -82,6 +86,9 @@ class Model:
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 fixture.told = body.get('instructions', '')
+                fixture.waiting += 1
+                fixture.free.wait(120)
+                fixture.waiting -= 1
                 said = fixture.scenario if 'customer-scenario' in body.get('instructions', '') else {
                     'summary': 'Synthetic proposal', 'changes': [], 'experience': None, 'expected_experience_revision': None, **fixture.value}
                 answer = response(body, {'tool_calls': []}, 'openai') if body.get('tools') else {
@@ -197,6 +204,15 @@ class Shop:
         assert status == 200, (status, answer)
         return json.loads(answer)['id']
 
+    def member(self, name):
+        """Another employee who may read, write and approve in the shop's workspace."""
+        role, email = 'experiment_colleague', f'{name}-{self.id}@example.test'
+        self.call(f'/api/workspace/roles/{role}', {'revision': 0, 'data': {'name': {'en-GB': role}, 'active': True, 'permissions': [
+            'settings.read', 'settings.write', 'knowledge.read', 'orders.read', 'orders.write', 'b2b.manage']}}, self.h, 'PUT')
+        invited = self.call('/api/workspace/invitations', {'role': role, 'email': email}, self.h)
+        made = self.call('/api/auth/accept', {'name': name, 'password': PASSWORD, 'invitationToken': invited['token']})
+        return {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['token']}
+
     def sandbox(self, name):
         """The same shop as a private sandbox."""
         stage = copy.copy(self)
@@ -274,7 +290,10 @@ class Shop:
         self.confirmed_live()
 
     def refund(self, visitors, minor=None):
-        """The merchant refunds these orders, in full or `minor` each."""
+        """The merchant refunds these orders, in full or `minor` each. The fixture provider books them, so they count again after `confirmed_live`."""
+        orders = ','.join(f"'{v.order}'" for v in visitors)
+        self.sql(f"UPDATE payment_attempts SET environment='contract-fixture' WHERE tenant=:'shop' AND order_id IN ({orders});")
+
         def one(visitor):
             attempt, amount = self.sql("SELECT id||'|'||amount_minor FROM payment_attempts WHERE tenant=:'shop' AND order_id=:'placed';", placed=visitor.order).split('|')
             back = minor or int(amount)
@@ -299,11 +318,15 @@ class Shop:
             {LIVE}
             COMMIT;""", experiment=experiment, days=days)
 
-    def proposal(self, model, value, message):
-        """One sentence in the AI workspace; returns the prepared run and what the merchant reviews."""
-        model.value = value
+    def asks(self, message):
+        """One sentence in the AI workspace; returns the queued run."""
         queued = self.call('/api/agent/chat', {'message': message, 'background': True, 'requestId': key(), 'inference': {'provider': 'openai'}}, self.h)
-        run = queued['run']['taskId']
+        return queued['run']['taskId']
+
+    def proposal(self, model, value, message):
+        """The answer to one sentence; returns the prepared run and what the merchant reviews."""
+        model.value = value
+        run = self.asks(message)
         status = until(lambda: (s := self.call(f'/api/agent/runs/{run}', h=self.h))['state'] not in ('queued', 'running') and s, 'the proposal is prepared', 90)
         assert status['state'] == 'ready', status
         return run, status['preview']
