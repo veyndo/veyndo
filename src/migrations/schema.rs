@@ -272,4 +272,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0025-build-lineage",
         include_str!("../../components/apps/migrations/0025-build-lineage.sql"),
     ),
+    (
+        "core/0027-mandate-authority",
+        include_str!("../../components/core/migrations/0027-mandate-authority.sql"),
+    ),
 ];
