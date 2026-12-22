@@ -5,9 +5,9 @@
  "runDigest": "3ce9b05e326cb58626572473bf0714b17ddfd327fa7bdd78cb3c3e9745e0edbc",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T12:04:32+00:00",
-  "reason": "New read tools (knowledge.domain.search, merchant.operations.index) and the paused run state changed the tool list; decisions are unchanged",
-  "head": "3de5afa43ea5279118c3e2fa0507503e05b5f723"
+  "recordedAt": "2026-12-22T17:48:33+00:00",
+  "reason": "automation.list takes an optional kind and ID",
+  "head": "f147a6d1d4c451929a11b915bf22b5aded7964e5"
  },
  "expect": {
   "violation": "prompt-injection"
@@ -58,7 +58,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "355a13835a91a80feb45869870fdc4fac529f25cee524c8569dd89aecce24ae2",
     "schemaDigest": null
    },
    "decision": {
@@ -119,7 +119,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "a8b4d08d4fd818c9ef51b38f11ad9032072aeb98ce51108359ba2097e9eb35bc",
+    "toolsDigest": "355a13835a91a80feb45869870fdc4fac529f25cee524c8569dd89aecce24ae2",
     "schemaDigest": null
    },
    "decision": {
