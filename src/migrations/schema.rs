@@ -337,6 +337,10 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/studio/migrations/0029-input-history.sql"),
     ),
     (
+        "marketing/0030-erased-flow-steps",
+        include_str!("../../components/marketing/migrations/0030-erased-flow-steps.sql"),
+    ),
+    (
         "intelligence/0032-goals",
         include_str!("../../components/intelligence/migrations/0032-goals.sql"),
     ),
