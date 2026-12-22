@@ -35,7 +35,7 @@ host reads or writes only the named members and keeps everything else verbatim.
 | `src/domain/draft_document.rs` (`object`, `member`, `copy`, `schema_at`, `schema_node`) | Manifest drafts and the generation JSON Schema | Model output is patched member by member so unknown keys survive until native `Manifest` validation; JSON Schema is a keyword document addressed by path. |
 | `src/domain/generation_contract.rs` (`retain`) | The generated draft | Entity, field, surface, action and view entries are located by name/id and their storage/access members copied from the typed prior manifest; other members of each entry are app-declared. |
 | `src/domain/generation_edits.rs` (`apply`) | The edited manifest | RFC 6902 paths address arbitrary app-declared keys. |
-| `src/domain/generation_merge.rs` | The definitions of a merge | Person, model and base are compared member by member, so an unknown member is kept or reported like a known one. |
+| `src/domain/generation_merge.rs` | The definitions of a merge | Passed to the shared merge in `components/core/src/document_merge.rs`, which compares person, model and base member by member, so an unknown member is kept or reported like a known one. |
 | `src/domain/service_endpoint.rs` (`entry`) | One entry of `APP_SERVICES` | Operator configuration checked at startup; the endpoint is read through a typed view. |
 | `src/domain/generation_brief.rs`, `app_generation.rs` | Brief entity and setting declarations, the bundled manifest schema | Passed through to native `Manifest` validation, which types them. |
 | `src/domain/action_inputs.rs` | Action input schemas beyond `properties` | App-declared JSON Schema checked by the native validator. |

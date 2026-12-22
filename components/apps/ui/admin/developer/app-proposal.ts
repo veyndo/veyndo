@@ -1,5 +1,5 @@
 /** Complete comparison of two app definitions: every member of the Manifest, named by the same identities as the server merge, with the old and the new value. */
-import contract from "../../../../../fixtures/app-manifest-identity.json";
+import tables from "../../../../../fixtures/document-identity.json";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
 type Declared<T> = keyof {
   [K in keyof T as string extends K ? never : K]: T[K];
@@ -52,6 +52,7 @@ export type Difference = {
   before?: unknown;
   after?: unknown;
 };
+const contract = tables.app;
 const identity = contract.identity as Record<string, string[]>;
 const whole = new Set(contract.whole);
 const ordered = new Set(contract.ordered);

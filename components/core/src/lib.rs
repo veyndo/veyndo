@@ -8,6 +8,7 @@ mod conversions;
 pub mod custom_fields;
 pub mod decision;
 pub mod document;
+pub mod document_merge;
 pub mod document_slot;
 pub mod events;
 mod failure;
