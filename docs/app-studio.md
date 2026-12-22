@@ -203,8 +203,10 @@ the person's value and is listed as a conflict with both values; the reviewer ca
 give single conflicts or all of them to the AI before using the proposal.
 
 Members of a list are recognised by their identity (`id`, `name`, `key`), never by
-position. The one table for this is `fixtures/app-manifest-identity.json`; the Rust
-merge (`generation_merge`) and the review in the Studio both read it.
+position. The one table for this is `fixtures/document-identity.json`, with one entry
+per kind of document (app, page, flow, rule, promotion, channel). The Rust merge
+(`veyndo_core::document_merge`, which App Studio reaches through `generation_merge`)
+and the reviews in the Studio both read it.
 
 An edit made while the model works, or while the proposal is open, no longer
 discards it. The Studio merges the stored answer with the current canvas again

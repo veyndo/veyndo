@@ -100,6 +100,7 @@ The `studio` API object, method names and argument order are those of the genera
 | [`POST /api/merchant/site/commands`](#postMerchantSiteCommands) | channels.manage | request |
 | [`GET /api/merchant/site/context`](#getMerchantSiteContext) | channels.read | request |
 | [`POST /api/merchant/site/edit`](#postMerchantSiteEdit) | channels.manage | request |
+| [`POST /api/merchant/site/merge`](#postMerchantSiteMerge) | channels.manage | request |
 | [`POST /api/merchant/site/plan`](#postMerchantSitePlan) | channels.manage | request |
 | [`POST /api/merchant/site/propose`](#postMerchantSitePropose) | channels.manage | request |
 | [`POST /api/merchant/site/task`](#postMerchantSiteTask) | channels.manage | request |
@@ -1278,6 +1279,44 @@ result = client.studio.post_merchant_site_edit(body={})
 
 ```rust
 let result = client.studio().post_merchant_site_edit(RequestOptions::json(json!({}))).await?;
+```
+
+</div>
+
+### `POST /api/merchant/site/merge` {: #postMerchantSiteMerge }
+
+Permission: `channels.manage`, personal session or integration key. Source: `extensions/apps/site-builder/design_agent.rs`. SDK method: `postMerchantSiteMerge`.
+
+<p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X POST "$VEYNDO_URL/api/merchant/site/merge" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H "authorization: Bearer $VEYNDO_TOKEN" \
+  -H 'content-type: application/json' \
+  --data '{}'
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.studio.postMerchantSiteMerge({ body: {} });
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.studio.post_merchant_site_merge(body={})
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.studio().post_merchant_site_merge(RequestOptions::json(json!({}))).await?;
 ```
 
 </div>

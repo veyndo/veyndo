@@ -209,7 +209,8 @@ repetitions; `pooler`, the shortest of the three, runs `signed_pooler` and
 `transaction_pooler`, including their real one-backend PgBouncer checks, and after
 them the acceptance suites of the business kernel and the Glass surface:
 `eis_contract_suite`, `model_algebra`, `kernel_invariants`, `recovery_and_release`,
-`glass_browser_suite` and `vendor_free_install`. The single suite registry remains authoritative.
+`glass_browser_suite`, `glass_proposal_suite` and `vendor_free_install`. The single suite registry
+remains authoritative.
 Partition validation rejects duplicates and missing special suites. A newly
 registered suite automatically enters `core`; it cannot disappear between jobs.
 

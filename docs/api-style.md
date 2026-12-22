@@ -129,7 +129,7 @@ Every failure is `application/problem+json` (RFC 9457):
 - `type` is `urn:veyndo:problem:<kind>`. The kinds come from
   `components/core/src/failure.rs`: `validation_error`, `authentication_required`,
   `permission_denied`, `not_found`, `conflict`, `revision_conflict`,
-  `quota_exceeded`, `rate_limited`, `temporarily_unavailable`,
+  `merge_conflict`, `quota_exceeded`, `rate_limited`, `temporarily_unavailable`,
   `provider_unavailable`, `internal_error` and `output_contract_error`. The adapter
   adds `method_not_allowed`, which comes with an `Allow` header.
 - `pointer` is a JSON pointer. Body fields use `/field/sub`, query parameters use
@@ -140,6 +140,9 @@ Every failure is `application/problem+json` (RFC 9457):
   the mandate, verb, subject, amount, unit and `approvalDigest` of the one action
   they approve, its `state` and when the request expires. See
   [mandates, budgets and approvals](kernel-authority.md).
+- `documents` lists, on a merge
+  conflict, every document a proposal and a person changed at the same place, with
+  both values; the same request with `merge` carries the person's decisions.
 - `errors` keeps every problem the owner reported, in the envelope the older paths
   use (`code` is the status as text). The first one leads the document.
 - Retry only when `retryable` is `true`. `429` and `503` also send `Retry-After`

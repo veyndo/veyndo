@@ -25,6 +25,7 @@ use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::tenant;
 use veyndo_intelligence::knowledge;
@@ -243,6 +244,8 @@ pub(super) async fn invoke_native(
                 &t,
                 args.task_id.as_deref().ok_or(bad("task_id required"))?,
                 h,
+                // Only a person in Studio decides about places both sides changed.
+                &Decisions::new(),
             )
             .await
         }

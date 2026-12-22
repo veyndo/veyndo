@@ -46,8 +46,6 @@ impl<'db> InstallHooks<'db> for Host<'_> {
             let stage = live_parent(tx, t).await?.is_some();
             approval::installation(m, &config.services, Audience::of(stage))?;
             verify_package(m).await?;
-            self.commerce.lock(tx, t).await?;
-            self.commerce.install(tx, t, m).await?;
             if let Some(c) = &m.configuration {
                 let entity = m.entities.iter().find(|e| e.name == c.entity).unwrap();
                 field_values::validate(entity, &c.default_fields)?;
@@ -56,7 +54,8 @@ impl<'db> InstallHooks<'db> for Host<'_> {
                     .ok_or(bad("Default price required"))?;
                 validate_fee(c, fee).await?;
             }
-            Ok(())
+            // The shared installer takes the package fences next; nothing is written before them.
+            self.commerce.lock(tx, t).await
         })
     }
     fn admit<'a>(
@@ -67,6 +66,9 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         'db: 'a,
     {
         Box::pin(async move {
+            self.commerce
+                .install(tx, self.tenant, self.manifest)
+                .await?;
             dependencies::check(
                 tx,
                 self.tenant,

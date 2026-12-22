@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR UPDATE",
+  "query": "SELECT id,data,revision FROM commerce_promotions WHERE tenant=$1 AND id=$2",
   "describe": {
     "columns": [
       {
@@ -9,36 +9,37 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "app_packages",
+            "table": "commerce_promotions",
             "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "manifest",
+        "name": "data",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
-            "table": "app_packages",
-            "name": "manifest"
+            "table": "commerce_promotions",
+            "name": "data"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "active",
-        "type_info": "Bool",
+        "name": "revision",
+        "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "app_packages",
-            "name": "active"
+            "table": "commerce_promotions",
+            "name": "revision"
           }
         }
       }
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
@@ -48,5 +49,5 @@
       false
     ]
   },
-  "hash": "aa55e6d8d49cc7b84e2f0598d2841093cb6733ac2376699f44829b4ec183aa05"
+  "hash": "507ea0b813a90433e78ac163962e81bc0a866a99c5fc1943cbf233eac14a19b9"
 }

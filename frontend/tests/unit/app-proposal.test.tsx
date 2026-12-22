@@ -11,7 +11,6 @@ import {
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import {
-  describePointer,
   memberGroups,
   proposalChanges,
   sourceDiff,
@@ -26,6 +25,7 @@ import {
   type Build,
 } from "../../../components/apps/ui/admin/developer/useAppStudio";
 import { overtaken } from "../../../components/apps/ui/admin/developer/useAppProposal";
+import { describePointer } from "../../src/shared/merge/merge";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { manifestWords } from "../../src/shared/i18n/app-review-i18n";
 import type { Manifest } from "../../src/shared/apps/native/types";
@@ -136,7 +136,7 @@ it("compares by identity, reports order and ignores defaults the server fills in
   expect(rows).toHaveLength(3);
 });
 it("reads pointers as members and identities and shows only the changed source lines", () => {
-  expect(describePointer("/views/main/blocks/title/title/de")).toEqual([
+  expect(describePointer("app", "/views/main/blocks/title/title/de")).toEqual([
     { text: "views", element: false },
     { text: "main", element: true },
     { text: "blocks", element: false },

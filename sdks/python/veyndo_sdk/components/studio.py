@@ -188,6 +188,11 @@ class StudioApi:
         """`POST /api/merchant/site/edit`. Permission `channels.manage`."""
         return self._transport.request("POST", "/api/merchant/site/edit", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_site_merge(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/site/merge`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/site/merge", {}, body=body, query=query, headers=headers)
+
     def post_merchant_site_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/site/plan`. Permission `channels.manage`."""

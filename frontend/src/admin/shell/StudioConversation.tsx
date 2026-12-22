@@ -63,6 +63,7 @@ export default function StudioConversation({
     busy,
     run,
     apply,
+    mergeOf,
     bottom,
     savedRun,
     progressUnavailable,
@@ -278,6 +279,7 @@ export default function StudioConversation({
                         selectTab(tab);
                       }}
                       message={m}
+                      {...mergeOf(m.data.taskId)}
                       reviewLabel={
                         m.data.preview.appViews?.length &&
                         m.data.preview.proposal.changes.length

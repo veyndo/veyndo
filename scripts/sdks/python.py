@@ -260,7 +260,7 @@ class Mcp:
 
 def runtime(contract):
     kinds = ', '.join(json.dumps(k) for k in contract.problem_kinds)
-    types = {'string': 'str', 'integer': 'int', 'boolean': 'bool', 'object': 'dict'}
+    types = {'string': 'str', 'integer': 'int', 'boolean': 'bool', 'object': 'dict', 'array': 'list'}
     required = [(n, r, k) for n, r, k in contract.problem_fields if r]
     optional = [(n, r, k) for n, r, k in contract.problem_fields if not r]
     lines = []

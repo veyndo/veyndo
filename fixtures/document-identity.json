@@ -1,0 +1,124 @@
+{
+  "comment": "How the parts of each kind of document are recognised across versions, for the shared three-way merge (components/core/src/document_merge.rs) and the Studio reviews. identity: the members that name an element of a list; ordered: lists whose order a person can see; whole: members that are one place, because their parts only make sense together; variant: lists or members whose elements become another thing when these members change; terms: more members that belong to a price, tax or agreement; coarse: members taken as one place when merging their parts gives an invalid document. termWords: a member whose name contains one of these words is a price, tax or agreement term in every kind of document.",
+  "termWords": [
+    "agreement",
+    "amount",
+    "amounts",
+    "billing",
+    "commission",
+    "currency",
+    "deposit",
+    "discount",
+    "discounts",
+    "fee",
+    "fees",
+    "minor",
+    "price",
+    "priced",
+    "prices",
+    "pricing",
+    "rate",
+    "rates",
+    "surcharge",
+    "tax",
+    "taxes",
+    "terms",
+    "vat"
+  ],
+  "app": {
+    "identity": {
+      "actions": ["name"],
+      "apiRoutes": ["method", "path"],
+      "blocks": ["id"],
+      "choices": ["value"],
+      "dependencies": ["app"],
+      "entities": ["name"],
+      "eventFilters": ["event"],
+      "examples": ["id"],
+      "fields": ["name"],
+      "lifecycles": ["object"],
+      "methods": ["id"],
+      "ontology": ["entity"],
+      "schedules": ["id"],
+      "schemaMigrations": ["fromVersion"],
+      "settings": ["key"],
+      "slots": ["location", "component"],
+      "surfaces": ["id"],
+      "views": ["id"],
+      "webhooks": ["id"]
+    },
+    "ordered": [
+      "blocks",
+      "childBlocks",
+      "choices",
+      "fields",
+      "settings",
+      "surfaces",
+      "views"
+    ],
+    "whole": [
+      "apiRoutes",
+      "contextBinding",
+      "equals",
+      "examples",
+      "extends",
+      "geometry",
+      "input",
+      "inputSchema",
+      "lifecycles",
+      "outputSchema",
+      "publication",
+      "schemaMigrations",
+      "validation",
+      "workflow"
+    ]
+  },
+  "page": {
+    "identity": {
+      "blocks": ["id"],
+      "cells": ["id"],
+      "fields": ["id"],
+      "navigation": ["kind", "target"]
+    },
+    "ordered": ["blocks", "cells", "fields", "navigation", "products"],
+    "whole": ["brand", "extension", "scroll"],
+    "variant": {
+      "blocks": ["kind"],
+      "link": ["kind"],
+      "part": ["id", "version"]
+    },
+    "coarse": ["content"]
+  },
+  "flow": {
+    "identity": {
+      "nodes": ["id"]
+    },
+    "ordered": [],
+    "whole": ["appAction", "condition", "inference", "workTemplate"],
+    "variant": {
+      "nodes": ["kind", "action"]
+    },
+    "coarse": ["pipeline"]
+  },
+  "rule": {
+    "identity": {},
+    "ordered": [],
+    "whole": ["condition"]
+  },
+  "promotion": {
+    "identity": {},
+    "ordered": [],
+    "whole": ["rule", "sourceImport"],
+    "terms": ["exclusive", "kind", "maxUses", "rule"]
+  },
+  "channel": {
+    "identity": {},
+    "ordered": ["locales"],
+    "whole": []
+  },
+  "record": {
+    "identity": {},
+    "ordered": [],
+    "whole": []
+  }
+}

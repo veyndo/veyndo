@@ -49,6 +49,8 @@ export default function FlowProposalReview({
       )}
       <ProposalCard
         request={request}
+        decision={progress.decision}
+        merged={progress.merged}
         message={{
           id: 0,
           role: "assistant",

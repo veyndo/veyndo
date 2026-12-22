@@ -1,25 +1,26 @@
-/** Selection-aware agent rail: edit or create a page through `merchant.site.edit`; server-validated commands appear live as tracked changes, optionally as variants side by side. Each agent turn is a stored review task: it resumes after a reload and records the merchant's decision. */
+/** Selection-aware agent rail: edit or create a page through `merchant.site.edit`; server-validated commands appear live as tracked changes, optionally as variants side by side. Each agent turn is a stored review task: it resumes after a reload, is merged by the server when the page moved on, and records the merchant's decision. */
 import { useEffect, useRef, useState } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { applyCommands, protection, type Command } from "../commands";
+import { applyCommands, protection } from "../commands";
 import { newPage, type Breakpoint, type Page, type Theme } from "../model";
 import SiteRenderer, { type SiteProduct } from "../Renderer";
-import type { Designer } from "./useDesigner";
+import MergeReview from "../../../../frontend/src/shared/merge/MergeReview";
+import { useMergeDecision } from "../../../../frontend/src/shared/merge/useMergeDecision";
+import type {
+  Decisions,
+  Met,
+} from "../../../../frontend/src/shared/merge/merge";
+import { useMergeText } from "../../../../frontend/src/shared/i18n/merge-i18n";
+import type { AgentChange, Designer } from "./useDesigner";
 import TrackedChanges, { useTargetLabel } from "./TrackedChanges";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
-type Change = {
-  id: string;
-  command: Command;
-  reason: string;
-  outsideSelection?: boolean;
-};
 type Plan = {
   taskId?: string | null;
   summary: string;
-  changes: Change[];
+  changes: AgentChange[];
   refused: { index: number; code: string; field: string }[];
   explanation?: { actions?: unknown[] };
 };
@@ -42,7 +43,7 @@ type StoredTask = {
     kind?: string;
     page?: string;
     revision?: number;
-    changes?: Change[];
+    changes?: AgentChange[];
     explanation?: { actions?: unknown[] };
   };
 };
@@ -79,7 +80,14 @@ export default function DesignChat({
     [title, setTitle] = useState(""),
     [variants, setVariants] = useState(1),
     [options, setOptions] = useState<Plan[]>([]),
-    [stored, setStored] = useState<StoredTask[]>([]);
+    [stored, setStored] = useState<StoredTask[]>([]),
+    [waiting, setWaiting] = useState<Plan>();
+  const decision = useMergeDecision(),
+    { m } = useMergeText();
+  /** The saved version the last request was made for. */
+  const started = useRef<number | undefined>(undefined);
+  const designer = useRef(d);
+  designer.current = d;
   const input = useRef<HTMLTextAreaElement>(null);
   const decided = useRef(new Set<string>());
   const sections = d.selection.filter((id) =>
@@ -148,15 +156,93 @@ export default function DesignChat({
   const resumable = stored.filter(
     (t) => t.preview.revision === d.draft?.revision,
   );
-  const resume = () => {
-    for (const task of resumable)
-      d.track(task.preview.changes ?? [], task.preview.explanation, task.id);
-    setStored([]);
+  const earlier = stored.filter((t) => !resumable.includes(t));
+  const amount = (tasks: StoredTask[]) =>
+    tasks.reduce((n, t) => n + (t.preview.changes?.length ?? 0), 0);
+  /** Adds an answer to the draft: as it is on the version it was made for, on a later one as the server merges it. Places both sides changed wait for the person first. */
+  const place = async (
+    plan: Plan,
+    revision: number | undefined,
+    merge?: Decisions,
+  ): Promise<boolean> => {
+    if (!plan.changes.length) return false;
+    const task = plan.taskId ?? undefined;
+    if (revision !== undefined && designer.current.isAt(revision))
+      return designer.current.track(plan.changes, plan.explanation, task);
+    if (!task) throw new Error(w("changedSince"));
+    // An edit typed while the server merged is saved and merged again.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await onPrepare())) return false;
+      const { documents }: { documents: Met[] } = await request(
+        `/api/agent/tasks/${task}/merge`,
+        { merge },
+      );
+      const met = documents[0];
+      if (!met) return false;
+      if (met.open) {
+        decision.show(documents);
+        setWaiting(plan);
+        return false;
+      }
+      const outcome = designer.current.trackMerged(
+        met,
+        plan.changes,
+        plan.explanation,
+        task,
+      );
+      if (outcome === "moved") continue;
+      decision.clear();
+      setWaiting(undefined);
+      if (outcome === "nothing") decline([plan]);
+      return outcome === "shown";
+    }
+    return false;
   };
-  const show = (plan: Plan) => {
-    const shown = plan.changes.length
-      ? d.track(plan.changes, plan.explanation, plan.taskId ?? undefined)
-      : false;
+  const resume = async (tasks: StoredTask[]) => {
+    setError("");
+    try {
+      for (const task of tasks) {
+        setStored((rest) => rest.filter((t) => t.id !== task.id));
+        await place(
+          {
+            taskId: task.id,
+            summary: "",
+            changes: task.preview.changes ?? [],
+            refused: [],
+            explanation: task.preview.explanation,
+          },
+          task.preview.revision,
+        );
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const settle = async () => {
+    if (!waiting || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const plan = waiting;
+      if (await place(plan, undefined, decision.chosen()))
+        setMessages((all) => [
+          ...all,
+          {
+            role: "agent",
+            text: plan.summary,
+            count: plan.changes.length,
+            refused: 0,
+            kept: "",
+          },
+        ]);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const show = async (plan: Plan, revision: number | undefined) => {
+    const shown = await place(plan, revision);
     setMessages((m) => [
       ...m,
       {
@@ -215,6 +301,7 @@ export default function DesignChat({
         saved = await onPrepare();
       }
       if (!saved?.revision) throw new Error(d.error || w("saveFirst"));
+      started.current = saved.revision;
       const reply: Reply = await request("/api/merchant/site/edit", {
         id: saved.id,
         revision: saved.revision,
@@ -227,7 +314,7 @@ export default function DesignChat({
       });
       setRevision(reply.revision);
       if (reply.alternatives) setOptions(reply.alternatives);
-      else show(reply);
+      else await show(reply, started.current);
       if (mode === "create") setMode("edit");
     } catch (e) {
       setError((e as Error).message);
@@ -243,18 +330,26 @@ export default function DesignChat({
       </h2>
       <p className="designer-chat-hint">{w("chatHint")}</p>
       {resumable.length > 0 && (
-        <button type="button" className="designer-resume" onClick={resume}>
+        <button
+          type="button"
+          className="designer-resume"
+          disabled={!!waiting}
+          onClick={() => void resume(resumable)}
+        >
           <Icon name="history" size={14} />
-          {w("resume", {
-            count: resumable.reduce(
-              (n, t) => n + (t.preview.changes?.length ?? 0),
-              0,
-            ),
-          })}
+          {w("resume", { count: amount(resumable) })}
         </button>
       )}
-      {stored.length > resumable.length && (
-        <p className="designer-chat-hint">{w("resumeStale")}</p>
+      {earlier.length > 0 && (
+        <button
+          type="button"
+          className="designer-resume"
+          disabled={!!waiting}
+          onClick={() => void resume(earlier.slice(0, 1))}
+        >
+          <Icon name="history" size={14} />
+          {w("resumeStale", { count: amount(earlier.slice(0, 1)) })}
+        </button>
       )}
       <ol className="designer-chat-log" aria-live="polite">
         {messages.map((message, index) => (
@@ -331,7 +426,9 @@ export default function DesignChat({
                     className="is-primary"
                     disabled={!plan.changes.length}
                     onClick={() => {
-                      show(plan);
+                      void show(plan, started.current).catch((e) =>
+                        setError((e as Error).message),
+                      );
                       decline(options.filter((o) => o !== plan));
                       setOptions([]);
                     }}
@@ -352,6 +449,30 @@ export default function DesignChat({
             {w("discardVariants")}
           </button>
         </section>
+      )}
+      {waiting && (
+        <MergeReview decision={decision} disabled={busy} name={label}>
+          <div className="designer-toolbar-actions">
+            <button
+              type="button"
+              onClick={() => {
+                decline([waiting]);
+                decision.clear();
+                setWaiting(undefined);
+              }}
+            >
+              {w("rejectAll")}
+            </button>
+            <button
+              type="button"
+              className="is-primary"
+              disabled={busy}
+              onClick={() => void settle()}
+            >
+              {m("decide")}
+            </button>
+          </div>
+        </MergeReview>
       )}
       <TrackedChanges d={d} revision={revision} />
       {error && (

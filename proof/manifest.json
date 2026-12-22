@@ -943,8 +943,8 @@
     },
     "components/apps/src/domain/generation_merge.rs": {
       "status": "unproved",
-      "sha256": "532ac62304e4f6c0a4f57031626d66969ec10fdc16e2896edf5203dc8699a074",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "a2ab963452ccaa0f59b83f9620e35c4cb01f95ec2907c3b4f7fcd27993f4c3fc",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/domain/input_schema.rs": {
       "status": "unproved",
@@ -1008,8 +1008,8 @@
     },
     "components/apps/src/domain/planning.rs": {
       "status": "unproved",
-      "sha256": "573072cb39e0cd89a8dbc32fe50ebbaddcc157620bafa215650f6814d9c8fd3e",
-      "review": "Surface grants, declared app routes, UI bundle loading and the action and entity handlers moved into the apps component without behavior change"
+      "sha256": "5a78d6cc6e10f90a37405ca1e655820fac70d60ca074bef7a0ea2b2dbd6ca7a4",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/domain/port_wiring.rs": {
       "status": "unproved",
@@ -1198,8 +1198,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "61ea1ae1e7e6840b84d745e390b24212175a4176db1f14b42667cd50eda1491d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "525164eef452171afeed7dc3b61889f29e313dc7b4c667fb97f989d8c2648d16",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1493,8 +1493,8 @@
     },
     "components/apps/src/store/hosted_apps.rs": {
       "status": "unproved",
-      "sha256": "b7c6f4c297b5a4bb939982db422e8a80d6abcb8a24f3f4ab0aa9f2cb2e10015c",
-      "review": "P0 swap guard and reversal partition, checked by the implementing agent only; no person has reviewed it yet. Installation, upgrade, rollback, activation and deactivation compare the package or port provider that answers today with its successor through the host swap check and refuse unannounced breaks with 409; cancelling an instance gives every other instance exactly one outcome. Evidence: app_agent_packages and modular_commerce_p03 over HTTP and PostgreSQL, veyndo-host unit tests, deliberate mutations that fail them. All files stay unproved adapters or policies outside Lean."
+      "sha256": "8d1562340c2d448acc93df859387c2f53fa113158619f69536cdb09a9e3bd1ab",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/job_control.rs": {
       "status": "unproved",
@@ -1518,13 +1518,13 @@
     },
     "components/apps/src/store/locks.rs": {
       "status": "unproved",
-      "sha256": "029a554fcb5826f6eb91a250dbb75d3a5badefeb873eb215c0c7f8a7f26e7365",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "44da811ce8bfaf6cde18d99b8047ff83a99734af6984daf47b4ef628666a5e3b",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/managed_data.rs": {
       "status": "unproved",
-      "sha256": "3101c2ebc56917a33fb7c334ccfb4f24eb02d84c9f5ff7ee2b1bc06bb94ff71a",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "fe7db132dde7329b3b803aa69ca56629348f46a711ba3fc890582951850c929f",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/mcp_views.rs": {
       "status": "unproved",
@@ -1563,8 +1563,8 @@
     },
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
-      "sha256": "4e512d96432a91c50eecad1375c69a11000c9b18ce5ea782cc82fc898916f00d",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "71ba8cb1bc60222eb88890cec7653bf56e74c1039f9cab13c93c6ef57857b5f9",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -1573,8 +1573,8 @@
     },
     "components/apps/src/store/planning.rs": {
       "status": "unproved",
-      "sha256": "8ffeee4d017b2d1d3963fc88aec74384eeb240c80c65b85aa6f23a0cfc0909e6",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "8b2205a75d7da1407d52512162a3e4e6dcfcf67a8e113e30eb7162739ad0c599",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/apps/src/store/policy_lock.rs": {
       "status": "unproved",
@@ -1608,8 +1608,8 @@
     },
     "components/apps/src/store/schedules.rs": {
       "status": "unproved",
-      "sha256": "e9c19823292b68e52e66041ee21a172a2c303c9b0a48d28ee738a42e2ed5681b",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "c1ff473c7b05360d7a5ec25248a0f4fd6d8e1f4e4b791edec928a50c9af6a49c",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/schema_upgrade.rs": {
       "status": "unproved",
@@ -1633,8 +1633,8 @@
     },
     "components/apps/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "2fcdbaf695d97bbc05aec473eb35e9e5a7438893cadcdfb20d6aae63957bdd0c",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "2be75df0012f4e922940fb9857fced98ca68a794bf497359efbe4c561227d3bc",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/store/storage_usage.rs": {
       "status": "unproved",
@@ -1673,8 +1673,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "0233cbd3ccaf989ca49debeded6b918f87ca87c1bb8ebb37a394b0375e95a112",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "81ae27b1597fe05cfc82425cddda3675bd82f08ff944e611cf2bf8bcf48dfb6a",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -2739,7 +2739,7 @@
     "components/core/src/failure.rs": {
       "status": "unproved",
       "sha256": "d970229f4204df1976ce0d5e81864ea57f669b74391d9a5de65ebfe59bfe6986",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; history.rs and replay.rs cover both new kinds; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; history.rs and replay.rs cover both new kinds; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -2754,7 +2754,7 @@
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
       "sha256": "09249fdb23f53f784c1936387be8e3f651d4d428c7e8abba2ac6d8cdb9be3486",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2983,8 +2983,8 @@
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
-      "sha256": "3e365fe10ce4ef20efabffa7aa5533d4edb7f4ac46e54b4e20e990d350a0c8c6",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "796c0557bbc04952e94140573446940bc5c50ebf11909037a61819f7ef5855e2",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/core/src/store.rs": {
       "status": "unproved",
@@ -3573,8 +3573,8 @@
     },
     "components/intelligence/src/domain/run_result.rs": {
       "status": "unproved",
-      "sha256": "6196fdcc0c666fd6ca79f03298ff19a34b650174a6ca61b25285694079eb9421",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "db6d92310c02b4582da77f55af930c99b961aafedf0bf96361321a5a5ca45a41",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/intelligence/src/domain/source_content.rs": {
       "status": "unproved",
@@ -3594,7 +3594,7 @@
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
       "sha256": "2a8e15e55a1599b912cf0ba39fdc6e9a235db37d78b6728bdf62a1b22bd9e793",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/intelligence/src/http/agents.rs": {
       "status": "unproved",
@@ -3838,8 +3838,8 @@
     },
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
-      "sha256": "54071c6b21955832e6834b69cc31b35f02adb2f12bb46df4beb4228219d699de",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "21119b67919b9d33a0d51143642a070e20cd655c4140df0ebe6b7df6b8318975",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/intelligence/src/service/planning_knowledge.rs": {
       "status": "unproved",
@@ -3979,7 +3979,7 @@
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
       "sha256": "58466fae84190e53d5c956885498ef8df11939f84c77c7460a8f0b5f57d3fd6a",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -4268,8 +4268,8 @@
     },
     "components/marketing/src/domain/configuration_kinds.rs": {
       "status": "unproved",
-      "sha256": "3400c754062c6d22cbfe186c98501390b7ab0d18920071511bd15ddc2f9b7f9f",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "64915af9d8b07ddfeb58e75f420306128bc45cff3d3c24590a62e205d11e0442",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/marketing/src/domain/flow_actions.rs": {
       "status": "unproved",
@@ -4423,8 +4423,8 @@
     },
     "components/marketing/src/service.rs": {
       "status": "unproved",
-      "sha256": "e213bbc42e5c20b729231b7fabbfe0870996198c581758f315d91b77a9de5df7",
-      "review": "F7: marketing configuration, channel admission and flow templates move into components"
+      "sha256": "897a3f8cada9ed4737c0dafa60f35b78bb6d2a375d195c7fe5820707619fb80a",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/marketing/src/store/app_channels.rs": {
       "status": "unproved",
@@ -4483,8 +4483,8 @@
     },
     "components/marketing/src/store/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "506bc066bbd54345a878a4274a1b4e8438e30a9cba467a934dee26bfbf230415",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8fe79935c7746d6cf1b5e74abc1d775e492736aa922e5801b9074a680bebd6a6",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/marketing/src/store/customer_facts.rs": {
       "status": "unproved",
@@ -6193,8 +6193,8 @@
     },
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
-      "sha256": "381b58bd1efed4988da732fa6b3e5aa15802a58c9254db8ea17a2319548de887",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "4385c31c7180e9401257371663bef3b0de88bf0d813ab0344d322ae0473149d8",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/domain/report_config.rs": {
       "status": "unproved",
@@ -6239,7 +6239,7 @@
     "components/studio/src/domain.rs": {
       "status": "unproved",
       "sha256": "206d0164920e17da8318a4a437f52a4cf6f39be4b16d5d9f9601cf27118b5a2b",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/http/bulk_exports.rs": {
       "status": "unproved",
@@ -6283,8 +6283,8 @@
     },
     "components/studio/src/http/proposals.rs": {
       "status": "unproved",
-      "sha256": "44e092fa50fcd7ffbafa66ffb8b6f650874d4bf8e4755367d9744b27388de57f",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0c55760814cb996de4775abf239aba5f6fdcd0dcd731b3dbab275f1e97f9b1c7",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/http/reports.rs": {
       "status": "unproved",
@@ -6319,7 +6319,7 @@
     "components/studio/src/ports.rs": {
       "status": "unproved",
       "sha256": "2bb24d7e404522e4e4c550552392e7265475a91ca135dec3b9aedc6980d26a4a",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6333,8 +6333,8 @@
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
-      "sha256": "f8b45b4f798bac86b4bbc25fd0cd00a59241d2cb990771c7366aff47674cbb69",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "1b092ede2c54fee6b6f22bfdfe4bfefe417776b16e23d98b95ed62edfb8afa29",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/service/grid_plan.rs": {
       "status": "unproved",
@@ -6413,13 +6413,13 @@
     },
     "components/studio/src/service/proposal_admission.rs": {
       "status": "unproved",
-      "sha256": "a7b2507c6c8f1b4d69a104cfe156ed5fdf71a8b6e10767cbb30853ef9007684f",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "0ab5a28bb7d6bf5bcb8b2258b1e767aac283fc750b15b05189ec8d6c2a2155dc",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/service/proposal_apply.rs": {
       "status": "unproved",
-      "sha256": "cccca81e07d76c18d38d874f92d494fc488aa2c30dd3cbed04e3f6f2e9bff9f4",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "b6b2164723f7a2f7b51ca95dc8320fece7a68ec1483affa80dbc25dc07f6bed4",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/service/proposal_simulation.rs": {
       "status": "unproved",
@@ -6448,8 +6448,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "ae2afc9b528f3619302cc0c8fecbc45905771cc6b97be832e71aab798b0723e2",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "2aaa2abeb90e620638d25cde6656f03a4e58f5abce7436fe4e122a3606707060",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -6468,18 +6468,18 @@
     },
     "components/studio/src/service/work_execution.rs": {
       "status": "unproved",
-      "sha256": "de9ed0e79ae821dff61eaf4a21301cba10071639759e93149527b1bf2721bcc6",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "94d0335cb00a9492fad7708547ff8908e113d896f09044afe0d908defd3c4708",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
-      "sha256": "cfd6217956bd034e3926c18ed29ca9d4650d99513948849666e48dbb3d024920",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "66259579d0bc73cd4f37e4764960ada901a1662819a050a05e2292241ea07c80",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
-      "sha256": "b9be1118ac8f268d1b2e241d6ed11a886874c0bc1f38ab5a7762c6b8736846dd",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "86d175c6184e376a2f00a93098b4f168453f541066911353bb4dac9d256b6875",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/store/app_previews.rs": {
       "status": "unproved",
@@ -6514,7 +6514,7 @@
     "components/studio/src/store/history.rs": {
       "status": "unproved",
       "sha256": "8957edac9bd95109604af6490025fb100a35bf92eff047805d30d75e27d3a519",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -6578,8 +6578,8 @@
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "34d4da0fee1af89b5596e1a15c1fb5bbf14e46c63b9f9044944c170e88f40449",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "7b8af697964c8f3856311fb107a01baeb15011d4063fc1e6364ae671202f88c5",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
@@ -7933,23 +7933,23 @@
     },
     "extensions/apps/site-builder/design_agent/agent_handoff.rs": {
       "status": "unproved",
-      "sha256": "df044b6ac8dad48ec19719326319a96707114cbb43277ced0b3e37afb0812a7f",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "a65acdaeccd7e0ea40b52c54bf5fe291e0ab70446866c8787b8f247f93335e07",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "d4c0b98aaf8461fabc09e74870658c2a756e2e50001cdf3b0742cdea8e1f9ce5",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "3c55dd876a1adf4cd5a9ca0271570b73a9e354f9ae15c401ba3c43094019dccb",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
-      "sha256": "53cac5cceb1ce86208b357e4dc392f8eb78c2d707d24324ea229ab13dde20828",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "d79fcb6a1c53aafdd02b973fa32abc61bf83690853da87dd2db4597a8b5188e1",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "3299db697fc34236adcaede11d1ae7c510f92962724adf5fdb6fd708624f3efb",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "345c38e3d5a91b2d6318b6caf512a416ecef66c4ab7b017dd5581ee803c13750",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",
@@ -7968,8 +7968,8 @@
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
-      "sha256": "6f946a6dac30eaeb5775b3df7f83a83bb0c5dee117fdeb11edab831954996bbd",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "1abe9670d60a04db5ff35f2f9ff7643488d6fbc8ed082c5b21588abed671e83e",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/apps/site-builder/protection.rs": {
       "status": "unproved",
@@ -8903,8 +8903,8 @@
     },
     "extensions/services/app-storage/src/record_history.rs": {
       "status": "unproved",
-      "sha256": "d84b36b6d85041c85c924785b4e7d3f40b670b7a95deaf9b1cd157b076951bae",
-      "review": "Reviewed Apps 0.21 record history extraction against Core 5b75a656 original record_history.rs and record_write hooks. Shared immutable capture retains original list-action scopes and duplicate immutability, SQL actor/source attribution, app advisory fence namespace 948, fixed table and original 20-revision/16 MiB pruning/order. Nonpositive revisions reject before subtraction. Bounded scoped list keeps original limit/order then requires current historical read authority; native current entity and declared-field projection remain. Restore preserves original lookup/error order and historical read admission, then requires actual native data::save_tx on the original transaction with current expected revision, typed fields/references/lifecycle/CAS/history/outbox/package fence. Native HTTP/MCP explicit review/current rights/signed scope/context/commit remain; no direct record rewind, new endpoints/permissions, DDL or approving default host. Independent real PostgreSQL original attribution/rights, malformed denial, actual byte retention, concurrent restores and failed audit/capture rollback pass; example denies missing authority/writer. Native 74 App units, warning-free workspace Clippy and seven actual HTTP/PostgreSQL apps/studio/isolation/schema/sharedStorage/coreExtensions/visualWorkspace modules pass, including successful HTTP and MCP restore plus stale/review/foreign denial. Exact source/WIT, 886-module structure and source inventory pass. Kernel unchanged; SQL/async/native host code remains reviewed and unproved."
+      "sha256": "71a6543b36eaf1cbd4d4c950409cee7d9360cb5eb2923bfd6cd95f5730f32f16",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "extensions/services/app-storage/src/record_query.rs": {
       "status": "unproved",
@@ -9229,7 +9229,7 @@
     "src/agent_host.rs": {
       "status": "unproved",
       "sha256": "6cd41a6d093cb9becc502a8120535cf0114f1c82ceb05461a9fcda0a7a5b3a50",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -9309,7 +9309,7 @@
     "src/api_v1/response.rs": {
       "status": "unproved",
       "sha256": "2a98709ad0e8c31c138e08b6a11c0d2f82a2d69e4394a8274dd4ae5f7a205e26",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/api_v1/table.rs": {
       "status": "unproved",
@@ -9398,8 +9398,8 @@
     },
     "src/apps/data.rs": {
       "status": "unproved",
-      "sha256": "5a66ad67ad66799e4433d518693a572c7dc3605244cd9213774017faf8d84473",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "f2eea6f36b443e406252924f0fca6dc02f530d1b0eb736cd2294acda290d1fcd",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/apps/discovery.rs": {
       "status": "unproved",
@@ -9503,8 +9503,8 @@
     },
     "src/apps/planning.rs": {
       "status": "unproved",
-      "sha256": "68b1955a5ca9c545a0e0c31df6f6cd92cdc4ab5fdcc0948dd55cd3a4268ff408",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "315fbfdea50ab21dc8152307ca3cf32a722c0d78b7baa74efb0a1ef86f61046e",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/apps/record_history.rs": {
       "status": "unproved",
@@ -9553,8 +9553,8 @@
     },
     "src/apps/site_host.rs": {
       "status": "unproved",
-      "sha256": "3d5712d5ee0e06a128f594f8c2f8df81f40fe542526edf07e6da51abf3792bb6",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "2b20c3472e1bf001a64c7b8fd6258cd7b98c127c5e3ea9597416d659085f8644",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/apps/submissions.rs": {
       "status": "reviewed-binding",
@@ -9938,8 +9938,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "8b5cb68782d19e557de1ffeb92f69b80f1583cb6fbf5df964850799cad2e79b6",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "69a2d4b6ef785bf98cf5a7358bd0c3a016615164295cf8e3b7c72286f9eb7ca8",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9948,8 +9948,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "5a4c12098c2bccfd4ab50f8d4f7baae60042fe0cb2417f7262951c4d5fe1aadd",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "b642188abaac313f54cc685546743dd6fd3b3d0bf8fff6b392423fe23442ccba",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -10648,8 +10648,8 @@
     },
     "src/marketing/gateway.rs": {
       "status": "unproved",
-      "sha256": "6959da2045501d3dfa1aa86eac6f05d8a4dfab122f5d5150cd5726319eb85f40",
-      "review": "F30 typed provider receipts and operation args: proof bindings unchanged"
+      "sha256": "e243dea299f063aacdac201bf4d96286e6c3327a5cd8c5692d721b98dd31e889",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/marketing/jobs.rs": {
       "status": "unproved",
@@ -11393,13 +11393,13 @@
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
-      "sha256": "136b636417ebfde951f9bec1774754cf6346e041b7236c93038dfcbcd429851b",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "9c7cbff997b10c0fa0d8c4a35ed7d0d337abd01451d16449194a1de2ba508370",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/proposal_routes.rs": {
       "status": "unproved",
-      "sha256": "b0eda7b12fdb99050ba0a07f904cb739224eafa3010adbee1d08d9d167d923f4",
-      "review": "F41 typed server and extension inputs: proof bindings unchanged"
+      "sha256": "12f3b74e53d58747062873fa80147cec07f462f82916c3b2caeb1a8e0ff85c6d",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/provision.rs": {
       "status": "unproved",
@@ -11414,7 +11414,7 @@
     "src/routes.rs": {
       "status": "unproved",
       "sha256": "6f4bfde8d060f6da76401c30a4554a3e1fd55e040ec92dff79db190aa5375c66",
-      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium.; Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -11650,6 +11650,66 @@
       "status": "unproved",
       "sha256": "6c310a542f6d98dee17995c1096a2ed9d02537b3a43431c6797dfd4346ddc6dd",
       "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+    },
+    "components/apps/src/store/record_merge.rs": {
+      "status": "unproved",
+      "sha256": "5c0d4961053c3a73fd4beee28e41c706d18389340de9ee7d2ee0166f10e5e384",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+    },
+    "components/core/src/document_merge/merge_tests.rs": {
+      "status": "unproved",
+      "sha256": "fc031706d87f52ca42ef0d829624a8ee6d6af6df9ea04ebcd008922b29f2a659",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/core/src/document_merge/property_tests.rs": {
+      "status": "unproved",
+      "sha256": "47b1f3e59a17e39f5dc95fc5a84151df5d2f5f0d9553bd329148c7604bc4d1ef",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/core/src/document_merge/proposal.rs": {
+      "status": "unproved",
+      "sha256": "e878cf5f3a6eb7f6ce9e37915a6d0fc947cceba69ecf6a7c3075bee49c94e55a",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/core/src/document_merge/shape.rs": {
+      "status": "unproved",
+      "sha256": "889d26da57f224f702f9820b27988d936812c9a02c48f22dc993b851bdbdbf94",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/core/src/document_merge.rs": {
+      "status": "unproved",
+      "sha256": "08bed95ad6b639660ac7dded7ec8a22d381ff33499daf87bd5d7e73fef840348",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/intelligence/src/domain/app_evidence.rs": {
+      "status": "unproved",
+      "sha256": "be2b1e3ebb5684f7e276bb6ba022b2bb1598fb6ecdd18cc201e99dc001007e95",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+    },
+    "components/marketing/src/service/configuration_merge.rs": {
+      "status": "unproved",
+      "sha256": "6bd47bb20edaeb467871391ccb8cbfac9cde8b2e8c142cee13087f62a10c6a65",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "components/studio/src/domain/decisions.rs": {
+      "status": "unproved",
+      "sha256": "1d33dfcd8d66d435bb1ffb318ce6ee2700262dd6d499a553a0fe71012d50b51c",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+    },
+    "components/studio/src/domain/read_versions.rs": {
+      "status": "unproved",
+      "sha256": "b28ee035e3c591c7ecff577c52073afd16424fc13efe711d9f8450606c811ca7",
+      "review": "Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
+    },
+    "components/studio/src/service/proposal_merge.rs": {
+      "status": "unproved",
+      "sha256": "48d69e9152202609e3ac57fac4976947525baf7411e03c2d54c1ddee56843a8c",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+    },
+    "extensions/apps/site-builder/design_agent/drafts.rs": {
+      "status": "unproved",
+      "sha256": "8e5004ebd7aaab295e6df5da9f62092de987933b2f78a84fbec1f3a1b754891e",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     }
   },
   "inputs": {
@@ -11658,8 +11718,8 @@
       "review": "Load generator outside the server: veyndo-load merges the results of several clients of one run (clients.rs), separates per-client rate-limit refusals from server capacity, records the server's first error explanation, and confirms one prepared cart from several clients. No kernel policy, binding, SQL, money or authorization code changed; all load sources stay unproved. Covered by 20 crate tests, tooling_tests and the runs of scripts/load_network.py with their negative controls"
     },
     "Cargo.lock": {
-      "sha256": "0a869c3d9626fcecc322f7d4a8f6069204b379a36569346f917a78bb0a9531ae",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "35275018e6dd740924d465221f604dc5505f1bdff0d3ff857a1e2828c7073d1a",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     },
     "Cargo.toml": {
       "sha256": "118877b44fd8bb157c7a43587e92f065575ad87f91da23914540ba311e945258",
@@ -11970,8 +12030,8 @@
       "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
     },
     "components.lock.json": {
-      "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "b89391b212f39e7da3cf6a3b7c0f3af5f9371f71c82716b13e5f1722b67b6dc6",
+      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -12193,10 +12253,6 @@
       "sha256": "5a2bbb2941be7ce05e1c3a80d28b171cf42c2de4b8b2f3ff07bd0dfe1c082efa",
       "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
     },
-    "fixtures/app-manifest-identity.json": {
-      "sha256": "ad338e008cab5ac879c7e6e654ca39cec2dba35564d5be048024727c96d29ac8",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
-    },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
@@ -12355,11 +12411,15 @@
     },
     "src/project/catalog.json": {
       "sha256": "d2f47141778a7834314443f9bf817a6be5c3044a4341173ccb1f2144636cf3bf",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: password sign-ins compare the checked hash under the account lock before a session is issued, a changed password ends waiting second factors, account mail requires the public origin, and promotion reads the verifier state without holding a connection; no proved rule or reviewed caller changed."
+      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset.; Agent review: password sign-ins compare the checked hash under the account lock before a session is issued, a changed password ends waiting second factors, account mail requires the public origin, and promotion reads the verifier state without holding a connection; no proved rule or reviewed caller changed.; Agent review, not a human one: automation.list takes an optional kind and ID and the refusal of an unread definition names it; no proved policy changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
+    },
+    "fixtures/document-identity.json": {
+      "sha256": "36799b1ee83d3f20b216920738b2846fcdea815b483900c34e88022300a225e4",
+      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
     }
   }
 }

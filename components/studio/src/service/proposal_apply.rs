@@ -1,4 +1,5 @@
 //! Transactional application of approved, revision-bound and twin-simulated proposals: product changes at the editor's clocks, experience, app saves, translation drafts and bounded price autonomy, with the applied action recorded in the explanation and audit history.
+use super::proposal_merge::{APP, merged};
 use super::work_execution::{admit_provider, enqueue_translation};
 use super::work_plan::approve;
 use crate::domain::proposal::{Change, Proposal, validate_proposal};
@@ -12,6 +13,7 @@ use serde_json::{Value, json};
 use veyndo_catalog::store::workspace::Clocks;
 use veyndo_cognition::inference::Choice;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::{context, reason};
 use veyndo_core::{Error, Failure, RequestContext, Result, StatusCode, bad, conflict};
@@ -22,14 +24,21 @@ use veyndo_intelligence::knowledge::sync_product;
 use veyndo_intelligence::service::autonomy::{Autonomous, reserve};
 use veyndo_shop::Settings;
 
-/// Applies an approved proposal; work plans go through their own approval.
-pub async fn apply<H: WorkHost>(host: &H, t: &str, id: &str, h: &RequestContext) -> Result<Value> {
+/// Applies an approved proposal with a person's decisions on what both sides changed; work plans go through their
+/// own approval.
+pub async fn apply<H: WorkHost>(
+    host: &H,
+    t: &str,
+    id: &str,
+    h: &RequestContext,
+    decisions: &Decisions,
+) -> Result<Value> {
     let a = host.models().core;
     let work = tasks::has_operations(a, t, id).await?;
     if work {
-        return approve(host, t, id, h).await;
+        return approve(host, t, id, h, decisions).await;
     }
-    apply_mode(host, t, id, h, false).await
+    write_proposal(host, t, id, h, false, decisions).await
 }
 /// The JSON fields `admit_actor` reads, typed as it reads them.
 #[derive(Deserialize, Default)]
@@ -40,7 +49,7 @@ struct AdmitActorInput {
 }
 
 /// A merchant approval needs the original actor of the run and every scope it was planned with.
-fn admit_actor(
+pub(super) fn admit_actor(
     h: &RequestContext,
     r: &tasks::ProposalTask,
     v: &Value,
@@ -138,6 +147,16 @@ pub async fn apply_mode<H: WorkHost>(
     h: &RequestContext,
     autonomous: bool,
 ) -> Result<Value> {
+    write_proposal(host, t, id, h, autonomous, &Decisions::new()).await
+}
+async fn write_proposal<H: WorkHost>(
+    host: &H,
+    t: &str,
+    id: &str,
+    h: &RequestContext,
+    autonomous: bool,
+    decisions: &Decisions,
+) -> Result<Value> {
     let a = host.models().core;
     let evidence = tasks::unapplied_proposal(a, t, id).await?;
     if let Some(evidence) = evidence.as_ref().map(view::<Evidence>)
@@ -230,8 +249,12 @@ pub async fn apply_mode<H: WorkHost>(
         )
         .await?;
     }
+    let mut changed = vec![];
     if let Some(change) = &p.app_action {
-        host.apply_change(&mut tx, t, change, h).await?;
+        let met = host
+            .apply_change(&mut tx, t, change, h, decisions.get(APP))
+            .await?;
+        changed.extend(Some(met).filter(|met| met.revision != met.started));
     }
     write_changes(
         &mut tx,
@@ -258,7 +281,9 @@ pub async fn apply_mode<H: WorkHost>(
     };
     veyndo_core::events::emit(&mut *tx, t, &applied).await?;
     tx.commit().await?;
-    Ok(json!({"taskId":id,"applied":true,"translationJobId":p.translation.as_ref().map(|_|id)}))
+    Ok(
+        json!({"taskId":id,"applied":true,"translationJobId":p.translation.as_ref().map(|_|id),"merged":merged(changed)}),
+    )
 }
 
 #[cfg(test)]

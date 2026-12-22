@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ConversationAppReference } from "../../shared/apps/ConversationAppViews";
 import type { Message, RequestFn, StudioNotice } from "./studio-types";
+import { useMergeDecision } from "../../shared/merge/useMergeDecision";
+import type { Met } from "../../shared/merge/merge";
 /** The controls a person has over a saved run. */
 export type RunAction = "pause" | "resume" | "cancel";
 export type SavedRun = {
@@ -196,14 +198,24 @@ export function useChatTurns(options: Options) {
       }
     });
   };
+  const decision = useMergeDecision();
+  const [reviewed, setReviewed] = useState<{ task: string; merged: Met[] }>();
   const apply = async (message: Message) => {
-    const o = latest.current;
-    const result = await o.request(
-      `/api/agent/tasks/${message.data.taskId}/apply`,
-      {
-        approve: true,
-      },
+    const o = latest.current,
+      task = message.data.taskId ?? "";
+    const result = await decision.run(
+      (merge) =>
+        o.request(`/api/agent/tasks/${task}/apply`, {
+          approve: true,
+          ...(merge ? { merge } : {}),
+        }),
+      reviewed?.task === task && decision.documents.length
+        ? decision.chosen()
+        : undefined,
     );
+    setReviewed({ task, merged: result?.merged ?? [] });
+    // Documents wait for the person's decision; nothing was saved.
+    if (!result) return;
     if (!same(o.scope, o.id)) return;
     if (o.id) await load(o.id);
     if (!same(o.scope, o.id)) return;
@@ -241,6 +253,11 @@ export function useChatTurns(options: Options) {
     savedRun,
     controlRun,
     apply,
+    /** What the merge of one proposal asks or decided. */
+    mergeOf: (task?: string) =>
+      task && reviewed?.task === task
+        ? { decision, merged: reviewed.merged }
+        : undefined,
     active,
     progressUnavailable,
   };

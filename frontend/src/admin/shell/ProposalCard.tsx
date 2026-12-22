@@ -18,6 +18,13 @@ import OperationFacts, {
 } from "../../shared/agents/OperationFacts";
 import type { RequestFn } from "./studio-types";
 import ProposalSimulation from "../../../../components/studio/ui/admin/proposals/ProposalSimulation";
+import MergeReview from "../../shared/merge/MergeReview";
+import {
+  settledMerge,
+  type MergeDecision,
+} from "../../shared/merge/useMergeDecision";
+import type { Met } from "../../shared/merge/merge";
+import { useMergeText } from "../../shared/i18n/merge-i18n";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -31,8 +38,14 @@ export default function ProposalCard({
   onTest,
   request,
   operationFacts,
+  decision,
+  merged,
 }: {
   message: Message;
+  /** Documents of this proposal that wait for a person because both sides changed the same place. */
+  decision?: MergeDecision;
+  /** Documents this proposal was merged into when it was approved. */
+  merged?: Met[];
   /** Loads the typed facts of each proposed operation for review; without it steps show no facts. */
   request?: RequestFn;
   /** Facts already loaded by the caller, keyed by operation name. */
@@ -56,6 +69,7 @@ export default function ProposalCard({
   const b = useBuildingText(),
     aw = useAgentWorkspaceText();
   const { u } = useExperienceUIText();
+  const { m } = useMergeText();
   const { tabLabel } = useStudioNavigation();
   const preview = message.data.preview;
   const scenarioText = useScenarioText();
@@ -258,6 +272,10 @@ export default function ProposalCard({
           preview.catalogBefore.map((p) => [p.id, p.name]),
         )}
       />
+      {decision && <MergeReview decision={decision} disabled={busy} />}
+      {!decision?.documents.length && !!merged?.length && (
+        <MergeReview decision={settledMerge(merged)} disabled />
+      )}
       {!message.applied && !approvalStarted && !preview.proposal.view && (
         <footer>
           <span>
@@ -270,7 +288,7 @@ export default function ProposalCard({
             disabled={busy || !canApply || !approvable(preview.simulation)}
             onClick={onApply}
           >
-            {t("approve")}
+            {decision?.documents.length ? m("decide") : t("approve")}
             <Icon name="check" size={18} />
           </Button>
         </footer>

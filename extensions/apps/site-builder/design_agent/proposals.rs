@@ -4,14 +4,11 @@ use crate::protection;
 use serde_json::Value;
 use serde_json::json;
 use veyndo_app_model::Entity;
-use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::field_values;
 use veyndo_app_platform::domain::planning::AppChange;
-use veyndo_app_platform::store::managed_data::record_revision;
 use veyndo_core::Result;
 use veyndo_core::State;
 use veyndo_core::bad;
-use veyndo_core::conflict;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::uid;
 use veyndo_identity::merchant;
@@ -58,7 +55,6 @@ fn keep_content(fields: &Value, content: &mut Value) -> Result<()> {
 pub(super) async fn prepare(
     a: &State,
     h: &RequestContext,
-    m: &Manifest,
     entity: &Entity,
     fields: &Value,
     v: &DesignRequest,
@@ -175,16 +171,13 @@ pub(super) async fn prepare(
                 action: "save_page".into(),
                 arguments_json: args.to_string(),
                 expected_app_revision: package_revision,
+                base: Some(fields.clone()),
             }),
         };
         prepared.push((uid(), next, p, restored));
     }
-    // All alternatives are validated before any review task becomes visible.
-    if record_revision(a, &t, m, entity, v.id.as_str().unwrap_or_default()).await?
-        != v.revision.as_i64().unwrap_or(-1)
-    {
-        return Err(conflict("Page changed during design generation"));
-    }
+    // All alternatives are validated before any review task becomes visible. Each one carries the page it started
+    // from, so an edit made while the model worked is merged when the proposal is reviewed.
     let mut tx = a.db.begin().await?;
     let at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     for (id, _, p, restored) in &prepared {

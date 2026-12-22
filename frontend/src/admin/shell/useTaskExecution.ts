@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "./studio-types";
 import { useRead } from "./useRead";
 import type { RunAction, SavedRun } from "./useChatTurns";
+import { useMergeDecision } from "../../shared/merge/useMergeDecision";
+import type { Met } from "../../shared/merge/merge";
 type Scope = { id: string; request: RequestFn };
 type Progress = {
   scope: Scope;
@@ -12,6 +14,8 @@ type Progress = {
   run?: SavedRun;
   error: string;
   refresh: number;
+  /** Documents the approved work was merged into. */
+  merged: Met[];
 };
 export function useTaskExecution(
   id: string,
@@ -30,6 +34,7 @@ export function useTaskExecution(
     applied,
     error: "",
     refresh: 0,
+    merged: [],
   });
   const [saved, setSaved] = useState<Progress>(initial);
   const state = saved.scope === owner ? saved : initial();
@@ -67,18 +72,27 @@ export function useTaskExecution(
       void runRead.refetch();
     }
   }, [state.refresh]);
+  const decision = useMergeDecision();
+  useEffect(() => decision.clear(), [owner]);
   const approve = async () => {
     if (state.busy || accepted || state.applied || applied) return;
     update({ busy: true, error: "" });
     try {
-      const result = await request(
-        `/api/agent/tasks/${encodeURIComponent(id)}/apply`,
-        { approve: true },
+      const result = await decision.run(
+        (merge) =>
+          request(`/api/agent/tasks/${encodeURIComponent(id)}/apply`, {
+            approve: true,
+            ...(merge ? { merge } : {}),
+          }),
+        decision.documents.length ? decision.chosen() : undefined,
       );
-      update({
-        applied: result.applied === true,
-        accepted: result.queued === true,
-      });
+      // Without a result, documents wait for the person's decision.
+      if (result)
+        update({
+          applied: result.applied === true,
+          accepted: result.queued === true,
+          merged: result.merged ?? [],
+        });
     } catch (e) {
       update({ error: (e as Error).message });
     } finally {
@@ -105,6 +119,7 @@ export function useTaskExecution(
     accepted,
     applied: state.applied || applied,
     approve,
+    decision,
     control,
     reload: () => update({ refresh: state.refresh + 1 }),
   };

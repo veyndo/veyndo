@@ -2690,7 +2690,8 @@ class AutomationCatalogOutput:
 class AutomationListInput:
     """Input of the `automation.list` tool contract."""
     TOOL: ClassVar[str] = "automation.list"
-    pass
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    kind: Optional[Literal["rules", "flows", "promotions", "channels"]] = field(default=None, metadata={"json": "kind"})
 
 
 @dataclass

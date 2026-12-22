@@ -38,6 +38,29 @@ def verify_native_work(call,base,h,sh,mode,sql,passed):
     passed('Native private work preserves reviewed category IDs and runs once through a one-backend transaction pool without nested connection waits')
 
 
+def verify_definition_work(call,base,sh,mode,passed):
+    """A definition step reads the current version for its merge; the worker may own one connection only."""
+    main=call(base,'/api/merchant/commerce',h=sh)['data'].get('mainLocale','en')
+    rule={'name':{main:'Large order'},'active':False,'condition':{'type':'cartCartAmount','operator':'>=','amount':100}}
+    path='/api/automation/rules/reviewed_rule'
+    call(base,path,{'revision':0,'data':rule},sh,method='PUT')
+    step={'name':'automation.save','label':'Pause the rule at a higher amount','arguments_json':json.dumps({'kind':'rules','id':'reviewed_rule','revision':1,'data':{**rule,'condition':{**rule['condition'],'amount':250}}})}
+    mode.update(block=False,operations=[step],nativeRead='automation.list')
+    created=call(base,'/api/agent/chat',{'message':'Raise the amount of the reviewed rule','inference':{'provider':'openai'}},sh)
+    mode.pop('nativeRead')
+    task=created['messages'][-1]['data']['taskId']
+    call(base,path,{'revision':1,'data':{**rule,'name':{main:'Renamed by a person'}}},sh,method='PUT')
+    call(base,'/api/agent/tasks/'+task+'/apply',{'approve':True},sh)
+    for _ in range(300):
+        status=call(base,'/api/agent/runs/'+task,h=sh)
+        if status['state'] not in ('queued','running'):break
+        time.sleep(.1)
+    assert status['state']=='ready' and status['execution']['completed']==1,status
+    saved=next(r for r in call(base,'/api/automation',h=sh)['rules'] if r['id']=='reviewed_rule')
+    assert saved['revision']==3 and saved['data']['name'][main]=='Renamed by a person' and saved['data']['condition']['amount']==250,saved
+    passed('Approved work on a rule keeps the name a person gave it since and needs no second connection while its step holds one')
+
+
 def verify_native_cancel(call,base,sh,mode,sql,passed):
     # A single database backend necessarily serializes cancellation behind the
     # domain write. The ordinary multi-backend fixture exercises the real race.
@@ -109,6 +132,7 @@ def verify_work_restart(call,base,h,mode,sql,worker,start,passed,account):
     call(base,'/api/apps',consent({'manifest':m}),h)
     stage=call(base,'/api/environments',{'name':'Restart work fixture'},h)['id'];sh={**h,'x-tenant':stage}
     verify_native_work(call,base,h,sh,mode,sql,passed)
+    verify_definition_work(call,base,sh,mode,passed)
     verify_native_cancel(call,base,sh,mode,sql,passed)
     verify_native_expiry(call,base,sh,mode,sql,passed)
     steps=[{'name':'app.work_restart.save_guides','label':'Save guide '+str(n),'arguments_json':json.dumps({'id':'work_'+str(n),'fields':{'product_id':'mug','title':{'en':'Guide '+str(n)}}})} for n in (1,2)]

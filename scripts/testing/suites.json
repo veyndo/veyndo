@@ -121,6 +121,7 @@
     "transaction_pooler",
     "app_secrets",
     "app_events",
+    "app_installation_order",
     "app_export",
     "app_distribution",
     "app_agent_packages",
@@ -135,6 +136,7 @@
     "grid_directory",
     "visual_workspace",
     "site_commands",
+    "document_merge",
     "browser_journeys",
     "schema_baseline",
     "managed_install",
@@ -172,6 +174,7 @@
     "testing/kernel_invariants",
     "testing/recovery_and_release",
     "testing/glass_browser_suite",
-    "testing/vendor_free_install"
+    "testing/vendor_free_install",
+    "testing/glass_proposal_suite"
   ]
 }

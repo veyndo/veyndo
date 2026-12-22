@@ -408,6 +408,21 @@ impl IntelligenceApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent/tasks/{id}/merge` · permission `assistant.use`
+    pub async fn post_agent_tasks_by_id_merge(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/tasks/{id}/merge",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/concierge` · permission `public`
     pub async fn post_concierge(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

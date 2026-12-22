@@ -7,6 +7,7 @@ use veyndo_app_platform::ports::{RecordRules, RuleFuture};
 use veyndo_app_platform::store::managed_data;
 use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::document_merge::DocumentKind;
 /// A site builder record: its id and the app-declared fields the site builder validates.
 #[derive(Deserialize, Default)]
 #[serde(default)]
@@ -33,6 +34,13 @@ impl RecordRules for BundledRules {
             site_builder::planning_contract()
         } else {
             Value::Null
+        }
+    }
+    fn document(&self, m: &Manifest, e: &Entity) -> DocumentKind {
+        if m.id == "site_builder" && e.name == "pages" {
+            DocumentKind::Page
+        } else {
+            DocumentKind::Record
         }
     }
     fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String> {

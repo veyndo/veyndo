@@ -177,6 +177,10 @@ interface inputs {
     %category: merchant-category-save-input-category,
     %id: string,
   }
+  record automation-list-input {
+    %id: option<string>,
+    %kind: option<string>,
+  }
   record automation-save-input {
     %data: string,
     %id: string,
@@ -2074,7 +2078,7 @@ interface inputs {
   merchant-category-create: func(input: merchant-category-create-input) -> result<string, string>;
   merchant-category-save: func(input: merchant-category-save-input) -> result<string, string>;
   automation-catalog: func(input: string) -> result<string, string>;
-  automation-list: func(input: string) -> result<string, string>;
+  automation-list: func(input: automation-list-input) -> result<string, string>;
   automation-save: func(input: automation-save-input) -> result<string, string>;
   automation-dependencies: func(input: automation-dependencies-input) -> result<string, string>;
   automation-delete: func(input: automation-delete-input) -> result<string, string>;

@@ -170,10 +170,11 @@ def problem_schema():
     struct = re.search(r'struct Problem \{(.*?)\n\}', text, re.S)[1]
     properties, required = {}, []
     rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
-                  'Value': {'type': 'object', 'additionalProperties': True}}
+                  'Value': {'type': 'object', 'additionalProperties': True},
+                  'Waiting': v1.open_documents()}
     for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
-        inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>+', rust.strip())
+        inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>{1,2}', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
         if 'skip_serializing_if' not in attributes and not inner:
             required.append(key)

@@ -187,7 +187,7 @@ pub(super) async fn propose(
             }
             Err(e) => return Err(e),
         };
-        alternatives.push(review(site, h, v, instruction, &model, plan, result).await?);
+        alternatives.push(review(site, h, v, (instruction, &model, &context), plan, result).await?);
     }
     if alternatives
         .iter()
@@ -342,8 +342,7 @@ async fn review(
     site: &dyn SiteHost,
     h: &RequestContext,
     v: &DesignRequest,
-    instruction: &str,
-    model: &str,
+    (instruction, model, context): (&str, &str, &Evaluation<'_>),
     plan: &Value,
     mut result: Evaluated,
 ) -> Result<Value> {
@@ -378,6 +377,7 @@ async fn review(
                     instruction,
                     summary: &summary,
                     changes: &result.changes,
+                    base: context.fields,
                     page: &result.page,
                     explanation: &explanation,
                     model,
@@ -523,6 +523,8 @@ struct Review<'a> {
     instruction: &'a str,
     summary: &'a str,
     changes: &'a [Value],
+    /// The page the changes started from and the page with all of them.
+    base: &'a Value,
     page: &'a Value,
     explanation: &'a explanation::Explanation,
     model: &'a str,
@@ -559,6 +561,7 @@ async fn persist(
             action: "save_page".into(),
             arguments_json: json!({"id":v.id,"revision":v.revision,"fields":r.page}).to_string(),
             expected_app_revision: package_revision,
+            base: Some(r.base.clone()),
         }),
     };
     let at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);

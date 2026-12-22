@@ -159,6 +159,9 @@ fn merchant_properties(name: &str) -> Option<Value> {
         "merchant.category.save" => {
             json!({"id":{"type":"string"},"category":categories::input_schema(false)})
         }
+        "automation.list" => {
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"],"description":"Only the definitions of this kind"},"id":{"type":"string","description":"Only this definition of the kind; read it before proposing a change"}})
+        }
         "automation.validate_flow" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"data":{"type":"object"}})
         }

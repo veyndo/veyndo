@@ -140,7 +140,7 @@ permissions. Customer/tag actions emit the events supported by Core.
 | Operation | HTTP | MCP |
 |---|---|---|
 | Catalog | `GET /api/automation/catalog` | `automation.catalog` |
-| Definitions and latest jobs | `GET /api/automation` (configuration), `GET /api/automation/executions` (bounded refreshed jobs) | `automation.list` |
+| Definitions and latest jobs | `GET /api/automation` (configuration), `GET /api/automation/executions` (bounded refreshed jobs) | `automation.list` (optional `kind` and `id` for one kind or one definition) |
 | Revision-bound configuration write | `PUT /api/automation/{rules,flows,promotions,channels}/{id}` | `automation.save` (`kind`, `id`, `revision`, `data`) |
 | Check a Flow draft without saving | `POST /api/automation/flows/{id}/validate` with `revision` and `data` | `automation.validate_flow` (`id`, `revision`, `data`) |
 | Dependencies | `GET /api/automation/{kind}/{id}/dependencies` | `automation.dependencies` (`kind`, `id`) |
@@ -148,6 +148,20 @@ permissions. Customer/tag actions emit the events supported by Core.
 | Side-effect-free cart rule preview | `POST /api/automation/rules/preview` | `automation.preview` (`condition`) |
 | Original condition normalization | `POST /api/automation/import-condition` | `automation.import` (`condition`) |
 | Rule entity metadata | `PUT /api/automation/entities/{products,customers,orders}/{id}` | Use the authenticated HTTP route; no separate metadata MCP tool yet |
+
+### Definitions an AI proposes
+
+A work plan of the Studio assistant may contain `automation.save` steps. Each step keeps
+the version of the definition the assistant read. If somebody saved the definition since,
+the server merges both when the plan is approved: conditions and flow steps are recognised
+by their identity, separate changes stay beside each other, and a place both sides changed
+waits for a person, who sees both values (`POST /api/agent/tasks/{id}/merge`, then
+`/apply` with `merge`). Several open definitions of one plan are shown together.
+
+The value, limits and codes of a promotion are one agreement. When both sides changed any
+part of it, a person decides about the whole, even if the values mean the same in another
+notation. A direct save (`PUT` or `automation.save`) with an old `revision` is refused
+with `409`, as is a proposal whose starting version is unknown.
 
 The two catalog routes expose `flowCatalogVersion` alongside the existing
 `events` and `actions` arrays. The version describes the built-in identifiers.

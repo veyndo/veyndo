@@ -6,6 +6,7 @@ use crate::{
 use serde_json::Value;
 use serde_json::json;
 use veyndo_core::PortFuture;
+use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::hash;
 use veyndo_core::request_context::RequestContext;
 use veyndo_intelligence::ports::{AgentHost, ShopDoor, WorkSchemas};
@@ -168,8 +169,18 @@ impl veyndo_studio::ports::WorkHost for Host<'_> {
         t: &'a str,
         change: &'a apps::AppChange,
         h: &'a RequestContext,
-    ) -> PortFuture<'a, ()> {
-        Box::pin(apps::apply_change(tx, t, change, h))
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, Met> {
+        Box::pin(apps::apply_change(tx, t, change, h, decided))
+    }
+    fn review_change<'a>(
+        &'a self,
+        t: &'a str,
+        change: &'a apps::AppChange,
+        h: &'a RequestContext,
+        decided: Option<&'a Decided>,
+    ) -> PortFuture<'a, (apps::AppChange, Met)> {
+        Box::pin(apps::review_change(self.0, t, change, h, decided))
     }
     fn catalog(&self) -> veyndo_catalog::ports::Catalog {
         axum::extract::FromRef::from_ref(self.0)

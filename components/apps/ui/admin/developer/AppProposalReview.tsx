@@ -8,8 +8,12 @@ import {
   proposalChanges,
   type Difference,
 } from "./app-proposal";
-import AppProposalConflicts from "./AppProposalConflicts";
-import { ManifestPath, ManifestValue, SourceDiff } from "./AppProposalValues";
+import MergeConflicts from "../../../../../frontend/src/shared/merge/MergeConflicts";
+import {
+  DocumentPath,
+  DocumentValue,
+} from "../../../../../frontend/src/shared/merge/DocumentValues";
+import { SourceDiff } from "./AppSourceDiff";
 import { useBuildingText } from "../../../../../frontend/src/shared/i18n/app-building-i18n";
 import { useAppReviewText } from "../../../../../frontend/src/shared/i18n/app-review-i18n";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
@@ -78,7 +82,8 @@ export default function AppProposalReview({
           </ul>
         </details>
       )}
-      <AppProposalConflicts
+      <MergeConflicts
+        kind="app"
         conflicts={p.build.conflicts ?? []}
         accept={p.accept}
         disabled={studio.busy}
@@ -163,7 +168,7 @@ function Change({
   return (
     <li>
       <span>{kind === "moved" ? r("moved") : t(kind)}</span>{" "}
-      <ManifestPath pointer={pointer} />
+      <DocumentPath kind="app" pointer={pointer} />
       {contract && kind !== "removed" && (
         <WorkflowSummary contract={contract} mainLocale={mainLocale} />
       )}
@@ -178,12 +183,12 @@ function Change({
           <>
             {kind !== "added" && (
               <div>
-                <small>{r("before")}</small> <ManifestValue value={before} />
+                <small>{r("before")}</small> <DocumentValue value={before} />
               </div>
             )}
             {kind !== "removed" && (
               <div>
-                <small>{r("after")}</small> <ManifestValue value={after} />
+                <small>{r("after")}</small> <DocumentValue value={after} />
               </div>
             )}
           </>

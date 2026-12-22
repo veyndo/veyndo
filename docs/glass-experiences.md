@@ -65,6 +65,8 @@ Sources without a mandatory action are refused with `400`. The keyboard check th
 
 The dock for design wishes appears only in the merchant preview in Studio. It sends the region that the person selected, for example `brandHero`, together with the instruction. Buyers get neither the dock nor the admin surface. The preview address carries a pass that expires after 15 minutes.
 
+**Send** opens the shop designer at the section the region stands for; from the live shop it first offers a private draft and takes the request along. The proposal is merged with everything you change on the page in the meantime ([when you change the page while a proposal waits](personal-workspace-and-shop-design.md#when-you-change-the-page-while-a-proposal-waits)).
+
 ## Versions from earlier releases
 
 Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself.
@@ -73,5 +75,6 @@ Live versions stay live after the upgrade. A stored version without a browser au
 
 - `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action and an invisible focus.
 - `scripts/testing/vendor_free_install.py` stops the runner of a running installation, checks the refusal and its reason, and publishes the page after the restart. `scripts/testing/packaged_install.py` repeats this with the finished images and also stops the page builder.
+- `scripts/testing/glass_proposal_suite.py` goes from the dock to the published page in Chromium, with a heading a person changes while the proposal waits and one real conflict.
 - `scripts/testing/recovery_and_release.py` covers crash recovery, SDK upgrades, competing releases, rollback and the handover to a second instance.
 - After a change in `crates/host/assets/glass` or `sdks/headless`, run `node scripts/glass/runtime.mjs --write`. The browser suite and the host tests reject a stale runtime.

@@ -218,6 +218,11 @@ class IntelligenceApi:
         """`POST /api/agent/tasks/{id}/apply`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/agent/tasks/{id}/apply", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_agent_tasks_by_id_merge(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/tasks/{id}/merge`. Permission `assistant.use`."""
+        return self._transport.request("POST", "/api/agent/tasks/{id}/merge", {"id": id}, body=body, query=query, headers=headers)
+
     def post_concierge(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/concierge`. Permission `public`."""
