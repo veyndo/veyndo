@@ -51,17 +51,21 @@ pub fn unsigned_namespace(m: &Manifest, publishers: &Value) -> Result<()> {
     if m.distribution.is_some() {
         return Ok(());
     }
-    let registered = || publishers.as_object().into_iter().flat_map(|k| k.keys());
-    // A local unsigned app cannot occupy a registered publisher's namespace.
-    if registered().any(|publisher| m.id.starts_with(&format!("{publisher}_"))) {
+    let protected = || {
+        let registered = publishers.as_object().into_iter().flat_map(|k| k.keys());
+        registered.map(String::as_str).chain([PLATFORM_PUBLISHER])
+    };
+    // A local unsigned app cannot occupy the namespace of another publisher.
+    if protected().any(|publisher| m.id.starts_with(&format!("{publisher}_"))) {
         return Err(Error(
             StatusCode::FORBIDDEN,
             "Registered publisher namespaces require signed packages".into(),
         ));
     }
-    if m.origin.as_ref().is_some_and(|origin| {
-        origin.publisher == PLATFORM_PUBLISHER || registered().any(|p| *p == origin.publisher)
-    }) {
+    if m.origin
+        .as_ref()
+        .is_some_and(|origin| protected().any(|publisher| publisher == origin.publisher))
+    {
         return Err(Error(
             StatusCode::FORBIDDEN,
             "Only a package signed by this publisher may state its name".into(),
@@ -116,6 +120,8 @@ mod tests {
         m.id = "fixture_engraving".into();
         assert!(unsigned_namespace(&m, &publishers).is_err());
         assert!(unsigned_namespace(&m, &json!({})).is_ok());
+        m.id = "veyndo_engraving".into();
+        assert!(unsigned_namespace(&m, &json!({})).is_err());
     }
     #[test]
     fn an_unsigned_package_cannot_state_the_name_of_another_publisher() {
