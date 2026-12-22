@@ -164,7 +164,7 @@ pub async fn ancestor(
 }
 
 /// Requires every example of the newest version of an app, whatever version the author says it started from. Only a
-/// version a person saves may leave an example out, so the examples of a person last until a person changes them.
+/// person or the contract run of a new description may leave an example out, never whoever hands in code.
 pub async fn keeps_examples(
     conn: &mut PgConnection,
     scope: Scope<'_>,

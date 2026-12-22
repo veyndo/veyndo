@@ -10,7 +10,7 @@ Breaking for API clients:
 - `POST /api/developer/generate` answers a description of a new app with `outcome`: `build`, `exists` with the
   entry of the system index, or `not_possible` with a reason. Only `build` stores a version.
 - A changed definition of an app developed in App Studio is saved as a version before it is installed in the live shop.
-- A version that a model, agent or integration key saves keeps every example of the newest version of the app;
+- A version that an agent or integration key hands in keeps every example of the newest version of the app;
   otherwise `POST /api/developer/import` and the merge of a proposal answer 409.
 - Price rule names that begin with `app.` belong to installed apps. The evaluator routes refuse them, and
   `glass/handover/import` lists them as `priceRulesOfApps` instead of registering them.

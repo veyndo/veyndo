@@ -175,11 +175,12 @@ Describe a rule such as "10 euros off from 10 pieces". Two separate model runs w
    cannot change the examples. When the compiler or an example refuses the program,
    it gets the message and may correct it twice. After the third failure nothing is stored.
 
-The examples stay frozen for the author of the code. Every version that no person saves
+The examples stay frozen for the author of the code. A version that an agent hands in
 keeps all examples of the newest version of the app, whether or not it changes the code
 and whatever version it names as its start; otherwise it is refused, over HTTP, over MCP
-and when a proposal is merged. An integration key always counts as software. A person can
-change the examples in the test bench, and the review of behaviour then shows it.
+and when a proposal is merged. An integration key always counts as software. New examples
+come from a person in the test bench or from the contract run of a new description. The
+review of behaviour then shows that they changed.
 
 ### The language and the locked build
 
