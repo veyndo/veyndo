@@ -1,6 +1,5 @@
 /** Generated native operation input contracts; do not edit. */
 /** Native input DTOs; opaque JSON fields remain explicit. */
-import type { JsonValue } from "./value";
 export interface Inputs8 {
   "merchant.media.caption": {
     alt?: string;
@@ -285,6 +284,12 @@ export interface Inputs8 {
         | "users";
     };
   };
+  "merchant.run.develop": {
+    approve: true;
+    environment?: string | null;
+    id: string;
+    revision: number;
+  };
   "merchant.scenario.create": {
     inference?: {
       model?: string | null;
@@ -330,5 +335,4 @@ export interface Inputs8 {
   };
   "merchant.scenario.stop": { id: string };
   "merchant.scenario.status": { id: string };
-  "merchant.scenario.list": JsonValue;
 }

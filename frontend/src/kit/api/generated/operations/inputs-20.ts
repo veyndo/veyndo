@@ -2,6 +2,14 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.metering.record": {
+    externalEventId: string;
+    meterUnit: string;
+    periodKey: string;
+    quantity: number;
+    source: string;
+    subscriptionId: string;
+  } & Record<string, JsonValue>;
   "commerce.metering.rate": {
     approvalDigest?: string | null;
     periodKey: string;
@@ -50,8 +58,4 @@ export interface Inputs20 {
   "commerce.eis.inspect_project_lock": JsonValue;
   "commerce.eis.discover_offers": { modelId?: string | null };
   "commerce.eis.inspect_action_space": { agreementId?: string | null };
-  "commerce.eis.read_ledger_statement": {
-    accountId?: string | null;
-    agreementId?: string | null;
-  };
 }

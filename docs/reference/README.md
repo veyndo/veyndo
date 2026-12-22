@@ -31,8 +31,8 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 87 | 9 | 1 |
-| [Intelligence](intelligence.md) | 62 | 48 | 0 |
+| [Apps](apps.md) | 98 | 9 | 1 |
+| [Intelligence](intelligence.md) | 63 | 49 | 0 |
 | [Studio](studio.md) | 43 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 61 | 22 | 1 |
@@ -287,6 +287,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.reports.read`](studio.md#tool-merchant-reports-read) | studio | merchant | no | low | no |
 | [`merchant.run.cancel`](intelligence.md#tool-merchant-run-cancel) | intelligence | merchant | yes | medium | yes |
 | [`merchant.run.create`](intelligence.md#tool-merchant-run-create) | intelligence | merchant | yes | low | no |
+| [`merchant.run.develop`](intelligence.md#tool-merchant-run-develop) | intelligence | merchant | yes | medium | no |
 | [`merchant.run.explain`](intelligence.md#tool-merchant-run-explain) | intelligence | merchant | no | low | no |
 | [`merchant.run.pause`](intelligence.md#tool-merchant-run-pause) | intelligence | merchant | yes | low | no |
 | [`merchant.run.resume`](intelligence.md#tool-merchant-run-resume) | intelligence | merchant | yes | low | no |

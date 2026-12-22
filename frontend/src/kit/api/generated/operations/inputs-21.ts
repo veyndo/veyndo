@@ -2,6 +2,10 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.eis.read_ledger_statement": {
+    accountId?: string | null;
+    agreementId?: string | null;
+  };
   "commerce.eis.reserve_allocation": {
     poolId: string;
     quantity: number;
@@ -87,9 +91,5 @@ export interface Inputs21 {
       capabilities: Array<{ id: string; provider?: string; version: string }>;
       format: 1;
     };
-  };
-  "merchant.operations.list": {
-    includeUnavailable?: boolean;
-    names?: Array<string>;
   };
 }

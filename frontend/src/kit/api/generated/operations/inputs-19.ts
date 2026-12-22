@@ -2,6 +2,13 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "automation.compare_history": {
+    condition: JsonValue;
+    flowId: string;
+    limit: number;
+    revision: number;
+    ruleId: string;
+  };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
   "commerce.models.compile": {
     bindApps?: Array<{ app: string; version?: string }>;
@@ -85,13 +92,5 @@ export interface Inputs19 {
     damageMinor?: number;
     id: string;
     revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.metering.record": {
-    externalEventId: string;
-    meterUnit: string;
-    periodKey: string;
-    quantity: number;
-    source: string;
-    subscriptionId: string;
   } & Record<string, JsonValue>;
 }
