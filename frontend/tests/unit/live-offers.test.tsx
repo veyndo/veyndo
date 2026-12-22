@@ -67,6 +67,14 @@ const models = [
     ],
     { slots: [slot] },
   ),
+  model("yard", [
+    {
+      lineId: "space",
+      commitment: "reserve_window",
+      resourceType: "capacity_window",
+      resourceKey: "truck-pool",
+    },
+  ]),
   model("retail", [
     {
       lineId: "goods",
@@ -308,6 +316,40 @@ describe("business-model page", () => {
         [[{ offer: { subject: { id: "alloc:alloc-1" } } }]],
       ]),
     );
+  });
+
+  it("drops the call for a time as soon as the time is reserved", async () => {
+    const add = hub("yard", "commerce.eis.reserve_allocation");
+    fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
+    const missing = "Select a time window before adding this offer.";
+    await screen.findByText(missing);
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Start"), {
+      target: { value: "2027-03-01T09:00" },
+    });
+    fireEvent.change(screen.getByLabelText("End"), {
+      target: { value: "2027-03-01T17:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
+    await screen.findByText(/1 Mar 2027.* is reserved for you\./);
+    expect(screen.queryByText(missing)).toBeNull();
+  });
+
+  it("clears the last result while the next action still runs", async () => {
+    let answer = (_: unknown) => {};
+    shop.space = [entry("request_quote")];
+    hub("retail", "commerce.eis.request_quote");
+    await runAction();
+    const refused = /was not carried out: Nothing may be executed here/;
+    await screen.findByText(refused);
+    shop.execute = () => new Promise((resolve) => (answer = resolve));
+    await runAction();
+    await waitFor(() =>
+      expect(sent("/store-api/commerce/eis/execute")).toHaveLength(2),
+    );
+    expect(screen.queryByText(refused)).toBeNull();
+    answer({ events: ["quote.issued"], affectedIds: ["q-1"], result: {} });
+    await screen.findByText(/was carried out\. Receipt: quote\.issued · q-1/);
   });
 
   it("quotes a binding action first and shows the receipt of what the server then did", async () => {
