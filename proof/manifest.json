@@ -6787,8 +6787,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "fa1d31caeccb802e5e486f5da042d43b741f3670f648c002830b749caf4611c9",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "b6c79babba016d2370b2595b5e453a5788b916a5bf9cb6047e11ddedde212570",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -6852,8 +6852,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "c8505880c99b15e834ba805a75398456dc487680cb32cda8e6f8c08497453ae4",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "17f750d23d89f92c06c1181b757455f136075b6b4177e6a9c96d23d85a4324bc",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -6872,18 +6872,18 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "c2435f80533461d5ef539fff265410cd7fa3525cb50efbc82e2a61f2f76d7307",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "f1e68140e68927399c5f1e3a25bf62ee72b1aa92cda728e72184a8070e715691",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
-      "sha256": "071b24820e8f2087772a9d5c2d02bc6a85c3400f9006f31770cfd91627d272c9",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "b06cc55376f46d16bf8339f11cf3f038b62e6166a06bb17cabb3bbbd27cec0d6",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/src/terms_tests.rs": {
       "status": "unproved",
-      "sha256": "e79ab3c16104f48b28ee4b9598ec1768ff353a895e5fb7c126e09299d968556d",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "0c133036b06eff972ebc84e2a65e538fcd32fedbb7bc790791f361496b069246",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6947,8 +6947,8 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "dfeed17ccecf8c920d43fef9fadfaf4af059d73ae825fbf1b157b4803c608d39",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "7c58254d2904545f0b8a5af0a82c033912dc71d871bc427a3c3a6d7822b7ca5e",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
@@ -10417,8 +10417,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "6edb10d1ea80222f17bee5aff3064745b9b075352361cd274b921ef8c3009858",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "f00fdecd8b23d848c4f957a62bc1090dee0a162f2018a7c48fd82cf8215bba09",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11691,8 +11691,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "8571fa448f06a04ae0847fcc3ab8cc4c74209174e1aa5fe420a5d3155f923bcf",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "93f16ea03a07a31a3c15c785914f6d50b76aba85c536be63d8e151849381ac73",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11915,8 +11915,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "38cefe753959525100d42830b34259495605813edae4724e228d78d0afe76084",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "412264212c2322952b2f3f12a28b7c47bd38a13a9513cba9b669c5fb9b302b32",
+      "review": "V5 agreed terms, second pass (2026-12-22): agent review of the rule a storefront offer is priced with, the cap and the tariff per meter, one key per closed period, the lock order of meter, close and amendment, rule registration in parallel and imported compositions; proved kernel rules unchanged, changed sources stay unproved"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
