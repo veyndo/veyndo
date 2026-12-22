@@ -29,6 +29,12 @@ const words = {
     "Le serveur respecte les {count} points de ce contrat.",
     "El servidor cumple los {count} puntos de este contrato.",
   ],
+  notObserved: [
+    "{count} public addresses have no permission to compare and are not part of this test.",
+    "{count} öffentliche Adressen haben kein Recht zum Vergleichen und gehören nicht zu diesem Test.",
+    "{count} adresses publiques n’ont pas de droit à comparer et ne font pas partie de ce test.",
+    "{count} direcciones públicas no tienen un permiso que comparar y no forman parte de esta prueba.",
+  ],
   failed: [
     "{count} points differ from this contract:",
     "{count} Punkte weichen von diesem Vertrag ab:",

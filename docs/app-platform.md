@@ -281,6 +281,7 @@ membership removal invalidates access. They cannot call ordinary merchant endpoi
 | `jobs.write` | Claim/progress/completion of this app's admitted jobs |
 | `events:self`, `events:order.*`, exact event scopes | Subscription selection; sensitive payload fields still require separate data rights |
 | `commerce.hooks` | Bounded WIT price/discount/shipping/validation hooks |
+| `commerce.prices` | Up to two price rules of the kernel valuation contract, registered for the installing shop only |
 
 Callbacks live at `/api/apps/APP/core/OPERATION`. The callback identity does not
 become a merchant session. JSON aliases, MCP tools and flows call declared actions

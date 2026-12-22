@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real typed WIT host reads, all four quote hooks and checkout persistence/CAS/tenant negative cases."""
 import copy,json,os,pathlib,urllib.request,urllib.error,uuid
+from testing import app_price_rules
 from testing.app_approval import consent
 from testing.app_reviews import reviewed
 base=os.environ['BASE_URL'];t='wit-'+uuid.uuid4().hex[:10]
@@ -90,3 +91,10 @@ trapped['capability']['examples']=[];call('/api/apps',{'manifest':trapped},h)
 call('/store-api/checkout/cart',{'session':uuid.uuid4().hex},{'x-tenant':t},400)
 call('/health')
 print('PASS component ABI rejection, tenant isolation and bounded malicious host-call loops leave commerce alive')
+# Price rules of an app: measured, registered for one shop and gone with the app.
+def rule_call(path,body=None,h=None,expected=200,method=None):return call(path,body,h,expected,method)
+rule_call.base=base
+def rule_owner(name):
+ shop=name+'-'+uuid.uuid4().hex[:10];session=call('/api/auth/register',{'workspaceId':shop,'name':'Price rule owner','email':shop+'@example.test','password':'Synthetic-component-password!'})
+ return {'x-tenant':session['workspace'],'Authorization':'Bearer '+session['token']}
+app_price_rules.verify(rule_call,rule_owner)

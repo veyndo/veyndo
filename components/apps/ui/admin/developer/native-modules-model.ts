@@ -21,6 +21,8 @@ export type NativeModules = {
 };
 export type ContractTest = {
   passed: boolean;
+  /** Public addresses the test says nothing about. */
+  notObserved: string[];
   observed: {
     check: CheckKind;
     subject: string;

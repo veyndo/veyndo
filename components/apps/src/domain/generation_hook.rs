@@ -10,6 +10,7 @@ use veyndo_app_model::Entity;
 use veyndo_app_model::business_capability::{Contract, Example, Expected};
 use veyndo_app_model::business_snapshot::{Amount, Frozen, Item, Product, Record};
 use veyndo_app_model::commerce_hooks::{Contract as Hooks, PROGRAM_LANGUAGE, Program};
+use veyndo_app_model::manifest::Manifest;
 use veyndo_core::document::view;
 use veyndo_core::{Result, bad};
 
@@ -485,9 +486,17 @@ pub fn records(draft: &Draft) -> Value {
     )
 }
 
+/// The definition with every omitted default spelled out, as a stored version carries it.
+fn stated(definition: &Value) -> Judged {
+    match serde_json::from_value::<Manifest>(definition.clone()) {
+        Ok(manifest) => view(&json!(manifest)),
+        Err(_) => view(definition),
+    }
+}
+
 /// Whether a version changes code and an example its parent froze. New examples may come with the code.
 pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
-    let (before, after): (Judged, Judged) = (view(before), view(after));
+    let (before, after) = (stated(before), stated(after));
     let code = |m: &Judged| {
         json!([
             m.commerce_hooks.get("source"),
@@ -502,7 +511,9 @@ pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
     let examples = |m: &Judged| -> BTreeSet<String> {
         [
             m.capability.get("examples"),
-            m.configuration.get("examples"),
+            m.configuration
+                .get("inputs")
+                .and_then(|v| v.get("examples")),
         ]
         .into_iter()
         .chain(m.price_rules.iter().map(|r| r.get("examples")))
@@ -728,6 +739,29 @@ mod tests {
         assert!(!rewrites_examples(&json!({}), &version("y", 1, false)));
         let rule = |source: &str, expected: i64| json!({"priceRules":[{"source":source,"examples":[{"id":"a","expected":expected}]}]});
         assert!(rewrites_examples(&rule("x", 1), &rule("y", 2)));
+        let form = |source: &str, fee: i64| json!({"configuration":{"wasmSource":source,"inputs":{"examples":[{"id":"a","expectedFeeMinor":fee}]}}});
+        assert!(rewrites_examples(&form("x", 1), &form("y", 2)));
+        assert!(!rewrites_examples(&form("x", 1), &form("y", 1)));
+    }
+
+    #[test]
+    fn a_default_that_is_spelled_out_changes_no_example() {
+        let package = |source: &str, input: Value| {
+            json!({"id":"tiers","version":"1.0.0","coreApi":"1","runtime":"declarative","name":{"en":"Tiers"},
+                "permissions":["commerce.prices"],"priceRules":[{"name":"linear","version":"1.0.0","label":{"en":"Linear"},
+                    "source":source,"examples":[{"id":"ten","label":{"en":"Ten"},"input":input,
+                        "expected":{"accepted":true,"totalMinor":1000,"taxMinor":0,"reasonCode":"ok"}}]}]})
+        };
+        let short = json!({"selectionKey":"seat","unitMinor":100,"quantity":10,"currency":"EUR"});
+        let mut full = short.clone();
+        full["usageUnits"] = json!(0);
+        full["taxBps"] = json!(0);
+        assert!(!rewrites_examples(
+            &package("x", full.clone()),
+            &package("y", short.clone())
+        ));
+        full["taxBps"] = json!(700);
+        assert!(rewrites_examples(&package("x", full), &package("y", short)));
     }
 
     #[test]

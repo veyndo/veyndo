@@ -35,10 +35,11 @@ it("tests the contract, names what differs and hands out a task", async () => {
     if (path.endsWith("/test"))
       return {
         passed: false,
+        notObserved: ["GET /store-api/countries"],
         observed: [
           {
             check: "route",
-            subject: "GET /store-api/countries",
+            subject: "GET /api/delivery-days",
             passed: true,
             detail: "",
           },
@@ -70,6 +71,7 @@ it("tests the contract, names what differs and hands out a task", async () => {
   await screen.findByText("Lieferung aufteilen");
   fireEvent.click(screen.getByText("Vertrag testen"));
   await screen.findByText(/1 Punkte weichen/);
+  expect(screen.getByText(/1 öffentliche Adressen/)).toBeTruthy();
   expect(screen.getByText("shipping_methods").closest("li")!.textContent).toBe(
     "Tabelle shipping_methods missing in the database",
   );

@@ -101,7 +101,13 @@ fn observed(check: &'static str, subject: &str, problem: Option<&str>) -> Observ
     }
 }
 
-/// Compares the declared operations, routes and capability with what this process serves.
+/// Only merchant addresses are registered with a permission; storefront and protocol addresses are public.
+fn merchant_route(id: &str) -> bool {
+    id.split_once(' ')
+        .is_none_or(|(_, path)| path.starts_with("/api/"))
+}
+
+/// Compares the declared operations, merchant routes and capability with what this process serves.
 fn served(
     name: &str,
     module: &Module,
@@ -127,7 +133,7 @@ fn served(
         };
         found.push(observed("operation", id, problem));
     }
-    for id in &module.routes {
+    for id in module.routes.iter().filter(|id| merchant_route(id)) {
         let known = id
             .split_once(' ')
             .is_some_and(|(method, path)| route(path, method));
@@ -182,7 +188,8 @@ async fn test(
     }
     Ok(Json(
         json!({"module":name,"contractHash":module.contract_hash,"sourceHash":module.source_hash,
-        "passed":found.iter().all(|o| o.passed),"observed":found}),
+        "passed":found.iter().all(|o| o.passed),"observed":found,
+        "notObserved":module.routes.iter().filter(|id| !merchant_route(id)).collect::<Vec<_>>()}),
     ))
 }
 

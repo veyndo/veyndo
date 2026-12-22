@@ -1,14 +1,19 @@
 """Price rules an app brings, over real HTTP: measured before installation, registered for one shop, gone with the app."""
 import copy
-import json
 import uuid
 
 from .app_approval import consent
-from .app_reviews import reviewed
+from .app_reviews import held_by, reviewed
 from .eis_contract_suite import DTC_BLUEPRINT, make_wit_component_wat
 
-# Every tenth piece is free: total = unit price * (pieces - pieces / 10), tax on top.
-TENTH = make_wit_component_wat('(i64.mul (local.get $unit_minor) (i64.sub (local.get $qty) (i64.div_u (local.get $qty) (i64.const 10))))')
+# Every tenth piece is free: total = unit price * (pieces - pieces / 10), tax on top. This tax leaves 64 bits before
+# the largest admitted unit price is reached.
+OVERFLOWING = make_wit_component_wat('(i64.mul (local.get $unit_minor) (i64.sub (local.get $qty) (i64.div_u (local.get $qty) (i64.const 10))))')
+NET, RATE = '(local.get $net_minor)', '(i64.extend_i32_u (local.get $tax_bps))'
+TAX = f'(i64.div_s (i64.mul {NET} {RATE}) (i64.const 10000))'
+# The same tax from whole and remaining ten thousandths never does.
+TENTH = OVERFLOWING.replace(TAX, f'(i64.add (i64.mul (i64.div_s {NET} (i64.const 10000)) {RATE}) (i64.div_s (i64.mul (i64.rem_s {NET} (i64.const 10000)) {RATE}) (i64.const 10000)))')
+assert TENTH != OVERFLOWING
 FIFTH = TENTH.replace('(i64.const 10))))', '(i64.const 5))))')
 OFFER = {'offerId': 'offer-tenth', 'offerVersion': 1}
 
@@ -67,10 +72,9 @@ def verify(call, owner):
         return out['result']['quote']['totalMinor'] if expected == 200 else out['errors'][0]['detail']
 
     install(m)
-    assert rules(shop) == {(rule, '1.0.0'): 'active'} and rules(other) == {}, (rules(shop), call('/api/merchant/commerce/eis/evaluators', None, shop))
+    assert rules(shop) == {(rule, '1.0.0'): 'active'} and rules(other) == {}, (rules(shop), rules(other))
     assert quote(shop) == 4500
-    denied = quote(other, expected=404)
-    assert rule in denied or 'not' in denied, denied
+    assert quote(other, expected=400).endswith('is not registered')
     print('PASS an installed price rule answers a kernel quote of its shop and is unknown in another shop')
 
     def switch(active):
@@ -79,7 +83,7 @@ def verify(call, owner):
 
     switch(False)
     assert rules(shop) == {(rule, '1.0.0'): 'retired'}
-    quote(shop, expected=409)
+    assert quote(shop, expected=400).endswith('is not registered')
     switch(True)
     assert rules(shop) == {(rule, '1.0.0'): 'active'} and quote(shop) == 4500
     print('PASS switching the app off retires its rule for new quotes, switching it on offers it again')
@@ -92,8 +96,7 @@ def verify(call, owner):
     changed['priceRules'][0]['version'] = '1.1.0'
     install(changed)
     assert rules(shop) == {(rule, '1.0.0'): 'retired', (rule, '1.1.0'): 'active'}
-    assert quote(shop, '1.1.0') == 4000
-    quote(shop, expected=409)
+    assert quote(shop, '1.1.0') == 4000 and quote(shop, expected=400).endswith('is not registered')
     print('PASS a changed rule needs a new version; the update retires the old one and prices with the new one')
 
     # A private environment prices with the draft while the live shop keeps its rule.
@@ -101,7 +104,16 @@ def verify(call, owner):
     draft = copy.deepcopy(changed)
     draft['version'] = '1.2.0'
     draft['priceRules'][0].update(version='1.2.0', source=TENTH, examples=[example('ten', 10, 4500)])
-    build = call('/api/developer/import', {'environment': stage, 'prompt': 'Every tenth again', 'summary': m['name'], 'manifest': draft}, shop)
+
+    def saved(manifest):
+        return call('/api/developer/import', {'environment': stage, 'prompt': 'Every tenth again', 'summary': m['name'], 'manifest': manifest}, shop)
+
+    # Its examples pass, but the economics review also asks for amounts nobody wrote down.
+    limited = copy.deepcopy(draft)
+    limited['version'] = '1.1.9'
+    limited['priceRules'][0].update(version='1.1.9', source=OVERFLOWING)
+    assert set(held_by(call.base, shop, saved(limited), 'economics')) == {'decision_refused'}, 'A tax that overflows has to stop the release'
+    build = saved(draft)
     call(f"/api/developer/builds/{build['id']}/stage", {'approve': True, 'digest': build['digest']}, shop)
     inside = rules({**shop, 'x-tenant': stage})
     assert inside.get((rule, '1.2.0')) == 'active' and (rule, '1.2.0') not in rules(shop), inside
@@ -110,7 +122,8 @@ def verify(call, owner):
     call(f'/api/environments/{stage}/release', release, shop, 409)
     overview = reviewed(call.base, shop, build)
     economics = next(r for r in overview['reviews'] if r['role'] == 'economics')
-    assert economics['state'] == 'passed' and 'rules' in json.dumps(economics['review']['evidence']), economics
+    evidence = economics['review']['evidence']
+    assert economics['state'] == 'passed' and evidence['lookedFor']['priceRules'] == 1 and evidence['decisions'] > 100, evidence
     call(f'/api/environments/{stage}/release', release, shop)
     assert rules(shop)[(rule, '1.2.0')] == 'active' and rules(shop)[(rule, '1.1.0')] == 'retired', rules(shop)
     assert quote(shop, '1.2.0') == 4500 and rules(other) == {}

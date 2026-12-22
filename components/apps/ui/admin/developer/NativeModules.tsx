@@ -90,7 +90,9 @@ function Module({
           <Notice tone={test.passed ? "positive" : "danger"}>
             {test.passed
               ? t("passed", { count: test.observed.length })
-              : t("failed", { count: wrong.length })}
+              : t("failed", { count: wrong.length })}{" "}
+            {test.notObserved.length > 0 &&
+              t("notObserved", { count: test.notObserved.length })}
             {wrong.length > 0 && (
               <ul>
                 {wrong.map((o) => (

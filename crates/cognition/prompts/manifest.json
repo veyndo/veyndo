@@ -149,7 +149,7 @@
     {
       "id": "native-module-task@1",
       "path": "prompts/native-module-task.v1.txt",
-      "sha256": "64cbddcd81f330cabb291391f937feb3758529fc78540c8824a4af1e5f1e6ebd"
+      "sha256": "8a27e17faad3908d04099e35459d28ad832c42ba639a217015fc7340ff004c52"
     }
   ]
 }

@@ -48,7 +48,8 @@ pub async fn list(conn: &mut PgConnection, t: &str) -> Result<Vec<Descriptor>> {
     .await?)
 }
 
-/// Which of these tables exist, and whether a table with a tenant column forces row security.
+/// Which of these tables exist, and whether a table with a tenant column forces row security. A contract names the
+/// schema of tables that live outside of `public`; the native authority keeps its own.
 pub async fn tables(db: &ScopedPool, names: &[String]) -> Result<Vec<(String, bool)>> {
     let mut tx = db.begin().await?;
     let found = sqlx::query!(
@@ -61,6 +62,8 @@ pub async fn tables(db: &ScopedPool, names: &[String]) -> Result<Vec<(String, bo
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname = ANY($1)
+        UNION ALL
+        SELECT n.nspname::text, true FROM pg_namespace n WHERE n.nspname = ANY($1)
         "#,
         names
     )
