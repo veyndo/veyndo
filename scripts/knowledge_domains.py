@@ -175,16 +175,24 @@ def qdrant(path, body=None):
 
 
 def compile_model(session, version, deposit):
+    """Publishes the model of the shop beside a definition that names a person. Only what is sold gets a lock in the kernel, and a
+    lock with such data is refused."""
+    entries = {'entries': [{'kind': 'capability', 'entryId': 'verleih', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}],
+               'exports': ['verleih']}
     definition = {
         'id': 'geraeteverleih', 'version': version,
-        'parameters': {'deposit': {'valueType': 'number', 'unit': 'EUR', 'required': False, 'default': deposit},
-                       'contact': {'valueType': 'string', 'required': False, 'default': f'{PERSON}, {MAIL}'}},
-        'values': {'deposit': deposit, 'contact': f'{PERSON}, {MAIL}'},
-        'entries': [{'kind': 'capability', 'entryId': 'verleih', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}],
-        'exports': ['verleih'],
+        'parameters': {'deposit': {'valueType': 'number', 'unit': 'EUR', 'required': False, 'default': deposit}},
+        'values': {'deposit': deposit}, **entries,
     }
-    return call('/api/merchant/commerce/models/compile',
-                {'rootId': 'geraeteverleih', 'versionReq': '=' + version, 'definitions': [definition]}, session)
+    named = {
+        'id': 'geraeteverleih-partner', 'version': version,
+        'parameters': {'contact': {'valueType': 'string', 'required': False, 'default': f'{PERSON}, {MAIL}'}},
+        'values': {'contact': f'{PERSON}, {MAIL}'}, **entries,
+    }
+    compiled = '/api/merchant/commerce/models/compile'
+    refused = call(compiled, {'rootId': named['id'], 'versionReq': '=' + version, 'definitions': [named]}, session, 400)
+    assert 'the kernel keeps references only' in refused['errors'][0]['detail'], refused
+    return call(compiled, {'rootId': definition['id'], 'versionReq': '=' + version, 'definitions': [definition, named]}, session)
 
 
 def start(log):
@@ -330,7 +338,7 @@ try:
     status = call('/api/knowledge/status', session=shop)
     counts = {d['domain']: d for d in status['domainStatus']}
     assert [d['domain'] for d in status['domainStatus']] == domains
-    assert [counts[d]['documents'] for d in domains] == [1, 1, 1, 2], status
+    assert [counts[d]['documents'] for d in domains] == [1, 2, 1, 2], status
     assert all(c['chunks'] == c['indexedChunks'] > 0 and c['pendingChunks'] == 0 and c['updatedAt']
                for c in counts.values()), status
     assert status['projectedAt'], status
@@ -371,7 +379,7 @@ try:
     # A shop older than this release, or one that lost an event, is built from its records alone.
     sql(f"DELETE FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL;"
         f"DELETE FROM knowledge_projections WHERE tenant='{tenant}'")
-    until(lambda: sql(f"SELECT count(*) FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL AND NOT archived") == '4', 'backfill')
+    until(lambda: sql(f"SELECT count(*) FROM knowledge_documents WHERE tenant='{tenant}' AND origin_kind IS NOT NULL AND NOT archived") == '5', 'backfill')
     until(lambda: settled(tenant), 'backfilled vectors')
     for domain, identity, word in expected:
         assert identity in origins(search(shop, domain, word)) and identity in origins(search(shop, domain, 'zzqqxx'))

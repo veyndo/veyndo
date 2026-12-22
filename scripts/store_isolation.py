@@ -84,10 +84,13 @@ def probe(table):
     if under_b.returncode != 0:
         return {'error': under_b.stderr.strip()[:300], 'owned': owned}
     visible, updated, deleted = (int(v) for v in under_b.stdout.split())
-    moved = sql(scoped(holder, f"""DO $probe$ DECLARE n bigint; BEGIN
+    # A trigger may keep the row as it is and still count it as updated, so the rows that are left decide.
+    moved = sql(scoped(holder, f"""DO $probe$ DECLARE n bigint; had bigint; has bigint; BEGIN
+  SELECT count(*) INTO had FROM {t} WHERE tenant={a};
   UPDATE {t} SET tenant={b} WHERE ctid=(SELECT ctid FROM {t} WHERE tenant={a} LIMIT 1);
   GET DIAGNOSTICS n = ROW_COUNT;
-  RAISE NOTICE 'probe:%', CASE WHEN n=0 THEN 'empty' ELSE 'moved' END;
+  SELECT count(*) INTO has FROM {t} WHERE tenant={a};
+  RAISE NOTICE 'probe:%', CASE WHEN n=0 THEN 'empty' WHEN has<had THEN 'moved' ELSE 'other-kept' END;
 EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'probe:refused';
   WHEN others THEN RAISE NOTICE 'probe:other-%', SQLSTATE;
 END $probe$;"""), check=False)
