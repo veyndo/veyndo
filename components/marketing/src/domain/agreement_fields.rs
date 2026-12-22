@@ -20,7 +20,6 @@ pub enum FieldKind {
 
 pub const FIELDS: &[(&str, FieldKind)] = &[
     ("agreement.exists", FieldKind::YesNo),
-    ("agreement.status", FieldKind::Text),
     ("model.id", FieldKind::Text),
     ("model.version", FieldKind::Text),
     ("obligation.openCount", FieldKind::Number),
@@ -115,7 +114,6 @@ pub fn matches(context: &Value, field: &str, operator: &str, value: &Value) -> R
     };
     let count = |list: &[String]| json!(list.len());
     let actual = match field {
-        "agreement.status" => json!(facts.status),
         "model.id" => json!(facts.model_id),
         "model.version" => json!(facts.model_version),
         "obligation.openCount" => count(&facts.open_steps),
@@ -191,12 +189,11 @@ mod tests {
 
     #[test]
     fn a_rule_reads_what_the_agreement_owes() {
-        let facts = json!({"agreement":{"status":"active","modelId":"bike-hire","modelVersion":"2.0.0",
+        let facts = json!({"agreement":{"modelId":"bike-hire","modelVersion":"2.0.0",
             "openSteps":["veyndo:rental:return","veyndo:obligation:shipment"],"overdueSteps":["veyndo:rental:return"],
             "rentalStates":["closed","handed_over"],"openUnits":12,"closedPeriods":2}});
         for (field, operator, value, expected) in [
             ("agreement.exists", "=", json!(true), true),
-            ("agreement.status", "=", json!("active"), true),
             ("model.id", "=", json!("bike-hire"), true),
             ("model.version", "!=", json!("1.0.0"), true),
             ("obligation.openCount", "=", json!(2), true),

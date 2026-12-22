@@ -7,9 +7,10 @@ import time
 import uuid
 
 import agreed_terms as base
-from agreed_terms import SUFFIX, check, request, sql
+from agreed_terms import READING, SUFFIX, check, request, sql
 from testing.app_approval import consent
-from testing.usage_agreement import COMMERCE
+from testing.late_service import late_service
+from testing.usage_agreement import COMMERCE, bind, publish_tariff
 
 LANGUAGES = ('en', 'de', 'es', 'fr')
 AUTOMATION = '/api/automation/'
@@ -187,6 +188,67 @@ def open_steps(shop):
     check('Without an agreement a question about it is a missing fact, also under NOT, and a promotion cannot ask it')
 
 
+def every(*conditions):
+    return {'type': 'andContainer', 'children': list(conditions)}
+
+
+def frozen_facts(shop, name):
+    return json.loads(sql(f"SELECT definition->'ruleContext'->'ruleFacts'->'agreement' FROM flow_jobs WHERE tenant='{shop.tenant}' AND flow='{name}' ORDER BY event_id LIMIT 1"))
+
+
+def lent_goods(shop):
+    """Flows of an order with a rental and an access right ask for its model and the state of the rental."""
+    order = shop.buy([{'referencedId': shop.product(25.0), 'quantity': 1}], 'lent')['id']
+    request(COMMERCE + 'capacity/pools', {'resourceKey': 'drill', 'totalCapacity': 1, 'unit': 'slot'}, shop.auth)
+    rental = request(COMMERCE + 'rentals', {'id': 'drill-1', 'orderId': order, 'resourceKey': 'drill', 'depositMinor': 5000}, shop.auth)
+    out = asked('rental.states', 'contains', 'handed_over')
+    ours = every(asked('model.id', '=', 'dtc-retail'), asked('model.version', '=', '1.0.0'))
+    tag = lambda name: step('tag', 'action.add.order.tag', {'tags': [name]})
+    save(shop, 'flows', 'gear_out', flow('rental.handed_over', every(ours, out, asked('rental.openCount', '=', 1)), tag('gear-out')))
+    save(shop, 'flows', 'other_model', flow('rental.handed_over', asked('model.id', '=', 'school'), tag('school')))
+    save(shop, 'flows', 'gear_back', flow('rental.returned', {'type': 'notContainer', 'child': out}, tag('gear-back')))
+    save(shop, 'flows', 'still_out', flow('rental.returned', out, tag('still-out')))
+    save(shop, 'flows', 'access_told', flow('entitlement.changed', ours, tag('access')))
+    # The facts of a flow are read when the worker takes up its event, so every change waits for the flow of the one before.
+    for action, name in (('handover', 'gear_out'), ('return_clean', 'gear_back')):
+        rental = request(COMMERCE + 'rentals/transition', {'id': 'drill-1', 'action': action, 'revision': rental.get('rental', rental)['revision']}, shop.auth)
+        assert [job['state'] for job in ended(shop, name)] == ['completed'], (name, jobs(shop, name))
+    request(COMMERCE + 'entitlements', {'id': 'manual-1', 'orderId': order, 'subjectId': 'manual', 'holderId': order, 'paid': True}, shop.auth)
+    assert [job['state'] for job in ended(shop, 'access_told')] == ['completed'], jobs(shop, 'access_told')
+    assert frozen_facts(shop, 'gear_out')['rentalStates'] == ['handed_over'], frozen_facts(shop, 'gear_out')
+    assert not jobs(shop, 'other_model') and not jobs(shop, 'still_out')
+    tags = json.loads(sql(f"SELECT data->'automation'->'tags' FROM orders WHERE tenant='{shop.tenant}' AND id='{order}'"))
+    assert sorted(set(tags) - {'goods-waiting'}) == ['access', 'gear-back', 'gear-out'], tags
+    check('Flows on a handover, a return and an access right read the model and the state of the rental, and keep what they read')
+
+
+def used_and_late(shop):
+    """An agreement without an order: flows ask for its usage when a period closes, and for what is late when it is marked."""
+    plan = publish_tariff(request, shop.auth, 'readings', {**READING, 'minorPerUnit': 2})
+    bind(request, shop.auth, 'water', 'readings', plan)
+    stop = {'kind': 'stop', 'id': 'stop'}
+    save(shop, 'flows', 'more_to_bill', flow('usage.period_closed', every(asked('meter.closedPeriods', '=', 1), asked('meter.openUnits', '=', 1300)), stop))
+    save(shop, 'flows', 'all_billed', flow('usage.period_closed', every(asked('meter.closedPeriods', '=', 2), asked('meter.openUnits', '=', 0)), stop))
+    for period, units in (('2026-10', 1100), ('2026-11', 1300)):
+        shop.measure('water', period, units)
+    shop.close('water', '2026-10')
+    assert [job['state'] for job in ended(shop, 'more_to_bill')] == ['completed'] and not jobs(shop, 'all_billed')
+    shop.close('water', '2026-11')
+    assert [job['state'] for job in ended(shop, 'all_billed')] == ['completed'] and len(jobs(shop, 'more_to_bill')) == 1
+    assert frozen_facts(shop, 'more_to_bill')['openUnits'] == 1300
+    check('A flow on a closed billing period reads the closed periods and the usage nobody has billed yet')
+
+    late = every(asked('obligation.overdueCount', '=', 1), asked('obligation.overdueSteps', 'contains', 'veyndo:service:perform'), asked('obligation.openCount', '=', 3))
+    save(shop, 'flows', 'remind', flow('obligation.overdue', late, stop))
+    save(shop, 'flows', 'other_step', flow('obligation.overdue', asked('obligation.overdueSteps', 'contains', 'veyndo:service:report'), stop))
+    [agreement] = late_service(shop)
+    told = ended(shop, 'remind')
+    assert [job['state'] for job in told] == ['completed'] and not jobs(shop, 'other_step'), told
+    event = json.loads(sql(f"SELECT jsonb_agg(data) FROM outbox WHERE tenant='{shop.tenant}' AND kind='obligation.overdue'"))
+    assert [(row['agreementId'], row['step']) for row in event] == [(agreement, 'veyndo:service:perform')], event
+    check('The worker of the shop marks an obligation late, and a flow that asks for exactly this step runs')
+
+
 def contacts(shop):
     """An app of the shop that keeps what a flow sends it."""
     manifest = json.loads(CONTACTS.read_text())
@@ -307,6 +369,8 @@ def main():
         shop = base.Shop('owed')
         relations(shop)
         open_steps(shop)
+        lent_goods(shop)
+        used_and_late(shop)
         named_inputs(shop)
     finally:
         server.close()

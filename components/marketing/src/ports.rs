@@ -79,7 +79,6 @@ pub struct CustomerOrders {
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AgreementFacts {
-    pub status: String,
     pub model_id: String,
     pub model_version: String,
     pub open_steps: Vec<String>,

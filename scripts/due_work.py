@@ -13,6 +13,7 @@ import agreed_terms as base
 from agreed_terms import SUFFIX, check, request, sql
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
+from testing.late_service import late_service
 from testing.runtime import ROOT, artifact_path, serve, stop
 from testing.usage_agreement import COMMERCE, bind, publish_tariff
 
@@ -224,22 +225,7 @@ def verify_turns_and_backlog(busy, other, operator):
 
 def verify_overdue(shop):
     """One obligation is due at once, one later and one waits for another."""
-    def node(key, payload):
-        return {'nodeKey': key, 'debtorParty': 'merchant', 'creditorParty': 'buyer', 'typeUri': f'veyndo:service:{key}', 'state': 'ready',
-                'triggerKind': 'manual', 'payload': payload}
-    request(base.EIS + 'setup', {
-        'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
-        'mandates': [{'id': 'm-self', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}],
-        'blueprints': [{'modelId': 'care', 'version': '1.0.0', 'requiredCapabilities': [], 'pinnedPorts': {}, 'parameters': {}, 'values': {},
-                        'edges': [{'fromNode': 'perform', 'toNode': 'accept', 'edgeKind': 'depends_on'}], 'submodels': [], 'crossEdges': [], 'exports': [],
-                        'obligations': [node('perform', {'dueAfterSecs': 0}), node('accept', {'dueAfterSecs': 0}), node('report', {'dueAfterSecs': 86400})]}],
-        'offers': [{'id': 'care', 'modelLockId': 'care@1.0.0', 'offerVersion': 1, 'parameters': {'unitMinor': 1000, 'currency': 'EUR'}, 'active': True}],
-    }, shop.auth)
-    made = []
-    for _ in range(2):
-        quoted = shop.execute('request_quote', {'offerId': 'care', 'offerVersion': 1, 'valuationInput': {
-            'selectionKey': 'care', 'unitMinor': 1000, 'quantity': 1, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR', 'timeEpochSecs': 1}})['result']['quote']
-        made.append(shop.execute('commit_agreement', {'quoteId': quoted['id']})['result']['agreement']['id'])
+    made = late_service(shop, 2)
     # A due moment is a whole second and lies up to half a second after the commit.
     time.sleep(1)
     health = request('/api/merchant/health', headers=shop.auth)['due']['overdueMarks']

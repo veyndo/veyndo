@@ -111,12 +111,6 @@ const words: Record<string, readonly [string, string, string, string]> = {
     "A un accord",
     "Tiene un acuerdo",
   ],
-  "agreement.status": [
-    "Status of the agreement",
-    "Status der Vereinbarung",
-    "Statut de l’accord",
-    "Estado del acuerdo",
-  ],
   "model.id": [
     "Business model",
     "Geschäftsmodell",

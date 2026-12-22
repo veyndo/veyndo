@@ -223,7 +223,6 @@ impl Records for AutomationRecords {
         Box::pin(async move {
             let owed = owed_facts::owed(conn, tenant, order, agreement).await?;
             Ok(owed.map(|owed| AgreementFacts {
-                status: owed.status,
                 model_id: owed.model_id,
                 model_version: owed.model_version,
                 open_steps: owed.open_steps,

@@ -25,13 +25,14 @@ The condition **Shop / customer field** (`contextField`) asks about the agreemen
 | Field | Answer | Operators |
 |---|---|---|
 | `agreement.exists` | yes or no | `=`, `!=` |
-| `agreement.status`, `model.id`, `model.version` | text | `=`, `!=`, `contains` |
+| `model.id`, `model.version` | text | `=`, `!=`, `contains` |
 | `obligation.openCount`, `obligation.overdueCount` | number | `=`, `!=`, `>`, `>=`, `<`, `<=` |
 | `obligation.openSteps`, `obligation.overdueSteps` | obligation types, such as `veyndo:obligation:shipment` | `contains`, `empty` |
 | `rental.openCount`, `meter.openUnits`, `meter.closedPeriods` | number | as above |
 | `rental.states` | states of the rentals | `contains`, `empty` |
 
-The answers are frozen with the event, so a delayed step decides by what was open then. Without an agreement every
+Like every other fact of a flow, the answers are read when the worker takes up the event, shortly after the change, and
+then frozen: a delayed step decides by them, whatever has happened since. Without an agreement every
 question except `agreement.exists` is a missing fact: the job fails and names the field, also when the question stands
 under NOT. Before an order there is no agreement, so promotions, taxes, shipping and payment rules refuse these fields.
 

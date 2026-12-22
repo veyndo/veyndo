@@ -92,6 +92,10 @@ class Shop:
         self.calls += 1
         return request(EIS + 'execute', {'verb': verb, 'args': args}, {**self.auth, 'Idempotency-Key': f'terms-{verb}-{self.calls}'}, expected)
 
+    def setup(self, definitions):
+        """Publish parties, models and offers of the shop."""
+        return request(EIS + 'setup', definitions, self.auth)
+
     def measure(self, subscription, period, units):
         request(COMMERCE + 'metering/record', {'subscriptionId': subscription, 'externalEventId': f'{subscription}-{period}', 'source': 'meter-1',
                 'meterUnit': 'reading', 'quantity': units, 'periodKey': period}, self.auth)

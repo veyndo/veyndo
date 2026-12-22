@@ -5,7 +5,6 @@ use veyndo_core::Result;
 /// The state of one agreement.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OwedFacts {
-    pub status: String,
     pub model_id: String,
     pub model_version: String,
     /// The type of every obligation that is neither done nor cancelled.
@@ -27,7 +26,7 @@ pub async fn owed(
     agreement: Option<&str>,
 ) -> Result<Option<OwedFacts>> {
     let row = sqlx::query!(
-        r#"SELECT a.state AS status, split_part(a.model_lock_id, '@', 1) AS "model_id!",
+        r#"SELECT split_part(a.model_lock_id, '@', 1) AS "model_id!",
                   split_part(split_part(a.model_lock_id, '@', 2), '+', 1) AS "model_version!",
                   COALESCE(due.open, '{}') AS "open_steps!", COALESCE(due.late, '{}') AS "overdue_steps!",
                   ARRAY(SELECT r.state FROM order_rentals r WHERE r.tenant = a.tenant
@@ -51,7 +50,6 @@ pub async fn owed(
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|row| OwedFacts {
-        status: row.status,
         model_id: row.model_id,
         model_version: row.model_version,
         open_steps: row.open_steps,
