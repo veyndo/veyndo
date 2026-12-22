@@ -41,6 +41,7 @@ You create mandates with `POST /api/merchant/commerce/eis/setup` (permission
 | `accept_amendment` | The same money, for the side that accepts |
 | `submit_attestation` with an `outboxEffect` | `amountMinor` and `currency` of the effect's payload |
 | `close_billing_period` | The amount the period posts |
+| `POST /api/merchant/commerce/metering/rate` and `commerce.metering.rate` | The same, as `close_billing_period` |
 
 The amount is written in the transaction of the action. If two actions of 40,000
 run at the same time under a limit of 50,000, one succeeds and the other is
@@ -48,7 +49,14 @@ refused without leaving anything behind. A repeat with the same idempotency key
 counts once.
 
 Under a mandate with a ceiling or a threshold, an effect must state its amount,
-`0` if it moves no money.
+`0` if it moves no money. A payload of an effect or an obligation that names money
+in another `…Minor` field, such as `depositMinor`, must state an `amountMinor` that
+covers it.
+
+The metering route is also open to people without a mandate: `orders.write` is
+enough, and nothing is counted. Whoever holds a mandate, also a revoked one, acts
+within it there. The approval of a period is the same on both routes; the metering
+route takes it as `approvalDigest`.
 
 These calls bind nothing for a principal and do not count: reading, holding
 capacity, requesting a quote, recording a meter reading, approving, and asking a
@@ -56,6 +64,8 @@ provider for the outcome of an effect. Orders from the storefront checkout are t
 customer's own purchase. Agents that pay there have their own
 [payment rules](agent-payments.md#merchant-rules). Postings that follow from
 provider events or from the shop's own orders are facts and not decisions of a
+mandate. That includes rental deposits and settlement splits: `commerce.splits.record`,
+`release` and `refund` need the permission `payments.manage` and count against no
 mandate.
 
 ## Approve one action
@@ -96,10 +106,13 @@ unit. Because of that:
 - An approval fits no other quote, amount or proposal.
 - It works once. Only a repeat of the same command with the same key returns the
   earlier result.
+- A repeat of `approve_mandate_action` with the same key returns the approval it
+  granted and never grants a second one.
 - The holder cannot approve, and neither can anyone acting under a mandate that
   comes from the holder's.
 - The approver needs a mandate that permits `approve_mandate_action`, and still
-  needs it when the action runs.
+  needs it when the action runs. If they lost it, the request waits again and
+  another person can approve it.
 - A merchant credential approves, proposes and accepts only as itself, never in the
   name of another principal.
 
@@ -134,6 +147,9 @@ against PostgreSQL by `scripts/mandate_authority.py` and
 ## Limits
 
 - Whoever has `settings.write` administers mandates and can therefore change their
-  own. Give an agent `orders.write` without `settings.write`.
+  own. They can also act in the name of another principal and then approve that
+  action as themselves. Give an agent `orders.write` without `settings.write`.
+- A change that cancels an obligation counts nothing, also when the obligation was
+  worth money to the side that accepts.
 - Approvals recorded as free text in a mandate by an earlier release no longer count.
 - Mandates have no editor in Studio yet. Use the setup route.

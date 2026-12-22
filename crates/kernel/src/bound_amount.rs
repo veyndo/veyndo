@@ -81,28 +81,36 @@ impl BoundAmount {
     /// The amount a payload states as `amountMinor` with `currency`, or `None` if it states none.
     ///
     /// A payload that lists amounts names their total at the top, or the list itself counts. An amount in another
-    /// form is refused: whoever carries out the payload would read a sum this rule has not seen.
+    /// form is refused: whoever carries out the payload would read a sum this rule has not seen. So is money in
+    /// another `…Minor` field, such as `depositMinor`, unless the stated amount covers it.
     pub fn stated(payload: &Value) -> Result<Option<Self>, KernelError> {
         let mut total = None;
         let mut listed = Vec::new();
-        collect(payload, None, true, &mut total, &mut listed)?;
+        let mut other = 0;
+        collect(payload, None, true, &mut total, &mut listed, &mut other)?;
         let parts = listed
             .into_iter()
             .try_fold(None::<Self>, |sum, part| match sum {
                 Some(sum) => sum.plus(part).map(Some),
                 None => Ok(Some(part)),
             })?;
-        match (total, parts) {
+        let stated = match (total, parts) {
             (Some(total), Some(parts)) => {
                 if parts.minor > total.minor {
                     return Err(KernelError::validation(
                         "amountMinor must cover the amounts the payload lists",
                     ));
                 }
-                total.or_larger(parts).map(Some)
+                Some(total.or_larger(parts)?)
             }
-            (total, parts) => Ok(total.or(parts)),
+            (total, parts) => total.or(parts),
+        };
+        if other > stated.as_ref().map_or(0, |stated| stated.minor) {
+            return Err(KernelError::validation(
+                "a payload that names money states all of it as amountMinor and currency",
+            ));
         }
+        Ok(stated)
     }
 }
 
@@ -112,6 +120,7 @@ fn collect(
     top: bool,
     total: &mut Option<BoundAmount>,
     listed: &mut Vec<BoundAmount>,
+    other: &mut i64,
 ) -> Result<(), KernelError> {
     match value {
         Value::Object(fields) => {
@@ -132,7 +141,11 @@ fn collect(
                     )));
                 }
                 if !key.ends_with("amountminor") {
-                    collect(value, currency, false, total, listed)?;
+                    if key.ends_with("minor") && value.is_number() {
+                        // A number that is no whole amount is larger than any amount that could cover it.
+                        *other = (*other).max(value.as_i64().map_or(i64::MAX, i64::saturating_abs));
+                    }
+                    collect(value, currency, false, total, listed, other)?;
                     continue;
                 }
                 let minor = value.as_i64().filter(|minor| *minor >= 0).ok_or_else(|| {
@@ -156,7 +169,7 @@ fn collect(
         }
         Value::Array(items) => items
             .iter()
-            .try_for_each(|item| collect(item, currency, false, total, listed)),
+            .try_for_each(|item| collect(item, currency, false, total, listed, other)),
         _ => Ok(()),
     }
 }
@@ -197,8 +210,22 @@ mod tests {
     }
 
     #[test]
+    fn a_stated_amount_covers_other_money_fields() {
+        assert_eq!(
+            stated(json!({"amountMinor": 100, "depositMinor": 60, "feeMinor": 0})),
+            Ok(Some((100, "EUR".into())))
+        );
+        assert_eq!(stated(json!({"feeMinor": 0, "isMinor": true})), Ok(None));
+    }
+
+    #[test]
     fn an_amount_that_cannot_be_counted_is_refused() {
         for payload in [
+            json!({"depositMinor": 60}),
+            json!({"terms": [{"total_minor": 60}]}),
+            json!({"amountMinor": 0, "totalMinor": 60}),
+            json!({"totalMinor": 0.5}),
+            json!({"totalMinor": -60}),
             json!({"amount": 71}),
             json!({"amount": "71.00", "amountMinor": 1}),
             json!({"amountMinor": "7100"}),

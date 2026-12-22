@@ -253,6 +253,9 @@ struct RateMeterReq {
     currency: String,
     meter_unit: String,
     tariff: UsageTariff,
+    /// The digest a refusal above the caller's approval threshold named, once another person approved it.
+    #[serde(default)]
+    approval_digest: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1552,7 +1555,9 @@ async fn rate_metering(
     Json(req): Json<RateMeterReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    Ok(Json(exec_rate_metering(&a, &t, req).await?))
+    Ok(Json(
+        exec_rate_metering(&a, &t, eis_access::own(&h), req).await?,
+    ))
 }
 
 fn build_split_ledger_tx(
@@ -4130,7 +4135,8 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
                 "tariffVersion": {"type": "string", "minLength": 1},
                 "currency": {"type": "string", "minLength": 1},
                 "meterUnit": {"type": "string", "minLength": 1},
-                "tariff": {"type": "object"}
+                "tariff": {"type": "object"},
+                "approvalDigest": {"type": ["string", "null"], "description": "Digest a refusal above the approval threshold named, once another person approved it."}
             },
             "required": ["subscriptionId", "periodKey", "tariffVersion", "currency", "meterUnit", "tariff"]
         }),
@@ -4302,6 +4308,7 @@ pub(crate) async fn invoke_capability(
             exec_rate_metering(
                 a,
                 &t,
+                eis_access::own(h),
                 serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
             )
             .await

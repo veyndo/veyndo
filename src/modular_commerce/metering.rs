@@ -1,6 +1,6 @@
 //! Metered usage of a subscription: the rated period and its kernel close share one valuation, one key and one transaction.
 use super::{
-    RateMeterReq, RecordMeterReq, enforce_kernel_authority, map_kernel_err,
+    RateMeterReq, RecordMeterReq, enforce_kernel_authority, kernel_store_for_app, map_kernel_err,
     strict_kernel_only_enabled,
 };
 use crate::foundation::App;
@@ -10,7 +10,7 @@ use veyndo_core::{Result, bad};
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::{AttestationMode, MeterReading};
 use veyndo_kernel::ledger::LedgerAccount;
-use veyndo_kernel::store::{PeriodClose, PeriodCloseReceipt, PgKernelStore};
+use veyndo_kernel::store::{Binding, PeriodClose, PeriodCloseReceipt, PgKernelStore};
 use veyndo_orders::domain::kernel_steps::BILL_USAGE;
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, order_of};
 use veyndo_pricing::store::metering::{self as meters, StoredPeriodRating};
@@ -30,6 +30,11 @@ fn kernel_period(agreement: &Agreement, subscription: &str, period: &str) -> Str
     } else {
         format!("{subscription}:{period}")
     }
+}
+
+/// The key of a period's close: one bill for each tariff version.
+fn close_key(agreement: &Agreement, period: &str, tariff_version: &str) -> String {
+    format!("rate:{}:{period}:{tariff_version}", agreement.id)
 }
 
 async fn record_reading(
@@ -185,7 +190,7 @@ async fn close_in_kernel(
             buyer_acct: &buyer,
             seller_acct: &seller,
             currency,
-            idempotency_key: &format!("rate:{}:{period}:{}", agreement.id, rated.tariff_version),
+            idempotency_key: &close_key(agreement, &period, &rated.tariff_version),
         },
     )
     .await
@@ -220,10 +225,19 @@ async fn close_in_kernel(
     Ok(closed)
 }
 
-pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
+/// Rate a period and close it in the kernel, within the mandate of the person who asks if they hold one.
+pub(super) async fn exec_rate_metering(
+    a: &App,
+    t: &str,
+    principal: &str,
+    req: RateMeterReq,
+) -> Result<Value> {
+    let mut action = kernel_store_for_app(a)
+        .begin_shop_action(t, principal, "close_billing_period")
+        .await
+        .map_err(map_kernel_err)?;
     let rated = meters::rate_period(
-        &mut tx,
+        action.conn(),
         t,
         &req.subscription_id,
         &req.period_key,
@@ -234,7 +248,7 @@ pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> R
     )
     .await?;
     let agreement = kernel()?
-        .find_subscription_agreement(&mut tx, t, &req.subscription_id)
+        .find_subscription_agreement(action.conn(), t, &req.subscription_id)
         .await?;
     enforce_kernel_authority(
         agreement.is_some(),
@@ -242,10 +256,26 @@ pub(super) async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> R
         strict_kernel_only_enabled(),
     )?;
     let closed = match &agreement {
-        Some(agreement) => Some(close_in_kernel(&mut tx, t, agreement, &rated).await?),
+        Some(agreement) => Some(close_in_kernel(action.conn(), t, agreement, &rated).await?),
         None => None,
     };
-    tx.commit().await?;
+    if let (Some(agreement), Some(closed)) = (&agreement, &closed)
+        && closed.created
+    {
+        // The subject names the period as `eis.close_billing_period` does: it is the same action.
+        let period = kernel_period(agreement, &req.subscription_id, &req.period_key);
+        action = action
+            .reserve(Binding {
+                subject: &format!("period:{}|{period}", agreement.id),
+                amount_minor: closed.total_minor,
+                unit: &rated.currency,
+                reference: &close_key(agreement, &period, &rated.tariff_version),
+                approval_digest: req.approval_digest.as_deref(),
+            })
+            .await
+            .map_err(map_kernel_err)?;
+    }
+    action.commit().await.map_err(map_kernel_err)?;
     let mut val = serde_json::to_value(rated).map_err(|e| bad(e.to_string()))?;
     if let Some(fields) = val.as_object_mut() {
         describe(fields, agreement.as_ref());

@@ -15,7 +15,14 @@ Breaking for API clients. These rules now hold, see
 - `accept_amendment` needs the `proposalDigest` and applies the stored change. Only the other party
   accepts. Customers can propose changes of obligations and accept changes of the seller. A change
   the kernel cannot read completely is refused.
+- A repeated `approve_mandate_action` with the same key returns its approval and grants no second one.
+  If the approver loses the right before the action runs, another person can approve it.
 - A merchant credential proposes, accepts and approves only as itself.
+- `POST /api/merchant/commerce/metering/rate` closes a period within the mandate of the person who
+  asks, if they hold one, and takes an `approvalDigest`.
+- One idempotency key closes one billing period. The same key for another period is a conflict.
+- A payload of an obligation or effect that names money in another `…Minor` field states an
+  `amountMinor` that covers it.
 - Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.
 
 ## Access rules of the commerce kernel API · 22 December 2026

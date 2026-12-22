@@ -290,11 +290,14 @@ impl PgKernelStore {
                     LedgerEntry::credit(close.seller_acct, close.currency, close.total_minor),
                 ],
             };
-            Some(
-                Self::post_ledger_in_conn(&mut *conn, &ltx)
-                    .await?
-                    .transaction_id,
-            )
+            let receipt = Self::post_ledger_in_conn(&mut *conn, &ltx).await?;
+            if !receipt.created {
+                return Err(KernelError::conflict(format!(
+                    "this idempotency key already posted something else than period '{}'",
+                    close.period_key
+                )));
+            }
+            Some(receipt.transaction_id)
         } else {
             None
         };

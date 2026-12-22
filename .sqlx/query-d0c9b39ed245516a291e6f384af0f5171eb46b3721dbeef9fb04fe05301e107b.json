@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT mandate_id AS \"mandate_id!\", holder_principal_id AS \"holder_principal_id!\", verb AS \"verb!\",\n                   subject AS \"subject!\", amount_minor AS \"amount_minor!\", unit AS \"unit!\",\n                   action_digest AS \"approval_digest!\",\n                   CASE WHEN approved_at IS NULL THEN 'requested' ELSE 'approved' END AS \"state!\",\n                   EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires_at_epoch_secs!\", approver_principal_id\n            FROM public.kernel_mandate_approvals\n            WHERE tenant = $1 AND consumed_at IS NULL AND expires_at > clock_timestamp()\n              AND (holder_principal_id = $2 OR $3)\n            ORDER BY requested_at DESC, id LIMIT $4\n            ",
+  "query": "\n            SELECT mandate_id AS \"mandate_id!\", holder_principal_id AS \"holder_principal_id!\", verb AS \"verb!\",\n                   subject AS \"subject!\", amount_minor AS \"amount_minor!\", unit AS \"unit!\",\n                   action_digest AS \"approval_digest!\",\n                   CASE WHEN approved_at IS NULL THEN 'requested' ELSE 'approved' END AS \"state!\",\n                   EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires_at_epoch_secs!\", approver_principal_id\n            FROM (\n                SELECT a.*, row_number() OVER (PARTITION BY a.mandate_id ORDER BY a.requested_at DESC, a.id) AS place\n                FROM public.kernel_mandate_approvals a\n                WHERE a.tenant = $1 AND a.consumed_at IS NULL AND a.expires_at > clock_timestamp()\n                  AND (a.holder_principal_id = $2 OR $3)\n            ) AS open\n            ORDER BY place, requested_at DESC, id LIMIT $4\n            ",
   "describe": {
     "columns": [
       {
@@ -125,5 +125,5 @@
       true
     ]
   },
-  "hash": "cd0171e6c63f321519fcc4d885454ef82ed40bfacf0b0853610ada0b3d26825a"
+  "hash": "d0c9b39ed245516a291e6f384af0f5171eb46b3721dbeef9fb04fe05301e107b"
 }

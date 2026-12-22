@@ -621,9 +621,13 @@ async fn metering_close_repeats_and_refuses_other_amounts() {
     assert_eq!(shop.close("p2", 0, 0, "c4").await, Err("conflict".into()));
     let (fee, _) = shop.close("p3", 0, 990, "c5").await.unwrap();
     assert_eq!(shop.close("p3", 0, 990, "c5").await, Ok((fee, false)));
+    // One key posts one period: another period with the same amount stays open instead of closing without a posting.
+    assert_eq!(shop.close("p4", 0, 250, "c1").await, Err("conflict".into()));
+    let (own, created) = shop.close("p4", 0, 250, "c6").await.unwrap();
+    assert!(own.is_some() && own != posting && created);
     let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
     assert!(report.matches, "{:?}", report.differences);
-    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 3);
+    assert_eq!(report.tables[&EntityKind::MeterPeriod].equal, 4);
 }
 
 /// Capacity counts the busiest instant: two bookings that never meet leave room for a third one across both.

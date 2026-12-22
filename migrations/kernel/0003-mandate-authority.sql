@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.kernel_mandate_approvals (
     approver_principal_id text,
     approver_mandate_id text,
     approved_at timestamp with time zone,
+    approved_reference text,
     expires_at timestamp with time zone NOT NULL,
     consumed_at timestamp with time zone,
     consumed_reference text,
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS public.kernel_mandate_approvals (
     CONSTRAINT kernel_mandate_approvals_other_person_chk CHECK (approver_principal_id <> holder_principal_id),
     CONSTRAINT kernel_mandate_approvals_granted_chk CHECK (
         (approved_at IS NULL) = (approver_principal_id IS NULL) AND (approved_at IS NULL) = (approver_mandate_id IS NULL)
+        AND (approved_at IS NULL) = (approved_reference IS NULL)
     ),
     CONSTRAINT kernel_mandate_approvals_consumed_chk CHECK (
         (consumed_at IS NULL) = (consumed_reference IS NULL) AND (consumed_at IS NULL OR approved_at IS NOT NULL)
@@ -39,6 +41,9 @@ CREATE INDEX IF NOT EXISTS kernel_mandate_approvals_action_idx
     ON public.kernel_mandate_approvals (tenant, mandate_id, action_digest);
 CREATE INDEX IF NOT EXISTS kernel_mandate_approvals_open_idx
     ON public.kernel_mandate_approvals (tenant, expires_at) WHERE consumed_at IS NULL;
+-- `approved_reference` is the idempotency key of the approving command, so a repeated command finds its approval.
+CREATE UNIQUE INDEX IF NOT EXISTS kernel_mandate_approvals_command_idx
+    ON public.kernel_mandate_approvals (tenant, approver_principal_id, approved_reference) WHERE approved_reference IS NOT NULL;
 
 -- What a mandate has bound: one row per action and mandate on the way to its origin. `reference` is the
 -- idempotency key of the command, so a repeated command finds its row instead of adding one.
@@ -79,14 +84,16 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'expires_at'];
+    granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'approved_reference', 'expires_at'];
     consumed text[] := ARRAY['consumed_at', 'consumed_reference'];
 BEGIN
     IF TG_OP = 'UPDATE' THEN
         IF to_jsonb(NEW) = to_jsonb(OLD) THEN
             RETURN NEW;
         END IF;
-        IF OLD.approved_at IS NULL AND NEW.approved_at IS NOT NULL
+        -- Another person may take over an unused approval, which then rests on them alone.
+        IF OLD.consumed_at IS NULL AND NEW.approved_at IS NOT NULL
+           AND NEW.approver_principal_id IS DISTINCT FROM OLD.approver_principal_id
            AND to_jsonb(NEW) - granted = to_jsonb(OLD) - granted THEN
             RETURN NEW;
         END IF;
@@ -95,7 +102,7 @@ BEGIN
             RETURN NEW;
         END IF;
     END IF;
-    RAISE EXCEPTION 'a kernel approval is granted once and consumed once; it never changes otherwise'
+    RAISE EXCEPTION 'a kernel approval is granted by one person at a time and consumed once; it never changes otherwise'
         USING ERRCODE = 'check_violation';
 END;
 $$;

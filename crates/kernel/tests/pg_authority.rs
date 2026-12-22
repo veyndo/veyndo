@@ -9,7 +9,7 @@ use std::sync::{Arc, RwLock};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use veyndo_kernel::binding::{ModelDefinition, OfferVersion};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
-use veyndo_kernel::principal::{Mandate, Principal};
+use veyndo_kernel::principal::{ApprovalRequest, Mandate, Principal};
 use veyndo_kernel::replay::EntityKind;
 use veyndo_kernel::server::{KernelServerState, kernel_router};
 use veyndo_kernel::store::{Binding, PgKernelStore};
@@ -115,6 +115,19 @@ impl Shop {
             })
             .await?
             .commit()
+            .await
+    }
+
+    /// Approves an action of the mandate `m`.
+    async fn approve(
+        &self,
+        who: &str,
+        digest: &str,
+        secs: i64,
+        key: &str,
+    ) -> Result<ApprovalRequest, KernelError> {
+        self.store
+            .approve_mandate_action(&self.tenant, who, "m", digest, secs, key)
             .await
     }
 
@@ -476,11 +489,7 @@ async fn an_approval_is_for_one_action_by_another_person_once() {
 
     let approve = |who: &'static str, digest: String| {
         let shop = shop.clone();
-        async move {
-            shop.store
-                .approve_mandate_action(&shop.tenant, who, "m", &digest, 60)
-                .await
-        }
+        async move { shop.approve(who, &digest, 60, "approve-big").await }
     };
     let open = |who: &'static str| {
         let shop = shop.clone();
@@ -558,25 +567,16 @@ async fn an_approval_needs_its_time_and_its_approver() {
     };
     let short = request("short").await;
     for secs in [0, -5, 8 * 24 * 3600] {
-        let approval = shop
-            .store
-            .approve_mandate_action(&shop.tenant, "chief", "m", &short, secs)
-            .await;
+        let approval = shop.approve("chief", &short, secs, "short").await;
         assert_eq!(code(approval), "validation_error");
     }
-    shop.store
-        .approve_mandate_action(&shop.tenant, "chief", "m", &short, 1)
-        .await
-        .unwrap();
+    shop.approve("chief", &short, 1, "short").await.unwrap();
     tokio::time::sleep(std::time::Duration::from_millis(1_300)).await;
     let late = shop.bind("agent", "short", 5, Some(&short)).await;
     assert_eq!(code(late), KernelError::APPROVAL_REQUIRED);
 
     let left = request("left").await;
-    shop.store
-        .approve_mandate_action(&shop.tenant, "chief", "m", &left, 60)
-        .await
-        .unwrap();
+    shop.approve("chief", &left, 60, "left").await.unwrap();
     shop.store
         .revoke_mandate(&shop.tenant, "m-chief")
         .await
@@ -586,6 +586,126 @@ async fn an_approval_needs_its_time_and_its_approver() {
     shop.save(shop.mandate("m-chief", "chief", None)).await;
     shop.bind("agent", "left", 5, Some(&left)).await.unwrap();
     shop.assert_replay().await;
+}
+
+/// One approving command grants once. An approval whose approver lost the right passes to another person, still for one use.
+#[tokio::test]
+async fn an_approving_command_grants_once_and_another_person_may_take_over() {
+    let shop = Shop::open("takeover").await;
+    shop.save(Mandate {
+        approval_threshold_minor: Some(0),
+        ..shop.mandate("m", "agent", None)
+    })
+    .await;
+    for (id, who) in [("m-chief", "chief"), ("m-clerk", "clerk")] {
+        shop.save(shop.mandate(id, who, None)).await;
+    }
+    let act = async |reference: &str, digest: Option<&str>| {
+        shop.store
+            .begin_action(&shop.tenant, "agent", VERB)
+            .await?
+            .reserve(Binding {
+                subject: "quote:q",
+                amount_minor: 5,
+                unit: "EUR",
+                reference,
+                approval_digest: digest,
+            })
+            .await?
+            .commit()
+            .await
+    };
+    let wanted = act("a", None).await.unwrap_err().approval.unwrap();
+    let digest = wanted.approval_digest.as_str();
+    shop.approve("chief", digest, 60, "k").await.unwrap();
+    act("a", Some(digest)).await.unwrap();
+    // The same action asks again; the repeated command answers with its used approval and grants nothing new.
+    let asked = act("b", Some(digest)).await.unwrap_err().approval.unwrap();
+    assert_eq!(asked.state, "requested");
+    let repeated = shop.approve("chief", digest, 60, "k").await.unwrap();
+    assert_eq!(repeated.approver_principal_id.as_deref(), Some("chief"));
+    assert!(act("b", Some(digest)).await.is_err());
+    let elsewhere = shop.approve("chief", "another", 60, "k").await;
+    assert_eq!(code(elsewhere), "conflict");
+
+    shop.approve("chief", digest, 60, "k2").await.unwrap();
+    shop.store
+        .revoke_mandate(&shop.tenant, "m-chief")
+        .await
+        .unwrap();
+    let asked = act("b", Some(digest)).await.unwrap_err().approval.unwrap();
+    assert_eq!(
+        (asked.state.as_str(), asked.approver_principal_id),
+        ("requested", None)
+    );
+    let open = async |who: &str| shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+    assert!(open("clerk").await[0].can_approve);
+    assert_eq!(open("agent").await[0].request.state, "requested");
+    let taken = shop.approve("clerk", digest, 60, "k").await.unwrap();
+    assert_eq!(taken.approver_principal_id.as_deref(), Some("clerk"));
+    shop.save(shop.mandate("m-chief", "chief", None)).await;
+    act("b", Some(digest)).await.unwrap();
+    assert!(
+        act("c", Some(digest)).await.is_err(),
+        "both people approved one use"
+    );
+    shop.assert_replay().await;
+}
+
+/// Many requests of one mandate hide no request of another one.
+#[tokio::test]
+async fn every_mandate_shows_its_open_requests() {
+    let shop = Shop::open("queue").await;
+    for (id, who) in [("m", "agent"), ("m-clerk", "clerk")] {
+        shop.save(Mandate {
+            approval_threshold_minor: Some(0),
+            ..shop.mandate(id, who, None)
+        })
+        .await;
+    }
+    shop.save(shop.mandate("m-chief", "chief", None)).await;
+    let first = shop.bind("agent", "first", 5, None).await.unwrap_err();
+    for n in 0..110 {
+        let refused = shop.bind("clerk", &format!("n{n}"), 5, None).await;
+        assert_eq!(code(refused), KernelError::APPROVAL_REQUIRED);
+    }
+    let digest = first.approval.unwrap().approval_digest;
+    for who in ["chief", "clerk"] {
+        let open = shop.store.open_approvals(&shop.tenant, who).await.unwrap();
+        let found = open.iter().find(|o| o.request.approval_digest == digest);
+        assert!(found.is_some_and(|o| o.can_approve), "{who}");
+    }
+}
+
+/// A shop operation counts for whoever holds a mandate, also a revoked one, and runs on the shop's permission for others.
+#[tokio::test]
+async fn a_shop_operation_stays_within_the_mandate_of_its_person() {
+    let shop = Shop::open("operation").await;
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    let close = async |who: &str, reference: &str, amount_minor: i64| {
+        shop.store
+            .begin_shop_action(&shop.tenant, who, "close_billing_period")
+            .await?
+            .reserve(Binding {
+                subject: "period:a|p",
+                amount_minor,
+                unit: "EUR",
+                reference,
+                approval_digest: None,
+            })
+            .await?
+            .commit()
+            .await
+    };
+    close("agent", "a", 40_000).await.unwrap();
+    assert_eq!(code(close("agent", "b", 40_000).await), "unauthorized");
+    close("outsider", "c", 40_000).await.unwrap();
+    assert_eq!(shop.spent("m").await, 40_000);
+    assert_eq!(shop.count("kernel_mandate_spend").await, 1);
+    shop.store.revoke_mandate(&shop.tenant, "m").await.unwrap();
+    for amount in [0, 1] {
+        assert_eq!(code(close("agent", "d", amount).await), "unauthorized");
+    }
 }
 
 /// What a mandate bound cannot be changed or removed, and the replay names a sum that does not follow from it.
@@ -672,10 +792,7 @@ async fn the_standalone_server_reserves_with_the_action() {
         "{named}"
     );
     let digest = wanted["approvalDigest"].as_str().unwrap();
-    shop.store
-        .approve_mandate_action(&shop.tenant, "chief", "m", digest, 600)
-        .await
-        .unwrap();
+    shop.approve("chief", digest, 600, "approve").await.unwrap();
     let (status, body) = post(address, "/kernel/execute", typed(refused, Some(digest))).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(shop.spent("m").await, 80_000);

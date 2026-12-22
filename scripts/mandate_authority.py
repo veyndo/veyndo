@@ -317,6 +317,100 @@ def verify_effects_and_periods(shop, agreement):
     check("M15 a closed billing period counts once and stays open above the limit")
 
 
+def verify_approving_commands(shop, agreement):
+    """One approving command grants once, an approval outlives no right, and a busy mandate hides nobody's request."""
+    shop.setup(mandates=[
+        shop.mandate("m-agent", "agent", approvalThresholdMinor=10000),
+        shop.mandate("m-chief", "chief")])
+    owner = shop.space(shop.owner)["actor"]
+    change = {"agreementId": agreement, "reason": "command", "deltaLedger": posting(agreement, 20000)}
+    digest = shop.run(shop.agent, "propose_amendment", change, expected=403)["approval"]["approvalDigest"]
+    named, approve = {**change, "approvalDigest": digest}, {"mandateId": "m-agent", "approvalDigest": digest}
+    granted = shop.run(shop.chief, "approve_mandate_action", approve, key="approve-once")["approval"]
+    shop.run(shop.agent, "propose_amendment", named)
+    shop.run(shop.agent, "propose_amendment", named, expected=403)
+    again = shop.run(shop.chief, "approve_mandate_action", approve, key="approve-once")["approval"]
+    assert again == granted, (granted, again)
+    shop.run(shop.agent, "propose_amendment", named, expected=403)
+    shop.run(shop.chief, "approve_mandate_action", {**approve, "approvalDigest": "0" * 64}, key="approve-once", expected=409)
+    check("M18 a repeated approving command returns its approval and grants no second one")
+
+    shop.run(shop.chief, "approve_mandate_action", approve)
+    shop.setup(revokeMandates=["m-chief"],
+               principals=[{"id": owner, "partyRef": owner, "displayKind": "person", "active": True}],
+               mandates=[{"id": "m-owner", "principalId": owner, "role": "operator", "allowedActions": ["*"], "active": True}])
+    refused = shop.run(shop.agent, "propose_amendment", named, expected=403)["approval"]
+    assert refused["state"] == "requested" and "approverPrincipalId" not in refused, refused
+    offered = [a["defaults"] for a in shop.space(shop.owner)["actions"] if a["verb"] == "approve_mandate_action"]
+    assert approve in offered, offered
+    taken = shop.run(shop.owner, "approve_mandate_action", approve)["approval"]
+    assert taken["approverPrincipalId"] == owner, taken
+    shop.setup(mandates=[shop.mandate("m-chief", "chief")])
+    shop.run(shop.agent, "propose_amendment", named)
+    shop.run(shop.agent, "propose_amendment", named, expected=403)
+    check("M19 another person takes over an approval whose approver lost the right, still for one use")
+
+    shop.setup(revokeMandates=["m-owner"], mandates=[shop.mandate("m-chief", "chief", approvalThresholdMinor=10000)])
+    for n in range(110):
+        shop.run(shop.chief, "propose_amendment", {**change, "reason": f"many {n}"}, expected=403)
+    seen = shop.space(shop.chief)
+    assert approve in [a["defaults"] for a in seen["actions"] if a["verb"] == "approve_mandate_action"], len(seen["approvals"])
+    check("M20 many requests of one mandate hide no request of another")
+
+
+def verify_every_route(shop, agreement):
+    """Money under another name and the shop's own metering route stay within the mandate as well."""
+    node = {"nodeKey": "deposit", "debtorParty": "merchant", "creditorParty": "buyer", "typeUri": "veyndo:mandate:deposit", "state": "ready", "triggerKind": "manual"}
+    for hidden in ({"depositMinor": 500000}, {"amountMinor": 0, "totalMinor": 500000}):
+        shop.run(shop.agent, "propose_amendment", {"agreementId": agreement, "reason": "hidden", "deltaDag": {"addNodes": [{**node, "payload": hidden}]}}, expected=400)
+    check("M21 an obligation that names money states all of it as its amount")
+
+    before = shop.spent("m-agent")
+    shop.setup(mandates=[shop.mandate("m-chief", "chief"), shop.mandate("m-agent", "agent", budgetCeilingMinor=before + 150, budgetUnit="EUR")])
+    before = shop.spent("m-agent")
+    shop.setup(mandates=[shop.mandate("m-agent", "agent", budgetCeilingMinor=before + 150, budgetUnit="EUR")])
+    metering = "/api/merchant/commerce/metering"
+    rates = {}
+    for period in ("rate-1", "rate-2"):
+        req(f"{metering}/record", {"subscriptionId": agreement, "externalEventId": period, "source": "meter", "meterUnit": "hour", "quantity": 10, "periodKey": period}, headers=shop.agent)
+        rates[period] = {"subscriptionId": agreement, "periodKey": period, "tariffVersion": "t1", "currency": "EUR", "meterUnit": "hour",
+                         "tariff": {"baseMinor": 0, "includedUnits": 0, "minorPerUnit": 10}}
+
+    def rate(period, **more):
+        answer = req(f"{metering}/rate", {**rates[period], **more}, headers=shop.agent, expected=(200, 403))
+        return answer.get("errors", [answer])[0]
+
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        answers = dict(zip(rates, pool.map(rate, rates)))
+    passed = [period for period, answer in answers.items() if "kernelLedgerTxId" in answer]
+    assert len(passed) == 1 and shop.spent("m-agent") == before + 100, answers
+    assert rate(passed[0]) == answers[passed[0]] and shop.spent("m-agent") == before + 100
+    left = next(period for period in rates if period not in passed)
+    # The kernel's name of a subscription's period.
+    kernel_period = f"{agreement}:{left}"
+    assert shop.rows("kernel_meter_readings", f"period_key='{kernel_period}'") == 1
+    assert shop.rows("kernel_meter_readings", f"period_key='{kernel_period}' AND period_closed") == 0
+    tool = req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.metering.rate", "arguments": rates[left]}}, headers=shop.agent)["result"]
+    assert tool["isError"], tool
+    shop.setup(mandates=[shop.mandate("m-agent", "agent", approvalThresholdMinor=50)])
+    digest = rate(left)["approval"]["approvalDigest"]
+    # The same period over the EIS verb is the same action.
+    by_verb = shop.run(shop.agent, "close_billing_period", {"agreementId": agreement, "periodKey": kernel_period, "currency": "EUR", "unitMinorPerUnit": 10}, expected=403)
+    assert by_verb["approval"]["approvalDigest"] == digest, by_verb
+    shop.run(shop.chief, "approve_mandate_action", {"mandateId": "m-agent", "approvalDigest": digest})
+    assert "kernelLedgerTxId" in rate(left, approvalDigest=digest)
+    check("M22 the metering route closes a period within the mandate of the person who asks, over HTTP and MCP")
+
+    shop.setup(mandates=[shop.mandate("m-agent", "agent", budgetCeilingMinor=10**9, budgetUnit="EUR")])
+    for period in ("same-1", "same-2"):
+        shop.run(shop.agent, "record_meter_reading", {"agreementId": agreement, "periodKey": period, "meterKey": "hours", "quantity": 5, "unit": "hour"})
+    close = {"agreementId": agreement, "currency": "EUR", "unitMinorPerUnit": 8}
+    shop.run(shop.agent, "close_billing_period", {**close, "periodKey": "same-1"}, key="one-key")
+    shop.run(shop.agent, "close_billing_period", {**close, "periodKey": "same-2"}, key="one-key", expected=409)
+    assert shop.rows("kernel_meter_readings", "period_key='same-2' AND period_closed") == 0
+    check("M23 one key closes one period; another period stays open instead of closing without a posting")
+
+
 def verify_history(shop, agreement):
     """The sums follow from the history alone, which names nobody."""
     report = rebuild(shop.tenant)
@@ -350,6 +444,8 @@ def main():
     verify_approval(shop, agreement)
     amended = verify_amendments(shop)
     verify_effects_and_periods(shop, amended)
+    verify_approving_commands(shop, amended)
+    verify_every_route(shop, amended)
     verify_history(shop, amended)
     verify_other_shop(shop)
     print(json.dumps({"passed": len(checks), "checks": checks}, indent=2))

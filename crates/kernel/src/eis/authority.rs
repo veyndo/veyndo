@@ -378,6 +378,7 @@ pub(super) async fn approve_mandate_action(
     store: &PgKernelStore,
     scope: &RequestScope,
     args: Value,
+    idem_str: &str,
     st: &mut EisExecState,
 ) -> Result<Value, KernelError> {
     let parsed: ApproveMandateActionArgs = parse_typed_args("approve_mandate_action", args)?;
@@ -388,6 +389,7 @@ pub(super) async fn approve_mandate_action(
             &parsed.mandate_id,
             &parsed.approval_digest,
             parsed.ttl_seconds.unwrap_or(APPROVAL_SECS),
+            idem_str,
         )
         .await?;
     st.affected_ids.push(parsed.mandate_id);

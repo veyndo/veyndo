@@ -150,6 +150,14 @@ pub struct ApprovalRequest {
     pub approver_principal_id: Option<String>,
 }
 
+impl ApprovalRequest {
+    /// Shows a granted approval as open again, because the person who gave it may no longer give it.
+    pub(crate) fn await_approver(&mut self) {
+        self.state = "requested".into();
+        self.approver_principal_id = None;
+    }
+}
+
 /// An open request with what the reader may do about it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

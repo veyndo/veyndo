@@ -87,7 +87,7 @@ async fn approved(
         "mandate_approval",
         "kernel_mandate_approvals",
         "NULL::text",
-        "'approver_principal_id', t.approver_principal_id, 'approver_mandate_id', t.approver_mandate_id, 'approved_at', t.approved_at, 'expires_at', t.expires_at, 'consumed_at', t.consumed_at, 'consumed_reference', t.consumed_reference"
+        "'approver_principal_id', t.approver_principal_id, 'approver_mandate_id', t.approver_mandate_id, 'approved_at', t.approved_at, 'approved_reference', t.approved_reference, 'expires_at', t.expires_at, 'consumed_at', t.consumed_at, 'consumed_reference', t.consumed_reference"
     )
 }
 

@@ -358,7 +358,14 @@ async fn seed_lifecycle_principals_and_mandate(
     let mandate_id = format!("mandate-{run_id}");
     assert_eq!(request.mandate_id, mandate_id);
     store
-        .approve_mandate_action(tenant, seller, &mandate_id, &request.approval_digest, 60)
+        .approve_mandate_action(
+            tenant,
+            seller,
+            &mandate_id,
+            &request.approval_digest,
+            60,
+            "approve-invariants",
+        )
         .await
         .unwrap();
     bind(Some(request.approval_digest))

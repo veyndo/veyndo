@@ -2341,7 +2341,9 @@ async fn eis_exec_execution_verb(
         "close_billing_period" => {
             eis_exec_close_billing_period(store, registry, scope, args, idem_str, st).await
         }
-        "approve_mandate_action" => authority::approve_mandate_action(store, scope, args, st).await,
+        "approve_mandate_action" => {
+            authority::approve_mandate_action(store, scope, args, idem_str, st).await
+        }
         "reconcile_effect" => {
             let parsed: ReconcileEffectArgs = parse_typed_args(canonical_verb, args)?;
             store

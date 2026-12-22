@@ -1548,7 +1548,7 @@ async fn approve_rfq_mandate(store: &PgKernelStore, tenant: &str, run_id: &str) 
     assert_eq!(refused.code, "approval_required");
     let digest = refused.approval.unwrap().approval_digest;
     store
-        .approve_mandate_action(tenant, "rfq-cfo", &mandate_id, &digest, 60)
+        .approve_mandate_action(tenant, "rfq-cfo", &mandate_id, &digest, 60, "approve-rfq")
         .await
         .unwrap();
     bind(Some(digest)).await.unwrap();

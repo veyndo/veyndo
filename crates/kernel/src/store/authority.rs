@@ -8,6 +8,7 @@ use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
 use crate::verified_kernel;
 use sqlx::{PgConnection, Postgres, Transaction};
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The verb that grants an approval.
@@ -15,7 +16,7 @@ const APPROVE: &str = "approve_mandate_action";
 /// How long a refused action waits for an approval.
 const REQUEST_SECS: i64 = 14 * 24 * 3600;
 /// Open requests shown at once.
-const LISTED: i64 = 50;
+const LISTED: i64 = 100;
 
 /// A mandate and the principal who holds it.
 struct Level {
@@ -253,6 +254,23 @@ async fn approving_mandate(
     Err(refusal)
 }
 
+/// Whether the person who granted an approval may still approve this action. Without that right nothing is granted.
+async fn grant_stands(
+    conn: &mut PgConnection,
+    tenant: &str,
+    approver: Option<&str>,
+    parties: &BTreeSet<String>,
+) -> Result<bool, KernelError> {
+    let Some(approver) = approver else {
+        return Ok(false);
+    };
+    match approving_mandate(conn, tenant, approver, parties).await {
+        Ok(_) => Ok(true),
+        Err(e) if e.code == "unauthorized" => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 /// A stored request or approval, as far as a decision needs it.
 struct StoredApproval {
     id: String,
@@ -260,20 +278,11 @@ struct StoredApproval {
     in_time: bool,
     unused: bool,
     approver: Option<String>,
-    expires_at_secs: i64,
 }
 
 impl StoredApproval {
     fn is_open(&self) -> bool {
         self.in_time && self.unused
-    }
-
-    fn state(&self) -> &'static str {
-        if self.granted {
-            "approved"
-        } else {
-            "requested"
-        }
     }
 }
 
@@ -288,8 +297,7 @@ async fn stored_approval(
         StoredApproval,
         r#"
         SELECT id AS "id!", approved_at IS NOT NULL AS "granted!", expires_at > clock_timestamp() AS "in_time!",
-               consumed_at IS NULL AS "unused!", approver_principal_id AS approver,
-               EXTRACT(EPOCH FROM expires_at)::bigint AS "expires_at_secs!"
+               consumed_at IS NULL AS "unused!", approver_principal_id AS approver
         FROM public.kernel_mandate_approvals
         WHERE tenant = $1 AND mandate_id = $2 AND action_digest = $3
         ORDER BY (consumed_at IS NULL AND expires_at > clock_timestamp()) DESC, approved_at IS NOT NULL DESC,
@@ -343,6 +351,11 @@ impl BoundAction {
         &mut self.tx
     }
 
+    /// Whether the principal holds no mandate at all; only [`PgKernelStore::begin_shop_action`] lets such an action start.
+    fn on_permission_alone(&self) -> bool {
+        self.authority.held_by(&self.principal_id).next().is_none()
+    }
+
     /// Whether every mandate the principal could use here limits amounts.
     pub fn is_limited(&self) -> bool {
         self.authority
@@ -358,13 +371,17 @@ impl BoundAction {
 
     /// Counts the amount against the mandate and every origin, and uses the approval if the amount needs one.
     ///
-    /// The same command with the same key counts once. An amount of zero binds nothing. When another person has to
-    /// approve first, the whole action is undone, the request is stored, and the error names it.
+    /// The same command with the same key counts once. An amount of zero binds nothing, and neither does an action the
+    /// shop's permission alone allows. When another person has to approve first, the whole action is undone, the
+    /// request is stored, and the error names it.
     pub async fn reserve(mut self, binding: Binding<'_>) -> Result<Self, KernelError> {
         if binding.amount_minor < 0 {
             return Err(KernelError::validation("amount_minor must be non-negative"));
         }
-        if binding.amount_minor == 0 || self.reserved_before(&binding).await? {
+        if binding.amount_minor == 0
+            || self.on_permission_alone()
+            || self.reserved_before(&binding).await?
+        {
             return Ok(self);
         }
         let mut refusal: Option<KernelError> = None;
@@ -471,16 +488,13 @@ impl BoundAction {
         let stored = stored_approval(&mut self.tx, &self.tenant, mandate_id, &digest).await?;
         let mut used = false;
         if let Some(stored) = stored {
-            let other_person = match &stored.approver {
-                Some(approver) => {
-                    match approving_mandate(&mut self.tx, &self.tenant, approver, &parties).await {
-                        Ok(_) => true,
-                        Err(e) if e.code == "unauthorized" => false,
-                        Err(e) => return Err(e),
-                    }
-                }
-                None => false,
-            };
+            let other_person = grant_stands(
+                &mut self.tx,
+                &self.tenant,
+                stored.approver.as_deref(),
+                &parties,
+            )
+            .await?;
             if verified_kernel::mandate_approval_admissible(
                 other_person,
                 binding.approval_digest == Some(digest.as_str()),
@@ -621,9 +635,36 @@ impl PgKernelStore {
         principal_id: &str,
         verb: &'static str,
     ) -> Result<BoundAction, KernelError> {
+        let action = self.open_action(tenant, principal_id, verb).await?;
+        action.authority.permitting(principal_id, verb)?;
+        Ok(action)
+    }
+
+    /// Opens the transaction of a shop operation that does what an EIS verb does, for a person the shop already permitted it.
+    ///
+    /// Whoever holds a mandate, also a revoked one, acts within it on every route. A person without any mandate acts on
+    /// the shop's permission alone, and nothing is counted.
+    pub async fn begin_shop_action(
+        &self,
+        tenant: &str,
+        principal_id: &str,
+        verb: &'static str,
+    ) -> Result<BoundAction, KernelError> {
+        let action = self.open_action(tenant, principal_id, verb).await?;
+        if !action.on_permission_alone() {
+            action.authority.permitting(principal_id, verb)?;
+        }
+        Ok(action)
+    }
+
+    async fn open_action(
+        &self,
+        tenant: &str,
+        principal_id: &str,
+        verb: &'static str,
+    ) -> Result<BoundAction, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let authority = Authority::read(&mut tx, tenant, Some(principal_id), None, true).await?;
-        authority.permitting(principal_id, verb)?;
         Ok(BoundAction {
             store: self.clone(),
             tx,
@@ -675,9 +716,16 @@ impl PgKernelStore {
         .await?
         .filter(StoredApproval::is_open);
         if let Some(open) = open {
-            request.state = open.state().into();
-            request.expires_at_epoch_secs = open.expires_at_secs;
-            request.approver_principal_id = open.approver;
+            request = Self::open_request(&mut tx, tenant, &open.id).await?;
+            let acting =
+                Authority::read(&mut tx, tenant, None, Some(&request.mandate_id), false).await?;
+            let parties = undecided(
+                &acting.chain(&request.mandate_id, &request.verb)?,
+                request.amount_minor,
+            );
+            if !grant_stands(&mut tx, tenant, open.approver.as_deref(), &parties).await? {
+                request.await_approver();
+            }
         } else {
             let id = uuid::Uuid::new_v4().to_string();
             request.expires_at_epoch_secs = sqlx::query_scalar!(
@@ -737,6 +785,9 @@ impl PgKernelStore {
     }
 
     /// Atom 1: Approve one requested action of another principal, for `valid_secs` and one use (`approve_mandate_action`).
+    ///
+    /// `reference` is the idempotency key of the command: a repeat returns its approval and never grants a second one.
+    /// An approval whose approver lost the right to give it is taken over by the caller.
     pub async fn approve_mandate_action(
         &self,
         tenant: &str,
@@ -744,6 +795,7 @@ impl PgKernelStore {
         mandate_id: &str,
         digest: &str,
         valid_secs: i64,
+        reference: &str,
     ) -> Result<ApprovalRequest, KernelError> {
         if !(1..=APPROVAL_SECS_MAX).contains(&valid_secs) {
             return Err(KernelError::validation(format!(
@@ -757,6 +809,14 @@ impl PgKernelStore {
             return Err(KernelError::not_found(format!(
                 "mandate '{mandate_id}' not found"
             )));
+        }
+        if let Some(earlier) = Self::approved_before(&mut tx, tenant, approver, reference).await? {
+            if earlier.mandate_id == mandate_id && earlier.approval_digest == digest {
+                return Ok(earlier);
+            }
+            return Err(KernelError::conflict(
+                "this idempotency key already approved another action",
+            ));
         }
         let stored = stored_approval(&mut tx, tenant, mandate_id, digest)
             .await?
@@ -772,11 +832,12 @@ impl PgKernelStore {
             request.amount_minor,
         );
         let mandate = approving_mandate(&mut tx, tenant, approver, &parties).await?;
-        if !stored.granted {
+        if !grant_stands(&mut tx, tenant, stored.approver.as_deref(), &parties).await? {
             request.expires_at_epoch_secs = sqlx::query_scalar!(
                 r#"
                 UPDATE public.kernel_mandate_approvals
                 SET approver_principal_id = $3, approver_mandate_id = $4, approved_at = clock_timestamp(),
+                    approved_reference = $6,
                     expires_at = clock_timestamp() + make_interval(secs => $5::bigint::double precision)
                 WHERE tenant = $1 AND id = $2
                 RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS "expires!"
@@ -785,7 +846,8 @@ impl PgKernelStore {
                 stored.id,
                 approver,
                 mandate,
-                valid_secs
+                valid_secs,
+                reference
             )
             .fetch_one(&mut *tx)
             .await
@@ -805,6 +867,31 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit approval failed: {e}")))?;
         Ok(request)
+    }
+
+    /// The approval a command with this key already granted, also after it was used.
+    async fn approved_before(
+        conn: &mut PgConnection,
+        tenant: &str,
+        approver: &str,
+        reference: &str,
+    ) -> Result<Option<ApprovalRequest>, KernelError> {
+        let earlier = sqlx::query_scalar!(
+            r#"
+            SELECT id AS "id!" FROM public.kernel_mandate_approvals
+            WHERE tenant = $1 AND approver_principal_id = $2 AND approved_reference = $3
+            "#,
+            tenant,
+            approver,
+            reference
+        )
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read approving command failed: {e}")))?;
+        match earlier {
+            Some(id) => Self::open_request(conn, tenant, &id).await.map(Some),
+            None => Ok(None),
+        }
     }
 
     async fn open_request(
@@ -831,7 +918,8 @@ impl PgKernelStore {
         .map_err(|e| KernelError::internal(format!("read approval request failed: {e}")))
     }
 
-    /// The open requests a principal waits for or may approve, newest first.
+    /// The open requests a principal waits for or may approve: the newest of every mandate, then the
+    /// second newest, so a busy mandate hides no request of another one.
     pub async fn open_approvals(
         &self,
         tenant: &str,
@@ -848,10 +936,13 @@ impl PgKernelStore {
                    action_digest AS "approval_digest!",
                    CASE WHEN approved_at IS NULL THEN 'requested' ELSE 'approved' END AS "state!",
                    EXTRACT(EPOCH FROM expires_at)::bigint AS "expires_at_epoch_secs!", approver_principal_id
-            FROM public.kernel_mandate_approvals
-            WHERE tenant = $1 AND consumed_at IS NULL AND expires_at > clock_timestamp()
-              AND (holder_principal_id = $2 OR $3)
-            ORDER BY requested_at DESC, id LIMIT $4
+            FROM (
+                SELECT a.*, row_number() OVER (PARTITION BY a.mandate_id ORDER BY a.requested_at DESC, a.id) AS place
+                FROM public.kernel_mandate_approvals a
+                WHERE a.tenant = $1 AND a.consumed_at IS NULL AND a.expires_at > clock_timestamp()
+                  AND (a.holder_principal_id = $2 OR $3)
+            ) AS open
+            ORDER BY place, requested_at DESC, id LIMIT $4
             "#,
             tenant,
             principal_id,
@@ -862,29 +953,38 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("list approval requests failed: {e}")))?;
         let mut open = Vec::with_capacity(rows.len());
-        for request in rows {
-            let mut can_approve = false;
-            if request.holder_principal_id != principal_id {
-                let acting =
-                    Authority::read(&mut tx, tenant, None, Some(&request.mandate_id), false)
-                        .await?;
-                // A request of a mandate that no longer permits the action cannot be approved.
-                let Ok(chain) = acting.chain(&request.mandate_id, &request.verb) else {
-                    continue;
-                };
-                let parties = undecided(&chain, request.amount_minor);
-                if approving_mandate(&mut tx, tenant, principal_id, &parties)
-                    .await
-                    .is_err()
-                {
-                    continue;
-                }
-                can_approve = request.state == "requested";
+        let mut acting: BTreeMap<String, Authority> = BTreeMap::new();
+        // Many requests share a mandate and its people, so each question is asked once.
+        let mut may_approve: BTreeMap<(String, BTreeSet<String>), bool> = BTreeMap::new();
+        for mut request in rows {
+            if !acting.contains_key(&request.mandate_id) {
+                let read = Authority::read(&mut tx, tenant, None, Some(&request.mandate_id), false);
+                acting.insert(request.mandate_id.clone(), read.await?);
             }
-            open.push(OpenApproval {
-                request,
-                can_approve,
-            });
+            let own = request.holder_principal_id == principal_id;
+            let mut can_approve = false;
+            // A request of a mandate that no longer permits the action cannot be approved.
+            if let Ok(chain) = acting[&request.mandate_id].chain(&request.mandate_id, &request.verb)
+            {
+                let parties = undecided(&chain, request.amount_minor);
+                for who in [Some(principal_id), request.approver_principal_id.as_deref()] {
+                    let question = (who.unwrap_or_default().to_string(), parties.clone());
+                    if let Entry::Vacant(unknown) = may_approve.entry(question) {
+                        unknown.insert(grant_stands(&mut tx, tenant, who, &parties).await?);
+                    }
+                }
+                let may = |who: &str| may_approve[&(who.to_string(), parties.clone())];
+                if !may(request.approver_principal_id.as_deref().unwrap_or_default()) {
+                    request.await_approver();
+                }
+                can_approve = may(principal_id);
+            }
+            if own || can_approve {
+                open.push(OpenApproval {
+                    can_approve: can_approve && request.approver_principal_id.is_none(),
+                    request,
+                });
+            }
         }
         tx.commit()
             .await
