@@ -50,7 +50,7 @@ const DUE_CRITICAL_SECS: i64 = 86_400;
 /// The warning about a step the shop does by itself: `value` are the open ones, `limit` the hours of the oldest.
 fn due_warning(kind: &'static str, waiting: &deadlines::Waiting) -> Option<Warning> {
     let waited = waiting.oldest_seconds.unwrap_or(0);
-    (waited >= DUE_WARN_SECS || waiting.failing > 0).then(|| Warning {
+    (waited >= DUE_WARN_SECS || waiting.failing > 0).then_some(Warning {
         kind,
         severity: if waited >= DUE_CRITICAL_SECS {
             "critical"

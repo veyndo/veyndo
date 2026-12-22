@@ -2165,7 +2165,7 @@ await journey("flow-on-open-obligation", "de-DE", async (page) => {
     (await api(page, shop, "/api/automation/executions")).jobs.filter(
       (job) => job.flow === "unterwegs",
     );
-  const order = await storeOrder(page, shop, "mug");
+  const order = await storeOrder(page, shop, "coat");
   const move = async (kind, state) => {
     const { revision } = await api(
       page,
@@ -2218,15 +2218,19 @@ await journey("flow-on-open-obligation", "de-DE", async (page) => {
     value: "veyndo:attest:delivery",
   });
 
+  // Paid and shipped are fulfilled one after the other, and the delivery is still open both times.
+  const completed = (count) =>
+    eventually(
+      page,
+      runs,
+      (jobs) =>
+        jobs.length === count && jobs.every((job) => job.state === "completed"),
+      `The flow did not run ${count} times while the delivery was open`,
+    );
+  await move("payment", "paid");
+  await completed(1);
   await move("delivery", "shipped");
-  const [run] = await eventually(
-    page,
-    runs,
-    (jobs) => jobs.some((job) => job.state === "completed"),
-    "The flow never ran while the delivery was open",
-  );
-  assert.equal(run.state, "completed", JSON.stringify(run));
-  const seen = (await runs()).length;
+  await completed(2);
   await page
     .getByRole("article")
     .filter({ hasText: "unterwegs" })
@@ -2237,11 +2241,11 @@ await journey("flow-on-open-obligation", "de-DE", async (page) => {
   await eventually(
     page,
     () => api(page, shop, `/api/merchant/commerce/orders/${order.id}/obligations`),
-    (owed) => owed.obligations.every((one) => one.state !== "ready"),
+    (owed) => owed.obligations.every((one) => one.state === "satisfied"),
     "The delivery stayed open",
   );
   await page.waitForTimeout(2000);
-  assert.equal((await runs()).length, seen, "Nothing was open any more");
+  assert.equal((await runs()).length, 2, "Nothing was open any more");
 
   // A customer group belongs to this shop: the flow names it, and its value stands below the definition.
   await fields.first().selectOption({ label: "Kundengruppe" });

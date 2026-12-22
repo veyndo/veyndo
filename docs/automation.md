@@ -55,7 +55,8 @@ name in its place, `input:<kind>:<name>`, and every shop keeps its own value und
   flow. The value has to fit its kind, and the kind of a saved input stays. An input in use cannot be deleted. One that
   a promotion or a setting needs through a rule cannot be emptied.
 - **Kinds:** `customerGroup`, `salesChannel`, `product`, `category`, `manufacturer`, `productStream`, `propertyGroup`,
-  `propertyOption`, `shippingMethod`, `paymentMethod`, `taxRate`, `knowledgeSource`, `mail`, `webhook` and `text`.
+  `propertyOption`, `shippingMethod`, `paymentMethod`, `taxRate`, `knowledgeSource`, `mail`, `webhook` and `text`. The
+  catalog routes list them in `inputKinds`.
 
 What means the same in every shop stays literal: countries, currencies, languages, states, tags and the main channel
 `default`. So does text with a placeholder, and text with an address inside a sentence. In the arguments of an app

@@ -2,9 +2,9 @@
 import { useState } from "react";
 import {
   Button,
+  Card,
   Field,
   Notice,
-  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -28,8 +28,11 @@ export default function ShopInputs({
   const named = [...namedInputs(definition)];
   if (!named.length) return null;
   return (
-    <Stack as="section" aria-label={t("title")}>
-      <h3>{t("title")}</h3>
+    <Card
+      title={t("title")}
+      aria-label={t("title")}
+      style={{ marginTop: "var(--vy-space-4)" }}
+    >
       <p className="muted">{t("hint")}</p>
       {named.map(([name, kind]) => {
         const input = inputs.find((row) => row.id === name);
@@ -75,6 +78,6 @@ export default function ShopInputs({
           </div>
         );
       })}
-    </Stack>
+    </Card>
   );
 }

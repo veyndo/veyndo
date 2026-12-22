@@ -100,6 +100,27 @@ async fn approved(
     )
 }
 
+/// Appends an effect on the outside world with its attempts and their result.
+async fn carried_out(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    event: &str,
+    actor: Option<&str>,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    append!(
+        conn,
+        tenant,
+        ids,
+        event,
+        actor,
+        "effect",
+        "kernel_outbox_effects",
+        "t.agreement_id",
+        "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
+    )
+}
+
 /// Record that the rows `ids` of `kind` now have the state they hold in this transaction.
 ///
 /// Call it after the write, while the row lock is held, so the sequence follows the order of the changes.
@@ -249,17 +270,7 @@ pub(super) async fn record_by(
             "t.agreement_id",
             "'state', t.state, 'overdue_at', t.overdue_at, 'revision', t.revision"
         ),
-        EntityKind::Effect => append!(
-            conn,
-            tenant,
-            ids,
-            event,
-            actor,
-            "effect",
-            "kernel_outbox_effects",
-            "t.agreement_id",
-            "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
-        ),
+        EntityKind::Effect => carried_out(conn, tenant, ids, event, actor).await,
         EntityKind::LedgerAccount => open_accounts(conn, tenant, ids, event).await,
         EntityKind::MeterPeriod => {
             return Err(KernelError::internal(

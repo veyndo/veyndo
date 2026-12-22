@@ -12,7 +12,7 @@
 - Rules and flows keep [values of one shop as named inputs](docs/automation.md#values-of-one-shop-named-inputs).
   Breaking for clients that compare a saved definition with what they sent: `automation.save` and
   `PUT /api/automation/{rules,flows}/{id}` store names in place of such values and return the stored definition.
-- `GET /api/automation/catalog` no longer returns `kernelLifecycleEvents` and `kernelBridge`; it returns `fieldKinds`.
+- `GET /api/automation/catalog` no longer returns `kernelLifecycleEvents` and `kernelBridge`; it returns `fieldKinds` and `inputKinds`.
 
 ## Agreements carry their own terms · 22 December 2026
 
