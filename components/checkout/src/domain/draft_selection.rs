@@ -21,6 +21,8 @@ pub struct DraftSelection {
     pub order_id: String,
     pub model_id: String,
     pub buyer_ref: String,
+    /// Whether `buyer_ref` is a company or customer account; without one the cart's session stands in.
+    pub buyer_account: bool,
     pub currency: String,
     pub total_minor: i64,
     pub items: Vec<DraftSelectionItem>,
@@ -125,6 +127,7 @@ impl DraftSelection {
             order_id: parsed.id,
             model_id,
             buyer_ref,
+            buyer_account: cart.data.company.is_some() || cart.data.customer_id.is_some(),
             currency,
             total_minor,
             items,

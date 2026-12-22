@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/testing"))
 sys.path.insert(0, str(ROOT / "sdks/python"))
 
+from testing import eis_access_checks  # noqa: E402
 from testing.runtime import require_fresh_binary, serve, stop  # noqa: E402
 from veyndo_sdk import Auth, VeyndoClient, VeyndoError  # noqa: E402
 
@@ -137,6 +138,11 @@ UNSEEN_G3_WAT = make_wit_component_wat(
 # Second unseen foreign Wasm evaluator for Holdout marketplace/escrow composition: total = unit_minor * qty + usage * 120 + 500
 HOLDOUT_WASM_WAT = make_wit_component_wat(
     "(i64.add (i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.mul (local.get $usage) (i64.const 120))) (i64.const 500))"
+)
+
+# Evaluator pinned by an offer in the access checks: total = unit_minor * qty + 500
+FLAT_FEE_WAT = make_wit_component_wat(
+    "(i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.const 500))"
 )
 
 
@@ -411,12 +417,12 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
     # Storefront buyer scope check: merchant verb blocked on storefront endpoint
     http_req(base, "/store-api/commerce/eis/execute", {"verb": "close_billing_period", "principalId": "buyer-g3", "args": {"agreementId": "none", "periodKey": "p"}}, headers={"x-tenant": tenant, "Idempotency-Key": "sf-deny"}, expected=403)
 
-    # Buyer can reserve & inspect storefront action space
+    # A merchant server holds capacity for its buyer on the storefront endpoint
     sf_res_st, sf_res = http_req(
         base,
         "/store-api/commerce/eis/execute",
         {"verb": "reserve_allocation", "principalId": "buyer-g3", "args": {"poolId": "pool-g3", "quantity": 1, "ttlSeconds": 60}},
-        headers={"x-tenant": tenant, "Idempotency-Key": "sf-hold-1"},
+        headers={**hdrs, "Idempotency-Key": "sf-hold-1"},
         expected=200,
     )
     assert sf_res_st == 200
@@ -1173,6 +1179,13 @@ def main():
             c2 = check_cross_channel_receipt_equivalence(base)
             c3 = check_unknown_wasm_auto_discoverable(base, kernel_base)
             c4 = check_four_orthogonal_compositions_via_eis(base)
+            c5 = eis_access_checks.check(
+                base,
+                lambda query: run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", query]).stdout.strip(),
+                http_req,
+                register_tenant_and_key,
+                FLAT_FEE_WAT,
+            )
         finally:
             stop(k_proc)
             stop(proc)
@@ -1190,6 +1203,7 @@ def main():
                 "cross_channel_receipt_equivalence": c2,
                 "unknown_wasm_module_auto_discoverable": c3,
                 "four_orthogonal_compositions_via_eis": c4,
+                "principal_and_agreement_access": c5,
             },
         }
         if args.json_out:

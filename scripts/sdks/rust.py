@@ -557,13 +557,16 @@ pub struct OperationReceipt {
 #[derive(Clone, Debug, Default)]
 pub struct EisCallOptions {
     pub idempotency_key: Option<String>,
+    /// Act for another principal: needs a merchant credential, with `settings.write` for writes. A customer session always acts as its own principal.
     pub principal_id: Option<String>,
+    /// Any role but `merchant` needs `settings.write` for writes.
     pub role: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct ActionSpaceOptions {
     pub agreement_id: Option<String>,
+    /// Look at another principal: needs a merchant credential. A customer session always sees its own principal.
     pub principal_id: Option<String>,
     pub role: Option<String>,
 }

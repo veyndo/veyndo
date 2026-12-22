@@ -28,6 +28,9 @@ use std::sync::{Arc, RwLock};
 #[cfg(all(feature = "postgres", feature = "wasm"))]
 use crate::wasm::{WasmResourceBudget, WasmValuationPort};
 
+#[cfg(feature = "postgres")]
+pub mod buyer;
+
 /// Static descriptor of a canonical EIS v1 verb and its JSON Schema contract.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -470,6 +473,38 @@ fn evaluate_mandate_permission(
     (true, None)
 }
 
+/// Parameters that name the unit price of an offer; without one of them any other `*Minor` amount counts.
+const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
+
+/// The tax rate a parameter set states, under the name offers use or the one the retail blueprint declares.
+fn published_tax_bps(params: &BTreeMap<String, Value>) -> Option<i64> {
+    ["taxBps", "taxRateBps"]
+        .into_iter()
+        .find_map(|name| params.get(name).and_then(Value::as_i64))
+}
+
+/// The amounts a parameter set states, by name.
+fn stated_amounts(params: &BTreeMap<String, Value>) -> impl Iterator<Item = (&str, i64)> {
+    params
+        .iter()
+        .filter(|(k, _)| k.ends_with("Minor") && *k != "taxMinor")
+        .filter_map(|(k, v)| {
+            v.as_i64()
+                .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
+                .map(|amount| (k.as_str(), amount))
+        })
+}
+
+/// The unit price an offer or its model publishes.
+fn published_unit_minor(params: &BTreeMap<String, Value>) -> Option<i64> {
+    PRICE_KEYS
+        .iter()
+        .find_map(|key| stated_amounts(params).find(|(name, _)| name == key))
+        .or_else(|| stated_amounts(params).next())
+        .map(|(_, amount)| amount)
+        .filter(|v| *v > 0)
+}
+
 fn default_valuation_input(
     offer: Option<&OfferVersion>,
     model_locks: &[ModelLock],
@@ -477,29 +512,9 @@ fn default_valuation_input(
 ) -> Value {
     let selection = offer.map(|o| o.id.as_str()).unwrap_or("default-offer");
     let model_lock = offer.and_then(|o| model_locks.iter().find(|m| m.id == o.model_lock_id));
-    let extract_minor = |params: &BTreeMap<String, Value>| -> Option<i64> {
-        params
-            .get("priceMinor")
-            .or_else(|| params.get("unitMinor"))
-            .or_else(|| params.get("basePriceMinor"))
-            .and_then(|v| {
-                v.as_i64()
-                    .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
-            })
-            .or_else(|| {
-                params
-                    .iter()
-                    .filter(|(k, _)| k.ends_with("Minor") && *k != "taxMinor")
-                    .find_map(|(_, v)| {
-                        v.as_i64()
-                            .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
-                    })
-            })
-            .filter(|v| *v > 0)
-    };
     let unit_minor = offer
-        .and_then(|o| extract_minor(&o.parameters))
-        .or_else(|| model_lock.and_then(|m| extract_minor(&m.definition.parameters)))
+        .and_then(|o| published_unit_minor(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_unit_minor(&m.definition.parameters)))
         .unwrap_or(2500);
     let extract_currency = |params: &BTreeMap<String, Value>| -> Option<String> {
         params
@@ -525,15 +540,8 @@ fn default_valuation_input(
         })
         .unwrap_or_else(|| "EUR".into());
     let tax_bps = offer
-        .and_then(|o| o.parameters.get("taxBps").and_then(Value::as_i64))
-        .or_else(|| {
-            model_lock.and_then(|m| {
-                m.definition
-                    .parameters
-                    .get("taxBps")
-                    .and_then(Value::as_i64)
-            })
-        })
+        .and_then(|o| published_tax_bps(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_tax_bps(&m.definition.parameters)))
         .unwrap_or(0);
     json!({
         "selectionKey": selection,
@@ -1102,7 +1110,7 @@ fn push_agreement_lifecycle_actions(
     }
 }
 
-fn build_mcp_tools(
+pub fn build_mcp_tools(
     descriptors: &[EisVerbDescriptor],
     active_evals: &[&EvaluatorSummary],
 ) -> Vec<Value> {
@@ -1678,6 +1686,20 @@ fn resolve_valuation_port_including_retired(
     )))
 }
 
+/// The sum of debits minus credits per unit; zero for every unit of a conserved ledger.
+#[cfg(feature = "postgres")]
+fn net_by_unit(transactions: &[LedgerTransaction]) -> BTreeMap<String, i64> {
+    let mut net = BTreeMap::new();
+    for entry in transactions.iter().flat_map(|tx| &tx.entries) {
+        let signed = match entry.side {
+            crate::ledger::EntrySide::Debit => entry.amount_minor,
+            crate::ledger::EntrySide::Credit => -entry.amount_minor,
+        };
+        *net.entry(entry.unit.clone()).or_insert(0) += signed;
+    }
+    net
+}
+
 /// Build an ActionSpaceReport against live PostgreSQL Ring-0 kernel tables and active KernelRegistry.
 #[cfg(feature = "postgres")]
 pub async fn build_action_space_report(
@@ -1697,6 +1719,7 @@ pub async fn build_action_space_report(
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
+            buyer::own_agreement(store, scope, aid).await?;
             let agr = store.get_agreement(&scope.tenant, aid).await?;
             let obs = store.list_obligations(&scope.tenant, aid).await?;
             let edg = store.list_obligation_edges(&scope.tenant, aid).await?;
@@ -1715,7 +1738,7 @@ pub async fn build_action_space_report(
             )
         };
 
-    Ok(compute_action_space(
+    let mut report = compute_action_space(
         &scope.tenant,
         &scope.principal_id,
         project_lock,
@@ -1730,7 +1753,24 @@ pub async fn build_action_space_report(
         &readings,
         &effects,
         &mandates,
-    ))
+    );
+    let is_buyer = match &agreement {
+        Some(agreement) if scope.role == buyer::BUYER => {
+            buyer::is_buyer_of(store, scope, agreement).await?
+        }
+        _ => false,
+    };
+    let offered = buyer::Offered {
+        registry,
+        evaluators: &evaluators,
+        offers: &offers,
+        locks: &model_locks,
+        mandates: &mandates,
+        obligations: &obligations,
+        buyer: is_buyer,
+    };
+    buyer::shape(&mut report, scope, &offered);
+    Ok(report)
 }
 
 fn parse_typed_args<T: for<'de> Deserialize<'de>>(
@@ -1821,9 +1861,12 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
-            let offers = store
-                .list_offers(&scope.tenant, parsed.model_id.as_deref())
-                .await?;
+            let offers = buyer::listed_offers(
+                scope,
+                store
+                    .list_offers(&scope.tenant, parsed.model_id.as_deref())
+                    .await?,
+            );
             let model_locks = store.list_model_locks(&scope.tenant).await?;
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
@@ -1867,28 +1910,27 @@ async fn eis_exec_discovery_verb(
             let mut accounts = store
                 .read_ledger_accounts(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
+            let mut txs = store
+                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
+                .await?;
+            let agreement_net = net_by_unit(&txs);
+            buyer::own_statement(
+                store,
+                scope,
+                parsed.agreement_id.as_deref(),
+                &mut accounts,
+                &mut txs,
+            )
+            .await?;
             if let Some(acc_filter) = parsed.account_id.as_deref() {
                 accounts.retain(|a| a.id == acc_filter);
             }
-            let txs = store
-                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
-                .await?;
             for a in &accounts {
                 st.affected_ids.push(a.id.clone());
             }
             let net_by_unit: BTreeMap<String, i64> =
                 if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
-                    let mut acc = BTreeMap::new();
-                    for tx in &txs {
-                        for e in &tx.entries {
-                            let signed = match e.side {
-                                crate::ledger::EntrySide::Debit => e.amount_minor,
-                                crate::ledger::EntrySide::Credit => -e.amount_minor,
-                            };
-                            *acc.entry(e.unit.clone()).or_insert(0) += signed;
-                        }
-                    }
-                    acc
+                    agreement_net
                 } else {
                     accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
                         *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
@@ -2647,8 +2689,9 @@ pub async fn execute_eis_verb_traced(
     let idem_str = if idempotency.0.trim().is_empty() {
         format!("read-{}", uuid::Uuid::new_v4())
     } else {
-        idempotency.0.clone()
+        buyer::own_key(&scope, &idempotency.0)?
     };
+    let args = buyer::admit(store, registry, &scope, &evaluators, canonical_verb, args).await?;
 
     let mut st = EisExecState {
         revision: 1,
@@ -2729,7 +2772,11 @@ pub async fn execute_eis_verb_traced(
             revision: st.revision,
             tenant: scope.tenant,
             actor: scope.principal_id,
-            idempotency_key: idem_str,
+            idempotency_key: if idempotency.0.trim().is_empty() {
+                idem_str
+            } else {
+                idempotency.0
+            },
             affected_ids: st.affected_ids,
             events: st.events,
             external_status: st.external_status,

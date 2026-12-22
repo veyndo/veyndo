@@ -398,6 +398,7 @@ class EisClient:
         principal_id: Optional[str] = None,
         headers: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
+        """The caller's storefront view; `principal_id` needs a merchant credential, `agreement_id` a customer session or a merchant credential."""
         query = {k: v for k, v in {"agreementId": agreement_id, "principalId": principal_id}.items() if v}
         sent = dict(headers or {})
         if principal_id:
@@ -414,6 +415,7 @@ class EisClient:
         role: Optional[str] = None,
         headers: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
+        """Executes a verb as the signed-in merchant; naming another `principal_id` or `role` needs `settings.write`."""
         sent = dict(headers or {})
         if idempotency_key:
             sent["Idempotency-Key"] = idempotency_key
@@ -462,6 +464,10 @@ class EisClient:
         principal_id: Optional[str] = None,
         headers: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
+        """Executes a buyer verb with a customer session (header `x-customer-token`), or with a merchant credential on behalf of `principal_id`.
+
+        A visitor may only discover offers, request quotes and hold capacity. Price, tax and currency of a quote come from the published offer.
+        """
         sent = dict(headers or {})
         if idempotency_key:
             sent["Idempotency-Key"] = idempotency_key

@@ -2317,8 +2317,8 @@
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
-      "sha256": "3236c2b70336b644cc3b0fd4de4916e3da677a0a821a7ce33cb9d0196aad8b85",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "7e7758d2623e434a0532df97cfb46cb097bb520313cca05e9a7b26cb17216eed",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
@@ -4647,8 +4647,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "3f7dea84c1b7a7484ca7d92218b5154603f8d918a810e1b428f7d5e444d18179",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "1f7c0246142fc7d29c6ab02eef346b27bc189526f5218960fb7469c3bd3864aa",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -6750,10 +6750,15 @@
       "sha256": "9840349a2724f8cfcde1ff67f301c3321e12970702609d112b65f2ac46eba0b2",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/src/eis/buyer.rs": {
+      "status": "unproved",
+      "sha256": "0fabf1c94d238dac228e99296f5dcd5768800085fd43797e951d242198bce9fe",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+    },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "751841cf52f863e21d6815679a5987965c133b34d7ba5dbcbb1458fef43defd5",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "ee1259109af54bd1b1ddd15bf948e644bd661249581fe4d448fab0c9a374e7cc",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6780,10 +6785,15 @@
       "sha256": "9dd8f1256fbfbda1cbdb88a2775e4055d2570c24c020fce72d4e30207dac228e",
       "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
     },
+    "crates/kernel/src/store/parties.rs": {
+      "status": "unproved",
+      "sha256": "7e4695a1985d9adee50f36100404b948d0b394fa76b549159671076ba8bbc75d",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+    },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "37388f1040b17065cbe8cc56256f1a328a0dfce89a3f61d948926fd71e6a8c00",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "2cd939d666eac98a92b15aa052660a7b2291dd975af23224b9d28bf31c07ef44",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -9980,6 +9990,11 @@
       "sha256": "b6395b1cbd6fc294d006f85883029d81429705ede1fe643e1cc8cba9159c84b6",
       "review": "F41 typed server and extension inputs: proof bindings unchanged"
     },
+    "src/eis_access.rs": {
+      "status": "unproved",
+      "sha256": "1b491b376d03f210454e064400f6cb5d326d9d2774f53c6f438218a1cec0bf01",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
+    },
     "src/events.rs": {
       "status": "unproved",
       "sha256": "ab54b36f5b3e7f0ea52067a1f7139279a3b6214e424c9e4b5f9db7e31ed72835",
@@ -10017,8 +10032,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "91f7c332defe8eff1e98e16da8c40ca96ac75af014c39bac59da657d1c164cc7",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "9eb70520e6eb7782211887bcc0874d5814c3b86678b2064cf236f21707154fae",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -10107,8 +10122,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "bfd8cffc50bf2905b3819fb02f2c52fa9dc98738755bc646362450c73652fd3c",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "be1c289c553d8f6e1dac6ea32016a3f082ce8db56dd4a647a5b76514fc5f6ed2",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10277,8 +10292,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "9cfd24de5e273beb87ed93d7d7aa6d1a7ecb7d08c4bf875d98aeb27b28a3c739",
-      "review": "P4 ADM2 DynamicModelWorkspace merged with strict kernel mode"
+      "sha256": "6a4db2011b32edddf70c92e550587d2ebdfec92db8391c19580055d6b5bfcdc6",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11352,8 +11367,8 @@
       "review": "Phase 4 Glass platform, portable handover, and production hardening"
     },
     "components.json": {
-      "sha256": "dbe0bf6de801df025c3edccfbb910b4bc7953b624b429df31a388ebaa8b1e81a",
-      "review": "Asset-backed modern Glass CSS/JS/TSX, PatternSurfaceRenderer, live Glass Studio & V4 routes, merchant.orders >64KiB output contract, query-plan & gallery baseline sync"
+      "sha256": "a6585209baa6cc79460974c134e3aea191e2326f21ecf68aeb93bf61dc8f96ce",
+      "review": "Kernel access rules: the EIS dispatcher admits storefront roles only to their own quotes, holds and agreements at the published price and to attestations of buyer-owed obligations the model leaves to a person; the host resolves the principal from the customer session, agent link or merchant permission, and entitlement reads need proof of ownership. Read-only party queries added, no change to posting, stock or price arithmetic. Reviewed against 170 HTTP and MCP rules with unchanged kernel rows on refusal. Adapters remain outside the Lean policy proofs."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11504,8 +11519,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "b5f88b1e298810f5c32b0738ac77803baecafdf3900248301f121d223f8009db",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "b6be9de5276b4bbb7e77fbf034580f0b6d69d1d9fa2df4adf3ef19cf89be4c51",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11724,8 +11739,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "65128c01b25b199d04fa82a2cacd24f6815b1d1211f62d455bd0c20e5811d649",
-      "review": "Refresh module catalog after P5 INT1 KnowledgeOverview domains UI"
+      "sha256": "e4feae5baa1dd0497fe9c4f26c19bbf448741893b8b8053bd2ef8c99b9cbc4a6",
+      "review": "Ledger statements, attestations and purchase principals follow the agreement's own parties"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
