@@ -48,6 +48,7 @@ export interface Inputs19 {
     subscriptionId: string;
   } & Record<string, JsonValue>;
   "commerce.metering.rate": {
+    approvalDigest?: string | null;
     currency: string;
     meterUnit: string;
     periodKey: string;

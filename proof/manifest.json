@@ -6798,8 +6798,8 @@
     },
     "crates/kernel/src/bound_amount.rs": {
       "status": "unproved",
-      "sha256": "15d52ed1113d08c7665240d91f22f391b5cb06ed54b738818ac8a470955d51be",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "7468c759a33d7b3b19b8b9ed7b2fb01e865f1813bd77f25fc723e3b9090c079e",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6813,8 +6813,8 @@
     },
     "crates/kernel/src/eis/authority.rs": {
       "status": "unproved",
-      "sha256": "aac13111bbd959e52188cef58cf7bf00ed0254266132737e824324eb547a9e2e",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "ebe55c08fb77258a168aae92261181ef0b03ffa09549d21885efad4c6fca325c",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
@@ -6823,8 +6823,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "2c796b07c5b1d885f2b456d9b93a41212838e18e58d20a0b88359ce73bd25f19",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "5efcaaf4635c3cc331a77ac820b0159c175879368929da695f4df005da79a784",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -6843,8 +6843,8 @@
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
-      "sha256": "9779e367494479d00f199edf2de85b8bba7b922c4f8b6a92ef334d09242f172d",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "6d90da4ae3efa0b15d56d89b16befcb85f751582c1a95531170223149a18e523",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/replay.rs": {
       "status": "unproved",
@@ -6868,13 +6868,13 @@
     },
     "crates/kernel/src/store/authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "9e03290ad5d12f298e613f6e4ce682e353770ecb5a93d20436c9b4bc1bb43d55",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "95c5f16dec8fd2e13b42d15a5ae8891a299b9b3953349aa31cc755776b960424",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "f3d8792b25fe00d41b16d80dc6c6bd328eb9667f591d944be480777ad9b50bfe",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; history.rs and replay.rs cover both new kinds; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "c273ad39594c1c52b9e3f227f03cd5656b06d80b812455568cb16ce6fe8712bd",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
@@ -6883,8 +6883,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "720b2bc0ee5ac1524f2579a5e2f6f605284da5234312dff10d4d18ea51e32778",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "bdfb86d425edb94bdf96bd6119f4fcaf1c89b877c7f63ef72d5c9a8e8d37cf4a",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -6963,23 +6963,23 @@
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
-      "sha256": "55e8c31afe06117fe8f6d5e7b35a6bf6c64bc45325a4ffdd5235ab144a16466b",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "45d85852affec86b61c67538de3651251f30b485d0c014902efc7d3e2c1737f5",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "057ae4498f19024ee2bfb2f8a60e872c71a0c0ba68cf6e1f9553f7e103322e50",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "c2edf02c8a0df0304e9dbced828a2ee0f40517e9cbe97f3952853e4e37bc17bd",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "ca8f86d9ab068f045bf0090b9552a3823e602d3f99b2635a8f537e8a2bcead8f",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "0d3917072e86f422168836a98d58a36687c63ed63dee732c2dddab52cfa74e1b",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "74ec72d4901e15de4e1a76a0d8dc9330f3b1f1bb553b97cd3da77e0d910fc4a9",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "b0625a17344562979e00eb4e4c42de40f45cb34f5a153fd8111f62d114e82f64",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -10423,8 +10423,8 @@
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "8fa6058064aeaa4aac094cd450f36b61c8de45be803914e46bed5e574f17b2c3",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "cca12a6cb9949a911f70f9cdfd421348724d9502baecc5983ec3438d4a65a3a3",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -10433,8 +10433,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "b412e1a419b2bdbd17f38dcf9f72a6d5605878b075346f689680239ea63b3e1b",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "3a5064cd9f4946e82bcfd26364b6bf4cba339412bb401620e3d118804b485b8a",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11409,8 +11409,8 @@
       "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
     },
     "components/core/migrations/0027-mandate-authority.sql": {
-      "sha256": "b7e362d260288ca3f57a72e43b03f415e2e5971a12bc60be9fbda99fbe490ccd",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "31864b357b60e3d8c11a9e377ec5276939b85bae25bb8c7d4701e073b95b178f",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
@@ -11697,8 +11697,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "8ae9bdd3cbb5f827d3c5101dab5d35938029cac0300dbdf3d8928d629244d055",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; history.rs and replay.rs cover both new kinds; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "efcdba948c27609938dcc7120ec62d58617c1221c65cf950e8444f410e578607",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11921,8 +11921,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "907ab53f4f9e58bf5851e5d3f1259c434e923f695aa5d30aa49ff80830b10477",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; history.rs and replay.rs cover both new kinds; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "0b16d8d48b20259c42cb2b79ae687101cc12ab35368056285df7e7755fd1c49b",
+      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -836,6 +836,13 @@
       },
       "CommerceMeteringRateInput": {
         "properties": {
+          "approvalDigest": {
+            "description": "Digest a refusal above the approval threshold named, once another person approved it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "currency": {
             "minLength": 1,
             "type": "string"

@@ -1022,6 +1022,8 @@ export interface CommerceMeteringRecordOutput {
 
 /** Input of `commerce.metering.rate`. */
 export interface CommerceMeteringRateInput {
+  /** Digest a refusal above the approval threshold named, once another person approved it. */
+  "approvalDigest"?: string | null;
   "currency": string;
   "meterUnit": string;
   "periodKey": string;

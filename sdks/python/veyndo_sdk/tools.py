@@ -1199,6 +1199,7 @@ class CommerceMeteringRateInput:
     subscription_id: str = field(metadata={"json": "subscriptionId"})
     tariff: Any = field(metadata={"json": "tariff"})
     tariff_version: str = field(metadata={"json": "tariffVersion"})
+    approval_digest: Optional[Optional[str]] = field(default=None, metadata={"json": "approvalDigest"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 

@@ -1818,6 +1818,7 @@ interface inputs {
     %subscription-id: string,
   }
   record commerce-metering-rate-input {
+    %approval-digest: option<option<string>>,
     %currency: string,
     %meter-unit: string,
     %period-key: string,

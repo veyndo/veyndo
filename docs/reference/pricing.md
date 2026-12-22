@@ -453,6 +453,7 @@ Rate unrated metered events in a period idempotently using a declared UsageTarif
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `approvalDigest` | string or null | no |
 | `currency` | string (min length 1) | yes |
 | `meterUnit` | string (min length 1) | yes |
 | `periodKey` | string (min length 1) | yes |

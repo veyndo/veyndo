@@ -2174,6 +2174,13 @@ impl Tool for CommerceMeteringRecordInput {
 /// Input of `commerce.metering.rate`: Rate unrated metered events in a period idempotently using a declared UsageTariff
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceMeteringRateInput {
+    /// Digest a refusal above the approval threshold named, once another person approved it.
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
     #[serde(rename = "currency")]
     pub currency: String,
     #[serde(rename = "meterUnit")]

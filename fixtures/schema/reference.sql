@@ -3367,14 +3367,16 @@ CREATE FUNCTION public.kernel_guard_mandate_approval() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
-    granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'expires_at'];
+    granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'approved_reference', 'expires_at'];
     consumed text[] := ARRAY['consumed_at', 'consumed_reference'];
 BEGIN
     IF TG_OP = 'UPDATE' THEN
         IF to_jsonb(NEW) = to_jsonb(OLD) THEN
             RETURN NEW;
         END IF;
-        IF OLD.approved_at IS NULL AND NEW.approved_at IS NOT NULL
+        -- Another person may take over an unused approval, which then rests on them alone.
+        IF OLD.consumed_at IS NULL AND NEW.approved_at IS NOT NULL
+           AND NEW.approver_principal_id IS DISTINCT FROM OLD.approver_principal_id
            AND to_jsonb(NEW) - granted = to_jsonb(OLD) - granted THEN
             RETURN NEW;
         END IF;
@@ -3383,7 +3385,7 @@ BEGIN
             RETURN NEW;
         END IF;
     END IF;
-    RAISE EXCEPTION 'a kernel approval is granted once and consumed once; it never changes otherwise'
+    RAISE EXCEPTION 'a kernel approval is granted by one person at a time and consumed once; it never changes otherwise'
         USING ERRCODE = 'check_violation';
 END;
 $$;
@@ -7024,12 +7026,13 @@ CREATE TABLE public.kernel_mandate_approvals (
     approver_principal_id text,
     approver_mandate_id text,
     approved_at timestamp with time zone,
+    approved_reference text,
     expires_at timestamp with time zone NOT NULL,
     consumed_at timestamp with time zone,
     consumed_reference text,
     CONSTRAINT kernel_mandate_approvals_amount_chk CHECK ((amount_minor > 0)),
     CONSTRAINT kernel_mandate_approvals_consumed_chk CHECK ((((consumed_at IS NULL) = (consumed_reference IS NULL)) AND ((consumed_at IS NULL) OR (approved_at IS NOT NULL)))),
-    CONSTRAINT kernel_mandate_approvals_granted_chk CHECK ((((approved_at IS NULL) = (approver_principal_id IS NULL)) AND ((approved_at IS NULL) = (approver_mandate_id IS NULL)))),
+    CONSTRAINT kernel_mandate_approvals_granted_chk CHECK ((((approved_at IS NULL) = (approver_principal_id IS NULL)) AND ((approved_at IS NULL) = (approver_mandate_id IS NULL)) AND ((approved_at IS NULL) = (approved_reference IS NULL)))),
     CONSTRAINT kernel_mandate_approvals_other_person_chk CHECK ((approver_principal_id <> holder_principal_id))
 );
 
@@ -8948,6 +8951,8 @@ CREATE UNIQUE INDEX connector_stripe_operations_sequence ON public.connector_str
 
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
 
+CREATE UNIQUE INDEX kernel_mandate_approvals_command_idx ON public.kernel_mandate_approvals USING btree (tenant, approver_principal_id, approved_reference) WHERE (approved_reference IS NOT NULL);
+
 CREATE UNIQUE INDEX product_number_unique ON public.products USING btree (tenant, product_number);
 
 CREATE UNIQUE INDEX scope_active_key ON veyndo_authority.keys USING btree (active) WHERE active;
@@ -9306,7 +9311,7 @@ COPY public.kernel_ledger_entries (tenant, id, transaction_id, account_id, unit,
 COPY public.kernel_ledger_transactions (tenant, id, agreement_id, idempotency_key, description, reversals_tx_id, created_at) FROM stdin;
 
 
-COPY public.kernel_mandate_approvals (tenant, id, mandate_id, holder_principal_id, verb, subject, unit, amount_minor, action_digest, requested_at, approver_principal_id, approver_mandate_id, approved_at, expires_at, consumed_at, consumed_reference) FROM stdin;
+COPY public.kernel_mandate_approvals (tenant, id, mandate_id, holder_principal_id, verb, subject, unit, amount_minor, action_digest, requested_at, approver_principal_id, approver_mandate_id, approved_at, approved_reference, expires_at, consumed_at, consumed_reference) FROM stdin;
 
 
 COPY public.kernel_mandate_spend (tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, approval_id, recorded_at) FROM stdin;
