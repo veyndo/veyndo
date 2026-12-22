@@ -1570,6 +1570,58 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::PersonalSession]),
     ),
     (
+        "studio.workspace.views",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.sources",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.read",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace, E::Order, E::Customer, E::Product])
+            .money()
+            .requires(&["studio.workspace.views"])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.preview",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace, E::Order, E::Customer, E::Product])
+            .money()
+            .requires(&["studio.workspace.view.sources"])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.save",
+        F::write(
+            Audience::Merchant,
+            &[],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Workspace])
+        .requires(&["studio.workspace.view.sources"])
+        .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.delete",
+        F::write(
+            Audience::Merchant,
+            &[],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Workspace])
+        .requires(&["studio.workspace.views"])
+        .when(&[C::PersonalSession]),
+    ),
+    (
         "merchant.import.inspect",
         F::read(Audience::Merchant, &["apps.manage"]).on(&[
             E::Import,

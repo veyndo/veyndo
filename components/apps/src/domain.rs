@@ -27,6 +27,7 @@ pub mod event_batch;
 pub mod event_destination;
 pub mod event_projection;
 pub mod event_signature;
+pub mod extension_fields;
 pub mod extension_filter;
 pub mod field_values;
 pub mod generation_bindings;

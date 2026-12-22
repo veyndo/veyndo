@@ -630,7 +630,10 @@ impl AgreementTerms {
 
     /// What each tariff line measured, in the order of the readings. A reading belongs to exactly one line; one that fits
     /// none, or several, is refused with the reason.
-    fn measured<'a>(&'a self, usage: &'a [MeteredUsage]) -> Result<Vec<MeasuredLine<'a>>, KernelError> {
+    fn measured<'a>(
+        &'a self,
+        usage: &'a [MeteredUsage],
+    ) -> Result<Vec<MeasuredLine<'a>>, KernelError> {
         let mut measured: Vec<MeasuredLine<'a>> = Vec::new();
         if usage.is_empty() {
             let (position, tariff) = self.tariff_for(None)?;

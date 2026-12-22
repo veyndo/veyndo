@@ -128,9 +128,8 @@ pub fn workflow(o: &Value, m: &OrderMachine, revision: i64, h: &RequestContext) 
         .filter(|e| e.from == current)
         .filter(permitted)
     {
-        let reason = guard(o, m, "order", &e.to).or_else(|| {
-            veyndo_app_model::native_lifecycle::reason(e, o, |p| permit(h, p).is_ok())
-        });
+        let reason = guard(o, m, "order", &e.to)
+            .or_else(|| veyndo_app_model::native_lifecycle::reason(e, o, |p| permit(h, p).is_ok()));
         actions.push(json!({"id":e.id,"kind":"order","from":e.from,"state":e.to,"label":e.label,"enabled":reason.is_none(),"reason":reason,"source":e.policy}));
     }
     if ["pending", "authorized"].contains(&order.payment.state.as_str().unwrap_or(""))

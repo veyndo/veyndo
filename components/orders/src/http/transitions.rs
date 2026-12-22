@@ -39,7 +39,12 @@ pub async fn transition_order(
     strip_cart_token(&mut response)?;
     let mut workflow = workflow(&response, &applied.machine, applied.machine_revision, &h);
     let open = still_open(&mut tx, &t, &id, &response).await?;
-    describe(&mut workflow, &open, settles_payment(&response), may_change(&h));
+    describe(
+        &mut workflow,
+        &open,
+        settles_payment(&response),
+        may_change(&h),
+    );
     merge(&mut response, Workflowed { workflow })?;
     if let Some(key) = request_key {
         order_mutation::remember(&mut tx, &t, &id, key, &fingerprint, &response).await?;

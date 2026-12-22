@@ -109,7 +109,8 @@ mod tests {
             DueDay::Today.span(at("2026-10-25T12:00:00Z"), chrono_tz::Europe::Berlin);
         assert_eq!(before - from.unwrap(), 25 * 3600);
         // In Beirut the clock goes forward at midnight, so the day begins at one.
-        let (from, before) = DueDay::Today.span(at("2026-03-29T12:00:00Z"), chrono_tz::Asia::Beirut);
+        let (from, before) =
+            DueDay::Today.span(at("2026-03-29T12:00:00Z"), chrono_tz::Asia::Beirut);
         assert_eq!(before - from.unwrap(), 23 * 3600);
     }
 

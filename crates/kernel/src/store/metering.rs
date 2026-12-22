@@ -311,9 +311,13 @@ impl PgKernelStore {
             close.period_key,
         )
         .await?;
-        let usage =
-            Self::period_usage(&mut *conn, close.tenant, close.agreement_id, close.period_key)
-                .await?;
+        let usage = Self::period_usage(
+            &mut *conn,
+            close.tenant,
+            close.agreement_id,
+            close.period_key,
+        )
+        .await?;
         let now = sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
             .fetch_one(&mut *conn)
             .await

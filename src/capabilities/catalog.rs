@@ -67,6 +67,7 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
             "Revise the current personal Studio workspace",
         ),
     ]);
+    all.extend(veyndo_studio::http::saved_views::OPERATIONS);
     all.extend(crate::operations::CREATION_CAPABILITIES.iter().copied());
     all.extend(
         crate::commerce::catalog_intake::CAPABILITIES

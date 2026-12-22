@@ -1,5 +1,6 @@
 //! The dashboard figures of the active business models, counted with the same filters as the lists behind them.
 use super::listing::{ActiveModels, Kind, count};
+use super::view_sources;
 use sqlx::PgConnection;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
@@ -11,6 +12,7 @@ use veyndo_pricing::store::usage_periods::open_units;
 use veyndo_studio::domain::business_figures::{
     ActiveAccess, BusinessFigures, Due, DuePayouts, OpenUsage, ReturnsDue, Units,
 };
+use veyndo_studio::domain::saved_view::{Definition, Page, Source};
 use veyndo_studio::ports::BusinessRecords;
 
 /// A return is announced one day ahead.
@@ -73,8 +75,7 @@ async fn returns_due(conn: &mut PgConnection, records: Counted<'_>) -> Result<Re
 
 async fn open_usage(conn: &mut PgConnection, records: Counted<'_>) -> Result<OpenUsage> {
     let periods = records.of(&mut *conn, "open", None).await?;
-    let (units, next) =
-        open_units(&mut *conn, records.tenant, Some(&records.names), None).await?;
+    let (units, next) = open_units(&mut *conn, records.tenant, Some(&records.names), None).await?;
     Ok(OpenUsage {
         periods,
         units: units
@@ -162,5 +163,18 @@ impl BusinessRecords for Records {
         tenant: &'a str,
     ) -> PortFuture<'a, BusinessFigures> {
         Box::pin(read(a, h, tenant))
+    }
+    fn sources<'a>(&'a self, a: &'a State, tenant: &'a str) -> PortFuture<'a, Vec<Source>> {
+        Box::pin(view_sources::sources(a, tenant))
+    }
+    fn page<'a>(
+        &'a self,
+        a: &'a State,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        view: &'a Definition,
+        page: &'a Page,
+    ) -> PortFuture<'a, serde_json::Value> {
+        Box::pin(view_sources::page(a, h, tenant, view, page))
     }
 }

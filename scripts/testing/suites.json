@@ -21,6 +21,7 @@
     "account_security",
     "browser_sessions",
     "workspace_roles",
+    "saved_views",
     "apps",
     "checkout_handoff",
     "checkout_review",

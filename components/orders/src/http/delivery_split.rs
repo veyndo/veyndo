@@ -130,7 +130,12 @@ pub async fn split_delivery(
     strip_cart_token(&mut response)?;
     let mut workflow = workflow(&response, &m, mr, &h);
     let open = still_open(&mut tx, &t, &id, &response).await?;
-    describe(&mut workflow, &open, settles_payment(&response), may_change(&h));
+    describe(
+        &mut workflow,
+        &open,
+        settles_payment(&response),
+        may_change(&h),
+    );
     merge(&mut response, Workflowed { workflow })?;
     order_mutation::remember(&mut tx, &t, &id, key, &fingerprint, &response).await?;
     tx.commit().await?;

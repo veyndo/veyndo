@@ -196,9 +196,14 @@ mod tests {
     fn a_reader_sees_what_is_owed_and_no_way_to_settle_it() {
         let mut settled_by_word = open("hand_over", SHIP_PARCEL, false);
         settled_by_word.confirm = Some(Confirmation::Word);
-        let mut described = |may_confirm| {
+        let described = |may_confirm| {
             let mut order = workflow();
-            describe(&mut order, std::slice::from_ref(&settled_by_word), false, may_confirm);
+            describe(
+                &mut order,
+                std::slice::from_ref(&settled_by_word),
+                false,
+                may_confirm,
+            );
             order["openObligations"][0].clone()
         };
         assert_eq!(described(true)["confirm"], json!({"kind":"word"}));

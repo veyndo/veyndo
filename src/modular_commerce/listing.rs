@@ -4,15 +4,17 @@ use super::offers::{self, Offer};
 use super::{permission, published_model};
 use crate::foundation::{App, merchant};
 use axum::Json;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query, State as Shared};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use veyndo_core::record_page::{NO_MODEL, RecordFilter, RecordOrder, RecordPage, RecordSort, unknown_page};
+use veyndo_core::record_page::{
+    NO_MODEL, RecordFilter, RecordOrder, RecordPage, RecordSort, unknown_page,
+};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::planning::plan_for_values;
-use veyndo_core::{Result, bad, uid};
+use veyndo_core::{Result, State, bad, uid};
 use veyndo_identity::permit;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
@@ -140,6 +142,16 @@ impl Kind {
 pub(super) struct ActiveModels(Vec<(String, BTreeSet<String>)>);
 
 impl ActiveModels {
+    #[cfg(test)]
+    pub(super) fn of(list: &[(&str, &[&str])]) -> Self {
+        let promises = |names: &[&str]| names.iter().map(ToString::to_string).collect();
+        Self(
+            list.iter()
+                .map(|(id, names)| (id.to_string(), promises(names)))
+                .collect(),
+        )
+    }
+
     pub(super) async fn read(
         conn: &mut PgConnection,
         tenant: &str,
@@ -170,6 +182,13 @@ impl ActiveModels {
             })
             .map(|(id, _)| id.as_str())
             .collect()
+    }
+
+    /// What a list of the kind can be narrowed to: each model that promises it, all active ones, or none.
+    pub(super) fn choices(&self, kind: Kind) -> Vec<&str> {
+        let mut choices = self.promising(kind);
+        choices.extend([ACTIVE, UNASSIGNED]);
+        choices
     }
 
     /// The names that stand for no model here: not those of a model the shop itself has active.
@@ -597,8 +616,8 @@ pub(super) fn member(h: &RequestContext) -> impl Fn(&str) -> bool + Sync + '_ {
 }
 
 /// One page of a kind of record of the shop. Every read shares one snapshot, so the number and the page agree.
-async fn list_records(
-    a: &App,
+pub(super) async fn list_records(
+    a: &State,
     h: &RequestContext,
     tenant: &str,
     kind: &str,
@@ -608,8 +627,8 @@ async fn list_records(
     for right in kind.rights() {
         permit(h, right)?;
     }
-    let (settings, _) = super::shop_settings(&a.core, tenant).await?;
-    let mut tx = a.core.db.begin_read_snapshot().await?;
+    let (settings, _) = super::shop_settings(a, tenant).await?;
+    let mut tx = a.db.begin_read_snapshot().await?;
     plan_for_values(&mut tx).await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let filter = query.filter(kind, &active)?;
@@ -657,19 +676,21 @@ pub(super) async fn invoke(
     let query: RecordQuery =
         serde_json::from_value(arguments.clone()).map_err(|e| bad(e.to_string()))?;
     let kind = query.kind.as_deref().unwrap_or_default();
-    let page = list_records(a, h, tenant, kind, &query).await?;
+    let page = list_records(&a.core, h, tenant, kind, &query).await?;
     serde_json::to_value(page).map_err(|e| bad(e.to_string()))
 }
 
 /// `GET /api/merchant/commerce/records/{kind}`
 pub(super) async fn records_http(
-    State(a): State<App>,
+    Shared(a): Shared<App>,
     h: RequestContext,
     Path(kind): Path<String>,
     Query(query): Query<RecordQuery>,
 ) -> Result<Json<RecordListing>> {
     let tenant = merchant(&a, &h)?;
-    Ok(Json(list_records(&a, &h, &tenant, &kind, &query).await?))
+    Ok(Json(
+        list_records(&a.core, &h, &tenant, &kind, &query).await?,
+    ))
 }
 
 /// The model whose units are asked for and the unit the page starts after.
@@ -692,7 +713,7 @@ const UNIT: &str = "unit:";
 
 /// `GET /api/merchant/commerce/usage/units`: what the open periods counted so far, per unit.
 pub(super) async fn units_http(
-    State(a): State<App>,
+    Shared(a): Shared<App>,
     h: RequestContext,
     Query(query): Query<UnitsQuery>,
 ) -> Result<Json<UnitsPage>> {
@@ -754,20 +775,9 @@ pub(super) async fn count(
 mod tests {
     use super::*;
 
-    fn models(list: &[(&str, &[&str])]) -> ActiveModels {
-        ActiveModels(
-            list.iter()
-                .map(|(id, promises)| {
-                    let promises = promises.iter().map(ToString::to_string).collect();
-                    (id.to_string(), promises)
-                })
-                .collect(),
-        )
-    }
-
     #[test]
     fn a_record_without_a_model_belongs_to_the_only_model_that_promises_it() {
-        let one = models(&[
+        let one = ActiveModels::of(&[
             ("tool-rental", &["loan_and_return"]),
             ("music", &["grant_access"]),
         ]);
@@ -776,7 +786,7 @@ mod tests {
             ["tool-rental", "", "offer-lines", "dtc-retail"]
         );
         assert_eq!(one.names(Kind::Rentals, "music"), ["music"]);
-        let two = models(&[
+        let two = ActiveModels::of(&[
             ("tool-rental", &["loan_and_return"]),
             ("bikes", &["loan_and_return"]),
         ]);
@@ -787,7 +797,7 @@ mod tests {
         );
         assert_eq!(two.all_names(Kind::Entitlements), None);
         // Retail without a model of its own names none; as an active model it keeps its records to itself.
-        let retail = models(&[
+        let retail = ActiveModels::of(&[
             ("tool-rental", &["loan_and_return"]),
             ("dtc-retail", &["deliver"]),
         ]);
@@ -819,7 +829,7 @@ mod tests {
 
     #[test]
     fn a_filter_names_only_what_the_kind_has() {
-        let none = models(&[]);
+        let none = ActiveModels::of(&[]);
         let refused = |kind, query: RecordQuery| query.filter(kind, &none).is_err();
         let state = |state: &str| RecordQuery {
             state: Some(state.into()),
@@ -854,7 +864,7 @@ mod tests {
 
     #[test]
     fn the_name_of_a_model_is_read_from_its_lock() {
-        let none = models(&[]);
+        let none = ActiveModels::of(&[]);
         let name = none
             .model_name(Some("tool-rental@2.1.0+named.1.rental.1"))
             .unwrap();

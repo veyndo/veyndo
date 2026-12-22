@@ -6,7 +6,7 @@ use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_intelligence::ports::AgentHost;
 
-/// The figures of the active business models. Their records belong to components this one does not depend on.
+/// The figures and lists of the active business models. Their records belong to components this one does not depend on.
 pub trait BusinessRecords: Send + Sync {
     fn figures<'a>(
         &'a self,
@@ -14,6 +14,21 @@ pub trait BusinessRecords: Send + Sync {
         h: &'a RequestContext,
         tenant: &'a str,
     ) -> PortFuture<'a, crate::domain::business_figures::BusinessFigures>;
+    /// The lists of business records a saved view can show, as the shop's models stand now.
+    fn sources<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+    ) -> PortFuture<'a, Vec<crate::domain::saved_view::Source>>;
+    /// One page of the list a resolved view shows, read with the rights of the caller.
+    fn page<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        view: &'a crate::domain::saved_view::Definition,
+        page: &'a crate::domain::saved_view::Page,
+    ) -> PortFuture<'a, Value>;
 }
 
 static BUSINESS_RECORDS: std::sync::OnceLock<Box<dyn BusinessRecords>> = std::sync::OnceLock::new();

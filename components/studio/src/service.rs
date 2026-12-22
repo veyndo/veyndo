@@ -10,6 +10,7 @@ pub mod proposal_apply;
 pub mod proposal_merge;
 pub mod proposal_simulation;
 pub mod reports;
+pub mod saved_views;
 pub mod staging;
 pub mod translation_worker;
 pub mod work_execution;

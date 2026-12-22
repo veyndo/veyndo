@@ -258,6 +258,7 @@ def verify(req, sql, check):
     assert rental(free[1])['depositCapturedMinor'] == 5000
     check('Every offered rental step runs once with the revision of its record, and every step left out is refused')
 
+    verify_order_steps(shop, goods, check)
     verify_access_and_usage(shop, orders[tools], tools, now)
     verify_payouts(shop, sql, orders[tools], tools, clerk, check)
     verify_duties(shop, orders[boats], reader, check)
@@ -271,6 +272,25 @@ def verify(req, sql, check):
     verify_refunded_payouts(money, check)
     verify_division(money, check)
     verify_metered(money, check)
+
+
+def verify_order_steps(shop, order, check):
+    """The order names the steps this member may run on it, and a step it left out is refused."""
+    def workflow(*permissions):
+        headers = shop.key(*permissions) if permissions else shop.owner
+        return headers, shop.req(f'/api/merchant/orders/{order}', headers=headers)
+    seen = {name: workflow(*permissions) for name, permissions in {
+        'owner': (), 'reader': ('orders.read', 'customers.pii'),
+        'clerk': ('orders.read', 'orders.write', 'customers.pii'),
+    }.items()}
+    steps = {name: {(step['kind'], step['state']) for step in answer['workflow']['actions']} for name, (_, answer) in seen.items()}
+    assert steps['owner'] and steps['reader'] == set() and steps['clerk'] <= steps['owner'], steps
+    headers, answer = seen['reader']
+    assert all('confirm' not in duty for duty in answer['workflow'].get('openObligations', [])), answer['workflow']
+    kind, state = sorted(steps['owner'])[0]
+    shop.req(f'/api/merchant/orders/{order}/transition', {'revision': answer['revision'], 'kind': kind, 'state': state, 'requestKey': 'reader-step'}, headers=headers, expected=403)
+    assert shop.req(f'/api/merchant/orders/{order}', headers=shop.owner)['revision'] == answer['revision']
+    check('The order detail offers a member with reading rights no step, and the step itself refuses them')
 
 
 def verify_places(shop, model, now):
