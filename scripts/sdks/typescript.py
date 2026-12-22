@@ -247,7 +247,7 @@ export class Mcp {
 
 def runtime(contract):
     kinds = ' | '.join(json.dumps(k) for k in contract.problem_kinds)
-    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean'}
+    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean', 'object': 'Record<string, unknown>', 'array': 'Array<Record<string, unknown>>'}
     fields = '\n'.join(f'  {name}{"" if required else "?"}: {"ProblemKind" if name == "kind" else types[kind]};'
                        for name, required, kind in contract.problem_fields)
     return RUNTIME.replace('__KINDS__', kinds).replace('__PROBLEM__', fields)

@@ -169,10 +169,11 @@ def problem_schema():
     kinds = [re.sub(r'(?<!^)([A-Z])', r'_\1', name).lower() for name in re.findall(r'^\s*([A-Z]\w*),', kinds_block, re.M)]
     struct = re.search(r'struct Problem \{(.*?)\n\}', text, re.S)[1]
     properties, required = {}, []
-    rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds}}
+    rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
+                  'Value': {'type': 'object', 'additionalProperties': True}}
     for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
-        inner = re.fullmatch(r'Option<(\w+)>', rust.strip())
+        inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>+', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
         if 'skip_serializing_if' not in attributes and not inner:
             required.append(key)
@@ -181,6 +182,10 @@ def problem_schema():
     properties['code'] = {'type': 'string', 'description': 'HTTP status code as a string (compatible legacy field)'}
     properties['status'] = {'type': 'integer'}
     properties['detail'] = {'type': 'string'}
+    text_field = {'type': 'string'}
+    properties['reasons'] = {'type': 'array', 'description': 'Every cause of a conflict that has several, for example why a business model has no plan in this shop.',
+                             'items': {'type': 'object', 'required': ['code', 'capabilityId'], 'properties': {
+                                 'code': text_field, 'capabilityId': text_field, 'message': text_field, 'requiredBy': text_field}}}
     required += ['code', 'status', 'detail']
     problem = {'type': 'object', 'description': 'One safe, actionable failure; never contains SQL or provider payloads.',
                'required': required, 'properties': properties}
