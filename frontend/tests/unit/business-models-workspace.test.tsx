@@ -38,71 +38,14 @@ const overview: OverviewData = {
       compiledDigest: "abcdef123456",
     },
   ],
-  agreements: [
-    {
-      agreementId: "agr-1",
-      modelId: "services",
-      modelVersion: "1.0.0",
-      status: "open",
-      openObligations: 2,
-    },
-  ],
-  pools: [{ resourceKey: "crane-1", totalCapacity: 3, unit: "device" }],
-  reservations: [
-    {
-      id: "slot-1",
-      resourceKey: "crane-1",
-      startsAt: 1_797_000_000,
-      endsAt: 1_797_086_400,
-      quantity: 1,
-    },
-  ],
-  entitlements: [
-    {
-      id: "e-1",
-      orderId: "o-3",
-      subjectId: "gym",
-      holderId: "h-1",
-      state: "active",
-      usedCount: 2,
-      maxUses: 5,
-    },
-  ],
-  rentals: [
-    {
-      id: "r-1",
-      orderId: "o-1",
-      resourceKey: "crane-1",
-      state: "handed_over",
-      depositMinor: 0,
-    },
-  ],
-  usagePeriods: [
-    { subscriptionId: "meter-7", periodKey: "2026-12", totalUnits: 150 },
-  ],
-  splits: [
-    {
-      orderId: "o-2",
-      currency: "EUR",
-      currencyScale: 2,
-      grossMinor: 10000,
-      shares: [
-        { partyId: "trader-a", role: "executor", shareMinor: 7500 },
-        { partyId: "trader-b", role: "service", shareMinor: 2500 },
-      ],
-      releasedParties: ["trader-b"],
-    },
-  ],
-  periodRatings: [
-    {
-      subscriptionId: "meter-7",
-      periodKey: "2026-12",
-      totalUnits: 150,
-      totalMinor: 750,
-      currency: "EUR",
-    },
-  ],
-  withheld: [],
+  totals: {
+    rentals: 30,
+    reservations: 4,
+    pools: 1,
+    entitlements: 0,
+    usage: 2,
+    agreements: 7,
+  },
 };
 const refused = () =>
   Promise.reject(
@@ -242,141 +185,131 @@ describe("ActiveBusinessModels", () => {
 });
 
 describe("BusinessObjectsView", () => {
+  const models = {
+    models: [
+      model("rental", "1.0.0", "loan_and_return"),
+      model("usage-billing", "1.0.0", "meter_usage"),
+    ],
+  };
   const show = (
     view: BusinessViewId,
-    answer: () => Promise<unknown> = async () => overview,
-    onOpenWorkspace = () => {},
+    answer: (path: string, body?: unknown) => unknown = () => models,
+    props: object = {},
   ) => {
-    const request = vi.fn((path: string) =>
-      path === "/api/merchant/commerce/models/active"
-        ? Promise.resolve({
-            models: [
-              model("rental", "1.0.0", "loan_and_return"),
-              model("usage-billing", "1.0.0", "meter_usage"),
-            ],
-          })
-        : answer(),
-    );
+    const request = vi.fn(async (path: string, body?: unknown) => {
+      const kind = /\/records\/(\w+)/.exec(path)?.[1];
+      return kind
+        ? {
+            kind,
+            total: 0,
+            elements: [],
+            nextCursor: null,
+            orderNumbers: {},
+            create: [],
+            withheld: [],
+          }
+        : answer(path, body);
+    });
     render(
       <LocaleProvider>
         <QueryProvider scope={`${view}:${Math.random()}`}>
           <BusinessObjectsView
             view={view}
             request={request as never}
-            onOpenWorkspace={onOpenWorkspace}
+            onOpenWorkspace={() => {}}
+            {...props}
           />
         </QueryProvider>
       </LocaleProvider>,
     );
     return request;
   };
-  const table = async (name: string) =>
-    within(await screen.findByRole("region", { name }))
-      .getAllByRole("row")
-      .slice(1)
-      .map((row) =>
-        within(row)
-          .getAllByRole("cell")
-          .map((cell) => cell.textContent),
-      );
+  const headings = () =>
+    screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
 
-  it("lists machines, reservations and handovers of a rental business with its own offer lines", async () => {
+  it.each([
+    ["reservations", ["Machines", "Reservations", "Handovers and returns"]],
+    ["metering", ["Metered periods"]],
+    ["access", ["Access rights"]],
+    ["agreements", ["Contracts"]],
+    ["settlements", ["Traders and payouts"]],
+  ] as [BusinessViewId, string[]][])(
+    "lists the records of the %s view",
+    async (view, expected) => {
+      show(view, () => ({ models: [] }));
+      await waitFor(() =>
+        expect(screen.getAllByText("0 of 0")).toHaveLength(expected.length),
+      );
+      expect(headings()).toEqual(expected);
+    },
+  );
+
+  it("shows the promises of its own models and opens their records", async () => {
     const open = vi.fn();
-    show("reservations", undefined, open);
+    const request = show("reservations", undefined, { onOpenWorkspace: open });
     expect(
       screen.getByRole("heading", {
         level: 1,
         name: "Machines & reservations",
       }),
     ).toBeInTheDocument();
-    expect(await table("Machines")).toEqual([["crane-1", "3 device"]]);
-    const [slot] = await table("Reservations");
-    expect([slot![0], slot![3], slot![4]]).toEqual([
-      "crane-1",
-      "1",
-      "Not ordered yet",
-    ]);
-    expect(await table("Handovers and returns")).toEqual([
-      ["crane-1", "o-1", "Handed over"],
-    ]);
-    expect(await screen.findByText("rental: rental-line")).toBeInTheDocument();
+    expect(await screen.findByText(/rental-line/)).toBeInTheDocument();
     expect(screen.queryByText(/usage-billing-line/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open the list" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/records/rentals?limit=30&model=rental",
+      ),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Open the full workspace" }),
     );
     expect(open).toHaveBeenCalledOnce();
   });
 
-  it("lists metered periods, payouts per trader, access rights and contracts", async () => {
-    show("metering");
-    expect(await table("Metered periods")).toEqual([
-      ["meter-7", "2026-12", "150", "€7.50"],
-    ]);
-    show("settlements");
-    expect(await table("Traders and payouts")).toEqual([
-      ["trader-a", "o-2", "€75.00", "Open"],
-      ["trader-b", "o-2", "€25.00", "Released"],
-    ]);
-    show("access");
-    expect(await table("Access rights")).toEqual([
-      ["gym", "o-3", "2 / 5", "Active"],
-    ]);
-    show("agreements");
-    expect(await table("Contracts")).toEqual([
-      ["agr-1", "Services & SLA (1.0.0)", "2", "Open"],
-    ]);
-  });
-
-  it("shows usage without its amounts to a member who may not read payments", async () => {
-    show("metering", async () => ({
-      ...overview,
-      splits: [],
-      periodRatings: [],
-      withheld: ["splits", "periodRatings"],
-    }));
-    expect(await table("Metered periods")).toEqual([
-      ["meter-7", "2026-12", "150", "Not visible to your role"],
-    ]);
-  });
-
-  it("shows a refusal with a retry instead of an empty business", async () => {
+  it("names a failure to load the models with a retry and keeps the records", async () => {
     let allowed = false;
-    show("reservations", () =>
-      allowed ? Promise.resolve(overview) : refused(),
-    );
+    show("reservations", () => (allowed ? models : refused()));
     const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "The active business models could not be loaded",
+    );
     expect(alert).toHaveTextContent("Your role does not permit this action");
-    expect(screen.queryByText("No records yet.")).toBeNull();
-    expect(await screen.findByText("Not loaded")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText("0 of 0")).toHaveLength(3));
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await table("Machines")).toEqual([["crane-1", "3 device"]]);
+    expect(await screen.findByText(/rental-line/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
 describe("ModularCommerceManager", () => {
-  const manager = (
-    answer: () => Promise<unknown>,
-    selectBusinessModel = () => {},
-  ) =>
+  const manager = (answer: () => Promise<unknown>, props: object = {}) => {
+    const request = vi.fn((path: string, _body?: unknown) =>
+      path === "/api/merchant/commerce/overview"
+        ? answer()
+        : path.includes("/records/")
+          ? Promise.resolve({ total: 12, elements: [] })
+          : Promise.resolve({
+              models: [model("rental", "1.0.0", "loan_and_return")],
+            }),
+    );
     render(
       <LocaleProvider>
-        <ModularCommerceManager
-          request={
-            ((path: string) =>
-              path === "/api/merchant/commerce/overview"
-                ? answer()
-                : Promise.resolve({
-                    models: [model("rental", "1.0.0", "loan_and_return")],
-                  })) as never
-          }
-          focusedModelId="rental"
-          selectBusinessModel={selectBusinessModel}
-          activeModels={(published) => <p>{published.length} published</p>}
-        />
+        <QueryProvider scope={String(Math.random())}>
+          <ModularCommerceManager
+            request={request as never}
+            focusedModelId="rental"
+            activeModels={(published) => <p>{published.length} published</p>}
+            {...props}
+          />
+        </QueryProvider>
       </LocaleProvider>,
     );
+    return request;
+  };
 
   it("shows a refused overview instead of counting zero records", async () => {
     let allowed = false;
@@ -386,33 +319,76 @@ describe("ModularCommerceManager", () => {
       "The business overview could not be loaded",
     );
     expect(alert).toHaveTextContent("Your role does not permit this action");
-    const workspace = screen.getByRole("region", {
-      name: "Generated model workspace",
-    });
     expect(
-      await within(workspace).findByText("Not loaded"),
-    ).toBeInTheDocument();
-    expect(within(workspace).queryByText("0")).toBeNull();
+      screen.queryByRole("region", { name: "Records of your shop" }),
+    ).toBeNull();
+    const workspace = screen.getByRole("region", {
+      name: "What the model promises",
+    });
+    expect(await within(workspace).findByText("12")).toBeInTheDocument();
     expect(screen.getByText("1 published")).toBeInTheDocument();
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(within(workspace).getByText("1")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "Records of your shop" }),
+    ).toHaveTextContent("Handovers and returns: 30");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("previews a listed model everywhere in Studio and names lists the role leaves out", async () => {
-    const select = vi.fn();
-    manager(
-      async () => ({ ...overview, splits: [], withheld: ["splits"] }),
-      select,
+  it("counts the shop's records, opens their lists and names the ones the role leaves out", async () => {
+    const onOpenRecords = vi.fn();
+    manager(async () => overview, { onOpenRecords });
+    const records = await screen.findByRole("region", {
+      name: "Records of your shop",
+    });
+    const row = (heading: string) =>
+      within(records)
+        .getAllByRole("listitem")
+        .find((item) => item.textContent!.startsWith(heading))!;
+    expect(row("Handovers and returns")).toHaveTextContent("30");
+    expect(row("Access rights")).toHaveTextContent("0");
+    expect(row("Traders and payouts")).toHaveTextContent(
+      "Not visible to your role",
     );
-    expect(
-      await screen.findByText(/Your role does not include every list/),
-    ).toBeInTheDocument();
-    const row = screen
-      .getAllByRole("listitem")
-      .find((item) => item.textContent!.startsWith("crane-fleet@1.0.0"))!;
+    expect(within(row("Traders and payouts")).queryByRole("button")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Open the list: Handovers and returns",
+      }),
+    );
+    expect(onOpenRecords).toHaveBeenLastCalledWith("rentals");
+    fireEvent.click(
+      within(
+        screen.getByRole("region", { name: "What the model promises" }),
+      ).getByRole("button"),
+    );
+    expect(onOpenRecords).toHaveBeenLastCalledWith("rentals", "rental");
+  });
+
+  it("previews a published model everywhere in Studio", async () => {
+    const select = vi.fn();
+    manager(async () => overview, { selectBusinessModel: select });
+    const row = (await screen.findAllByRole("listitem")).find((item) =>
+      item.textContent!.startsWith("crane-fleet@1.0.0"),
+    )!;
     fireEvent.click(within(row).getByRole("button"));
     expect(select).toHaveBeenCalledWith("crane-fleet", false);
+  });
+
+  it("starts without any sample value and sends nothing the member did not enter", async () => {
+    const request = manager(async () => overview);
+    await screen.findByRole("region", { name: "Records of your shop" });
+    // The version a new model starts with, and the member's own identity and design in the agent preview below.
+    expect(
+      screen
+        .getAllByRole<HTMLInputElement>("textbox")
+        .flatMap((field) => field.value || []),
+    ).toEqual(["1.0.0", "@self", "editorial"]);
+    for (const name of [
+      "Generate 3 brand directions",
+      "Compile & persist custom JSON",
+    ])
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    expect(request.mock.calls.filter(([, body]) => body)).toEqual([]);
   });
 });

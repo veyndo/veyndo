@@ -153,6 +153,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `finishes`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
+- `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`

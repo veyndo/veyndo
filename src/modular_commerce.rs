@@ -36,7 +36,7 @@ use veyndo_kernel::binding::{
     OfferVersion as KernelOfferVersion,
 };
 use veyndo_kernel::effects::{AttestationMode, DeterministicEffectAdapter};
-use veyndo_kernel::eis::buyer::{BUYER_VERBS, Subject as EisSubject};
+use veyndo_kernel::eis::buyer::{BUYER_VERBS, Subject as EisSubject, is_storefront};
 use veyndo_kernel::eis::{
     EisExecutionTrace, EvaluatorSummary, all_eis_verbs, build_action_space_report, build_mcp_tools,
     execute_eis_verb_traced, normalize_eis_verb_name, published_rule,
@@ -62,14 +62,16 @@ use veyndo_kernel::traits::{
 use veyndo_kernel::valuation::{
     ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput,
 };
-use veyndo_orders::domain::kernel_steps::{PAY_OUT_SHARES, SPLIT_SETTLEMENT};
+use veyndo_orders::domain::kernel_steps::{LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
+use veyndo_orders::domain::record_steps::{ACCESS_STEPS, RENTAL_STEPS};
 use veyndo_orders::ports::{OrderFact, mirror_of, order_of};
 use veyndo_orders::service::order_stage::{OrderStage, stage};
 use veyndo_orders::store::commerce_models as order_store;
 use veyndo_orders::store::order_mutation::lock_data;
 use veyndo_payments::domain::payouts::SettlementSplit;
+use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::settlement_splits as split_store;
 use veyndo_pricing::domain::offer::SubjectRef;
 use veyndo_pricing::store::metering as meter_store;
@@ -77,7 +79,11 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod checkout;
+mod duties;
+pub(crate) mod figures;
+mod listing;
 mod metering;
+mod offers;
 mod records;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
@@ -229,6 +235,9 @@ struct CreateRentalReq {
     allocation_id: Option<String>,
     #[serde(default)]
     deposit_minor: i64,
+    /// When the rental starts and is due back, in seconds since 1970; a held window has its own.
+    starts_at: Option<i64>,
+    ends_at: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -1220,6 +1229,55 @@ fn obligation_to_settle(
         .ok_or_else(|| conflict("Agreement conflict or no remaining open obligations"))
 }
 
+/// Partners are paid by releasing their shares, so their obligation ends by no other word while a share waits.
+async fn partners_are_paid(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    agreement: &veyndo_kernel::binding::Agreement,
+    type_uri: &str,
+) -> Result<()> {
+    if LineKind::of_obligation(type_uri) == Some(LineKind::Settlement)
+        && split_store::share_waits(conn, tenant, order_of(agreement)).await?
+    {
+        return Err(conflict("The shares of this order are not paid out yet"));
+    }
+    Ok(())
+}
+
+/// The obligation an attestation names.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AttestedObligation {
+    #[serde(alias = "agreement_id")]
+    agreement_id: String,
+    #[serde(alias = "obligation_id")]
+    obligation_id: String,
+}
+
+/// An attestation is held to the same rule as a settlement. What it leaves unnamed or unknown is refused by the kernel.
+async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<()> {
+    let Ok(named) = AttestedObligation::deserialize(args) else {
+        return Ok(());
+    };
+    let mut tx = a.core.db.begin().await?;
+    if let Some(agreement) = veyndo_orders::ports::kernel()?
+        .find_agreement(&mut tx, tenant, &named.agreement_id)
+        .await?
+    {
+        let obligations = PgKernelStore::list_obligations_in_conn(&mut tx, tenant, &agreement.id)
+            .await
+            .map_err(map_kernel_err)?;
+        for (_, obligation) in obligations
+            .iter()
+            .filter(|(id, one)| *id == named.obligation_id || one.node_key == named.obligation_id)
+        {
+            partners_are_paid(&mut tx, tenant, &agreement, &obligation.type_uri).await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
     let Some(agreement) = agreement_for(&mut tx, t, &req.agreement_id, "settle_agreement").await?
@@ -1256,6 +1314,7 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
         ));
     }
     let obligation = obligation_to_settle(obligations, req.obligation.as_deref())?;
+    partners_are_paid(&mut tx, t, &agreement, &obligation.1.type_uri).await?;
     let key = format!("settle:{}:{}:{}", agreement.id, obligation.0, req.revision);
     let written = facts::settle(
         &mut tx,
@@ -1964,6 +2023,8 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
+    let provider = payout_provider::connected(&mut tx, t).await?;
+    let stored = split_store::record_split(&mut tx, t, &order, &req.split, provider).await?;
     let mut posted = None;
     if let Some(agreement) = &agreement {
         let bundle = build_split_ledger_tx(t, &agreement.id, &order, &req.split)?;
@@ -1981,7 +2042,6 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         )
         .await?;
     }
-    let stored = split_store::record_split(&mut tx, t, &order, &req.split).await?;
     tx.commit().await?;
     let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
     describe_posting(&mut val, agreement.as_ref(), posted);
@@ -2004,8 +2064,20 @@ async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
-    let (currency, released_minor) =
-        split_store::release_party_payout(&mut tx, t, &order, &req.party_id, req.revision).await?;
+    let provider = payout_provider::hold(&mut tx, t).await?;
+    let split_store::PaidShare {
+        currency,
+        released_minor,
+        last,
+    } = split_store::release_party_payout(
+        &mut tx,
+        t,
+        &order,
+        &req.party_id,
+        req.revision,
+        provider,
+    )
+    .await?;
     let mut posted = None;
     if let Some(agreement) = &agreement {
         let bundle = build_payout_ledger_tx(
@@ -2022,7 +2094,15 @@ async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<
             &mut tx,
             t,
             agreement,
-            (PAY_OUT_SHARES, AttestationMode::Evidence),
+            // The payout is owed until the last share is paid.
+            (
+                PAY_OUT_SHARES,
+                if last {
+                    AttestationMode::SettleWhenReady
+                } else {
+                    AttestationMode::Evidence
+                },
+            ),
             (
                 "settlement.paid_out",
                 json!({"partyId": req.party_id, "releasedMinor": released_minor, "currency": currency, "ledgerTransactionId": posted}),
@@ -3042,6 +3122,8 @@ struct BusinessOverview {
     splits: Vec<split_store::StoredSettlementSplit>,
     period_ratings: Vec<meter_store::PeriodRatingRow>,
     withheld: Vec<&'static str>,
+    /// How many records of each kind the shop has; the lists above hold only the newest.
+    totals: BTreeMap<&'static str, i64>,
 }
 
 /// A metered period without its price.
@@ -3066,9 +3148,10 @@ async fn commerce_overview_http(
         permit(&h, "settings.read")?;
     }
     let amounts = records && permit(&h, "payments.read").is_ok();
-    let mut tx = a.core.db.begin().await?;
+    let mut tx = a.core.db.begin_read_snapshot().await?;
     let mut view = BusinessOverview {
         models: order_store::list_model_definitions(&mut tx, &t).await?,
+        totals: listing::totals(&mut tx, &t, &h).await?,
         ..Default::default()
     };
     if records {
@@ -3587,9 +3670,13 @@ async fn eis_execute_core(
     if enforce_merchant_rbac {
         crate::glass_ops_psp::admit_effect_request(h, &args)?;
     }
+    let scope = actor.scope(tenant_id.clone());
+    // The kernel itself keeps a buyer to the obligations of the buyer side.
+    if resolved_canon == Some("submit_attestation") && !is_storefront(&scope) {
+        attestation_is_due(a, &tenant_id, &args).await?;
+    }
     let lock = host_project_lock_from_registry(registry);
-    let trace_tenant = tenant_id.clone();
-    let scope = actor.scope(tenant_id);
+    let trace_tenant = tenant_id;
     let req_started = std::time::Instant::now();
     let api_started_epoch_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -4084,7 +4171,7 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.rentals.transition",
-        "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity",
+        "Advance a rental (handover, return_clean, claim_damage with damageMinor, close)",
     ),
     (
         "commerce.metering.record",
@@ -4100,11 +4187,15 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.splits.release",
-        "Release a party payout after verifying KYC/verification gating",
+        "Release a party payout; the server allows it only while a verified payout provider is connected",
     ),
     (
         "commerce.splits.refund",
         "Record a proportional or party-targeted refund split against an order ledger",
+    ),
+    (
+        "commerce.records.list",
+        "List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record",
     ),
     (
         "commerce.reconcile",
@@ -4193,7 +4284,7 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
         "commerce.splits.record" | "commerce.splits.release" | "commerce.splits.refund" => {
             "payments.manage"
         }
-        "commerce.reconcile" => "orders.read",
+        "commerce.reconcile" | "commerce.records.list" => "orders.read",
         "commerce.tasks.plan" => "settings.read",
         "commerce.tools.discover" => "apps.read",
         other if other.starts_with("commerce.eis.") => {
@@ -4293,12 +4384,23 @@ fn schema_core(name: &str) -> Option<Value> {
             },
             "required": ["orderId", "subjectId", "holderId", "paid"]
         }),
-        "commerce.entitlements.transition" | "commerce.rentals.transition" => json!({
+        "commerce.entitlements.transition" => json!({
             "type": "object",
             "properties": {
                 "id": {"type": "string", "minLength": 1},
-                "action": {"type": "string", "minLength": 1},
-                "revision": {"type": "integer", "minimum": 1}
+                "action": {"type": "string", "enum": ACCESS_STEPS},
+                "revision": {"type": "integer", "minimum": 1},
+                "newValidUntil": {"type": "integer", "description": "The new end of the access when it is renewed, in seconds since 1970."}
+            },
+            "required": ["id", "action", "revision"]
+        }),
+        "commerce.rentals.transition" => json!({
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "action": {"type": "string", "enum": RENTAL_STEPS},
+                "revision": {"type": "integer", "minimum": 1},
+                "damageMinor": {"type": "integer", "minimum": 0, "description": "What claim_damage keeps of the deposit, in minor units."}
             },
             "required": ["id", "action", "revision"]
         }),
@@ -4308,7 +4410,9 @@ fn schema_core(name: &str) -> Option<Value> {
                 "orderId": {"type": "string", "minLength": 1},
                 "resourceKey": {"type": "string", "minLength": 1},
                 "allocationId": {"type": "string"},
-                "depositMinor": {"type": "integer", "minimum": 0}
+                "depositMinor": {"type": "integer", "minimum": 0},
+                "startsAt": {"type": "integer"},
+                "endsAt": {"type": "integer", "description": "When the rented thing is due back, in seconds since 1970."}
             },
             "required": ["orderId", "resourceKey", "depositMinor"]
         }),
@@ -4371,6 +4475,7 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
             },
             "required": ["orderId", "refundMinor", "revision"]
         }),
+        "commerce.records.list" => listing::schema(),
         "commerce.reconcile" => json!({
             "type": "object",
             "properties": {
@@ -4542,6 +4647,7 @@ pub(crate) async fn invoke_capability(
             )
             .await
         }
+        "commerce.records.list" => listing::invoke(a, h, &t, v).await,
         "commerce.reconcile" => {
             exec_reconcile_order(
                 a,
@@ -4685,6 +4791,21 @@ fn core_router() -> Router<App> {
         )
 }
 
+/// Paged lists of the records behind the business models.
+fn records_router() -> Router<App> {
+    Router::new()
+        .secure_route(
+            "/api/merchant/commerce/records/{kind}",
+            &[("GET", "orders.read")],
+            get(listing::records_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/orders/{id}/obligations",
+            &[("GET", "orders.read")],
+            get(duties::obligations_http),
+        )
+}
+
 fn surface_and_eis_router() -> Router<App> {
     Router::new()
         .secure_route(
@@ -4799,6 +4920,7 @@ fn surface_and_eis_router() -> Router<App> {
 /// Mount all modular commerce routes with explicit RBAC guards.
 pub(crate) fn router() -> Router<App> {
     core_router()
+        .merge(records_router())
         .merge(surface_and_eis_router())
         .merge(crate::modular_commerce_v4::router())
         .merge(crate::glass_ops::router())

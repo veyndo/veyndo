@@ -1,6 +1,6 @@
 //! Account-level provider calls (payouts, balances, card readers): the shop's ready provider accounts whose installed contract declares a capability, and one identity-checked call to that account's pinned service.
 use crate::ports::Gateway;
-use crate::store::provider_accounts;
+use crate::store::provider_accounts::{self, Account, ProviderPackage};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_app_model::payment_provider::ProviderContract;
@@ -27,6 +27,30 @@ pub async fn resolve(
 ) -> Result<Vec<Bound>> {
     let packages = provider_accounts::packages(&a.db, tenant).await?;
     let accounts = provider_accounts::accounts(&a.db, tenant).await?;
+    Ok(offering(&packages, accounts, capability, app, channel))
+}
+
+/// Whether a method of the package's provider contract declares `capability`.
+pub(crate) fn declares(package: &ProviderPackage, capability: &str) -> bool {
+    package
+        .contract
+        .clone()
+        .and_then(|c| serde_json::from_value::<ProviderContract>(c).ok())
+        .is_some_and(|c| {
+            c.methods
+                .iter()
+                .any(|m| m.capabilities.iter().any(|v| v == capability))
+        })
+}
+
+/// The ready accounts whose package is active and declares `capability`.
+fn offering(
+    packages: &[ProviderPackage],
+    accounts: Vec<Account>,
+    capability: &str,
+    app: Option<&str>,
+    channel: Option<&str>,
+) -> Vec<Bound> {
     let mut bound = Vec::new();
     for account in accounts {
         if !account.ready
@@ -38,16 +62,7 @@ pub async fn resolve(
         let Some(package) = packages.iter().find(|p| p.id == account.app && p.active) else {
             continue;
         };
-        let declares = package
-            .contract
-            .clone()
-            .and_then(|c| serde_json::from_value::<ProviderContract>(c).ok())
-            .is_some_and(|c| {
-                c.methods
-                    .iter()
-                    .any(|m| m.capabilities.iter().any(|v| v == capability))
-            });
-        if declares {
+        if declares(package, capability) {
             bound.push(Bound {
                 app: account.app,
                 version: package.version.clone(),
@@ -57,7 +72,7 @@ pub async fn resolve(
             });
         }
     }
-    Ok(bound)
+    bound
 }
 
 /// Exactly one account for `capability`, or a clear error naming the missing choice.

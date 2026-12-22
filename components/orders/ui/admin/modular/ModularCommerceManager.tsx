@@ -1,7 +1,8 @@
-/** Modular commerce operator console: TaskSpec surface generation, model composition, live PostgreSQL operations, design preview and release checks. */
+/** The business-model workspace: the records of the shop per kind, what each model promises, and composing, previewing and publishing models. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import {
   ControlledWorkspaceRenderer,
   derivePatternsFromTasks,
@@ -17,7 +18,10 @@ import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
-import { overviewCounts, type OverviewData } from "./business-overview";
+import { recordKinds, type OverviewData } from "./business-overview";
+import { useRecordText } from "./record-i18n";
+import { recordHeading } from "./RecordDirectory";
+import type { RecordKind } from "./record-lists";
 
 const PROFILES: ProfileOptionId[] = [
   "physical-goods",
@@ -64,51 +68,18 @@ type DesignView = {
   audits: Array<{ passed: boolean; openDecisions: string[] }>;
 };
 
-const DEFAULT_CUSTOM_MODEL = JSON.stringify(
-  {
-    rootId: "nordmess-custom",
-    versionReq: "^1.0.0",
-    definitions: [
-      {
-        id: "nordmess-metering-sub",
-        version: "1.0.0",
-        parameters: {},
-        entries: [
-          {
-            kind: "capability",
-            entryId: "metering",
-            capability: "pricing.metering",
-            version: "^1.0.0",
-          },
-        ],
-        exports: ["metering"],
-      },
-      {
-        id: "nordmess-custom",
-        version: "1.0.0",
-        parameters: {},
-        entries: [
-          {
-            kind: "capability",
-            entryId: "fulfilment",
-            capability: "orders.fulfilment",
-            version: "^1.0.0",
-          },
-          {
-            kind: "sub_model",
-            instanceId: "usage",
-            modelId: "nordmess-metering-sub",
-            version: "^1.0.0",
-            bindings: {},
-          },
-        ],
-        exports: ["fulfilment", "usage.metering"],
-      },
-    ],
-  },
-  null,
-  2,
-);
+/** The records the operations of a task work with. */
+const kindsOfOperations: [string, RecordKind][] = [
+  ["commerce.rentals.", "rentals"],
+  ["commerce.capacity.pool.", "pools"],
+  ["commerce.capacity.", "reservations"],
+  ["commerce.entitlements.", "entitlements"],
+  ["commerce.metering.", "usage"],
+  ["commerce.splits.", "splits"],
+  ["commerce.agreements.", "agreements"],
+];
+const kindOfOperation = (operation: string) =>
+  kindsOfOperations.find(([prefix]) => operation.startsWith(prefix))?.[1];
 
 const TARIFF_FIELDS = [
   "tariffUnit",
@@ -144,6 +115,7 @@ export default function ModularCommerceManager({
   focusedModelId,
   selectBusinessModel,
   activeModels,
+  onOpenRecords,
 }: {
   request: RequestFn;
   /** The saved choice of business models, rendered from the published ones. */
@@ -152,10 +124,14 @@ export default function ModularCommerceManager({
   focusedModelId?: string;
   selectBusinessModel?: (id: string, reload?: boolean) => void;
   onStudioProposal?: (proposal: StudioProposal) => void;
+  /** Opens the list of a kind of record, for one model when it is named. */
+  onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
   const { m, profileName, channelName } = useModularText();
+  const { r } = useRecordText();
+  const { number } = useLocale();
   const [profile, setProfile] = useState<string>(
-    focusedModelId ?? "combined-messdienst",
+    focusedModelId ?? "physical-goods",
   );
   const [selection, setSelection] = useState<string[]>([]);
   const [compositionId, setCompositionId] = useState("");
@@ -167,20 +143,8 @@ export default function ModularCommerceManager({
     selectBusinessModel?.(id, reload);
   }
   const [channel, setChannel] = useState<ChannelOptionId>("storefront");
-  const [keyword, setKeyword] = useState("commerce");
-  const [brandName, setBrandName] = useState("NordMess");
-  const [resourceKey, setResourceKey] = useState("sensor-kit");
-  const [capacity, setCapacity] = useState("4");
-  const [orderId, setOrderId] = useState("ord-1");
-  const [subId, setSubId] = useState("sub-1");
-  const [meterQty, setMeterQty] = useState("150");
-  const [meterUnit, setMeterUnit] = useState("unit");
-  const [meterPeriod, setMeterPeriod] = useState(() =>
-    new Date().toISOString().slice(0, 7),
-  );
-  const [subCapability, setSubCapability] = useState("pricing.metering");
-  const [subjectKey, setSubjectKey] = useState("portal-pro");
-  const [partnerId, setPartnerId] = useState("partner-installer");
+  const [keyword, setKeyword] = useState("");
+  const [brandName, setBrandName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState("");
@@ -190,7 +154,7 @@ export default function ModularCommerceManager({
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [modelsList, setModelsList] = useState<DynamicModelSummary[]>([]);
-  const [customJson, setCustomJson] = useState(DEFAULT_CUSTOM_MODEL);
+  const [customJson, setCustomJson] = useState("");
 
   const loadOverview = useCallback(async () => {
     const failures: string[] = [];
@@ -199,9 +163,7 @@ export default function ModularCommerceManager({
     try {
       const ov = (await request("/api/merchant/commerce/overview")) as
         OverviewData | undefined;
-      if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
-        setOverview(ov);
-      }
+      if (ov && Array.isArray(ov.models) && ov.totals) setOverview(ov);
     } catch (e) {
       setOverview(null);
       failed(e);
@@ -222,68 +184,6 @@ export default function ModularCommerceManager({
     void loadOverview();
   }, [loadOverview]);
 
-  const mcpArgsForOperation = (op: string): Record<string, unknown> => {
-    switch (op) {
-      case "catalog.search":
-      case "merchant.products":
-        return { limit: 5 };
-      case "commerce.capacity.reserve":
-        return { resourceKey, startsAt: 9000, endsAt: 9720, quantity: 1 };
-      case "commerce.capacity.release":
-        return { id: "alloc-1" };
-      case "commerce.metering.record":
-        return {
-          subscriptionId: subId,
-          externalEventId: `adm-task-${Date.now()}`,
-          source: "studio-task",
-          meterUnit,
-          quantity: Math.max(0, Number.parseInt(meterQty, 10) || 1),
-          periodKey: meterPeriod,
-        };
-      case "commerce.metering.rate":
-        return { subscriptionId: subId, periodKey: meterPeriod };
-      case "commerce.entitlements.grant":
-        return {
-          orderId,
-          subjectId: subjectKey,
-          holderId: orderId,
-          paid: true,
-          maxUses: 5,
-        };
-      case "commerce.reconcile":
-        return { orderId, openBalanceMinor: 0 };
-      case "commerce.splits.record":
-        return {
-          orderId,
-          split: {
-            currency: "EUR",
-            currencyScale: 2,
-            grossMinor: 10000,
-            shares: [
-              {
-                partyId: partnerId,
-                role: "service",
-                obligationId: "ob-svc",
-                shareMinor: 2500,
-                providerVerified: true,
-              },
-              {
-                partyId: "platform",
-                role: "executor",
-                obligationId: "ob-main",
-                shareMinor: 7500,
-                providerVerified: true,
-              },
-            ],
-          },
-        };
-      case "commerce.splits.release":
-        return { orderId, partyId: partnerId, revision: 1 };
-      default:
-        return {};
-    }
-  };
-
   const [bindings, setBindings] = useState<Record<string, string>>({});
   const [priceProducts, setPriceProducts] = useState<Record<string, string>>(
     {},
@@ -296,6 +196,7 @@ export default function ModularCommerceManager({
       .find((model) => model.id === id)
       ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
     [];
+  const selected = modelsList.find((item) => item.id === profile);
   const composition = {
     rootId: compositionId,
     versionReq: "=" + compositionVersion,
@@ -362,6 +263,39 @@ export default function ModularCommerceManager({
         </Notice>
       )}
       {activeModels?.(modelsList)}
+
+      {overview && (
+        <section className="panel" aria-label={m("overviewHeading")}>
+          <h2>{m("overviewHeading")}</h2>
+          <p>{m("overviewHint")}</p>
+          <ul>
+            {recordKinds.map((kind) => {
+              const total = overview.totals[kind];
+              return (
+                <li key={kind}>
+                  {m(recordHeading[kind])}:{" "}
+                  <strong>
+                    {total === undefined ? m("recordsWithheld") : number(total)}
+                  </strong>{" "}
+                  {total !== undefined && onOpenRecords && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      aria-label={r("about", {
+                        step: r("openRecords"),
+                        record: m(recordHeading[kind]),
+                      })}
+                      onClick={() => onOpenRecords(kind)}
+                    >
+                      {r("openRecords")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="panel" aria-label={m("profileLabel")}>
         <div className="field-row">
@@ -433,84 +367,6 @@ export default function ModularCommerceManager({
             disabled={busy}
             onClick={() =>
               run(
-                async () => {
-                  const compiled = (await request(
-                    "/api/merchant/commerce/models/compile",
-                    {
-                      rootId: profile,
-                      versionReq: "^1.0.0",
-                      definitions: [
-                        {
-                          id: `${profile}-sub`,
-                          version: "1.0.0",
-                          parameters: {},
-                          entries: [
-                            {
-                              kind: "capability",
-                              entryId: "linked",
-                              capability: subCapability,
-                              version: "^1.0.0",
-                            },
-                          ],
-                          exports: ["linked"],
-                        },
-                        {
-                          id: profile,
-                          version: "1.0.0",
-                          parameters: {},
-                          entries: [
-                            {
-                              kind: "capability",
-                              entryId: "core",
-                              capability: "orders.fulfilment",
-                              version: "^1.0.0",
-                            },
-                            {
-                              kind: "sub_model",
-                              instanceId: "sub",
-                              modelId: `${profile}-sub`,
-                              version: "^1.0.0",
-                              bindings: {},
-                            },
-                          ],
-                          exports: ["core", "sub.linked"],
-                        },
-                      ],
-                    },
-                  )) as { digest: string };
-                  await request("/api/merchant/commerce/agreements", {
-                    agreementId: `agr-${profile}-${Date.now()}`,
-                    modelId: profile,
-                    modelVersion: "1.0.0",
-                    compiledDigest: compiled.digest,
-                    providers: { [subCapability]: "1.0.0" },
-                    obligations: [{ id: "ob-1", kind: "entitlement" }],
-                    openObligations: 1,
-                  });
-                  return compiled;
-                },
-                (compiled) =>
-                  setSummary(
-                    `${profile} + ${subCapability} · ${compiled.digest.slice(0, 12)}`,
-                  ),
-              )
-            }
-          >
-            {m("compileDemoModel")}
-          </Button>
-          <label>
-            <span>{m("subModelLabel")}</span>
-            <TextInput
-              value={subCapability}
-              onChange={(e) => setSubCapability(e.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
                 () =>
                   request("/api/merchant/commerce/release/status") as Promise<{
                     operationsCount: number;
@@ -559,287 +415,19 @@ export default function ModularCommerceManager({
           <Button
             type="button"
             tone="secondary"
-            disabled={busy}
+            disabled={busy || !brandName.trim()}
             onClick={() =>
               run(
                 () =>
                   request("/api/merchant/commerce/design/plan", {
                     profileId: profile,
-                    brandName,
+                    brandName: brandName.trim(),
                   }) as Promise<DesignView>,
                 (res) => setDesign(res),
               )
             }
           >
             {m("previewDesign")}
-          </Button>
-        </div>
-      </section>
-
-      <section className="panel" aria-label={m("opsHeading")}>
-        <h2>{m("opsHeading")}</h2>
-        <div className="field-row">
-          <label>
-            <span>{m("resourceKey")}</span>
-            <TextInput
-              value={resourceKey}
-              onChange={(e) => setResourceKey(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>{m("capacityCount")}</span>
-            <TextInput
-              type="number"
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                () =>
-                  request("/api/merchant/commerce/capacity/pools", {
-                    resourceKey,
-                    totalCapacity: Math.max(
-                      1,
-                      Number.parseInt(capacity, 10) || 1,
-                    ),
-                    unit: "unit",
-                  }),
-                () => setSummary(`${resourceKey} (${capacity})`),
-              )
-            }
-          >
-            {m("savePool")}
-          </Button>
-        </div>
-
-        <div className="field-row">
-          <label>
-            <span>{m("meterSubLabel")}</span>
-            <TextInput
-              value={subId}
-              onChange={(e) => setSubId(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>{m("meterQtyLabel")}</span>
-            <TextInput
-              type="number"
-              value={meterQty}
-              onChange={(e) => setMeterQty(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>{m("meterUnitLabel")}</span>
-            <TextInput
-              value={meterUnit}
-              onChange={(e) => setMeterUnit(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>{m("meterPeriodLabel")}</span>
-            <TextInput
-              value={meterPeriod}
-              onChange={(e) => setMeterPeriod(e.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                async () => {
-                  const qty = Math.max(0, Number.parseInt(meterQty, 10) || 0);
-                  await request("/api/merchant/commerce/metering/record", {
-                    subscriptionId: subId,
-                    externalEventId: `adm-${Date.now()}`,
-                    source: "admin-console",
-                    meterUnit,
-                    quantity: qty,
-                    periodKey: meterPeriod,
-                  });
-                  return (await request(
-                    "/api/merchant/commerce/metering/rate",
-                    { subscriptionId: subId, periodKey: meterPeriod },
-                  )) as { totalUnits: number; rated: { totalMinor: number } };
-                },
-                (rated) =>
-                  setSummary(
-                    `${subId}: ${rated.rated.totalMinor} (${rated.totalUnits})`,
-                  ),
-              )
-            }
-          >
-            {m("recordAndRate")}
-          </Button>
-        </div>
-
-        <div className="field-row">
-          <label>
-            <span>{m("orderIdLabel")}</span>
-            <TextInput
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-            />
-          </label>
-          <label>
-            <span>{m("subjectLabel")}</span>
-            <TextInput
-              value={subjectKey}
-              onChange={(e) => setSubjectKey(e.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                () =>
-                  request("/api/merchant/commerce/entitlements", {
-                    orderId,
-                    subjectId: subjectKey,
-                    holderId: orderId,
-                    paid: true,
-                    maxUses: 5,
-                  }) as Promise<{ id: string; state: string }>,
-                (ent) => setSummary(`${ent.id} (${ent.state})`),
-              )
-            }
-          >
-            {m("grantEntitlementBtn")}
-          </Button>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                async () => {
-                  const created = (await request(
-                    "/api/merchant/commerce/rentals",
-                    {
-                      orderId,
-                      resourceKey,
-                      depositMinor: 5000,
-                    },
-                  )) as { id: string; revision: number };
-                  return (await request(
-                    "/api/merchant/commerce/rentals/transition",
-                    {
-                      id: created.id,
-                      action: "handover",
-                      revision: created.revision,
-                    },
-                  )) as { rental: { id: string; state: string } };
-                },
-                (res) => setSummary(`${res.rental.id} (${res.rental.state})`),
-              )
-            }
-          >
-            {m("createRentalBtn")}
-          </Button>
-          <label>
-            <span>{m("partnerLabel")}</span>
-            <TextInput
-              value={partnerId}
-              onChange={(e) => setPartnerId(e.target.value)}
-            />
-          </label>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                async () => {
-                  const split = (await request(
-                    "/api/merchant/commerce/splits",
-                    {
-                      orderId,
-                      split: {
-                        currency: "EUR",
-                        currencyScale: 2,
-                        grossMinor: 10000,
-                        shares: [
-                          {
-                            partyId: partnerId,
-                            role: "service",
-                            obligationId: "ob-svc",
-                            shareMinor: 2500,
-                            providerVerified: true,
-                          },
-                          {
-                            partyId: "platform",
-                            role: "executor",
-                            obligationId: "ob-main",
-                            shareMinor: 7500,
-                            providerVerified: true,
-                          },
-                        ],
-                      },
-                    },
-                  )) as { revision: number };
-                  return (await request(
-                    "/api/merchant/commerce/splits/release",
-                    {
-                      orderId,
-                      partyId: partnerId,
-                      revision: split.revision,
-                    },
-                  )) as { releasedMinor: number };
-                },
-                (rel) => setSummary(`${partnerId}: ${rel.releasedMinor}`),
-              )
-            }
-          >
-            {m("splitBtn")}
-          </Button>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                () =>
-                  request(
-                    "/api/merchant/commerce/overview",
-                  ) as Promise<OverviewData>,
-                (ov) => {
-                  setOverview(ov);
-                  setSummary(
-                    `${ov.models.length} / ${ov.agreements.length} / ${ov.pools.length}`,
-                  );
-                },
-              )
-            }
-          >
-            {m("overviewRefresh")}
-          </Button>
-          <Button
-            type="button"
-            tone="secondary"
-            disabled={busy}
-            onClick={() =>
-              run(
-                () =>
-                  request("/api/merchant/commerce/reconcile", {
-                    orderId,
-                    openBalanceMinor: 0,
-                  }) as Promise<{ settled: boolean; openObligations: number }>,
-                (rec) =>
-                  setSummary(
-                    `${orderId} · ${rec.openObligations} · ${String(rec.settled)}`,
-                  ),
-              )
-            }
-          >
-            {m("reconcileBtn")}
           </Button>
         </div>
       </section>
@@ -1059,7 +647,7 @@ export default function ModularCommerceManager({
           <Button
             type="button"
             tone="secondary"
-            disabled={busy}
+            disabled={busy || !customJson.trim()}
             onClick={() =>
               run(
                 async () => {
@@ -1089,156 +677,32 @@ export default function ModularCommerceManager({
         </div>
       </section>
 
-      <DynamicModelWorkspace
-        model={modelsList.find((item) => item.id === profile)}
-        counts={overviewCounts(overview)}
-        onFocusCommitment={(commitment, key) => {
-          if (key) setResourceKey(key);
-          if (commitment === "meter_usage") {
-            setSubCapability("pricing.metering");
-          } else if (commitment === "grant_access" && key) {
-            setSubjectKey(key);
-          } else if (commitment === "split_settlement" && key) {
-            setPartnerId(key);
-          }
-          setSummary(commitment);
-        }}
-      />
+      {selected && (
+        <DynamicModelWorkspace
+          models={[selected]}
+          request={request}
+          onOpen={onOpenRecords}
+        />
+      )}
 
-      {overview && (
-        <section className="panel" aria-label={m("overviewHeading")}>
-          <h2>{m("overviewHeading")}</h2>
-          {!!overview.withheld?.length && <p>{m("overviewWithheld")}</p>}
-          {overview.models.length > 0 && (
-            <>
-              <h3>{m("modelsHeading")}</h3>
-              <ul>
-                {overview.models.map((mod) => (
-                  <li key={`${mod.modelId}@${mod.version}`}>
-                    <strong>{mod.modelId}</strong>@{mod.version} ·{" "}
-                    <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => focusModel(mod.modelId)}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {overview.agreements.length > 0 && (
-            <>
-              <h3>{m("agreementsHeading")}</h3>
-              <ul>
-                {overview.agreements.map((agr) => (
-                  <li key={agr.agreementId}>
-                    <strong>{agr.agreementId}</strong> · {agr.modelId}@
-                    {agr.modelVersion} · {agr.status} ({agr.openObligations})
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {overview.pools.length > 0 && (
-            <>
-              <h3>{m("poolsHeading")}</h3>
-              <ul>
-                {overview.pools.map((pool) => (
-                  <li key={pool.resourceKey}>
-                    <strong>{pool.resourceKey}</strong> · {pool.totalCapacity} (
-                    {pool.unit}){" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => {
-                        setResourceKey(pool.resourceKey);
-                        setCapacity(String(pool.totalCapacity));
-                      }}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {(overview.entitlements.length > 0 ||
-            overview.rentals.length > 0) && (
-            <>
-              <h3>{m("entitlementsHeading")}</h3>
-              <ul>
-                {overview.entitlements.map((ent) => (
-                  <li key={ent.id}>
-                    <strong>{ent.subjectId}</strong> · {ent.orderId} (
-                    {ent.state}) · {ent.usedCount}/{ent.maxUses ?? "∞"}{" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => {
-                        setOrderId(ent.orderId);
-                        setSubjectKey(ent.subjectId);
-                      }}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-                {overview.rentals.map((rent) => (
-                  <li key={rent.id}>
-                    <strong>{rent.resourceKey}</strong> · {rent.orderId} (
-                    {rent.state} · {rent.depositMinor}){" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => {
-                        setOrderId(rent.orderId);
-                        setResourceKey(rent.resourceKey);
-                      }}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {(overview.splits.length > 0 ||
-            overview.periodRatings.length > 0) && (
-            <>
-              <h3>{m("splitsHeading")}</h3>
-              <ul>
-                {overview.splits.map((sp) => (
-                  <li key={sp.orderId}>
-                    <strong>{sp.orderId}</strong> · {sp.grossMinor}{" "}
-                    {sp.currency} ({sp.releasedParties.length}){" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => setOrderId(sp.orderId)}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-                {overview.periodRatings.map((rt) => (
-                  <li key={`${rt.subscriptionId}:${rt.periodKey}`}>
-                    <strong>{rt.subscriptionId}</strong> · {rt.periodKey} ·{" "}
-                    {rt.totalUnits} → {rt.totalMinor} {rt.currency}{" "}
-                    <Button
-                      type="button"
-                      tone="secondary"
-                      onClick={() => setSubId(rt.subscriptionId)}
-                    >
-                      {m("selectRowBtn")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+      {overview && overview.models.length > 0 && (
+        <section className="panel" aria-label={m("modelsHeading")}>
+          <h2>{m("modelsHeading")}</h2>
+          <ul>
+            {overview.models.map((mod) => (
+              <li key={`${mod.modelId}@${mod.version}`}>
+                <strong>{mod.modelId}</strong>@{mod.version} ·{" "}
+                <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
+                <Button
+                  type="button"
+                  tone="secondary"
+                  onClick={() => focusModel(mod.modelId)}
+                >
+                  {m("previewModel")}
+                </Button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -1256,51 +720,27 @@ export default function ModularCommerceManager({
                   <strong>{title}</strong> · {mod} ({badge})
                   {actions.length > 0 && (
                     <span className="field-row">
-                      {actions.map((act) => (
-                        <Button
-                          key={act.id}
-                          type="button"
-                          tone="secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            run(
-                              () =>
-                                request("/mcp" as never, {
-                                  jsonrpc: "2.0",
-                                  id: Date.now(),
-                                  method: "tools/call",
-                                  params: {
-                                    name: act.operation,
-                                    arguments: mcpArgsForOperation(
-                                      act.operation,
-                                    ),
-                                  },
-                                }) as Promise<{
-                                  result?: {
-                                    isError?: boolean;
-                                    content?: Array<{ text?: string }>;
-                                  };
-                                }>,
-                              (rpc) => {
-                                const failed = rpc?.result?.isError;
-                                const text =
-                                  rpc?.result?.content?.[0]?.text ?? "";
-                                if (failed) {
-                                  setError(
-                                    `${act.operation}: ${text.slice(0, 140)}`,
-                                  );
-                                } else {
-                                  setSummary(
-                                    `${act.operation} · ${text.slice(0, 80)}`,
-                                  );
-                                }
-                              },
-                            )
-                          }
-                        >
-                          {m("runTaskActionBtn")}: {act.operation}
-                        </Button>
-                      ))}
+                      {actions.map((act) => {
+                        const kind = kindOfOperation(act.operation);
+                        return (
+                          <span key={act.id}>
+                            <code>{act.operation}</code>{" "}
+                            {kind && onOpenRecords && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                aria-label={r("about", {
+                                  step: r("openRecords"),
+                                  record: m(recordHeading[kind]),
+                                })}
+                                onClick={() => onOpenRecords(kind)}
+                              >
+                                {r("openRecords")}
+                              </Button>
+                            )}
+                          </span>
+                        );
+                      })}
                     </span>
                   )}
                 </li>

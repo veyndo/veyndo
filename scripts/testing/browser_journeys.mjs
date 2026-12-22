@@ -1731,7 +1731,7 @@ await businessNavigation(
 const meters = {
   entry: "Zähler & Verbrauch",
   view: "metering",
-  list: "Abgerechnete Messperioden",
+  list: "Messperioden",
   record: "Zähler 4711",
   // Amounts need the payments right, the usage itself does not.
   check: async (row, role) => {
@@ -1815,6 +1815,163 @@ await businessNavigation(
   },
   meters,
 );
+// 25. Real records: the dashboard leads to an overdue rental, the member takes it back from the list, the order
+// shows that its return is done, and one partner's payout is released while the other stays open.
+await journey("business-records", "de-DE", async (watcher) => {
+  const shop = shops["records"];
+  const read = (route) => api(watcher, shop, `/api/merchant/commerce/${route}`);
+  const rental = async () =>
+    (await read(`records/rentals?query=${shop.rental}`)).elements[0];
+  const shares = async () =>
+    Object.fromEntries(
+      (await read(`records/splits?order=${shop.order}`)).elements[0].shares.map(
+        (share) => [share.partyId, share.released],
+      ),
+    );
+  const number = (await read(`records/rentals?order=${shop.order}`))
+    .orderNumbers[shop.order];
+  const list = (page, name) => page.getByRole("region", { name, exact: true });
+  const machine = `Bagger 7, ${number}`;
+  const takeBack = `Unbeschädigt zurücknehmen: ${machine}`;
+
+  await asMember("records", "clerk", async (page) => {
+    // A member who may only read sees the same machine and no step, and no figure about payouts.
+    await openArea(page, shop, "overview");
+    await list(page, "Fällige Rückgaben")
+      .getByText("1", { exact: true })
+      .waitFor();
+    await page
+      .getByText(
+        "Für deine Rolle nicht sichtbar: Fällige Auszahlungen an Partner.",
+      )
+      .waitFor();
+    assert.equal(
+      await list(page, "Fällige Auszahlungen an Partner").count(),
+      0,
+    );
+    await list(page, "Fällige Rückgaben")
+      .getByRole("button", { name: /^Liste öffnen/ })
+      .click();
+    await list(page, "Übergaben und Rückgaben")
+      .getByRole("row")
+      .filter({ hasText: "Bagger 7" })
+      .waitFor();
+    assert.equal(
+      await list(page, "Übergaben und Rückgaben")
+        .getByRole("button", { name: takeBack })
+        .count(),
+      0,
+    );
+  });
+  assert.equal((await rental()).state, "handed_over");
+
+  await asMember("records", "owner", async (page) => {
+    await openArea(page, shop, "overview");
+    const due = list(page, "Fällige Rückgaben");
+    await due.getByText("1 überfällig.").waitFor();
+    await list(page, "Fällige Auszahlungen an Partner")
+      .getByText(/^100,00\s€$/)
+      .waitFor();
+    await capture(page, "business-figures");
+    await due.getByRole("button", { name: /^Liste öffnen/ }).click();
+    const rentals = list(page, "Übergaben und Rückgaben");
+    await rentals.getByText("1 von 1").waitFor();
+
+    // The order names the loan as what is owed now, by whom, on which machine, and offers the same step.
+    await rentals
+      .getByRole("button", { name: `Bestellung ${number} öffnen` })
+      .click();
+    const owed = list(page, "Was noch offen ist");
+    const loan = owed
+      .getByRole("row")
+      .filter({ hasText: "Mietsache überlassen und zurücknehmen" });
+    await loan.getByText("Jetzt fällig").waitFor();
+    await loan.getByText("Dein Shop", { exact: true }).waitFor();
+    await loan.getByText("Bagger 7 · Übergeben").waitFor();
+    await loan
+      .getByRole("button", { name: "Unbeschädigt zurücknehmen: Bagger 7" })
+      .waitFor();
+    await capture(page, "business-order-owed");
+
+    await openArea(page, shop, "modularCommerce&view=reservations");
+    await rentals.getByText("30 von 31").waitFor();
+    await rentals.getByRole("searchbox").fill("Bagger 7");
+    await rentals.getByText("1 von 1").waitFor();
+    await rentals.getByRole("button", { name: takeBack }).click();
+    const dialog = page.getByRole("dialog", { name: takeBack });
+    await capture(page, "business-record-step");
+    assert.equal((await rental()).state, "handed_over");
+    await dialog.getByRole("button", { name: "Bestätigen" }).click();
+    await page
+      .getByText(`Erledigt: Unbeschädigt zurücknehmen (${machine})`)
+      .waitFor();
+    await rentals
+      .getByRole("row")
+      .filter({ hasText: "Bagger 7" })
+      .getByText("Zurückgegeben")
+      .waitFor();
+    assert.equal(
+      await rentals.getByRole("button", { name: takeBack }).count(),
+      0,
+    );
+    assert.equal((await rental()).state, "returned");
+
+    await rentals
+      .getByRole("button", { name: `Bestellung ${number} öffnen` })
+      .click();
+    await loan.getByText("Bagger 7 · Zurückgegeben").waitFor();
+    await loan
+      .getByRole("button", { name: "Miete abschließen: Bagger 7" })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await owed
+      .getByText(
+        "Alles, was zu dieser Bestellung vereinbart ist, ist erledigt.",
+      )
+      .waitFor();
+    assert.equal((await rental()).state, "closed");
+
+    await studioNavigation(page, "Händler & Auszahlungen").click();
+    const payouts = list(page, "Händler und Auszahlungen");
+    await payouts
+      .getByRole("button", { name: "Auszahlung freigeben: Hofladen Nord" })
+      .click();
+    assert.deepEqual(await shares(), {
+      "Hofladen Nord": false,
+      Marktplatz: false,
+    });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await page
+      .getByText("Erledigt: Auszahlung freigeben (Hofladen Nord)")
+      .waitFor();
+    await payouts
+      .getByRole("listitem")
+      .filter({ hasText: "Hofladen Nord" })
+      .getByText("Freigegeben")
+      .waitFor();
+    assert.deepEqual(await shares(), {
+      "Hofladen Nord": true,
+      Marktplatz: false,
+    });
+    await payouts
+      .getByRole("button", { name: "Auszahlung freigeben: Marktplatz" })
+      .waitFor();
+    await capture(page, "business-payouts");
+    await openArea(page, shop, "overview");
+    await list(page, "Fällige Auszahlungen an Partner")
+      .getByText(/^10,00\s€$/)
+      .waitFor();
+    await list(page, "Fällige Rückgaben")
+      .getByText("0", { exact: true })
+      .waitFor();
+  });
+});
 // 26. Offer sections: placed in the designer from the published model, live in its preview, released
 //     and used by a shopper, whose reservation is in the shop's records.
 await journey("offer-sections", "de-DE", async (page) => {

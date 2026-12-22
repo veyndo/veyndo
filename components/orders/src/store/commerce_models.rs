@@ -1,5 +1,7 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
+use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, rental_after};
 use crate::types::events::ModelCompiled;
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -232,9 +234,9 @@ pub async fn grant_entitlement(
     max_uses: Option<i64>,
 ) -> Result<StoredEntitlement> {
     let state = if paid { "active" } else { "pending" };
-    sqlx::query!(
+    let granted = sqlx::query!(
         r#"INSERT INTO order_entitlements(tenant, id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses)
-           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
+           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         order_id,
@@ -247,6 +249,9 @@ pub async fn grant_entitlement(
     )
     .execute(tx)
     .await?;
+    if granted.rows_affected() == 0 {
+        return Err(conflict("This access right is already recorded"));
+    }
     Ok(StoredEntitlement {
         id: id.into(),
         order_id: order_id.into(),
@@ -284,24 +289,20 @@ pub async fn transition_entitlement(
     if cur.revision != revision {
         return Err(conflict("Stale entitlement revision"));
     }
-    let (next_state, next_uses, next_until) = match action {
-        "activate" if matches!(cur.state.as_str(), "pending" | "suspended") => {
-            ("active", cur.used_count, cur.valid_until)
+    let next_state = access_after(&cur.state, action)
+        .ok_or_else(|| conflict("Invalid entitlement state transition"))?;
+    let (mut next_uses, mut next_until) = (cur.used_count, cur.valid_until);
+    match action {
+        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, Utc::now().timestamp()) => {
+            return Err(conflict("Entitlement is not active at this time"));
         }
-        "redeem" if cur.state == "active" => {
-            if cur.max_uses.is_some_and(|max| cur.used_count >= max) {
-                return Err(conflict("Entitlement redemption quota exhausted"));
-            }
-            ("active", cur.used_count + 1, cur.valid_until)
+        "redeem" if !has_use_left(cur.used_count, cur.max_uses) => {
+            return Err(conflict("Entitlement redemption quota exhausted"));
         }
-        "renew" if matches!(cur.state.as_str(), "active" | "suspended" | "pending") => {
-            let until = new_valid_until.or(cur.valid_until);
-            ("active", cur.used_count, until)
-        }
-        "suspend" if cur.state == "active" => ("suspended", cur.used_count, cur.valid_until),
-        "revoke" if cur.state != "revoked" => ("revoked", cur.used_count, cur.valid_until),
-        _ => return Err(conflict("Invalid entitlement state transition")),
-    };
+        "redeem" => next_uses += 1,
+        "renew" => next_until = new_valid_until.or(cur.valid_until),
+        _ => {}
+    }
 
     Ok(sqlx::query_as!(
         StoredEntitlement,
@@ -430,36 +431,52 @@ pub async fn list_entitlements_for_cart(
     .await?)
 }
 
+/// What is rented, the window that holds it and the time it was agreed for.
+pub struct Rented<'a> {
+    pub resource_key: &'a str,
+    pub allocation_id: Option<&'a str>,
+    /// Start and end in seconds since 1970.
+    pub term: Option<(i64, i64)>,
+}
+
 /// Create a rental lifecycle record bound to an allocation & security deposit (C02).
 pub async fn create_rental(
     tx: &mut PgConnection,
     tenant: &str,
     id: &str,
     order_id: &str,
-    resource_key: &str,
-    allocation_id: Option<&str>,
+    rented: &Rented<'_>,
     deposit_minor: i64,
 ) -> Result<StoredRental> {
     if deposit_minor < 0 {
         return Err(bad("Negative deposit not allowed"));
     }
-    sqlx::query!(
-        r#"INSERT INTO order_rentals(tenant, id, order_id, resource_key, allocation_id, state, deposit_minor)
-           VALUES($1, $2, $3, $4, $5, 'reserved', $6)"#,
+    if rented.term.is_some_and(|(start, end)| end <= start) {
+        return Err(bad("A rental ends after it starts"));
+    }
+    let (starts_at, ends_at) = rented.term.unzip();
+    let created = sqlx::query!(
+        r#"INSERT INTO order_rentals(tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, starts_at, ends_at)
+           VALUES($1, $2, $3, $4, $5, 'reserved', $6, $7, $8) ON CONFLICT (tenant, id) DO NOTHING"#,
         tenant,
         id,
         order_id,
-        resource_key,
-        allocation_id,
-        deposit_minor
+        rented.resource_key,
+        rented.allocation_id,
+        deposit_minor,
+        starts_at,
+        ends_at
     )
     .execute(tx)
     .await?;
+    if created.rows_affected() == 0 {
+        return Err(conflict("This rental is already recorded"));
+    }
     Ok(StoredRental {
         id: id.into(),
         order_id: order_id.into(),
-        resource_key: resource_key.into(),
-        allocation_id: allocation_id.map(str::to_string),
+        resource_key: rented.resource_key.into(),
+        allocation_id: rented.allocation_id.map(str::to_string),
         state: "reserved".into(),
         deposit_minor,
         deposit_captured_minor: 0,
@@ -490,19 +507,15 @@ pub async fn transition_rental(
     if cur.revision != revision {
         return Err(conflict("Stale rental revision"));
     }
-    let (next_state, captured) = match action {
-        "handover" if cur.state == "reserved" => ("handed_over", 0),
-        "return_clean" if cur.state == "handed_over" => ("returned", 0),
-        "claim_damage" if matches!(cur.state.as_str(), "handed_over" | "returned") => {
-            if damage_minor < 0 || damage_minor > cur.deposit_minor {
-                return Err(bad("Damage claim exceeds security deposit"));
-            }
-            ("damaged", damage_minor)
+    let next_state = rental_after(&cur.state, action)
+        .ok_or_else(|| conflict("Invalid rental state transition"))?;
+    let captured = match action {
+        "claim_damage" if damage_minor < 0 || damage_minor > cur.deposit_minor => {
+            return Err(bad("Damage claim exceeds security deposit"));
         }
-        "close" if matches!(cur.state.as_str(), "returned" | "damaged") => {
-            ("closed", cur.deposit_captured_minor)
-        }
-        _ => return Err(conflict("Invalid rental state transition")),
+        "claim_damage" => damage_minor,
+        "close" => cur.deposit_captured_minor,
+        _ => 0,
     };
 
     Ok(sqlx::query_as!(

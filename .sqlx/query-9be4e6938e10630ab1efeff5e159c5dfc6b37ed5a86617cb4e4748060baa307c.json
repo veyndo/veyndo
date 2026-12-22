@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ready,CASE data#>'{status,payoutsEnabled}' WHEN 'true'::jsonb THEN true WHEN 'false'::jsonb THEN false END AS pays_out FROM payment_provider_accounts WHERE tenant=$1 AND app=$2 AND channel=$3 FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ready",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_provider_accounts",
+            "name": "ready"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pays_out",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "9be4e6938e10630ab1efeff5e159c5dfc6b37ed5a86617cb4e4748060baa307c"
+}

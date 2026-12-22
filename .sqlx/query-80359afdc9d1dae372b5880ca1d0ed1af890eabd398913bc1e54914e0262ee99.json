@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT app,channel,account_ref,environment,ready,updated_at::text AS \"updated_at!\" FROM payment_provider_accounts WHERE tenant=$1 ORDER BY app,channel",
+  "query": "SELECT app,channel,account_ref,environment,ready,updated_at::text AS \"updated_at!\",CASE data#>'{status,payoutsEnabled}' WHEN 'true'::jsonb THEN true WHEN 'false'::jsonb THEN false END AS pays_out FROM payment_provider_accounts WHERE tenant=$1 ORDER BY app,channel",
   "describe": {
     "columns": [
       {
@@ -63,6 +63,12 @@
         "name": "updated_at!",
         "type_info": "Text",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "pays_out",
+        "type_info": "Bool",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -76,8 +82,9 @@
       false,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "af1deaeb58fa4b389f5d16703506d32ca3c7f71e114f46982a2cd40136dcc534"
+  "hash": "80359afdc9d1dae372b5880ca1d0ed1af890eabd398913bc1e54914e0262ee99"
 }

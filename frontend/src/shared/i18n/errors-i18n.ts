@@ -14,6 +14,7 @@ import {
   agentAllowanceExhausted,
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
+import { recordErrors } from "./record-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Consent contact data missing; enter the agreed email or phone, or withdraw marketing consent":
@@ -56,6 +57,7 @@ const messages: Record<string, readonly string[]> = {
   ],
   ...modelErrors,
   ...paymentErrors,
+  ...recordErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
   ...appUpgradeErrors,

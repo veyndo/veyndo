@@ -630,13 +630,16 @@ def durations_are_limited(shop, one):
                 shop.refused(f"{name} {what} for {seconds} seconds", 400, lambda a=ask, s=seconds: a(s))
 
 
-def triggers_are_known(shop):
+def triggers_are_known(shop, mine):
     """A model or an amendment with a trigger nothing in the kernel acts on is refused."""
     model = blueprint("access-trigger")
     model["obligations"][0]["triggerKind"] = "whenever"
     before = shop.sql(f"SELECT count(*) FROM kernel_model_locks WHERE tenant='{shop.tenant}'")
     _, refused = shop.refused("a model with an unknown trigger", 400, lambda: shop.http(shop.base, f"{MERCHANT}/setup", {"blueprints": [model]}, headers=shop.admin))
     shop.holds("the refusal names obligation and trigger", "accept" in (refused or "") and "whenever" in (refused or ""), refused)
+    unknown = {"agreementId": mine["agreement"], "reason": "inspection", "deltaDag": {"add_nodes": [obligation("inspect", "buyer", "merchant", trigger="whenever")]}}
+    _, refused = shop.refused("a proposal with an unknown trigger", 400, lambda: shop.execute(shop.admin, "propose_amendment", unknown, path=f"{MERCHANT}/execute"))
+    shop.holds("the refused proposal names the trigger", "whenever" in (refused or ""), refused)
     shop.holds("no lock is published", shop.sql(f"SELECT count(*) FROM kernel_model_locks WHERE tenant='{shop.tenant}'") == before)
 
 
@@ -833,7 +836,7 @@ def check(base, sql, http, register, flat_wat):
     public_doors(shop, mine)
     offers_on_sale(shop, one)
     durations_are_limited(shop, one)
-    triggers_are_known(shop)
+    triggers_are_known(shop, mine)
     company_rules(shop, one)
     kernel_names_nobody(shop, one)
     assert not shop.wrong, f"{len(shop.wrong)} of {shop.results} EIS access rules do not hold:\n" + "\n".join(shop.wrong)

@@ -46,6 +46,16 @@ Breaking for API clients. These rules now hold, see
 - A payload of an obligation or effect that names money in another `…Minor` field states an
   `amountMinor` that covers it.
 - Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.
+## Record lists for business models · 22 December 2026
+
+- `GET /api/merchant/commerce/records/{kind}` and the operation `commerce.records.list` page through
+  rentals, access rights, reservations, resources, metered periods, splits and agreements with exact
+  totals, and name the steps the caller may take on each record.
+- `GET /api/merchant/commerce/orders/{id}/obligations` shows what an order still owes;
+  `GET /api/merchant/reports/business` gives the dashboard figures of the active models.
+- For API clients: the server alone decides whether a payout provider is verified. `providerVerified`
+  in a split is ignored, and a release needs a connected provider account that can pay out.
+- For API clients: creating a rental, access right or reservation again with the same `id` answers 409.
 
 ## Access rules of the commerce kernel API · 22 December 2026
 

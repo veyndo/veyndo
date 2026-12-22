@@ -39,6 +39,8 @@ export type GridProps<Row> = {
   filters?: GridFilter[];
   loading?: boolean;
   error?: string;
+  /** How many records match on all pages, when the server counts them. */
+  total?: number;
   next?: string;
   previous?: boolean;
   onNext?: () => void;

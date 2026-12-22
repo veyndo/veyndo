@@ -33,6 +33,7 @@ export default function AgenticGrid<Row>({
   filters = [],
   loading,
   error,
+  total,
   next,
   previous,
   onNext,
@@ -373,7 +374,11 @@ export default function AgenticGrid<Row>({
       </div>
       <footer className="agent-grid-footer">
         <span role="status">
-          {loading ? g("loading") : g("count", rows.length)}
+          {loading
+            ? g("loading")
+            : total === undefined
+              ? g("count", rows.length)
+              : g("countOfTotal", rows.length, total)}
         </span>
         <div>
           {previous && (

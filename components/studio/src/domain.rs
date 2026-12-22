@@ -1,4 +1,5 @@
 //! domain of this component.
+pub mod business_figures;
 pub mod grid_criteria;
 pub mod history_access;
 pub mod merchant_operations;

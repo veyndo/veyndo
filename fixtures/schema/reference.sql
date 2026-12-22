@@ -4267,7 +4267,15 @@ CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant
 
 CREATE INDEX bulk_exports_runnable ON public.bulk_exports USING btree (updated_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
+CREATE INDEX business_model_agreements_model_page ON public.business_model_agreements USING btree (tenant, model_id, created_at DESC, agreement_id DESC);
+
+CREATE INDEX business_model_agreements_page ON public.business_model_agreements USING btree (tenant, created_at DESC, agreement_id DESC);
+
 CREATE INDEX capacity_allocations_lookup ON public.capacity_allocations USING btree (tenant, resource_key, state, starts_at, ends_at);
+
+CREATE INDEX capacity_allocations_order ON public.capacity_allocations USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
+
+CREATE INDEX capacity_allocations_page ON public.capacity_allocations USING btree (tenant, created_at DESC, id DESC);
 
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
@@ -4431,6 +4439,12 @@ CREATE INDEX order_customer_rule_history ON public.orders USING btree (tenant, (
 
 CREATE INDEX order_entitlements_holder_idx ON public.order_entitlements USING btree (tenant, holder_id);
 
+CREATE INDEX order_entitlements_order ON public.order_entitlements USING btree (tenant, order_id);
+
+CREATE INDEX order_entitlements_page ON public.order_entitlements USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX order_entitlements_state_page ON public.order_entitlements USING btree (tenant, state, created_at DESC, id DESC);
+
 CREATE INDEX order_guest_contact_text ON public.orders USING gin (lower(((((COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text) || ' '::text) || COALESCE(((
 CASE
     WHEN (jsonb_typeof((data -> 'billingAddress'::text)) = 'object'::text) THEN (data -> 'billingAddress'::text)
@@ -4439,7 +4453,15 @@ END || (data -> 'orderCustomer'::text)) ->> 'name'::text), ''::text)) || ' '::te
 
 CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, order_id, created_at);
 
+CREATE INDEX order_rentals_order ON public.order_rentals USING btree (tenant, order_id);
+
+CREATE INDEX order_rentals_page ON public.order_rentals USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX order_rentals_state_page ON public.order_rentals USING btree (tenant, state, created_at DESC, id DESC);
+
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
+
+CREATE INDEX order_settlement_splits_page ON public.order_settlement_splits USING btree (tenant, created_at DESC, order_id DESC);
 
 CREATE INDEX order_state_page ON public.orders USING btree (tenant, ((data ->> 'state'::text)), created_at DESC, id DESC);
 
@@ -4602,6 +4624,8 @@ CREATE INDEX translation_jobs_work ON public.translation_jobs USING btree (creat
 CREATE INDEX translation_search_substring ON public.product_translations USING gin (lower(((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))) public.gin_trgm_ops);
 
 CREATE INDEX usage_measurements_period_idx ON public.usage_measurements USING btree (tenant, subscription_id, period_key);
+
+CREATE INDEX usage_measurements_period_page ON public.usage_measurements USING btree (tenant, period_key DESC, subscription_id DESC);
 
 CREATE INDEX webhook_deliveries_due ON public.webhook_deliveries USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
@@ -7602,6 +7626,8 @@ CREATE TABLE public.order_rentals (
     deposit_captured_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    starts_at bigint,
+    ends_at bigint,
     CONSTRAINT order_rentals_deposit_check CHECK (((deposit_minor >= 0) AND (deposit_captured_minor >= 0))),
     CONSTRAINT order_rentals_state_check CHECK ((state = ANY (ARRAY['reserved'::text, 'handed_over'::text, 'returned'::text, 'closed'::text, 'damaged'::text])))
 );
@@ -7617,6 +7643,7 @@ CREATE TABLE public.order_settlement_splits (
     refunded_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT order_settlement_splits_gross_check CHECK ((gross_minor >= 0))
 );
 
@@ -9490,10 +9517,10 @@ COPY public.order_projection_state (tenant, status, cursor_created_at, cursor_id
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
 
 
-COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at) FROM stdin;
+COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at, starts_at, ends_at) FROM stdin;
 
 
-COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at) FROM stdin;
+COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at, created_at) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;

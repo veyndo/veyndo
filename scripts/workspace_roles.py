@@ -99,6 +99,36 @@ request(business+'overview',h=ch,expected=200)
 role('business_foreign',['catalog.read'])
 request(business+'overview',h=headers(invite('business_foreign','business-foreign')),expected=403)
 print('PASS business overview withholds amounts without payments.read and records without orders.read')
+# The lists offer each member exactly the steps that this member may run, and the steps themselves hold the same rule.
+role('business_clerk',['orders.read','orders.write'])
+request(business+'rentals',{'id':'rental-7','orderId':'order-7','resourceKey':'crane-1','depositMinor':900},ah)
+STEPS={'rentals':['handover'],'usage':['read','rate'],'pools':['reserve'],'reservations':['free']}
+request(business+'metering/record',{'subscriptionId':'meter-7','externalEventId':'read-2','source':'fixture','meterUnit':'kWh','quantity':1,'periodKey':'2027-01'},ah)
+def listing(kind,who,expected=200): return request(business+'records/'+kind+('?state=open' if kind=='usage' else ''),h=who,expected=expected)
+reader,clerk,finance=(headers(invite(id,id.replace('_','-')+'-list')) for id in ['business_records','business_clerk','business_finance'])
+def steps(page): return [offer['id'] for offer in page['elements'][0]['actions']]
+for kind,offered in STEPS.items():
+    read=listing(kind,reader)
+    assert read['total']==1 and steps(read)==[] and read['create']==[],(kind,read)
+    assert steps(listing(kind,clerk))==offered,(kind,listing(kind,clerk))
+    assert {k:v for k,v in read['elements'][0].items() if k!='actions'}=={k:v for k,v in listing(kind,clerk)['elements'][0].items() if k!='actions'},kind
+assert steps(listing('pools',ah))==['resize','reserve'] and [offer['id'] for offer in listing('pools',ah)['create']]==['create']
+handover=listing('rentals',clerk)['elements'][0]['actions'][0]
+assert handover['arguments']=={'id':'rental-7','action':'handover','revision':1},handover
+request(business+'rentals/transition',handover['arguments'],reader,expected=403)
+request(business+'rentals/transition',handover['arguments'],clerk)
+request(business+'rentals/transition',handover['arguments'],clerk,expected=409)
+# Amounts and payouts need the payment rights: reading them shows no step, and the clerk of the orders does not see them at all.
+for who in (reader,clerk): listing('splits',who,403)
+payouts=listing('splits',finance); assert payouts['total']==1 and steps(payouts)==[] and payouts['payoutProvider'] is False,payouts
+assert payouts['elements'][0]['shares'][0]['actions']==[],payouts
+assert steps(listing('splits',ah))==['refund'],listing('splits',ah)
+for kind in ['rentals','splits','agreements']: listing(kind,ch,403) if kind=='splits' else listing(kind,ch)
+listing('rentals',headers(invite('business_settings','business-settings-list')),403)
+# A right taken away ends the step with the next request.
+role('business_clerk',['orders.read'],1)
+assert steps(listing('rentals',clerk))==[]
+print('PASS record lists offer only the steps the member may run; a withdrawn right removes them at once')
 # Role history is the shared audit owner and restoring uses current grant checks.
 assert request('/api/history/role/stock_reader',h=ah)['elements']
 request('/api/history/role/stock_reader',h=uh,expected=403)

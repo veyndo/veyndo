@@ -1,6 +1,9 @@
-/** Studio extension of the business-model workspace and its views on what a business handles: machines, meters, access, contracts and payouts. */
+/** Studio extension of the business-model workspace and its views on what a business handles: machines, meters, access, contracts and payouts; on the order page it shows what the order still owes. */
 import { lazy } from "react";
-import { defineStudioExtension } from "../../../../../frontend/src/admin/shell/registry/define";
+import {
+  contribute,
+  defineStudioExtension,
+} from "../../../../../frontend/src/admin/shell/registry/define";
 
 export default defineStudioExtension({
   id: "modularCommerce",
@@ -51,5 +54,14 @@ export default defineStudioExtension({
       ],
       component: lazy(() => import("./ModularCommerceRoute")),
     },
+  ],
+  contributions: [
+    contribute({
+      id: "modularCommerce.owed",
+      kind: "page-slot",
+      location: "admin.order",
+      rights: { any: ["orders.read"] },
+      component: lazy(() => import("./OrderObligationsPanel")),
+    }),
   ],
 });

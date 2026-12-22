@@ -314,6 +314,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/kernel_steps.rs::LineKind::of_obligation": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/kernel_steps.rs::LineKind::of_step": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -513,6 +517,22 @@
       "reason": "rendering"
     },
     "components/orders/src/domain/reconciliation.rs::ReconciliationPlan::evaluate": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/record_steps.rs::access_after": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/record_steps.rs::has_use_left": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/record_steps.rs::is_valid_at": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/record_steps.rs::rental_after": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
@@ -799,6 +819,10 @@
     "components/payments/src/domain/payouts.rs::Payout::validate": {
       "status": "unproved",
       "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::refunded_parts": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/payments/src/domain/payouts.rs::SettlementSplit::release_payout": {
       "status": "unproved",

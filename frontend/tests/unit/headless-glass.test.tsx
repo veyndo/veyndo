@@ -24,14 +24,17 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
   it("formats minor units cleanly without client price math", () => {
     expect(formatMinorUnits(4299, "EUR", "en-US")).toContain("42.99");
     expect(formatMinorUnits(5, "slot", "en-US")).toBe("5 slot");
-    // Decimals come from the currency; three letters alone do not make one.
+    // Decimals are the server's, also where the browser rounds a currency for display; three letters alone do not make one.
     expect(formatMinorUnits(4299, "JPY", "en-US")).toBe("¥4,299");
     expect(formatMinorUnits(4299, "KWD", "en-US")).toContain("4.299");
-    expect(formatMinorUnits(4299, "ISK", "en-US")).toContain("4,299");
+    for (const unit of ["ISK", "HUF", "IDR"]) {
+      expect(formatMinorUnits(4299, unit, "en-US")).toContain("42.99");
+    }
     expect(formatMinorUnits(150, "kWh", "en-US")).toBe("150 kWh");
     for (const [amount, unit] of [
       [4299, "JPY"],
       [4299, "KWD"],
+      [4299, "HUF"],
       [150, "kWh"],
       [123456, "EUR"],
     ] as const) {

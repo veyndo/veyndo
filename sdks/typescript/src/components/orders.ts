@@ -12,9 +12,17 @@ export class OrdersApi {
   getMerchantCommerceAgreementsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/agreements/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/orders/{id}/obligations` · permission `orders.read` */
+  getMerchantCommerceOrdersByIdObligations(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/orders/{id}/obligations", params, options);
+  }
   /** `GET /api/merchant/commerce/orders/{id}/projection` · permission `orders.read` */
   getMerchantCommerceOrdersByIdProjection(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/orders/{id}/projection", params, options);
+  }
+  /** `GET /api/merchant/commerce/records/{kind}` · permission `orders.read` */
+  getMerchantCommerceRecordsByKind(params: { "kind": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/records/{kind}", params, options);
   }
   /** `GET /api/merchant/order-state-machine` · permission `orders.read` */
   getMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {

@@ -2296,9 +2296,10 @@ class CommerceEntitlementsGrantOutput:
 class CommerceEntitlementsTransitionInput:
     """Input of the `commerce.entitlements.transition` tool contract."""
     TOOL: ClassVar[str] = "commerce.entitlements.transition"
-    action: str = field(metadata={"json": "action"})
+    action: Literal["activate", "redeem", "renew", "suspend", "revoke"] = field(metadata={"json": "action"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
+    new_valid_until: Optional[int] = field(default=None, metadata={"json": "newValidUntil"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -2321,6 +2322,8 @@ class CommerceRentalsCreateInput:
     order_id: str = field(metadata={"json": "orderId"})
     resource_key: str = field(metadata={"json": "resourceKey"})
     allocation_id: Optional[str] = field(default=None, metadata={"json": "allocationId"})
+    ends_at: Optional[int] = field(default=None, metadata={"json": "endsAt"})
+    starts_at: Optional[int] = field(default=None, metadata={"json": "startsAt"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -2339,15 +2342,41 @@ class CommerceRentalsCreateOutput:
 class CommerceRentalsTransitionInput:
     """Input of the `commerce.rentals.transition` tool contract."""
     TOOL: ClassVar[str] = "commerce.rentals.transition"
-    action: str = field(metadata={"json": "action"})
+    action: Literal["handover", "return_clean", "claim_damage", "close"] = field(metadata={"json": "action"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
+    damage_minor: Optional[int] = field(default=None, metadata={"json": "damageMinor"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
 class CommerceRentalsTransitionOutput:
     """Part of the `CommerceRentalsTransitionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceRecordsListInput:
+    """Input of the `commerce.records.list` tool contract."""
+    TOOL: ClassVar[str] = "commerce.records.list"
+    kind: Literal["rentals", "entitlements", "reservations", "pools", "usage", "splits", "agreements"] = field(metadata={"json": "kind"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    ends_before: Optional[int] = field(default=None, metadata={"json": "endsBefore"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    model: Optional[str] = field(default=None, metadata={"json": "model"})
+    order: Optional[str] = field(default=None, metadata={"json": "order"})
+    query: Optional[str] = field(default=None, metadata={"json": "query"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+
+
+@dataclass
+class CommerceRecordsListOutput:
+    """Part of the `CommerceRecordsListOutput` tool contract."""
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
@@ -7155,7 +7184,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.entitlements.grant": {"component": "orders", "read_only": False, "input": CommerceEntitlementsGrantInput, "description": "Grant a time- or quota-bounded digital entitlement bound to an order and holder"},
     "commerce.entitlements.transition": {"component": "orders", "read_only": False, "input": CommerceEntitlementsTransitionInput, "description": "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS"},
     "commerce.rentals.create": {"component": "orders", "read_only": False, "input": CommerceRentalsCreateInput, "description": "Create a rental handover record linked to an optional capacity allocation and deposit"},
-    "commerce.rentals.transition": {"component": "orders", "read_only": False, "input": CommerceRentalsTransitionInput, "description": "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity"},
+    "commerce.rentals.transition": {"component": "orders", "read_only": False, "input": CommerceRentalsTransitionInput, "description": "Advance a rental (handover, return_clean, claim_damage with damageMinor, close)"},
+    "commerce.records.list": {"component": "orders", "read_only": True, "input": CommerceRecordsListInput, "description": "List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record"},
     "commerce.reconcile": {"component": "orders", "read_only": True, "input": CommerceReconcileInput, "description": "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan"},
     "checkout.payment.methods": {"component": "payments", "read_only": True, "input": CheckoutPaymentMethodsInput, "description": "List redacted saved methods for the current owning customer account"},
     "checkout.payment.method.revoke": {"component": "payments", "read_only": False, "input": CheckoutPaymentMethodRevokeInput, "description": "Revoke the owning customer saved method and queue provider cleanup"},
@@ -7166,7 +7196,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.payment.providers": {"component": "payments", "read_only": False, "input": MerchantPaymentProvidersInput, "description": "Read installed payment contracts and merchant account readiness"},
     "merchant.payment.onboarding": {"component": "payments", "read_only": False, "input": MerchantPaymentOnboardingInput, "description": "Approved provider onboarding scoped to merchant and sales channel"},
     "commerce.splits.record": {"component": "payments", "read_only": False, "input": CommerceSplitsRecordInput, "description": "Record a multi-party settlement split ledger entry in PostgreSQL"},
-    "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout after verifying KYC/verification gating"},
+    "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected"},
     "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},
     "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions and jobs"},

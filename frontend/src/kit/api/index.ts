@@ -22,6 +22,7 @@ export {
   EIS_VERBS,
   formatMinorUnits,
   neededApproval,
+  minorUnitDigits,
   createHeadlessEisBridge,
 } from "./headless";
 export type {

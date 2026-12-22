@@ -103,6 +103,7 @@ impl AmendmentDelta {
         };
         let added_obligations: Vec<ObligationNode> = entries(dag.add_nodes, &NODE_FIELDS)?;
         for node in &added_obligations {
+            node.validate()?;
             published_due(node)?;
         }
         Ok(Self {
@@ -376,10 +377,7 @@ impl PgKernelStore {
                 )));
             }
         }
-        for add in &delta.added_obligations {
-            add.validate()?;
-            all_nodes.push(add.clone());
-        }
+        all_nodes.extend(delta.added_obligations.iter().cloned());
 
         let mut all_edges = Vec::with_capacity(existing_edges.len() + delta.added_edges.len());
         for e in existing_edges {
@@ -417,9 +415,9 @@ impl PgKernelStore {
                 r#"
                 INSERT INTO public.kernel_obligations (
                     tenant, id, agreement_id, node_key, debtor_party, creditor_party,
-                    type_uri, payload, state, trigger_kind, revision
+                    type_uri, payload, state, trigger_kind, due_at, revision
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() + make_interval(secs => $11::bigint), 1)
                 "#,
                 tenant,
                 ob_id,
@@ -430,7 +428,9 @@ impl PgKernelStore {
                 node.type_uri,
                 node.payload,
                 init_state,
-                node.trigger_kind
+                node.trigger_kind,
+                // The time the obligation states counts from the acceptance.
+                published_due(node)?.map(|rule| rule.due_at(0))
             )
             .execute(&mut *conn)
             .await

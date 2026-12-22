@@ -94,6 +94,14 @@ impl LineKind {
         }
     }
 
+    /// The kind of line an obligation belongs to, whether it is a named step or the one obligation of a composed line.
+    pub fn of_obligation(type_uri: &str) -> Option<Self> {
+        match type_uri.strip_prefix(COMMITMENT) {
+            Some(code) => Some(Self::of_commitment(code)),
+            None => Self::of_step(type_uri),
+        }
+    }
+
     /// The kind whose chain contains an obligation type.
     pub fn of_step(type_uri: &str) -> Option<Self> {
         Self::ALL

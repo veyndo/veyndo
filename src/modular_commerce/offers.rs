@@ -1,0 +1,486 @@
+//! What the signed-in member can do with a record right now: the operation, the arguments the record fixes and the values left to ask for.
+//! An offer exists only when the record's state allows the step and the member holds the operation's right.
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
+use veyndo_core::uid;
+use veyndo_inventory::store::record_lists::{PoolRecord, ReservationRecord};
+use veyndo_orders::domain::record_steps::{
+    ACCESS_STEPS, RENTAL_STEPS, access_after, has_use_left, is_valid_at, rental_after,
+};
+use veyndo_orders::store::record_lists::{AgreementRecord, EntitlementRecord, RentalRecord};
+use veyndo_payments::domain::payouts::{BeneficiaryShare, SettlementSplit};
+use veyndo_payments::store::split_list::SplitRecord;
+use veyndo_pricing::store::usage_periods::PeriodRecord;
+
+/// The source of a reading a person entered.
+const STUDIO: &str = "studio";
+
+/// Whether the member may run an operation.
+pub(super) type Member<'a> = &'a (dyn Fn(&str) -> bool + Sync);
+
+/// How a value is entered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Entry {
+    Count,
+    Flag,
+    Moment,
+    Money,
+    Shares,
+    Text,
+}
+
+/// A value the member enters. `name` is its place in the arguments, with a dot between the levels.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Field {
+    name: &'static str,
+    entry: Entry,
+    required: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    min: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    currency: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<Value>,
+}
+
+impl Field {
+    pub(super) fn new(name: &'static str, entry: Entry) -> Self {
+        Self {
+            name,
+            entry,
+            required: true,
+            min: None,
+            max: None,
+            currency: None,
+            value: None,
+        }
+    }
+
+    pub(super) fn optional(mut self) -> Self {
+        self.required = false;
+        self
+    }
+
+    pub(super) fn from(mut self, min: i64) -> Self {
+        self.min = Some(min);
+        self
+    }
+
+    pub(super) fn to(mut self, max: i64) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    pub(super) fn of(mut self, currency: Option<&str>) -> Self {
+        self.currency = currency.map(ToString::to_string);
+        self
+    }
+
+    pub(super) fn preset(mut self, value: impl Into<Value>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+}
+
+/// One step the member can take: the operation with the arguments the record fixes.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Offer {
+    pub(super) id: &'static str,
+    /// What the step is about when an order offers it for several parties or periods.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) subject: Option<String>,
+    operation: &'static str,
+    arguments: Map<String, Value>,
+    fields: Vec<Field>,
+}
+
+/// The offers of one record, in the order the steps happen.
+pub(super) struct Offers<'a> {
+    member: Member<'a>,
+    list: Vec<Offer>,
+}
+
+impl<'a> Offers<'a> {
+    pub(super) fn new(member: Member<'a>) -> Self {
+        Self {
+            member,
+            list: Vec::new(),
+        }
+    }
+
+    /// Adds a step when the member may run its operation.
+    pub(super) fn add(
+        mut self,
+        id: &'static str,
+        operation: &'static str,
+        arguments: &Value,
+        fields: Vec<Field>,
+    ) -> Self {
+        if (self.member)(operation) {
+            self.list.push(Offer {
+                id,
+                subject: None,
+                operation,
+                arguments: arguments.as_object().cloned().unwrap_or_default(),
+                fields,
+            });
+        }
+        self
+    }
+
+    pub(super) fn list(self) -> Vec<Offer> {
+        self.list
+    }
+}
+
+pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
+    let mut offers = Offers::new(member);
+    for step in RENTAL_STEPS {
+        if rental_after(&row.state, step).is_none() {
+            continue;
+        }
+        let fields = match step {
+            // A deposit of zero leaves nothing to ask for; the damage is recorded all the same.
+            "claim_damage" if row.deposit_minor > 0 => vec![
+                Field::new("damageMinor", Entry::Money)
+                    .from(1)
+                    .to(row.deposit_minor)
+                    .of(row.currency.as_deref()),
+            ],
+            _ => Vec::new(),
+        };
+        offers = offers.add(
+            step,
+            "commerce.rentals.transition",
+            &json!({"id": row.id, "action": step, "revision": row.revision}),
+            fields,
+        );
+    }
+    offers.list()
+}
+
+pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Offer> {
+    let mut offers = Offers::new(member);
+    let now = chrono::Utc::now().timestamp();
+    for step in ACCESS_STEPS {
+        let usable = has_use_left(row.used_count, row.max_uses)
+            && is_valid_at(row.valid_from, row.valid_until, now);
+        if access_after(&row.state, step).is_none() || (step == "redeem" && !usable) {
+            continue;
+        }
+        let fields = if step == "renew" {
+            vec![Field::new("newValidUntil", Entry::Moment)]
+        } else {
+            Vec::new()
+        };
+        offers = offers.add(
+            step,
+            "commerce.entitlements.transition",
+            &json!({"id": row.id, "action": step, "revision": row.revision}),
+            fields,
+        );
+    }
+    offers.list()
+}
+
+/// The window of an order ends with the order's own steps; only one that no order holds is given back here.
+pub(super) fn reservation(member: Member<'_>, row: &ReservationRecord) -> Vec<Offer> {
+    let offers = Offers::new(member);
+    if row.order_id.is_some() || row.state == "released" {
+        return offers.list();
+    }
+    offers
+        .add(
+            "free",
+            "commerce.capacity.release",
+            &json!({"id": row.id}),
+            Vec::new(),
+        )
+        .list()
+}
+
+fn window_fields(max: i32) -> Vec<Field> {
+    vec![
+        Field::new("startsAt", Entry::Moment),
+        Field::new("endsAt", Entry::Moment),
+        Field::new("quantity", Entry::Count)
+            .from(1)
+            .to(i64::from(max))
+            .preset(1),
+    ]
+}
+
+pub(super) fn pool(member: Member<'_>, row: &PoolRecord) -> Vec<Offer> {
+    Offers::new(member)
+        .add(
+            "resize",
+            "commerce.capacity.pool.save",
+            &json!({"resourceKey": row.resource_key, "unit": row.unit}),
+            vec![
+                Field::new("totalCapacity", Entry::Count)
+                    .from(1)
+                    .preset(row.total_capacity),
+            ],
+        )
+        .add(
+            "reserve",
+            "commerce.capacity.reserve",
+            &json!({"id": uid(), "resourceKey": row.resource_key}),
+            window_fields(row.total_capacity),
+        )
+        .list()
+}
+
+/// Offers next to a list rather than a record of it.
+pub(super) fn new_pool(member: Member<'_>) -> Vec<Offer> {
+    Offers::new(member)
+        .add(
+            "create",
+            "commerce.capacity.pool.save",
+            &json!({}),
+            vec![
+                Field::new("resourceKey", Entry::Text),
+                Field::new("totalCapacity", Entry::Count).from(1),
+                Field::new("unit", Entry::Text).preset("unit"),
+            ],
+        )
+        .list()
+}
+
+/// The first reading of a period nothing was measured in yet.
+pub(super) fn first_reading(member: Member<'_>, subscription: &str, event: &str) -> Vec<Offer> {
+    Offers::new(member)
+        .add(
+            "read",
+            "commerce.metering.record",
+            &json!({"subscriptionId": subscription, "externalEventId": event, "source": STUDIO}),
+            vec![
+                Field::new("periodKey", Entry::Text),
+                Field::new("meterUnit", Entry::Text),
+                Field::new("quantity", Entry::Count).from(0),
+            ],
+        )
+        .list()
+}
+
+/// The merchant states that something nothing else in the shop records was done.
+pub(super) fn settle(
+    member: Member<'_>,
+    agreement: &str,
+    revision: i64,
+    obligation: Option<&str>,
+) -> Vec<Offer> {
+    let mut arguments = json!({"agreementId": agreement, "revision": revision});
+    if let (Some(obligation), Some(fields)) = (obligation, arguments.as_object_mut()) {
+        fields.insert("obligation".into(), json!(obligation));
+    }
+    Offers::new(member)
+        .add(
+            "settle",
+            "commerce.agreements.settle",
+            &arguments,
+            Vec::new(),
+        )
+        .list()
+}
+
+/// `event` names the reading of this offer, so sending it twice counts once. The agreement states what a period costs,
+/// so closing one asks for nothing, and a period no agreement prices only takes readings.
+pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec<Offer> {
+    let offers = Offers::new(member);
+    let Some(unit) = row.meter_unit.as_deref().filter(|_| row.state == "open") else {
+        return offers.list();
+    };
+    let source = row.source.as_deref().unwrap_or(STUDIO);
+    let offers = offers.add(
+        "read",
+        "commerce.metering.record",
+        &json!({"subscriptionId": row.subscription_id, "periodKey": row.period_key, "meterUnit": unit, "externalEventId": event, "source": source}),
+        vec![Field::new("quantity", Entry::Count).from(0)],
+    );
+    if !row.priced {
+        return offers.list();
+    }
+    offers
+        .add(
+            "rate",
+            "commerce.metering.rate",
+            &json!({"subscriptionId": row.subscription_id, "periodKey": row.period_key}),
+            Vec::new(),
+        )
+        .list()
+}
+
+/// A share with whether it was paid out and what the member can do with it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Share {
+    pub(super) party_id: String,
+    role: String,
+    share_minor: i64,
+    /// What refunds took back from this share.
+    refunded_minor: i64,
+    released: bool,
+    pub(super) actions: Vec<Offer>,
+}
+
+/// The shares of a split; one is paid out only while a verified payout provider is connected and refunds left something.
+/// A payout pays every share of its partner, so the step stands at the first one.
+pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> Vec<Share> {
+    let parties: Vec<BeneficiaryShare> =
+        serde_json::from_value(row.shares.clone()).unwrap_or_default();
+    let paid: Vec<String> =
+        serde_json::from_value(row.released_parties.clone()).unwrap_or_default();
+    let split = SettlementSplit {
+        currency: row.currency.clone(),
+        currency_scale: row.currency_scale,
+        gross_minor: row.gross_minor,
+        shares: parties,
+    };
+    let refunded = split.refunded_parts(row.refunded_minor);
+    let refunded = refunded.unwrap_or_else(|_| vec![0; split.shares.len()]);
+    let mut offered = BTreeSet::new();
+    split
+        .shares
+        .into_iter()
+        .zip(refunded)
+        .map(|(share, refunded_minor)| {
+            let released = paid.contains(&share.party_id);
+            let mut offers = Offers::new(member);
+            if !released
+                && provider
+                && share.share_minor > 0
+                && row.refunded_minor < row.gross_minor
+                && offered.insert(share.party_id.clone())
+            {
+                offers = offers.add(
+                    "release",
+                    "commerce.splits.release",
+                    &json!({"orderId": row.order_id, "partyId": share.party_id, "revision": row.revision}),
+                    Vec::new(),
+                );
+            }
+            Share {
+                party_id: share.party_id,
+                role: share.role,
+                share_minor: share.share_minor,
+                refunded_minor,
+                released,
+                actions: offers.list(),
+            }
+        })
+        .collect()
+}
+
+pub(super) fn split(member: Member<'_>, row: &SplitRecord) -> Vec<Offer> {
+    let left = row.gross_minor - row.refunded_minor;
+    let offers = Offers::new(member);
+    if left <= 0 {
+        return offers.list();
+    }
+    offers
+        .add(
+            "refund",
+            "commerce.splits.refund",
+            &json!({"orderId": row.order_id, "revision": row.revision}),
+            vec![
+                Field::new("refundMinor", Entry::Money)
+                    .from(1)
+                    .to(left)
+                    .of(Some(&row.currency)),
+            ],
+        )
+        .list()
+}
+
+/// The obligations of an order move with what happens to it; an agreement the merchant bound is settled here.
+pub(super) fn agreement(member: Member<'_>, row: &AgreementRecord) -> Vec<Offer> {
+    if row.order_id.is_some() || row.open_obligations <= 0 {
+        return Vec::new();
+    }
+    let next = row.ready.first().map(String::as_str);
+    settle(member, &row.agreement_id, row.revision, next)
+}
+
+/// What an order without the record can get: a rental, access or a split of its amount. The offer names the new
+/// record, so sending it twice creates it once.
+pub(super) struct NewRecord<'a> {
+    pub(super) order: &'a str,
+    pub(super) currency: &'a str,
+    pub(super) currency_scale: i16,
+    pub(super) total_minor: i64,
+}
+
+impl NewRecord<'_> {
+    pub(super) fn rental(&self, offers: Offers<'_>) -> Vec<Offer> {
+        offers
+            .add(
+                "createRental",
+                "commerce.rentals.create",
+                &json!({"id": uid(), "orderId": self.order}),
+                vec![
+                    Field::new("resourceKey", Entry::Text),
+                    Field::new("depositMinor", Entry::Money)
+                        .from(0)
+                        .of(Some(self.currency)),
+                    Field::new("startsAt", Entry::Moment).optional(),
+                    Field::new("endsAt", Entry::Moment).optional(),
+                ],
+            )
+            .list()
+    }
+
+    pub(super) fn access(&self, offers: Offers<'_>) -> Vec<Offer> {
+        offers
+            .add(
+                "grant",
+                "commerce.entitlements.grant",
+                &json!({"id": uid(), "orderId": self.order}),
+                vec![
+                    Field::new("subjectId", Entry::Text),
+                    Field::new("holderId", Entry::Text),
+                    Field::new("maxUses", Entry::Count).from(1).optional(),
+                    Field::new("paid", Entry::Flag).preset(false),
+                ],
+            )
+            .list()
+    }
+
+    pub(super) fn window(&self, offers: Offers<'_>) -> Vec<Offer> {
+        let mut fields = vec![Field::new("resourceKey", Entry::Text)];
+        fields.extend(window_fields(i32::MAX));
+        offers
+            .add(
+                "reserve",
+                "commerce.capacity.reserve",
+                &json!({"id": uid(), "orderId": self.order}),
+                fields,
+            )
+            .list()
+    }
+
+    pub(super) fn split(&self, offers: Offers<'_>) -> Vec<Offer> {
+        offers
+            .add(
+                "split",
+                "commerce.splits.record",
+                &json!({"orderId": self.order, "split": {
+                    "currency": self.currency,
+                    "currencyScale": self.currency_scale,
+                    "grossMinor": self.total_minor,
+                }}),
+                vec![
+                    Field::new("split.shares", Entry::Shares)
+                        .to(self.total_minor)
+                        .of(Some(self.currency)),
+                ],
+            )
+            .list()
+    }
+}

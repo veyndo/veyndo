@@ -56,6 +56,10 @@ export class StudioApi {
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);
   }
+  /** `GET /api/merchant/reports/business` · permission `read` */
+  getMerchantReportsBusiness(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/reports/business", {}, options);
+  }
   /** `GET /api/merchant/site/context` · permission `channels.read` */
   getMerchantSiteContext(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/site/context", {}, options);

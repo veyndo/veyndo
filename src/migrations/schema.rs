@@ -292,4 +292,20 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0027-mandate-authority",
         include_str!("../../components/core/migrations/0027-mandate-authority.sql"),
     ),
+    (
+        "inventory/0026-record-pages",
+        include_str!("../../components/inventory/migrations/0026-record-pages.sql"),
+    ),
+    (
+        "orders/0026-record-pages",
+        include_str!("../../components/orders/migrations/0026-record-pages.sql"),
+    ),
+    (
+        "payments/0026-split-pages",
+        include_str!("../../components/payments/migrations/0026-split-pages.sql"),
+    ),
+    (
+        "pricing/0027-usage-period-pages",
+        include_str!("../../components/pricing/migrations/0027-usage-period-pages.sql"),
+    ),
 ];

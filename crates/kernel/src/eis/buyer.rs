@@ -210,7 +210,7 @@ impl Subject {
 }
 
 /// Whether the caller comes from the storefront and these rules restrict them.
-pub(super) fn is_storefront(scope: &RequestScope) -> bool {
+pub fn is_storefront(scope: &RequestScope) -> bool {
     verbs(scope).is_some()
 }
 

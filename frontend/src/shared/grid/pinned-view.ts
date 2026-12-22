@@ -14,6 +14,8 @@ const keys = new Set([
   "active",
   "guest",
   "lowStock",
+  "model",
+  "endsBefore",
 ]);
 export function safePinnedCriteria(criteria: GridCriteria): GridCriteria {
   return Object.fromEntries(

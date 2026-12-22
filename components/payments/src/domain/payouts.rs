@@ -271,6 +271,8 @@ pub struct BeneficiaryShare {
     pub role: String,
     pub obligation_id: String,
     pub share_minor: i64,
+    /// Written by the server when it stores the split. What a caller sends here has no effect.
+    #[serde(default)]
     pub provider_verified: bool,
 }
 
@@ -310,48 +312,92 @@ impl SettlementSplit {
         Ok(())
     }
 
-    /// Every real payout requires an approved/verified provider account (C09).
-    pub fn release_payout(&self, party_id: &str) -> Result<i64> {
-        self.validate()?;
-        let share = self
+    /// Every real payout requires an approved/verified provider account (C09); `provider_verified` is what the server
+    /// found at this moment, not what the split was stored with. The party gets every share it has in the split, less
+    /// what refunds have taken back from them.
+    pub fn release_payout(
+        &self,
+        party_id: &str,
+        refunded_minor: i64,
+        provider_verified: bool,
+    ) -> Result<i64> {
+        let refunded = self.refunded_parts(refunded_minor)?;
+        let mut theirs = self
             .shares
             .iter()
-            .find(|s| s.party_id == party_id)
-            .ok_or_else(|| bad("Unknown beneficiary party"))?;
-        if !share.provider_verified {
+            .zip(refunded)
+            .filter(|(share, _)| share.party_id == party_id)
+            .map(|(share, back)| share.share_minor - back)
+            .peekable();
+        if theirs.peek().is_none() {
+            return Err(bad("Unknown beneficiary party"));
+        }
+        if !provider_verified {
             return Err(veyndo_core::conflict(
-                "Payout refused: beneficiary provider is not verified",
+                "Payout refused: no verified payout provider is connected",
             ));
         }
-        Ok(share.share_minor)
+        Ok(theirs.sum())
     }
 
-    /// Proportional refund split conserving exact minor units across all beneficiaries.
-    pub fn split_refund(&self, refund_minor: i64) -> Result<Vec<(String, i64)>> {
+    /// What refunds of `refunded_minor` in total take back from each share, in the order of the shares. The parts add
+    /// up exactly and no share gives more than it has. A larger total never takes less from any share, so the order
+    /// and the number of the refunds change nothing.
+    pub fn refunded_parts(&self, refunded_minor: i64) -> Result<Vec<i64>> {
         self.validate()?;
-        if refund_minor < 0 || refund_minor > self.gross_minor {
+        if refunded_minor < 0 || refunded_minor > self.gross_minor {
             return Err(bad("Refund exceeds gross settlement amount"));
         }
-        if self.gross_minor == 0 || refund_minor == 0 {
-            return Ok(self
-                .shares
-                .iter()
-                .map(|s| (s.party_id.clone(), 0))
-                .collect());
+        if self.gross_minor == 0 {
+            return Ok(vec![0; self.shares.len()]);
         }
-        let mut out = Vec::with_capacity(self.shares.len());
-        let mut allocated: i64 = 0;
-        for (idx, share) in self.shares.iter().enumerate() {
-            let part = if idx + 1 == self.shares.len() {
-                refund_minor - allocated
-            } else {
-                ((i128::from(refund_minor) * i128::from(share.share_minor))
+        let mut parts: Vec<i64> = self
+            .shares
+            .iter()
+            .map(|share| {
+                (i128::from(refunded_minor) * i128::from(share.share_minor)
                     / i128::from(self.gross_minor)) as i64
-            };
-            allocated += part;
-            out.push((share.party_id.clone(), part));
+            })
+            .collect();
+        // Each minor unit left over by rounding down comes from the share that has given least for its size.
+        let left = refunded_minor - parts.iter().sum::<i64>();
+        let size = |at: usize| i128::from(self.shares[at].share_minor);
+        for _ in 0..left {
+            let next = (0..parts.len())
+                .filter(|at| parts[*at] < self.shares[*at].share_minor)
+                .reduce(|best, at| {
+                    if size(at) * i128::from(parts[best] + 1)
+                        > size(best) * i128::from(parts[at] + 1)
+                    {
+                        at
+                    } else {
+                        best
+                    }
+                });
+            if let Some(at) = next {
+                parts[at] += 1;
+            }
         }
-        Ok(out)
+        Ok(parts)
+    }
+
+    /// What one more refund takes from each party when `already_minor` was refunded before.
+    pub fn split_refund(
+        &self,
+        already_minor: i64,
+        refund_minor: i64,
+    ) -> Result<Vec<(String, i64)>> {
+        let total = already_minor
+            .checked_add(refund_minor)
+            .ok_or_else(|| bad("Refund overflow"))?;
+        let before = self.refunded_parts(already_minor)?;
+        let after = self.refunded_parts(total)?;
+        Ok(self
+            .shares
+            .iter()
+            .zip(before.iter().zip(after))
+            .map(|(share, (before, after))| (share.party_id.clone(), after - before))
+            .collect())
     }
 }
 
@@ -453,10 +499,67 @@ mod tests {
                 },
             ],
         };
-        assert_eq!(split.release_payout("seller-a").unwrap(), 7500);
-        assert!(split.release_payout("installer-b").is_err());
-        let refund = split.split_refund(3333).unwrap();
+        // Only what the server found decides: the stored flags of the shares say the opposite here.
+        assert_eq!(split.release_payout("installer-b", 0, true).unwrap(), 1000);
+        assert!(split.release_payout("seller-a", 0, false).is_err());
+        assert!(split.release_payout("nobody", 0, true).is_err());
+        let refund = split.split_refund(0, 3333).unwrap();
         let sum: i64 = refund.iter().map(|(_, a)| *a).sum();
         assert_eq!(sum, 3333);
+    }
+
+    fn split(shares: &[(&str, i64)]) -> SettlementSplit {
+        SettlementSplit {
+            currency: "EUR".into(),
+            currency_scale: 2,
+            gross_minor: shares.iter().map(|(_, minor)| minor).sum(),
+            shares: shares
+                .iter()
+                .map(|(party, minor)| BeneficiaryShare {
+                    party_id: (*party).into(),
+                    role: "executor".into(),
+                    obligation_id: format!("{party}-{minor}"),
+                    share_minor: *minor,
+                    provider_verified: false,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn refunds_take_from_every_share_exactly_and_never_more_than_it_has() {
+        for shares in [
+            vec![("a", 1), ("b", 1), ("c", 1)],
+            vec![("a", 7), ("b", 2), ("c", 1), ("d", 0)],
+            vec![("a", 1), ("b", 97), ("c", 2), ("d", 33)],
+        ] {
+            let split = split(&shares);
+            let mut before = vec![0; shares.len()];
+            for refunded in 0..=split.gross_minor {
+                let parts = split.refunded_parts(refunded).unwrap();
+                assert_eq!(parts.iter().sum::<i64>(), refunded);
+                for (at, part) in parts.iter().enumerate() {
+                    assert!((before[at]..=shares[at].1).contains(part), "{parts:?}");
+                }
+                before = parts;
+            }
+        }
+        let split = split(&[("a", i64::MAX - 2), ("b", 2)]);
+        assert_eq!(
+            split.refunded_parts(i64::MAX).unwrap(),
+            [i64::MAX - 2, 2],
+            "the largest amounts stay exact"
+        );
+        assert!(split.refunded_parts(-1).is_err());
+    }
+
+    #[test]
+    fn a_payout_is_what_refunds_left_of_every_share_of_the_party() {
+        let split = split(&[("anna", 6000), ("platform", 3000), ("anna", 1000)]);
+        assert_eq!(split.release_payout("anna", 0, true).unwrap(), 7000);
+        assert_eq!(split.release_payout("anna", 5000, true).unwrap(), 3500);
+        assert_eq!(split.release_payout("anna", 10_000, true).unwrap(), 0);
+        let parts = split.split_refund(5000, 5000).unwrap();
+        assert_eq!(parts.iter().map(|(_, part)| part).sum::<i64>(), 5000);
     }
 }
