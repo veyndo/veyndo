@@ -18,7 +18,8 @@ sale, App Studio template edited, previewed, installed in a sandbox and released
 pricing app changed in its test bench and released to the storefront cart, a service app
 called in a sandbox and released, a checkout rule described in words, written with recorded answers of a
 local model, built by the runner and released after its five reviews, system index and an installed app's capability taken into
-a draft, sandbox change reviewed and released, a simulated rental business with four roles
+a draft, sandbox change reviewed and released, a new price of a business model with its page and flow released
+from a sandbox while two agreements keep their terms, a simulated rental business with four roles
 in a sandbox, the search by need, a business model with a bound app and the reasons once that
 app is off, AI sample catalogue during onboarding (model fixture, never a real model),
 two needs in the workspace chat that lead to an installation review and to a version in App Studio (model fixture),
@@ -75,7 +76,7 @@ from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
-from testing.usage_agreement import usage_agreement
+from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -93,7 +94,7 @@ NEEDS = {
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
             'imports', 'tree', 'offers', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
@@ -404,6 +405,36 @@ def published_offer(shop):
     return stage
 
 
+def new_tariff(shop):
+    """Version 1 of a metered model is on sale with two agreements on it; a sandbox sells version 2 at a new price and changes a page and a flow."""
+    reading = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100}
+    tariff = lambda version, price, headers: publish_tariff(call, headers, 'heat-supply', {**reading, 'minorPerUnit': price}, version, product='bag')
+    sell = lambda place, version: update_commerce(place, lambda data: data.update(activeBusinessModels=[{'id': 'heat-supply', 'version': version}]))
+
+    def content(headers, text, tag, revision):
+        call('/api/apps/site_builder/actions/save_page', {'id': 'heat', 'revision': revision, 'fields': {
+            'channel': 'default', 'slug': 'heat', 'title': {'en-GB': 'Heat', 'de-DE': 'Wärme'}, 'kind': 'page', 'status': 'published', 'starts_at': None,
+            'content': {'blocks': [{'id': 'intro', 'kind': 'text', 'text': {'en-GB': text}}]}, 'theme': {}, 'seo': None, 'author': None, 'category': None}}, headers)
+        call('/api/automation/flows/tag_heat', {'revision': revision, 'data': {
+            'name': {'en-GB': 'Tag heat orders', 'de-DE': 'Wärmebestellungen kennzeichnen'}, 'active': True, 'event': 'order.placed', 'condition': {'type': 'alwaysValid'},
+            'action': 'pipeline', 'instruction': {'en-GB': 'Tag the order'}, 'locale': 'en-GB',
+            'pipeline': {'entry': 'tag', 'nodes': [{'kind': 'action', 'id': 'tag', 'action': 'action.add.order.tag', 'config': {'tags': [tag]}, 'next': None}]}}},
+            headers, 'PUT')
+    owner = merchant(shop)
+    first = tariff('1.0.0', 5, owner)
+    for house in ('house-north', 'house-south'):
+        bind(call, owner, house, 'heat-supply', first)
+    sell(shop, '1.0.0')
+    call('/api/apps', consent({'builtIn': 'site_builder'}), owner)
+    content(owner, 'Heat from the river', 'heat', 0)
+    stage = call('/api/environments', {'name': 'Neuer Wärmepreis'}, owner)['id']
+    private = {**owner, 'x-tenant': stage}
+    tariff('2.0.0', 7, private)
+    sell({**shop, 'id': stage}, '2.0.0')
+    content(private, 'Heat from the river at the new price', 'heat-2', 1)
+    return stage
+
+
 def as_owner(tenant, statement):
     """Runs a statement as the owner of this isolated test database; `:'shop'` names the shop."""
     subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1', '-v', f'shop={tenant}'),
@@ -494,6 +525,7 @@ try:
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
+    shops['tariff']['stage'] = prepare('model-release', lambda: new_tariff(shops['tariff']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
     with runner(base):
@@ -514,7 +546,7 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')

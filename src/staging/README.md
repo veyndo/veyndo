@@ -7,7 +7,9 @@ This folder owns the Rust modules listed below. Each source begins with its resp
 - [`documents.rs`](../../components/intelligence/src/store/documents.rs): Knowledge documents/chunks clone and publish with their source provenance; publication visibility is a reviewed unit.
 - [`mod.rs`](mod.rs): Private cloned shops, scope admission and selective atomic release of reviewed changes.
 - [`release.rs`](../../components/studio/src/service/staging/release.rs): Selected units publish in one transaction with staged digests and live baseline conflict checks.
-- [`snapshot.rs`](../../components/studio/src/service/staging/snapshot.rs): Fixed publishable units: product content/translations, settings, experience and app packages.
+- [`snapshot.rs`](../../components/studio/src/service/staging/snapshot.rs): Fixed publishable units: product content/translations, settings, experience and app packages. The business model adds its units in [`release_units.rs`](../modular_commerce/release_units.rs).
+- [`manifest.rs`](../../components/studio/src/service/staging/manifest.rs): What the live shop consists of after each release, with every unit and its digest ([shape](../../docs/model-digests.md#release-manifests)).
+- [`release_host.rs`](release_host.rs): What the server adds to a release: the owners of the units and the checks before one is published.
 
 The [source inventory](../../docs/module-inventory.md) is checked in CI. [The behavioral map](../../docs/source-map.md) identifies integration suites, and [testing](../../docs/testing.md) describes actual coverage and limits. Every file is limited to 320 lines; `main.rs` to 120.
 

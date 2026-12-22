@@ -89,6 +89,8 @@ mod plans;
 mod published;
 mod publishing;
 mod records;
+pub(crate) mod release_units;
+mod sold;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
@@ -1387,20 +1389,28 @@ async fn retire_check(
     ))
 }
 
-async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let pool = capacity::kernel_pool(
-        t,
-        &cap_store::CapacityPoolRow {
-            resource_key: req.resource_key.clone(),
-            total_capacity: req.total_capacity,
-            unit: req.unit.clone(),
-        },
-    );
-    PgKernelStore::upsert_resource_pool_in_conn(&mut tx, &pool)
+/// Writes a pool definition into the kernel and the shop's list of resources.
+async fn write_pool(
+    conn: &mut sqlx::PgConnection,
+    t: &str,
+    row: &cap_store::CapacityPoolRow,
+) -> Result<KernelResourcePool> {
+    let pool = capacity::kernel_pool(t, row);
+    PgKernelStore::upsert_resource_pool_in_conn(&mut *conn, &pool)
         .await
         .map_err(map_kernel_err)?;
-    cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
+    cap_store::upsert_pool(conn, t, &row.resource_key, row.total_capacity, &row.unit).await?;
+    Ok(pool)
+}
+
+async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let row = cap_store::CapacityPoolRow {
+        resource_key: req.resource_key.clone(),
+        total_capacity: req.total_capacity,
+        unit: req.unit.clone(),
+    };
+    let pool = write_pool(&mut tx, t, &row).await?;
     tx.commit().await?;
     Ok(json!({
         "resourceKey": req.resource_key,
@@ -2147,8 +2157,9 @@ fn builtin_model_summary_json(p: &BusinessModelProfile) -> Result<Value> {
 fn custom_model_summary_json(
     stored: &[order_store::StoredModelDefinition],
     row: &order_store::StoredModelDefinition,
+    active: &[BusinessModelRef],
 ) -> Value {
-    match build_custom_profile_from_stored(stored, &row.model_id) {
+    match sold::profile(stored, active, &row.model_id) {
         Ok(Some(p)) => {
             let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
             let offer_plan = p.compile_offer_plan().ok();
@@ -2156,6 +2167,7 @@ fn custom_model_summary_json(
                 "id": p.id,
                 "title": p.title,
                 "version": p.version,
+                "latestVersion": sold::newest(stored, &p.id),
                 "source": "custom",
                 "digest": p.parameters.get("compiledDigest"),
                 "capabilities": capabilities,
@@ -2225,6 +2237,7 @@ fn custom_model_summary_json(
 
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
+    let (settings, _) = shop_settings(&a.core, &t).await?;
     let mut tx = a.core.db.begin().await?;
     let stored = order_store::list_model_definitions(&mut tx, &t).await?;
     tx.commit().await?;
@@ -2232,7 +2245,11 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     let mut seen = BTreeSet::new();
     for m in &stored {
         if seen.insert(m.model_id.clone()) {
-            list.push(custom_model_summary_json(&stored, m));
+            list.push(custom_model_summary_json(
+                &stored,
+                m,
+                &settings.active_business_models,
+            ));
         }
     }
     for p in builtin_catalog()? {
@@ -4475,7 +4492,7 @@ mod strangler_tests {
             }),
             published_at: 0,
         }];
-        let summary = custom_model_summary_json(&stored, &stored[0]);
+        let summary = custom_model_summary_json(&stored, &stored[0], &[]);
         assert_eq!(summary["capabilities"], json!(["inventory.reservations"]));
         assert_eq!(summary["parameters"]["boundApps"], json!(["erp_handoff"]));
         assert_eq!(summary["offerPlan"]["authority"], "declared_model");

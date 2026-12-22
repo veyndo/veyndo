@@ -112,24 +112,6 @@ pub async fn publish(
     Ok(())
 }
 
-/// Return the canonical published unit after digest deduplication; baseline must match actual live IDs.
-pub async fn live_value(tx: &mut Tx<'_>, t: &str, key: &str) -> Result<Value> {
-    let data: Value = if key == "company" {
-        sqlx::query_scalar!("SELECT data FROM receipt_settings WHERE tenant=$1", t)
-            .fetch_one(&mut **tx)
-            .await?
-    } else {
-        sqlx::query_scalar!(
-            "SELECT data FROM company_overrides WHERE tenant=$1 AND channel_id=$2",
-            t,
-            &key[16..]
-        )
-        .fetch_one(&mut **tx)
-        .await?
-    };
-    profile(tx, t, data).await
-}
-
 #[cfg(test)]
 mod tests {
     use super::{LogoDigest, LogoId};

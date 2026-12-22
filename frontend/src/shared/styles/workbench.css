@@ -73,6 +73,24 @@
 .diff-columns > div {
   min-width: 0;
 }
+.release-values {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.release-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.release-values dt {
+  overflow-wrap: anywhere;
+  color: var(--vy-color-muted);
+}
+.release-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 
 .sandbox-banner {
   background: var(--vy-color-hover);

@@ -81,6 +81,7 @@
     "/api/platform": "shop",
     "/api/policy": "checkout",
     "/api/pos": "pos",
+    "/api/releases": "studio",
     "/api/runtime": "studio",
     "/api/search": "studio",
     "/api/settings/company-logo": "orders",

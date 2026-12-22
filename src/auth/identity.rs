@@ -15,7 +15,9 @@ fn denied(message: &str) -> Error {
 }
 fn environment_allowed(parent: Option<&str>, path: &str) -> Result<()> {
     if parent.is_some()
-        && (path.starts_with("/api/workspace") || path.starts_with("/api/environments"))
+        && ["/api/workspace", "/api/environments", "/api/releases"]
+            .iter()
+            .any(|live| path.starts_with(live))
     {
         return Err(denied(
             "Manage membership and environments in the live workspace",

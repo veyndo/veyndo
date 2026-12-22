@@ -1,17 +1,20 @@
 //! Reads and guarded writes the server's app host needs: connected frontends, the package listing, submission throttling and the locked checks of a native job import.
 use crate::store::{job_creators, locks};
 use serde_json::{Value, json};
-use veyndo_core::{Error, Result, State, StatusCode, conflict};
+use veyndo_core::{Error, Result, StatusCode, conflict};
 
 pub use veyndo_shop::store::app_frontends::{Connection, connections};
 
 /// Every installed package of the shop with version, manifest, state, revision and digest.
-pub async fn packages(a: &State, t: &str) -> Result<Vec<Value>> {
+pub async fn packages<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    t: &str,
+) -> Result<Vec<Value>> {
     let rows = sqlx::query!(
         "SELECT id,version,manifest,active,revision,digest FROM app_packages WHERE tenant=$1 ORDER BY id",
         t
     )
-    .fetch_all(&a.db)
+    .fetch_all(db)
     .await?;
     Ok(rows
         .into_iter()

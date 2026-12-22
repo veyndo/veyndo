@@ -31,11 +31,13 @@ pub struct ReleaseRecord {
     pub environment: String,
     pub selections: Value,
     pub created_at: String,
+    /// Whether a manifest states what the shop consisted of after it.
+    pub recorded: bool,
 }
 
 /// The live shop's 30 most recent releases.
 pub async fn releases(a: &State, t: &str) -> Result<Vec<ReleaseRecord>> {
-    Ok(sqlx::query_as!(ReleaseRecord, r#"SELECT id,environment,selections,created_at::text AS "created_at!" FROM shop_releases WHERE live_tenant=$1 ORDER BY created_at DESC LIMIT 30"#, t).fetch_all(&a.db).await?)
+    Ok(sqlx::query_as!(ReleaseRecord, r#"SELECT id,environment,selections,created_at::text AS "created_at!",EXISTS(SELECT 1 FROM release_manifests m WHERE m.tenant=r.live_tenant AND m.id=r.id) AS "recorded!" FROM shop_releases r WHERE live_tenant=$1 ORDER BY created_at DESC LIMIT 30"#, t).fetch_all(&a.db).await?)
 }
 
 /// Takes the live shop's rule and promotion write locks (726, 727) in native order.
@@ -126,11 +128,6 @@ pub async fn replace_document(tx: &mut Tx<'_>, table: &str, t: &str, data: &Valu
         "experiences" => veyndo_intelligence::store::staging::replace_experience(tx, t, data).await,
         _ => Err(bad("Unsupported release unit")),
     }
-}
-
-/// A flow document.
-pub async fn flow(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Value> {
-    veyndo_marketing::store::staging::flow(tx, t, id).await
 }
 
 /// The environment's baseline, locked; fails when the environment does not belong to the live shop.

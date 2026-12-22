@@ -1,4 +1,4 @@
-# Digests of business models, plans and bundles
+# Digests of business models, plans, bundles and releases
 
 A published model version never changes. The server proves that by computing every digest itself, from the content it stores. A digest that a caller sends is compared and otherwise ignored.
 
@@ -18,7 +18,7 @@ def digest(value):
     return hashlib.sha256(text.encode()).hexdigest()
 ```
 
-Python writes some very small and very large numbers differently. [`scripts/testing/model_plans.py`](../scripts/testing/model_plans.py) has the complete rule. In Rust it is `veyndo_host::plan::digest`. Nothing else in the server or the Studio hashes a model.
+Python writes some very small and very large numbers differently. [`scripts/testing/model_plans.py`](../scripts/testing/model_plans.py) has the complete rule. In Rust it is `veyndo_host::plan::digest`. Nothing else in the server or the Studio hashes a model or a release unit.
 
 `1` and `1.0` are different numbers for a digest. The server reads a definition the way its database returns it: a floating-point number of 10^16 or more, positive or negative, becomes the whole number that its digits state (`1.5e+16` is `15000000000000000`) if that has 64 bits, and `-0.0` becomes `0.0`.
 
@@ -30,6 +30,8 @@ Python writes some very small and very large numbers differently. [`scripts/test
 | Built-in profile | The complete profile, as `GET /store-api/commerce/models` returns it | [`plans.rs`](../src/modular_commerce/plans.rs) |
 | Resolved plan | The plan with an empty `digest` field | [`resolved_plan.rs`](../crates/host/src/resolved_plan.rs) |
 | Handover bundle | The bundle without its `digest` field | `bundle_digest` in [`autonomous.rs`](../crates/host/src/autonomous.rs) |
+| Release unit | The value of one part of a shop, see [Release manifests](#release-manifests) | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
+| Release manifest | The complete manifest | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
 
 The parts of a compiled model are built from its definition like this. A nested model writes its names with the instance in front, for example `portal::access`.
 
@@ -53,3 +55,37 @@ An export hands over what is published. A caller can name the model by its id or
 ## Checking a bundle yourself
 
 `scripts/testing/model_plans.py` implements this page in Python, independently of the server. The suite `modular_commerce_surfaces_and_release` compares both on every run and imports a version with one changed parameter and a correctly computed digest.
+
+## Release manifests
+
+Every release from a private sandbox records what the live shop consists of afterwards. The record is a manifest:
+
+| Field | Content |
+| --- | --- |
+| `format` | `1`. A changed shape gets a new number. |
+| `parent` | `id` and `digest` of the manifest before, or `null` for the first one |
+| `software` | `version` and source `commit` of the server that wrote it |
+| `requires` | `capabilities` and `apps` that the models on sale need, each with its version |
+| `units` | Every unit of the shop, sorted by key, with `key`, `kind` and `digest` |
+
+The manifest covers the whole shop, not only what was released. The first release also records the shop as it was before. If somebody changed the live shop directly since the last manifest, that state gets a manifest of its own, so the history has no gap. `POST /api/releases` records the live shop at any time; it writes nothing when nothing changed. `GET /api/releases/{id}` returns a manifest with the content of its units and what changed since its parent.
+
+The content of a unit is stored once per digest, as the exact text the digest is computed from. PostgreSQL refuses a text that does not match its digest.
+
+### Units of the business model
+
+| Key | Value |
+| --- | --- |
+| `model:{id}@{version}` | `id`, `version`, `digest`, the stored `definition` and the `lock` that agreements are made on. A model that only occurs inside others has no lock. |
+| `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active` |
+| `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
+
+Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A price rule that a merchant registered as a program is not a unit either: a model priced by one can be released only when the live shop has the rule.
+
+### Checking a manifest yourself
+
+```bash
+python3 scripts/release_manifest.py --shop <shop> --database-url postgresql://...
+```
+
+[`scripts/release_manifest.py`](../scripts/release_manifest.py) reads the rows of the shop, builds every unit and computes every digest anew. It uses nothing from the server. It prints one line for each unit that differs, then a JSON report, and exits with `1` when anything differs. `--manifest <id>` checks a certain manifest, `--stored` leaves the live rows out and checks only the history and the stored content. The suite `business_release` runs it after each release and with one changed byte.

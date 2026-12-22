@@ -27,6 +27,7 @@ mod history;
 mod ledger_posting;
 mod metering;
 mod parties;
+mod releases;
 mod replay;
 mod terms;
 use crate::replay::EntityKind as Kind;
@@ -36,6 +37,7 @@ pub use authority::{Binding, BoundAction};
 use history::record;
 pub use ledger_posting::LedgerReceipt;
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
+pub use releases::OpenAgreements;
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
 const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [

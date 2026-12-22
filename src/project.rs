@@ -10,7 +10,9 @@ pub(crate) use runtime::{
 };
 mod schema;
 
-pub(crate) use installed::{Availability, Listed, Package, inspect, packages, tenant_catalog};
+pub(crate) use installed::{
+    Availability, Listed, Package, inspect, packages, packages_in, tenant_catalog,
+};
 mod native_contracts;
 pub(crate) use native_contracts::{
     agreement_verb, declared_contracts, module_of, native_report, shopper_operation,

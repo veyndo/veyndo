@@ -36,6 +36,7 @@ const DEPLOYED_FORBIDDEN = [
   /^\/api\/payment-providers/,
   /^\/api\/merchant\/orders/,
   /^\/api\/environments/,
+  /^\/api\/releases/,
   /^\/api\/apps/,
   /^\/api\/merchant\/(products|categories|catalog)/,
   /^\/api\/b2b\/(company|unit|member|quote|catalog)/,
@@ -130,7 +131,8 @@ async function eventually(page, read, accept, message) {
 /** The id of the shop's private sandbox with this name. */
 async function sandboxId(page, shop, name) {
   const environments = await api(page, shop, "/api/environments");
-  const list = environments.elements ?? environments.environments ?? environments;
+  const list =
+    environments.elements ?? environments.environments ?? environments;
   const found = list.find((environment) => environment.name === name);
   assert.ok(found, `Sandbox ${name}: ${JSON.stringify(environments)}`);
   return found.id;
@@ -199,7 +201,12 @@ async function storeOrder(page, shop, productId) {
 async function declineOptionalTracking(page) {
   const banner = page.getByRole("dialog", { name: "Datenschutzauswahl" });
   const decline = banner.getByRole("button", { name: "Optionales ablehnen" });
-  if (await decline.click({ timeout: 10000 }).then(() => true, () => false))
+  if (
+    await decline.click({ timeout: 10000 }).then(
+      () => true,
+      () => false,
+    )
+  )
     await banner.waitFor({ state: "hidden" });
 }
 
@@ -587,13 +594,13 @@ await journey("product-variants-and-prices", "de-DE", async (page) => {
   await page.getByRole("tab", { name: "Varianten" }).click();
   const variants = page.getByRole("tabpanel", { name: "Varianten" });
   await variants.getByText("Varianten hinzufügen").click();
-  await variants
-    .getByRole("textbox", { name: "Optionsgruppe" })
-    .fill("Größe");
+  await variants.getByRole("textbox", { name: "Optionsgruppe" }).fill("Größe");
   await variants
     .getByRole("textbox", { name: "Werte, durch Kommas getrennt" })
     .fill("S, M");
-  await variants.getByRole("button", { name: "Kombinationen erzeugen" }).click();
+  await variants
+    .getByRole("button", { name: "Kombinationen erzeugen" })
+    .click();
   await variants.getByRole("spinbutton", { name: "Preis 2" }).fill("55");
   await variants
     .getByRole("button", { name: /^Ausgewählte Varianten anlegen/ })
@@ -602,12 +609,20 @@ await journey("product-variants-and-prices", "de-DE", async (page) => {
     .getByRole("heading", { name: "Vorhandene Varianten (2)" })
     .waitFor();
   const family = (
-    await api(page, shop, `/api/merchant/products?limit=50&parentId=${parentId}`)
+    await api(
+      page,
+      shop,
+      `/api/merchant/products?limit=50&parentId=${parentId}`,
+    )
   ).elements;
   assert.equal(family.length, 2, JSON.stringify(family));
   const prices = {};
   for (const element of family) {
-    const variant = await api(page, shop, `/api/merchant/products/${element.id}`);
+    const variant = await api(
+      page,
+      shop,
+      `/api/merchant/products/${element.id}`,
+    );
     assert.equal(variant.catalog.parentId, parentId);
     prices[variant.catalog.options["Größe"]] = variant.commerce.price;
   }
@@ -660,7 +675,9 @@ await journey("categories-in-storefront", "de-DE", async (page) => {
   // The storefront shows the parent, then its child, with the assigned product.
   await page.goto(`${base}/?shop=${shop.id}`);
   await declineOptionalTracking(page);
-  const collection = page.getByRole("navigation", { name: "Kollektion" }).first();
+  const collection = page
+    .getByRole("navigation", { name: "Kollektion" })
+    .first();
   await collection.getByRole("button", { name: "Summer Edit" }).click();
   await collection.getByRole("button", { name: "Linen" }).click();
   await page.getByRole("heading", { name: "Linen", level: 3 }).waitFor();
@@ -693,7 +710,9 @@ await journey("coupon-in-cart", "de-DE", async (page) => {
   await page.getByRole("button", { name: "In den Warenkorb" }).click();
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
   await checkout.locator("summary", { hasText: "Gutscheincode" }).click();
-  await checkout.getByRole("textbox", { name: "Gutscheincode" }).fill("JOURNEY10");
+  await checkout
+    .getByRole("textbox", { name: "Gutscheincode" })
+    .fill("JOURNEY10");
   await checkout.getByRole("button", { name: "Code einlösen" }).click();
   await checkout.getByText("JOURNEY10 · Rabatt angewendet").waitFor();
   await checkout.getByText("−24,90 €").waitFor();
@@ -737,10 +756,13 @@ await journey("b2b-quote", "de-DE", async (page) => {
     { grossMinor: 14000, id: "bag", quantity: 3 },
   ]);
   // The buyer accepts on the original cart through the Store API.
-  const accepted = await page.request.post(`${base}/store-api/b2b/quote.accept`, {
-    data: { id, revision: quote.revision, cartRevision },
-    headers: buyer,
-  });
+  const accepted = await page.request.post(
+    `${base}/store-api/b2b/quote.accept`,
+    {
+      data: { id, revision: quote.revision, cartRevision },
+      headers: buyer,
+    },
+  );
   assert.equal(accepted.status(), 200, await accepted.text());
   const cart = await accepted.json();
   assert.equal(cart.b2b.quoteId, id);
@@ -791,15 +813,22 @@ async function openStudioSection(page, name) {
 /** Saves the canvas as an immutable version. */
 async function saveVersion(page) {
   await page.getByRole("button", { name: "Neue Version speichern" }).click();
-  await page.getByRole("status").filter({ hasText: "Version gespeichert" }).waitFor();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Version gespeichert" })
+    .waitFor();
 }
 
 /** Installs the newest saved version into the selected sandbox after its check. */
 async function installInSandbox(page) {
   await openStudioSection(page, "Versionen & Releases");
   const version = page.locator(".app-version-row").first();
-  await version.getByRole("button", { name: "Vor Installation prüfen" }).click();
-  await version.getByRole("heading", { name: "Bereit zur Installation" }).waitFor();
+  await version
+    .getByRole("button", { name: "Vor Installation prüfen" })
+    .click();
+  await version
+    .getByRole("heading", { name: "Bereit zur Installation" })
+    .waitFor();
   await version
     .getByRole("button", { name: "Prüfen & in Sandbox installieren" })
     .click();
@@ -983,7 +1012,9 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
   assert.notEqual(changed, original);
   await source.fill(changed);
   await page.getByRole("button", { name: "Testsituationen ausführen" }).click();
-  await page.getByText(/^3 von 5 Situationen liefern ein anderes Ergebnis/).waitFor();
+  await page
+    .getByText(/^3 von 5 Situationen liefern ein anderes Ergebnis/)
+    .waitFor();
   const onePercent = page
     .locator(".vy-card")
     .filter({ has: page.getByRole("heading", { name: "Ein Prozent" }) })
@@ -1007,10 +1038,17 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
   while (await adopt.count()) {
     await adopt.first().click();
     // Every edit of the definition discards the shown result, so the situations run again.
-    await page.getByRole("button", { name: "Testsituationen ausführen" }).click();
-    await page.locator(".vy-notice").filter({ hasText: /Situation/ }).waitFor();
+    await page
+      .getByRole("button", { name: "Testsituationen ausführen" })
+      .click();
+    await page
+      .locator(".vy-notice")
+      .filter({ hasText: /Situation/ })
+      .waitFor();
   }
-  await page.getByText("Jede Situation liefert ihr erwartetes Ergebnis.").waitFor();
+  await page
+    .getByText("Jede Situation liefert ihr erwartetes Ergebnis.")
+    .waitFor();
   await capture(page, "app-test-bench-passes");
   await saveVersion(page);
   await installInSandbox(page);
@@ -1028,7 +1066,11 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
   // Two percent of 169.00 raise the price, of 172.38 the discount and of 168.94 the shipping.
   const after = await guestCart(shop, "app-wasm-cart-after");
   assert.deepEqual(
-    after.cart.appHookOutcomes.map(({ app, hook, minor }) => [app, hook, minor]),
+    after.cart.appHookOutcomes.map(({ app, hook, minor }) => [
+      app,
+      hook,
+      minor,
+    ]),
     [
       ["snapshot_pricing", "price", 338],
       ["snapshot_pricing", "discount", 344],
@@ -1037,7 +1079,11 @@ await journey("app-studio-wasm", "de-DE", async (page) => {
     ],
   );
   assert.equal(after.cart.price.totalMinor, "17231");
-  assert.match(after.text, /Gesamtbetrag\s+172,31\s€/, "The shopper sees the total");
+  assert.match(
+    after.text,
+    /Gesamtbetrag\s+172,31\s€/,
+    "The shopper sees the total",
+  );
 });
 
 // 13c. A service app: the Studio shows what the operator approved, calls the sandbox
@@ -1064,7 +1110,9 @@ await journey("app-studio-service", "de-DE", async (page) => {
   await approved.first().waitFor();
   assert.equal(await approved.count(), 2);
   await page
-    .getByRole("button", { name: "In der Sandbox installieren und ausprobieren" })
+    .getByRole("button", {
+      name: "In der Sandbox installieren und ausprobieren",
+    })
     .click();
   await page.getByLabel("Eingabe (JSON)").fill('{"payload": {"order": 7}}');
   await page.getByRole("button", { name: "Sandbox-Dienst aufrufen" }).click();
@@ -1118,9 +1166,7 @@ await journey("app-studio-author", "de-DE", async (page) => {
     return cart.price.totalMinor;
   };
   await signIn(page, shop, "developers");
-  await page
-    .getByRole("textbox", { name: "App-Name" })
-    .fill("Mengenrabatt");
+  await page.getByRole("textbox", { name: "App-Name" }).fill("Mengenrabatt");
   await page
     .getByRole("textbox", { name: "Was soll deine App tun?" })
     .fill("Montags 5 Prozent Rabatt auf alles.");
@@ -1164,7 +1210,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
     .waitFor({ state: "detached", timeout: 120000 });
   await runExamples.click();
   // Twice the discount changes nothing for nine pieces and for the cart whose discount is capped at its goods.
-  await page.getByText(/^5 von 7 Situationen liefern ein anderes Ergebnis/).waitFor();
+  await page
+    .getByText(/^5 von 7 Situationen liefern ein anderes Ergebnis/)
+    .waitFor();
   await capture(page, "app-author-program");
   await program.fill(written);
   await build.click();
@@ -1181,7 +1229,10 @@ await journey("app-studio-author", "de-DE", async (page) => {
   const version = await reviewVersion(page);
   // A rule has no view, so the interface review has nothing to measure.
   assert.equal(await version.getByText("Nichts zu prüfen").count(), 1);
-  assert.equal(await version.getByText("Bestanden", { exact: true }).count(), 4);
+  assert.equal(
+    await version.getByText("Bestanden", { exact: true }).count(),
+    4,
+  );
   await capture(page, "app-author-reviews");
   await releaseApp(page);
   assert.equal(await total("app-author-cart-nine", 9), "152100");
@@ -1190,7 +1241,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
   await page.getByRole("button", { name: "System", exact: true }).click();
   const module = page
     .locator(".vy-card")
-    .filter({ has: page.getByRole("heading", { name: /^Native Module \(\d+\)/ }) })
+    .filter({
+      has: page.getByRole("heading", { name: /^Native Module \(\d+\)/ }),
+    })
     .locator("details")
     .filter({ has: page.getByText("shipping", { exact: true }) });
   await module.locator("summary").first().click();
@@ -1201,7 +1254,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
   await module
     .getByRole("textbox", { name: "Was soll sich an diesem Modul ändern?" })
     .fill("Liefertage am Wochenende");
-  await module.getByRole("button", { name: "Coding-Aufgabe erstellen" }).click();
+  await module
+    .getByRole("button", { name: "Coding-Aufgabe erstellen" })
+    .click();
   // What an agent hands in names another source than the running one, so it is not installed.
   const { shipping } = JSON.parse(
     readFileSync("src/project/catalog.json", "utf8"),
@@ -1227,9 +1282,7 @@ await journey("app-capabilities", "de-DE", async (page) => {
   await page
     .getByRole("heading", { name: `Module (${index.modules.length})` })
     .waitFor();
-  await page
-    .getByText(`Fingerabdruck ${index.digest.slice(0, 12)}`)
-    .waitFor();
+  await page.getByText(`Fingerabdruck ${index.digest.slice(0, 12)}`).waitFor();
   const search = page.getByRole("searchbox", {
     name: "Modul oder Operation suchen",
   });
@@ -1249,7 +1302,10 @@ await journey("app-capabilities", "de-DE", async (page) => {
     .waitFor();
   await capture(page, "system-index");
   await search.fill("returns_workspace");
-  await page.locator("summary").filter({ hasText: "app.returns_workspace" }).waitFor();
+  await page
+    .locator("summary")
+    .filter({ hasText: "app.returns_workspace" })
+    .waitFor();
   // Slack is not installed here, and the need finds it.
   await search.fill("");
   await page
@@ -1366,7 +1422,10 @@ await journey("sandbox-release", "de-DE", async (page) => {
     .getByRole("combobox", { name: "Staging & Veröffentlichungen" })
     .selectOption({ label: "Journey Release" });
   await studioNavigation(page, "Produkte").click();
-  await page.getByRole("button", { name: /^Everyday Ledertasche/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Everyday Ledertasche/ })
+    .first()
+    .click();
   await mainContentLanguage(page);
   await page
     .getByRole("textbox", { name: "Name", exact: true })
@@ -1389,12 +1448,11 @@ await journey("sandbox-release", "de-DE", async (page) => {
     .filter({ hasText: "Everyday Tote Released" });
   await change.getByText("Genaue Änderungen ansehen").click();
   await change.getByText("product:bag").waitFor();
-  await change
-    .getByText('"name": "Everyday Tote Released"')
-    .first()
-    .waitFor();
+  await change.getByText('"name": "Everyday Tote Released"').first().waitFor();
   await change.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Auswahl veröffentlichen · 1" }).click();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 1" })
+    .click();
   await page
     .getByRole("status")
     .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
@@ -1403,7 +1461,96 @@ await journey("sandbox-release", "de-DE", async (page) => {
   assert.equal(after.translations.en.name, "Everyday Tote Released");
 });
 
-// 14a. Simulator: a rental business with four roles runs in a private sandbox by fixed
+// 14a. A business model in the release: the review names the new version with the agreements
+//      that keep their terms, the settings cannot go without it, and the release can be read again.
+await journey("model-release", "de-DE", async (page) => {
+  const shop = shops.tariff;
+  const sold = async () => {
+    const { models } = await api(page, shop, "/store-api/commerce/models");
+    const model = models.find((one) => one.id === "heat-supply");
+    return [model.version, model.offerPlan.lines[0].tariff.minorPerUnit];
+  };
+  await signIn(page, shop, "environments");
+  const changes = page.locator("main article.release-change");
+  const change = (kind) =>
+    changes.filter({ has: page.getByText(kind, { exact: true }) });
+  await change("Geschäftsmodell")
+    .getByRole("checkbox", { name: "heat-supply, Version 2.0.0" })
+    .waitFor();
+  await change("Angebot")
+    .getByRole("checkbox", { name: "heat-supply, Version 2.0.0" })
+    .waitFor();
+  await change("Seite").getByRole("checkbox", { name: "Wärme" }).waitFor();
+  await change("Flow")
+    .getByRole("checkbox", { name: "Wärmebestellungen kennzeichnen" })
+    .waitFor();
+  const settings = changes.filter({
+    has: page.getByRole("checkbox", { name: "Shop-Einstellungen" }),
+  });
+  await settings
+    .getByText(
+      "Nach der Veröffentlichung im Verkauf: heat-supply, Version 2.0.0",
+    )
+    .waitFor();
+  assert.equal(await changes.getByRole("checkbox").count(), 5);
+  const kept =
+    "2 offene Vereinbarungen bleiben auf heat-supply, Version 1.0.0, und behalten ihre Bedingungen.";
+  await change("Geschäftsmodell").getByText(kept).waitFor();
+  await settings.getByText(kept).waitFor();
+  await change("Geschäftsmodell").evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-model-review");
+
+  // The settings sell version 2, so they are released only together with it.
+  await settings.getByRole("checkbox").check();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 1" })
+    .click();
+  await page
+    .getByText(
+      "heat-supply@2.0.0 ist weder live noch Teil dieser Veröffentlichung.",
+    )
+    .waitFor();
+  assert.deepEqual(await sold(), ["1.0.0", 5]);
+  await settings.getByText(/Lässt sich nur zusammen veröffentlichen/).waitFor();
+  await settings.getByRole("button", { name: "Diese auch auswählen" }).click();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 3" })
+    .waitFor();
+  await page.getByRole("button", { name: "Alle auswählen" }).click();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 5" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
+    .waitFor();
+  assert.deepEqual(await sold(), ["2.0.0", 7]);
+  await page.getByText("Keine unveröffentlichten Änderungen").waitFor();
+
+  // What the shop consisted of after the release, in the words of the review.
+  await page.getByRole("button", { name: "Inhalt anzeigen" }).click();
+  const contents = page.getByRole("region", {
+    name: /^Inhalt der Veröffentlichung vom/,
+  });
+  const changed = contents.getByRole("listitem");
+  await changed
+    .filter({ hasText: "heat-supply, Version 2.0.0" })
+    .filter({ hasText: "Geschäftsmodell" })
+    .getByText("Neu", { exact: true })
+    .waitFor();
+  await changed
+    .filter({ hasText: "Wärme" })
+    .filter({ hasText: "Seite" })
+    .getByText("Geändert", { exact: true })
+    .waitFor();
+  await contents.getByText(/Softwareversion/).waitFor();
+  await contents.getByText("Alles, woraus der Shop bestand").click();
+  await contents.getByText("Geschäftsmodell · 2").click();
+  await contents.getByText("model:heat-supply@1.0.0").waitFor();
+  await capture(page, "release-model-contents");
+});
+
+// 14b. Simulator: a rental business with four roles runs in a private sandbox by fixed
 //      rules, is read by role and in the books, and a second run is stopped.
 await journey("business-simulation", "de-DE", async (page) => {
   const shop = shops.simulator;
@@ -1422,7 +1569,12 @@ await journey("business-simulation", "de-DE", async (page) => {
   await page.getByRole("button", { name: "Kundensimulator" }).click();
   await page.getByRole("tab", { name: "Ganzes Geschäft" }).click();
   await page.getByLabel("Geschäft", { exact: true }).selectOption("rental");
-  for (const role of ["Händler (nötig)", "Kunde (nötig)", "Mitarbeiter", "Buchhaltung"])
+  for (const role of [
+    "Händler (nötig)",
+    "Kunde (nötig)",
+    "Mitarbeiter",
+    "Buchhaltung",
+  ])
     assert.ok(await page.getByLabel(role, { exact: true }).isChecked(), role);
   await page.getByLabel("Startwert").fill("7");
   await capture(page, "simulator-business-form");
@@ -1462,7 +1614,9 @@ await journey("business-simulation", "de-DE", async (page) => {
     currency: result.currency,
   }).format(result.orders[0].totalMinor / 10 ** result.scale);
   await page
-    .getByText(`Bestellung 1: ${paid}, alle Pflichten erfüllt`.replace(/\s/g, " "))
+    .getByText(
+      `Bestellung 1: ${paid}, alle Pflichten erfüllt`.replace(/\s/g, " "),
+    )
     .waitFor();
   await page.getByText("Salden im Hauptbuch").scrollIntoViewIfNeeded();
   await capture(page, "simulator-business-books");
@@ -1473,7 +1627,11 @@ await journey("business-simulation", "de-DE", async (page) => {
   await page.getByText("Angehalten", { exact: true }).waitFor();
   assert.equal((await saved()).length, 2);
   const orders = await api(page, shop, "/api/merchant/orders");
-  assert.equal(orders.total ?? orders.elements.length, 0, "The live shop has no order");
+  assert.equal(
+    orders.total ?? orders.elements.length,
+    0,
+    "The live shop has no order",
+  );
 });
 
 // 15. Onboarding: the AI proposes a fictional sample catalogue (local model fixture),
@@ -1483,7 +1641,9 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
   await signIn(page, shop);
   await page.getByRole("button", { name: "Los geht’s" }).click();
   await page.getByRole("button", { name: /^2 Deine ersten Produkte/ }).click();
-  await page.getByRole("button", { name: "Produkte mit KI vorbereiten" }).click();
+  await page
+    .getByRole("button", { name: "Produkte mit KI vorbereiten" })
+    .click();
   const assistant = page.getByRole("complementary", { name: "Frag Veyndo" });
   await assistant.getByText("Quellen hinzufügen").click();
   await assistant
@@ -1496,7 +1656,9 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
   await intake
     .getByRole("textbox", { name: "Welche Produkte möchtest du ausprobieren?" })
     .fill("Leichte Sommermode: ein Leinenhemd und ein Strohhut");
-  await intake.getByRole("spinbutton", { name: /Anzahl der Produkte/ }).fill("2");
+  await intake
+    .getByRole("spinbutton", { name: /Anzahl der Produkte/ })
+    .fill("2");
   await intake
     .getByRole("button", { name: "Produktvorschau vorbereiten" })
     .click();
@@ -1515,7 +1677,9 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
     .getByRole("button", { name: "Auswahl in Sandbox anlegen · 2" })
     .click();
   await intake
-    .getByRole("heading", { name: "Deine Produkte sind bereit zum Weiterarbeiten" })
+    .getByRole("heading", {
+      name: "Deine Produkte sind bereit zum Weiterarbeiten",
+    })
     .waitFor();
   const sandbox = await sandboxId(page, shop, "Sortiment aufbauen");
   for (const name of ["Leinenhemd Sommer", "Strohhut Riviera"]) {
@@ -1529,7 +1693,11 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
       sandbox,
     );
     assert.equal(product.extra.demo, true, "Marked as sample data");
-    assert.deepEqual(await findProducts(page, shop, name), [], `${name} not live`);
+    assert.deepEqual(
+      await findProducts(page, shop, name),
+      [],
+      `${name} not live`,
+    );
   }
 });
 
@@ -1550,7 +1718,10 @@ await journey("need-verdict", "de-DE", async (page) => {
     await card.waitFor();
     return card;
   };
-  const install = await ask("Käufer sollen einen Gravurtext eingeben", "install");
+  const install = await ask(
+    "Käufer sollen einen Gravurtext eingeben",
+    "install",
+  );
   await install.getByText("App installieren", { exact: true }).waitFor();
   await install.getByText("Die App fragt Käufer nach einem Text.").waitFor();
   await install.locator('[data-entry="app.engraving"]').waitFor();
@@ -1612,7 +1783,9 @@ await journey("operator-platform-ai", "de-DE", async (page) => {
       .filter({ has: page.getByRole("heading", { name, level: 3 }) });
   // The default provider cannot be switched off; the others can.
   assert.ok(
-    await provider("Ollama").getByRole("switch", { name: "Aktiv" }).isDisabled(),
+    await provider("Ollama")
+      .getByRole("switch", { name: "Aktiv" })
+      .isDisabled(),
     "The default provider stays active",
   );
   await provider("OpenAI").getByRole("switch", { name: "Aktiv" }).click();
@@ -1676,7 +1849,10 @@ await journey("operator-operations", "de-DE", async (page) => {
   await page.getByTestId("purge").click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByTestId("confirm-action");
-  assert.ok(await confirm.isDisabled(), "Purge waits for the reason and the shop ID");
+  assert.ok(
+    await confirm.isDisabled(),
+    "Purge waits for the reason and the shop ID",
+  );
   await dialog
     .getByRole("textbox", { name: /Grund/ })
     .fill("Journey: stale listing");
@@ -1685,7 +1861,9 @@ await journey("operator-operations", "de-DE", async (page) => {
     .fill(target.id);
   await capture(page, "operator-purge-confirm");
   await confirm.click();
-  await page.getByText("Auf allen Instanzen geleert und protokolliert.").waitFor();
+  await page
+    .getByText("Auf allen Instanzen geleert und protokolliert.")
+    .waitFor();
   const audit = await api(
     page,
     operator,
@@ -1695,7 +1873,11 @@ await journey("operator-operations", "de-DE", async (page) => {
   assert.equal(audit.elements[0].details.reason, "Journey: stale listing");
   await page.getByRole("button", { name: "Zurück" }).click();
   await nav.getByRole("button", { name: "Aktivität" }).click();
-  await page.getByTestId("protocol-table").getByText("Cache geleert").first().waitFor();
+  await page
+    .getByTestId("protocol-table")
+    .getByText("Cache geleert")
+    .first()
+    .waitFor();
   await capture(page, "operator-protocol");
 });
 
@@ -1708,7 +1890,9 @@ await journey("merchant-shop-health", "de-DE", async (page) => {
   await capture(page, "merchant-shop-health");
   const health = await api(page, shop, "/api/merchant/health");
   await page
-    .getByText(`${health.ai.usedToday} von ${health.ai.dailyLimit.toLocaleString("de-DE")} (UTC-Tag)`)
+    .getByText(
+      `${health.ai.usedToday} von ${health.ai.dailyLimit.toLocaleString("de-DE")} (UTC-Tag)`,
+    )
     .waitFor();
 });
 
@@ -1734,13 +1918,21 @@ await journey("import-centre", "de-DE", async (page) => {
     ),
   });
   await page.getByRole("button", { name: "Hochladen" }).click();
-  await page.getByText("Bereit zur Veröffentlichung").waitFor({ timeout: 60000 });
+  await page
+    .getByText("Bereit zur Veröffentlichung")
+    .waitFor({ timeout: 60000 });
   await page.getByTestId("import-errors").waitFor();
   await capture(page, "import-centre-prepared");
   await page.getByTestId("import-publish").click();
   await page.getByTestId("import-confirm").click();
-  await page.getByText("Veröffentlicht", { exact: true }).waitFor({ timeout: 60000 });
-  const product = await api(page, shop, "/api/merchant/products/journey-import-1");
+  await page
+    .getByText("Veröffentlicht", { exact: true })
+    .waitFor({ timeout: 60000 });
+  const product = await api(
+    page,
+    shop,
+    "/api/merchant/products/journey-import-1",
+  );
   assert.equal(product.catalog.productNumber, "JOURNEY-IMPORT-1");
   const jobs = await api(page, shop, "/api/merchant/catalog-imports");
   assert.equal(jobs.elements[0].rows.published, 1);
@@ -1776,7 +1968,10 @@ await journey("category-tree-drag", "de-DE", async (page) => {
   await signIn(page, shop, "productData");
   await page.getByRole("tab", { name: "Kategorien" }).click();
   const tree = page.getByRole("tree");
-  await tree.getByRole("button", { name: "Unterkategorien anzeigen" }).first().click();
+  await tree
+    .getByRole("button", { name: "Unterkategorien anzeigen" })
+    .first()
+    .click();
   const source = tree.locator(`[data-category="${moved}"]`);
   const target = tree.locator(`[data-category="${into}"]`);
   await source.waitFor();
@@ -2460,7 +2655,9 @@ await journey(
     await page.getByRole("heading", { level: 1 }).waitFor();
     await page.getByRole("button", { name: "In den Warenkorb" }).click();
     const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
-    await checkout.getByRole("heading", { name: /^Deine Bestellung 1/ }).waitFor();
+    await checkout
+      .getByRole("heading", { name: /^Deine Bestellung 1/ })
+      .waitFor();
     await checkout.getByText("Gesamt", { exact: true }).waitFor();
   },
   { deployed: true },

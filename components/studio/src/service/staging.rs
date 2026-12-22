@@ -12,11 +12,13 @@ use veyndo_identity::merchant;
 use veyndo_orders::store::company::lock as lock_company;
 mod clone;
 mod final_config;
+mod manifest;
 mod products;
 mod release;
 mod snapshot;
 pub use clone::{create, create_preview};
-pub use release::release;
+pub use manifest::{contents, record};
+pub use release::{LIMIT, REQUEST, release};
 pub use snapshot::{Tx, product_content, snapshot};
 
 /// The sandbox baseline: per release unit, the staged value and the live value at the last clone or release.
@@ -41,6 +43,15 @@ impl Baseline {
         }
         Ok(())
     }
+
+    /// Whether the sandbox changed a unit since the baseline. A unit that both shops hold alike and the baseline never
+    /// recorded was there before its kind became reviewable, so it is no change.
+    fn changed(&self, key: &str, value: &Value, live: Option<&Value>) -> bool {
+        match self.stage.get(key) {
+            Some(known) => known != value,
+            None => self.live.get(key).is_some() || live != Some(value),
+        }
+    }
 }
 
 /// The caller's live shop; environment management refuses a sandbox.
@@ -55,14 +66,13 @@ pub async fn live(a: &State, h: &RequestContext) -> Result<String> {
 pub async fn owned(a: &State, live: &str, stage: &str) -> Result<Value> {
     owned_on(&a.db, live, stage).await
 }
-/// Transactional callers retain their current backend and the same live/stage ownership guard.
 /// The live shop's environments and recent releases.
 pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
     let t = live(&a, &h).await?;
     let rows = db::environments(&a, &t).await?;
     let history = db::releases(&a, &t).await?;
     Ok(Json(
-        json!({"live":t,"environments":rows.iter().map(|r|json!({"id":r.tenant,"name":r.name,"createdAt":r.created_at})).collect::<Vec<_>>(),"releases":history.iter().map(|r|json!({"id":r.id,"environment":r.environment,"selections":r.selections,"createdAt":r.created_at})).collect::<Vec<_>>() }),
+        json!({"live":t,"environments":rows.iter().map(|r|json!({"id":r.tenant,"name":r.name,"createdAt":r.created_at})).collect::<Vec<_>>(),"releases":history.iter().map(|r|json!({"id":r.id,"environment":r.environment,"selections":r.selections,"createdAt":r.created_at,"recorded":r.recorded})).collect::<Vec<_>>() }),
     ))
 }
 /// The readable changes of a sandbox against its baseline, with live conflicts.
@@ -79,17 +89,27 @@ pub async fn diff(
     lock_company(&mut tx, &id).await?;
     let current = snapshot(host, &mut tx, &id).await?;
     let actual = snapshot(host, &mut tx, &t).await?;
-    let mut changes = vec![];
+    let mut changed = vec![];
     for (key, value) in current.as_object().unwrap() {
-        if !access::can_read_unit(&h, key, &current)? {
-            continue;
-        }
-        if base.stage.get(key) != Some(value) {
-            changes.push(json!({"key":key,"before":access::before(&h,key,&base.stage,&current),"after":value,"digest":hash(&value.to_string()),"conflict":actual.get(key)!=base.live.get(key)}));
+        if access::can_read_unit(&h, key, &current)? && base.changed(key, value, actual.get(key)) {
+            changed.push(key.clone());
         }
     }
+    // What a change means for the agreements already made is counted in the same transaction.
+    let mut consequences = host
+        .consequences(&mut tx, &t, &changed, &current, &actual)
+        .await?;
+    let mut changes = vec![];
+    for key in &changed {
+        let value = &current[key];
+        let mut change = json!({"key":key,"before":access::before(&h,key,&base.stage,&current),"after":value,"digest":hash(&host.canonical(value)),"conflict":actual.get(key)!=base.live.get(key)});
+        if let Some(found) = consequences.remove(key) {
+            merge(&mut change, found)?;
+        }
+        changes.push(change);
+    }
     Ok(Json(
-        json!({"environment":id,"mainLocale":current.get("settings").and_then(|settings| settings.get("mainLocale")),"changes":changes,"excluded":["inventory","customers","orders","payments","credentials","observations","b2b-employees","b2b-spending","b2b-approvals","b2b-quotes","b2b-lists"]}),
+        json!({"environment":id,"limit":LIMIT,"mainLocale":current.get("settings").and_then(|settings| settings.get("mainLocale")),"changes":changes,"excluded":["inventory","customers","orders","agreements","bookings","payments","credentials","observations","b2b-employees","b2b-spending","b2b-approvals","b2b-quotes","b2b-lists"]}),
     ))
 }
 
@@ -98,6 +118,18 @@ mod tests {
     use super::Baseline;
     use serde_json::json;
     use veyndo_core::document::view;
+
+    #[test]
+    fn a_unit_the_baseline_never_recorded_is_a_change_only_where_the_shops_differ() {
+        let base: Baseline = view(&json!({"stage":{"pool:a":1},"live":{"pool:a":1,"pool:b":1}}));
+        assert!(!base.changed("pool:a", &json!(1), Some(&json!(2))));
+        assert!(base.changed("pool:a", &json!(2), Some(&json!(2))));
+        assert!(!base.changed("model:x@1.0.0", &json!(1), Some(&json!(1))));
+        assert!(base.changed("model:x@1.0.0", &json!(1), Some(&json!(2))));
+        assert!(base.changed("model:x@1.0.0", &json!(1), None));
+        // The baseline knows the live side, so the sandbox added it.
+        assert!(base.changed("pool:b", &json!(1), Some(&json!(1))));
+    }
 
     #[test]
     fn baseline_records_keep_the_indexed_shape() {

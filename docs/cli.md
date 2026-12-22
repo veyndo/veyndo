@@ -125,12 +125,25 @@ veyndo sandbox diff <sandbox>
 veyndo sandbox release <sandbox>
 ```
 
+`diff` names each change by its kind and name. For a changed business model or offer it states
+how many agreements stay open on the version that is replaced, and which changes can only be
+released together.
+
 `release` lists the changes and asks for confirmation; `--yes` approves without the prompt
 (required without a terminal). Without `--key` it releases every change that does not
-conflict with the live shop; `--key product:<id>` (repeatable) releases a selection. Each
-change is released with the digest you reviewed, at most 50 per release; a change edited after
-the diff is refused. `veyndo sandbox create` and `veyndo sandbox list` manage sandboxes; a
-shop has at most ten.
+conflict with the live shop; `--key product:<id>` (repeatable) releases a selection. All
+changes go live in one release or none does, at most 2,000 at once. Each change is released with
+the digest you reviewed; a change edited after the diff is refused. `veyndo sandbox create` and
+`veyndo sandbox list` manage sandboxes; a shop has at most ten.
+
+```bash
+veyndo sandbox contents <release>
+```
+
+`contents` shows what the live shop consisted of after a release: the software, what the models
+on sale need and what was new, changed or removed. `--all` lists every part of the shop.
+`veyndo sandbox list` names the releases. `veyndo sandbox record` records the live shop without a
+release. [Release manifests](model-digests.md#release-manifests) explains the record.
 
 ## Apps
 

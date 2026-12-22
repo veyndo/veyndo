@@ -71,6 +71,13 @@ pub trait WorkHost: AgentHost {
     fn catalog(&self) -> veyndo_catalog::ports::Catalog;
 }
 
+/// The live shop a release publishes into and the sandbox it comes from.
+#[derive(Clone, Copy)]
+pub struct ReleasePath<'a> {
+    pub live: &'a str,
+    pub stage: &'a str,
+}
+
 /// What sandbox clone, snapshot and release need from the server: app installation and managed record saves with the bundled rules, flow checks, the settings guards and agent-run-free release authority.
 pub trait ReleaseHost: Send + Sync {
     fn clone_configuration<'a>(
@@ -79,13 +86,46 @@ pub trait ReleaseHost: Send + Sync {
         tenant: &'a str,
         stage: &'a str,
     ) -> PortFuture<'a, ()>;
+    /// Publishes the units the server owns: the business model and the purchasing rules of companies.
     fn publish_configuration<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
-        tenant: &'a str,
+        shops: ReleasePath<'a>,
         keys: &'a [String],
         current: &'a Value,
     ) -> PortFuture<'a, ()>;
+    /// Refuses a release that leaves the live shop with a business model it cannot sell. Everything selected is already
+    /// written in the transaction; `before` holds the live settings of before the release.
+    fn admit_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        keys: &'a [String],
+        current: &'a Value,
+        before: Option<&'a Value>,
+    ) -> PortFuture<'a, ()>;
+    /// For the changed units that concern what the shop sells: `agreements`, the versions a change replaces with the
+    /// number of agreements open on them, and `needs`, the other changes it cannot be released without.
+    fn consequences<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        changed: &'a [String],
+        current: &'a Value,
+        actual: &'a Value,
+    ) -> PortFuture<'a, std::collections::BTreeMap<String, Value>>;
+    /// The capabilities and apps the models need that the settings of a shop sell.
+    fn requirements<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        settings: Option<&'a Value>,
+    ) -> PortFuture<'a, Value>;
+    /// The one text a value is written as before its digest is taken; `docs/model-digests.md` states the rule.
+    fn canonical(&self, value: &Value) -> String;
+    /// The version and source commit of the running software.
+    fn software(&self) -> Value;
     fn snapshot_configuration<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,

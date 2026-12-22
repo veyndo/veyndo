@@ -1,0 +1,444 @@
+#!/usr/bin/env python3
+"""A business model goes through sandbox, comparison and release: what is sold changes, what was agreed stays, and every release states exactly what the shop consists of. HTTP and PostgreSQL; synthetic data only."""
+import json
+import os
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+import release_manifest
+from testing.app_approval import consent
+from testing.business_records import COMMERCE, Shop
+from testing.database import psql, target
+from testing.model_plans import digest
+from testing.runtime import ROOT
+from testing.usage_agreement import publish_tariff
+
+BASE = os.environ.get('BASE_URL', 'http://127.0.0.1:8787')
+SUFFIX = uuid.uuid4().hex[:8]
+MODEL = f'fleet-{SUFFIX}'
+READING = {'unit': 'reading', 'baseMinor': 2900, 'includedUnits': 1000}
+REPLACED = "This offer has changed since it was put in the cart; take it out and add it again"
+
+
+def req(path, body=None, headers=None, expected=200, method=None):
+    if path == '/api/apps' and body is not None:
+        body = consent(body)
+    call = urllib.request.Request(
+        BASE + path, data=None if body is None else json.dumps(body).encode(),
+        headers={'Content-Type': 'application/json', **(headers or {})}, method=method or ('GET' if body is None else 'POST'))
+    try:
+        with urllib.request.urlopen(call, timeout=60) as answer:
+            status, raw = answer.status, answer.read()
+    except urllib.error.HTTPError as error:
+        status, raw = error.code, error.read()
+    value = json.loads(raw)
+    assert status == expected, (path, status, expected, json.dumps(value)[:900])
+    return value
+
+
+def sql(statement):
+    run = subprocess.run(psql(*target(), '-XqtA', '-v', 'ON_ERROR_STOP=1'), input=statement, text=True, capture_output=True)
+    if run.returncode:
+        raise RuntimeError(run.stderr.strip())
+    return run.stdout.strip()
+
+
+def check(text):
+    print('PASS', text, flush=True)
+
+
+def told(refused):
+    return refused['errors'][0]['detail']
+
+
+def verify(shop, *options, differs=()):
+    """Runs the independent script as an operator does; `differs` are the units it has to name."""
+    run = subprocess.run(['python3', str(ROOT / 'scripts/release_manifest.py'), '--shop', shop.id, *options], text=True, capture_output=True, cwd=ROOT)
+    assert run.stdout, run.stderr
+    report = json.loads(run.stdout.splitlines()[-1])
+    assert (run.returncode, [found['unit'] for found in report['differences']]) == (1 if differs else 0, list(differs)), run.stdout
+    return report
+
+
+class Sandbox:
+    """A private copy of the shop with its comparison and releases."""
+
+    def __init__(self, shop, name):
+        self.shop, self.req = shop, shop.req
+        self.id = self.req('/api/environments', {'name': name}, shop.owner)['id']
+        self.owner, self.public = {**shop.owner, 'x-tenant': self.id}, {**shop.owner, 'x-tenant': self.id}
+
+    def comparison(self, headers=None):
+        answer = self.req(f'/api/environments/{self.id}/diff', headers=headers or self.shop.owner)
+        return {change['key']: change for change in answer['changes']}
+
+    def release(self, *keys, expected=200, headers=None):
+        """Releases these units, or every change."""
+        changes = self.comparison()
+        chosen = [{'key': key, 'digest': changes[key]['digest']} for key in keys or changes]
+        return self.req(f'/api/environments/{self.id}/release', {'approve': True, 'selections': chosen}, headers or self.shop.owner, expected)
+
+
+class Fleet(Shop):
+    """A shop that rents bicycles out and bills their usage under one model."""
+
+    def __init__(self, name):
+        super().__init__(req, name)
+        self.rental, self.usage = self.product('Bicycle rental'), self.product('Kilometres')
+        self.post('/capacity/pools', {'resourceKey': 'bicycle', 'totalCapacity': 40, 'unit': 'bicycle'})
+        self.start = int(time.time()) // 86400 * 86400 + 90 * 86400
+
+    def publish_fleet(self, version, per_unit, headers=None):
+        rental = {'id': 'rental', 'version': '1.0.0', 'products': {'asset-loan': self.rental}, 'resources': [{'lineId': 'asset-loan', 'resourceKey': 'bicycle'}]}
+        return publish_tariff(req, headers or self.owner, MODEL, {**READING, 'minorPerUnit': per_unit}, version, (rental,), self.usage)
+
+    def lines(self, version, held, headers=None):
+        """The cart lines of a rental with metered usage, as the storefront puts them in a cart."""
+        term = {'startEpochSecs': held['startsAt'], 'endEpochSecs': held['endsAt']}
+        shared = {'offerId': f'offer:{MODEL}@{version}', 'offerVersion': 1}
+        subject = lambda source, kind, name: {'tenant': self.id, 'source': source, 'resourceType': kind, 'id': name, 'version': '1'}
+        return [
+            {'referencedId': self.rental, 'quantity': 1, 'offer': {
+                **shared, 'lineId': 'rental:asset-loan', 'subject': subject('inventory', 'capacity_window', 'alloc:' + held['id']),
+                'commitment': {'kind': 'loan_and_return'}, 'charge': {'kind': 'once'}, 'term': term}},
+            {'referencedId': self.usage, 'quantity': 1, 'offer': {
+                **shared, 'lineId': 'usage-billing:usage-meter', 'subject': subject('orders', 'meter', 'bicycle'),
+                'commitment': {'kind': 'process_usage'}, 'charge': {'kind': 'metered', 'unit': 'reading', 'included': 1000, 'timing': 'arrears'}}}]
+
+    def sell(self, version, label, expected=200):
+        """A guest rents a bicycle under a version of the model."""
+        self.start += 86400
+        held = self.req('/store-api/commerce/capacity/reserve', {'resourceKey': 'bicycle', 'startsAt': self.start, 'endsAt': self.start + 86400, 'quantity': 1}, headers=self.public)
+        return self.order(self.lines(version, held), f'{label}-{SUFFIX}', expected)
+
+    def bill(self, order, period, units=1300):
+        self.post('/metering/record', {'subscriptionId': order, 'externalEventId': f'{order}-{period}', 'source': 'odometer', 'meterUnit': 'reading', 'quantity': units, 'periodKey': period})
+        return self.post('/metering/rate', {'subscriptionId': order, 'periodKey': period})['kernelTotalMinor']
+
+    def activate_version(self, version, headers=None):
+        settings = req('/api/merchant/commerce', headers=headers or self.owner)
+        settings['data']['activeBusinessModels'] = [{'id': MODEL, 'version': version}]
+        req('/api/merchant/commerce', settings, headers or self.owner, method='PUT')
+
+    def sold(self, headers=None):
+        """What the storefront offers under the model: its version and what a reading costs."""
+        model = next(m for m in req('/store-api/commerce/models', headers=headers or self.public)['models'] if m['id'] == MODEL)
+        assert model['latestVersion'] >= model['version'], model
+        line = next(line for line in model['offerPlan']['lines'] if line['lineId'].endswith('usage-meter'))
+        return model['version'], line['tariff']['minorPerUnit']
+
+
+def save_page(headers, text, revision):
+    req('/api/apps/site_builder/actions/save_page', {'id': 'bicycles', 'revision': revision, 'fields': {
+        'channel': 'default', 'slug': 'bicycles', 'title': {'en-GB': 'Bicycles', 'de-DE': 'Fahrräder'}, 'kind': 'page', 'status': 'published', 'starts_at': None,
+        'content': {'blocks': [{'id': 'intro', 'kind': 'text', 'text': {'en-GB': text}}]}, 'theme': {}, 'seo': None, 'author': None, 'category': None}}, headers)
+
+
+def save_flow(headers, tag, revision):
+    req('/api/automation/flows/tag_rentals', {'revision': revision, 'data': {
+        'name': {'en-GB': 'Tag rentals', 'de-DE': 'Mieten kennzeichnen'}, 'active': True, 'event': 'order.placed', 'condition': {'type': 'alwaysValid'},
+        'action': 'pipeline', 'instruction': {'en-GB': 'Tag the order'}, 'locale': 'en-GB',
+        'pipeline': {'entry': 'tag', 'nodes': [{'kind': 'action', 'id': 'tag', 'action': 'action.add.order.tag', 'config': {'tags': [tag]}, 'next': None}]}}}, headers, method='PUT')
+
+
+PAGE, FLOW = 'appdata:site_builder:pages:bicycles', 'flow:tag_rentals'
+MODELS = {f'model:{MODEL}@2.0.0', f'offer:offer:{MODEL}@2.0.0'}
+CHANGED = {*MODELS, 'settings', PAGE, FLOW}
+
+
+def state(shop):
+    """Everything the live shop consists of, read from its rows."""
+    return digest(release_manifest.live_units(release_manifest.Database(shop.id)))
+
+
+def open_shop():
+    """The live shop sells version 1. Three agreements are made on it, one of them ends."""
+    shop = Fleet(f'fleet-{SUFFIX}')
+    shop.publish_fleet('1.0.0', 2)
+    shop.activate_version('1.0.0')
+    req('/api/apps', {'builtIn': 'site_builder'}, shop.owner)
+    save_page(shop.owner, 'Rent a bicycle', 0)
+    save_flow(shop.owner, 'rental', 0)
+    orders = [shop.sell('1.0.0', label) for label in ('first', 'second', 'ended')]
+    ended = req(f'/api/merchant/orders/{orders.pop()}', headers=shop.owner)
+    req(f"/api/merchant/orders/{ended['id']}/transition", {'revision': ended['revision'], 'kind': 'order', 'state': 'cancelled'}, shop.owner)
+    assert shop.bill(orders[0], '2027-01') == 3500
+    return shop, orders
+
+
+def prepare(shop):
+    """In a sandbox the model gets a new unit price, one page and one flow change."""
+    stage = Sandbox(shop, 'New price')
+    assert stage.comparison() == {}, stage.comparison().keys()
+    assert shop.sold(stage.public) == ('1.0.0', 2)
+    shop.publish_fleet('2.0.0', 5, stage.owner)
+    listed = next(m for m in req('/store-api/commerce/models', headers=stage.public)['models'] if m['id'] == MODEL)
+    assert (listed['version'], listed['latestVersion']) == ('1.0.0', '2.0.0'), listed
+    assert set(stage.comparison()) == MODELS, stage.comparison().keys()
+    assert shop.sold(stage.public) == ('1.0.0', 2)
+    shop.activate_version('2.0.0', stage.owner)
+    save_page(stage.owner, 'Rent a bicycle at the new price', 1)
+    save_flow(stage.owner, 'rental-2', 1)
+    return stage
+
+
+def verify_comparison(shop, stage):
+    """Exactly these units, each with the agreements that stay on version 1."""
+    changes = stage.comparison()
+    assert set(changes) == CHANGED, set(changes) ^ CHANGED
+    assert not any(change['conflict'] for change in changes.values()), changes
+    replaced = [{'model': MODEL, 'version': '1.0.0', 'open': 2}]
+    assert {key: change.get('agreements', []) for key, change in changes.items()} == {
+        key: [] if key in (PAGE, FLOW) else replaced for key in CHANGED}, changes
+    needs = {key: set(change.get('needs', [])) for key, change in changes.items()}
+    assert needs == {PAGE: set(), FLOW: set(), 'settings': MODELS, f'offer:offer:{MODEL}@2.0.0': {f'model:{MODEL}@2.0.0'}, f'model:{MODEL}@2.0.0': set()}, needs
+    # A new version is compared with the one it replaces.
+    for kind in ('model:', 'offer:offer:'):
+        sold = changes[f'{kind}{MODEL}@2.0.0']['replaces']
+        assert sold['key'] == f'{kind}{MODEL}@1.0.0' and sold['value'] == release_manifest.live_units(release_manifest.Database(shop.id))[sold['key']], sold
+    counted = sql(f"""SELECT count(DISTINCT a.id) FROM kernel_agreements a JOIN kernel_obligations o ON o.tenant=a.tenant AND o.agreement_id=a.id
+        JOIN kernel_model_locks l ON l.tenant=a.tenant AND l.id=a.model_lock_id WHERE a.tenant='{shop.id}' AND l.model_id='{MODEL}' AND o.state IN ('pending','ready')""")
+    assert counted == '2', counted
+    for key, change in changes.items():
+        assert digest(change['after']) == change['digest'], key
+    # Another agreement counts at once: the number is read from the kernel, not kept in the sandbox.
+    third = shop.sell('1.0.0', 'third')
+    assert stage.comparison()['settings']['agreements'][0]['open'] == 3
+    check('The comparison of the sandbox shows exactly the changed model, its offer, the settings, the page and the flow, with the open agreements of version 1')
+    return third
+
+
+def verify_refusal(shop, stage):
+    """The settings cannot sell a version that is neither live nor part of the release."""
+    before = state(shop)
+    for left_out in ({f'model:{MODEL}@2.0.0', f'offer:offer:{MODEL}@2.0.0'}, {f'model:{MODEL}@2.0.0'}):
+        refused = told(stage.release(*(CHANGED - left_out), expected=409))
+        assert f'{MODEL}@2.0.0' in refused and 'neither live nor part of this release' in refused, refused
+    alone = stage.release('settings', expected=409)
+    assert f'{MODEL}@2.0.0' in told(alone) and alone['errors'][0]['pointer'] == f'/release/model/{MODEL}@2.0.0', alone
+    assert state(shop) == before and shop.sold() == ('1.0.0', 2)
+    assert sql(f"SELECT count(*) FROM release_manifests WHERE tenant='{shop.id}'") == '0'
+    assert req('/api/environments', headers=shop.owner)['releases'] == []
+    kept = shop.sell('1.0.0', 'refused-release')
+    check('A release without the model its settings sell is refused with 409, changes nothing and leaves version 1 on sale')
+    return kept
+
+
+def verify_release(shop, stage, orders):
+    """After the release version 2 is sold and version 1 stays what it was for its agreements."""
+    done = stage.release()
+    assert set(done['published']) == CHANGED, done
+    assert shop.sold() == ('2.0.0', 5)
+    tasks = req(f'/store-api/commerce/tasks/{MODEL}', headers=shop.public)
+    assert tasks['profileVersion'] == '2.0.0', tasks
+    new = shop.sell('2.0.0', 'new')
+    refused = shop.sell('1.0.0', 'late', 409)
+    assert told(refused) == REPLACED, refused
+    check('After the release the storefront and the checkout sell version 2 and refuse a cart of version 1')
+    assert shop.bill(orders[0], '2027-02') == 3500 and shop.bill(orders[1], '2027-02') == 3500
+    assert shop.bill(new, '2027-02') == 4400
+    check('Agreements of version 1 close their next period at their own unit price, the new one at the new price')
+    assert stage.comparison() == {}, stage.comparison().keys()
+    report = verify(shop, '--manifest', done['id'])
+    assert report['manifests'] == 2 and report['units'] == len(release_manifest.live_units(release_manifest.Database(shop.id))), report
+    check('The independent script reads the shop from the database and finds no difference to the manifest of the release')
+    return done
+
+
+def verify_manifest(shop, stage, done):
+    """The stored manifest covers the whole shop and names what the release changed."""
+    listed = req('/api/environments', headers=shop.owner)['releases']
+    assert [(r['id'], r['recorded']) for r in listed] == [(done['id'], True)], listed
+    contents = req(f"/api/releases/{done['id']}", headers=shop.owner)
+    changed = {unit['key']: unit['change'] for unit in contents['units'] if unit['change']}
+    assert changed == {key: 'added' if key in MODELS else 'changed' for key in CHANGED}, changed
+    assert {unit['kind'] for unit in contents['units']} >= {'model', 'offer', 'pool', 'settings', 'product', 'appdata', 'app', 'flow', 'order-workflow'}
+    assert (contents['format'], contents['origin'], contents['environment'], contents['digest']) == (1, 'release', stage.id, done['digest']), contents
+    assert contents['requires']['capabilities'] and contents['requires']['apps'] == [], contents['requires']
+    assert contents['software']['version'] and contents['removed'] == [], contents
+    before = req(f"/api/releases/{contents['parent']['id']}", headers=shop.owner)
+    assert (before['origin'], before['parent'], before['position']) == ('live', None, 1), before
+    assert not any(unit['key'] in MODELS for unit in before['units']) and before['digest'] == contents['parent']['digest']
+    stored = sql(f"SELECT count(*), count(DISTINCT digest) FROM release_unit_values WHERE tenant='{shop.id}'").split('|')
+    assert stored[0] == stored[1] and int(stored[0]) == len({unit['digest'] for unit in before['units'] + contents['units']}), stored
+    # Bookings, orders, customers and agreements never enter a manifest.
+    text = sql(f"SELECT string_agg(value,' ') FROM release_unit_values WHERE tenant='{shop.id}'")
+    held = sql(f"SELECT id FROM capacity_allocations WHERE tenant='{shop.id}' LIMIT 1")
+    assert held and held not in text and '@example.test' not in text
+    req(f"/api/releases/{done['id']}", headers=Shop(req, f'other-{SUFFIX}').owner, expected=404)
+    check('A release stores format, parent, software, needed capabilities and every unit of the shop once per content; a past release can be read again')
+    # Recording the unchanged shop writes nothing; a change made in the live shop directly gets a manifest of its own.
+    again = req('/api/releases', {}, shop.owner)
+    assert (again['written'], again['id']) == (False, done['id']), again
+    shop.post('/capacity/pools', {'resourceKey': 'bicycle', 'totalCapacity': 41, 'unit': 'bicycle'})
+    verify(shop, differs=['pool:bicycle'])
+    recorded = req('/api/releases', {}, shop.owner)
+    assert recorded['written'] and recorded['position'] == 3, recorded
+    verify(shop)
+    assert req(f"/api/releases/{recorded['id']}", headers=shop.owner)['parent'] == {'id': done['id'], 'digest': done['digest']}
+    check('The live shop is recorded on request, once per state')
+
+
+class Altered(release_manifest.Database):
+    """The database with one byte of one stored unit changed."""
+
+    def __init__(self, shop, wanted):
+        super().__init__(shop)
+        self.wanted = wanted
+
+    def rows(self, columns, source, **values):
+        found = super().rows(columns, source, **values)
+        if 'release_unit_values' in source:
+            return [[name, text[:-2] + ('x' if text[-2] != 'x' else 'y') + text[-1] if name == self.wanted else text] for name, text in found]
+        return found
+
+
+def verify_one_byte(shop):
+    """One changed byte in the live rows or in the stored content is named with its unit."""
+    unit = f'model:{MODEL}@2.0.0'
+    row = f"tenant='{shop.id}' AND model_id='{MODEL}' AND version='2.0.0'"
+    kept = sql(f'SELECT definition FROM business_model_definitions WHERE {row}')
+    assert '"minorPerUnit": 5' in kept, kept[:400]
+    # A published definition cannot be changed; only the owner of the database can, with its guards off.
+    write = lambda document: sql(f"BEGIN; SET LOCAL session_replication_role=replica; UPDATE business_model_definitions SET definition=$d${document}$d$ WHERE {row}; COMMIT;")
+    write(kept.replace('"minorPerUnit": 5', '"minorPerUnit": 6', 1))
+    try:
+        verify(shop, differs=[unit])
+    finally:
+        write(kept)
+    flow = f"commerce_flows SET data=jsonb_set(data,'{{name,en-GB}}','\"%s\"') WHERE tenant='{shop.id}' AND id='tag_rentals'"
+    sql('UPDATE ' + flow % 'Tag rentalz')
+    try:
+        verify(shop, differs=[FLOW])
+    finally:
+        sql('UPDATE ' + flow % 'Tag rentals')
+    verify(shop)
+    stored = json.loads(sql(f"SELECT document FROM release_manifests WHERE tenant='{shop.id}' ORDER BY position DESC LIMIT 1"))
+    wanted = next(part['digest'] for part in stored['units'] if part['key'] == unit)
+    found = release_manifest.check(Altered(shop.id, wanted), stored_only=True)['differences']
+    assert [part['unit'] for part in found] == [unit], found
+    for table, column in (('release_unit_values', 'value'), ('release_manifests', 'document')):
+        try:
+            sql(f"UPDATE {table} SET {column}={column}||' ' WHERE tenant='{shop.id}'")
+        except RuntimeError as refused:
+            assert 'digest_check' in str(refused), refused
+        else:
+            raise AssertionError(f'{table} accepted content that its digest does not name')
+    check('One changed byte in a live row or in the stored content is named with its unit, and the database refuses content its digest does not name')
+
+
+def verify_apps(shop):
+    """An app and an operation a released model needs have to be live or part of the release."""
+    stage = Sandbox(shop, 'Engraving')
+    req('/api/apps', {'builtIn': 'engraving'}, stage.owner)
+    entry = {'kind': 'capability', 'entryId': 'deliver', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}
+
+    def publish(name, app, headers):
+        definition = {'id': name, 'version': '1.0.0', 'parameters': {}, 'entries': [entry], 'exports': ['deliver']}
+        return req(f'{COMMERCE}/models/compile', {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [definition], 'bindApps': [{'app': app}]}, headers)
+
+    publish('engraved-gifts', 'engraving', stage.owner)
+    model = [key for key in stage.comparison() if 'engraved-gifts' in key]
+    before = state(shop)
+    refused = stage.release(*model, expected=409)
+    assert 'engraving' in json.dumps(refused), refused
+    assert state(shop) == before
+    done = stage.release('app:engraving', *model)
+    assert 'app:engraving' in done['published']
+    # The model is live and not sold: only the settings decide what the shop needs to sell.
+    assert req(f"/api/releases/{done['id']}", headers=shop.owner)['requires']['apps'] == []
+    # The service of this app is not connected, so its operations cannot run in the live shop.
+    documents = json.loads((ROOT / 'extensions/apps/edi/manifest.json').read_text())
+    req('/api/apps', {'manifest': documents}, shop.owner)
+    served = Sandbox(shop, 'Documents')
+    req('/api/apps', {'manifest': documents}, served.owner)
+    assert publish('document-orders', 'edi', served.owner)['missingBindings']
+    model = [key for key in served.comparison() if 'document-orders' in key]
+    before = state(shop)
+    refused = told(served.release(*model, expected=409))
+    assert 'document-orders@1.0.0 needs' in refused and 'app.edi.' in refused, refused
+    assert state(shop) == before
+    verify(shop, '--manifest', done['id'], '--stored')
+    check('A model is released only with the apps and operations it needs')
+
+
+def verify_pool(shop):
+    """A pool definition is a unit; what is booked on it is not."""
+    stage = Sandbox(shop, 'More bicycles')
+    stage.req(f'{COMMERCE}/capacity/pools', {'resourceKey': 'bicycle', 'totalCapacity': 60, 'unit': 'bicycle'}, stage.owner)
+    stage.req(f'{COMMERCE}/capacity/pools', {'resourceKey': 'trailer', 'totalCapacity': 5, 'unit': 'trailer'}, stage.owner)
+    booked = sql(f"SELECT count(*) FROM capacity_allocations WHERE tenant='{shop.id}'")
+    changes = stage.comparison()
+    assert set(changes) == {'pool:bicycle', 'pool:trailer'}, changes.keys()
+    assert changes['pool:bicycle']['before'] == {'resourceKey': 'bicycle', 'totalCapacity': 41, 'unit': 'bicycle'}, changes
+    stage.release('pool:bicycle')
+    assert set(stage.comparison()) == {'pool:trailer'}
+    pools = {pool['resourceKey']: pool['totalCapacity'] for pool in shop.records('pools')['elements']}
+    assert pools == {'bicycle': 60}, pools
+    assert sql(f"SELECT count(*) FROM capacity_allocations WHERE tenant='{shop.id}'") == booked and int(booked)
+    # The live shop changed meanwhile: the reviewer decides, nothing is overwritten.
+    shop.post('/capacity/pools', {'resourceKey': 'trailer', 'totalCapacity': 9, 'unit': 'trailer'})
+    assert stage.comparison()['pool:trailer']['conflict']
+    stage.release('pool:trailer', expected=409)
+    check('A capacity pool is released as a definition: bookings stay, and a pool changed in the live shop is a conflict')
+
+
+def verify_earlier_sandbox(shop):
+    """A sandbox made before models, offers and pools were units shows no change it did not make."""
+    stage = Sandbox(shop, 'Made earlier')
+    sql(f"""UPDATE shop_environments SET baseline=jsonb_build_object(
+        'stage',(SELECT jsonb_object_agg(key,value) FROM jsonb_each(baseline->'stage') WHERE split_part(key,':',1) NOT IN ('model','offer','pool')),
+        'live',(SELECT jsonb_object_agg(key,value) FROM jsonb_each(baseline->'live') WHERE split_part(key,':',1) NOT IN ('model','offer','pool')))
+        WHERE tenant='{stage.id}'""")
+    assert stage.comparison() == {}, stage.comparison().keys()
+    shop.publish_fleet('3.0.0', 7, stage.owner)
+    assert set(stage.comparison()) == {f'model:{MODEL}@3.0.0', f'offer:offer:{MODEL}@3.0.0'}
+    stage.release()
+    # Published is not sold: version 2 stays on sale until the settings name another.
+    assert shop.sold() == ('2.0.0', 5)
+    check('A sandbox made earlier shows only its own changes, and a released version is sold only when the settings name it')
+
+
+def verify_rights(shop):
+    """Reading and releasing the business model takes the rights of its native screens."""
+    stage = Sandbox(shop, 'Rights')
+    shop.publish_fleet('4.0.0', 8, stage.owner)
+    save_flow(stage.owner, 'rental-3', 1)
+    reader = shop.key('environments.read')
+    seen = stage.comparison(reader)
+    assert not any(key.startswith(('model:', 'offer:', 'pool:', 'settings')) for key in seen), seen.keys()
+    newest = req('/api/releases', {}, shop.owner)['id']
+    units = req(f'/api/releases/{newest}', headers=reader)['units']
+    assert not any(unit['kind'] in ('model', 'offer', 'pool', 'settings') for unit in units), units
+    req('/api/releases', {}, reader, 403)
+    manager = shop.key('environments.read', 'environments.manage', 'settings.read')
+    assert f'model:{MODEL}@4.0.0' in stage.comparison(manager)
+    stage.release(f'model:{MODEL}@4.0.0', headers=manager, expected=403)
+    many = [{'key': f'product:{number}', 'digest': '0' * 64} for number in range(req(f'/api/environments/{stage.id}/diff', headers=shop.owner)['limit'] + 1)]
+    refused = told(req(f'/api/environments/{stage.id}/release', {'approve': True, 'selections': many}, shop.owner, 400))
+    assert 'at most' in refused and str(len(many)) in refused, refused
+    check('Models, offers and pools are read and released with the settings rights; a release above the limit is refused with the limit')
+
+
+def main():
+    shop, orders = open_shop()
+    stage = prepare(shop)
+    orders.append(verify_comparison(shop, stage))
+    orders.append(verify_refusal(shop, stage))
+    done = verify_release(shop, stage, orders)
+    verify_manifest(shop, stage, done)
+    verify_one_byte(shop)
+    verify_pool(shop)
+    verify_apps(shop)
+    verify_earlier_sandbox(shop)
+    verify_rights(shop)
+    req('/api/releases', {}, shop.owner)
+    assert verify(shop)['manifests'] >= 7
+    check('After every release and change of this run the script confirms the recorded shop')
+
+
+if __name__ == '__main__':
+    main()

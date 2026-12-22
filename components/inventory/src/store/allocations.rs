@@ -279,6 +279,17 @@ pub async fn copy_pools(tx: &mut PgConnection, tenant: &str, stage: &str) -> Res
     Ok(())
 }
 
+/// Every pool definition of a shop, by resource. What is booked in a pool is operational and not part of it.
+pub async fn every_pool(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
+    Ok(sqlx::query_as!(
+        CapacityPoolRow,
+        "SELECT resource_key, total_capacity, unit FROM capacity_pools WHERE tenant=$1 ORDER BY resource_key",
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// How much of a resource is taken when, for shoppers: no order and no reservation ID, which would let
 /// anyone claim another buyer's reservation.
 #[derive(Clone, Debug, Serialize)]

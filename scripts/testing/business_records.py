@@ -92,17 +92,19 @@ class Shop:
         settings['data']['activeBusinessModels'] = [{'id': model, 'version': '1.0.0'} for model in models]
         self.req('/api/merchant/commerce', settings, headers=self.owner, method='PUT')
 
-    def order(self, item, key):
+    def order(self, items, key, expected=200):
+        """A guest orders one cart line or several; the id of the order, or the refusal where one is expected."""
         cart = self.req('/store-api/checkout/cart', {}, headers=self.public)
         buyer = {**self.public, 'sw-context-token': cart['token']}
         policy = self.req('/store-api/legal', headers=buyer)
         self.req('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, headers=buyer, method='PUT')
-        cart = self.req('/store-api/checkout/cart/line-item', {'items': [item]}, headers=buyer)
+        cart = self.req('/store-api/checkout/cart/line-item', {'items': items if isinstance(items, list) else [items]}, headers=buyer)
         chosen = {**cart['checkout'], 'customerEmail': f'{key}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
         cart = self.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, headers=buyer, method='PUT')
-        return self.req('/store-api/checkout/order', {}, headers={
+        answer = self.req('/store-api/checkout/order', {}, headers={
             **buyer, 'Idempotency-Key': key, 'x-commerce-cart-revision': str(cart['revision']),
-            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})['id']
+            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'}, expected=expected)
+        return answer['id'] if expected == 200 else answer
 
     def rent(self, model, line, sku, resource, term):
         """Books the window and orders it under the published model, as the storefront does."""

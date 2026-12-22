@@ -89,7 +89,7 @@ publish_model('trial',sh);activate([fleet,{'id':'trial','version':'1.0.0'}],sh);
 def release_settings(expected=200):
  diff=req('/api/environments/'+stage+'/diff',h=merchant);unit=next(u for u in diff['changes']if u['key']=='settings')
  return req('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':unit['key'],'digest':unit['digest']}]},merchant,expected=expected)
-refused=release_settings(409);assert 'trial@1.0.0 is not published' in refused['errors'][0]['detail'],refused
+refused=release_settings(409);assert 'trial@1.0.0, which is neither live nor part of this release' in refused['errors'][0]['detail'],refused
 assert active_ids(merchant)==['fleet']
 publish_model('trial',merchant);release_settings();assert active_ids(merchant)==['fleet','trial']
 print('PASS active business models stay shop-wide, survive a sandbox and release only published models')

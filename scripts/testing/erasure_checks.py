@@ -139,6 +139,9 @@ def check(call, shop):
     kernel = [table for table in tables if table.startswith("kernel_")]
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
+    assert call("/api/releases", {}, merchant)["units"] > 10
+    kept_forever = ["release_manifests", "release_unit_values"]
+    assert set(kept_forever) <= set(tables) and holding(tenant, kept_forever, words) == [], "what a release records of the shop names no customer"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"

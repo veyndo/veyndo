@@ -40,16 +40,23 @@ type Packages = BTreeMap<String, Package>;
 /// Bracket the contract read with the complete version, digest, active flag and revision listing.
 /// A concurrent installation invalidates this reading. Nothing here is an installation lease.
 pub(crate) async fn packages(a: &App, shop: &str) -> Result<Vec<Package>> {
-    let listing = app_host_reads::packages(a, shop).await?;
-    let mut contracts: BTreeMap<_, _> = package_contracts::installed(&a.db, shop)
-        .await?
-        .into_iter()
-        .collect();
-    if listing != app_host_reads::packages(a, shop).await? {
+    let listing = app_host_reads::packages(&a.db, shop).await?;
+    let contracts = package_contracts::installed(&a.db, shop).await?;
+    if listing != app_host_reads::packages(&a.db, shop).await? {
         return Err(conflict(
             "Installed apps changed while planning. Refresh the project.",
         ));
     }
+    with_contracts(listing, contracts)
+}
+/// The same packages as the caller's transaction sees them, with what it installed so far. The caller holds the
+/// shop's installation fence.
+pub(crate) async fn packages_in(conn: &mut sqlx::PgConnection, shop: &str) -> Result<Vec<Package>> {
+    let listing = app_host_reads::packages(&mut *conn, shop).await?;
+    with_contracts(listing, package_contracts::installed(conn, shop).await?)
+}
+fn with_contracts(listing: Vec<Value>, contracts: Vec<(String, Contract)>) -> Result<Vec<Package>> {
+    let mut contracts: BTreeMap<_, _> = contracts.into_iter().collect();
     let mut packages = Vec::with_capacity(listing.len());
     for row in listing {
         let row: Row = serde_json::from_value(row).map_err(|_| bad("Invalid package listing"))?;

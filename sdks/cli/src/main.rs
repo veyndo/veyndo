@@ -9,6 +9,7 @@ mod models;
 mod output;
 mod profile;
 mod sandbox;
+mod sandbox_units;
 mod templates;
 
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};

@@ -104,7 +104,7 @@ async fn app_list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>
     let t = merchant(&a, &h)?;
     let (config, _) = commerce::config(&a, &t).await?;
     let connections = hosted::connections(&a, &t).await?;
-    let rows = veyndo_app_platform::store::app_host_reads::packages(&a, &t).await?;
+    let rows = veyndo_app_platform::store::app_host_reads::packages(&a.core.db, &t).await?;
     let packages: Vec<Value> = rows
         .into_iter()
         .map(|mut r| {

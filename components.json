@@ -1486,6 +1486,8 @@
         "glass_build_runs",
         "glass_deployments",
         "glass_experience_artifacts",
+        "release_manifests",
+        "release_unit_values",
         "shop_releases",
         "studio_workspace_versions",
         "studio_workspaces"

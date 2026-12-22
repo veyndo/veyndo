@@ -2,8 +2,8 @@
 use super::{
     App, BusinessModelProfile, DesignPlanReq, Json, Path, RequestContext, Result, State,
     SurfaceChannel, Value, apply_scoped_region_patch, audit_direction, bad, builtin_catalog, json,
-    merchant, plan_site_from_tasks, propose_three_directions, publish_site,
-    resolve_profile_for_tenant, tenant,
+    load_builtin_profile, merchant, order_store, plan_site_from_tasks, propose_three_directions,
+    publish_site, resolve_profile_for_tenant, shop_settings, sold, tenant,
 };
 use crate::apps::capability_contract_bridge::{package_dependencies, package_key, package_report};
 use crate::apps::system_index::{Service, services};
@@ -136,14 +136,18 @@ impl ShopCapabilities {
     }
 
     pub(super) async fn load(a: &App, h: &RequestContext, t: &str) -> Result<Self> {
-        let packages = project::packages(a, t).await?;
+        Ok(Self::with_packages(h, &project::packages(a, t).await?))
+    }
+
+    /// The same for packages the caller read itself, so a release is checked against the shop it leaves behind.
+    pub(super) fn with_packages(h: &RequestContext, packages: &[Package]) -> Self {
         let config = process_config::get();
-        let bound = services(&packages, &config.services, &config.payment_services);
-        Ok(Self::new(
+        let bound = services(packages, &config.services, &config.payment_services);
+        Self::new(
             |module| project::module_available(h, module),
-            &packages,
+            packages,
             &bound,
-        ))
+        )
     }
 
     /// The installed version of an app, active or not.
@@ -260,7 +264,14 @@ pub(super) async fn storefront_tasks_http(
     Path(profile_id): Path<String>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    let profile = resolve_profile_for_tenant(&a.core.db, &t, &profile_id).await?;
+    let (settings, _) = shop_settings(&a.core, &t).await?;
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    tx.commit().await?;
+    let profile = match sold::profile(&stored, &settings.active_business_models, &profile_id)? {
+        Some(profile) => profile,
+        None => load_builtin_profile(&profile_id)?,
+    };
     let plan = ShopCapabilities::load(&a, &h, &t)
         .await?
         .plan_for_visitor(&profile)?;

@@ -1,6 +1,6 @@
 //! Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with.
-use super::map_kernel_err;
 use super::records::{attest_access, attest_rental};
+use super::{map_kernel_err, sold};
 use crate::ports::orders_kernel::{capacity, document, opening};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -249,6 +249,7 @@ async fn checkout_composition(
     let lock = PgKernelStore::get_model_lock_in_conn(&mut *tx, tenant, id)
         .await
         .map_err(map_kernel_err)?;
+    sold::admit(&mut *tx, tenant, &lock.model_id, &lock.version).await?;
     let params = &lock.definition.parameters;
     if !params.contains_key("composedOf") || items.len() != lock.definition.obligations.len() {
         return Err(conflict(

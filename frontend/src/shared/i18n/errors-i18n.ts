@@ -15,6 +15,7 @@ import {
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
 import { recordErrors } from "./record-errors-i18n";
+import { releaseError, releaseErrors } from "./release-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Both sides changed the same place; a person decides which value stays": [
@@ -77,6 +78,7 @@ const messages: Record<string, readonly string[]> = {
   ],
   ...modelErrors,
   ...paymentErrors,
+  ...releaseErrors,
   ...recordErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
@@ -394,10 +396,11 @@ export function responseError(
         : problem?.kind === "quota_exceeded" &&
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
-          : ((messages[detail] ??
+          : (releaseError(problem?.pointer, i) ??
+            ((messages[detail] ??
               (problem?.kind === "conflict" &&
                 appSwapErrors[problem.pointer ?? ""])) ||
-              (fallback[String(status)] ?? fallback[500]))[i];
+              (fallback[String(status)] ?? fallback[500]))[i]);
   const error = new Error(message);
   Object.assign(error, {
     diagnostic: detail,
