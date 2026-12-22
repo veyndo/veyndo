@@ -2003,7 +2003,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "4f66f1aca15807a4639327342384ac7874f664b8bc66ef273c71a1178d9f916c",
+    "sourceHash": "34c2f5bce2f3c200d5d843ef2e4f7fec1fea08c5135d3a6f9d1e0127fb279af4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2258,7 +2258,7 @@
         }
       ]
     },
-    "contractHash": "9f19db1b85fbc518ab17a0d4ba51a83138ae902f233b76a669c3ae6f6e112158",
+    "contractHash": "63730fe28e634114a6e042f9a7d2df7aac17d5f0dc599419ba94a96b5196cc15",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2284,7 +2284,8 @@
       "components/intelligence/migrations/0007-index-status-deltas.sql",
       "components/intelligence/migrations/0025-knowledge-domains.sql",
       "components/intelligence/migrations/0026-paused-agent-runs.sql",
-      "components/intelligence/migrations/0028-failed-builds.sql"
+      "components/intelligence/migrations/0028-failed-builds.sql",
+      "components/intelligence/migrations/0033-index-error-deltas.sql"
     ],
     "operations": {
       "knowledge.autonomy.apply": {
@@ -2950,7 +2951,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b89a28471359da96e97d436dce68f8e848226a7e17dde10e9b2511cf120df78a",
+    "sourceHash": "ea82008be206945e5a01207235208d26342d504bf411d917e8840384931ae172",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2976,6 +2977,7 @@
       "knowledge_documents",
       "knowledge_hypotheses",
       "knowledge_index_deltas",
+      "knowledge_index_error_deltas",
       "knowledge_index_status",
       "knowledge_nodes",
       "knowledge_product_lexemes",

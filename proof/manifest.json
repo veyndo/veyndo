@@ -3963,8 +3963,8 @@
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
-      "sha256": "991536c49581fe8ce396c724967ae43bc6586f06048cffb08feefeccfdb2138c",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "ce602ff62f5f159835a260d1d110d28f3bafce090fa7c47257862ea2527c05cc",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "components/intelligence/src/service/media_captions.rs": {
       "status": "unproved",
@@ -4183,8 +4183,8 @@
     },
     "components/intelligence/src/store/embedding_jobs.rs": {
       "status": "unproved",
-      "sha256": "acbc1a5d5256dedbe0af1efd293d5ec8d754b28cd8a28886c68910f4bb45f311",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "91441493d2ef341c793bf228b9f83de54e3d013298022b479dc06394867b6e04",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "components/intelligence/src/store/evidence.rs": {
       "status": "reviewed-binding",
@@ -4283,8 +4283,8 @@
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
-      "sha256": "015612909e53b3426c2b3dce484076a1935918ff4ca20412c9e9538e63a1ef62",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "03156a2bcd0f7839091728f445db8cf699c9c3be6a84ef438d86fad425cccaa2",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
@@ -10998,8 +10998,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "6f982109c5fddf15688b22fb33a60e840779a9df1898a455ce1d6f76c3b49c09",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "105116a9d26d2bb5293789d5eb0e273302ad9961e9563abbe27a9516e8cf0578",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -12151,6 +12151,10 @@
       "sha256": "6cd4551eedcc2b136bf669362d4db821365ca3830d0bee6041f9805f25aa87ff",
       "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
     },
+    "components/intelligence/migrations/0033-index-error-deltas.sql": {
+      "sha256": "387f113e3276b10e7fea778d5a06c6ce6458fca5bf6cbc856898fcaf207a82c4",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
+    },
     "components/inventory/migrations/0001-baseline.sql": {
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12276,8 +12280,8 @@
       "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components.json": {
-      "sha256": "27b0b5b9fbad78b2165dbfe3573bdf87349483020a9a00cfa206a22c001fdad1",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "678d0fc9c00ff0182de313e63d66eef55e541061cdd9f69b49dccd3698ff6393",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12704,8 +12708,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "cfa78629f93cc2d36152a02918f8f8675a18eeb289502546a1b3b27f19a4932f",
-      "review": "Agent review: the release port hands over the units of the shop instead of its settings, so that models on sale without a named version are checked too; no amount, rounding, digest or state rule changed."
+      "sha256": "d2ba300ca1b7c39865ae6b1e02ea5832524338932785eb5a93f5158b28631944",
+      "review": "Agent review: the indexing worker folds appended error counts into the status row of a shop; no amount, rounding, digest or state rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

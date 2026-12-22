@@ -1286,6 +1286,14 @@ ALTER TABLE ONLY public.knowledge_index_deltas
 
 ALTER TABLE ONLY public.knowledge_index_deltas FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.knowledge_index_error_deltas
+    ADD CONSTRAINT knowledge_index_error_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.knowledge_index_error_deltas
+    ADD CONSTRAINT knowledge_index_error_deltas_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.knowledge_index_error_deltas FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.knowledge_index_status
     ADD CONSTRAINT knowledge_index_status_pkey PRIMARY KEY (tenant);
 
@@ -2643,6 +2651,17 @@ ALTER TABLE public.knowledge_index_deltas ALTER COLUMN id ADD GENERATED ALWAYS A
 
 ALTER TABLE public.knowledge_index_deltas ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.knowledge_index_error_deltas ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.knowledge_index_error_deltas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE public.knowledge_index_error_deltas ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.knowledge_index_status ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_nodes ENABLE ROW LEVEL SECURITY;
@@ -3168,17 +3187,9 @@ BEGIN
  IF TG_OP<>'INSERT' THEN old_code=OLD.error_code; old_shop=OLD.tenant; END IF;
  IF TG_OP<>'DELETE' THEN new_code=NEW.error_code; new_shop=NEW.tenant; END IF;
  IF old_code IS NOT DISTINCT FROM new_code AND old_shop IS NOT DISTINCT FROM new_shop THEN RETURN NULL; END IF;
- IF old_code IS NOT NULL THEN
-  UPDATE knowledge_index_status SET errors=CASE
-   WHEN coalesce((errors->>old_code)::bigint,0)<=1 THEN errors-old_code
-   ELSE jsonb_set(errors,ARRAY[old_code],to_jsonb((errors->>old_code)::bigint-1)) END
-  WHERE tenant=old_shop;
- END IF;
- IF new_code IS NOT NULL AND EXISTS(SELECT 1 FROM tenants WHERE id=new_shop) THEN
-  INSERT INTO knowledge_index_status(tenant) VALUES(new_shop) ON CONFLICT DO NOTHING;
-  UPDATE knowledge_index_status SET errors=jsonb_set(errors,ARRAY[new_code],to_jsonb(coalesce((errors->>new_code)::bigint,0)+1))
-  WHERE tenant=new_shop;
- END IF;
+ INSERT INTO knowledge_index_error_deltas(tenant,code,jobs)
+ SELECT d.shop,d.code,d.jobs FROM (VALUES(old_shop,old_code,-1),(new_shop,new_code,1)) d(shop,code,jobs)
+ WHERE d.code IS NOT NULL AND EXISTS(SELECT 1 FROM tenants WHERE id=d.shop);
  RETURN NULL;
 END $$;
 
@@ -4567,6 +4578,8 @@ CREATE INDEX knowledge_documents_workspace ON public.knowledge_documents USING b
 
 CREATE INDEX knowledge_index_deltas_tenant ON public.knowledge_index_deltas USING btree (tenant, id);
 
+CREATE INDEX knowledge_index_error_deltas_tenant ON public.knowledge_index_error_deltas USING btree (tenant, id);
+
 CREATE INDEX knowledge_product_lexemes_source ON public.knowledge_product_lexemes USING btree (tenant, product_id);
 
 CREATE INDEX knowledge_receipts_event_retention ON public.knowledge_receipts USING btree (event_id);
@@ -5041,6 +5054,8 @@ CREATE POLICY authenticated_scope ON public.knowledge_hypotheses AS RESTRICTIVE 
 
 CREATE POLICY authenticated_scope ON public.knowledge_index_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.knowledge_index_error_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.knowledge_index_status AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_nodes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5500,6 +5515,8 @@ CREATE POLICY core_tenant_scope ON public.knowledge_documents USING (((current_s
 CREATE POLICY core_tenant_scope ON public.knowledge_hypotheses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_index_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.knowledge_index_error_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_index_status USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7604,6 +7621,13 @@ CREATE TABLE public.knowledge_index_deltas (
     tenant text NOT NULL,
     indexed_products bigint DEFAULT 0 NOT NULL,
     pending_jobs bigint DEFAULT 0 NOT NULL
+);
+
+CREATE TABLE public.knowledge_index_error_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    code text NOT NULL,
+    jobs bigint NOT NULL
 );
 
 CREATE TABLE public.knowledge_index_status (
@@ -9793,6 +9817,9 @@ COPY public.knowledge_hypotheses (tenant, id, kind, evidence, state, revision, u
 
 
 COPY public.knowledge_index_deltas (id, tenant, indexed_products, pending_jobs) FROM stdin;
+
+
+COPY public.knowledge_index_error_deltas (id, tenant, code, jobs) FROM stdin;
 
 
 COPY public.knowledge_index_status (tenant, indexed_products, pending_jobs, errors) FROM stdin;
