@@ -1447,11 +1447,14 @@ async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<V
     )?;
     let released = cap_store::release_window(&mut tx, t, &req.id).await?;
     tx.commit().await?;
-    Ok(json!({
-        "id": req.id,
-        "released": released || kernel_released,
-        "authority": if kernel_released { "kernel" } else { "legacy_unmigrated" },
-    }))
+    let mut out = json!({"id": req.id, "released": released || kernel_released});
+    if kernel_released {
+        out["authority"] = json!("kernel");
+        out["kernelAllocationId"] = json!(req.id);
+    } else {
+        out["authority"] = json!("legacy_unmigrated");
+    }
+    Ok(out)
 }
 
 async fn release_capacity(

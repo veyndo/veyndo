@@ -14,6 +14,8 @@ from testing.kernel_replay import differences, rebuild
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8787")
 checks = []
+# Every answer to a write that says who recorded it: `(path, request, answer)`.
+answers = []
 
 
 def check(name):
@@ -41,6 +43,8 @@ def req(path, body=None, headers=None, method=None, expected=200):
             payload = {"raw": e.read().decode("utf-8", errors="replace")}
     expected_codes = expected if isinstance(expected, (tuple, list, set)) else (expected,)
     assert status in expected_codes, (path, status, expected, str(payload)[:300])
+    if body is not None and isinstance(payload, dict) and "authority" in payload:
+        answers.append((path, body, payload))
     return payload
 
 
@@ -353,6 +357,39 @@ def verify_replay(tenant, auth, kernel, order):
         database(tenant, restore)
     assert not differences(rebuild(tenant)) and kernel.read("?verify=replay")["replay"]["matches"]
     check(f"K9 {rows} kernel rows of the shop rebuilt from history into empty tables equal the stored rows; a changed balance or state is found")
+
+
+CLAIMED = {
+    "kernelAgreementId": "kernel_agreements",
+    "kernelAttestationId": "kernel_attestations",
+    "kernelObligationId": "kernel_obligations",
+    "kernelLedgerTxId": "kernel_ledger_transactions",
+    "kernelLedgerTxIds": "kernel_ledger_transactions",
+    "kernelAllocationId": "kernel_allocations",
+    "kernelPoolId": "kernel_resource_pools",
+}
+
+
+def verify_authority(tenant):
+    """Every write of this run that answered `kernel` names rows that exist; a write for an unknown order never says it."""
+    claims, unbacked = set(), set()
+    for path, body, answer in answers:
+        operation = path.rpartition("/api/merchant/commerce/")[2]
+        named = {(CLAIMED[field], row) for field, value in answer.items() if field in CLAIMED and value for row in (value if isinstance(value, list) else [value])}
+        if answer["authority"] == "kernel":
+            assert named, f"{operation} claims the kernel without naming a row: {answer}"
+            claims |= named
+        else:
+            assert not any(table != "kernel_agreements" for table, _ in named), (operation, answer)
+        if body.get("orderId") == "ord-mess-1":
+            assert answer["authority"] == "projection_only_no_kernel_agreement", (operation, answer)
+            unbacked.add(operation)
+    assert {"entitlements", "rentals", "splits", "splits/release", "splits/refund", "reconcile"} == unbacked, unbacked
+    for table in sorted(set(CLAIMED.values())):
+        wanted = sorted(row for kind, row in claims if kind == table)
+        found = json.loads(database(tenant, f"SELECT coalesce(json_agg(id ORDER BY id COLLATE \"C\"), '[]') FROM {table} WHERE tenant=:'shop' AND id = ANY(ARRAY(SELECT jsonb_array_elements_text($j${json.dumps(wanted)}$j$::jsonb)));"))
+        assert wanted and wanted == found, (table, set(wanted) - set(found))
+    check(f"K10 {len(claims)} kernel rows named by {len(answers)} answers exist; writes for an unknown order do not claim the kernel")
 
 
 def main():
@@ -1026,6 +1063,7 @@ def main():
     verify_last_window(tenant, auth, public, suffix)
     verify_metered_billing(auth, suffix)
     verify_replay(tenant, auth, kernel, kernel_order)
+    verify_authority(tenant)
 
     print(f"ALL {len(checks)} P0.3 REAL POSTGRESQL & HTTP CHECKS PASSED", flush=True)
 
