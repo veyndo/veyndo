@@ -13,9 +13,15 @@ def run(ctx):
     call, purchase, wait, sql, ah, reference, calls, base = (
         ctx[k] for k in ('call', 'purchase', 'wait', 'sql', 'ah', 'reference', 'calls', 'base'))
     model = 'effect-' + uuid.uuid4().hex[:8]
+    shop = {'x-tenant': 'workshop'}
+    account = call('/store-api/account/register', {
+        'name': 'Effect Buyer', 'email': model + '@example.test', 'password': 'Synthetic-effect-buyer!'}, shop)
+    signed_in = {**shop, 'x-customer-token': account['customerToken']}
+    customer = call('/store-api/account/profile', h=signed_in)['id']
     call(EIS + 'setup', {
-        'principals': [{'id': i, 'partyRef': 'party:' + i, 'displayKind': kind, 'active': True}
-                       for i, kind in (('effect-merchant', 'operator'), ('effect-buyer', 'customer'))],
+        'principals': [{'id': i, 'partyRef': party, 'displayKind': kind, 'active': True}
+                       for i, party, kind in (('effect-merchant', 'party:effect-merchant', 'operator'),
+                                              ('effect-buyer', customer, 'customer'))],
         'mandates': [{'id': 'effect-' + i, 'principalId': i, 'role': role, 'allowedActions': ['*'], 'active': True}
                      for i, role in (('effect-merchant', 'merchant'), ('effect-buyer', 'buyer'))],
         'blueprints': [{**DTC_BLUEPRINT, 'modelId': model, 'version': '1.0.0'}],
@@ -91,10 +97,11 @@ def run(ctx):
 
     # A buyer may attest delivery, but an effect that moves money is never the buyer's to request.
     node = ready_obligation()
-    buyer = {'x-tenant': 'workshop'}
-    denied = attest('refund', {'paymentId': attempt, 'amountMinor': 1}, node=node, headers=buyer, expected=403,
-                    principal='effect-buyer', prefix='/store-api/commerce/eis/')
-    assert 'external effects' in json.dumps(denied), denied
+    asked = {'node': node, 'principal': 'effect-buyer', 'prefix': '/store-api/commerce/eis/'}
+    denied = attest('refund', {'paymentId': attempt, 'amountMinor': 1}, headers=signed_in, expected=403, **asked)
+    assert 'may not request an external effect' in json.dumps(denied), denied
+    # Nobody acts as a buyer without that buyer's session.
+    attest('refund', {'paymentId': attempt, 'amountMinor': 1}, headers=shop, expected=401, **asked)
     assert sql("SELECT count(*) FROM kernel_outbox_effects WHERE tenant='workshop' AND adapter_id='effect.psp' AND state='confirmed';") == '2'
     print('PASS kernel capture and refund effects run once through the payment ledger, confirm only with the provider reference and refuse missing payments, foreign amounts and buyers')
 
