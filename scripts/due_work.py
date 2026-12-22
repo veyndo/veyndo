@@ -154,21 +154,23 @@ def verify_exactly_once(shop):
 
 
 def verify_crash(shop, agreement):
-    """A worker dies while it closes a period, after it wrote the bill and before it planned the next period."""
+    """A worker dies while it writes the bill of a period, and one dies after that, when it plans the next period."""
     before, kernel = closes(shop), kernel_id(shop, agreement)
     booked = sql(f"SELECT count(*) FROM kernel_ledger_transactions WHERE tenant='{shop.tenant}'")
     shop.measure(agreement, day(1), 1500)
     owe(shop, agreement, 1)
-    held = Held('LOCK TABLE outbox IN SHARE MODE')
-    worker = Worker()
-    until('The worker never reached the close', held.waits)
-    worker.kill()
-    held.release()
-    until('The session of the killed worker is still open', lambda: sql(
-        "SELECT count(*) FROM pg_locks WHERE relation='kernel_billing_schedule'::regclass AND mode='RowShareLock'") == '0')
-    plan = sql(f"SELECT period_key FROM kernel_billing_schedule WHERE tenant='{shop.tenant}' AND agreement_id='{kernel}' AND close_at <= now()")
-    assert closes(shop) == before and plan == day(1), plan
-    assert sql(f"SELECT count(*) FROM kernel_ledger_transactions WHERE tenant='{shop.tenant}'") == booked
+    # The bill ends with its event; the plan can be taken but not written while somebody shares its table.
+    for table in ('outbox', 'kernel_billing_schedule'):
+        held = Held(f'LOCK TABLE {table} IN SHARE MODE')
+        worker = Worker()
+        until(f'The worker never reached {table}', held.waits)
+        worker.kill()
+        held.release()
+        until('The session of the killed worker is still open', lambda: sql(
+            "SELECT count(*) FROM pg_locks WHERE relation='kernel_billing_schedule'::regclass AND mode='RowShareLock'") == '0')
+        plan = sql(f"SELECT period_key FROM kernel_billing_schedule WHERE tenant='{shop.tenant}' AND agreement_id='{kernel}' AND close_at <= now()")
+        assert closes(shop) == before and plan == day(1), (table, plan, closes(shop))
+        assert sql(f"SELECT count(*) FROM kernel_ledger_transactions WHERE tenant='{shop.tenant}'") == booked, table
     worker = Worker()
     try:
         until('The period of the killed worker was not closed', lambda: waiting(shop) == 0)
@@ -176,7 +178,7 @@ def verify_crash(shop, agreement):
         worker.stop()
     assert closes(shop) == {**before, (kernel, day(1)): [(WORKER, 2900 + 2 * 500)]}, closes(shop)
     assert not differences(rebuild(shop.tenant))
-    check('A worker killed while it closes a period leaves nothing half done; the next one closes the period once')
+    check('A worker killed while it writes a bill or between the bill and the next plan leaves nothing half done; the next one closes the period once')
 
 
 def verify_turns_and_backlog(busy, other, operator):
