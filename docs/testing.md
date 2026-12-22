@@ -406,6 +406,23 @@ meaningful for the tables that report "hold shop rows" (35 of 135 on the 25 Nove
 the visibility probe applies to all. In the complete registry the suite runs after the
 HTTP suites have filled the database.
 
+### One order through every path
+
+`kernel_order_lifecycle` (provider group) starts its own server with a neutral payment
+provider and a local PayPal fixture. It places orders with a manual payment, the simulated
+card, both providers, a subscription renewal, a cash register, an onX partner and a
+historical import, and takes them through parcels, completion, cancellation, a rental, a
+withdrawal and a dispute. After each path, and for all orders at the end, it checks that
+
+- every order has a kernel agreement,
+- the kernel ledger of the order equals its payment ledger, and
+- the history of the kernel rebuilds every stored row.
+
+Its negative controls repeat a webhook and a delivery, send stale revisions, keep a provider
+answer back, and let the kernel refuse to book. The comparison is
+[`scripts/testing/kernel_ledger.py`](../scripts/testing/kernel_ledger.py); `payments`,
+`payment_providers`, `payment_merchant` and `stripe_payments` run it for their own orders too.
+
 ### Port contract tests
 
 `crates/port-contracts` (`veyndo-port-contracts`) holds one contract set per port and an

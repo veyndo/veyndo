@@ -9,6 +9,7 @@ pub mod funding;
 pub mod instructions;
 pub mod instruments;
 pub mod jobs;
+pub mod kernel_ledger;
 pub mod order_ledger;
 pub mod payout_orders;
 pub mod provider_accounts;

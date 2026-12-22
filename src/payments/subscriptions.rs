@@ -9,7 +9,7 @@ use veyndo_core::{PortFuture, Result, bad, uid};
 use veyndo_payments::ports::Renewals;
 use veyndo_payments::service::subscriptions;
 
-/// Places renewal orders through the checkout and order owners.
+/// Places renewal orders with their own agreement through the checkout and order owners.
 pub(crate) struct RenewalPlacement;
 
 impl Renewals for RenewalPlacement {
@@ -36,6 +36,9 @@ impl Renewals for RenewalPlacement {
             )
             .await?;
             let id = order_id(order)?;
+            veyndo_orders::ports::kernel()?
+                .ensure_agreement(&mut *tx, tenant, order)
+                .await?;
             veyndo_orders::store::placement::insert_order(
                 &mut *tx,
                 &veyndo_orders::store::placement::NewOrder {

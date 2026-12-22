@@ -11,6 +11,7 @@ pub mod dispute_evidence;
 pub mod disputes;
 pub mod instructions;
 pub mod mandate;
+pub mod money_moves;
 pub mod payouts;
 pub mod receipt_guard;
 pub mod receipt_ref;

@@ -7,10 +7,14 @@ pub use veyndo_marketing::store::app_channels::lock_document as lock_channel;
 pub use veyndo_orders::store::app_orders::{Imported, imported};
 pub use veyndo_orders::store::placement::NewOrder;
 
-/// Stores an imported order; the unique idempotency key rejects a concurrent duplicate.
+/// Stores an imported order with its kernel agreement, which books the money its channel already took;
+/// the unique idempotency key rejects a concurrent duplicate.
 pub async fn insert_order(
     conn: &mut sqlx::PgConnection,
     o: NewOrder<'_>,
 ) -> veyndo_core::Result<()> {
+    veyndo_orders::ports::kernel()?
+        .ensure_agreement(&mut *conn, o.tenant, o.data)
+        .await?;
     veyndo_orders::store::placement::insert_order(conn, &o).await
 }

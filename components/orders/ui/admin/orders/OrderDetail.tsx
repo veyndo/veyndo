@@ -83,7 +83,12 @@ export default function OrderDetail({
       if (done !== false) setFeedback(o("applied"));
       return done !== false;
     } catch (e) {
-      setError((e as Error).message);
+      // The reloaded order lists the steps this refusal names.
+      setError(
+        (e as Error & { pointer?: string }).pointer === "/openObligations"
+          ? o("openObligations")
+          : (e as Error).message,
+      );
       if ((e as Error & { status?: number }).status === 409)
         retry.current = undefined;
       setFeedback("");

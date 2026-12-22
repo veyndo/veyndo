@@ -207,6 +207,23 @@ impl LineKind {
     }
 }
 
+/// The deliveries of an agreement a parcel is about: the one its goods share (`None`), or every line of a composed
+/// offer that promises one, by its key. Empty when nothing is delivered.
+pub fn delivery_lines(obligations: &[(String, ObligationNode)]) -> Vec<Option<&str>> {
+    let shared = obligations
+        .iter()
+        .any(|(_, node)| matches!(node.type_uri.as_str(), SHIP_PARCEL | CONFIRM_DELIVERY));
+    if shared {
+        return vec![None];
+    }
+    let composed = LineKind::Delivery.composed_type();
+    obligations
+        .iter()
+        .filter(|(_, node)| node.type_uri == composed)
+        .map(|(_, node)| Some(node.node_key.as_str()))
+        .collect()
+}
+
 /// The line a named obligation belongs to, such as `rental_1`.
 pub fn line_of(node: &ObligationNode) -> Option<&str> {
     node.payload.get("line")?.as_str()
@@ -359,6 +376,30 @@ mod tests {
             blueprint,
             order_blueprint("offer-lines", "1.0.0", Vec::new(), &reversed)
         );
+    }
+
+    #[test]
+    fn a_parcel_is_about_the_shared_delivery_or_every_composed_one() {
+        let named = |nodes: Vec<ObligationNode>| -> Vec<(String, ObligationNode)> {
+            nodes.into_iter().map(|n| (n.node_key.clone(), n)).collect()
+        };
+        let lines = [LineKind::Delivery, LineKind::Delivery, LineKind::Rental];
+        let order = named(order_blueprint("m", "1", Vec::new(), &lines).obligations);
+        assert_eq!(delivery_lines(&order), [None]);
+        let composed = LineKind::Delivery.composed_type();
+        let offer = named(vec![
+            step("first", &composed, MERCHANT, "first"),
+            step(
+                "course",
+                &LineKind::Access.composed_type(),
+                MERCHANT,
+                "course",
+            ),
+            step("second", &composed, MERCHANT, "second"),
+        ]);
+        assert_eq!(delivery_lines(&offer), [Some("first"), Some("second")]);
+        let (access, _) = LineKind::Access.line(1);
+        assert!(delivery_lines(&named(access)).is_empty());
     }
 
     #[test]

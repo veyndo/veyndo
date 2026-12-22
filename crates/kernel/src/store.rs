@@ -262,6 +262,26 @@ impl PgKernelStore {
                 "principal id and party_ref required",
             ));
         }
+        // An upsert locks the row even when nothing changes. The shop itself is one principal, so every order
+        // of the shop would wait for the others here.
+        let unchanged = sqlx::query_scalar!(
+            r#"SELECT revision AS "revision!" FROM public.kernel_principals
+               WHERE tenant = $1 AND id = $2 AND party_ref = $3 AND display_kind = $4 AND active = $5"#,
+            principal.tenant,
+            principal.id,
+            principal.party_ref,
+            principal.display_kind,
+            principal.active
+        )
+        .fetch_optional(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read principal failed: {e}")))?;
+        if let Some(revision) = unchanged {
+            return Ok(Principal {
+                revision,
+                ..principal.clone()
+            });
+        }
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)

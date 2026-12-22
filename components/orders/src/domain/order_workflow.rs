@@ -57,8 +57,7 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let delivered = deliveries
         .as_ref()
         .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered"));
-    let payment_ready = ["paid", "captured"].contains(&ps)
-        || order.payment.provider == "simulated" && ps == "authorized";
+    let payment_ready = ["paid", "captured"].contains(&ps) || settles_payment(o);
     match (kind, target) {
         ("order", "cancelled")
             if !verified_kernel::cancellation_admissible(
@@ -143,6 +142,12 @@ pub fn external(o: &Value) -> bool {
     view::<WorkflowOrder>(o).external()
 }
 
+/// Whether completing the order captures its payment: the simulated provider authorizes at checkout and settles with the order.
+pub fn settles_payment(o: &Value) -> bool {
+    let payment = view::<WorkflowOrder>(o).payment;
+    payment.provider == "simulated" && payment.state == "authorized"
+}
+
 /// The order facts its action catalogue and business guards read.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -203,7 +208,7 @@ struct Position {
 
 #[cfg(test)]
 mod tests {
-    use super::{admitted_edge, external, guard, workflow};
+    use super::{admitted_edge, external, guard, settles_payment, workflow};
     use crate::domain::order_machine::default_machine;
     use serde_json::{Value, json};
     use veyndo_core::RequestContext;
@@ -218,6 +223,19 @@ mod tests {
         assert!(external(&json!({"payment":{"provider":"paypal"}})));
         for provider in [json!("manual"), json!("simulated"), Value::Null] {
             assert!(!external(&json!({"payment":{"provider":provider}})));
+        }
+    }
+
+    #[test]
+    fn only_an_authorized_simulated_payment_settles_with_the_order() {
+        for (provider, state, settles) in [
+            ("simulated", "authorized", true),
+            ("simulated", "paid", false),
+            ("manual", "authorized", false),
+            ("stripe", "authorized", false),
+        ] {
+            let o = order("packed", provider, state, "delivered");
+            assert_eq!(settles_payment(&o), settles, "{provider} {state}");
         }
     }
 

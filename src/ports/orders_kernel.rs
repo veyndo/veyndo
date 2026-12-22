@@ -1,18 +1,19 @@
 //! The orders component's kernel port: finds, opens and reads the agreement of an order; evidence and money are in the submodules.
-use crate::modular_commerce::map_kernel_err;
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{PortFuture, Result};
+use veyndo_core::{Error, PortFuture, Result, StatusCode};
 use veyndo_kernel::binding::{Agreement, AgreementProjection, ModelLock};
 use veyndo_kernel::principal::Principal;
 use veyndo_kernel::replay::ReplayReport;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::traits::KernelError;
 use veyndo_orders::ports::{
-    EnsuredAgreement, OrderAttestation, OrderFact, OrderKernel, OrderPosted, OrderPosting,
-    agreement_key,
+    BookedMoney, EnsuredAgreement, OrderAttestation, OrderFact, OrderKernel, OrderPosted,
+    OrderPosting, agreement_key,
 };
 
 pub(crate) mod capacity;
+pub(crate) mod document;
 pub(crate) mod facts;
 mod money;
 pub(crate) mod opening;
@@ -23,6 +24,19 @@ mod port_tests;
 const MERCHANT: &str = "principal:merchant";
 
 pub(crate) struct KernelOrderAdapter;
+
+/// What the caller learns about a refused kernel write. A failure of the storage itself is no fault of the request:
+/// it is logged, and the order, payment or return write it belongs to rolls back.
+fn kernel_error(failed: KernelError) -> Error {
+    if failed.code != "internal_error" {
+        return crate::modular_commerce::map_kernel_err(failed);
+    }
+    eprintln!("kernel: {}", failed.message);
+    Error(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The agreement of the order could not be updated".into(),
+    )
+}
 
 /// Attestations, held windows and amendments of the shop need this principal.
 pub(crate) async fn ensure_merchant(conn: &mut PgConnection, tenant: &str) -> Result<()> {
@@ -39,7 +53,7 @@ pub(crate) async fn ensure_merchant(conn: &mut PgConnection, tenant: &str) -> Re
     )
     .await
     .map(drop)
-    .map_err(map_kernel_err)
+    .map_err(kernel_error)
 }
 
 /// The agreement of an order comes before one a merchant bound under the same id.
@@ -53,7 +67,7 @@ async fn find(conn: &mut PgConnection, tenant: &str, reference: &str) -> Result<
     for key in keys {
         let found = PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *conn, tenant, &key)
             .await
-            .map_err(map_kernel_err)?;
+            .map_err(kernel_error)?;
         if found.is_some() {
             return Ok(found);
         }
@@ -61,7 +75,7 @@ async fn find(conn: &mut PgConnection, tenant: &str, reference: &str) -> Result<
     match PgKernelStore::get_agreement_in_conn(conn, tenant, reference).await {
         Ok(agreement) => Ok(Some(agreement)),
         Err(missing) if missing.code == "validation_error" => Ok(None),
-        Err(failed) => Err(map_kernel_err(failed)),
+        Err(failed) => Err(kernel_error(failed)),
     }
 }
 
@@ -95,19 +109,19 @@ async fn project(
     let id = agreement.id.as_str();
     let obligations = PgKernelStore::list_obligations_in_conn(&mut *conn, tenant, id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let edges = PgKernelStore::list_obligation_edges_in_conn(&mut *conn, tenant, id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let attestations = PgKernelStore::list_attestations_in_conn(&mut *conn, tenant, id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let ledger_accounts = PgKernelStore::read_ledger_accounts_in_conn(&mut *conn, tenant, Some(id))
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let outbox_effects = PgKernelStore::list_outbox_effects_in_conn(conn, tenant, id)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     Ok(AgreementProjection {
         agreement,
         obligations,
@@ -128,7 +142,7 @@ impl OrderKernel for KernelOrderAdapter {
         Box::pin(async move {
             PgKernelStore::publish_model_lock_in_conn(conn, tenant, lock)
                 .await
-                .map_err(map_kernel_err)
+                .map_err(kernel_error)
         })
     }
 
@@ -156,7 +170,7 @@ impl OrderKernel for KernelOrderAdapter {
         tenant: &'a str,
         order: &'a Value,
     ) -> PortFuture<'a, EnsuredAgreement> {
-        Box::pin(opening::from_document(conn, tenant, order))
+        Box::pin(document::agreement(conn, tenant, order))
     }
 
     fn attest<'a>(
@@ -183,6 +197,27 @@ impl OrderKernel for KernelOrderAdapter {
             let agreement = required(&mut *conn, tenant, order).await?;
             money::post(conn, tenant, &agreement, posting).await
         })
+    }
+
+    fn booked_money<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, Vec<BookedMoney>> {
+        Box::pin(async move {
+            let agreement = required(&mut *conn, tenant, order).await?;
+            money::booked(conn, tenant, &agreement).await
+        })
+    }
+
+    fn release_windows<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, usize> {
+        Box::pin(capacity::release_order(conn, tenant, order))
     }
 
     fn cancel_open_obligations<'a>(
@@ -221,7 +256,7 @@ impl OrderKernel for KernelOrderAdapter {
         Box::pin(async move {
             PgKernelStore::replay_in_conn(conn, tenant, Some(agreement))
                 .await
-                .map_err(map_kernel_err)
+                .map_err(kernel_error)
         })
     }
 }

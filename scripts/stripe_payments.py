@@ -3,7 +3,7 @@
 from testing.app_approval import consent
 from testing.database import psql
 from testing.runtime import ROOT, artifact_path, serve, stop
-from testing import stripe_fixture
+from testing import kernel_ledger, stripe_fixture
 import base64, hashlib, hmac, json, os, socket, subprocess, time, urllib.error, urllib.request, uuid
 
 
@@ -288,6 +288,7 @@ def delegated(body, ids):
     print('PASS Shared Payment Tokens: confirmed once with exact echo, token never stored, declined and forged credentials refused')
 
 
+started = kernel_ledger.started()
 try:
     server = serve(core_env, core, core_log)
     connectors = subprocess.Popen([str(ROOT / 'target/debug/connectors')], cwd=ROOT, env=connector_env, stdout=connector_log, stderr=connector_log)
@@ -319,6 +320,7 @@ try:
     refund_after = {**body, 'operation': 'refund', 'requestKey': 'post-disconnect-' + uuid.uuid4().hex[:6], 'input': {'amountMinor': 10}}
     assert rpc('payments/execute', refund_after)['status'] == 'refunded', 'old payments stay refundable after disconnect'
     print('PASS Disconnect hides Stripe methods from checkout while earlier payments stay refundable')
+    kernel_ledger.report('workshop', started, 'Stripe')
 finally:
     if connectors:
         stop(connectors)

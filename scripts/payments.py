@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """PayPal wire-contract and real Rust/PostgreSQL state tests. Local fixture, never real provider traffic."""
+from testing import kernel_ledger
 from testing.app_approval import consent
 import copy,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid,concurrent.futures
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -71,6 +72,7 @@ def purchase():
     selection=c['checkout'];selection['paymentMethodId']='paypal-sandbox';selection['customerEmail']='fixture-buyer@example.test';selection['billingAddress']={'name':'Fixture Buyer','firstName':'Fixture','lastName':'Buyer','street':'Test Street 1','postalCode':'12345','city':'Test','country':'DE'};call('/store-api/checkout/context',{'revision':c['revision'],'checkout':selection},h,'PUT')
     o=call('/store-api/checkout/order',{}, {**h,'Idempotency-Key':uuid.uuid4().hex});assert o['payment']['provider']=='paypal' and o['payment']['state']=='pending' and not o['payment']['realMoneyCharged'];return o,h
 ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
+started=kernel_ledger.started()
 try:
     start();call('/api/apps',{'builtIn':'paypal'},ah)
     config=call('/api/merchant/commerce',h=ah);settings=config['data'];next(p for p in settings['payments'] if p['id']=='paypal-sandbox')['active']=True
@@ -122,6 +124,7 @@ try:
     assert shopware['configured'] is False
     assert 'fixture-secret' not in json.dumps(payment_status)
     check('Shopware Payments remains explicitly unconnected and provider secrets never reach UI')
+    kernel_ledger.report('workshop',started,'PayPal')
     report={'passed':len(checks),'checks':checks,'livePayPalSandboxTraffic':False,'shopwarePaymentsConnected':False}
     if os.getenv('REPORT_PATH'):pathlib.Path(os.environ['REPORT_PATH']).write_text(json.dumps(report,indent=2)+'\n')
 finally:

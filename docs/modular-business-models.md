@@ -129,7 +129,16 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
 | Record and rate usage | Meter reading, and a period close with the total the tariff gave. A repeated rating returns the first close. |
 | Record split, release payout, refund split | Balanced ledger transaction |
+| Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. |
+| Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step |
+| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel. |
+| Accept a withdrawal | Goods on their way: the steps `veyndo:return:receive` and `veyndo:return:refund`. Otherwise the order is cancelled, or only its refund stays open. |
+| Cancel an order | Open obligations are cancelled, the open receivable and its revenue are reversed, and unused windows are free again |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
+
+A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
+
+An order is completed only when no obligation is open. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
 
 Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. A reference without an order or agreement still writes the projection row alone, and its response says so in `authority`. `VEYNDO_STRICT_KERNEL_ONLY=1` refuses such writes; it is off by default.
 

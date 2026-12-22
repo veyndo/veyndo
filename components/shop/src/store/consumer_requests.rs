@@ -1,10 +1,12 @@
-//! Durable withdrawal and data-rights intake, tenant-scoped operator review and customer-held receipt access.
+//! Durable withdrawal and data-rights intake, tenant-scoped operator review with the order a withdrawal belongs to, and customer-held receipt access.
+use crate::ports::WithdrawalReview;
 use crate::types::cart::StoredCart;
 use crate::types::events::{ConsumerRequestReviewed, ConsumerRequested};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_core::document::{lenient, view};
+use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
+use veyndo_core::store::history_context;
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash};
 use veyndo_identity::domain::credentials::email;
 
@@ -127,9 +129,20 @@ struct ReviewInput {
     revision: Option<i64>,
     #[serde(deserialize_with = "lenient")]
     note: Option<String>,
+    /// The order a withdrawal is about, by number or id. The reviewer matches it; what the buyer wrote is not trusted.
+    #[serde(deserialize_with = "lenient")]
+    order_reference: Option<String>,
+}
+
+/// Whether a review names the order of a withdrawal, so that it also changes that order.
+pub fn names_order(v: &Value) -> bool {
+    view::<ReviewInput>(v)
+        .order_reference
+        .is_some_and(|reference| !reference.trim().is_empty())
 }
 
 /// Moves a request to a reviewed state at the expected revision and keeps the reviewer's note.
+/// A withdrawal with an order reference is recorded on that order in the same transaction.
 pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value) -> Result<Value> {
     let input: ReviewInput = view(v);
     let state = input
@@ -143,18 +156,67 @@ pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value)
         .as_deref()
         .filter(|s| !s.trim().is_empty() && s.len() <= 6000)
         .ok_or(bad("Review note required"))?;
+    let reviewer = header(h, "x-rac-user").unwrap_or("merchant");
     let mut tx = a.db.begin().await?;
+    history_context::context(&mut tx, h, "merchant").await?;
     let n=sqlx::query_scalar!("UPDATE consumer_requests SET state=$1,revision=revision+1,data=data||jsonb_build_object('reviewNote',$2::text,'reviewedAt',now()::text,'reviewedBy',$3::text) WHERE tenant=$4 AND id=$5 AND revision=$6 RETURNING revision",
-      state, note, header(h,"x-rac-user").unwrap_or("merchant"), t, id, revision).fetch_optional(&mut *tx).await?.ok_or(conflict("Request changed or unavailable"))?;
+      state, note, reviewer, t, id, revision).fetch_optional(&mut *tx).await?.ok_or(conflict("Request changed or unavailable"))?;
     let reviewed = ConsumerRequestReviewed {
         request_id: id,
         state,
         revision: n,
     };
     veyndo_core::events::emit(&mut *tx, t, &reviewed).await?;
-    sqlx::query!("INSERT INTO consumer_request_reviews(tenant,request_id,revision,actor,state,note) VALUES($1,$2,$3,$4,$5,$6)", t, id, revision+1, header(h,"x-rac-user").unwrap_or("merchant"), state, note).execute(&mut *tx).await?;
+    sqlx::query!("INSERT INTO consumer_request_reviews(tenant,request_id,revision,actor,state,note) VALUES($1,$2,$3,$4,$5,$6)", t, id, revision+1, reviewer, state, note).execute(&mut *tx).await?;
+    let mut answer = json!({"revision":revision+1});
+    if let Some(order_reference) = input
+        .order_reference
+        .as_deref()
+        .map(str::trim)
+        .filter(|reference| !reference.is_empty())
+    {
+        let review = WithdrawalReview {
+            request: id,
+            order_reference,
+            state,
+            reviewer,
+        };
+        merge(&mut answer, link(&mut tx, h, t, review).await?)?;
+    }
     tx.commit().await?;
-    Ok(json!({"revision":revision+1}))
+    Ok(answer)
+}
+
+/// Records the review of a withdrawal on its order and keeps the match with the request.
+async fn link(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    h: &RequestContext,
+    t: &str,
+    review: WithdrawalReview<'_>,
+) -> Result<Value> {
+    let kind = sqlx::query_scalar!(
+        "SELECT kind FROM consumer_requests WHERE tenant=$1 AND id=$2",
+        t,
+        review.request
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    if kind != "withdrawal" {
+        return Err(bad("Only a withdrawal belongs to an order"));
+    }
+    let order = crate::ports::dependants()?
+        .review_withdrawal(tx, h, t, review)
+        .await?;
+    sqlx::query!(
+        "UPDATE consumer_requests SET data=data||jsonb_build_object('orderId',$3::text,'orderNumber',$4::text) WHERE tenant=$1 AND id=$2",
+        t,
+        review.request,
+        order.id,
+        order.number
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(json!({"orderId":order.id,"orderNumber":order.number}))
 }
 
 /// What the filer declared in a request; a retry with the same key must declare the same.

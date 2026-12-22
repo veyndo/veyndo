@@ -469,6 +469,18 @@ export const legalWords = {
     "Note de traitement",
     "Nota de revisión",
   ],
+  reviewOrder: [
+    "Order number of this withdrawal",
+    "Bestellnummer zu diesem Widerruf",
+    "Numéro de la commande concernée",
+    "Número del pedido de esta revocación",
+  ],
+  reviewOrderHint: [
+    "Check that the order belongs to the sender. Accepting cancels it, or takes the goods back once they were shipped.",
+    "Prüfe, ob die Bestellung zum Absender gehört. Mit der Annahme wird sie storniert oder, falls schon versendet, die Ware zurückgenommen.",
+    "Vérifiez que la commande appartient à l’expéditeur. L’acceptation l’annule ou, si elle est déjà expédiée, reprend la marchandise.",
+    "Comprueba que el pedido pertenece al remitente. Al aceptar se cancela o, si ya se envió, se recogen los artículos.",
+  ],
   reviewSave: [
     "Save review",
     "Prüfung speichern",

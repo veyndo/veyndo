@@ -53,6 +53,8 @@ struct Signup {
     deliveries: Vec<Value>,
     #[serde(deserialize_with = "lenient")]
     transactions: Vec<Value>,
+    #[serde(deserialize_with = "lenient")]
+    obligations: Vec<Value>,
 }
 
 /// The payment block of the signup order.
@@ -64,7 +66,24 @@ struct SignupPayment {
     environment: Value,
 }
 
-/// The renewal order document: same lines, prices, taxes and addresses as the signup, a new identity and a pending payment.
+/// What the lines of the renewal promise: the same as the signup, owed again by the new order.
+fn renewed(obligations: Vec<Value>, order: &str) -> Vec<Value> {
+    obligations
+        .into_iter()
+        .map(|mut line| {
+            if let Some(fields) = line.as_object_mut() {
+                let name = fields.get("lineId").and_then(Value::as_str).unwrap_or("");
+                fields.insert("id".into(), json!(format!("{order}:{name}")));
+                fields.insert("orderId".into(), json!(order));
+                fields.insert("fulfilledQuantity".into(), json!(0));
+                fields.insert("state".into(), json!("pending"));
+            }
+            line
+        })
+        .collect()
+}
+
+/// The renewal order document: same lines, prices, taxes and addresses as the signup, a new identity, a pending payment and an agreement of its own.
 pub fn order(
     signup: &Value,
     (id, number): (&str, &str),
@@ -115,11 +134,16 @@ pub fn order(
             "workflow",
             "documents",
             "history",
+            "modularCommerce",
         ] {
             fields.remove(key);
         }
         if let Some(cart) = fields.get_mut("cart").and_then(Value::as_object_mut) {
             cart.remove("token");
+        }
+        if !s.obligations.is_empty() {
+            let lines = renewed(s.obligations, id);
+            fields.insert("obligations".into(), json!(lines));
         }
     }
     merge(

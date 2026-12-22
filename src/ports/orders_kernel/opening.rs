@@ -1,11 +1,10 @@
 //! Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment.
+use super::kernel_error;
 use super::{MERCHANT, ensure_merchant, facts, money};
-use crate::modular_commerce::{load_builtin_profile, map_kernel_err};
-use serde::Deserialize;
+use crate::modular_commerce::load_builtin_profile;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
-use veyndo_core::document::{self, lenient};
 use veyndo_core::{Result, bad};
 use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{Agreement, ModelLock, OfferVersion};
@@ -20,7 +19,7 @@ use veyndo_orders::domain::kernel_steps::{
     BOOK_RECEIVABLE, CAPTURE_PAYMENT, LineKind, RESERVE_STOCK, order_blueprint,
 };
 use veyndo_orders::domain::obligations::Obligation;
-use veyndo_orders::ports::{EnsuredAgreement, OrderFact, OrderPosting, agreement_key};
+use veyndo_orders::ports::{EnsuredAgreement, OrderFact, agreement_key};
 use veyndo_orders::store::commerce_models::list_model_definitions;
 
 /// The retail model every order without other promises follows.
@@ -122,7 +121,7 @@ pub(crate) struct Terms<'a> {
     pub origin: Origin,
 }
 
-fn currency_code(raw: &str) -> String {
+pub(super) fn currency_code(raw: &str) -> String {
     let code = raw.trim().to_ascii_uppercase();
     if code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()) {
         code
@@ -243,11 +242,11 @@ pub(crate) async fn open(
     let key = agreement_key(terms.order);
     PgKernelStore::lock_agreement_key_in_conn(&mut *conn, tenant, &key)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     if let Some(agreement) =
         PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *conn, tenant, &key)
             .await
-            .map_err(map_kernel_err)?
+            .map_err(kernel_error)?
     {
         return Ok(EnsuredAgreement {
             agreement,
@@ -270,11 +269,11 @@ pub(crate) async fn open(
             },
         )
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     }
     PgKernelStore::publish_model_lock_in_conn(&mut *conn, tenant, lock)
         .await
-        .map_err(map_kernel_err)?;
+        .map_err(kernel_error)?;
     let offer_id = format!("offer:{}", lock.id);
     PgKernelStore::publish_offer_in_conn(
         &mut *conn,
@@ -289,7 +288,7 @@ pub(crate) async fn open(
         },
     )
     .await
-    .map_err(map_kernel_err)?;
+    .map_err(kernel_error)?;
     let currency = currency_code(terms.currency);
     let valuation = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
     let order = terms.order;
@@ -318,7 +317,7 @@ pub(crate) async fn open(
         300,
     )
     .await
-    .map_err(map_kernel_err)?;
+    .map_err(kernel_error)?;
     let entry = opening_entry(&mut *conn, tenant, terms, &buyer, &currency).await?;
     let ledger = entry.as_ref().map(|entry| entry.id.clone());
     let provider = valuation.port_id();
@@ -334,239 +333,12 @@ pub(crate) async fn open(
         &key,
     )
     .await
-    .map_err(map_kernel_err)?;
+    .map_err(kernel_error)?;
     opening_facts(conn, tenant, terms, &agreement, lock, ledger.as_deref()).await?;
     Ok(EnsuredAgreement {
         agreement,
         created: true,
     })
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CurrencyView {
-    code: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct MoneyView {
-    #[serde(deserialize_with = "lenient")]
-    currency: Option<CurrencyView>,
-    minor: i64,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyView {
-    id: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PartyContextView {
-    economic_party: PartyView,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CustomerView {
-    customer_id: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CartView {
-    #[serde(deserialize_with = "lenient")]
-    id: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    line_items: Option<Vec<Value>>,
-}
-
-/// The payment the document knows about: taken by this shop, or by the channel the order came from.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct PaymentView {
-    #[serde(deserialize_with = "lenient")]
-    state: String,
-    #[serde(deserialize_with = "lenient")]
-    captured_minor: Option<i64>,
-    #[serde(deserialize_with = "lenient")]
-    refunded_minor: Option<i64>,
-}
-
-impl PaymentView {
-    /// Captured and refunded amounts; a paid order without amounts was paid in full.
-    fn settled(&self, total_minor: i64) -> (i64, i64) {
-        let paid = matches!(
-            self.state.as_str(),
-            "captured" | "partially_captured" | "captured_late" | "partially_refunded" | "refunded"
-        );
-        let captured = self
-            .captured_minor
-            .unwrap_or(if paid { total_minor } else { 0 });
-        let refunded = self.refunded_minor.unwrap_or(if self.state == "refunded" {
-            captured
-        } else {
-            0
-        });
-        (captured.max(0), refunded.max(0))
-    }
-}
-
-/// The parts of an order document its agreement is made of.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct OrderView {
-    id: String,
-    #[serde(deserialize_with = "lenient")]
-    state: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    model_id: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    money: Option<MoneyView>,
-    #[serde(deserialize_with = "lenient")]
-    party_context: Option<PartyContextView>,
-    #[serde(deserialize_with = "lenient")]
-    order_customer: Option<CustomerView>,
-    #[serde(deserialize_with = "lenient")]
-    cart: Option<CartView>,
-    #[serde(deserialize_with = "lenient")]
-    payment: Option<PaymentView>,
-    #[serde(deserialize_with = "lenient")]
-    historical_import: Option<Value>,
-    obligations: Option<Value>,
-}
-
-/// Book what happened to a recorded order before it had an agreement: a cancellation, captures and refunds.
-async fn bring_forward(
-    conn: &mut PgConnection,
-    tenant: &str,
-    agreement: &Agreement,
-    terms: &Terms<'_>,
-    payment: &PaymentView,
-    cancelled: bool,
-) -> Result<()> {
-    let (captured, refunded) = payment.settled(terms.total_minor);
-    let currency = currency_code(terms.currency);
-    if cancelled {
-        facts::cancel_open(&mut *conn, tenant, agreement, "brought_forward").await?;
-    }
-    let mut events = Vec::new();
-    if cancelled {
-        events.push(OrderLedgerEvent::Cancelled);
-    }
-    events.push(OrderLedgerEvent::Captured {
-        amount_minor: captured,
-    });
-    events.push(OrderLedgerEvent::Refunded {
-        amount_minor: refunded,
-    });
-    for event in events {
-        let posted = money::post(
-            &mut *conn,
-            tenant,
-            agreement,
-            OrderPosting {
-                event,
-                currency: &currency,
-                key: "brought_forward",
-            },
-        )
-        .await?;
-        let paid = matches!(event, OrderLedgerEvent::Captured { .. })
-            && captured > 0
-            && captured >= terms.total_minor;
-        if paid && !cancelled {
-            facts::attest(
-                &mut *conn,
-                tenant,
-                agreement,
-                OrderFact {
-                    obligation: CAPTURE_PAYMENT,
-                    record: None,
-                    mode: AttestationMode::SettleWhenReady,
-                    event: "payment.captured_before",
-                    evidence: json!({
-                        "amountMinor": captured,
-                        "state": payment.state,
-                        "ledgerTransactionId": posted.ledger_transaction_id,
-                    }),
-                    key: &format!("open:{CAPTURE_PAYMENT}"),
-                },
-            )
-            .await?;
-        }
-    }
-    Ok(())
-}
-
-/// The agreement of an order that did not come through checkout, from its document.
-pub(super) async fn from_document(
-    conn: &mut PgConnection,
-    tenant: &str,
-    order: &Value,
-) -> Result<EnsuredAgreement> {
-    let view: OrderView = document::view(order);
-    if view.id.trim().is_empty() {
-        return Err(bad("An order needs an id before it can have an agreement"));
-    }
-    let known = PgKernelStore::find_agreement_by_idempotency_in_conn(
-        &mut *conn,
-        tenant,
-        &agreement_key(&view.id),
-    )
-    .await
-    .map_err(map_kernel_err)?;
-    if let Some(agreement) = known {
-        return Ok(EnsuredAgreement {
-            agreement,
-            created: false,
-        });
-    }
-    let lines: Vec<Obligation> = match view.obligations {
-        Some(lines) if !lines.is_null() => serde_json::from_value(lines)
-            .map_err(|e| bad(format!("The order has unreadable obligations: {e}")))?,
-        _ => Vec::new(),
-    };
-    let model = view.model_id.unwrap_or_default();
-    let lock = order_lock(&mut *conn, tenant, &model, &line_kinds(&lines)).await?;
-    // Without a readable price the books would open with a wrong receivable for good.
-    let money = view
-        .money
-        .ok_or_else(|| bad("The order has no price its agreement could open with"))?;
-    let cart = view.cart.unwrap_or_default();
-    let buyer = view
-        .party_context
-        .map(|party| party.economic_party.id)
-        .filter(|id| !id.is_empty())
-        .or(view
-            .order_customer
-            .and_then(|customer| customer.customer_id))
-        .unwrap_or_default();
-    let historical =
-        view.state.as_deref() == Some("historical") || view.historical_import.is_some();
-    let terms = Terms {
-        order: &view.id,
-        buyer: &buyer,
-        currency: &money.currency.unwrap_or_default().code,
-        total_minor: money.minor,
-        cart: cart.id.as_deref().unwrap_or_default(),
-        item_count: i64::try_from(cart.line_items.map_or(1, |items| items.len())).unwrap_or(1),
-        allocations: &[],
-        origin: if historical {
-            Origin::History
-        } else {
-            Origin::Recorded
-        },
-    };
-    let opened = open(&mut *conn, tenant, &terms, &lock).await?;
-    if opened.created && !historical {
-        let cancelled = matches!(view.state.as_deref(), Some("cancelled" | "canceled"));
-        let payment = view.payment.unwrap_or_default();
-        bring_forward(conn, tenant, &opened.agreement, &terms, &payment, cancelled).await?;
-    }
-    Ok(opened)
 }
 
 #[cfg(test)]
