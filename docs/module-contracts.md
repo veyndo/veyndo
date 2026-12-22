@@ -14,10 +14,10 @@ Required, optional, projection and host describe the target installation contrac
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 134 | 12 | 33 | 7 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 22 | 61 | 0 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 59 | 22 | 61 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 5 | 202 | 48 | 61 | 16 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 7 | 205 | 52 | 61 | 16 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 1 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 7 | 7 | 119 | 22 | 40 | 9 |
@@ -26,7 +26,7 @@ Required, optional, projection and host describe the target installation contrac
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 3 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 48 | 4 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 47 | 4 |
 | [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 42 | 9 |
 
 ## apps
@@ -203,7 +203,7 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 - Optional · checkout
 - Projection · catalog, customers, inventory, marketing, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `intelligence_assignments`, `intelligence_experiments`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
+- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `intelligence_assignments`, `intelligence_experiments`, `intelligence_goals`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
 - Published events · `ai.autonomy.reverted.v1.json`, `intelligence.agents.controlled.v1.json`, `intelligence.claim.reviewed.v1.json`, `intelligence.decision.v1.json`, `intelligence.experiment.changed.v1.json`, `intelligence.experiment.result.v1.json`, `intelligence.run.changed.v1.json`, `knowledge.document.archived.v1.json`, `knowledge.document.ingested.v1.json`, `knowledge.document.restored.v1.json`, `knowledge.document.updated.v1.json`, `knowledge.document.visibility.v1.json`, `privacy.consent_changed.v1.json`, `product.updated.v1.json`, `projection.knowledge.requested.v1.json`, `supply.reorder.approved.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `intelligence`
@@ -219,8 +219,8 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 - `orders.order_projection_state` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.order_total_deltas` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.order_totals` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
-- `orders.orders` · read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)
-- `payments.payment_attempts` · read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)
+- `orders.orders` · read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence; goal limits and shop signals count orders with their decided payment (behavior.rs, experiment_figures.sql, experiments_report.sql, observations.rs, overview.sql, product_reads.rs, signals.rs, signals_behavior.sql)
+- `payments.payment_attempts` · read: experiment reports, goal limits, shop signals and suggestions join the payment attempts of the orders in one statement (experiment_figures.sql, experiments.rs, experiments_report.sql, signals.rs)
 - `catalog.product_reviews` · read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)
 - `catalog.products` · read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)
 

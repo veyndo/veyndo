@@ -942,6 +942,9 @@ ALTER TABLE ONLY public.intelligence_assignments
 ALTER TABLE ONLY public.intelligence_assignments FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.intelligence_experiments
+    ADD CONSTRAINT intelligence_experiments_goal_fkey FOREIGN KEY (tenant, goal_id) REFERENCES public.intelligence_goals(tenant, id);
+
+ALTER TABLE ONLY public.intelligence_experiments
     ADD CONSTRAINT intelligence_experiments_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.intelligence_experiments
@@ -951,6 +954,17 @@ ALTER TABLE ONLY public.intelligence_experiments
     ADD CONSTRAINT intelligence_experiments_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.intelligence_experiments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_tenant_channel_fkey FOREIGN KEY (tenant, channel) REFERENCES public.sales_channels(tenant, id);
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
+
+ALTER TABLE ONLY public.intelligence_goals FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.inventory_reservations
     ADD CONSTRAINT inventory_reservations_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES public.payment_attempts(id);
@@ -2519,6 +2533,8 @@ ALTER TABLE public.intelligence_assignments ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.intelligence_experiments ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.intelligence_goals ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.inventory_reservations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_agreement_terms ENABLE ROW LEVEL SECURITY;
@@ -3403,6 +3419,21 @@ CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
  AND NEW.capture_confirmed_at IS NULL THEN NEW.capture_confirmed_at=now();END IF;
  IF TG_OP='UPDATE' AND OLD.capture_confirmed_at IS NOT NULL THEN NEW.capture_confirmed_at=OLD.capture_confirmed_at;END IF;
  RETURN NEW;END$$;
+
+CREATE FUNCTION public.intelligence_order_payment(shop text, placed text, simulated boolean) RETURNS TABLE(currency text, captured_minor bigint, refunded_minor bigint, closed boolean, confirmed_at timestamp with time zone)
+    LANGUAGE sql STABLE
+    AS $$
+ SELECT p.currency,
+  CASE WHEN p.capture_id IS NOT NULL AND p.state IN ('captured','captured_late','partially_captured','partially_refunded','refunded')
+   THEN coalesce((p.provider_context->>'capturedAmountMinor')::bigint,p.amount_minor) END,
+  p.refunded_minor, p.capture_id IS NULL AND p.state IN ('cancelled','expired'), p.capture_confirmed_at
+ FROM public.payment_attempts p WHERE NOT simulated AND p.tenant=shop AND p.order_id=placed AND p.environment='live'
+ UNION ALL
+ SELECT o.data->'money'->'currency'->>'code',
+  CASE WHEN o.data->'payment'->>'state' IN ('authorized','paid') THEN (o.data->'money'->>'minor')::bigint END,
+  0, o.data->'payment'->>'state'='cancelled', o.created_at
+ FROM public.orders o WHERE simulated AND o.tenant=shop AND o.id=placed
+$$;
 
 CREATE FUNCTION public.kernel_check_ledger_conservation() RETURNS trigger
     LANGUAGE plpgsql
@@ -4459,6 +4490,10 @@ CREATE INDEX integration_keys_identity ON public.integration_keys USING btree (u
 
 CREATE INDEX intelligence_assignments_time ON public.intelligence_assignments USING btree (tenant, experiment_id, created_at);
 
+CREATE INDEX intelligence_experiment_goal ON public.intelligence_experiments USING btree (tenant, goal_id) WHERE (goal_id IS NOT NULL);
+
+CREATE INDEX intelligence_experiment_watch ON public.intelligence_experiments USING btree (watch_until) WHERE (watch_until IS NOT NULL);
+
 CREATE INDEX intelligence_live_payment_cart ON public.payment_attempts USING btree (tenant, order_id) WHERE ((environment = 'live'::text) AND (state = ANY (ARRAY['captured'::text, 'captured_late'::text, 'refunded'::text])));
 
 CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING btree (tenant, pool_id, state, expires_at);
@@ -4900,6 +4935,8 @@ CREATE POLICY authenticated_scope ON public.integration_keys AS RESTRICTIVE USIN
 CREATE POLICY authenticated_scope ON public.intelligence_assignments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.intelligence_experiments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.intelligence_goals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5348,6 +5385,8 @@ CREATE POLICY core_tenant_scope ON public.integration_keys USING (((current_sett
 CREATE POLICY core_tenant_scope ON public.intelligence_assignments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.intelligence_experiments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.intelligence_goals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7035,8 +7074,26 @@ CREATE TABLE public.intelligence_experiments (
     ends_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     final_report jsonb,
+    goal_id text,
+    course jsonb DEFAULT '{}'::jsonb NOT NULL,
+    watch_until timestamp with time zone,
     CONSTRAINT intelligence_experiments_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'running'::text, 'stopped'::text, 'completed'::text]))),
     CONSTRAINT intelligence_experiments_withdrawn_check CHECK ((withdrawn >= 0))
+);
+
+CREATE TABLE public.intelligence_goals (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    channel text NOT NULL,
+    data jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    state text NOT NULL,
+    mandate_id text NOT NULL,
+    actor text NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_at timestamp with time zone,
+    CONSTRAINT intelligence_goals_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text])))
 );
 
 CREATE TABLE public.inventory_reservations (
@@ -9497,7 +9554,10 @@ COPY public.integration_keys (id, tenant, user_id, digest, name, permissions, ex
 COPY public.intelligence_assignments (tenant, experiment_id, cart_id, arm, baseline, created_at) FROM stdin;
 
 
-COPY public.intelligence_experiments (tenant, id, channel, data, revision, state, withdrawn, actor, started_at, ends_at, created_at, final_report) FROM stdin;
+COPY public.intelligence_experiments (tenant, id, channel, data, revision, state, withdrawn, actor, started_at, ends_at, created_at, final_report, goal_id, course, watch_until) FROM stdin;
+
+
+COPY public.intelligence_goals (tenant, id, channel, data, revision, state, mandate_id, actor, ends_at, created_at, closed_at) FROM stdin;
 
 
 COPY public.inventory_reservations (tenant, attempt_id, product_id, quantity, released) FROM stdin;
