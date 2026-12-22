@@ -28,7 +28,10 @@
   group, interval, limits and assumptions. Measurements of a private sandbox are marked and never published.
 - `knowledge.experiment.suggest` names one counted signal with its base and period, uses earlier results of the shop
   and proposes nothing when nothing fits.
+- `knowledge.goal.create` accepts an `id`; the same goal under the same id is stated once.
+- A layout the shop fixes reaches every consenting visitor, also one who saw another layout before.
 - Breaking for API clients: `POST /api/merchant/commerce/optimization/evaluate` is gone. `automation.apply` needs a goal.
+  A person with a kernel mandate starts experiments only when it names `start_experiment`.
 - Parallel paid orders of one product no longer wait for each other in a circle at the checkout.
 
 See [goals and experiments](docs/knowledge-workspace.md#goals-and-experiments).

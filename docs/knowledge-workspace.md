@@ -159,14 +159,21 @@ needs no model.
 | Field | Meaning |
 | --- | --- |
 | What is measured | Payments minus refunds per visitor, or the share of visitors with a paid order |
-| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. The margin needs unit costs in the price guardrails |
+| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. The margin needs unit costs in the price guardrails; a refund lowers the sales of an order, its costs stay |
 | Budget and amount per step | The ceiling of a [kernel mandate](kernel-authority.md) that belongs to this goal. Every start and every publication reserves the amount per step |
 | Deadline | At most two years ahead; after it no step starts |
 | Watch after publishing | Days in which a broken limit brings the layout before back |
 
 A goal never changes. Close it and state another one; closing stops its running
 experiments and ends its mandate. A step the budget does not cover does not start and
-reserves nothing.
+reserves nothing. An API client may choose the UUID of a goal: the same request sent again
+under the same `id` states the goal once.
+
+Whoever holds a kernel mandate needs one that names `start_experiment` or
+`publish_experiment`, also to start an experiment without a goal. The mandate of the person
+who gives a goal bounds its budget as well. Above the approval threshold of that mandate a
+start or publication waits for another person: they approve it under **Business models** in the
+[mandate approval queue](kernel-authority.md), then you choose the step again.
 
 ### What the suggestion rests on
 
@@ -186,13 +193,19 @@ is never saved by itself.
 
 | When | What happens |
 | --- | --- |
-| A limit is broken during the run | The worker stops it within about 30 seconds; everybody sees the control layout |
+| A limit is broken during the run | The worker stops it within about 30 seconds; every visitor of the run sees the control layout |
 | The tested layout falls short of the control by more than the amount per step | The same |
 | The fixed run ends | Assignment stops |
 | The settlement period ends (14 to 90 days) | The final readout is computed once and saved |
 | The readout proves a gain and **Adopt a proved layout by itself** is on | The layout of the shop is stored, the tested one is published, and the watch begins |
 | A limit breaks during the watch | The stored layout comes back |
 | You changed the layout after the publication | Your change stays; the end of the watch reports it |
+
+A goal tests the layout the shop does not show yet. Before a publication the limits are read
+once more, whoever publishes. A published or restored layout reaches every visitor who agreed
+to personalization, also one who knew another layout; without that consent a visitor always
+sees the standard layout. The layout holds for the whole shop, while the goal and its watch
+read the orders of the goal's sales channel only.
 
 Without a goal you can measure, but nothing is published. Page arms are published only
 through the reviewed release of the page. The worker survives a restart in every phase:

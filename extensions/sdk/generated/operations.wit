@@ -791,6 +791,7 @@ interface inputs {
   record knowledge-goal-create-input {
     %approve: option<bool>,
     %goal: knowledge-goal-create-input-goal,
+    %id: option<string>,
   }
   record knowledge-goal-close-input {
     %approve: option<bool>,

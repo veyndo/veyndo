@@ -4,7 +4,7 @@ use crate::domain::experiment_outcome::{
 };
 use crate::domain::goal::Goal;
 use crate::ports::{Admission, PUBLISH_EXPERIMENT, StepTerms, budgets};
-use crate::service::experiment_report::{Place, Reading, conclude, read};
+use crate::service::experiment_report::{Place, Reading, conclude, enforce, read, record};
 use crate::store::personalization::{layout, replace_layout};
 use crate::store::{experiments as store, goals};
 use crate::types::events::ExperimentDecided;
@@ -57,12 +57,27 @@ fn publishable(reading: &Reading) -> Result<&Goal> {
 }
 
 /// Publishes the tested layout of a proved experiment.
+///
+/// The limits are judged once more and the readout is kept before anything else, because a person may publish before the
+/// worker or anybody else has read the run out.
 pub async fn publish(a: &State, t: &str, id: &str, by: &Publisher<'_>) -> Result<Published> {
     let place = Place::of(a, t).await?;
     let mut tx = a.db.begin().await?;
     let row = store::locked(&mut tx, t, id).await?;
     let reading = read(&mut tx, t, &row, &place).await?;
+    if enforce(&mut tx, t, &row, &reading, (&place, by.actor))
+        .await?
+        .is_some()
+    {
+        tx.commit().await?;
+        return Err(conflict(
+            "A limit of the goal is broken; the result is taken back and nothing is published",
+        ));
+    }
     let goal = publishable(&reading)?.clone();
+    if row.final_report.is_none() {
+        record(&mut tx, t, &row, &reading).await?;
+    }
     let goal_id = row.goal_id.clone().unwrap_or_default();
     let open = goals::one(&mut *tx, t, &goal_id)
         .await?

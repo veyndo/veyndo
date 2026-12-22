@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tenant,id FROM intelligence_experiments WHERE goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' ORDER BY ends_at,id LIMIT 200",
+  "query": "SELECT tenant,id FROM intelligence_experiments WHERE watch_until IS NOT NULL AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,16 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
     },
     "nullable": [
       false,
       false
     ]
   },
-  "hash": "b0759fd86ee1adf3c5f6fc485d4ca211bb543b8eb83ed2ca003e1c7e5f5374e0"
+  "hash": "5499e61fba3e049f5be55e2a1632441a1630886633d512894a648a4afad261a8"
 }

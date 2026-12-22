@@ -5,7 +5,7 @@ use crate::service::autonomy_revert::restore_layout;
 use crate::service::experiment_publication::{Published, Publisher, decided, publish};
 use crate::service::experiment_report::{Place, broken, conclude, enforce, read, record};
 use crate::store::experiment_figures::{Orders, figures};
-use crate::store::experiments::{self as store, Due};
+use crate::store::experiments::{self as store, Due, Work};
 use crate::store::personalization::layout;
 use crate::types::events::ExperimentChanged;
 use serde::Deserialize;
@@ -42,24 +42,36 @@ pub async fn once(a: &State) -> Result<bool> {
         veyndo_core::events::emit(&a.db, &due.tenant, &event).await?;
     }
     // A limit is judged before a readout is decided: a run that broke one is never published.
-    for due in store::limited(&a.db).await? {
-        worked |= in_shop(&due, "limits", guard(a, &due)).await;
-    }
-    for due in store::undecided(&a.db).await? {
-        worked |= in_shop(&due, "decision", decide(a, &due)).await;
-    }
-    for due in store::watched(&a.db).await? {
-        worked |= in_shop(&due, "watch", watch(a, &due)).await;
+    for work in [Work::Limits, Work::Decision, Work::Watch] {
+        // Every round reaches every experiment, page by page: none waits behind others that stay due.
+        let mut after = Due::default();
+        loop {
+            let page = store::due(&a.db, work, &after).await?;
+            for due in &page {
+                worked |= in_shop(a, due, work).await;
+            }
+            match page.into_iter().nth(store::PAGE - 1) {
+                Some(last) => after = last,
+                None => break,
+            }
+        }
     }
     Ok(worked)
 }
 
 /// Runs one step in the scope of its shop; the failure of one experiment does not hold up the others.
-async fn in_shop(due: &Due, step: &str, work: impl Future<Output = Result<bool>>) -> bool {
-    match scoped(Scope::Tenant(due.tenant.clone()), work).await {
+async fn in_shop(a: &State, due: &Due, work: Work) -> bool {
+    let step = async {
+        match work {
+            Work::Limits => guard(a, due).await,
+            Work::Decision => decide(a, due).await,
+            Work::Watch => watch(a, due).await,
+        }
+    };
+    match scoped(Scope::Tenant(due.tenant.clone()), step).await {
         Ok(worked) => worked,
         Err(e) => {
-            tracing::warn!(tenant = %due.tenant, experiment = %due.id, step, status = e.0.as_u16(), "experiment step failed");
+            tracing::warn!(tenant = %due.tenant, experiment = %due.id, ?work, status = e.0.as_u16(), "experiment step failed");
             false
         }
     }

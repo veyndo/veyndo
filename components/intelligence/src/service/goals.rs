@@ -47,6 +47,7 @@ pub async fn list(a: &State, t: &str) -> Result<Value> {
 #[serde(default, rename_all = "camelCase")]
 struct GoalInput {
     goal: Value,
+    /// The goal to close, or the id a new one shall have.
     #[serde(deserialize_with = "lenient")]
     id: Option<String>,
     #[serde(deserialize_with = "lenient")]
@@ -71,10 +72,35 @@ struct StatedBudget {
     currency: Value,
 }
 
-/// The arguments of [`create`] as a person reviews them: every field the statement left out is filled in and the goal
-/// is checked. Reviewing the result again changes nothing.
+/// The arguments of [`create`] as a person reviews them: every field the statement left out is filled in, the goal is
+/// checked and has its id, so that an approved step that runs twice states one goal. Reviewing the result again changes
+/// nothing.
 pub async fn reviewed(a: &State, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
-    Ok(json!({"goal": stated(a, t, h, v).await?, "approve": true}))
+    // A model that wrote something else as the id chose none.
+    let id = own_id(v).unwrap_or_else(|_| new_id());
+    Ok(json!({"id": id, "goal": stated(a, t, h, v).await?, "approve": true}))
+}
+
+fn new_id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+/// The id the caller chose for a new goal, or a new one.
+fn own_id(v: &Value) -> Result<String> {
+    match view::<GoalInput>(v).id {
+        Some(id) => uuid::Uuid::parse_str(&id)
+            .map(|id| id.to_string())
+            .map_err(|_| bad("The id of a new goal is a UUID")),
+        None => Ok(new_id()),
+    }
+}
+
+/// The answer to a goal that exists already: a repeated request states nothing new, another goal cannot take its id.
+fn repeated(kept: &store::GoalRow, goal: &Goal) -> Result<Value> {
+    if kept.goal()? != *goal {
+        return Err(conflict("Another goal has this id"));
+    }
+    Ok(json!({"id":kept.id,"saved":true}))
 }
 
 /// The goal a merchant stated, completed from the shop and checked against it.
@@ -120,10 +146,13 @@ async fn stated(a: &State, t: &str, h: &RequestContext, v: &Value) -> Result<Goa
     Ok(goal)
 }
 
-/// Saves a goal and gives it its budget; the caller checked rights and approval.
+/// Saves a goal and gives it its budget; the caller checked rights and approval. The same goal under the same id is
+/// saved once.
 pub async fn create(a: &State, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
-    let goal = stated(a, t, h, v).await?;
-    let id = uuid::Uuid::new_v4().to_string();
+    let (id, goal) = (own_id(v)?, stated(a, t, h, v).await?);
+    if let Some(kept) = store::one(&a.db, t, &id).await? {
+        return repeated(&kept, &goal);
+    }
     let budgets = budgets()?;
     let actor = budgets.holder(h);
     let mandate = budgets
@@ -153,7 +182,10 @@ pub async fn create(a: &State, t: &str, h: &RequestContext, v: &Value) -> Result
     }
     .await;
     if let Err(e) = saved {
-        // A budget nobody can use must not stay open.
+        // The same request may have saved the goal in the meantime. A budget nobody can use must not stay open.
+        if let Some(kept) = store::one(&a.db, t, &id).await? {
+            return repeated(&kept, &goal);
+        }
         budgets.close(a, t, &mandate).await?;
         return Err(e);
     }

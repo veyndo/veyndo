@@ -3752,6 +3752,7 @@ State a goal with limits, a budget and a deadline; experiments of the goal run w
 | --- | --- | --- |
 | `approve` | boolean | no |
 | `goal` | object | yes |
+| `id` | string | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

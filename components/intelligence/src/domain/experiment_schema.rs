@@ -7,7 +7,10 @@ pub fn schema(name: &str) -> Option<Value> {
     let yes = json!({"type":"boolean"});
     let (props, required) = match name {
         "knowledge.goals" | "knowledge.experiments" => (json!({}), json!([])),
-        "knowledge.goal.create" => (json!({"goal":goal(),"approve":yes}), json!(["goal"])),
+        "knowledge.goal.create" => (
+            json!({"id":{"type":"string","description":"A UUID you choose, so that a repeated request states the goal once; leave it out otherwise"},"goal":goal(),"approve":yes}),
+            json!(["goal"]),
+        ),
         "knowledge.experiment.suggest" => (json!({"goalId":text}), json!([])),
         "knowledge.experiment.create" => (
             json!({"design":{"type":"object"},"goalId":text,"approve":yes}),

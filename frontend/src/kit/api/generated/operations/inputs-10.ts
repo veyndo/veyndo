@@ -150,6 +150,7 @@ export interface Inputs10 {
       title: string;
       watchDays?: number;
     };
+    id?: string;
   };
   "knowledge.goal.close": { approve?: boolean; id?: string; revision?: number };
   "knowledge.experiments": JsonValue;

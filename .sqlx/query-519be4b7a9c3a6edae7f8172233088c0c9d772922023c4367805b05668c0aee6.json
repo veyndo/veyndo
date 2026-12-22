@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT tenant,id FROM intelligence_experiments WHERE state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') ORDER BY ends_at,id LIMIT 50",
+  "query": "SELECT tenant,id FROM intelligence_experiments WHERE state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
   "describe": {
     "columns": [
       {
@@ -27,12 +27,16 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
     },
     "nullable": [
       false,
       false
     ]
   },
-  "hash": "ec628f4245b301a804b6eaa8c0b5e8f78d98bd3e76b780024803116a8645ad8c"
+  "hash": "519be4b7a9c3a6edae7f8172233088c0c9d772922023c4367805b05668c0aee6"
 }

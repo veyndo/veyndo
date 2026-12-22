@@ -413,10 +413,25 @@ pub async fn payment_size(e: impl PgExecutor<'_>, t: &str, currency: &str) -> Re
 }
 
 /// An experiment of a shop the worker has something to do for.
+#[derive(Default)]
 pub struct Due {
     pub tenant: String,
     pub id: String,
 }
+
+/// What the worker does for an experiment.
+#[derive(Clone, Copy, Debug)]
+pub enum Work {
+    /// Judges the limits of a goal while the readout is open. A run somebody reads out by hand is judged when it is read.
+    Limits,
+    /// Decides an automated experiment whose settlement period is over.
+    Decision,
+    /// Checks the limits of a published layout.
+    Watch,
+}
+
+/// The number of experiments [`due`] returns at once.
+pub const PAGE: usize = 200;
 
 /// Completes every automated experiment whose fixed end has passed.
 pub async fn complete_due(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
@@ -428,32 +443,42 @@ pub async fn complete_due(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
     .await?)
 }
 
-/// Experiments whose goal sets limits and whose readout is still open.
-pub async fn limited(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
-    Ok(sqlx::query_as!(
-        Due,
-        "SELECT tenant,id FROM intelligence_experiments WHERE goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' ORDER BY ends_at,id LIMIT 200"
-    )
-    .fetch_all(e)
-    .await?)
-}
-
-/// Automated experiments whose settlement period is over and which are not decided yet.
-pub async fn undecided(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
-    Ok(sqlx::query_as!(
-        Due,
-        "SELECT tenant,id FROM intelligence_experiments WHERE state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') ORDER BY ends_at,id LIMIT 50"
-    )
-    .fetch_all(e)
-    .await?)
-}
-
-/// Experiments whose published layout is watched.
-pub async fn watched(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
-    Ok(sqlx::query_as!(
-        Due,
-        "SELECT tenant,id FROM intelligence_experiments WHERE watch_until IS NOT NULL ORDER BY watch_until,id LIMIT 200"
-    )
-    .fetch_all(e)
-    .await?)
+/// The next page of experiments with that work after `after`, ordered by shop and id.
+pub async fn due(e: impl PgExecutor<'_>, work: Work, after: &Due) -> Result<Vec<Due>> {
+    let (t, id, page) = (after.tenant.as_str(), after.id.as_str(), PAGE as i64);
+    Ok(match work {
+        Work::Limits => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
+        }
+        Work::Decision => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
+        }
+        Work::Watch => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE watch_until IS NOT NULL AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
+        }
+    })
 }

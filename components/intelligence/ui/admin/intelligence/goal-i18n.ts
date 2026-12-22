@@ -494,6 +494,12 @@ const words = {
     "Non publié : le budget de l’objectif ne couvre pas cette étape.",
     "No publicado: el presupuesto del objetivo no cubre este paso.",
   ],
+  approvalNeeded: [
+    "This step needs the approval of another person. They approve it under “Business models”; then choose the step here again.",
+    "Dieser Schritt braucht die Freigabe einer weiteren Person. Sie gibt ihn unter „Geschäftsmodelle“ frei; wähle den Schritt danach hier noch einmal.",
+    "Cette étape nécessite l’accord d’une autre personne. Elle le donne sous « Modèles économiques » ; choisissez ensuite de nouveau l’étape ici.",
+    "Este paso necesita la aprobación de otra persona, que la da en «Modelos de negocio». Después, vuelve a elegir el paso aquí.",
+  ],
   refusedApproval: [
     "Not published: another person has to approve this step.",
     "Nicht veröffentlicht: Eine weitere Person muss diesen Schritt freigeben.",

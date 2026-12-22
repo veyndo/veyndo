@@ -2633,8 +2633,8 @@
     },
     "components/checkout/src/store/cart_signals.rs": {
       "status": "unproved",
-      "sha256": "87325cbc4682af9f37273186f88c3924bd3cac2f5786fc29b4d7c96dea3e4a49",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "062a9750e27a46112c5b8b32155f6c949320647a090838b01815673185657af4",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
@@ -3678,8 +3678,8 @@
     },
     "components/intelligence/src/domain/experiment_schema.rs": {
       "status": "unproved",
-      "sha256": "2942ff7fcacb7891f50396baec420cb196bd2ea725510ccdd496ccf9a35c0e61",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "7f2a39bd93f986c8000e451dba6d3b5640e3bc4d38c64c6e6b8ab58d754d8674",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
@@ -3688,8 +3688,8 @@
     },
     "components/intelligence/src/domain/goal.rs": {
       "status": "unproved",
-      "sha256": "fed593f12d35fda8cfbf0acef8b97bc138070565e2862185ec8f82aedb2ac427",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "a3634e6302a6f508be8603cedc016329e35eddda46208557031414cba0fffaa7",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/domain/knowledge_domain.rs": {
       "status": "unproved",
@@ -3778,8 +3778,8 @@
     },
     "components/intelligence/src/http/experience.rs": {
       "status": "unproved",
-      "sha256": "fea6520fa9f969524b6b736ab7f0d11aa52ef32eec0155a4a53e87142d3ddce6",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "6db77139c0e2395609f8211bdd6f063e4ad3e9d4ff192851a72de1398599881d",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/http/ingestion.rs": {
       "status": "unproved",
@@ -3958,8 +3958,8 @@
     },
     "components/intelligence/src/service/experiment_publication.rs": {
       "status": "unproved",
-      "sha256": "4db3e4da2b462a043df23cf7e5a5302958fd73a8b65cbd8806d2397c0e335ccd",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "e1229a7eb26cba94fb38abf964eb13db398a7ffcbd36d42af8af6835ed86ac10",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/experiment_report.rs": {
       "status": "unproved",
@@ -3973,13 +3973,13 @@
     },
     "components/intelligence/src/service/experiment_watch.rs": {
       "status": "unproved",
-      "sha256": "d3c770615e674948d0496e676599c654e61b2712ff1bb7b8f34ba8a3a17146a8",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "51a88c2b17c173d6b22174e4624148c974927f76bf6de86a5f130bde1e7699ab",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
-      "sha256": "0addcdac09d38a5d29c4ab7d77eeeeef562204ff6488e02114714ee7a3f60c94",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "6715f68c3c71ad38d53cd6687d16aa747a5c331f275da89aaf540ae63126498d",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/extraction.rs": {
       "status": "unproved",
@@ -4003,8 +4003,8 @@
     },
     "components/intelligence/src/service/goals.rs": {
       "status": "unproved",
-      "sha256": "d3cd0e44d7f841b35efb323c0529ecbd8c07a41660b1879fc533580cb78437ac",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "fe8094a738f9dcd588de5673e76f5688d9e9c3fea73b56934b38217cfde837c9",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
@@ -4248,8 +4248,8 @@
     },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "d295425883888d778b0aa4dadebf44c717ab77d803b42debcf1932974321a9ff",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "d21eb05ac1b5f8b73b09a2ca42c942bc04f80614204c69168ab722ea2959d4aa",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/store/failed_builds.rs": {
       "status": "unproved",
@@ -4293,8 +4293,8 @@
     },
     "components/intelligence/src/store/personalization.rs": {
       "status": "unproved",
-      "sha256": "33dc34812987e1256727358c8feeaffe64276442b11d08d8d48f7a1838a438c2",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "bef0e37e0ce6393108dd8fd5a87a1b548904b5008bea15a98f5f3f70fe0e71f7",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/store/policy_outcomes.rs": {
       "status": "unproved",
@@ -7394,7 +7394,7 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "0ac3575abf5946f1ab3f28e4ee11bd510f56e34fc6d0bc0fe5dfd6b0274ce0c5",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7488,8 +7488,8 @@
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "669eaff4eed1fa44c2886f03984eeebc6feff4568179899c5a0fc2d18ad29f6b",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "b9ffd8865c45ee33f7e85ee9875888d4fad0a90c4f29120e52c8a82845369916",
+      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
@@ -12029,7 +12029,7 @@
     "src/workers.rs": {
       "status": "unproved",
       "sha256": "f87f67892b1ecf3a6c14e5b23eefc8a16094a3973bd86aec07d2f67c20bd7836",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     }
   },
   "inputs": {
@@ -12575,7 +12575,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "af09fd5f55c1e88f0360aa8398a73f9d4c97a9fd672c92d66cec63c2487debe8",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12807,7 +12807,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "7c1949ddf1983e160904e87e3b2b8f209033239239dcb015398e8b5187ca68b2",
-      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "review": "Agent review: flow steps forget a person through a trigger on their job; no reviewed amount, name or digest rule changed.; Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged; Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

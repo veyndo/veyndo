@@ -13,8 +13,9 @@ import os
 import signal
 import subprocess
 import tempfile
+import uuid
 
-from testing.experiment_shop import SIMULATED, Model, Provider, Shop, Visitor, key, together, until
+from testing.experiment_shop import COMMERCE, SIMULATED, Model, Provider, Shop, Visitor, key, together, until
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
 
 BASE = os.environ['BASE_URL']
@@ -24,6 +25,11 @@ DESIGN = {'title': 'Synthetic layout comparison', 'locale': 'en-GB', 'channel': 
 # A run of a day and its settlement period are over.
 SETTLED = 16
 WORKER = 'experiment-autopilot'
+# Holds the receipt of an approved step back, so that the suite can end the server between the two writes.
+HOLD = """CREATE FUNCTION hold_receipt() RETURNS trigger LANGUAGE plpgsql AS $hold$ BEGIN
+    IF NEW.run_checkpoint ? 'operation-0' AND NOT coalesce(OLD.run_checkpoint,'{}'::jsonb) ? 'operation-0' THEN PERFORM pg_sleep(5); END IF;
+    RETURN NEW; END $hold$;
+    CREATE TRIGGER hold_receipt BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION hold_receipt();"""
 
 
 def passed(text):
@@ -287,10 +293,31 @@ def not_affordable(shop):
     passed('a proved gain is not published when the budget does not cover that step, neither by the worker nor by a person')
 
 
-def published_and_restored(shop, server):
+def broken_before_publication(shop):
+    """Refunds break a limit after the run, nobody has read it out yet, and a person publishes at once."""
+    goal_id = stated(shop, goal('Published by hand', 20_000, 10_000))
+    before = shop.mode()
+    experiment = created(shop, goal_id)
+    started(shop, experiment)
+    _, chosen = proved(shop, experiment)
+    shop.intelligence('experiment.finish', {'id': experiment, 'revision': row(shop, experiment)['revision'], 'approve': True})
+    shop.refund(chosen[1][6:28])
+    shop.confirmed_live()
+    shop.intelligence('experiment.publish', {'id': experiment, 'revision': row(shop, experiment)['revision'], 'approve': True}, 409)
+    report = shop.report(experiment)
+    assert 'published' not in report['course'] and report['course']['stopped']['check']['limit'] == 'refundRate', report['course']
+    assert report['outcome'] == {'result': 'takenBack', 'reason': 'limitBroken'} and shop.mode() == before, report
+    assert reserved(shop, goal_id) == 10_000
+    passed('a person cannot publish a run whose limit broke, although nobody had read it out before')
+
+
+def published_and_restored(shop, server, model):
     """One approval: the worker proves, publishes, watches and takes back; the third step of a budget for two does not start."""
     goal_id = stated(shop, goal('More revenue per visitor', 20_000, 10_000))
+    shop.sets_layout(model, 'discovery')
     before = shop.mode()
+    known = Visitor(shop, {'personalization': True})
+    assert known.experience()['variant'] == 'discovery'
     experiment = created(shop, goal_id, automation={'finish': True, 'apply': True})
     started(shop, experiment)
     arms, chosen = proved(shop, experiment)
@@ -299,10 +326,12 @@ def published_and_restored(shop, server):
     assert report['phase'] == 'watching' and not report['outcome'], report
     course = report['course']['published']
     assert (course['before'], course['after'], course['actor']) == (before, 'comparison', WORKER) and shop.mode() == 'comparison', course
+    newer = Visitor(shop, {'personalization': True})
+    assert [v.experience()['variant'] for v in (known, newer)] == ['comparison'] * 2, 'the published layout reaches a visitor who knew the shop'
     assert reserved(shop, goal_id) == 20_000
     passed(f"the worker proves a gain from {report['unitsPerArm']} visitors with orders and refunds in both arms, publishes it once and keeps the state before")
 
-    following = created(shop, goal_id)
+    following = created(shop, goal_id, control='comparison', treatment='discovery')
     refused = started(shop, following, 403)
     assert row(shop, following)['state'] == 'draft' and reserved(shop, goal_id) == 20_000 and not goals(shop)[goal_id]['budget']['usable'], refused
     assert shop.intelligence('experiment.suggest', {'goalId': goal_id})['design'] is None
@@ -316,6 +345,7 @@ def published_and_restored(shop, server):
     watched = ended['course']['watched']
     assert watched['restored'] and not watched['changedSince'] and watched['check']['limit'] == 'refundRate' and watched['check']['base'] == 8, watched
     assert ended['outcome'] == {'result': 'takenBack', 'reason': 'limitBrokenAfterPublication'} and shop.mode() == before, ended
+    assert [v.experience()['variant'] for v in (known, newer)] == ['discovery'] * 2, 'the restored layout reaches everybody who saw the published one'
     together(lambda v: v.looks_at(shop.product), shop.visitors(3, analytics=True))
     advice = shop.intelligence('experiment.suggest', {'goalId': goal_id})
     assert advice['fit'] == 'answered' and advice['earlier']['experimentId'] == experiment and advice['earlier']['result'] == 'takenBack', advice
@@ -324,6 +354,126 @@ def published_and_restored(shop, server):
     found = shop.call('/api/knowledge/domains/search', {'domain': 'experience', 'query': 'layout experiment taken back discovery comparison'}, shop.h)
     assert any(experiment in json.dumps(source) for source in found['sources']), found['sources']
     passed('refunds after the publication break the limit; after another kill the worker restores the layout, and the shop remembers why')
+
+
+def limits_first(shop, neighbour, model):
+    """Partial refunds take the margin below its limit while both agent lanes wait for a model and 200 other experiments are due."""
+    settings = shop.call(COMMERCE, h=shop.h)
+    settings['data']['aiPolicy']['corridors'] = [{'productId': shop.product, 'currency': 'EUR', 'minimumMinor': 100, 'maximumMinor': 100_000, 'unitCostNetMinor': 1500}]
+    shop.call(COMMERCE, {'data': settings['data'], 'revision': settings['revision']}, shop.h, 'PUT')
+    goal_id = stated(shop, goal('Keep the margin', 100_000, 50_000, limits={'marginMinBps': 2000, 'minimumOrders': 5}))
+    experiment = created(shop, goal_id)
+    started(shop, experiment)
+    control, tested = shop.assigned(6)
+    shop.paid(control[:5] + tested[:5])
+    shop.confirmed_live()
+    checks = shop.report(experiment)['checks']
+    assert [(c['limit'], c['judged'], c['broken']) for c in checks] == [('margin', True, False), ('budget', True, False)], checks
+    shop.sql("""INSERT INTO intelligence_experiments(tenant,id,channel,data,state,actor,goal_id,created_at,started_at,ends_at)
+        SELECT tenant,'00000000-0000-0000-0000-'||lpad(n::text,12,'0'),channel,data,'completed',actor,goal_id,now()-interval '3 days',now()-interval '2 days',now()-interval '1 day'
+        FROM intelligence_experiments,generate_series(1,200) n WHERE tenant=:'shop' AND id=:'experiment';""", experiment=experiment)
+    model.free.clear()
+    try:
+        # A shop has one ordinary run at a time, so two shops fill the two lanes.
+        runs = [(asking, asking.asks('A question')) for asking in (shop, neighbour)]
+        until(lambda: model.waiting == 2, 'both agent lanes wait for the model')
+        shop.refund(tested[:5], 500)
+        shop.confirmed_live()
+        until(lambda: row(shop, experiment)['state'] == 'stopped', 'the limit is judged beside the agent runs and the other experiments', 75)
+        assert {asking.call(f'/api/agent/runs/{run}', h=asking.h)['state'] for asking, run in runs} == {'running'}
+    finally:
+        model.free.set()
+    check = shop.report(experiment)['course']['stopped']['check']
+    # 20.00 of 25.00 euros are left of every order: 16.81 net for goods that cost 15.00.
+    assert check['limit'] == 'margin' and check['base'] == 5 and 1050 < check['observed'] < 1100, check
+    passed('partial refunds lower the margin, and its limit stops the run although both agent lanes are busy and 200 other experiments are due')
+
+
+def another_layout(shop, model):
+    """A goal compares the shop's layout with another one, never with itself."""
+    goal_id = stated(shop, goal('Another layout', 20_000, 10_000))
+    early = created(shop, goal_id)
+    shop.sets_layout(model, 'comparison')
+    started(shop, early, 409)
+    shop.intelligence('experiment.create', {'design': DESIGN, 'goalId': goal_id, 'approve': True}, 409)
+    assert reserved(shop, goal_id) == 0
+    turned = created(shop, goal_id, control='comparison', treatment='discovery')
+    started(shop, turned)
+    shop.intelligence('experiment.stop', {'id': turned, 'revision': row(shop, turned)['revision'], 'approve': True})
+    passed('a goal does not test the layout the shop shows already, also when that changed after the registration')
+
+
+def budgets_of(shop):
+    """The mandates of all goals with the sum of their ceilings."""
+    return shop.sql("SELECT count(*)||'|'||coalesce(sum(budget_ceiling_minor),0)||'|'||count(*) FILTER(WHERE active) FROM kernel_mandates WHERE tenant=:'shop' AND id LIKE 'goal:%';")
+
+
+def stated_once(shop, server, model):
+    """A repeated request and a step that runs twice after a crash state one goal with one budget."""
+    body = {'id': str(uuid.uuid4()), 'goal': goal('Stated once', 20_000, 10_000), 'approve': True}
+    answers = together(lambda _: shop.intelligence('goal.create', body), range(4))
+    assert {a['id'] for a in answers} == {body['id']} and list(goals(shop)) == [body['id']] and budgets_of(shop) == '1|20000|1', answers
+    shop.intelligence('goal.create', {**body, 'goal': goal('Another one', 30_000, 10_000)}, 409)
+    shop.intelligence('goal.create', {**body, 'id': 'goal-1'}, 400)
+    shop.intelligence('goal.close', {'id': body['id'], 'revision': 1, 'approve': True})
+    shop.intelligence('goal.create', body)
+    assert goals(shop)[body['id']]['state'] == 'closed' and budgets_of(shop) == '1|20000|0', 'a repeated request opens no closed goal'
+
+    operation = {'name': 'knowledge.goal.create', 'label': 'Goal', 'arguments_json': json.dumps({'goal': goal('Approved once', 40_000, 10_000)})}
+    run, _ = shop.proposal(model, {'operations': [operation]}, 'More revenue')
+    shop.sql(HOLD)
+    try:
+        shop.approve(run)
+        until(lambda: len(goals(shop)) == 2, 'the approved goal is saved')
+        assert shop.sql("SELECT run_checkpoint ? 'operation-0' FROM tasks WHERE tenant=:'shop' AND id=:'run';", run=run) == 'f', 'its receipt is not'
+        server.killed()
+    finally:
+        shop.sql('DROP TRIGGER hold_receipt ON tasks; DROP FUNCTION hold_receipt();')
+    shop.sql("UPDATE tasks SET run_until=now()-interval '1 second' WHERE tenant=:'shop' AND id=:'run';", run=run)
+    state = lambda *wanted: until(lambda: (s := shop.call(f'/api/agent/runs/{run}', h=shop.h))['state'] in wanted and s, wanted)
+    stopped = state('uncertain')
+    shop.call(f'/api/agent/runs/{run}/resume', {'revision': stopped['revision'], 'approve': True}, shop.h)
+    state('ready')
+    assert len(goals(shop)) == 2 and budgets_of(shop) == '2|60000|1', goals(shop)
+    passed('a repeated request, four at once and an approved step continued after a kill of the server state one goal with one budget')
+
+
+def mandates(shop):
+    """What the person who starts an experiment may do and risk holds for the goal as well."""
+    eis = COMMERCE + '/eis'
+    colleague = shop.member('approver')
+    owner, other = (shop.call(eis + '/action-space', h=h)['actor'] for h in (shop.h, colleague))
+    people = [{'id': one, 'partyRef': one, 'displayKind': 'person', 'active': True} for one in (owner, other)]
+
+    def grants(holder, id, **fields):
+        shop.call(eis + '/setup', {'principals': people, 'mandates': [{'id': id, 'principalId': holder, 'role': 'operator', 'active': True, **fields}]}, shop.h)
+
+    draft = created(shop)
+    grants(owner, 'quotes-only', allowedActions=['request_quote'])
+    shop.intelligence('goal.create', {'goal': goal('Not permitted', 20_000, 10_000), 'approve': True}, 403)
+    started(shop, draft, 403)
+    assert row(shop, draft)['state'] == 'draft' and budgets_of(shop) == '0|0|0'
+    passed('a person whose mandate does not name experiments starts none, with a goal or without')
+
+    grants(owner, 'experiments', allowedActions=['*'], budgetCeilingMinor=15_000, budgetUnit='EUR', approvalThresholdMinor=5_000)
+    grants(other, 'approver', allowedActions=['*'])
+    first, second = (stated(shop, goal(title, 20_000, 10_000)) for title in ('First', 'Second'))
+    experiment = created(shop, first)
+    start = {'id': experiment, 'revision': 1, 'approve': True}
+    wanted = shop.intelligence('experiment.start', start, 403)['errors'][0]['approval']
+    assert (wanted['verb'], wanted['amountMinor'], wanted['unit'], wanted['subject']) == ('start_experiment', 10_000, 'EUR', f'experiment:{experiment}'), wanted
+    named = {'mandateId': wanted['mandateId'], 'approvalDigest': wanted['approvalDigest']}
+    approve = {'verb': 'approve_mandate_action', 'args': named}
+    alone = shop.call(eis + '/execute', approve, {**shop.h, 'Idempotency-Key': key()}, expected=403)['errors'][0]
+    assert 'another person has to approve' in alone['detail'], alone
+    shop.call(eis + '/execute', approve, {**colleague, 'Idempotency-Key': key()})
+    assert row(shop, experiment)['state'] == 'draft' and reserved(shop, first) == 0
+    shop.intelligence('experiment.start', {**start, 'approvalDigest': wanted['approvalDigest']})
+    assert reserved(shop, first) == 10_000
+    shop.intelligence('experiment.stop', {'id': experiment, 'revision': 2, 'approve': True})
+    refused = started(shop, created(shop, second), 403)['errors'][0]
+    assert 'budget ceiling exceeded' in refused['detail'] and reserved(shop, second) == 0, refused
+    passed('a goal stays within the mandate of the person who gave it: its threshold asks another person, and two goals share its ceiling')
 
 
 def simulated(shop, model):
@@ -439,11 +589,18 @@ def main():
             events(shop)
         if wanted('limit'):
             broken_limit(shop, server, from_a_sentence(shop, model))
+        if wanted('rules'):
+            mandates(Shop(BASE, provider, 'mandates'))
+            stated_once(Shop(BASE, provider, 'once'), server, model)
+            neighbour = Shop(BASE, provider, 'layouts')
+            another_layout(neighbour, model)
+            limits_first(Shop(BASE, provider, 'margin'), neighbour, model)
         if wanted('sandbox'):
             simulated(shop, model)
         if wanted('publish'):
             not_affordable(shop)
-            published_and_restored(shop, server)
+            broken_before_publication(shop)
+            published_and_restored(shop, server, model)
         if wanted('journey'):
             journey(Shop(BASE, provider, 'journey'), model)
         if only:

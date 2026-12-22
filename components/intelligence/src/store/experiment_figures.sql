@@ -10,11 +10,13 @@ WITH placed AS (
  SELECT o.arm,o.id,o.data,p.captured_minor,p.refunded_minor,p.closed
  FROM placed o CROSS JOIN LATERAL intelligence_order_payment($1,o.id,$6) p WHERE p.currency=$5
 ), sold AS (
+ -- A refund takes its share of the net sales; the unit costs stay, because it does not say whether goods came back.
  SELECT d.arm,d.id,line->>'referencedId' AS product,(line->>'quantity')::numeric AS quantity,
  ((line->'price'->>'totalPrice')::numeric
   -CASE WHEN d.data->'cart'->'price'->>'taxStatus'='net' THEN 0
    ELSE (SELECT coalesce(sum((tax->>'tax')::numeric),0) FROM jsonb_array_elements(line->'price'->'calculatedTaxes') tax) END)
-  *power(10::numeric,(d.data->'cart'->'price'->>'currencyScale')::integer) AS net
+  *power(10::numeric,(d.data->'cart'->'price'->>'currencyScale')::integer)
+  *(d.captured_minor-d.refunded_minor)/d.captured_minor AS net
  FROM decided d CROSS JOIN LATERAL jsonb_array_elements(d.data->'cart'->'lineItems') line
  WHERE d.captured_minor>d.refunded_minor
 ), costed AS (

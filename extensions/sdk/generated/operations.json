@@ -12992,6 +12992,10 @@
               "deadline"
             ],
             "type": "object"
+          },
+          "id": {
+            "description": "A UUID you choose, so that a repeated request states the goal once; leave it out otherwise",
+            "type": "string"
           }
         },
         "required": [

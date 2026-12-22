@@ -137,6 +137,7 @@ async fn create(
     store::lock_shop(&mut tx, t).await?;
     if let Some(id) = goal_id {
         fits(&usable(&mut tx, t, id).await?, &design)?;
+        tests_another(&design, &layout(&mut *tx, t).await?)?;
     }
     let id = store::register(&mut tx, t, &design, goal_id, actor).await?;
     changed(&mut tx, t, &id, "knowledge.experiment.create", actor).await?;
@@ -169,6 +170,17 @@ fn fits(row: &GoalRow, design: &Design) -> Result<()> {
     if chrono::Utc::now() + needed > goal.ends_at() {
         return Err(conflict(
             "The run and its settlement period would end after the goal's deadline",
+        ));
+    }
+    Ok(())
+}
+
+/// Refuses to test the layout the shop shows already: there would be nothing to publish, and a broken limit would have no
+/// layout before to come back to.
+fn tests_another(design: &Design, current: &str) -> Result<()> {
+    if design.treatment == current {
+        return Err(conflict(
+            "The shop shows the tested layout already; test the other layout against it",
         ));
     }
     Ok(())
@@ -208,9 +220,12 @@ async fn changed(
     veyndo_core::events::emit(&mut *tx, t, &event).await
 }
 
-/// Starts a registered experiment. A step of a goal starts only when the goal's mandate covers it, in one transaction
-/// with its reservation.
+/// Starts a registered experiment. Whoever starts one needs a mandate for it, with a goal or without; a person who holds
+/// none acts on the shop's permission. A step of a goal starts only when the goal's mandate covers it, in one
+/// transaction with its reservation.
 async fn start(a: &State, t: &str, c: &Change<'_>) -> Result<()> {
+    let budgets = budgets()?;
+    budgets.admit(a, t, c.actor, START_EXPERIMENT).await?;
     let mut tx = a.db.begin().await?;
     store::lock_shop(&mut tx, t).await?;
     let row = expected(&mut tx, t, c, "draft").await?;
@@ -222,8 +237,6 @@ async fn start(a: &State, t: &str, c: &Change<'_>) -> Result<()> {
     };
     let goal = usable(&mut tx, t, &goal_id).await?.goal()?;
     tx.commit().await?;
-    let budgets = budgets()?;
-    budgets.admit(a, t, c.actor, START_EXPERIMENT).await?;
     let terms = StepTerms {
         goal: &goal_id,
         experiment: c.id,
@@ -244,9 +257,13 @@ async fn start(a: &State, t: &str, c: &Change<'_>) -> Result<()> {
 
 /// Starts the draft in the transaction of its caller.
 async fn begin(tx: &mut PgConnection, t: &str, c: &Change<'_>) -> Result<()> {
-    let design = expected(tx, t, c, "draft").await?.design()?;
+    let row = expected(tx, t, c, "draft").await?;
+    let design = row.design()?;
     design.validate()?;
     let current = layout(&mut *tx, t).await?;
+    if row.goal_id.is_some() {
+        tests_another(&design, &current)?;
+    }
     store::start(tx, t, c.id, &design, &current).await?;
     changed(tx, t, c.id, "knowledge.experiment.start", c.actor).await
 }
@@ -289,7 +306,18 @@ async fn release(a: &State, t: &str, c: &Change<'_>) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::changes;
+    use super::{Design, changes, tests_another};
+
+    #[test]
+    fn a_goal_tests_another_layout_than_the_shop_shows() {
+        let design: Design = serde_json::from_value(serde_json::json!({"title":"t","locale":"en-GB","channel":"default",
+            "control":"discovery","treatment":"comparison","currency":"EUR","durationHours":24,"settlementDays":14,
+            "minimumPerArm":100,"outcomeCapMinor":2000,"cupedTheta":0}))
+        .unwrap();
+        assert!(tests_another(&design, "comparison").is_err());
+        assert!(tests_another(&design, "discovery").is_ok());
+        assert!(tests_another(&design, "balanced").is_ok());
+    }
 
     #[test]
     fn reads_are_told_apart_from_changes() {

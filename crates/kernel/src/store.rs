@@ -289,6 +289,15 @@ impl PgKernelStore {
                 ..principal.clone()
             });
         }
+        // Two transactions that save the same new principal take turns: the upsert below settles a conflict of the id,
+        // while its reference is unique as well.
+        sqlx::query!(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 7737))",
+            serde_json::json!([principal.tenant, principal.id]).to_string()
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock principal failed: {e}")))?;
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)

@@ -688,12 +688,13 @@ checks and the Lean subset establish.
 
 `cognitive_experiments` runs a goal from a sentence in the AI workspace to its result against
 the built server, PostgreSQL and Chromium. Visitors, orders, payments and refunds go through
-the shop's own routes in both arms. The server is killed twice, once during a run and once
-during the watch after a publication. Two things are done in SQL, because no local provider
-can: payments of the fixture provider are marked as live, and dates are moved back so that a
-run of weeks and its settlement period end within the test. `behavior_intelligence` checks what
+the shop's own routes in both arms. The server is killed three times: between a saved goal and
+its receipt, during a run, and during the watch after a publication. Three things are done in
+SQL: payments of the fixture provider are marked as live, because no local provider can be;
+dates are moved back so that a run of weeks and its settlement period end within the test; and
+200 finished experiments are copied to see that none waits behind others. `behavior_intelligence` checks what
 a suggestion counts and that it says when nothing fits. `EXPERIMENT_ONLY=limit,sandbox`
-selects parts of the suite (`graph`, `limit`, `sandbox`, `publish`, `journey`).
+selects parts of the suite (`graph`, `limit`, `rules`, `sandbox`, `publish`, `journey`).
 
 ### Business models nobody here has seen
 
