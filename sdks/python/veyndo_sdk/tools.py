@@ -2245,6 +2245,7 @@ class CommerceAgreementsSettleInput:
     TOOL: ClassVar[str] = "commerce.agreements.settle"
     agreement_id: str = field(metadata={"json": "agreementId"})
     revision: int = field(metadata={"json": "revision"})
+    obligation: Optional[str] = field(default=None, metadata={"json": "obligation"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 

@@ -307,6 +307,9 @@ This lists every checked-in source module in these roots, including files with n
 | [src/migrations/schema.rs](../src/migrations/schema.rs) | The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the |
 | [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
+| [src/modular_commerce/checkout.rs](../src/modular_commerce/checkout.rs) | Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with. |
+| [src/modular_commerce/metering.rs](../src/modular_commerce/metering.rs) | Metered usage of a subscription: the rated period and its kernel close share one valuation, one key and one transaction. |
+| [src/modular_commerce/records.rs](../src/modular_commerce/records.rs) | Entitlements and rentals of an order: the shop's own rows and, in the same transaction, the kernel evidence and deposit postings behind them. |
 | [src/modular_commerce.rs](../src/modular_commerce.rs) | Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks). |
 | [src/modular_commerce_v4.rs](../src/modular_commerce_v4.rs) | Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3). |
 | [src/onx/inbound.rs](../src/onx/inbound.rs) | onX write tools: captured orders through the native paid-order intake, shipments and cancellations through the native order workflow, returns as Returns workspace cases. |
@@ -402,7 +405,12 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/inference.rs](../src/ports/inference.rs) | The inference component's host: agent key budgets from identity and the operator configuration, read for model admission. |
 | [src/ports/inventory.rs](../src/ports/inventory.rs) | One stock owner for checkout, cancellation, payment attempts and subscription renewals. |
 | [src/ports/marketing.rs](../src/ports/marketing.rs) | The server side of the marketing records port: carts of checkout, customers, orders, active app packages and work tasks, each read or changed by its owner's store on marketing's connection. |
-| [src/ports/orders_kernel.rs](../src/ports/orders_kernel.rs) | Server port bridging userland order views and model locks to authoritative Ring-0 kernel storage. |
+| [src/ports/orders_kernel/capacity.rs](../src/ports/orders_kernel/capacity.rs) | Time windows of a shared resource: every booking is a kernel allocation first and a row of the inventory's window table second. |
+| [src/ports/orders_kernel/facts.rs](../src/ports/orders_kernel/facts.rs) | Evidence about one obligation of an agreement: which obligation a fact is about, and what recording it does. |
+| [src/ports/orders_kernel/money.rs](../src/ports/orders_kernel/money.rs) | Money events of an order as balanced kernel ledger transactions, each posted once per key. |
+| [src/ports/orders_kernel/opening.rs](../src/ports/orders_kernel/opening.rs) | Opening the agreement of an order: the model lock its lines follow, the quote, the held windows, the receivable and the facts known at that moment. |
+| [src/ports/orders_kernel/port_tests.rs](../src/ports/orders_kernel/port_tests.rs) | The order kernel port on a real database under forced row security: orders from other channels, evidence by obligation type and money events, each inside the caller's transaction. |
+| [src/ports/orders_kernel.rs](../src/ports/orders_kernel.rs) | The orders component's kernel port: finds, opens and reads the agreement of an order; evidence and money are in the submodules. |
 | [src/ports/payments.rs](../src/ports/payments.rs) | The ledger records of components that build on payments: the cart order snapshot and the experiment reward (checkout) with its policy outcome (intelligence) in the ledger transaction, the payment history of an order (studio) on the reader snapshot, and the shop's sales channels (marketing). |
 | [src/ports/pricing.rs](../src/ports/pricing.rs) | The server's implementation of the pricing references port: products, open carts and purchasing units read through their owners' stores. |
 | [src/ports/procurement.rs](../src/ports/procurement.rs) | Install the company purchasing adapter when supported by this process. |
@@ -552,7 +560,14 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
 | [crates/kernel/src/obligation_dag.rs](../crates/kernel/src/obligation_dag.rs) | Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness. |
 | [crates/kernel/src/principal.rs](../crates/kernel/src/principal.rs) | Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings. |
+| [crates/kernel/src/replay.rs](../crates/kernel/src/replay.rs) | Comparing the kernel state with its history: which rows exist, what the events and the evidence make of them, and where both differ. |
 | [crates/kernel/src/server.rs](../crates/kernel/src/server.rs) | Minimal Ring-0 Axum server exposing kernel diagnostics and generic verb dispatch without domain routes. |
+| [crates/kernel/src/store/amendments.rs](../crates/kernel/src/store/amendments.rs) | Agreement amendments: a proposed delta of obligations, edges and postings, accepted once inside the caller's transaction. |
+| [crates/kernel/src/store/attestations.rs](../crates/kernel/src/store/attestations.rs) | Attestations: immutable evidence that settles an obligation, or documents an event on it, inside the caller's transaction. |
+| [crates/kernel/src/store/history.rs](../crates/kernel/src/store/history.rs) | Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction. |
+| [crates/kernel/src/store/ledger_posting.rs](../crates/kernel/src/store/ledger_posting.rs) | Ledger postings: accounts, balanced transactions and their idempotent replay inside the caller's transaction. |
+| [crates/kernel/src/store/metering.rs](../crates/kernel/src/store/metering.rs) | Metered usage: deduplicated readings and the one-way close of a period with the amount its valuation gave. |
+| [crates/kernel/src/store/replay.rs](../crates/kernel/src/store/replay.rs) | Reads kernel rows next to what their history, attestations and ledger entries rebuild, page by page. |
 | [crates/kernel/src/store.rs](../crates/kernel/src/store.rs) | Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation. |
 | [crates/kernel/src/traits.rs](../crates/kernel/src/traits.rs) | Core trait contracts, canonical lock resolution, and verb dispatch types for Ring-0 and Ring-1 ports. |
 | [crates/kernel/src/valuation.rs](../crates/kernel/src/valuation.rs) | Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator. |
@@ -568,6 +583,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/tests/ledger_proptest.rs](../crates/kernel/tests/ledger_proptest.rs) | Property-based formal invariant test proving multi-asset ledger conservation across 10,000 random sequences. |
 | [crates/kernel/tests/pg_invariants.rs](../crates/kernel/tests/pg_invariants.rs) | Real PostgreSQL 17.11 Ring-0 kernel invariant suite covering RLS, 32-way concurrency, triggers, Wasm/WIT, and A3 process crash recovery. |
 | [crates/kernel/tests/pg_model_algebra.rs](../crates/kernel/tests/pg_model_algebra.rs) | Real PostgreSQL 17.11 Ring-0 algebraic compiler, A1/A2 adversarial, and 4 orthogonal reference composition suite. |
+| [crates/kernel/tests/pg_state_history.rs](../crates/kernel/tests/pg_state_history.rs) | Real PostgreSQL suite for the kernel history: replay from events, evidence modes, idempotent postings, metering closes and peak occupancy. |
 | [crates/load/src/compare.rs](../crates/load/src/compare.rs) | Comparison: the SLO table of a run, regressions against a baseline run, and a CI exit status. |
 | [crates/load/src/config.rs](../crates/load/src/config.rs) | Scenario, profile, dataset and SLO files: typed, validated, loaded by name from the fixture directory. |
 | [crates/load/src/main.rs](../crates/load/src/main.rs) | `veyndo-load`: command line for runs, comparisons and fixture checks; a client, never part of the server. |
@@ -1295,6 +1311,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0015-operations-telemetry.sql](../components/core/migrations/0015-operations-telemetry.sql) | Operations telemetry and expiring operator overrides (expand, R8a operator console). |
 | [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
 | [components/core/migrations/0023-conditional-scope-grants.sql](../components/core/migrations/0023-conditional-scope-grants.sql) | Preserve the signed authority and column grants when installing a subset of providers. |
+| [components/core/migrations/0025-kernel-state-events.sql](../components/core/migrations/0025-kernel-state-events.sql) | Expand migration 0025 (core): append-only history of every mutable microkernel row, so the state can be |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -1878,6 +1895,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01). |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
 | [components/orders/src/domain/import_relations.rs](../components/orders/src/domain/import_relations.rs) | Canonical import references resolve to tenant-bound native IDs; the existing product owner validates every relation. |
+| [components/orders/src/domain/kernel_ledger.rs](../components/orders/src/domain/kernel_ledger.rs) | What a money event of an order posts in the kernel ledger: balanced entries between the order's own accounts. |
+| [components/orders/src/domain/kernel_steps.rs](../components/orders/src/domain/kernel_steps.rs) | The named kernel obligations of an order: the steps of a delivery, access grant, booking, rental or metered usage, and the blueprint they form. |
 | [components/orders/src/domain/logo_image.rs](../components/orders/src/domain/logo_image.rs) | Bounded logo decoding: only raster formats, limited size and memory, re-encoded as PNG so no metadata or active content survives. |
 | [components/orders/src/domain/obligations.rs](../components/orders/src/domain/obligations.rs) | Executable fulfilment obligations derived from offer lines, supporting independent progress and reversal per line (B08). |
 | [components/orders/src/domain/order_fields.rs](../components/orders/src/domain/order_fields.rs) | Standard order read fields are projected from the authoritative quote/payment, never maintained twice. |
@@ -3796,6 +3815,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/intent_navigation.py](../scripts/testing/intent_navigation.py) | Exercise saved fact categories through native catalog/MCP, source review and selective staging; no models. |
 | [scripts/testing/inventory_batch.py](../scripts/testing/inventory_batch.py) | Concurrent two-product allocation/release on the actual HTTP path, reused by strict runtime verification. |
 | [scripts/testing/kernel_invariants.py](../scripts/testing/kernel_invariants.py) | Independently reproducible Gate G1 verification suite against empty-host build and real PostgreSQL 17.11. |
+| [scripts/testing/kernel_replay.py](../scripts/testing/kernel_replay.py) | Rebuilds the kernel rows of a shop from its history into empty tables and compares every row with the stored one. |
 | [scripts/testing/legacy_customer_ownership.py](../scripts/testing/legacy_customer_ownership.py) | Historical guest snapshots never grant account ownership from an unverified email. |
 | [scripts/testing/mail_contracts/__init__.py](../scripts/testing/mail_contracts/__init__.py) | Mail protocol fixtures and archived/native contract scenarios; local test data only. |
 | [scripts/testing/mail_contracts/checkout.py](../scripts/testing/mail_contracts/checkout.py) | Start independent Checkout on its own database and prepare a real Core purchase. |

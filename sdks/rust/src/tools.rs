@@ -4320,8 +4320,17 @@ impl Tool for CommerceAgreementsBindInput {
 /// Input of `commerce.agreements.settle`: Settle one obligation on an open version-pinned commercial agreement using optimistic CAS
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceAgreementsSettleInput {
+    /// The agreement, or the order it belongs to.
     #[serde(rename = "agreementId")]
     pub agreement_id: String,
+    /// Node key or type of the obligation; the first ready one when left out.
+    #[serde(
+        rename = "obligation",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligation: Option<String>,
+    /// The agreement's revision, or its settlementRevision when it has no revision of its own.
     #[serde(rename = "revision")]
     pub revision: i64,
     /// Fields the contract leaves open.
