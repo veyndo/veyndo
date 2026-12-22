@@ -2129,6 +2129,27 @@ ALTER TABLE ONLY public.session_signals
 
 ALTER TABLE ONLY public.session_signals FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.shared_capabilities
+    ADD CONSTRAINT shared_capabilities_id_key UNIQUE (id);
+
+ALTER TABLE ONLY public.shared_capabilities
+    ADD CONSTRAINT shared_capabilities_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.shared_capabilities FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.shared_capability_reviews
+    ADD CONSTRAINT shared_capability_reviews_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.shared_capability_reviews FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.shared_capability_uses
+    ADD CONSTRAINT shared_capability_uses_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.shared_capability_uses
+    ADD CONSTRAINT shared_capability_uses_taken_key UNIQUE (tenant, capability, environment);
+
+ALTER TABLE ONLY public.shared_capability_uses FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.shop_environments
     ADD CONSTRAINT environments_live_tenant_key UNIQUE (live_tenant, tenant);
 
@@ -2808,6 +2829,12 @@ ALTER TABLE public.semantic_products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.shared_capabilities ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.shared_capability_reviews ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.shared_capability_uses ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
 
@@ -4722,6 +4749,10 @@ CREATE INDEX resource_lease_scope ON public.resource_leases USING btree (tenant,
 
 CREATE INDEX review_customer_rule_history ON public.product_reviews USING btree (tenant, session);
 
+CREATE INDEX shared_capabilities_state_idx ON public.shared_capabilities USING btree (state, offered_at DESC, id);
+
+CREATE INDEX shared_capability_reviews_latest_idx ON public.shared_capability_reviews USING btree (tenant, kind, digest, role, created_at DESC, id DESC);
+
 CREATE INDEX storefront_listing_bestseller ON public.storefront_listing USING btree (tenant, chain_key, sales DESC, product_id);
 
 CREATE INDEX storefront_listing_categories ON public.storefront_listing USING gin (category_ids);
@@ -5188,6 +5219,12 @@ CREATE POLICY authenticated_scope ON public.session_signal_events AS RESTRICTIVE
 
 CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.shared_capabilities AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.shared_capability_reviews AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.shared_capability_uses AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.simulated_members AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5637,6 +5674,12 @@ CREATE POLICY core_tenant_scope ON public.semantic_products USING (((current_set
 CREATE POLICY core_tenant_scope ON public.session_signal_events USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.shared_capabilities USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.shared_capability_reviews USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.shared_capability_uses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -8713,6 +8756,85 @@ CREATE TABLE public.session_signals (
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.shared_capabilities (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    kind text NOT NULL,
+    source_id text NOT NULL,
+    source_version text NOT NULL,
+    source_digest text NOT NULL,
+    name text NOT NULL,
+    version text NOT NULL,
+    digest text NOT NULL,
+    publisher text NOT NULL,
+    license text NOT NULL,
+    title jsonb NOT NULL,
+    description jsonb NOT NULL,
+    inputs jsonb NOT NULL,
+    decisions jsonb NOT NULL,
+    sentences text[] NOT NULL,
+    languages text[],
+    state text DEFAULT 'shared'::text NOT NULL,
+    offered_by text NOT NULL,
+    offered_at timestamp with time zone DEFAULT now() NOT NULL,
+    withdrawn_by text,
+    withdrawn_at timestamp with time zone,
+    index_model text,
+    index_state text DEFAULT 'waiting'::text NOT NULL,
+    index_attempts integer DEFAULT 0 NOT NULL,
+    index_after timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT shared_capabilities_digest_check CHECK (((digest ~ '^[0-9a-f]{64}$'::text) AND (source_digest ~ '^[0-9a-f]{64}$'::text))),
+    CONSTRAINT shared_capabilities_index_state_check CHECK ((index_state = ANY (ARRAY['waiting'::text, 'published'::text, 'removed'::text]))),
+    CONSTRAINT shared_capabilities_kind_check CHECK ((kind = ANY (ARRAY['app'::text, 'flow'::text, 'model'::text]))),
+    CONSTRAINT shared_capabilities_state_check CHECK ((state = ANY (ARRAY['shared'::text, 'withdrawn'::text]))),
+    CONSTRAINT shared_capabilities_withdrawn_check CHECK (((state = 'withdrawn'::text) = (withdrawn_at IS NOT NULL)))
+);
+
+CREATE TABLE public.shared_capability_reviews (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    kind text NOT NULL,
+    source_id text NOT NULL,
+    source_version text NOT NULL,
+    digest text NOT NULL,
+    role text NOT NULL,
+    outcome text NOT NULL,
+    judged_by text NOT NULL,
+    reviewer text NOT NULL,
+    author text NOT NULL,
+    instruction text NOT NULL,
+    instruction_sha256 text NOT NULL,
+    findings jsonb NOT NULL,
+    evidence jsonb NOT NULL,
+    requested_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT shared_capability_reviews_kind_check CHECK ((kind = ANY (ARRAY['flow'::text, 'model'::text]))),
+    CONSTRAINT shared_capability_reviews_outcome_check CHECK ((outcome = ANY (ARRAY['passed'::text, 'failed'::text, 'not_applicable'::text]))),
+    CONSTRAINT shared_capability_reviews_reviewer_check CHECK ((reviewer <> author)),
+    CONSTRAINT shared_capability_reviews_role_check CHECK ((role = ANY (ARRAY['architecture'::text, 'security'::text, 'behaviour'::text, 'interface'::text, 'economics'::text])))
+);
+
+CREATE TABLE public.shared_capability_uses (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    capability text NOT NULL,
+    kind text NOT NULL,
+    name text NOT NULL,
+    version text NOT NULL,
+    digest text NOT NULL,
+    publisher text NOT NULL,
+    license text NOT NULL,
+    title jsonb NOT NULL,
+    environment text NOT NULL,
+    target_id text NOT NULL,
+    target_digest text NOT NULL,
+    open_inputs jsonb NOT NULL,
+    taken_by text NOT NULL,
+    taken_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT shared_capability_uses_digest_check CHECK (((digest ~ '^[0-9a-f]{64}$'::text) AND (target_digest ~ '^[0-9a-f]{64}$'::text))),
+    CONSTRAINT shared_capability_uses_kind_check CHECK ((kind = ANY (ARRAY['app'::text, 'flow'::text, 'model'::text])))
+);
+
 CREATE TABLE public.shop_environments (
     tenant text NOT NULL,
     live_tenant text NOT NULL,
@@ -9316,6 +9438,8 @@ CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USI
 CREATE UNIQUE INDEX product_number_unique ON public.products USING btree (tenant, product_number);
 
 CREATE UNIQUE INDEX scope_active_key ON veyndo_authority.keys USING btree (active) WHERE active;
+
+CREATE UNIQUE INDEX shared_capabilities_offer_key ON public.shared_capabilities USING btree (tenant, kind, digest) WHERE (state = 'shared'::text);
 
 CREATE UNIQUE INDEX tasks_one_conversation_run ON public.tasks USING btree (tenant, conversation_id) WHERE ((conversation_id IS NOT NULL) AND (run_state = ANY (ARRAY['queued'::text, 'running'::text, 'uncertain'::text])));
 
@@ -10026,6 +10150,15 @@ COPY public.session_signal_events (tenant, id, session, created_at, purpose, kin
 
 
 COPY public.session_signals (tenant, session, product_id, views, cart_adds, updated_at) FROM stdin;
+
+
+COPY public.shared_capabilities (tenant, id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license, title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at, withdrawn_by, withdrawn_at, index_model, index_state, index_attempts, index_after) FROM stdin;
+
+
+COPY public.shared_capability_reviews (tenant, id, kind, source_id, source_version, digest, role, outcome, judged_by, reviewer, author, instruction, instruction_sha256, findings, evidence, requested_by, created_at) FROM stdin;
+
+
+COPY public.shared_capability_uses (tenant, id, capability, kind, name, version, digest, publisher, license, title, environment, target_id, target_digest, open_inputs, taken_by, taken_at) FROM stdin;
 
 
 COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, preview_owner, preview_until) FROM stdin;
