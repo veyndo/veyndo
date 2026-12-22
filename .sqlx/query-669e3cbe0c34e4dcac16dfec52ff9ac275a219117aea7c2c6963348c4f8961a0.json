@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.state AS status, split_part(a.model_lock_id, '@', 1) AS \"model_id!\",\n                  split_part(split_part(a.model_lock_id, '@', 2), '+', 1) AS \"model_version!\",\n                  COALESCE(due.open, '{}') AS \"open_steps!\", COALESCE(due.late, '{}') AS \"overdue_steps!\",\n                  ARRAY(SELECT r.state FROM order_rentals r WHERE r.tenant = a.tenant\n                        AND r.order_id = substring(a.idempotency_key FROM '^checkout:order:(.+)$')\n                        ORDER BY r.id) AS \"rental_states!\",\n                  (SELECT COALESCE(sum(m.quantity) FILTER (WHERE NOT m.period_closed), 0)::bigint\n                   FROM kernel_meter_readings m\n                   WHERE m.tenant = a.tenant AND m.agreement_id = a.id) AS \"open_units!\",\n                  (SELECT count(*) FROM kernel_state_events e WHERE e.tenant = a.tenant\n                   AND e.agreement_id = a.id AND e.event_type = 'meter.closed') AS \"closed_periods!\"\n           FROM kernel_agreements a\n           CROSS JOIN LATERAL (SELECT array_agg(o.type_uri ORDER BY o.node_key) AS open,\n                      array_agg(o.type_uri ORDER BY o.node_key) FILTER (WHERE o.overdue_at IS NOT NULL) AS late\n               FROM kernel_obligations o WHERE o.tenant = a.tenant AND o.agreement_id = a.id\n               AND o.state IN ('pending', 'ready')) due\n           WHERE a.tenant = $1 AND (a.id = $2 OR ($2::text IS NULL AND a.idempotency_key = 'checkout:order:' || $3))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "model_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "model_version!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "open_steps!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "overdue_steps!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "rental_states!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "open_units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "closed_periods!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "669e3cbe0c34e4dcac16dfec52ff9ac275a219117aea7c2c6963348c4f8961a0"
+}

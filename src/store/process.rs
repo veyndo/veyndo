@@ -24,6 +24,17 @@ pub(crate) async fn short_lock_timeout(conn: &mut PgConnection) -> Result<()> {
     Ok(())
 }
 
+/// Lets a step of a worker that serves every shop wait 2 seconds for a lock and 20 for a statement, so one shop cannot
+/// hold up the others.
+pub(crate) async fn bounded_waits(conn: &mut PgConnection) -> Result<()> {
+    sqlx::query!(
+        "SELECT set_config('lock_timeout','2s',true) AS lock_timeout,set_config('statement_timeout','20s',true) AS statement_timeout"
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(())
+}
+
 /// Seconds since the oldest due flow job (marketing) and app delivery (apps) became available; `None` when none is due.
 pub(crate) async fn oldest_due<'e, E: sqlx::PgExecutor<'e> + Copy>(
     db: E,

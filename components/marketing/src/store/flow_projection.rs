@@ -2,7 +2,7 @@
 use crate::domain::flow_projection::{
     job_definition, orderless, projected, public_event, rule_context,
 };
-use crate::ports::records;
+use crate::ports::{AgreementFacts, records};
 use crate::store::{facts, rule_snapshot};
 use crate::types::flow::Flow;
 use serde::Deserialize;
@@ -70,6 +70,8 @@ pub async fn project(
     if !order_id.is_empty() {
         facts::order_facts(tx, t, order_id, &q, &mut rule_facts).await?;
     }
+    let agreement = agreement_facts(tx, t, &subject).await?;
+    merge(&mut rule_facts, json!({ "agreement": agreement }))?;
     merge(&mut context, json!({ "ruleFacts": rule_facts }))?;
     for row in rows {
         let id: String = row.id.clone();
@@ -117,9 +119,23 @@ pub async fn project(
     Ok(())
 }
 
-/// The order an outbox event is about.
+/// What the agreement an event is about, or the one of its order, owes; nothing when the event names neither.
+async fn agreement_facts(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    subject: &EventOrder,
+) -> Result<Option<AgreementFacts>> {
+    let (order, agreement) = (subject.order_id.as_str(), subject.agreement_id.as_str());
+    if order.is_none() && agreement.is_none() {
+        return Ok(None);
+    }
+    records()?.agreement_facts(tx, t, order, agreement).await
+}
+
+/// The order and the agreement an outbox event is about.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct EventOrder {
     order_id: Value,
+    agreement_id: Value,
 }

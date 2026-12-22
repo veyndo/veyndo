@@ -392,13 +392,16 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("store amended terms failed: {e}")))?;
         record(
-            conn,
+            &mut *conn,
             tenant,
             Kind::Agreement,
             &[agreement_id.to_string()],
             "agreement.terms_amended",
         )
         .await?;
+        // Rounded up, so that the first planned period does not begin before the new terms do.
+        let from = -(-row.from_micros).div_euclid(1_000_000);
+        Self::plan_amended_period(conn, tenant, agreement_id, &terms, from).await?;
         Ok(TermsInForce::amended(
             row.seq,
             amendment_id.to_string(),

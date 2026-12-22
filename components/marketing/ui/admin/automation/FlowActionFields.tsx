@@ -3,6 +3,7 @@ import { Field, Select } from "../../../../../frontend/src/kit/ui";
 import JsonField from "./JsonField";
 import LocalizedField from "../../../../../frontend/src/shared/i18n/LocalizedField";
 import FlowInputs from "./FlowInputs";
+import { useAgreementText } from "./agreement-i18n";
 import type { AutomationCatalog } from "./RuleBuilder";
 import { useAutomationText } from "../../../../../frontend/src/shared/i18n/automation-i18n";
 export default function FlowActionFields({
@@ -17,6 +18,7 @@ export default function FlowActionFields({
   onChange: (c: Record<string, any>) => void;
 }) {
   const { a } = useAutomationText();
+  const agreement = useAgreementText();
   const field = (key: string, type = "text") => (
     <label key={key}>
       {a(key)}
@@ -72,6 +74,9 @@ export default function FlowActionFields({
         ) : (
           field(k)
         ),
+      )}
+      {action === "action.set.order.state" && (
+        <p className="muted">{agreement("completeOnlyWhenDone")}</p>
       )}
       {["note", "ai_proposal"].includes(action) && (
         <LocalizedField

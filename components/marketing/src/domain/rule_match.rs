@@ -1,4 +1,5 @@
 //! Evaluate typed rule trees against server-owned cart, customer and event facts.
+use super::agreement_fields;
 use super::rules::Condition;
 use serde::Deserialize;
 use serde_json::Value;
@@ -43,12 +44,22 @@ impl Condition {
                 })
             }
             Self::Not { child } => Ok(!child.checked_at(c, q, depth + 1)?),
+            Self::Field {
+                field,
+                operator,
+                value,
+            } if agreement_fields::kind_of(field).is_some() => {
+                agreement_fields::matches(q, field, operator, value)
+            }
             _ => Ok(self.matches(c, q)),
         }
     }
     pub fn matches(&self, c: &StoredCart, q: &Value) -> bool {
         match self {
             Self::Reference { .. } | Self::Source { .. } => {
+                self.checked_matches(c, q).unwrap_or(false)
+            }
+            Self::Field { field, .. } if agreement_fields::kind_of(field).is_some() => {
                 self.checked_matches(c, q).unwrap_or(false)
             }
             Self::And { children } => children.iter().all(|v| v.matches(c, q)),

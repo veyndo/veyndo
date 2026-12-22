@@ -5,14 +5,17 @@
 COMMERCE = '/api/merchant/commerce/'
 
 
-def publish_tariff(call, auth, model, tariff, version='1.0.0', others=(), product=None):
+def publish_tariff(call, auth, model, tariff, version='1.0.0', others=(), product=None, period=None):
     """Publish a version of a model whose usage line costs `tariff`.
 
-    `product` is what the shop charges for the line with the order, `others` are further profiles of the composition.
+    `product` is what the shop charges for the line with the order, `others` are further profiles of the composition,
+    `period` is how often the shop bills the usage by itself.
     """
     usage = {'id': 'usage-billing', 'version': '1.0.0', 'tariffs': {'usage-meter': tariff}}
     if product:
         usage['products'] = {'usage-meter': product}
+    if period:
+        usage['billingPeriods'] = {'usage-meter': period}
     body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': [usage, *others]}
     preview = call(COMMERCE + 'models/compile', {**body, 'previewOnly': True}, auth)
     published = call(COMMERCE + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, auth)

@@ -1,7 +1,8 @@
 //! Stable built-in Flow identifiers shared by discovery and native admission.
 
-/// Version of the built-in names exposed by the Core discovery response; version 2 adds the dispute and subscription triggers.
-pub const VERSION: u32 = 2;
+/// Version of the built-in names exposed by the Core discovery response; version 2 added the dispute and
+/// subscription triggers, version 3 what agreements owe.
+pub const VERSION: u32 = 3;
 
 /// Built-in trigger names. Installed app events are resolved by the host.
 pub const EVENTS: &[&str] = &[
@@ -73,6 +74,26 @@ pub const EVENTS: &[&str] = &[
     "subscription.paused",
     "subscription.resumed",
     "subscription.cancelled",
+    "agreement.committed",
+    "obligation.satisfied",
+    "obligation.overdue",
+    "usage.period_closed",
+    "rental.handed_over",
+    "rental.returned",
+    "entitlement.changed",
+    "payout.released",
+];
+
+/// The triggers about an agreement. One bound directly by the merchant belongs to no order, so these run without one.
+pub const AGREEMENT_EVENTS: &[&str] = &[
+    "agreement.committed",
+    "obligation.satisfied",
+    "obligation.overdue",
+    "usage.period_closed",
+    "rental.handed_over",
+    "rental.returned",
+    "entitlement.changed",
+    "payout.released",
 ];
 
 /// Built-in action names usable in a pipeline node.

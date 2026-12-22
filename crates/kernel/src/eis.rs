@@ -282,7 +282,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "reason": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": ["string", "null"] },
                     "deltaDag": { "type": ["object", "null"] },
-                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms." },
+                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms." },
                     "deltaLedger": { "type": ["object", "null"] },
                     "approvalDigest": { "type": ["string", "null"] }
                 },
@@ -2082,6 +2082,7 @@ async fn eis_exec_close_billing_period(
                 holder: "counterparty",
             },
             idempotency_key: idem_str,
+            actor: &scope.principal_id,
         },
         &find_rule,
     )

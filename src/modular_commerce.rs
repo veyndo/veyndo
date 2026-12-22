@@ -31,6 +31,7 @@ use veyndo_kernel::algebra::AlgebraicBlueprint;
 use veyndo_kernel::allocation::{
     ResourcePool as KernelResourcePool, ResourceRef as KernelResourceRef,
 };
+use veyndo_kernel::billing::BillingInterval;
 use veyndo_kernel::binding::{
     Agreement as KernelAgreement, ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
     OfferVersion as KernelOfferVersion,
@@ -82,6 +83,7 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod checkout;
+pub(crate) mod due;
 mod duties;
 pub(crate) mod figures;
 mod listing;
@@ -114,6 +116,9 @@ struct ProfileReference {
     /// What metered usage of a line costs, by line id.
     #[serde(default)]
     tariffs: BTreeMap<String, UsageTariff>,
+    /// How often such a line is billed, by line id. The merchant closes the periods of a line without one.
+    #[serde(default)]
+    billing_periods: BTreeMap<String, BillingInterval>,
 }
 
 #[derive(Deserialize)]
@@ -462,6 +467,26 @@ fn bind_tariffs(
     Ok(())
 }
 
+/// State how often the usage lines of a profile are billed, next to the tariffs [`bind_tariffs`] gave them.
+fn bind_billing_periods(
+    profile: &mut BusinessModelProfile,
+    periods: &BTreeMap<String, BillingInterval>,
+) -> Result<()> {
+    for (line_id, interval) in periods {
+        let line = profile
+            .commitments
+            .iter_mut()
+            .find(|line| line.line_id == *line_id && line.tariff.is_some())
+            .ok_or_else(|| {
+                bad(format!(
+                    "'{line_id}' has no tariff a period could be billed by"
+                ))
+            })?;
+        line.period = Some(interval.as_str().into());
+    }
+    Ok(())
+}
+
 async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Result<()> {
     if req.compose_profiles.is_empty() {
         return Ok(());
@@ -519,6 +544,7 @@ async fn expand_composition(a: &App, t: &str, req: &mut CompileModelReq) -> Resu
             &reference.tariffs,
             &settings.currencies.base_currency,
         )?;
+        bind_billing_periods(&mut profile, &reference.billing_periods)?;
         profiles.push(profile);
     }
     let mut def = compose_definition(&req.root_id, version, profiles)?;
@@ -4352,7 +4378,7 @@ fn schema_core(name: &str) -> Option<Value> {
             "properties": {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
-                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
+                "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"billingPeriods":{"type":"object","description":"How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.","additionalProperties":{"type":"string","enum":BillingInterval::ALL}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
                 "definitions": {"type": "array", "items": {"type": "object"}}

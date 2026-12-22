@@ -303,6 +303,17 @@ pub async fn lock(
     .await?)
 }
 
+/// The subscriptions an order started, by id.
+pub async fn of_order(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM payment_subscriptions WHERE tenant=$1 AND initial_order_id=$2 ORDER BY id",
+        tenant,
+        order
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle.
 pub async fn lock_due(tx: &mut PgConnection) -> Result<Option<Locked>> {
     Ok(sqlx::query_as!(

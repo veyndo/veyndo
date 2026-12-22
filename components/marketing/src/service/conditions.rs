@@ -1,14 +1,20 @@
 //! Shared rule admission and authoritative context for tax and other native consumers.
+use crate::domain::agreement_fields::{ONLY_AFTER_ORDER, asked_in};
 use crate::domain::rules;
 use crate::store::{facts, rule_snapshot};
 use serde_json::{Value, json};
 use veyndo_core::document::merge;
 use veyndo_core::{Result, bad};
 use veyndo_shop::types::cart::StoredCart;
+/// Checks a condition that decides something in a cart, such as a tax rule.
 pub fn validate_condition(v: &Value) -> Result<()> {
     let c: rules::Condition =
         serde_json::from_value(v.clone()).map_err(|_| bad("Unsupported condition"))?;
-    c.validate(0)
+    c.validate(0)?;
+    if asked_in(v) {
+        return Err(bad(ONLY_AFTER_ORDER));
+    }
+    Ok(())
 }
 pub async fn condition_context(
     conn: &mut sqlx::PgConnection,

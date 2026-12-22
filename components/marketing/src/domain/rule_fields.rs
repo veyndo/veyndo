@@ -1,4 +1,5 @@
 //! Typed rule fields share the original comparison operators and server-derived checkout/event facts.
+use super::agreement_fields;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -22,6 +23,9 @@ pub const FIELDS: &[&str] = &[
     "event.sourceKind",
 ];
 pub fn validate(field: &str, operator: &str, value: &Value) -> Result<()> {
+    if let Some(kind) = agreement_fields::kind_of(field) {
+        return agreement_fields::validate(kind, operator, value);
+    }
     if !FIELDS.contains(&field) {
         return Err(bad("Unsupported rule field"));
     }

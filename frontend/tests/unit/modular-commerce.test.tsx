@@ -871,6 +871,10 @@ it("publishes the tariff of a usage line and names no price when a period is bil
     [/further unit|weitere Einheit/, "2"],
   ] as const)
     fireEvent.change(fields.getByLabelText(label), { target: { value } });
+  fireEvent.change(
+    fields.getByLabelText(/Billing period|Abrechnungszeitraum/),
+    { target: { value: "month" } },
+  );
   fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
     target: { value: "messdienst" },
   });
@@ -894,6 +898,7 @@ it("publishes the tariff of a usage line and names no price when a period is bil
                 capMinor: undefined,
               },
             },
+            billingPeriods: { "usage-meter": "month" },
           }),
         ],
       }),

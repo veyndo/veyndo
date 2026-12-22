@@ -2,6 +2,11 @@
 import { Button, Field, Select } from "../../../../../frontend/src/kit/ui";
 import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
+import AgreementField, {
+  firstQuestion,
+  type FieldKind,
+} from "./AgreementField";
+import { useAgreementText } from "./agreement-i18n";
 import SourceRuleFields from "./SourceRuleFields";
 import {
   fromSource,
@@ -13,17 +18,6 @@ import { useAutomationText } from "../../../../../frontend/src/shared/i18n/autom
 import { useState } from "react";
 import { useConnectedText } from "../../../../../frontend/src/shared/i18n/connected-i18n";
 export type Rule = Record<string, any>;
-export type KernelLifecycleEvent = {
-  event: string;
-  verb: string;
-  group: string;
-  mutating: boolean;
-  riskLevel: string;
-  requiresConfirmation: boolean;
-  mandatoryAuthority: boolean;
-  flowsCanBypassObligations: boolean;
-  automationRole: string;
-};
 export type AutomationCatalog = {
   rules?: { id: string; name: Record<string, string>; revision: number }[];
   sourceConditions?: SourceDefinition[];
@@ -32,11 +26,8 @@ export type AutomationCatalog = {
   fields: string[];
   events: string[];
   apps: { id: string; manifest: any }[];
-  kernelLifecycleEvents?: KernelLifecycleEvent[];
-  kernelBridge?: {
-    mandatoryAuthority: string;
-    flowsCanBypassObligations: boolean;
-  };
+  /** The fields about an agreement with their kind and operators. */
+  fieldKinds?: Record<string, FieldKind>;
 };
 export const newRule = (type: string): Rule =>
   type === "ruleReference"
@@ -75,12 +66,17 @@ export default function RuleBuilder({
   depth?: number;
 }) {
   const { x } = useConnectedText();
+  const agreement = useAgreementText();
   const { mainLocale } = useContentLanguage();
   const { a, locale } = useAutomationText();
   const source = catalog.sourceConditions?.find((d) => d.type === value.name);
   const [input, setInput] = useState("");
   const group = ["andContainer", "orContainer"].includes(value.type);
   const not = value.type === "notContainer";
+  const asked =
+    value.type === "contextField"
+      ? catalog.fieldKinds?.[value.field]
+      : undefined;
   const numeric = ["cartCartAmount", "cartLineItemCount"].includes(value.type);
   const set = (key: string, v: unknown) => onChange({ ...value, [key]: v });
   return (
@@ -257,10 +253,21 @@ export default function RuleBuilder({
                 <select
                   aria-label={x("field")}
                   value={value.field}
-                  onChange={(e) => set("field", e.target.value)}
+                  onChange={(e) => {
+                    const kind = catalog.fieldKinds?.[e.target.value];
+                    onChange({
+                      ...value,
+                      field: e.target.value,
+                      ...(kind
+                        ? firstQuestion(kind)
+                        : asked && { operator: "=", value: "" }),
+                    });
+                  }}
                 >
                   {catalog.fields.map((f) => (
-                    <option key={f}>{f}</option>
+                    <option key={f} value={f}>
+                      {(catalog.fieldKinds?.[f] && agreement(f)) ?? f}
+                    </option>
                   ))}
                 </select>
               ) : (
@@ -270,34 +277,45 @@ export default function RuleBuilder({
                   onChange={(e) => set("path", e.target.value)}
                 />
               )}
-              <select
-                aria-label={x("operator")}
-                value={value.operator}
-                onChange={(e) => set("operator", e.target.value)}
-              >
-                {["=", "!=", "empty", "contains", ">", ">=", "<", "<="].map(
-                  (op) => (
-                    <option key={op}>{op}</option>
-                  ),
-                )}
-              </select>
-              <input
-                aria-label={x("value")}
-                value={String(value.value ?? "")}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  set(
-                    "value",
-                    v === "true"
-                      ? true
-                      : v === "false"
-                        ? false
-                        : value.field === "cart.quantity"
-                          ? Number(v)
-                          : v,
-                  );
-                }}
-              />
+              {asked ? (
+                <AgreementField
+                  field={asked}
+                  operator={value.operator}
+                  value={value.value}
+                  onChange={(next) => onChange({ ...value, ...next })}
+                />
+              ) : (
+                <>
+                  <select
+                    aria-label={x("operator")}
+                    value={value.operator}
+                    onChange={(e) => set("operator", e.target.value)}
+                  >
+                    {["=", "!=", "empty", "contains", ">", ">=", "<", "<="].map(
+                      (op) => (
+                        <option key={op}>{op}</option>
+                      ),
+                    )}
+                  </select>
+                  <input
+                    aria-label={x("value")}
+                    value={String(value.value ?? "")}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      set(
+                        "value",
+                        v === "true"
+                          ? true
+                          : v === "false"
+                            ? false
+                            : value.field === "cart.quantity"
+                              ? Number(v)
+                              : v,
+                      );
+                    }}
+                  />
+                </>
+              )}
             </>
           ) : value.values ? (
             <>

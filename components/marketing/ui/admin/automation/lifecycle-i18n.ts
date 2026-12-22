@@ -164,30 +164,6 @@ const words = {
     "Le canal principal hérite des langues et réglages communs.",
     "El canal principal hereda los idiomas y ajustes compartidos.",
   ],
-  kernelLifecycleTitle: [
-    "Kernel lifecycle triggers",
-    "Kernel-Lebenszyklus-Ereignisse",
-    "Événements du cycle de vie du noyau",
-    "Eventos del ciclo de vida del núcleo",
-  ],
-  kernelLifecycleNoBypass: [
-    "Flows and rules react only after committed kernel transitions and can never bypass mandatory obligations.",
-    "Flows und Regeln reagieren ausschließlich auf festgeschriebene Kernel-Übergänge und können verpflichtende Obliegenheiten niemals umgehen.",
-    "Les flux et règles réagissent uniquement après les transitions validées du noyau et ne peuvent jamais contourner les obligations impératives.",
-    "Los flujos y reglas solo reaccionan tras transiciones confirmadas del núcleo y nunca pueden omitir obligaciones imperativas.",
-  ],
-  kernelLifecycleReactionOnly: [
-    "Post-commit reaction",
-    "Reaktion nach Buchung",
-    "Réaction après validation",
-    "Reacción tras confirmación",
-  ],
-  kernelLifecycleReadOnly: [
-    "Read condition",
-    "Lesebedingung",
-    "Condition de lecture",
-    "Condición de lectura",
-  ],
 } as const;
 export function useLifecycleText() {
   const { locale } = useLocale();

@@ -1,6 +1,7 @@
 //! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09).
 use super::split_list::count_splits;
 use crate::domain::payouts::{BeneficiaryShare, SettlementSplit};
+use crate::types::events::PayoutReleased;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -157,13 +158,22 @@ pub async fn release_party_payout(
     .execute(&mut *tx)
     .await?;
 
+    let last = split
+        .shares
+        .iter()
+        .all(|share| share.share_minor == 0 || released.contains(&share.party_id));
+    let event = PayoutReleased {
+        order_id,
+        party_id,
+        released_minor: amount,
+        currency: &row.currency,
+        last,
+    };
+    veyndo_core::events::emit(tx, tenant, &event).await?;
     Ok(PaidShare {
         currency: row.currency,
         released_minor: amount,
-        last: split
-            .shares
-            .iter()
-            .all(|share| share.share_minor == 0 || released.contains(&share.party_id)),
+        last,
     })
 }
 

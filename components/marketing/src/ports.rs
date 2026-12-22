@@ -75,6 +75,20 @@ pub struct CustomerOrders {
     pub days: Option<f64>,
 }
 
+/// What the agreement behind an order or an event owes, as rules read it. Frozen with the event like every other fact.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgreementFacts {
+    pub status: String,
+    pub model_id: String,
+    pub model_version: String,
+    pub open_steps: Vec<String>,
+    pub overdue_steps: Vec<String>,
+    pub rental_states: Vec<String>,
+    pub open_units: i64,
+    pub closed_periods: i64,
+}
+
 /// The application and execution state of a work task a flow job created.
 pub struct TaskState {
     pub id: String,
@@ -217,6 +231,14 @@ pub trait Records: Send + Sync {
         tenant: &'a str,
         id: &'a str,
     ) -> PortFuture<'a, Vec<String>>;
+    /// What agreement `agreement`, or else the one of order `order`, owes; none when the shop has no such agreement.
+    fn agreement_facts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: Option<&'a str>,
+        agreement: Option<&'a str>,
+    ) -> PortFuture<'a, Option<AgreementFacts>>;
     /// How many orders, carts and customers belong to sales channel `channel`.
     fn channel_usage<'a>(
         &'a self,

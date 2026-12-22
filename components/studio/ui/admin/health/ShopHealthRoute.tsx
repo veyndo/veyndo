@@ -1,4 +1,4 @@
-/** Merchant shop health: the shop's own measured requests and server times, status light, rate limits, AI quota, imports, background events and limit warnings from `/api/merchant/health`. */
+/** Merchant shop health: the shop's own measured requests and server times, status light, rate limits, AI quota, imports, background events, what agreements made due and limit warnings from `/api/merchant/health`. */
 import { useMemo, useState } from "react";
 import {
   Badge,
@@ -28,6 +28,7 @@ type Window = {
   maxMs: number;
 };
 type Rule = { rate: number; burst: number };
+type DueStep = { due: number; oldestSeconds: number | null; failing: number };
 export type ShopHealth = {
   hours: number;
   health: {
@@ -55,9 +56,20 @@ export type ShopHealth = {
   ai: { usedToday: number; dailyLimit: number };
   imports: { rowLimit: number; active: number; failed: number };
   background: { pending: number; retrying: number; quarantined: number };
+  due: {
+    billingPeriods: DueStep;
+    billingError: string | null;
+    overdueMarks: DueStep;
+  };
   warnings: {
     kind:
-      "aiQuota" | "rateLimited" | "objectives" | "quarantine" | "importFailed";
+      | "aiQuota"
+      | "rateLimited"
+      | "objectives"
+      | "quarantine"
+      | "importFailed"
+      | "billingPeriods"
+      | "overdueMarks";
     severity: "warning" | "critical";
     value: number;
     limit: number;
@@ -362,6 +374,24 @@ export default function ShopHealthRoute() {
                   pending: number(data.background.pending),
                   retrying: number(data.background.retrying),
                   quarantined: number(data.background.quarantined),
+                })}
+              </p>
+            </Card>
+            <Card title={h("due")} style={tile} data-testid="shop-health-due">
+              <p>
+                {h("billingPeriodsLine", {
+                  due: number(data.due.billingPeriods.due),
+                  failing: number(data.due.billingPeriods.failing),
+                })}
+              </p>
+              {data.due.billingError && (
+                <p className="muted">
+                  {h("billingError", { reason: data.due.billingError })}
+                </p>
+              )}
+              <p>
+                {h("overdueMarksLine", {
+                  due: number(data.due.overdueMarks.due),
                 })}
               </p>
             </Card>

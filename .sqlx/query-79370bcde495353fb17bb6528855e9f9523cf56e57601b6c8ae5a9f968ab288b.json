@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH before AS MATERIALIZED (SELECT COALESCE(current_setting('veyndo.kernel_events', true), '') <> 'off' AS announced)\n           SELECT announced AS \"announced!\", set_config('veyndo.kernel_events', $1, true) AS now FROM before",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "announced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "now",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "79370bcde495353fb17bb6528855e9f9523cf56e57601b6c8ae5a9f968ab288b"
+}

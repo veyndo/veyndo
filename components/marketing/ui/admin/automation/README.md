@@ -2,6 +2,8 @@
 
 Ownership, executable contracts and explicit migration boundaries are described in [the automation guide](../../../../../docs/automation.md). Each module owns one responsibility; HTTP and MCP delegate to the same tenant-bound operations.
 
+- [AgreementField.tsx](AgreementField.tsx): One question about the agreement behind an order, with the operators and values of its kind.
+- [agreement-i18n.ts](agreement-i18n.ts): EN/DE/FR/ES names of the triggers and fields about agreements, obligations, rentals and usage.
 - [AutomationDefinitions.tsx](AutomationDefinitions.tsx): Searchable definitions with explicit editing, active state and revisions.
 - [AutomationDelete.tsx](AutomationDelete.tsx): Shared dependency inspection and confirmation; failures stay visible, server mutations carry the expected revision.
 - [PromotionSchedule.tsx](PromotionSchedule.tsx): Campaign timing, priority and exclusivity without a second API schema.

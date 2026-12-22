@@ -1,4 +1,4 @@
-//! Merchant shop health in Studio: the own shop's measured HTTP timings and error share per channel and hour, API usage, rate-limit plan and refusals, AI quota consumption, import limit and background backlog, with the limit warnings derived from them.
+//! Merchant shop health in Studio: the own shop's measured HTTP timings and error share per channel and hour, API usage, rate-limit plan and refusals, AI quota consumption, import limit, background backlog and what agreements made due, with the limit warnings derived from them.
 use crate::store::catalog_imports;
 use axum::Json;
 use axum::extract::{Query, State as Shared};
@@ -9,6 +9,7 @@ use veyndo_core::store::channel_metrics::{Window, hours, windows};
 use veyndo_core::store::{ai_usage, outbox_control, rate_limits, resource_limits};
 use veyndo_core::{RequestContext, Result, State, bad};
 use veyndo_identity::{merchant, permit};
+use veyndo_orders::store::deadlines;
 use veyndo_shop::domain::shop_health;
 
 /// The window of the timeline in hours (default 24, at most 7 days).
@@ -37,10 +38,33 @@ pub struct HealthFacts {
     pub light: shop_health::Light,
     pub quarantined: i64,
     pub failed_imports: i64,
+    /// What agreements made due and the shop has not done yet.
+    pub due: deadlines::Backlog,
+}
+
+/// A due step waits this long before it counts as stopped; the worker needs seconds.
+const DUE_WARN_SECS: i64 = 900;
+/// From here on the merchant's invoices or reminders are visibly late.
+const DUE_CRITICAL_SECS: i64 = 86_400;
+
+/// The warning about a step the shop does by itself: `value` are the open ones, `limit` the hours of the oldest.
+fn due_warning(kind: &'static str, waiting: &deadlines::Waiting) -> Option<Warning> {
+    let waited = waiting.oldest_seconds.unwrap_or(0);
+    (waited >= DUE_WARN_SECS || waiting.failing > 0).then(|| Warning {
+        kind,
+        severity: if waited >= DUE_CRITICAL_SECS {
+            "critical"
+        } else {
+            "warning"
+        },
+        value: waiting.due as f64,
+        limit: (waited / 3_600) as f64,
+    })
 }
 
 /// Warnings, most severe first: AI quota at 80 % / used up, throttled requests, a degraded or
-/// breached status light, quarantined events and failed imports.
+/// breached status light, quarantined events, failed imports, and billing periods or overdue marks the shop's worker
+/// has not done.
 pub fn warnings(f: &HealthFacts) -> Vec<Warning> {
     let mut out = Vec::new();
     if f.ai_limit > 0 {
@@ -101,6 +125,8 @@ pub fn warnings(f: &HealthFacts) -> Vec<Warning> {
             limit: 0.0,
         });
     }
+    out.extend(due_warning("billingPeriods", &f.due.billing_periods));
+    out.extend(due_warning("overdueMarks", &f.due.overdue_marks));
     out.sort_by_key(|w| (w.severity != "critical", w.kind));
     out
 }
@@ -154,6 +180,7 @@ pub async fn health(
             ["uploading", "validating", "prepared", "publishing"].contains(&j.state.as_str())
         })
         .count();
+    let due = deadlines::backlog(&mut *a.db.begin().await?, Some(&t)).await?;
     let light = shop_health::classify(&day);
     let warnings = warnings(&HealthFacts {
         ai_used,
@@ -163,6 +190,7 @@ pub async fn health(
         light: light.light,
         quarantined,
         failed_imports,
+        due: due.clone(),
     });
     Ok(Json(json!({
         "generatedAt": chrono::Utc::now().to_rfc3339(),
@@ -174,6 +202,7 @@ pub async fn health(
         "ai": {"usedToday": ai_used, "dailyLimit": ai_limit, "day": "UTC"},
         "imports": {"rowLimit": import_rows, "active": active_imports, "failed": failed_imports},
         "background": {"pending": pending, "retrying": retrying, "quarantined": quarantined},
+        "due": due,
         "warnings": warnings,
         "objectives": {"errorWarn": shop_health::ERROR_WARN, "errorBreach": shop_health::ERROR_BREACH, "latencyWarnMs": shop_health::LATENCY_WARN_MS, "latencyBreachMs": shop_health::LATENCY_BREACH_MS, "minCalls": shop_health::MIN_CALLS},
         "scope": "HTTP calls this shop received per UTC hour (storefront, Store API, Admin API, MCP and Studio reads, tests included), time to response headers; not visitors or browser page timings",
@@ -193,6 +222,7 @@ mod tests {
             light: shop_health::Light::Healthy,
             quarantined: 0,
             failed_imports: 0,
+            due: deadlines::Backlog::default(),
         }
     }
 
@@ -220,6 +250,37 @@ mod tests {
             ..facts()
         });
         assert_eq!(w[0].severity, "critical");
+    }
+
+    #[test]
+    fn a_due_step_warns_once_it_waits_longer_than_the_worker_needs_or_keeps_failing() {
+        let kinds = |due: i64, oldest: i64, failing: i64| {
+            let step = deadlines::Waiting {
+                due,
+                oldest_seconds: Some(oldest),
+                failing,
+            };
+            warnings(&HealthFacts {
+                due: deadlines::Backlog {
+                    billing_periods: step,
+                    ..deadlines::Backlog::default()
+                },
+                ..facts()
+            })
+            .iter()
+            .map(|w| (w.kind, w.severity, w.value, w.limit))
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(kinds(2, 60, 0), vec![]);
+        assert_eq!(kinds(2, 60, 1), [("billingPeriods", "warning", 2.0, 0.0)]);
+        assert_eq!(
+            kinds(1, 7_300, 0),
+            [("billingPeriods", "warning", 1.0, 2.0)]
+        );
+        assert_eq!(
+            kinds(3, 172_800, 0),
+            [("billingPeriods", "critical", 3.0, 48.0)]
+        );
     }
 
     #[test]

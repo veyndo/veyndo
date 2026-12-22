@@ -23,6 +23,7 @@ pub use crate::binding::AgreementProjection;
 mod amendments;
 mod attestations;
 mod authority;
+mod deadlines;
 mod history;
 mod ledger_posting;
 mod metering;
@@ -33,12 +34,14 @@ use crate::replay::EntityKind as Kind;
 pub use amendments::{Acceptance, AmendmentDelta, AmendmentReceipt};
 pub use attestations::AttestationReceipt;
 pub use authority::{Binding, BoundAction};
+pub use deadlines::DuePeriod;
+pub use history::SHOP_WORKER;
 use history::record;
 pub use ledger_posting::LedgerReceipt;
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 5] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -58,6 +61,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
         "0004-mandate-authority",
         include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0004-mandate-authority', 'mandate-authority-0004') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0005-kernel-deadlines",
+        include_str!("../../../migrations/kernel/0005-kernel-deadlines.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0005-kernel-deadlines', 'kernel-deadlines-0005') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -1973,6 +1981,7 @@ impl PgKernelStore {
         .await?;
 
         Self::persist_agreement_dag(&mut *conn, tenant, &agreement_id, &dag, &due).await?;
+        Self::plan_first_period(&mut *conn, tenant, &agreement_id, &terms).await?;
         Self::commit_allocations_in_conn(&mut *conn, tenant, &agreement_id, allocation_ids).await?;
 
         if let Some(mut ledger_tx) = initial_ledger_tx {

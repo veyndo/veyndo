@@ -68,6 +68,48 @@ const text = {
     fr: "Montant maximal par période (facultatif)",
     es: "Importe máximo por periodo (opcional)",
   },
+  billedPeriod: {
+    en: "Billing period",
+    de: "Abrechnungszeitraum",
+    fr: "Période de facturation",
+    es: "Periodo de facturación",
+  },
+  billedByHand: {
+    en: "I close periods myself",
+    de: "Ich schließe Zeiträume selbst ab",
+    fr: "Je clôture les périodes moi-même",
+    es: "Cierro los periodos yo mismo",
+  },
+  billedDaily: {
+    en: "Daily, closed by the shop",
+    de: "Täglich, der Shop schließt ab",
+    fr: "Chaque jour, clôture par la boutique",
+    es: "Diario, lo cierra la tienda",
+  },
+  billedWeekly: {
+    en: "Weekly, closed by the shop",
+    de: "Wöchentlich, der Shop schließt ab",
+    fr: "Chaque semaine, clôture par la boutique",
+    es: "Semanal, lo cierra la tienda",
+  },
+  billedMonthly: {
+    en: "Monthly, closed by the shop",
+    de: "Monatlich, der Shop schließt ab",
+    fr: "Chaque mois, clôture par la boutique",
+    es: "Mensual, lo cierra la tienda",
+  },
+  billedQuarterly: {
+    en: "Quarterly, closed by the shop",
+    de: "Vierteljährlich, der Shop schließt ab",
+    fr: "Chaque trimestre, clôture par la boutique",
+    es: "Trimestral, lo cierra la tienda",
+  },
+  billedYearly: {
+    en: "Yearly, closed by the shop",
+    de: "Jährlich, der Shop schließt ab",
+    fr: "Chaque année, clôture par la boutique",
+    es: "Anual, lo cierra la tienda",
+  },
   composeId: {
     en: "Model ID",
     de: "Modell-ID",

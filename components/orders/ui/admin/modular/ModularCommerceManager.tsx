@@ -108,6 +108,15 @@ function publishedTariff(draft?: TariffDraft) {
   };
 }
 
+/** How often a usage line is billed, with the word for each. Without one the merchant closes its periods. */
+const BILLING_PERIODS = [
+  ["day", "billedDaily"],
+  ["week", "billedWeekly"],
+  ["month", "billedMonthly"],
+  ["quarter", "billedQuarterly"],
+  ["year", "billedYearly"],
+] as const;
+
 export default function ModularCommerceManager({
   request,
   headers,
@@ -189,6 +198,9 @@ export default function ModularCommerceManager({
     {},
   );
   const [tariffs, setTariffs] = useState<Record<string, TariffDraft>>({});
+  const [billingPeriods, setBillingPeriods] = useState<Record<string, string>>(
+    {},
+  );
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
@@ -214,6 +226,12 @@ export default function ModularCommerceManager({
         modelLines(id).flatMap((line) => {
           const tariff = publishedTariff(tariffs[id + ":" + line.lineId]);
           return tariff ? [[line.lineId, tariff]] : [];
+        }),
+      ),
+      billingPeriods: Object.fromEntries(
+        modelLines(id).flatMap((line) => {
+          const period = billingPeriods[id + ":" + line.lineId];
+          return period ? [[line.lineId, period]] : [];
         }),
       ),
       resources: capacityLines(id).flatMap((line) => {
@@ -518,6 +536,25 @@ export default function ModularCommerceManager({
                       />
                     </label>
                   ))}
+                  <label>
+                    {m("billedPeriod")}
+                    <select
+                      value={billingPeriods[key] ?? ""}
+                      onChange={(event) =>
+                        setBillingPeriods({
+                          ...billingPeriods,
+                          [key]: event.target.value,
+                        })
+                      }
+                    >
+                      <option value="">{m("billedByHand")}</option>
+                      {BILLING_PERIODS.map(([period, word]) => (
+                        <option key={period} value={period}>
+                          {m(word)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </fieldset>
               );
             }),

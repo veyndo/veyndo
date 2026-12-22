@@ -1,4 +1,4 @@
-//! Operator view of the background event pipeline across all shops: the backlog and oldest age of every outbox subscriber lane (JSON or Prometheus text), the quarantined events, the worker backlogs of imports, flows and app deliveries, and the audited replay of one quarantined event or of a shop's quarantine.
+//! Operator view of the background event pipeline across all shops: the backlog and oldest age of every outbox subscriber lane (JSON or Prometheus text), the quarantined events, the worker backlogs of imports, flows, app deliveries, billing periods and overdue marks, and the audited replay of one quarantined event or of a shop's quarantine.
 use super::auth;
 use crate::foundation::App;
 use axum::Json;
@@ -11,6 +11,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::outbox_control::{BACKLOG_CAP, backlog, quarantined, release};
 use veyndo_core::{Error, Result, StatusCode, bad, validate_tenant};
+use veyndo_orders::store::deadlines;
 
 /// `?format=prometheus` selects the text exposition; `limit` bounds the quarantine list and `shop` narrows it to one shop.
 #[derive(Deserialize, Default)]
@@ -21,8 +22,12 @@ pub(super) struct Options {
     shop: Option<String>,
 }
 
-/// The Prometheus exposition of the lane backlog.
-fn prometheus(lanes: &[veyndo_core::store::outbox_control::Lane], held: i64) -> String {
+/// The Prometheus exposition of the lane backlog and of what time has made due and the workers have not done yet.
+fn prometheus(
+    lanes: &[veyndo_core::store::outbox_control::Lane],
+    held: i64,
+    due: &deadlines::Backlog,
+) -> String {
     let mut text = String::new();
     let mut family =
         |name: &str,
@@ -60,7 +65,37 @@ fn prometheus(lanes: &[veyndo_core::store::outbox_control::Lane], held: i64) -> 
     text.push_str(&format!(
         "# HELP veyndo_outbox_held_events Events held for an explicit dispatch retry (capped).\n# TYPE veyndo_outbox_held_events gauge\nveyndo_outbox_held_events {held}\n"
     ));
+    for (name, help, value) in [
+        (
+            "veyndo_due_work_pending",
+            "Billing periods that are over and not closed, and late obligations that are not marked.",
+            (|step| step.due) as fn(&deadlines::Waiting) -> i64,
+        ),
+        (
+            "veyndo_due_work_oldest_seconds",
+            "How long the oldest of them has been waiting; 0 when none is.",
+            |step| step.oldest_seconds.unwrap_or(0),
+        ),
+        (
+            "veyndo_due_work_failing",
+            "Those that failed in at least three attempts.",
+            |step| step.failing,
+        ),
+    ] {
+        text.push_str(&format!("# HELP {name} {help}\n# TYPE {name} gauge\n"));
+        for (step, waiting) in [
+            ("billing_periods", &due.billing_periods),
+            ("overdue_marks", &due.overdue_marks),
+        ] {
+            text.push_str(&format!("{name}{{step=\"{step}\"}} {}\n", value(waiting)));
+        }
+    }
     text
+}
+
+/// What time has made due in all shops and no worker has done yet.
+async fn due_backlog(a: &App) -> Result<deadlines::Backlog> {
+    deadlines::backlog(&mut *a.db.begin().await?, None).await
 }
 
 pub(super) async fn snapshot(
@@ -71,12 +106,13 @@ pub(super) async fn snapshot(
     auth::actor(&h)?;
     let (lanes, held) = backlog(&a).await?;
     if o.format.as_deref() == Some("prometheus") {
+        let due = due_backlog(&a).await?;
         return Ok((
             [(
                 header::CONTENT_TYPE,
                 "text/plain; version=0.0.4; charset=utf-8",
             )],
-            prometheus(&lanes, held),
+            prometheus(&lanes, held, &due),
         )
             .into_response());
     }
@@ -189,8 +225,8 @@ pub(super) async fn replay_shop(
     })))
 }
 
-/// The worker backlogs besides the outbox lanes: catalogue import jobs by state and the oldest due
-/// flow job and app delivery, all shops.
+/// The worker backlogs besides the outbox lanes: catalogue import jobs by state, the oldest due
+/// flow job and app delivery, open billing periods and unmarked late obligations, all shops.
 pub(super) async fn backlogs(
     State(a): State<App>,
     h: RequestContext,
@@ -205,6 +241,7 @@ pub(super) async fn backlogs(
         "imports": imports,
         "flows": {"oldestDueSeconds": flow},
         "appDeliveries": {"oldestDueSeconds": delivery},
+        "due": due_backlog(&a).await?,
         "scope": "all shops; ages are seconds since the oldest due item became available; imports count rows not yet published"
     })))
 }
@@ -213,9 +250,10 @@ pub(super) async fn backlogs(
 mod tests {
     use super::prometheus;
     use veyndo_core::store::outbox_control::Lane;
+    use veyndo_orders::store::deadlines::{Backlog, Waiting};
 
     #[test]
-    fn exposition_names_every_lane_and_the_held_events() {
+    fn exposition_names_every_lane_the_held_events_and_the_due_work() {
         let lanes = vec![Lane {
             subscriber: "apps".into(),
             pending: 3,
@@ -223,10 +261,22 @@ mod tests {
             retrying: 1,
             quarantined: 2,
         }];
-        let text = prometheus(&lanes, 4);
+        let due = Backlog {
+            billing_periods: Waiting {
+                due: 5,
+                oldest_seconds: Some(90),
+                failing: 1,
+            },
+            ..Backlog::default()
+        };
+        let text = prometheus(&lanes, 4, &due);
         assert!(text.contains("veyndo_outbox_pending_events{subscriber=\"apps\"} 3\n"));
         assert!(text.contains("veyndo_outbox_oldest_pending_seconds{subscriber=\"apps\"} 1.500\n"));
         assert!(text.contains("veyndo_outbox_quarantined_events{subscriber=\"apps\"} 2\n"));
         assert!(text.contains("veyndo_outbox_held_events 4\n"));
+        assert!(text.contains("veyndo_due_work_pending{step=\"billing_periods\"} 5\n"));
+        assert!(text.contains("veyndo_due_work_oldest_seconds{step=\"billing_periods\"} 90\n"));
+        assert!(text.contains("veyndo_due_work_failing{step=\"billing_periods\"} 1\n"));
+        assert!(text.contains("veyndo_due_work_oldest_seconds{step=\"overdue_marks\"} 0\n"));
     }
 }

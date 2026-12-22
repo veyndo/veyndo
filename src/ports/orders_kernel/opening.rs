@@ -3,6 +3,7 @@ use super::kernel_error;
 use super::price::{OrderPrice, due_rules};
 use super::{ensure_merchant, facts, money};
 use crate::modular_commerce::load_builtin_profile;
+use crate::store::kernel_events::announce;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
@@ -369,7 +370,18 @@ pub(crate) async fn open(
     )
     .await
     .map_err(kernel_error)?;
-    opening_facts(conn, tenant, terms, &agreement, lock, ledger.as_deref()).await?;
+    // What the opening itself settles is part of the committed agreement, not news about it.
+    let announced = announce(&mut *conn, false).await?;
+    opening_facts(
+        &mut *conn,
+        tenant,
+        terms,
+        &agreement,
+        lock,
+        ledger.as_deref(),
+    )
+    .await?;
+    announce(conn, announced).await?;
     Ok(EnsuredAgreement {
         agreement,
         created: true,

@@ -96,6 +96,18 @@ event! {
     }
 }
 
+event! {
+    /// The share of one party of an order's settlement was paid out; `last` when no other share waits.
+    #[event(kinds = ["payout.released"], version = 1)]
+    pub struct PayoutReleased<'a> {
+        order_id: &'a str => "orderId",
+        party_id: &'a str => "partyId",
+        released_minor: i64 => "releasedMinor",
+        currency: &'a str => "currency",
+        last: bool => "last",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -106,6 +118,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         DisputeRecorded::SPEC,
         SubscriptionChanged::SPEC,
         RiskChanged::SPEC,
+        PayoutReleased::SPEC,
     ]
 };
 
@@ -142,6 +155,17 @@ mod tests {
                 }
                 .payload(),
                 json!({"orderId":"o","attemptId":"a","order":order,"paymentInstructions":{"iban":"x"}}),
+            ),
+            (
+                PayoutReleased {
+                    order_id: "o",
+                    party_id: "vendor",
+                    released_minor: 900,
+                    currency: "EUR",
+                    last: true,
+                }
+                .payload(),
+                json!({"orderId":"o","partyId":"vendor","releasedMinor":900,"currency":"EUR","last":true}),
             ),
             (
                 InstrumentRevoked { instrument_id: "i" }.payload(),
