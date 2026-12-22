@@ -308,6 +308,40 @@ async fn parameter_and_unit_digest_sensitivity() {
         .await
         .unwrap_err();
     assert_eq!(err.code, "conflict");
+
+    // The same id under another version is a conflict as well, never a missing row
+    let mut reused_id = l_eur_30d.clone();
+    reused_id.version = "1.1.0".into();
+    let err = store
+        .publish_model_lock(&tenant, &reused_id)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, "conflict");
+
+    // Two buyers open the first agreement of a model at the same moment: both find it published once
+    let mut blueprint = base_bp("EUR", 2_592_000);
+    blueprint.model_id = "first-purchase".into();
+    let first = compile_algebraic_model("first-purchase", "1.0.0", &[blueprint], &pl).unwrap();
+    let mut open = store.pool().begin().await.unwrap();
+    sqlx::query("SELECT set_config('rac.tenant', $1, true)")
+        .bind(&tenant)
+        .execute(&mut *open)
+        .await
+        .unwrap();
+    PgKernelStore::publish_model_lock_in_conn(&mut open, &tenant, &first)
+        .await
+        .unwrap();
+    let second = tokio::spawn({
+        let (store, tenant, first) = (store.clone(), tenant.clone(), first.clone());
+        async move { store.publish_model_lock(&tenant, &first).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !second.is_finished(),
+        "the second publication waits for the first"
+    );
+    open.commit().await.unwrap();
+    second.await.unwrap().unwrap();
 }
 
 fn dual_device_blueprints(

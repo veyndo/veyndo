@@ -2,14 +2,14 @@
   "typescript": "5.9.3",
   "sources": {
     "experience.ts": "e668e9000b6e46a34292e31acde37ff8c83af88966f7833e30f12368fc498fdc",
-    "experience.js": "cad2f2885295aaef3b4969880e3e061b3848014e566a75dcfb2cc31fc1a00e93"
+    "experience.js": "79dc3ee199ad6c9270ed672336b922cb25bac0ae329fd70cec352b5ef4f9d423"
   },
   "libraries": [
     {
       "name": "@veyndo/headless",
       "version": "1.0.0",
       "license": "Apache-2.0",
-      "integrity": "sha256-f6b86ff2499f166ef2844ea16213b80e49c5a9829e4d0a444d8aec5f47a6344f"
+      "integrity": "sha256-1649108bfd95ef342671124b12f6b5aacd3b02d0d7f4c00e7b1f6c07f3892da6"
     },
     {
       "name": "react",

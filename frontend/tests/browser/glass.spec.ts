@@ -432,15 +432,16 @@ async function quoteInGerman(frame: any) {
     /Request quote|Quantity|Receipt|Awaiting|Commit agreement|Available actions/i,
   );
   const totals: Record<string, string> = {};
-  for (const [offer, shown] of [
-    ["offer-dtc@", "25,00 €"],
-    ["offer-dtc-jpy@", "2.500 ¥"],
+  // The model publishes 19 % tax: the shopper's total contains it, the unit price is the published one.
+  for (const [offer, unit, shown] of [
+    ["offer-dtc@", "25,00 €", "29,75 €"],
+    ["offer-dtc-jpy@", "2.500 ¥", "2.975 ¥"],
   ]) {
     const card = frame.locator("article", {
       has: frame.locator(`[data-action-id^="request_quote:${offer}"]`),
     });
     const hint = card.locator('[data-hint$="unitMinor"]').first();
-    assert.equal(normalSpaces(await hint.textContent()), shown);
+    assert.equal(normalSpaces(await hint.textContent()), unit);
     await card.locator("button").click();
     const summary = frame.locator("#receipt-summary");
     await summary.getByText(shown.split(" ")[0], { exact: false }).waitFor();

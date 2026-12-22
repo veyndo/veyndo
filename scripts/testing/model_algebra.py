@@ -34,10 +34,14 @@ def run_cmd(cmd, *, env=None, capture=False, check=True):
         env=env or os.environ.copy(),
         text=True,
         capture_output=capture,
-        check=check,
+        check=False,
     )
     if capture and res.stdout:
         print(res.stdout, end="")
+    if check and res.returncode:
+        # The reason of a failed test belongs into the log, not only its exit code.
+        print(res.stderr or "", end="", file=sys.stderr)
+        res.check_returncode()
     return res
 
 

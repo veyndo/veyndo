@@ -234,6 +234,7 @@ export default function CategoriesWorkspace({
           {canWrite && (
             <Button
               type="submit"
+              disabled={!tree.ready}
               onClick={() =>
                 edit({
                   id: "",

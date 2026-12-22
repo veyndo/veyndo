@@ -3406,7 +3406,9 @@ async fn eis_execute_core(
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
         crate::auth::permit(h, eis_access::permission(canon))?;
     }
-    crate::glass_ops_psp::admit_effect_request(h, &args, enforce_merchant_rbac)?;
+    if enforce_merchant_rbac {
+        crate::glass_ops_psp::admit_effect_request(h, &args)?;
+    }
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();
     let scope = KernelRequestScope {

@@ -326,7 +326,6 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str, psql_bin: str):
     #    upgrade keeps the locked region verbatim.
     legacy_digest = hashlib.sha256(b"experience of an earlier release").hexdigest()
     psql_query(
-        psql_bin,
         db_url,
         "INSERT INTO public.glass_experience_artifacts (tenant, digest, build_run_id, project_lock_digest, model_lock_digest, "
         "contract_digest, sdk_version, surface, direction_id, locked_regions, source_files, sbom, audit_report, signature) "

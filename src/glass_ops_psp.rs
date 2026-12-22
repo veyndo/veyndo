@@ -4,12 +4,11 @@
 //! names an existing payment; the payments component admits it, its worker calls the provider the operator
 //! configured, and the kernel effect is confirmed only by the reference that provider returned.
 use crate::foundation::App;
-use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
 use std::sync::{Arc, OnceLock};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Error, RequestContext, Result, hash};
+use veyndo_core::{RequestContext, Result, hash};
 use veyndo_kernel::effects::{EffectOutcome, EffectState, OutboxEffect};
 use veyndo_kernel::traits::{EffectAdapterPort, KernelRegistry, PortRuntimeKind, VersionedPortId};
 use veyndo_payments::domain::attempt::Attempt;
@@ -45,18 +44,12 @@ struct EffectRequest {
     outbox_effect: Option<Value>,
 }
 
-/// Rights for the external effect inside an EIS call: only merchant callers may request one, and money needs `payments.manage`.
-pub(crate) fn admit_effect_request(h: &RequestContext, args: &Value, merchant: bool) -> Result<()> {
+/// Rights for the external effect inside a merchant's EIS call: money needs `payments.manage`. The kernel refuses every effect of a storefront caller (`eis/buyer.rs`).
+pub(crate) fn admit_effect_request(h: &RequestContext, args: &Value) -> Result<()> {
     let request: EffectRequest = view(args);
     let Some(effect) = request.outbox_effect.filter(|v| !v.is_null()) else {
         return Ok(());
     };
-    if !merchant {
-        return Err(Error(
-            StatusCode::FORBIDDEN,
-            "Storefront callers may not request external effects".into(),
-        ));
-    }
     let adapter = effect
         .get("adapterId")
         .or_else(|| effect.get("adapter_id"))
@@ -388,20 +381,16 @@ mod tests {
     fn buyers_request_no_effects_and_money_needs_the_payment_right() {
         let args = json!({"outboxEffect":{"adapterId":"effect.psp","action":"refund"}});
         let mut h = RequestContext::new();
-        assert!(admit_effect_request(&h, &json!({}), false).is_ok());
-        assert!(admit_effect_request(&h, &json!({"outboxEffect":null}), false).is_ok());
-        assert_eq!(
-            admit_effect_request(&h, &args, false).unwrap_err().0,
-            StatusCode::FORBIDDEN
-        );
+        assert!(admit_effect_request(&h, &json!({})).is_ok());
+        assert!(admit_effect_request(&h, &json!({"outboxEffect":null})).is_ok());
         h.insert("x-rac-role", "custom".parse().unwrap());
         h.insert("x-rac-permissions", r#"["orders.write"]"#.parse().unwrap());
-        assert!(admit_effect_request(&h, &args, true).is_err());
+        assert!(admit_effect_request(&h, &args).is_err());
         h.insert(
             "x-rac-permissions",
             r#"["orders.write","payments.manage"]"#.parse().unwrap(),
         );
-        assert!(admit_effect_request(&h, &args, true).is_ok());
+        assert!(admit_effect_request(&h, &args).is_ok());
     }
 
     #[test]

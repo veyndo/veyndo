@@ -252,3 +252,39 @@ it("moves a dropped category with one revisioned PUT and reloads both levels", a
     screen.getByRole("button", { name: "Hide subcategories" }),
   ).toBeTruthy();
 });
+
+it("gives a new category its place in the catalogue however early it is created", async () => {
+  let answer: (level: unknown) => void = () => {};
+  const level = new Promise<unknown>((resolve) => {
+    answer = resolve;
+  });
+  const request = vi.fn(async (_path: string, body?: any, method?: string) =>
+    method === "POST" ? { ...body, id: "new", revision: 1 } : level,
+  );
+  render(
+    <LocaleProvider>
+      <CategoriesWorkspace request={request} onRefresh={() => {}} />
+    </LocaleProvider>,
+  );
+  const create = screen.getByRole("button", {
+    name: /Create category|New category/,
+  });
+  expect(create).toBeDisabled();
+  answer({
+    elements: [node("catalog-root", null, ["catalog-root"], 0)],
+    nextCursor: null,
+  });
+  await waitFor(() => expect(create).toBeEnabled());
+  fireEvent.click(create);
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), {
+    target: { value: "Summer Edit" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save category" }));
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/categories",
+      expect.objectContaining({ parentId: "catalog-root" }),
+      "POST",
+    ),
+  );
+});

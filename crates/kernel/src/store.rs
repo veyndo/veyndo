@@ -1244,7 +1244,7 @@ impl PgKernelStore {
                 tenant, id, model_id, version, digest, project_lock_digest, canonical_json, status
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, 'published')
-            ON CONFLICT (tenant, model_id, version) DO NOTHING
+            ON CONFLICT DO NOTHING
             "#,
             tenant,
             lock.id,
@@ -1278,9 +1278,15 @@ impl PgKernelStore {
             lock.model_id,
             lock.version
         )
-        .fetch_one(conn)
+        .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("verify published model lock failed: {e}")))?;
+        .map_err(|e| KernelError::internal(format!("verify published model lock failed: {e}")))?
+        .ok_or_else(|| {
+            KernelError::conflict(format!(
+                "model lock id '{}' already belongs to another model or version",
+                lock.id
+            ))
+        })?;
         if persisted_digest != lock.digest {
             return Err(KernelError::conflict(format!(
                 "model '{}@{}' already published with different digest '{persisted_digest}'",

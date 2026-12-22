@@ -6902,8 +6902,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "732242c0c7b8217b9d793d83979da9628ad3eafaf2a1fc3ea5b21fe33967b3ae",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "8f4d50fbcadda157a745aadb25097a329601074f39e8f4990b3b57f1ee7c4787",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6972,8 +6972,8 @@
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "c9c39c7c197bc31480ff68c6050ac16e617852eace55add4f7907b97d2a6b42d",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2c7006cb8f2691430f98f3d389bd6fbbfa0d388ba55d3d4bc063e621783cfb27",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
@@ -10222,8 +10222,8 @@
     },
     "src/glass_ops_psp.rs": {
       "status": "unproved",
-      "sha256": "be9ee2c4dc8a4b303d33761a205b318738de564967bd4fc6ca5357e2fb930d85",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "ecdc62981d0662002496c29bfa79e16e9a04966b43eaddfdf93a7979f012afe3",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "src/glass_ops_quality.rs": {
       "status": "unproved",
@@ -10502,8 +10502,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "436befdc8c400e37b17a2003202c0f090732c93fb974183fee60223993e802b2",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "a555b2d25f26c739eb05071dcdbdc25cf9ff2f9ebfaf694953d2d12dd3253f74",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11779,8 +11779,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "4c1f2673174bf5cd28998dc548e96c6ef559c72285c266002d76ea3b4e29262f",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "2bf87e3cdd29d88e48cba19b1ea9b824abf05db84a7274f012ae48e74375f7fe",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12011,8 +12011,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "458526dd6c1e76f9ce27b79e7710ad08c4ce0313f9aee8cfa19deb295e3083d5",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "105217be030e60fbee4fd1c6d42a184d0e3758ab429be1d26363a724a01c5bde",
+      "review": "Effect rule moved to merchant callers; concurrent first purchase of a model version"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

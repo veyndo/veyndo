@@ -340,6 +340,8 @@ function createHeadlessClient(config) {
             h["x-principal-id"] = config.session.principalId;
         if (config.session.bearerToken)
             h.Authorization = `Bearer ${config.session.bearerToken}`;
+        if (config.session.customerToken)
+            h["x-customer-token"] = config.session.customerToken;
         return h;
     };
     const isStorefront = config.surfaceMode === "storefront";
