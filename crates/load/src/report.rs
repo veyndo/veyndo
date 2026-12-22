@@ -1,6 +1,6 @@
 //! The result document: latency summaries per endpoint, errors by class, rates and correctness.
-use crate::config::Endpoint;
-use crate::ops::Recorder;
+use crate::config::{Endpoint, Share};
+use crate::ops::{Policy, Recorder};
 use crate::runner::{Outcome, round};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -122,6 +122,44 @@ pub struct ProfileRef {
     pub seed: u64,
 }
 
+/// One client of a run that several clients drive together, each from its own address. Verdicts on
+/// the whole run need `merge`, so this keeps the raw samples and order ids instead of summaries.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientPart {
+    pub index: u32,
+    pub of: u32,
+    /// The address the server sees, taken from the client's own socket.
+    pub address: String,
+    /// Common start as Unix seconds.
+    pub start_at: f64,
+    pub policy: Option<Policy>,
+    /// Refusals per rate-limit policy name.
+    pub limited: BTreeMap<String, u64>,
+    /// Latencies per endpoint without the requests a rate limit refused.
+    pub latencies_us: BTreeMap<String, Vec<u32>>,
+    pub orders: Vec<String>,
+    pub hot_sku: Option<HotSku>,
+}
+
+/// One client in a merged result: its own limit, apart from the server's capacity.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientSummary {
+    pub index: u32,
+    pub address: String,
+    pub seed: u64,
+    pub scale: f64,
+    pub requests: u64,
+    /// Requests the token buckets let through.
+    pub admitted: u64,
+    pub refused_by_client_limit: u64,
+    pub refused_by_shop_limit: u64,
+    pub elapsed_seconds: f64,
+    /// The per-client limit the server announced, when any response named it.
+    pub policy: Option<Policy>,
+}
+
 /// `veyndo-load-result/1`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -138,10 +176,22 @@ pub struct RunResult {
     pub elapsed_seconds: f64,
     pub endpoints: BTreeMap<String, EndpointResult>,
     pub errors: BTreeMap<String, BTreeMap<String, u64>>,
+    /// The server's first explanation per endpoint and error class.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub error_reasons: BTreeMap<String, String>,
     pub rates: Rates,
     pub skipped: Vec<Skipped>,
     pub hooks: Vec<Value>,
     pub correctness: Correctness,
+    /// Present in the result of one client of a common run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client: Option<ClientPart>,
+    /// Present in a merged result: every client with its own limit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clients: Vec<ClientSummary>,
+    /// Machine, CPU use and network of a merged run, as its runner recorded them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<Value>,
 }
 
 /// Nearest-rank percentile of sorted samples, in milliseconds.
@@ -169,76 +219,101 @@ pub fn summary(samples: &mut [u32]) -> Latency {
     }
 }
 
-fn details(value: Value) -> Map<String, Value> {
+pub fn details(value: Value) -> Map<String, Value> {
     match value {
         Value::Object(map) => map,
         _ => Map::new(),
     }
 }
 
-/// Hot SKU: units sold must equal the stock decrement, never exceed the stock, and every
-/// confirmed order id must be distinct.
-pub fn hot_sku(
-    recorder: &Recorder,
-    id: &str,
-    stock: i64,
-    before: i64,
-    after: i64,
-    reset: bool,
-) -> Check {
-    let orders: Vec<&String> = recorder
-        .orders
-        .iter()
-        .filter(|(endpoint, _)| *endpoint == Endpoint::HotSkuOrder)
-        .map(|(_, id)| id)
-        .collect();
-    let placed = orders.len() as i64;
-    let distinct = orders.iter().collect::<BTreeSet<_>>().len() as i64;
-    let buyers = recorder
-        .endpoints
-        .get(&Endpoint::HotSkuAdd)
-        .map_or(0, |s| s.latencies_us.len() as i64);
-    let count = |endpoint: Endpoint, stock_refusal: bool| -> i64 {
-        recorder.endpoints.get(&endpoint).map_or(0, |s| {
-            s.errors
+/// What one client saw of the hot-SKU race. Several clients of a common run each see a part.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HotSku {
+    pub product: String,
+    pub dataset_stock: i64,
+    pub stock_reset: bool,
+    pub stock_before: i64,
+    pub stock_after: i64,
+    pub buyers: i64,
+    pub refused_for_stock: i64,
+    /// Buyers lost to timeouts, limits, admission or server errors never competed for a unit.
+    pub failed_otherwise: i64,
+    pub orders: Vec<String>,
+}
+
+impl HotSku {
+    pub fn observe(
+        recorder: &Recorder,
+        id: &str,
+        stock: i64,
+        before: i64,
+        after: i64,
+        reset: bool,
+    ) -> Self {
+        let count = |endpoint: Endpoint, stock_refusal: bool| -> i64 {
+            recorder.endpoints.get(&endpoint).map_or(0, |s| {
+                s.errors
+                    .iter()
+                    .filter(|(class, _)| (class.as_str() == "http-409") == stock_refusal)
+                    .map(|(_, n)| *n as i64)
+                    .sum()
+            })
+        };
+        HotSku {
+            product: id.to_owned(),
+            dataset_stock: stock,
+            stock_reset: reset,
+            stock_before: before,
+            stock_after: after,
+            buyers: recorder
+                .endpoints
+                .get(&Endpoint::HotSkuAdd)
+                .map_or(0, |s| (s.latencies_us.len() + s.limited_us.len()) as i64),
+            refused_for_stock: count(Endpoint::HotSkuAdd, true)
+                + count(Endpoint::HotSkuOrder, true),
+            failed_otherwise: count(Endpoint::HotSkuAdd, false)
+                + count(Endpoint::HotSkuOrder, false),
+            orders: recorder
+                .orders
                 .iter()
-                .filter(|(class, _)| (class.as_str() == "http-409") == stock_refusal)
-                .map(|(_, n)| *n as i64)
-                .sum()
-        })
-    };
-    let refused = count(Endpoint::HotSkuAdd, true) + count(Endpoint::HotSkuOrder, true);
-    // Buyers lost to timeouts, admission or server errors never competed for a unit.
-    let failed_other = count(Endpoint::HotSkuAdd, false) + count(Endpoint::HotSkuOrder, false);
-    let sold_out_expected = buyers - failed_other >= before;
-    let passed = placed == before - after
-        && placed <= before
-        && after >= 0
-        && distinct == placed
-        && (!sold_out_expected || after == 0);
-    Check {
-        name: "hot-sku".into(),
-        passed,
-        conclusive: Some(sold_out_expected),
-        details: details(json!({
-            "product": id, "datasetStock": stock, "stockReset": reset,
-            "stockBefore": before, "stockAfter": after, "buyers": buyers,
-            "ordersPlaced": placed, "distinctOrderIds": distinct, "refusedForStock": refused,
-            "failedOtherwise": failed_other,
-            "oversold": placed > before || after < 0,
-            "rule": "ordersPlaced == stockBefore - stockAfter, no duplicate order ids, sold out when competing buyers >= stock",
-        })),
+                .filter(|(endpoint, _)| *endpoint == Endpoint::HotSkuOrder)
+                .map(|(_, id)| id.clone())
+                .collect(),
+        }
+    }
+
+    /// Units sold must equal the stock decrement, never exceed the stock, and every confirmed
+    /// order id must be distinct.
+    pub fn check(&self) -> Check {
+        let placed = self.orders.len() as i64;
+        let distinct = self.orders.iter().collect::<BTreeSet<_>>().len() as i64;
+        let (before, after) = (self.stock_before, self.stock_after);
+        let sold_out_expected = self.buyers - self.failed_otherwise >= before;
+        let passed = placed == before - after
+            && placed <= before
+            && after >= 0
+            && distinct == placed
+            && (!sold_out_expected || after == 0);
+        Check {
+            name: "hot-sku".into(),
+            passed,
+            conclusive: Some(sold_out_expected),
+            details: details(json!({
+                "product": self.product, "datasetStock": self.dataset_stock, "stockReset": self.stock_reset,
+                "stockBefore": before, "stockAfter": after, "buyers": self.buyers,
+                "ordersPlaced": placed, "distinctOrderIds": distinct, "refusedForStock": self.refused_for_stock,
+                "failedOtherwise": self.failed_otherwise,
+                "oversold": placed > before || after < 0,
+                "rule": "ordersPlaced == stockBefore - stockAfter, no duplicate order ids, sold out when competing buyers >= stock",
+            })),
+        }
     }
 }
 
-fn unique_orders(recorder: &Recorder) -> Check {
-    let all = recorder.orders.len();
-    let distinct = recorder
-        .orders
-        .iter()
-        .map(|(_, id)| id)
-        .collect::<BTreeSet<_>>()
-        .len();
+/// Every confirmed order id must be distinct, also across the clients of a common run.
+pub fn unique_orders(ids: &[String]) -> Check {
+    let (all, distinct) = (ids.len(), ids.iter().collect::<BTreeSet<_>>().len());
     Check {
         name: "unique-order-ids".into(),
         passed: all == distinct,
@@ -286,6 +361,8 @@ pub struct Meta {
     pub dataset_id: String,
     pub dataset_size: Option<String>,
     pub started_at: String,
+    /// Set when this process is one of several clients.
+    pub client: Option<Share>,
 }
 
 fn endpoints(
@@ -296,6 +373,8 @@ fn endpoints(
 ) {
     let (mut results, mut errors) = (BTreeMap::new(), BTreeMap::new());
     for (endpoint, samples) in recorder.endpoints.iter_mut() {
+        // One client alone cannot tell its own limit from the server's: its summary covers every answer.
+        samples.latencies_us.append(&mut samples.limited_us);
         let failed: u64 = samples.errors.values().sum();
         let total = samples.ok + failed;
         results.insert(
@@ -323,9 +402,30 @@ fn endpoints(
 pub fn build(mut outcome: Outcome, meta: &Meta) -> RunResult {
     let duration = meta.duration as f64;
     let streams = streams(&mut outcome, duration);
+    let orders: Vec<String> = std::mem::take(&mut outcome.recorder.orders)
+        .into_iter()
+        .map(|(_, id)| id)
+        .collect();
+    let mut checks = vec![unique_orders(&orders)];
+    let client = meta.client.map(|share| ClientPart {
+        index: share.index,
+        of: share.of,
+        address: outcome.address.clone(),
+        start_at: share.start_at,
+        policy: outcome.recorder.client_policy.take(),
+        limited: std::mem::take(&mut outcome.recorder.limited),
+        latencies_us: outcome
+            .recorder
+            .endpoints
+            .iter()
+            .map(|(endpoint, samples)| (endpoint.label().to_owned(), samples.latencies_us.clone()))
+            .collect(),
+        orders,
+        hot_sku: outcome.hot_sku.take(),
+    });
+    // Other clients sell from the same stock, so only the merged run can judge it.
+    checks.extend(outcome.hot_sku.take().map(|hot| hot.check()));
     let (endpoints, errors) = endpoints(&mut outcome.recorder);
-    let mut checks = vec![unique_orders(&outcome.recorder)];
-    checks.extend(outcome.hot_sku.take());
     let sum = |f: fn(&StreamSummary) -> f64| round(streams.iter().map(f).sum());
     RunResult {
         schema: RESULT_SCHEMA.into(),
@@ -369,6 +469,7 @@ pub fn build(mut outcome: Outcome, meta: &Meta) -> RunResult {
         elapsed_seconds: round(outcome.elapsed),
         endpoints,
         errors,
+        error_reasons: std::mem::take(&mut outcome.recorder.reasons),
         rates: Rates {
             offered_per_second: sum(|s| s.offered_per_second),
             issued_per_second: sum(|s| s.issued_per_second),
@@ -383,6 +484,9 @@ pub fn build(mut outcome: Outcome, meta: &Meta) -> RunResult {
             passed: checks.iter().all(|c| c.passed),
             checks,
         },
+        client,
+        clients: Vec::new(),
+        host: None,
     }
 }
 
@@ -423,6 +527,9 @@ mod tests {
 
     #[test]
     fn hot_sku_accepts_exact_sell_out_only() {
+        let hot_sku = |recorder: &Recorder, id: &str, stock, before, after, reset| {
+            HotSku::observe(recorder, id, stock, before, after, reset).check()
+        };
         let three = ["o0", "o1", "o2"];
         assert!(hot_sku(&recorder(&three, 5), "h", 3, 3, 0, true).passed);
         // Oversold: four orders for three units.

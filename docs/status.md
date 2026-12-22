@@ -151,8 +151,11 @@ proof gaps below are closed. Layer 2A and Layer 2B remain paused.
   `sandbox="allow-scripts allow-forms"`, `SecurityError` on cookies/parent
   storage) is verified locally; remote E2B cloud build sandbox execution requires
   external credentials.
-- **Multi-IP / cloud M-L-XL load soak:** Local release benchmark uses
-  `builtin-demo` on single-host macOS; `import` scenario needs `ImportRequests`.
+- **Cloud M-L-XL load soak:** Several source addresses are covered on one machine
+  ([limits per client](capacity.md#limits-per-client-measured-from-eight-addresses)):
+  stock, orders and per-client limits hold, the hot-SKU run misses its error rate at the
+  default shop concurrency. Runs on cloud hardware, with real network latency and the
+  M, L and XL datasets are open; `import` scenario needs `ImportRequests`.
 - **Re-certify `release-ledger.json`:** Update once full CI and external evidence
   gaps are closed; keep `veyndo-host --release-check` fail-closed until then.
 

@@ -11,6 +11,7 @@ COPY sdks/rust/ sdks/rust/
 COPY components/ components/
 COPY extensions/ extensions/
 COPY fixtures/ fixtures/
+COPY tools/ tools/
 ARG NF_GIT_SHA=
 ARG VEYNDO_BUILD_COMMIT=${NF_GIT_SHA}
 ENV VEYNDO_BUILD_COMMIT=${VEYNDO_BUILD_COMMIT}

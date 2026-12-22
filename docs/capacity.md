@@ -291,6 +291,39 @@ service replicas`), none were token-bucket refusals and none were server errors.
    renewal timed out once and the replica exited. It now retries while the 310 s lease is
    valid (see [Connection budget](#connection-budget)).
 
+### Limits per client, measured from eight addresses
+
+Measured on 22 December 2026 with [`scripts/load_network.py`](../scripts/load_network.py): the
+release image of commit `25af7a7e` with production defaults and the restricted database
+login, PostgreSQL 17.11 and eight client containers, `203.0.113.3` to `.10`, on one Docker
+network of an Apple M3 Ultra. The profile `client-limits` offers 152 requests/s for 60 s:
+seven clients at 8/s and one at 96/s, on the `standard` plan (20/s and a burst of 80 per client).
+
+| | Limits enforced | `RATE_LIMITS=observe` |
+| --- | --- | --- |
+| Requests of the noisy client | 5 685 | 5 685 |
+| admitted (80 + 20/s × 60 s = 1 280 allowed) | 1 277–1 279 in six runs | 5 685 |
+| Refusals of the other seven by their own limit | 0 | 0 |
+| Product detail p95 of the whole shop | 18–372 ms | 44 354 ms |
+| Refused by the shop's concurrency admission | 0–34 % | 52 % |
+
+- **The per-client limit works per address and is exact.** It is what keeps one noisy
+  buyer from taking the shop's concurrency from the other seven.
+- **What the server has left depends on the disk below it.** With limits enforced the same
+  77 admitted requests/s met every SLO without an error in one of six runs. The other five
+  exceeded 1 % refusals by the shop's admission, three of them with a p95 above 130 ms. The Docker VM
+  they shared with other work waited for its disk about half the time (45–65 %, measured in a
+  separate run). An otherwise empty VM waited 2 % and still refused 2.4 %. Every request writes its
+  lease, so while a disk sync hangs the shop's 16 places fill up and the next request is refused.
+  This is finding 1 again, now with the client limit taken out of the numbers.
+- **`hot-sku` does not meet its limits at the default `TENANT_CONCURRENCY`**: of 500 buyers
+  within two seconds, 55–87 % were refused at their first step. Stock and orders were
+  correct in every run. With `TENANT_CONCURRENCY=256` and matching pools 421 buyers got to
+  the race and exactly 100 bought.
+
+These are results of one machine that also carries the clients, without network latency. They
+do not size a deployment; the staging measurement below does.
+
 ### Required instances and database (extrapolated)
 
 | Load | Requests/s | Core vCPU at 60 % | HTTP instances | Database (provisional) | Pool and connections |
@@ -375,3 +408,7 @@ real Core replicas and checks:
 
 Unit tests in `components/core/src/rate_limit/tests.rs` cover the bucket arithmetic,
 replica shares, plans, override validation and client identities.
+
+`python3 scripts/load_network.py` runs the per-client limits, a stock race and one cart
+confirmed eight times against a release image, from eight source addresses
+([several source addresses](benchmarks.md#several-source-addresses)). It is started by hand.
