@@ -206,7 +206,9 @@ pub async fn enqueue(
         store::message(&mut *tx, &t, c, "user", instruction, &json!({"runId":id})).await?;
     }
     // Only new work consumes the shared budget. Replays above remain recoverable at the daily limit.
-    reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+    if !super::scenarios::pays_per_call(&request) {
+        reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+    }
     store::insert(
         &mut *tx,
         &t,
@@ -393,7 +395,9 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
                 "Shop agents are stopped by an administrator".into(),
             ));
         }
-        reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        if !super::scenarios::pays_per_call(&row.run_request) {
+            reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        }
         "queued"
     };
     if next == "queued"
@@ -427,6 +431,41 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
     }
     tx.commit().await?;
     Ok(json!({"taskId":row.id,"state":next,"revision":revision+1,"approvalRequired":true}))
+}
+/// Stops an own run in whatever state it is and answers the state it ends in. A run saves its progress several
+/// times a second, so stopping names no revision: it is wanted whatever the run did last.
+pub async fn stop(a: &State, h: &RequestContext, id: &str) -> Result<String> {
+    assistant_access(h)?;
+    let t = merchant(h)?;
+    let mut tx = a.db.begin().await?;
+    store::lock_shop(&mut *tx, &t).await?;
+    let row = store::locked(&mut *tx, &t, id)
+        .await?
+        .ok_or(Error(StatusCode::NOT_FOUND, "Agent run not found".into()))?;
+    if header(h, "x-rac-user") != Some(row.run_actor.as_str()) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Only the original run actor may stop it".into(),
+        ));
+    }
+    if ["ready", "cancelled"].contains(&row.run_state.as_str()) {
+        return Ok(row.run_state);
+    }
+    let credential = header(h, "authorization")
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .map(hash);
+    store::transition(
+        &mut tx,
+        &t,
+        id,
+        "cancelled",
+        credential.as_deref(),
+        h.principal.personal_session,
+    )
+    .await?;
+    store::release_turn(&mut *tx, &t, row.conversation_id.as_deref(), id).await?;
+    tx.commit().await?;
+    Ok("cancelled".into())
 }
 /// The stored explanation and twin result of a run, with only the source references the reader's current rights cover.
 fn explained(row: &store::TaskRun, allowed: impl Fn(&str) -> bool) -> Value {

@@ -1,10 +1,10 @@
-/** A compact private customer lab on the existing Studio scope and durable run controls. */
+/** The simulator of a private sandbox: a group of customers or a whole business, on the existing Studio scope and durable run controls. */
 import type { ApiPath } from "../../../../../frontend/src/kit/api";
 import {
   useRead,
   useSetRead,
 } from "../../../../../frontend/src/admin/shell/useRead";
-import { Button } from "../../../../../frontend/src/kit/ui";
+import { Button, Stack, Tabs } from "../../../../../frontend/src/kit/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberScenario } from "./scenario-history";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
@@ -20,6 +20,9 @@ import ScenarioComparison from "./ScenarioComparison";
 import ScenarioSource from "./ScenarioSource";
 import ScenarioAttacks from "./ScenarioAttacks";
 import ScenarioTwin from "./ScenarioTwin";
+import BusinessSimulator from "./business/BusinessSimulator";
+import { useBusinessText } from "./business/business-i18n";
+import type { BusinessOffer } from "./business/business-types";
 import type {
   Profile,
   Configuration,
@@ -45,12 +48,14 @@ export default function ScenarioStudio({
     [baseRequest, channel],
   );
   const { environment, access, selectTab } = useStudio(),
-    t = useScenarioText();
+    t = useScenarioText(),
+    b = useBusinessText();
   const allowed = canTestCustomers(access);
   const [instruction, setInstruction] = useState(""),
     [profiles, setProfiles] = useState<Profile[]>([]);
   const [selected, setSelected] = useState(""),
     [baseline, setBaseline] = useState("");
+  const [business, setBusiness] = useState("");
   const [actionError, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -69,7 +74,9 @@ export default function ScenarioStudio({
   const listRead = useRead(request, open ? "/api/agent/scenarios" : null);
   const setRead = useSetRead(request);
   const config: Configuration | undefined = listRead.data?.configuration;
-  const scenarios: Scenario[] = listRead.data?.scenarios ?? [];
+  const saved: Scenario[] = listRead.data?.scenarios ?? [];
+  const businesses: BusinessOffer[] = listRead.data?.businesses ?? [];
+  const scenarios = saved.filter((entry) => entry.kind !== "business");
   // Running scenarios poll every 1.8 seconds until they settle.
   const running = (value?: Report) =>
     !!value?.runs.some((r) => ["queued", "running"].includes(r.state));
@@ -103,6 +110,7 @@ export default function ScenarioStudio({
     ++generation.current;
     setSelected(initialScenarioId ?? "");
     setBaseline("");
+    setBusiness("");
     setProfiles([]);
     setBusy(false);
     setError("");
@@ -193,22 +201,22 @@ export default function ScenarioStudio({
     }
   };
   const repeat = () => {
-    const saved = report?.runs
+    const members = report?.runs
       .map((r) => r.scenario)
       .filter((s) => !!s)
       .sort((a, b) => a.index - b.index);
-    if (!saved?.length || !config) return;
+    if (!members?.length || !config) return;
     if (
-      saved[0].currency !== config.currency ||
-      saved[0].channel !== config.channel
+      members[0].currency !== config.currency ||
+      members[0].channel !== config.channel
     ) {
       setError(t("contextChanged"));
       return;
     }
-    setProfiles(saved.map((s) => s.profile));
-    setInstruction(saved[0].instruction);
-    setInference(saved[0].inference ?? undefined);
-    setSource(saved[0].source?.taskId);
+    setProfiles(members.map((s) => s.profile));
+    setInstruction(members[0].instruction);
+    setInference(members[0].inference ?? undefined);
+    setSource(members[0].source?.taskId);
     setBaseline(report!.id);
     setNotice(t("repeated"));
   };
@@ -217,6 +225,121 @@ export default function ScenarioStudio({
     comparison?.id === baseline && baseline !== selected
       ? comparison
       : undefined;
+  const customers = (
+    <Stack gap="6">
+      {error && (
+        <p className="scenario-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      {source && (
+        <ScenarioSource taskId={source} onClear={() => setSource(undefined)} />
+      )}
+      <ScenarioTwin
+        request={request}
+        refresh={scenarios.length + refresh}
+        access={access}
+        onOpen={selectTab}
+      />
+      <label className="scenario-brief">
+        {t("goal")}
+        <textarea
+          value={instruction}
+          maxLength={2000}
+          onChange={(e) => setInstruction(e.target.value)}
+          rows={3}
+        />
+      </label>
+      {config && (
+        <>
+          <ScenarioSuggestions
+            config={config}
+            onApply={setProfiles}
+            disabled={busy}
+          />
+          <ScenarioProfiles
+            profiles={profiles}
+            config={config}
+            onChange={setProfiles}
+          />
+        </>
+      )}
+      <footer className="scenario-start">
+        <p>{t("boundary")}</p>
+        <Button
+          tone="primary"
+          type="submit"
+          disabled={
+            busy ||
+            !instruction.trim() ||
+            !profiles.length ||
+            profiles.some(
+              (p) => !p.name.trim() || !p.goal.trim() || p.budgetMinor < 1,
+            )
+          }
+          onClick={() => void start()}
+        >
+          <Icon name="arrow" />
+          {t(busy ? "starting" : "start")}
+        </Button>
+      </footer>
+      <ScenarioAttacks
+        request={request}
+        onSaved={() => setRefresh((value) => value + 1)}
+      />
+      {!!scenarios.length && (
+        <ScenarioHistory
+          scenarios={scenarios}
+          selected={selected}
+          baseline={baseline}
+          onSelect={(id) => {
+            rememberScenario(id, channel);
+            setSelected(id);
+          }}
+          onCompare={setBaseline}
+        />
+      )}
+      {currentReport && (
+        <div className="scenario-actions">
+          <Button type="submit" onClick={repeat}>
+            {t("repeat")}
+          </Button>
+          <Button type="submit" onClick={() => selectTab("productData")}>
+            {t("repairProducts")}
+          </Button>
+          {access.includes("settings.read") && (
+            <Button type="submit" onClick={() => selectTab("commerce")}>
+              {t("repairSettings")}
+            </Button>
+          )}
+          <Button type="submit" onClick={() => selectTab("orders")}>
+            {t("openOrders")}
+          </Button>
+        </div>
+      )}
+      {currentComparison && currentReport && (
+        <ScenarioComparison before={currentComparison} after={currentReport} />
+      )}
+      <div className={currentComparison ? "scenario-comparison" : ""}>
+        {currentComparison && (
+          <div>
+            <h3>{t("before")}</h3>
+            <ScenarioReport report={currentComparison} />
+          </div>
+        )}
+        <div>
+          {currentComparison && <h3>{t("after")}</h3>}
+          {currentReport && (
+            <ScenarioReport
+              report={currentReport}
+              onControl={(r, a) => void control(r, a)}
+            />
+          )}
+        </div>
+      </div>
+    </Stack>
+  );
   return (
     <section className="scenario-studio">
       <header className="scenario-intro">
@@ -242,125 +365,32 @@ export default function ScenarioStudio({
           </Button>
         </div>
       ) : (
-        <>
-          {error && (
-            <p className="scenario-error" role="alert">
-              {error}
-            </p>
-          )}
-          {notice && <p role="status">{notice}</p>}
-          {source && (
-            <ScenarioSource
-              taskId={source}
-              onClear={() => setSource(undefined)}
-            />
-          )}
-          <ScenarioTwin
-            request={request}
-            refresh={scenarios.length + refresh}
-            access={access}
-            onOpen={selectTab}
-          />
-          <label className="scenario-brief">
-            {t("goal")}
-            <textarea
-              value={instruction}
-              maxLength={2000}
-              onChange={(e) => setInstruction(e.target.value)}
-              rows={3}
-            />
-          </label>
-          {config && (
-            <>
-              <ScenarioSuggestions
-                config={config}
-                onApply={setProfiles}
-                disabled={busy}
-              />
-              <ScenarioProfiles
-                profiles={profiles}
-                config={config}
-                onChange={setProfiles}
-              />
-            </>
-          )}
-          <footer className="scenario-start">
-            <p>{t("boundary")}</p>
-            <Button
-              tone="primary"
-              type="submit"
-              disabled={
-                busy ||
-                !instruction.trim() ||
-                !profiles.length ||
-                profiles.some(
-                  (p) => !p.name.trim() || !p.goal.trim() || p.budgetMinor < 1,
-                )
-              }
-              onClick={() => void start()}
-            >
-              <Icon name="arrow" />
-              {t(busy ? "starting" : "start")}
-            </Button>
-          </footer>
-          <ScenarioAttacks
-            request={request}
-            onSaved={() => setRefresh((value) => value + 1)}
-          />
-          {!!scenarios.length && (
-            <ScenarioHistory
-              scenarios={scenarios}
-              selected={selected}
-              baseline={baseline}
-              onSelect={(id) => {
-                rememberScenario(id, channel);
-                setSelected(id);
-              }}
-              onCompare={setBaseline}
-            />
-          )}
-          {currentReport && (
-            <div className="scenario-actions">
-              <Button type="submit" onClick={repeat}>
-                {t("repeat")}
-              </Button>
-              <Button type="submit" onClick={() => selectTab("productData")}>
-                {t("repairProducts")}
-              </Button>
-              {access.includes("settings.read") && (
-                <Button type="submit" onClick={() => selectTab("commerce")}>
-                  {t("repairSettings")}
-                </Button>
-              )}
-              <Button type="submit" onClick={() => selectTab("orders")}>
-                {t("openOrders")}
-              </Button>
-            </div>
-          )}
-          {currentComparison && currentReport && (
-            <ScenarioComparison
-              before={currentComparison}
-              after={currentReport}
-            />
-          )}
-          <div className={currentComparison ? "scenario-comparison" : ""}>
-            {currentComparison && (
-              <div>
-                <h3>{t("before")}</h3>
-                <ScenarioReport report={currentComparison} />
-              </div>
-            )}
-            <div>
-              {currentComparison && <h3>{t("after")}</h3>}
-              {currentReport && (
-                <ScenarioReport
-                  report={currentReport}
-                  onControl={(r, a) => void control(r, a)}
-                />
-              )}
-            </div>
-          </div>
-        </>
+        <Tabs
+          label={b("tabs")}
+          items={[
+            { id: "customers", label: b("tabCustomers"), panel: customers },
+            ...(businesses.length
+              ? [
+                  {
+                    id: "business",
+                    label: b("tabBusiness"),
+                    panel: (
+                      <BusinessSimulator
+                        request={request}
+                        offers={businesses}
+                        scenarios={saved.filter(
+                          (entry) => entry.kind === "business",
+                        )}
+                        selected={business}
+                        onSelect={setBusiness}
+                        onStarted={() => void listRead.refetch()}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
     </section>
   );

@@ -89,6 +89,7 @@
     "outbox_subscribers",
     "services",
     "agentic_scenarios",
+    "business_simulator",
     "providers",
     "webhook_delivery",
     "app_surfaces",

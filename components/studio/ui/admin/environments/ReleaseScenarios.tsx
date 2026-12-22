@@ -80,7 +80,13 @@ function Review({
     scenarios.status === "error"
       ? { items: [], error: true }
       : scenarios.data && !scenarios.fetching
-        ? { items: scenarios.data.scenarios, attack: scenarios.data.attack }
+        ? {
+            // Release evidence is about customers; whole businesses have their own report.
+            items: (scenarios.data.scenarios as Scenario[]).filter(
+              (item) => item.kind !== "business",
+            ),
+            attack: scenarios.data.attack,
+          }
         : undefined;
   // A selection survives a reload only while its scenario is still listed.
   const id =

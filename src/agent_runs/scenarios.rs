@@ -1,4 +1,4 @@
-//! Fictional shopper cohorts live in the intelligence component; the server registers their routes and lends the agent port.
+//! The simulator lives in the intelligence component; the server registers their routes and lends the agent port.
 use crate::agent_host::Host;
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
@@ -33,6 +33,16 @@ pub(crate) fn router() -> Router<App> {
             post(create).get(list),
         )
         .secure_route(
+            "/api/agent/scenario-businesses",
+            &[("POST", "assistant.use")],
+            post(business),
+        )
+        .secure_route(
+            "/api/agent/scenarios/{id}/stop",
+            &[("POST", "assistant.use")],
+            post(stop),
+        )
+        .secure_route(
             "/api/agent/scenario-stock",
             &[("POST", "catalog.write")],
             post(stock),
@@ -59,6 +69,24 @@ async fn create(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     Ok(Json(invoke(&a, &h, "merchant.scenario.create", &v).await?))
+}
+async fn business(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        invoke(&a, &h, "merchant.scenario.business", &v).await?,
+    ))
+}
+async fn stop(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        invoke(&a, &h, "merchant.scenario.stop", &json!({"id":id})).await?,
+    ))
 }
 async fn readiness(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     Ok(Json(

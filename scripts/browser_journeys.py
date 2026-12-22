@@ -16,7 +16,8 @@ activation, first product), product with variants and prices, nested categories 
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template edited, previewed, installed in a sandbox and released, a Wasm
 pricing app changed in its test bench and released to the storefront cart, a service app
-called in a sandbox and released, sandbox change reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
+called in a sandbox and released, sandbox change reviewed and released, a simulated
+rental business with four roles in a sandbox, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag
@@ -73,7 +74,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'sandbox', 'catalogai', 'operator', 'operations',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'sandbox', 'simulator', 'catalogai', 'operator', 'operations',
             'imports', 'tree', 'offers', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
@@ -431,7 +432,7 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, sandbox release, simulated business, AI sample catalogue, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')

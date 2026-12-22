@@ -8,7 +8,7 @@ use serde_json::json;
 use veyndo_core::PortFuture;
 use veyndo_core::hash;
 use veyndo_core::request_context::RequestContext;
-use veyndo_intelligence::ports::{AgentHost, WorkSchemas};
+use veyndo_intelligence::ports::{AgentHost, ShopDoor, WorkSchemas};
 use veyndo_intelligence::service::models::Models;
 use veyndo_intelligence::store::preferences::AdviceContext;
 use veyndo_pricing::catalog::Product;
@@ -20,6 +20,9 @@ impl AgentHost for Host<'_> {
     type Plan = Proposal;
     fn models(&self) -> Models<'_> {
         self.0.models()
+    }
+    fn door(&self) -> Box<dyn ShopDoor> {
+        Box::new(agent_runs::door::FrontDoor::open(self.0))
     }
     fn reads(&self, h: &RequestContext) -> Vec<Value> {
         capabilities::agent_reads(self.0, h)

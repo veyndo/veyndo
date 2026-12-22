@@ -8,10 +8,10 @@ const words = {
     "Simulador de clientes",
   ],
   intro: [
-    "Let a small group of fictional customers try a change in your shop.",
-    "Lass eine kleine Gruppe simulierter Kunden eine Änderung im Shop ausprobieren.",
-    "Faites tester une modification par un petit groupe de clients fictifs.",
-    "Un pequeño grupo de clientes ficticios prueba un cambio en tu tienda.",
+    "Let a small group of fictional customers or a whole business with its roles try a change in your shop.",
+    "Lass eine kleine Gruppe simulierter Kunden oder ein ganzes Geschäft mit seinen Rollen eine Änderung im Shop ausprobieren.",
+    "Faites tester une modification par un petit groupe de clients fictifs ou par une entreprise entière avec ses rôles.",
+    "Un pequeño grupo de clientes ficticios o un negocio completo con sus roles prueba un cambio en tu tienda.",
   ],
   sandbox: [
     "Open sandbox",

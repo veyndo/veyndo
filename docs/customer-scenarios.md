@@ -242,6 +242,47 @@ publication is not blocked.
 Nine scripted attacks are a regression check for these fences, not a
 penetration test or a security certificate for the shop.
 
+## Simulate a whole business
+
+The tab **Whole business** lets several roles work together in the selected
+private sandbox. Each role gets an identity of its own with exactly the rights of
+that role, and works through the shop's published HTTP and MCP interfaces like a
+real person or agent.
+
+| Business | Roles | What happens |
+| --- | --- | --- |
+| Rental | Merchant, customer, employee, accounting | Products are listed and booked for a period, the deposit is taken, items are handed over, returned, partly damaged, and the deposit is settled. |
+| Marketplace | Merchant, customer, partner, accounting | A partner hands in products, the merchant publishes them, customers order, the money is divided, paid out and partly refunded. |
+| Purchasing for a company | Merchant, procurement, supplier, accounting | A company asks for quotes, the supplier answers, the company orders and the supplier delivers. |
+
+1. Open a **private sandbox**, then **Shop knowledge → Customer simulator →
+   Whole business**.
+2. Choose the business and its roles. Merchant and buyer are needed. A role whose
+   rights you do not hold yourself cannot take part.
+3. Choose how the roles decide. **Fixed rules** need no AI: the same start value
+   gives the same sequence again. An **AI model** chooses among the steps that are
+   possible for the role at that moment; it cannot send anything else.
+4. Set the most steps (up to 120), the most minutes (up to 30) and, with a model,
+   the most AI calls. Every AI call also counts against the shop's daily AI budget.
+5. Start. The steps appear while the business runs. **Stop** ends the run at once;
+   what has been recorded stays readable.
+
+Every step records the role, the operation, what it was about, the requests with
+their status, the shop's answer and the records that changed with their old and
+new value. Each role also tries one operation that belongs to another role. The
+shop has to refuse it; if it does not, the run stops and says so. At the end you
+see the orders, their obligations and the balances of the ledger.
+
+A run ends when nobody has anything left to do, when everybody who could act chose
+to wait, or at the first limit it reaches. If the server stops in the middle of a
+step, the run is marked **Interrupted**; **Continue** marks that step as broken off
+and goes on after it, without sending it again.
+
+The identities are valid only in this sandbox and only for the time of the run.
+They reach the interfaces of a business (`/mcp`, `/store-api/`, `/api/merchant/`,
+`/api/b2b/`) and nothing else. Payments are recorded, never collected. In the live
+shop a run changes nothing except, with a model, the count of AI calls used today.
+
 ## Shared contract and isolation
 
 | Operation | HTTP | Purpose |
@@ -249,6 +290,8 @@ penetration test or a security certificate for the shop.
 | `merchant.scenario.create` | `POST /api/agent/scenarios` | Idempotently enqueue one to six profiles in a private environment. |
 | `merchant.scenario.list` | `GET /api/agent/scenarios` | Actor-private history and selected channel configuration. |
 | `merchant.scenario.status` | `GET /api/agent/scenarios/{id}` | Current saved observations and customer task states. |
+| `merchant.scenario.business` | `POST /api/agent/scenario-businesses` | Start a simulated business with two to four roles, a start value and limits; private sandbox only. |
+| `merchant.scenario.stop` | `POST /api/agent/scenarios/{id}/stop` | End every unfinished run of a simulation now. |
 | `merchant.scenario.probe` | `POST /api/agent/scenario-probes` | Run the nine scripted cart and checkout attacks in a private environment and save the report; no model call. |
 | `merchant.scenario.attacks` | `GET /api/agent/scenario-probes` | Latest saved attack report of this person, sandbox and channel, with configuration freshness. |
 | `merchant.scenario.readiness` | `GET /api/agent/scenario-readiness` | Twin readiness of the sandbox. [Shop twin](shop-twin.md) |
@@ -267,11 +310,11 @@ checkout and finish. Merchant mutations, arbitrary URLs and credentials are abse
 The existing stage restrictions prohibit real payment/provider egress. Reports and
 prompts never contain cart capabilities or provider credentials.
 
-`components/intelligence/src/service/scenarios/` owns only the cohort and shopper adapter; the server lends it the agent port (`src/agent_host.rs`). Native commerce
+`components/intelligence/src/service/scenarios/` owns only the cohort, the shopper adapter and the simulated business; the server lends it the agent port (`src/agent_host.rs`). Native commerce
 owns calculations, inventory, legal acknowledgement, idempotent orders and app
 hooks. PostgreSQL `tasks`, the existing checkpoints, quotas and worker leases own
 execution; there is no new queue, table per app, payment implementation or Python
-production worker. The prompt is registered as `customer-scenario@1` with its hash.
+production worker. The prompts are registered as `customer-scenario@1` and `business-actor@1` with their hash.
 
 ## Verification
 
@@ -281,6 +324,12 @@ pool, exact budgets, injection rejection, multi-product baskets, stock failure a
 repair, lost-response cold restart, cancellation while checkout waits on a product
 lock, lease expiry while waiting on the task lock, revoked rights and emergency stop.
 The same native path is also checked with separate restricted database connections.
+
+`business_simulator` runs each business with four roles and a controlled model. It
+counts obligations and ledger balances again from the recorded steps and compares
+them with the database, repeats a start value in a second sandbox without a model
+call, checks every refusal, limit, stop and restart, and compares the live shop's
+rows before and after.
 
 Browser acceptance and actual-model observations are recorded separately in
 [the scenario evidence](evidence/customer-scenarios-2026-10-22.md).

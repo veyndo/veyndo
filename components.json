@@ -84,6 +84,7 @@
         "merchant_users",
         "oauth_clients",
         "oauth_tokens",
+        "simulated_members",
         "user_invites",
         "user_sessions",
         "workspace_roles"

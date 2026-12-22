@@ -9,6 +9,7 @@ use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 use veyndo_core::shop_scope::tenant;
+use veyndo_identity::store::credentials::Identity;
 fn denied(message: &str) -> Error {
     Error(StatusCode::FORBIDDEN, message.into())
 }
@@ -81,6 +82,12 @@ pub(super) async fn resolve(
     let channel_id = crate::marketing::channel_id(h).to_owned();
     let identity =
         resolve_identity_channel(a, &token, selected.as_deref(), Some(&channel_id)).await?;
+    if identity.simulated {
+        if !open_to_simulated_roles(path) {
+            return Err(denied("A simulated identity has no account of its own"));
+        }
+        return admit_simulated(h, identity, channel_id);
+    }
     if identity
         .preview_owner
         .as_ref()
@@ -149,6 +156,48 @@ pub(super) async fn resolve(
     Ok(identity.key_expiry)
 }
 
+/// The interfaces a business runs on. Accounts, workspaces, assistants and simulations belong to people.
+fn open_to_simulated_roles(path: &str) -> bool {
+    path == "/mcp"
+        || ["/store-api/", "/api/merchant/", "/api/b2b/"]
+            .iter()
+            .any(|interface| path.starts_with(interface))
+}
+
+/// A simulated role works in its own private sandbox and nowhere else. A staff role holds exactly the rights
+/// listed for it. A storefront visitor passes the sandbox's door and stays anonymous: what it may do is
+/// decided by its customer session, as in a public shop.
+fn admit_simulated(
+    h: &mut RequestContext,
+    identity: Identity,
+    channel_id: String,
+) -> Result<Option<i64>> {
+    let shop = identity.tenant.unwrap_or_default();
+    if identity.parent.is_none() || identity.preview_owner.is_some() || shop != identity.default {
+        return Err(denied("A simulated identity works only in its own sandbox"));
+    }
+    h.insert("x-tenant", shop.parse().map_err(|_| bad("Invalid tenant"))?);
+    h.access = Some(std::sync::Arc::new(
+        crate::performance::access_snapshot::AccessSnapshot {
+            tenant: shop.clone(),
+            channel_id,
+            exists: identity.status.is_some(),
+            parent: identity.parent,
+            status: identity.status.clone(),
+            channel: identity.channel,
+            mount: None,
+        },
+    ));
+    h.tenant_status = identity.status;
+    if let Some(rights) = identity.scopes {
+        h.principal.tenant = Some(shop);
+        h.principal.user = Some(identity.user);
+        h.principal.role = Some("admin".into());
+        h.principal.permissions = Some(json!(rights).to_string());
+    }
+    Ok(identity.key_expiry)
+}
+
 // Identity remains uncached. This only reuses the same request's authoritative shop/channel read.
 async fn ensure_access(a: &App, h: &mut RequestContext) -> Result<()> {
     if h.access.as_ref().is_some_and(|s| {
@@ -163,4 +212,33 @@ async fn ensure_access(a: &App, h: &mut RequestContext) -> Result<()> {
             .await?,
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulated_roles_reach_the_interfaces_of_a_business_only() {
+        for open in [
+            "/mcp",
+            "/store-api/checkout/order",
+            "/api/merchant/products",
+            "/api/b2b/quote.offer",
+        ] {
+            assert!(open_to_simulated_roles(open), "{open}");
+        }
+        for closed in [
+            "/api/auth/session",
+            "/api/workspace/members",
+            "/api/environments",
+            "/api/agent/scenario-businesses",
+            "/api/personal-agents",
+            "/api/apps/example",
+            "/mcp/other",
+            "/api/merchantish",
+        ] {
+            assert!(!open_to_simulated_roles(closed), "{closed}");
+        }
+    }
 }
