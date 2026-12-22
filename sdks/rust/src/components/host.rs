@@ -132,6 +132,20 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/models/active` · permission `read`
+    pub async fn get_merchant_commerce_models_active(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/models/active",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/models/matrix-summary` · permission `orders.read`
     pub async fn get_merchant_commerce_models_matrix_summary(
         &self,
