@@ -804,6 +804,21 @@ They observe installed versions and actual records/DDL, denied foreign mutations
 lease fences, provider signatures, replay and export bytes. Existing apps,
 services, staging, connectors and automation suites verify compatibility.
 
+Two suites start the runner of App Studio. They need Docker with `node:24-bookworm-slim`,
+the packages in `frontend/` and a `TMPDIR` that Docker can mount:
+
+- `testing/app_hook_programs` builds programs in the locked container without network. It
+  compares 72 random carts with the same program in plain JavaScript, checks refused and
+  runaway programs, plays recorded answers of `qwen3.6:35b` through the server and shows that
+  the author of a program cannot change its examples.
+- `testing/app_release_reviews` runs the five reviews over real builds in Chromium. It spoils a
+  build in one way per role, leaves out each role in turn, changes a reviewed version, lets
+  another model judge, and refuses foreign, incomplete or wrongly signed measurements.
+
+`python3 scripts/testing/app_hook_live.py --set first` asks a real local model to write three
+rules and checks each against carts it never saw. It is no registered suite, because its
+result depends on the model.
+
 Frontend tests exercise native code-behind, action allowlists, actor draft restore,
 revision conflicts, iframe bundle rejection, controls and package consent. These
 are regression evidence, not a claim of 100% app/host coverage. Full semantic

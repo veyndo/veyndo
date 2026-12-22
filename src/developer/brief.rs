@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write;
+use veyndo_app_model::declarations::identifier;
 use veyndo_app_platform::domain::generation_brief;
 use veyndo_cognition::inference::Choice;
 use veyndo_core::document::{lenient, merge, view};
@@ -27,6 +28,9 @@ pub(crate) struct Brief {
     pub(crate) environment: String,
     pub(crate) prompt: String,
     pub(crate) inference: Choice,
+    /// The identifier the new app gets; without it the server names one.
+    #[serde(default)]
+    pub(crate) app: Option<String>,
 }
 
 /// What a brief leads to; always exactly one of the three.
@@ -91,13 +95,20 @@ impl Outcome {
 /// Starts a build from a brief. The build is a draft of the shop; nothing is installed or released.
 pub(crate) async fn start(a: &App, t: &str, h: &RequestContext, brief: &Brief) -> Result<Outcome> {
     crate::auth::permit(h, "developer.manage")?;
+    if brief.app.as_deref().is_some_and(|app| !identifier(app)) {
+        return Err(Error::validation("/app", "Invalid app identifier".into()));
+    }
     // A new app is written as a whole; there is nothing yet an edit could change.
-    let request = json!({"environment":brief.environment,"prompt":brief.prompt,"inference":brief.inference,"manifest":shell(),"mode":"compose"});
+    let manifest = shell(brief.app.as_deref());
+    let request = json!({"environment":brief.environment,"prompt":brief.prompt,"inference":brief.inference,"manifest":manifest,"mode":"compose"});
     answer(a, t, h, &request).await
 }
 /// The empty app a brief without a draft starts from.
-fn shell() -> Value {
-    let id = format!("brief_{}", &uid().replace('-', "")[..12]);
+fn shell(app: Option<&str>) -> Value {
+    let id = app.map_or_else(
+        || format!("brief_{}", &uid().replace('-', "")[..12]),
+        str::to_owned,
+    );
     json!({"id":id,"version":"0.1.0","coreApi":"1","runtime":"declarative","name":{},"permissions":[],
         "entities":[],"views":[],"surfaces":[],"actions":[],"slots":[],"settings":[]})
 }
@@ -129,7 +140,7 @@ pub(super) async fn answer(a: &App, t: &str, h: &RequestContext, v: &Value) -> R
     }
     let document = if rule {
         if !input.manifest.is_object() {
-            input.manifest = shell();
+            input.manifest = shell(None);
         }
         match hook_generation::write(a, t, &input).await? {
             Rule::Proposed(document) => document,

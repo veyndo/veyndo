@@ -51,9 +51,9 @@ def outcomes(call, state, seen, stage, denied, foreign):
     built = brief('An own list of guides', found, regardless=True, **studio)
     assert built['outcome'] == 'build' and built['state'] == 'draft' and len(state['triages']) == triages, built
     # A planner gets the identity of the stored build. Nothing is installed.
-    handed = brief('A private list of guides', RECORDS)
+    handed = brief('A private list of guides', RECORDS, app='private_guides')
     stored = next(b for b in call('/api/developer')['builds'] if b['id'] == handed['id'])
-    assert handed['outcome'] == 'build' and stored['digest'] == handed['digest'] and stored['environment'] == stage, handed
+    assert handed['outcome'] == 'build' and stored['app'] == 'private_guides' and stored['digest'] == handed['digest'] and stored['environment'] == stage, handed
     assert count() == before + 2 and not any(p['id'] == stored['app'] for p in call('/api/apps')['packages'])
 
     # Rights and shop are checked before a model is asked, and members a brief does not know are refused.
@@ -63,6 +63,7 @@ def outcomes(call, state, seen, stage, denied, foreign):
     call('/api/developer/briefs', body, 404, foreign)
     call('/api/developer/briefs', {**body, 'manifest': empty}, 400)
     call('/api/developer/briefs', {**body, 'prompt': ' '}, 400)
+    call('/api/developer/briefs', {**body, 'app': 'Private guides'}, 400)
     assert calls == len(state['triages']) + len(seen)
     assert len(state['triages']) == asked + 8, (asked, len(state['triages']))
     state.pop('triage')

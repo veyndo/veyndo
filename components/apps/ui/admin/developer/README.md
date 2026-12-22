@@ -55,6 +55,15 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 - [`CapabilityOverlaps.tsx`](CapabilityOverlaps.tsx): overlap list with reasons, shared by both.
 - [`system-index-model.ts`](system-index-model.ts), [`system-index-i18n.ts`](system-index-i18n.ts): wire types and vocabulary. Tests read `fixtures/app-capabilities.json`, which the Rust test `the_studio_fixtures_are_the_answers_of_this_code` keeps equal to the server's answers.
 
+## Written rules, reviews and native modules
+
+- [`AppBriefAnswer.tsx`](AppBriefAnswer.tsx), [`brief-answer-i18n.ts`](brief-answer-i18n.ts): the answer to a description that is no build: the existing entry or the reason.
+- [`AppHookProgram.tsx`](AppHookProgram.tsx), [`hook-program-starter.ts`](hook-program-starter.ts), [`hook-program-i18n.ts`](hook-program-i18n.ts): the TypeScript program of a checkout rule; builds it through `POST /api/developer/hooks/build` and shows the messages of the compiler.
+- [`AppPriceRules.tsx`](AppPriceRules.tsx), [`price-rules-i18n.ts`](price-rules-i18n.ts): price rules an app brings along, with their examples.
+- [`AppReleaseReviews.tsx`](AppReleaseReviews.tsx), [`release-reviews-model.ts`](release-reviews-model.ts), [`release-reviews-i18n.ts`](release-reviews-i18n.ts): the five reviews of a version with reviewer, findings and evidence.
+- [`ReviewPage.tsx`](ReviewPage.tsx): the page the browser runner measures. It shows one view of one build with sample records inside the look of its shell and needs a pass of the server.
+- [`NativeModules.tsx`](NativeModules.tsx), [`native-modules-model.ts`](native-modules-model.ts), [`native-modules-i18n.ts`](native-modules-i18n.ts): modules of the running server, their contract test, a coding task and handed-in descriptors.
+
 ## Studio registration
 
 [`studio-extension.ts`](studio-extension.ts) declares this area's Studio routes and slot contributions for [the registry](../../../../../frontend/src/admin/shell/registry/README.md); [`DeveloperRoute.tsx`](DeveloperRoute.tsx) adapt the Studio context to the area's views.

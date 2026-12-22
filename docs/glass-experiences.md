@@ -13,7 +13,7 @@ A merchant can read a result with `GET /api/merchant/commerce/glass/artifacts/{d
 
 ## Run the quality runner
 
-The runner is a development and operations tool outside the production images. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
+The same runner builds the [checkout rules of App Studio](app-studio.md#the-language-and-the-locked-build) and measures app views for the [review of the interface](app-studio.md#five-reviews-before-a-release). It is a development and operations tool outside the production images. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
 
 ```sh
 export GLASS_QA_SIGNING_KEY="<the same random value as on the server>"
@@ -22,7 +22,7 @@ python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 10
 
 | Variable | Where | Meaning |
 | --- | --- | --- |
-| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503` and no new version can go live. |
+| `GLASS_QA_SIGNING_KEY` | server and runner | Shared key that signs claims and results. Without it the server answers `503`, no new Glass version can go live, and App Studio can neither build a checkout rule nor finish the review of an app with views. |
 | `GLASS_BUILD_IMAGE` | runner | Build image, `node:24-bookworm-slim` by default. It must be present locally because the runner never downloads it. |
 | `GLASS_QA_RUNNER_ID` | runner | Name of the runner in stored results. |
 

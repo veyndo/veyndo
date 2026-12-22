@@ -34,6 +34,11 @@ the observed value or the reason for no answer. It stores nothing and never chan
 the gate. A component that does not compile is reported with its compiler message
 under `/commerceHooks/source` or `/configuration/wasmSource`.
 
+A model can write such a contract and its program from a description. Another run writes
+the program than the contract, and the examples stay frozen for it
+([how it works](app-studio.md#rules-for-the-checkout-written-from-a-description)). A version
+goes live after [five separate reviews](app-studio.md#five-reviews-before-a-release).
+
 The `snapshot-pricing` 1.1.0 package demonstrates five synthetic cases: an empty
 cart, two subtotal amounts, zero-decimal JPY and zero-money validation. Its real
 checkout still executes native pricing/tax and persists the component outcomes.
