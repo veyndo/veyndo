@@ -1775,7 +1775,7 @@ Read scoped entity change summaries; no credential snapshots.
 | Argument | Type | Required |
 | --- | --- | --- |
 | `before` | integer | no |
-| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
+| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"input"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
 | `id` | string (min length 1, max length 254) | yes |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
@@ -1833,7 +1833,7 @@ Restore reviewed content as a new revision through domain validation; orders exc
 | Argument | Type | Required |
 | --- | --- | --- |
 | `approve` | boolean | yes |
-| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
+| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"input"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
 | `id` | string (min length 1, max length 254) | yes |
 | `revision` | integer (≥ 0) | yes |
 | `side` | `"before"` \| `"after"` | yes |
@@ -1893,7 +1893,7 @@ Inspect exact before/after entity changes.
 
 | Argument | Type | Required |
 | --- | --- | --- |
-| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
+| `entity` | `"role"` \| `"product"` \| `"category"` \| `"customer"` \| `"order"` \| `"settings"` \| `"company"` \| `"companyChannel"` \| `"checkoutChannel"` \| `"rule"` \| `"flow"` \| `"promotion"` \| `"input"` \| `"channel"` \| `"source"` \| `"b2bCompany"` \| `"b2bUnit"` \| `"b2bQuote"` \| `"b2bList"` \| `"b2bApproval"` | yes |
 | `id` | string (min length 1, max length 254) | yes |
 | `version` | integer (≥ 1) | yes |
 

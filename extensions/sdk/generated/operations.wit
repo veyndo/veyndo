@@ -1791,16 +1791,23 @@ interface inputs {
     %resource-key: string,
   }
   record commerce-models-compile-input-compose-profiles-item {
+    %billing-periods: option<string>,
     %id: string,
     %products: option<string>,
     %resources: option<list<commerce-models-compile-input-compose-profiles-item-resources-item>>,
     %tariffs: option<string>,
     %version: string,
   }
+  record commerce-models-compile-input-relations-item {
+    %from: string,
+    %kind: string,
+    %to: string,
+  }
   record commerce-models-compile-input {
     %compose-profiles: option<list<commerce-models-compile-input-compose-profiles-item>>,
     %definitions: list<string>,
     %preview-only: option<bool>,
+    %relations: option<list<commerce-models-compile-input-relations-item>>,
     %reviewed-digest: option<string>,
     %root-id: string,
     %version-req: option<string>,
@@ -2590,10 +2597,10 @@ interface typed-results {
     %complete-upstream-condition-catalog: option<bool>,
     %conditions: list<string>,
     %events: list<string>,
+    %field-kinds: option<string>,
     %fields: option<list<string>>,
     %flow-catalog-version: option<s64>,
-    %kernel-bridge: option<string>,
-    %kernel-lifecycle-events: option<list<string>>,
+    %input-kinds: option<list<string>>,
     %pipeline-contract: option<string>,
     %rules: option<list<string>>,
     %source-actions: list<string>,
@@ -2601,48 +2608,60 @@ interface typed-results {
     %upstream: option<string>,
   }
   record automation-list-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-save-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-dependencies-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-delete-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-preview-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-import-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
@@ -4332,8 +4351,10 @@ interface typed-results {
     %unit-id: option<string>,
   }
   record automation-compare-history-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,

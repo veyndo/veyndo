@@ -7,17 +7,17 @@ export interface Inputs3 {
   "automation.save": {
     data: JsonValue;
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
     revision: number;
     validateOnly?: boolean;
   };
   "automation.dependencies": {
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
   };
   "automation.delete": {
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
     revision: number;
   };
   "automation.preview": { condition: JsonValue };

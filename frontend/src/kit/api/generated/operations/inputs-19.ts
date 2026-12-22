@@ -6,6 +6,10 @@ export interface Inputs19 {
   "commerce.models.compile": {
     composeProfiles?: Array<
       {
+        billingPeriods?: Record<
+          string,
+          "day" | "week" | "month" | "quarter" | "year"
+        >;
         id: string;
         products?: Record<string, string>;
         resources?: Array<
@@ -28,6 +32,11 @@ export interface Inputs19 {
     >;
     definitions: Array<JsonValue>;
     previewOnly?: boolean;
+    relations?: Array<{
+      from: string;
+      kind: "depends_on" | "parallel";
+      to: string;
+    }>;
     reviewedDigest?: string;
     rootId: string;
     versionReq?: string;

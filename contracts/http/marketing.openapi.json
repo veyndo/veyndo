@@ -875,6 +875,9 @@
             },
             "type": "array"
           },
+          "fieldKinds": {
+            "type": "object"
+          },
           "fields": {
             "items": {
               "type": "string"
@@ -885,12 +888,9 @@
             "minimum": 1,
             "type": "integer"
           },
-          "kernelBridge": {
-            "type": "object"
-          },
-          "kernelLifecycleEvents": {
+          "inputKinds": {
             "items": {
-              "type": "object"
+              "type": "string"
             },
             "type": "array"
           },
@@ -936,11 +936,17 @@
       },
       "AutomationListOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -972,7 +978,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           },
@@ -994,11 +1001,17 @@
       },
       "AutomationSaveOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1027,7 +1040,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           }
@@ -1040,11 +1054,17 @@
       },
       "AutomationDependenciesOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1073,7 +1093,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           },
@@ -1091,11 +1112,17 @@
       },
       "AutomationDeleteOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1127,11 +1154,17 @@
       },
       "AutomationPreviewOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1163,11 +1196,17 @@
       },
       "AutomationImportOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1220,11 +1259,17 @@
       },
       "AutomationCompareHistoryOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -1354,7 +1399,7 @@
     },
     {
       "name": "automation.list",
-      "description": "Read own rule, promotion and flow definitions and jobs",
+      "description": "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/AutomationListInput"
@@ -1389,7 +1434,7 @@
     },
     {
       "name": "automation.save",
-      "description": "Revision-bound rule, promotion, channel or Flow write",
+      "description": "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/AutomationSaveInput"

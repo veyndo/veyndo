@@ -3503,8 +3503,8 @@
     },
     "components/intelligence/src/domain/actors/roles.rs": {
       "status": "unproved",
-      "sha256": "9976ec9be2c27406f522b9011cd7fc45dc72e996a25938758fb005c08274e5e6",
-      "review": "Agent review (not a human one): simulated businesses with roles, their identities, front door, rules, prompt and the operations that start and stop them"
+      "sha256": "8c60287766b4f927a9c9bfa089641a1856eaa400f4c510cdf6c025377f2c8880",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/intelligence/src/domain/actors/rules.rs": {
       "status": "unproved",
@@ -3893,8 +3893,8 @@
     },
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
-      "sha256": "abd96c4200464a01127c11a77cbdf6c1297b0a7de49abe7f1cb946e352783fb2",
-      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+      "sha256": "4e0757d5c9de046f38f780d859aa0a57a43b7add8dc21151a20ca73aaac32e6d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/intelligence/src/service/scenarios/business/plan.rs": {
       "status": "unproved",
@@ -4256,6 +4256,11 @@
       "sha256": "e5216967bf8bd956c8e6ca796977bed8d3118b3a01abb43a77892d79a295daca",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/marketing/src/domain/agreement_fields.rs": {
+      "status": "unproved",
+      "sha256": "f21f278a537d019df1e65b52339db692c18660beee3262230fd93b7c2f119696",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components/marketing/src/domain/channel_admission.rs": {
       "status": "unproved",
       "sha256": "fc58be5a871e2fab5e49f08b639edf8dc313990e4c7afc7869df96368c52e52e",
@@ -4268,8 +4273,8 @@
     },
     "components/marketing/src/domain/configuration_kinds.rs": {
       "status": "unproved",
-      "sha256": "3400c754062c6d22cbfe186c98501390b7ab0d18920071511bd15ddc2f9b7f9f",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "8a8a4ad790aa734ee7a673c964a6cc4c3f490352b2069d9fbf456ee459b6f754",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/flow_actions.rs": {
       "status": "unproved",
@@ -4278,8 +4283,8 @@
     },
     "components/marketing/src/domain/flow_projection.rs": {
       "status": "unproved",
-      "sha256": "bc16192f11d4dcd7337b0c05f13791b06e066bd5c7328db2747173896fff4b34",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9817c665f00b88d01f4d80fe2bd4a48b4b1b483e2d17e9af019ea6de2c125be7",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/flow_steps.rs": {
       "status": "unproved",
@@ -4290,6 +4295,11 @@
       "status": "unproved",
       "sha256": "af9164352a2becbe0d15a57624c1ceb5abc3b65881b6828d1fdcf0cf5fcfb8c1",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/marketing/src/domain/inputs.rs": {
+      "status": "unproved",
+      "sha256": "402dd50f85a2c8e6aa03e6b9a3c84e3a679fbafd3225aaa368f3a425f63b8733",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/line_facts.rs": {
       "status": "unproved",
@@ -4318,13 +4328,13 @@
     },
     "components/marketing/src/domain/rule_fields.rs": {
       "status": "unproved",
-      "sha256": "303662614fed13e4002bbeda9d7172daee52ccf04653085fecb829215960139d",
-      "review": "F37 typed inputs and views: proof bindings unchanged"
+      "sha256": "58c830b312280acde6d9501c3e1341cab37c62e773e32fb7a19751d5c12bfb8d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/rule_match.rs": {
       "status": "reviewed-binding",
-      "sha256": "a14b8b1f044d6af8bf7ee08c73c6183b2a694b4e943f8d520c6ab49c193314ec",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "311d65fc050d824daef2cb818a354c3c055fe1f9ad191d649c7d1f1614604553",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/domain/rules/tests.rs": {
       "status": "unproved",
@@ -4338,13 +4348,13 @@
     },
     "components/marketing/src/domain.rs": {
       "status": "unproved",
-      "sha256": "5cf4253f03ddb480a28546415caa91394b3c6795c28a88ec305b5f2bee294b68",
-      "review": "F7: marketing configuration, channel admission and flow templates move into components"
+      "sha256": "6adf27fb6fb784b2a65ca5bcfc0899308a80f20355184bb4a5383f19b8bc7b3f",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/http/catalog.rs": {
       "status": "unproved",
-      "sha256": "728a5e2f3fe107c3e5c63b4b1266491e2b6256b80434f280d5021378870fe45b",
-      "review": "P4 ADM3 kernel EIS lifecycle events in automation catalog"
+      "sha256": "a88e0b763219e173e77658289e707c5da1c50b3314b85f112db9bfc3e28da585",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/http/channel_preview.rs": {
       "status": "unproved",
@@ -4378,8 +4388,8 @@
     },
     "components/marketing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "202ddb04f59443de800e4b0a16cfef25518340215d96a9a7cbb15bd4fc5c74a6",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "47bb8b3d8e0456e25b52cebc250e02e8794a6ed04ed1202f7ba8fd2cb3be71a8",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/service/channel_access.rs": {
       "status": "reviewed-binding",
@@ -4398,13 +4408,13 @@
     },
     "components/marketing/src/service/conditions.rs": {
       "status": "unproved",
-      "sha256": "e057c974414723595ee2e1dc896c934ced1ad6fbaf6a713b91ff5f8a42468b20",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "6dcc14285b404a25681f611fb30fa3cb85719f77398a3c813db520a1d0fa2619",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "10b524c3bbe65ce608379f93d2e51c3f8a8d545143104fb4be5dabf3d151e29f",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "def02e482965ae216e530a804fa245835a37a6ce25f58b2fb993c755433093a2",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/service/coupons.rs": {
       "status": "unproved",
@@ -4418,8 +4428,8 @@
     },
     "components/marketing/src/service/rule_preview.rs": {
       "status": "unproved",
-      "sha256": "674051c131c05d6543ce06c81f2c4406d07184d99d48c368ecc20d2d657b136d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "cba0c6535443e8a89aba42c8c7172ff68afa024db1996e5f5a17e07af6a8a351",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/service.rs": {
       "status": "unproved",
@@ -4428,8 +4438,8 @@
     },
     "components/marketing/src/store/app_channels.rs": {
       "status": "unproved",
-      "sha256": "082c25628e8194bdcf55ea31ca3c642666daff21223a4e6b84003a76c8b86ec6",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ecccdf15161c579a06aaa1eeca0d3446b61976608e3b3af3ab417ac320d71745",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/behavior_channels.rs": {
       "status": "unproved",
@@ -4473,18 +4483,18 @@
     },
     "components/marketing/src/store/configuration_digest.rs": {
       "status": "unproved",
-      "sha256": "1b4c95e29671f6e5fd19186013fb9e7c2ae91d614cba8086fd4866b2b31304b7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "f695797df45a161e357c85df2912876e25261b814a923e385391782e3ffe3e9d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/configuration_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "901dd5a2c03321e76bb17d61f094e73a737e7bd9a54c6bd2c793a01a553ca053",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "121dc05976f00cee664d3b7822cfa29d65b8a755991caecb12eb65a2d5daca20",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "506bc066bbd54345a878a4274a1b4e8438e30a9cba467a934dee26bfbf230415",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ef3a6e397f7304361faac23fd1165bbfe81feaa8be4e5073a457811dde870a19",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/customer_facts.rs": {
       "status": "unproved",
@@ -4493,8 +4503,8 @@
     },
     "components/marketing/src/store/dependencies.rs": {
       "status": "unproved",
-      "sha256": "7daa1a113ff2e7145bf8cb76e5686acdb4f713e66beeb56e48bd974d22be31c5",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "41b120bdea64f542291ea8f6f8002ea389dd28a96e636aa9ff51df25571197ff",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/facts.rs": {
       "status": "unproved",
@@ -4523,8 +4533,8 @@
     },
     "components/marketing/src/store/flow_projection.rs": {
       "status": "unproved",
-      "sha256": "8d47629ff99612432c4decba82ee6909adb3403d5ae025d0ac9a07465f7dac0d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9e9f962ff3ad2fc4edec5e4aafd12745dac9df7ebb3aa5e245a08730f738eb04",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/flow_proposal_reads.rs": {
       "status": "unproved",
@@ -4540,6 +4550,11 @@
       "status": "unproved",
       "sha256": "6f5c256588ead8241d2231415a84f3ae880cc9cd35bf847868bb5562dc09c606",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/src/store/inputs.rs": {
+      "status": "unproved",
+      "sha256": "8a069f8c07c8edc032b61901326f32b09192b458f971b2a8408511e4a36f5b45",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/manual_orders.rs": {
       "status": "unproved",
@@ -4573,8 +4588,8 @@
     },
     "components/marketing/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "1dc224b07e6d9963e6e960738e6f99baa1962d3abaaa7184518f056a29fb3bc1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "392f1756a7d54033a8716751743241d3a1d7bd77704b721a6905d637c88d31b0",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/report_channels.rs": {
       "status": "unproved",
@@ -4588,23 +4603,23 @@
     },
     "components/marketing/src/store/rule_history.rs": {
       "status": "unproved",
-      "sha256": "055436522dffbe9322de7c7bc132e4fe72acc953fc6fcc52c9c4c0efb3e70386",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "82da36f5b2d14ebbdfe29b76d01bb368dc75b2a11f45506acd5c032869b0cc2d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/rule_snapshot.rs": {
       "status": "unproved",
-      "sha256": "96bbbc8bc8eb8c5ad26ff51f02b5b45ff1ea2608283325511091ef2462751f67",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "603b0f11b0765a8d352383a715e4f13f9a3b4e215f2d9bd5bafd0b902b42e5d6",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "3672f8b6e303169f462f72922350ef6801233b2ab88f17c039e63f73a43291e4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "976ea502d30c87038a402d14245ad375cbda085f5cc42638dc97cd1db81ab2a9",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/store.rs": {
       "status": "unproved",
-      "sha256": "8026bde0c8a242e6a1e0189366129ef11164ddee3f58fa56954cc1dd9c05f926",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "7e8f99b4f4019bc81425152aec1cf24eb7656d0f2bbb6cbf310f4586eb7dc561",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/marketing/src/types/channel.rs": {
       "status": "unproved",
@@ -4853,8 +4868,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "ddf6da9ba3e5681c0aeacf9bb36b97c73c10babedf73c2c2db9f8156227b8d25",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "f5ac398126ba6b0a7d8400e6fa77f888eea594f9b4be9d870e1a15d78c29e2c3",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -4880,6 +4895,11 @@
       "status": "unproved",
       "sha256": "9e1277e4aef68daf89ac4578f31c525155ba878beb580916401fe046c59a5d77",
       "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
+    },
+    "components/orders/src/store/deadlines.rs": {
+      "status": "unproved",
+      "sha256": "093682c4c6e3db0b00329adb4ccda8776f5192a3b5feb1ad1ad749dcbd146da1",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
@@ -4925,6 +4945,11 @@
       "status": "unproved",
       "sha256": "1ffe8edd9e9249fd2fc8c4682457827b263e7d0cf36708138b40b1e3739d7eae",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/src/store/owed_facts.rs": {
+      "status": "unproved",
+      "sha256": "cd218c564753443eae58e16ee65addc7f45e6e3b41c8efd9e73033ce22e32701",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/store/payment_ledger.rs": {
       "status": "unproved",
@@ -4988,13 +5013,13 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "a138c2bb8d5bc1f435ec660f6669f471731d09a3a8b32f97479b7dc602b19d8b",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "6c1990624316f63248b2d2bbfdb7c9e363af8d62c7595ec29937023bf2642f9d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "d33b4095d75fe9eead88f37225d9dc0ba598fbe3b3e95aa2562af78232476755",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "2c7272d5c7e688ff289c61b475480d68622f447199fa328e30bc2ba3873faee6",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
@@ -5233,8 +5258,8 @@
     },
     "components/payments/src/service/payout_provider.rs": {
       "status": "unproved",
-      "sha256": "b32791b65cb8d55800aaaacb0649f369527de03b609cb017b9ad21438ba796c9",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "6b567a476ce239746da070e10c72d9c60f04365a92c76f63655b8ecdf7db0574",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/payments/src/service/payouts.rs": {
       "status": "unproved",
@@ -5393,8 +5418,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "d0181ea8749e3667c5028e4846b1ceee48a45597c4cffe54bcae6478ea053ffd",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, a merchant settles or attests the payout obligation only while no recorded share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "734d90c0af547d152b51971eb0ed5223174f83878ac5fa81ca6b66bb41607a3d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -5408,8 +5433,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "d69d6245d39299f99660a54099dfab18c9a469de9690890bfd10c7fb43eec5e7",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "d7c718dc3864ac16bf53d6dde4f2d9a2b44497036a3b529fae7d931c651e4f9a",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -5428,8 +5453,8 @@
     },
     "components/payments/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "bef15ad9e6a0372b37d6df24d30ce76eb25ea70b5411543169b48966334b91bb",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "93ce1136bff8a70480110d485b88129adfa96fc108f439ccf60b1f83bfba03c0",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/payments/src/types/risk.rs": {
       "status": "unproved",
@@ -5983,8 +6008,8 @@
     },
     "components/shop/src/ports.rs": {
       "status": "unproved",
-      "sha256": "8868e5ee301ecf6f604670beba5dde3d5850598f944f160c1aa4dc2090af4c7e",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "0f66bc74dbf8542516acbce1bc8c50a57d55b723faa078d403e4f78928f5c96a",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/shop/src/service/availability.rs": {
       "status": "reviewed-binding",
@@ -6178,8 +6203,8 @@
     },
     "components/studio/src/domain/history_access.rs": {
       "status": "unproved",
-      "sha256": "598a4a21235f7d86c5f0597228d14bae01c6ecc9287baef06069361e2578910c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b0fe0d83172a45ebb1a32e32d99739f9c99cbff075c539782025a3098107bdba",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/domain/merchant_operations.rs": {
       "status": "unproved",
@@ -6213,8 +6238,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "40090eb4d77db179b526d02404ed8f7c5fb72fca5a1d42ed48a8c2de0401a45a",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "2b2f32ccb3828478b1d84e67bc5ccd342ad2ceae8f1af06a0437f2a5db781ac7",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -6293,8 +6318,8 @@
     },
     "components/studio/src/http/shop_health.rs": {
       "status": "unproved",
-      "sha256": "3a84934d1b4f39f7be912895264e8ecd875b1e699bdce297f6748e307e35dabd",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "7bc8189ac98f96bc3a6448c9627edd589ef4c6d63c0135217e4f68f450a3fa32",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/http/workflow.rs": {
       "status": "unproved",
@@ -6438,8 +6463,8 @@
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
-      "sha256": "1c37704bb2b36524a9e9cbee54129375f5826e073dd68b8bb0360d0d9544e8b0",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "19efef9b682fac6cce1e09d130f6377413dd6e577d7d94e28a5edbed2fb2a6d6",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
@@ -6448,13 +6473,13 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "ae2afc9b528f3619302cc0c8fecbc45905771cc6b97be832e71aab798b0723e2",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "7d1b9ff03a79af2b5f07da44d531cbad3a354c9938a1d6dc9bccbd9f2045a88d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "6c0c573c2220258f2117ef7565ec4b69afce05879948eb4a5e3adf084dcdc744",
-      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+      "sha256": "18f39cfd631be83ae9a853cda2ab831ee786c9a7d81bce555b424f61ede073c9",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -6798,8 +6823,8 @@
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
-      "sha256": "d7953cce9f1d6f4d834a599d56fe7fad4d90e241bd0ba56736a72536569e1326",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "ba4af7f55d1e24e23ff741555464f216ede0cce63447692ec5cb3832a50a2098",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/flow-graph/src/execution.rs": {
       "status": "unproved",
@@ -6813,8 +6838,8 @@
     },
     "crates/flow-graph/src/tests.rs": {
       "status": "unproved",
-      "sha256": "426d37c1d62ed0c0cc6452944d18c02057829c99d0c2fcf9ee3100a3cefc890f",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "301cfb39f5df756cff2ec5669576152e12f785e6475344d3d866468c50b4cc4b",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/geography/src/lib.rs": {
       "status": "unproved",
@@ -6991,6 +7016,11 @@
       "sha256": "771f0add61a8bfc7f374d7c330dc0bb23e7d875650fb1b960e7321712b853300",
       "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
     },
+    "crates/kernel/src/billing.rs": {
+      "status": "unproved",
+      "sha256": "c5d2a8b5c9dfc7530fa726ad447ea62de7cc740adf51e6f371ace9f0c3a1a0d2",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
       "sha256": "f201a443558664cbce8d77b12ba3c585dfdf1a6348f3f1f844ceb8e4f475070a",
@@ -7028,8 +7058,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "a2763671e75621547eedad1ba0c288c56b090e1cc3fb9388d24da7f482df2632",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "e9be751445a733752ced979db892858b208c7ab8c1c798991552403cee48bf50",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7038,8 +7068,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "0bcdd89fe70780bbb584305e08485ac0f281d51fa82182d35300400cd3414984",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "4a3a34854a05a4cb9f643b748f6f77f89809d58897ec835217491e2be9dda968",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -7081,10 +7111,15 @@
       "sha256": "a90b4d5fb49c657c4a67333e56a2122d00a7e2c03bd30f2ccb3cc0730bffd40c",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
+    "crates/kernel/src/store/deadlines.rs": {
+      "status": "unproved",
+      "sha256": "d0746eac94dff559b21bb84e17faedc31c59fe5e5c59ded276b27448fa3648bd",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "dcd184e8b2fe27376c1f03df3491b814f15e13d3d1d4a479342ac550ecaa6795",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "d7b784c54c5a024576ac16f2cc2fdc6237f1f90ced05ceeab7e536e812b0e9cc",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
@@ -7093,8 +7128,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "3fece457683414f965afda5ceb27fb738ae4ea4aac1cfcbdee1b8ab0f11d568a",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "ba08d570f6f334e306cda02f9343efe2ab7b4fcfbb9850d4a2e5c31d34748879",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -7108,18 +7143,18 @@
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
-      "sha256": "73dcd0497ff17dfd1423755ad1a92fa6a38e27c253e4672f7c1a422c6f6f638c",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "adc5997214151c98b07ccc3c7a2646334a9781f4eb31a2247ed7b1d4e469403e",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "0d25ab4932d17544fa6f62c7e97df382dc417054fb14cb0ff393d9235c2718fb",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "ec61bfb53930af24151fc703357aa11fe82dccf4010d2c6f9fe59ab7af3c8661",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
-      "sha256": "1f941986a70902438f96a5247ce3da1ae29ddaf55a5d7d9877307ce69e3695e5",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "898dfd8dde492938c26444a464a2081dd5502282ce4e441e74e27fc397296d62",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/src/terms_tests.rs": {
       "status": "unproved",
@@ -7193,13 +7228,18 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "d431f3c651ff2b75e8925b90d3759e8aa21782dfa3de9f1ee15cd0c0c39d0a74",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "3acc93725259b890cd266b2da765f9a5b0fb5022be3802c462edbae3c1fd67e2",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
       "sha256": "c7e6ab43cdd997801b308c788cb4ae31e39b6fcc968dc30e9f6c65fa50e9c995",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+    },
+    "crates/kernel/tests/pg_deadlines.rs": {
+      "status": "unproved",
+      "sha256": "592143ebb7f1bca65973a046044ec785fde9bd21b13e86fd29f78f6425c50dd6",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
@@ -7208,13 +7248,13 @@
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "b7fc900f16d961b91150cc9c3075619d28c0b0811df2b1da54c60d956fb8d15a",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "40994fab035afadc00241937f0f34f8874efa4dd1427f9386a5438c87dfae040",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "b1a3a496f4a245e4b713fe2ea87974d3fc06475fe8143b73fcb86173bbcb83d9",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "53551842e547611201b9231e7b42fd9556efabc2d5503558b36fe8ed44c35ffc",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/load/src/clients.rs": {
       "status": "unproved",
@@ -9903,8 +9943,8 @@
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "f59c98505f12f67603f6aa7b8510623234e663648191f33eff3f53692ad17dcf",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "25765da517b581e915079d7e4421b154fef3d6f5f39d8df73d73cf89ba870e80",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -9923,8 +9963,8 @@
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
-      "sha256": "a5d91110c73ad512ce64db06cc7e04c824d2df56e66d72f261302d36810ff90e",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "d9db97d1f9c4747e01176aaf20acd918762bca9feda62064259d6caf18abcfd4",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -9938,8 +9978,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "8b5cb68782d19e557de1ffeb92f69b80f1583cb6fbf5df964850799cad2e79b6",
-      "review": "App Studio merge lineage, example bench and sandbox service endpoints; approval.rs still decides through the unchanged app_package_authorized rule, applied to the one operator entry of the audience, and a live shop never reads the sandbox pins"
+      "sha256": "de7ec86fa0fa40aded52627b6364be58a44bdb8b756e4e4e8392e4a66d91fbf3",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -10233,8 +10273,8 @@
     },
     "src/commerce/settings_guards.rs": {
       "status": "unproved",
-      "sha256": "23ecee67d48142fd69a771fa2dcc037d81b3c4ba4715c90c91c02d4e7b6c1ce6",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "f1dc8da0fc6b4bd9b4de6ae492400c451cdd12cfc1292c41fcf9785bef57ae89",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/commerce/settings_patch.rs": {
       "status": "unproved",
@@ -10533,8 +10573,8 @@
     },
     "src/history/restore.rs": {
       "status": "unproved",
-      "sha256": "60ab478ac806b7edeec13a4c25a978f6d57b0f2901826a99d6d03e5df40ff46f",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "fa3cded0266495b63a46b2440a6a291b15e4566d18de5386d59597ad7502940d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/history/routes.rs": {
       "status": "unproved",
@@ -10658,8 +10698,8 @@
     },
     "src/marketing/lifecycle.rs": {
       "status": "unproved",
-      "sha256": "92ea1e270e3e69ebc0429fa0a2c9f4fde8802953756bfd0b567824105cbb35c8",
-      "review": "F7: marketing configuration, channel admission and flow templates move into components"
+      "sha256": "ade25b69ecdac2072b6f757f710a4573fb0c3081cda9a53e69daa0f8fa447b8d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/marketing/metadata.rs": {
       "status": "unproved",
@@ -10668,8 +10708,8 @@
     },
     "src/marketing/mod.rs": {
       "status": "unproved",
-      "sha256": "71afaf3dea75572d7dfa8feba1b59967908089adfbe0d1a28b132be8d4ecd440",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "f42452beef6468581b893c0c4dfe58241904d963819572eca6298efe2f70a049",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/marketing/pipeline_runtime.rs": {
       "status": "unproved",
@@ -10723,8 +10763,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "3d8073e1e9a1d643835d277aa03f43aa434d1473eddf0095648cdb7be2aee808",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "f6e144621d9ca9a8fe8b3f865c0abdaf365723f995d6181bee4dae1459110c69",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10738,8 +10778,13 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "9b6ea2dfb1adf1bef2111399e17b5d94e7abeb7435e8026eb25dde5ceeca06f5",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "09f6a4db477a8733cd79a9d795fafa2483e43aba3019dbb98f29331b3bf713bd",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
+    "src/modular_commerce/due.rs": {
+      "status": "unproved",
+      "sha256": "16e62fe06dabb7599dbe92b437758c3e29a98909cfad58fab7731b5bab64d952",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
@@ -10758,8 +10803,8 @@
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "c96e6e60decdc214664aac3e1e71ebd27a9d378cc553b552568a5586a7b66136",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "e96820a4215e7487c5e5e35c7018455bc19ae744ddd9987d432fab9dafb362d5",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -10771,10 +10816,15 @@
       "sha256": "c08a300d16663d6536a1d08868227104c5ff2c03ff8e4ae54c26ca352f3dbd25",
       "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
     },
+    "src/modular_commerce/relations.rs": {
+      "status": "unproved",
+      "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "b41268dc07029bec78280e30e708436cefea0aaae73d503a7c79bb350fd445e7",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "15ddb24dc5e108455a72790c30d7cc41d1caf404d79f91d3bfc5f8a519ee70c7",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11143,8 +11193,8 @@
     },
     "src/platform/outbox.rs": {
       "status": "unproved",
-      "sha256": "75193c637afb36f881d607caffef674ca32ab06302cffbec965cded2aff06ad6",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "db76f7b048c6f32f91bf54eb176c8b6134f13f46c4657abdeb111505bb2560b9",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/platform/provision.rs": {
       "status": "unproved",
@@ -11223,8 +11273,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "f8ec0c5c245c04c99d1a1d7c16c2cb7ff8f58085de88f3de986e1ea5cfb21181",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart, order and payment functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "284af2e3121b1dce2ebf3f9cfdec4d393d34f0576df8ce352536ca504845726a",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -11243,8 +11293,8 @@
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
-      "sha256": "fe1fa65631ee47a1ace5ae5640121bd3666f23591c59ca931a4c9a7f196a1b65",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "77823553c0cb22227c99d1afccec8f4884aa319236adcf64690311ff6d09ab2f",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
@@ -11253,13 +11303,13 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "73514897a1094ea930ec8bdd17ee4959fc0046a50aa5048b4e2d4e43decbc227",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "99eab7ef07b5ea7ce32bfed099561a4903ed36685e8c72ea796ddf73c8424ba3",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "b2a9b41fdec4b522d47008947d868764df17b76ae7288848505d29682e822dac",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "42909e87e7a0f54713e3b422dbb1e1767df72b2e296583a69212bdf2fd4c69fd",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -11268,8 +11318,8 @@
     },
     "src/ports/orders_kernel/opening.rs": {
       "status": "unproved",
-      "sha256": "a713b35fcb0533502ee568ea8149213a087a7803292d37238194864d802b3d55",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "d98c6eae041a727980ba262408f0f631a55f6fe6e030964a2953bb06c93e51c3",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -11466,6 +11516,11 @@
       "sha256": "cf51a980c32a5c24c674d688cb3cda84b66d8755050123f011f85f0cff609012",
       "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
     },
+    "src/store/kernel_events.rs": {
+      "status": "unproved",
+      "sha256": "d10c815c18e332b9fb27ca86bf4bd09db398f68808374630f74c6fb3344d8538",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "src/store/migrations.rs": {
       "status": "unproved",
       "sha256": "b912eff8a43dc4c5d7d943cc31b48902a9b89a090274e88b1758e2ecb5d2f2d6",
@@ -11478,8 +11533,8 @@
     },
     "src/store/process.rs": {
       "status": "unproved",
-      "sha256": "742bf0de0e446edd7b1e8f4761e678ba257587bf32386bcccaec2ad34bde3cff",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "86b8de5ed55208527a5be15a30fcde2a768c725074d8a30489e2140a96d6008d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/store/provision.rs": {
       "status": "unproved",
@@ -11498,8 +11553,8 @@
     },
     "src/store.rs": {
       "status": "unproved",
-      "sha256": "f42debc3b5fd287ffc7ac6282bb3c7c9714554a9d75e75b5fe52b7555a167a6b",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "72a3a4435f3ed99dd410528ea81319506c3971f2724ce6ec8468aad2eb1fdb6e",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/storefront_islands.rs": {
       "status": "unproved",
@@ -11623,8 +11678,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "d7e66b10bcf2f8da873b9e0d7399028e3c7f728ca29e01334fc097dc2089a95b",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "f87f67892b1ecf3a6c14e5b23eefc8a16094a3973bd86aec07d2f67c20bd7836",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     }
   },
   "inputs": {
@@ -11776,6 +11831,10 @@
       "sha256": "31864b357b60e3d8c11a9e377ec5276939b85bae25bb8c7d4701e073b95b178f",
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
+    "components/core/migrations/0029-kernel-deadlines.sql": {
+      "sha256": "95fc5e92e109c0421086a0ca2cd391ec5eeef4a025eb39a896c67ddeeb542d24",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -11839,6 +11898,10 @@
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/marketing/migrations/0029-automation-inputs.sql": {
+      "sha256": "b72097203ad79c641360c24eb2ed761dbf9eb1bc006784964b5ce65f9443e273",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components/orders/migrations/0001-baseline.sql": {
       "sha256": "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
@@ -11940,9 +12003,13 @@
       "sha256": "e6bb4d3f9541d4bd3d9905478577288d1e1d765718a22736b614be1a7b30cb07",
       "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
+    "components/studio/migrations/0029-input-history.sql": {
+      "sha256": "0faa6299d19294bc12830a10c53430cd5f0a17ebe2bebb253147308bc22ed2ec",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+    },
     "components.json": {
-      "sha256": "5d783c308095f08ba8c283dfeafcb872619505e1a1a7b411d18118f5d4d74057",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "c2c1338c94bc8c5f48a1ae6aa91cd5de15b12a4531c06b09c318a2814c064485",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "components.lock.json": {
       "sha256": "62cc309ccdc1ba24a87a084326187c45f0a89ed0b10ea1101dd19c523f45e9e1",
@@ -12097,8 +12164,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "f0ab1c057d29f5b48c55546f75f1012bd84b663a9b9ef47cd88c2dde8fda7891",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "4d095c72e3a5deb6895330ef676bbd71416cacd71268e8d5044cdb920518780d",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12329,8 +12396,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d2f47141778a7834314443f9bf817a6be5c3044a4341173ccb1f2144636cf3bf",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "ed552e5e3e4aeb9053a480ccca03d453fedcfe9ebc9f2c9c1d570d63a787af2c",
+      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

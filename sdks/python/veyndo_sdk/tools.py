@@ -2196,10 +2196,19 @@ class CommerceModelsCompileInputComposeProfilesItem:
     """Part of the `CommerceModelsCompileInputComposeProfilesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     version: str = field(metadata={"json": "version"})
+    billing_periods: Optional[dict[str, Literal["day", "week", "month", "quarter", "year"]]] = field(default=None, metadata={"json": "billingPeriods"})
     products: Optional[dict[str, str]] = field(default=None, metadata={"json": "products"})
     resources: Optional[list[CommerceModelsCompileInputComposeProfilesItemResourcesItem]] = field(default=None, metadata={"json": "resources"})
     tariffs: Optional[dict[str, CommerceModelsCompileInputComposeProfilesItemTariffsValue]] = field(default=None, metadata={"json": "tariffs"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceModelsCompileInputRelationsItem:
+    """Part of the `CommerceModelsCompileInputRelationsItem` tool contract."""
+    from_: str = field(metadata={"json": "from"})
+    kind: Literal["depends_on", "parallel"] = field(metadata={"json": "kind"})
+    to: str = field(metadata={"json": "to"})
 
 
 @dataclass
@@ -2210,6 +2219,7 @@ class CommerceModelsCompileInput:
     root_id: str = field(metadata={"json": "rootId"})
     compose_profiles: Optional[list[CommerceModelsCompileInputComposeProfilesItem]] = field(default=None, metadata={"json": "composeProfiles"})
     preview_only: Optional[bool] = field(default=None, metadata={"json": "previewOnly"})
+    relations: Optional[list[CommerceModelsCompileInputRelationsItem]] = field(default=None, metadata={"json": "relations"})
     reviewed_digest: Optional[str] = field(default=None, metadata={"json": "reviewedDigest"})
     version_req: Optional[str] = field(default=None, metadata={"json": "versionReq"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -2676,10 +2686,10 @@ class AutomationCatalogOutput:
     action_facts: Optional[list[Any]] = field(default=None, metadata={"json": "actionFacts"})
     apps: Optional[list[Any]] = field(default=None, metadata={"json": "apps"})
     complete_upstream_condition_catalog: Optional[bool] = field(default=None, metadata={"json": "completeUpstreamConditionCatalog"})
+    field_kinds: Optional[Any] = field(default=None, metadata={"json": "fieldKinds"})
     fields_: Optional[list[str]] = field(default=None, metadata={"json": "fields"})
     flow_catalog_version: Optional[int] = field(default=None, metadata={"json": "flowCatalogVersion"})
-    kernel_bridge: Optional[Any] = field(default=None, metadata={"json": "kernelBridge"})
-    kernel_lifecycle_events: Optional[list[Any]] = field(default=None, metadata={"json": "kernelLifecycleEvents"})
+    input_kinds: Optional[list[str]] = field(default=None, metadata={"json": "inputKinds"})
     pipeline_contract: Optional[Any] = field(default=None, metadata={"json": "pipelineContract"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
     upstream: Optional[str] = field(default=None, metadata={"json": "upstream"})
@@ -2696,8 +2706,10 @@ class AutomationListInput:
 @dataclass
 class AutomationListOutput:
     """Part of the `AutomationListOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2711,7 +2723,7 @@ class AutomationSaveInput:
     TOOL: ClassVar[str] = "automation.save"
     data: Any = field(metadata={"json": "data"})
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
     validate_only: Optional[bool] = field(default=None, metadata={"json": "validateOnly"})
 
@@ -2719,8 +2731,10 @@ class AutomationSaveInput:
 @dataclass
 class AutomationSaveOutput:
     """Part of the `AutomationSaveOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2733,14 +2747,16 @@ class AutomationDependenciesInput:
     """Input of the `automation.dependencies` tool contract."""
     TOOL: ClassVar[str] = "automation.dependencies"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
 
 
 @dataclass
 class AutomationDependenciesOutput:
     """Part of the `AutomationDependenciesOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2753,15 +2769,17 @@ class AutomationDeleteInput:
     """Input of the `automation.delete` tool contract."""
     TOOL: ClassVar[str] = "automation.delete"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
 
 
 @dataclass
 class AutomationDeleteOutput:
     """Part of the `AutomationDeleteOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2779,8 +2797,10 @@ class AutomationPreviewInput:
 @dataclass
 class AutomationPreviewOutput:
     """Part of the `AutomationPreviewOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2798,8 +2818,10 @@ class AutomationImportInput:
 @dataclass
 class AutomationImportOutput:
     """Part of the `AutomationImportOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2821,8 +2843,10 @@ class AutomationCompareHistoryInput:
 @dataclass
 class AutomationCompareHistoryOutput:
     """Part of the `AutomationCompareHistoryOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -5945,7 +5969,7 @@ class KnowledgeCompileOutput:
 class MerchantHistoryInput:
     """Input of the `merchant.history` tool contract."""
     TOOL: ClassVar[str] = "merchant.history"
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     before: Optional[int] = field(default=None, metadata={"json": "before"})
 
@@ -5965,7 +5989,7 @@ class MerchantHistoryOutput:
 class MerchantHistoryVersionInput:
     """Input of the `merchant.history.version` tool contract."""
     TOOL: ClassVar[str] = "merchant.history.version"
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     version: int = field(metadata={"json": "version"})
 
@@ -5986,7 +6010,7 @@ class MerchantHistoryRestoreInput:
     """Input of the `merchant.history.restore` tool contract."""
     TOOL: ClassVar[str] = "merchant.history.restore"
     approve: Literal[true] = field(metadata={"json": "approve"})
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
     side: Literal["before", "after"] = field(metadata={"json": "side"})
@@ -7264,8 +7288,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected"},
     "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},
-    "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions and jobs"},
-    "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel or Flow write"},
+    "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs"},
+    "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only"},
     "automation.dependencies": {"component": "marketing", "read_only": False, "input": AutomationDependenciesInput, "description": "Inspect tenant-owned references and durable uses before deletion"},
     "automation.delete": {"component": "marketing", "read_only": False, "input": AutomationDeleteInput, "description": "Revision-bound deletion of unused tenant configuration"},
     "automation.preview": {"component": "marketing", "read_only": False, "input": AutomationPreviewInput, "description": "Evaluate a rule against an authoritative cart without effects"},
