@@ -214,6 +214,14 @@ def start_veyndo(scratch_url):
         raise RuntimeError(f"veyndo failed startup ({exc}):\n{logs[-2000:]}") from exc
 
 
+def kernel_tables():
+    """The tables the kernel's own migrations create."""
+    created = set()
+    for file in sorted((ROOT / "migrations/kernel").glob("*.sql")):
+        created.update(re.findall(r"(?im)^\s*CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(\w+)", file.read_text()))
+    return created
+
+
 def start_kernel_binary(scratch_url):
     assert KERNEL_BIN.exists(), f"Missing {KERNEL_BIN}; build workspace bins first"
     port = free_port()
@@ -235,7 +243,7 @@ def start_kernel_binary(scratch_url):
             st, body = http_req(base, "/health")
             last_err = (st, body)
             if st == 200 and body.get("mode") == "ring0-empty-host":
-                assert 15 <= body.get("tableCount", 0) <= 22, body
+                assert set(body["tables"]) == kernel_tables() and body["tableCount"] == len(body["tables"]), body
                 return proc, base, log_path, log_handle
         except Exception as exc:
             last_err = repr(exc)

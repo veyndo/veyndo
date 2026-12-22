@@ -238,6 +238,8 @@ def verify_overdue(shop):
         quoted = shop.execute('request_quote', {'offerId': 'care', 'offerVersion': 1, 'valuationInput': {
             'selectionKey': 'care', 'unitMinor': 1000, 'quantity': 1, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR', 'timeEpochSecs': 1}})['result']['quote']
         made.append(shop.execute('commit_agreement', {'quoteId': quoted['id']})['result']['agreement']['id'])
+    # A due moment is a whole second and lies up to half a second after the commit.
+    time.sleep(1)
     health = request('/api/merchant/health', headers=shop.auth)['due']['overdueMarks']
     assert health['due'] == 2, health
     workers = [Worker(), Worker()]
