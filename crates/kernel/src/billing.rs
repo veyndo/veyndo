@@ -104,6 +104,12 @@ impl BillingInterval {
         }
     }
 
+    /// Whether a key names a period of this length, also behind a `prefix:`.
+    pub fn names(self, period_key: &str) -> bool {
+        let own = period_key.rsplit(':').next().unwrap_or_default();
+        period_begin(own).is_some_and(|begin| self.period_at(begin).key == own)
+    }
+
     /// The first period that begins at a moment or after it.
     pub fn first_from(self, moment: i64) -> BillingPeriod {
         let running = self.period_at(moment);
@@ -234,6 +240,28 @@ mod tests {
         assert_eq!(named(BillingInterval::Week, "2027-01-01"), "2026-W53");
         assert_eq!(named(BillingInterval::Week, "2027-01-04"), "2027-W01");
         assert_eq!(BillingInterval::Month.period_at(-1).key, "1969-12");
+    }
+
+    #[test]
+    fn a_key_names_a_period_of_one_length_only() {
+        for (interval, own) in BillingInterval::ALL.into_iter().zip([
+            "2026-11-15",
+            "2026-W47",
+            "2026-11",
+            "2026-Q4",
+            "2026",
+        ]) {
+            for other in BillingInterval::ALL {
+                assert_eq!(other.names(own), other == interval, "{other:?} {own}");
+            }
+            assert!(interval.names(&format!("sub-1:{own}")));
+        }
+        for odd in ["", "November", "2026-13", "2026-11 ", "2026-11:usage"] {
+            assert!(!BillingInterval::Month.names(odd), "{odd}");
+        }
+        // No day of that date and no such ISO week: each would begin inside the next period.
+        assert!(!BillingInterval::Day.names("2026-11-31"));
+        assert!(!BillingInterval::Week.names("2025-W53"));
     }
 
     #[test]

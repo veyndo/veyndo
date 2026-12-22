@@ -110,6 +110,13 @@ live=call('/api/automation',session=a)
 assert next(f for f in live['flows']if f['id']=='staged_group')['data']['condition']['values']==['input:customerGroup:group_wholesale']
 assert next(i for i in live['inputs']if i['id']=='group_wholesale')['data']=={'kind':'customerGroup','value':'wholesale'}
 passed('A released flow takes the names of its shop-specific values along and is refused without them')
+call('/api/automation/inputs/group_wholesale',{'revision':1,'data':{'kind':'customerGroup','value':'dealers'}},a,stage,method='PUT')
+changes={c['key']:c for c in call('/api/environments/'+stage+'/diff',session=a)['changes']}
+call('/api/workspace/members/'+reader['user']['id'],{'role':'viewer','active':True,'permissions':['team.manage','settings.read','settings.write','automation.read','automation.manage']},a,method='PUT')
+call('/api/environments/'+stage+'/release',pick('input:group_wholesale'),reader,expected=403)
+call('/api/environments/'+stage+'/release',pick('input:group_wholesale'),a)
+assert next(i for i in call('/api/automation',session=a)['inputs']if i['id']=='group_wholesale')['data']['value']=='dealers'
+passed('Releasing a value a live flow acts on requires the rights of that flow')
 passed('App-data publication requires app administration; Flow publication checks native action rights and rebinds its current actor')
 # Selectively publishing a POS channel must initialize the same native cash/pickup defaults.
 pos={'name':{'en-GB':'Staged register'},'kind':'pos','active':True,'locales':['en-GB','de-DE'],'productIds':[],'pos':{'country':'DE','columns':4}}

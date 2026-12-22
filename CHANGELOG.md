@@ -5,6 +5,8 @@
 - A worker closes the billing periods of agreements whose model states `billingPeriods`, and marks late obligations as
   overdue. Shop health, `/api/platform/backlogs` and `veyndo_due_work_*` show what waits. See
   [billing periods and late obligations](docs/modular-business-models.md#billing-periods-and-late-obligations).
+  Such an agreement takes readings only for periods of its interval that are still billed. `records/usage` returns
+  `closedBy`, `orders/{id}/obligations` returns `overdueAt`.
 - Eight new events: `agreement.committed`, `obligation.satisfied`, `obligation.overdue`, `usage.period_closed`,
   `rental.handed_over`, `rental.returned`, `entitlement.changed` and `payout.released`. `flowCatalogVersion` is 3.
 - Rules in flows ask about [the agreement behind an order](docs/automation.md#what-an-order-still-owes).

@@ -110,6 +110,20 @@ pub fn authorize_flow(h: &RequestContext, f: &Flow) -> Result<()> {
     Ok(())
 }
 
+/// A value a flow sends or acts on is part of that flow: whoever changes it holds the rights of every flow that names it.
+pub async fn authorize_input(
+    tx: &mut Transaction<'_, Postgres>,
+    t: &str,
+    h: &RequestContext,
+    input: &str,
+) -> Result<()> {
+    for flow in inputs::flows_naming(tx, t, input).await? {
+        let flow: Flow = serde_json::from_value(flow).map_err(|_| bad("Invalid flow"))?;
+        authorize_flow(h, &flow)?;
+    }
+    Ok(())
+}
+
 /// The JSON fields `validate_draft` reads, typed as it reads them.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -318,6 +332,7 @@ pub async fn save<H: ConfigurationHost>(
             &[(id.to_string(), Input::read(&data)?.kind)].into(),
             &current,
         )?;
+        authorize_input(&mut tx, &t, h, id).await?;
     }
     if kind == "flows" {
         validate_flow_config(host, &mut tx, &t, h, &data).await?;

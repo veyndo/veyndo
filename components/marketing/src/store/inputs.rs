@@ -1,5 +1,5 @@
 //! The named inputs of a shop: put in place for a definition that names them, added when a save names a value, and emptied when they hold the address of a person who is forgotten.
-use crate::domain::inputs::{self, Input, InputKind, Inputs};
+use crate::domain::inputs::{self, Input, Inputs};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
@@ -118,8 +118,8 @@ pub async fn require(conn: &mut PgConnection, tenant: &str, definition: &Value) 
 /// another address is left without a value, so what names it stops and says so.
 pub async fn forget(conn: &mut PgConnection, tenant: &str, address: &str) -> Result<Vec<String>> {
     let rows = sqlx::query!(
-        r#"SELECT id,data->>'value' AS "value!" FROM automation_inputs
-           WHERE tenant=$1 AND data->>'kind'='mail' AND strpos(lower(data->>'value'),lower($2))>0 FOR UPDATE"#,
+        r#"SELECT id,data FROM automation_inputs
+           WHERE tenant=$1 AND strpos(replace(lower(data->>'value'),'%40','@'),lower($2))>0 FOR UPDATE"#,
         tenant,
         address
     )
@@ -127,24 +127,35 @@ pub async fn forget(conn: &mut PgConnection, tenant: &str, address: &str) -> Res
     .await?;
     let mut held = Vec::new();
     for row in rows {
-        let addresses = || row.value.split(',').map(str::trim);
-        let others: Vec<&str> = addresses()
-            .filter(|other| !other.eq_ignore_ascii_case(address))
-            .collect();
-        if others.len() == addresses().count() {
+        let Some(input) = inputs::without_address(&Input::read(&row.data)?, address) else {
             continue;
-        }
-        let value = Some(others.join(", ")).filter(|rest| !rest.is_empty());
-        let kind = InputKind::Mail;
+        };
         sqlx::query!(
             "UPDATE automation_inputs SET data=$3,revision=revision+1 WHERE tenant=$1 AND id=$2",
             tenant,
             row.id,
-            json!(Input { kind, value })
+            json!(input)
         )
         .execute(&mut *conn)
         .await?;
         held.push(row.id);
     }
     Ok(held)
+}
+
+/// The flows of the shop that name an input, with every value of the shop or a stand-in in place.
+pub async fn flows_naming(
+    conn: &mut PgConnection,
+    tenant: &str,
+    input: &str,
+) -> Result<Vec<Value>> {
+    let values = of_shop(&mut *conn, tenant).await?;
+    let flows = sqlx::query_scalar!("SELECT data FROM commerce_flows WHERE tenant=$1", tenant)
+        .fetch_all(conn)
+        .await?;
+    Ok(flows
+        .into_iter()
+        .filter(|flow| inputs::names(flow, input))
+        .map(|flow| inputs::filled(&flow, &values))
+        .collect())
 }

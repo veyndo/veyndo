@@ -2,7 +2,7 @@
 //!
 //! Shops take turns with one bounded step each, so none of them waits for another one's backlog. A step is one
 //! transaction: a worker that stops in the middle leaves the period open, and another worker takes it up again.
-use super::metering::bill_due_period;
+use super::metering::{bill_due_period, hold_meters};
 use super::{host_kernel_registry, kernel_store_for_app, map_kernel_err};
 use crate::foundation::App;
 use std::future::Future;
@@ -10,7 +10,7 @@ use std::pin::Pin;
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::Result;
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
-use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::store::{PeriodClaim, PgKernelStore};
 use veyndo_orders::store::deadlines;
 
 /// How many shops one pass serves before the worker looks for its next wake-up.
@@ -96,18 +96,29 @@ async fn close_period(a: &App, shop: &str) -> Result<bool> {
         return Ok(false);
     };
     let closed = async {
-        let owed =
-            PgKernelStore::owes_period_in_conn(&mut tx, shop, &due.agreement_id, &due.period_key)
+        let agreement = PgKernelStore::get_agreement_in_conn(&mut tx, shop, &due.agreement_id)
+            .await
+            .map_err(map_kernel_err)?;
+        let subscriptions = hold_meters(&mut tx, shop, &agreement).await?;
+        let mut claim =
+            PgKernelStore::period_claim_in_conn(&mut tx, shop, &agreement.id, &due.period_key)
                 .await
                 .map_err(map_kernel_err)?;
-        if owed {
-            bill_due_period(&mut tx, shop, &due.agreement_id, &due.period_key, &|rule| {
+        // Whoever cancels an order owes no base fee for the days it stood; usage somebody measured stays owed.
+        if claim == PeriodClaim::Last
+            && deadlines::is_cancelled(&mut tx, shop, &agreement.id).await?
+        {
+            claim = PeriodClaim::Ended;
+        }
+        if !matches!(claim, PeriodClaim::NotYet | PeriodClaim::Ended) {
+            let bill = (subscriptions.as_slice(), due.period_key.as_str());
+            bill_due_period(&mut tx, shop, &agreement, bill, &|rule| {
                 agreed_rule(host_kernel_registry(), shop, rule)
                     .map_err(|missing| loaded.as_ref().err().cloned().unwrap_or(missing))
             })
             .await?;
         }
-        PgKernelStore::plan_next_period_in_conn(&mut tx, shop, &due, owed)
+        PgKernelStore::plan_next_period_in_conn(&mut tx, shop, &due, claim)
             .await
             .map_err(map_kernel_err)
     }

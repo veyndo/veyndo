@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT node_key AS \"key!\", extract(epoch FROM due_at)::bigint AS \"due_at?\",\n                  extract(epoch FROM overdue_at)::bigint AS \"overdue_at?\"\n           FROM kernel_obligations WHERE tenant = $1 AND agreement_id = $2 AND due_at IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "node_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "due_at?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "overdue_at?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "07f026445def2dac24147af6efd8bea1b10bbb20ff5039b2378d168a67dbe773"
+}

@@ -20,6 +20,8 @@ pub struct PeriodRecord {
     pub total_minor: Option<i64>,
     pub currency: Option<String>,
     pub tariff_version: Option<String>,
+    /// Who closed the period: `shop` when it was over and nobody had closed it, else `member`. The history says it.
+    pub closed_by: Option<String>,
     /// Whether the agreement of the subscription states a tariff; without one its periods cannot be billed.
     pub priced: bool,
     #[serde(skip)]

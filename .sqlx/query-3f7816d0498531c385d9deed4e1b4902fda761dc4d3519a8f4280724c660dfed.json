@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT period_key AS \"period_key!\" FROM public.kernel_billing_schedule WHERE tenant = $1 AND agreement_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_billing_schedule",
+            "name": "period_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3f7816d0498531c385d9deed4e1b4902fda761dc4d3519a8f4280724c660dfed"
+}

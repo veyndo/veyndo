@@ -26,6 +26,8 @@ type Obligation = {
   /** The open steps that come first. */
   waitsFor: string[];
   dueAt: number | null;
+  /** When the shop itself marked the step overdue. */
+  overdueAt: number | null;
   record: {
     kind: RecordKind;
     id: string;
@@ -136,6 +138,13 @@ export default function OrderObligationsPanel({
           {step.dueAt
             ? date(new Date(step.dueAt * 1000).toISOString())
             : r("noDate")}
+          {step.overdueAt && (
+            <small className="grid-secondary">
+              {r("markedOverdue", {
+                date: date(new Date(step.overdueAt * 1000).toISOString()),
+              })}
+            </small>
+          )}
         </td>
         <td>
           {step.actions.length

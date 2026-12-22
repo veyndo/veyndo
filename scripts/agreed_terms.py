@@ -140,9 +140,13 @@ class Shop:
             'x-commerce-total-minor': str(minor(cart['price']['totalPrice'])), 'x-commerce-currency': 'EUR'})
 
 
-def metered_plan(shop, sku, plan, version, per_unit):
+def metered_plan(shop, sku, plan, version, per_unit, period=None):
     """Publish a version of the plan, and the cart line that buys it."""
-    publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': per_unit}, version, product=sku)
+    publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': per_unit}, version, product=sku, period=period)
+    return metered_line(shop, sku, plan, version)
+
+
+def metered_line(shop, sku, plan, version='1.0.0'):
     return {'referencedId': sku, 'quantity': 1, 'offer': {
         'offerId': f'offer:{plan}@{version}', 'offerVersion': 1, 'lineId': 'usage-billing:usage-meter',
         'subject': {'tenant': shop.tenant, 'source': 'orders', 'resourceType': 'meter', 'id': 'water', 'version': '1'},

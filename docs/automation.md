@@ -55,9 +55,14 @@ name in its place, `input:<kind>:<name>`, and every shop keeps its own value und
   (`{"revision": 1, "data": {"kind": "mail", "value": "orders@example.test"}}`). Studio shows them below the rule or
   flow. The value has to fit its kind, and the kind of a saved input stays. An input in use cannot be deleted. One that
   a promotion or a setting needs through a rule cannot be emptied.
+- **Rights.** Whoever changes, restores or releases the value of an input needs `automation.manage` and the rights of
+  every flow that names it, the same as for saving that flow.
 - **Kinds:** `customerGroup`, `salesChannel`, `product`, `category`, `manufacturer`, `productStream`, `propertyGroup`,
   `propertyOption`, `shippingMethod`, `paymentMethod`, `taxRate`, `knowledgeSource`, `mail`, `webhook` and `text`. The
   catalog routes list them in `inputKinds`.
+
+A customer number and the ID of a record in a compared event field (`productId`, `customerId`) become inputs as well,
+of the kind `text` where no other fits.
 
 What means the same in every shop stays literal: countries, currencies, languages, states, tags and the main channel
 `default`. So does text with a placeholder, and text with an address inside a sentence. In the arguments of an app
@@ -67,7 +72,7 @@ an input: it belongs to one person's private workspace.
 
 A release from a sandbox carries inputs as units of their own (`input:<name>`). A rule or flow whose names the live
 shop does not know is refused with the names that are missing. Erasing a customer takes their address out of every
-input and its history.
+input and its history; a text or web address that holds it loses its value.
 
 ## Starting configuration and lifecycle
 

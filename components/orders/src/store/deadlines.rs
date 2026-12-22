@@ -2,6 +2,7 @@
 use crate::domain::kernel_steps::CAPTURE_PAYMENT;
 use serde::Serialize;
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_core::Result;
 
 /// A statement over the late obligations, named `late` with `tenant`, `id` and `since`; `$1` is the type of a payment.
@@ -53,6 +54,50 @@ pub async fn late(conn: &mut PgConnection, tenant: &str, limit: i64) -> Result<V
     )
     .fetch_all(conn)
     .await?)
+}
+
+/// Whether the order behind an agreement was cancelled.
+pub async fn is_cancelled(conn: &mut PgConnection, tenant: &str, agreement: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM kernel_agreements a JOIN orders o ON o.tenant = a.tenant
+                         AND o.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$')
+                         WHERE a.tenant = $1 AND a.id = $2 AND o.data->>'state' IN ('cancelled', 'canceled')) AS "cancelled!""#,
+        tenant,
+        agreement
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
+/// When an obligation is due by its agreement, and when the shop marked it overdue.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Moments {
+    pub due_at: Option<i64>,
+    pub overdue_at: Option<i64>,
+}
+
+/// The moments of every obligation of an agreement that has one, by its key.
+pub async fn moments(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &str,
+) -> Result<BTreeMap<String, Moments>> {
+    let rows = sqlx::query!(
+        r#"SELECT node_key AS "key!", extract(epoch FROM due_at)::bigint AS "due_at?",
+                  extract(epoch FROM overdue_at)::bigint AS "overdue_at?"
+           FROM kernel_obligations WHERE tenant = $1 AND agreement_id = $2 AND due_at IS NOT NULL"#,
+        tenant,
+        agreement
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            let (due_at, overdue_at) = (row.due_at, row.overdue_at);
+            (row.key, Moments { due_at, overdue_at })
+        })
+        .collect())
 }
 
 /// What a step has not done yet although it is due.

@@ -344,32 +344,55 @@ async fn subscriptions(
     })
 }
 
-/// Bill a period that is over for the shop itself. One a person closed before stays as it is.
+/// Wait for everybody who measures or bills one of the agreement's subscriptions, then for the agreement itself, and
+/// return those subscriptions. Everyone takes the two in this order, so all subscriptions come before the agreement.
+pub(super) async fn hold_meters(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<Vec<String>> {
+    let mut held = subscriptions(&mut *conn, tenant, agreement).await?;
+    held.sort();
+    for subscription in &held {
+        meters::hold(&mut *conn, tenant, subscription).await?;
+    }
+    PgKernelStore::lock_agreement_in_conn(&mut *conn, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    let mut now = subscriptions(conn, tenant, agreement).await?;
+    now.sort();
+    if now != held {
+        return Err(conflict(
+            "Another subscription of the agreement was measured at this moment; its periods are closed together",
+        ));
+    }
+    Ok(held)
+}
+
+/// Bill a period that is over for the shop itself, for the subscriptions [`hold_meters`] returned. One a person closed
+/// before stays as it is.
 pub(super) async fn bill_due_period(
     conn: &mut PgConnection,
     tenant: &str,
-    agreement_id: &str,
-    period: &str,
+    agreement: &Agreement,
+    (subscriptions, period): (&[String], &str),
     rules: &RuleLookup<'_>,
 ) -> Result<()> {
-    let agreement = PgKernelStore::get_agreement_in_conn(&mut *conn, tenant, agreement_id)
-        .await
-        .map_err(map_kernel_err)?;
-    for subscription in subscriptions(&mut *conn, tenant, &agreement).await? {
+    for subscription in subscriptions {
         let usage = Usage {
-            subscription: &subscription,
+            subscription,
             period,
             actor: SHOP_WORKER,
         };
         let billed =
             meters::billed_period(&mut *conn, tenant, usage.subscription, usage.period).await?;
-        let named = kernel_period(&agreement, usage.subscription, usage.period);
+        let named = kernel_period(agreement, usage.subscription, usage.period);
         let (_, closed) =
-            PgKernelStore::meter_period_in_conn(&mut *conn, tenant, agreement_id, &named)
+            PgKernelStore::meter_period_in_conn(&mut *conn, tenant, &agreement.id, &named)
                 .await
                 .map_err(map_kernel_err)?;
         if !closed {
-            bill(&mut *conn, tenant, Some(&agreement), &usage, billed, rules).await?;
+            bill(&mut *conn, tenant, Some(agreement), &usage, billed, rules).await?;
         }
     }
     Ok(())

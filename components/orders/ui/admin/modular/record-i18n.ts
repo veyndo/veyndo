@@ -632,6 +632,18 @@ const words = {
     "{amount} remboursés",
     "{amount} reembolsados",
   ],
+  closedByShop: [
+    "Closed by the shop itself",
+    "Vom Shop selbst abgeschlossen",
+    "Clôturé par la boutique elle-même",
+    "Cerrado por la propia tienda",
+  ],
+  closedByMember: [
+    "Closed by a member",
+    "Von einer Person abgeschlossen",
+    "Clôturé par une personne",
+    "Cerrado por una persona",
+  ],
   notBilled: [
     "Not billed yet",
     "Noch nicht abgerechnet",
@@ -741,6 +753,12 @@ const words = {
   dutyState: ["Status", "Status", "Statut", "Estado"],
   dutyParty: ["By whom", "Wer", "Par qui", "Quién"],
   dutyDue: ["Due", "Fällig", "Échéance", "Vence"],
+  markedOverdue: [
+    "Overdue; the shop noted it on {date}",
+    "Überfällig; vom Shop vermerkt am {date}",
+    "En retard ; noté par la boutique le {date}",
+    "Vencido; anotado por la tienda el {date}",
+  ],
   waitsFor: [
     "Waits for: {steps}",
     "Wartet auf: {steps}",

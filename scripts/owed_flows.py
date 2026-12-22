@@ -272,6 +272,13 @@ def inputs_of(shop):
     return {row['id']: row for row in request('/api/automation', headers=shop.auth)['inputs']}
 
 
+def colleague(shop, rights):
+    """Sign in as another member who holds exactly these rights."""
+    request('/api/workspace/roles/helper', {'revision': 0, 'data': {'name': named('Helper'), 'permissions': rights, 'active': True}}, shop.auth, method='PUT')
+    invited = request('/api/workspace/invitations', {'email': f'helper-{shop.tenant}@example.test', 'role': 'helper'}, shop.auth)
+    return request('/api/auth/accept', {'invitationToken': invited['token'], 'name': 'Helper', 'password': 'Synthetic-terms-2026!'})['token']
+
+
 def named_inputs(shop):
     """A saved flow names what belongs to one shop; another shop fills in its own and is told what is missing."""
     other = base.Shop('moved')
@@ -324,6 +331,20 @@ def named_inputs(shop):
     assert not any(value in everything for value in ours.values())
     request(AUTOMATION + 'inputs/mail', {'revision': 1, 'data': {'kind': 'mail', 'value': 'x@y.test'}}, {**shop.auth, 'Authorization': other.auth['Authorization']}, 403, method='PUT')
     check('In another shop the same flow does not run, not even its first step, and says which input has no value; with values it reaches that shop only')
+
+    member = {**shop.public, 'Authorization': 'Bearer ' + colleague(shop, ['automation.read', 'automation.manage'])}
+    elsewhere = {'kind': 'webhook', 'value': 'https://elsewhere.test/x'}
+    for right, headers in (('apps.manage', member), (None, shop.auth)):
+        answer = request(AUTOMATION + 'inputs/webhook', {'revision': 1, 'data': elsewhere}, headers, 403 if right else 200, method='PUT')
+        assert not right or right in json.dumps(answer), answer
+    history = request('/api/history/input/webhook', headers=member)['elements']
+    first = next(row for row in history if row['revision'] == 1)
+    request(f"/api/history/input/webhook/{first['id']}/restore", {'approve': True, 'revision': 2, 'side': 'after'}, member, 403)
+    request(f"/api/history/input/webhook/{first['id']}/restore", {'approve': True, 'revision': 2, 'side': 'after'}, shop.auth)
+    assert inputs_of(shop)['webhook']['data']['value'] == ours['hook']
+    save(shop, 'inputs', 'unused', {'kind': 'text', 'value': 'before'})
+    request(AUTOMATION + 'inputs/unused', {'revision': 1, 'data': {'kind': 'text', 'value': 'after'}}, member, method='PUT')
+    check('Whoever changes or restores a value a flow sends holds the rights of that flow; a value no flow names needs the right to automate only')
 
     # A definition stored before inputs existed: it runs as written and stays so until somebody saves it.
     before = copy.deepcopy({**notify, 'actor': stored['actor']})

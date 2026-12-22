@@ -450,13 +450,19 @@ describe("payouts", () => {
 
 describe("the other lists", () => {
   it("withholds amounts of metered periods and shows what is not billed yet", async () => {
-    const usage = (periodKey: string, state: string, priced = true) => ({
+    const usage = (
+      periodKey: string,
+      state: string,
+      priced = true,
+      closedBy: string | null = null,
+    ) => ({
       subscriptionId: "meter-7",
       periodKey,
       state,
       totalUnits: 150,
       meterUnit: "kWh",
       priced,
+      closedBy,
       totalMinor: null,
       currency: null,
       model: null,
@@ -466,15 +472,19 @@ describe("the other lists", () => {
       page(
         "usage",
         [
-          usage("2026-11", "rated"),
+          usage("2026-11", "rated", true, "shop"),
           usage("2026-12", "open"),
           usage("2026-10", "open", false),
+          usage("2026-09", "rated", true, "member"),
         ],
         { withheld: ["amounts"] },
       ),
     );
-    await waitFor(() => expect(screen.getAllByText("150")).toHaveLength(3));
-    const [rated, open, unpriced] = screen.getAllByRole("row").slice(1);
+    await waitFor(() => expect(screen.getAllByText("150")).toHaveLength(4));
+    const [rated, open, unpriced, byHand] = screen.getAllByRole("row").slice(1);
+    expect(rated).toHaveTextContent("Closed by the shop itself");
+    expect(byHand).toHaveTextContent("Closed by a member");
+    expect(open).not.toHaveTextContent("Closed by");
     expect(rated).toHaveTextContent("Not visible to your role");
     expect(open).toHaveTextContent("Not billed yet");
     expect(unpriced).toHaveTextContent("No tariff agreed");

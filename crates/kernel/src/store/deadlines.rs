@@ -21,6 +21,60 @@ pub struct DuePeriod {
     pub attempts: i32,
 }
 
+/// What an agreement owes for a period that is over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PeriodClaim {
+    /// Usage somebody measured, whatever has become of the line since.
+    Used,
+    /// The base fee of a line that was open to the end of the period.
+    Open,
+    /// The base fee of a line that ended within the period, its last one.
+    Last,
+    /// Nothing yet: the turn of the line comes after this period.
+    NotYet,
+    /// Nothing any more: every line ended before the period began.
+    Ended,
+}
+
+/// An obligation usage can be billed under, and from when to when it was open.
+struct MeteredLine {
+    metered: bool,
+    open: bool,
+    /// Whether it waited for another obligation when the agreement was committed.
+    waited: bool,
+    turn_at: Option<i64>,
+    ended_at: Option<i64>,
+}
+
+fn claim(lines: &[MeteredLine], begin: i64, end: i64) -> PeriodClaim {
+    let metered = lines.iter().any(|line| line.metered);
+    let billed = || lines.iter().filter(|line| line.metered || !metered);
+    if lines.is_empty() {
+        return PeriodClaim::Open;
+    }
+    // Without a metered line the agreement as a whole is billed, from its commit on.
+    let begun = |line: &MeteredLine| {
+        !metered || !line.waited || line.turn_at.is_some_and(|turn_at| turn_at < end)
+    };
+    let ended = |line: &MeteredLine| {
+        if line.open {
+            i64::MAX
+        } else {
+            // The end of a line from before the history is not known; it lies in no period of today.
+            line.ended_at.unwrap_or(i64::MIN)
+        }
+    };
+    if billed().any(|line| begun(line) && ended(line) >= end) {
+        PeriodClaim::Open
+    } else if billed().any(|line| begun(line) && ended(line) >= begin) {
+        PeriodClaim::Last
+    } else if billed().any(|line| !begun(line) && ended(line) >= end) {
+        PeriodClaim::NotYet
+    } else {
+        PeriodClaim::Ended
+    }
+}
+
 fn failed(what: &'static str) -> impl Fn(sqlx::Error) -> KernelError {
     move |e| KernelError::internal(format!("{what} failed: {e}"))
 }
@@ -135,29 +189,19 @@ impl PgKernelStore {
         .map_err(failed("take due billing period"))
     }
 
-    /// Whether an agreement still owes a period. It does until the obligations its usage is billed under are settled or
-    /// cancelled; the period in which that happens is the last one.
-    pub async fn owes_period_in_conn(
+    /// What an agreement owes for a period that is over.
+    ///
+    /// Its metered lines decide; an agreement without one is billed until all its obligations are settled. A line
+    /// begins when it is its turn and ends when it is settled or cancelled.
+    pub async fn period_claim_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
         agreement_id: &str,
         period_key: &str,
-    ) -> Result<bool, KernelError> {
-        let row = sqlx::query!(
+    ) -> Result<PeriodClaim, KernelError> {
+        let used = sqlx::query_scalar!(
             r#"
-            WITH nodes AS (
-                SELECT o.id, o.state, COALESCE(jsonb_typeof(o.payload->'tariff'), 'null') <> 'null' AS metered
-                FROM public.kernel_obligations o WHERE o.tenant = $1 AND o.agreement_id = $2
-            ), billed AS (
-                SELECT id, state FROM nodes WHERE metered OR NOT EXISTS (SELECT 1 FROM nodes n WHERE n.metered)
-            )
-            SELECT EXISTS (SELECT 1 FROM billed WHERE state IN ('pending', 'ready'))
-                   OR NOT EXISTS (SELECT 1 FROM billed) AS "open!",
-                   (SELECT EXTRACT(EPOCH FROM max(e.recorded_at))::bigint FROM public.kernel_state_events e
-                    WHERE e.tenant = $1 AND e.agreement_id = $2 AND e.entity_kind = 'obligation'
-                      AND e.event_type IN ('obligation.satisfied', 'obligation.cancelled')
-                      AND e.entity_id IN (SELECT id FROM billed)) AS "ended_at?",
-                   EXISTS (SELECT 1 FROM public.kernel_meter_readings m
+            SELECT EXISTS (SELECT 1 FROM public.kernel_meter_readings m
                            WHERE m.tenant = $1 AND m.agreement_id = $2 AND NOT m.period_closed
                              AND (m.period_key = $3 OR right(m.period_key, length($3) + 1) = ':' || $3)) AS "used!"
             "#,
@@ -165,15 +209,92 @@ impl PgKernelStore {
             agreement_id,
             period_key
         )
-        .fetch_one(conn)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(failed("read usage of the period"))?;
+        if used {
+            return Ok(PeriodClaim::Used);
+        }
+        let lines = sqlx::query_as!(
+            MeteredLine,
+            r#"
+            SELECT COALESCE(jsonb_typeof(o.payload->'tariff'), 'null') <> 'null' AS "metered!",
+                   o.state IN ('pending', 'ready') AS "open!",
+                   (SELECT EXTRACT(EPOCH FROM min(e.recorded_at))::bigint FROM public.kernel_state_events e
+                    WHERE e.tenant = o.tenant AND e.entity_kind = 'obligation' AND e.entity_id = o.id
+                      AND e.event_type = 'obligation.ready') AS "turn_at?",
+                   COALESCE((SELECT e.payload->>'state' FROM public.kernel_state_events e
+                    WHERE e.tenant = o.tenant AND e.entity_kind = 'obligation' AND e.entity_id = o.id
+                    ORDER BY e.seq LIMIT 1), o.state) = 'pending' AS "waited!",
+                   (SELECT EXTRACT(EPOCH FROM max(e.recorded_at))::bigint FROM public.kernel_state_events e
+                    WHERE e.tenant = o.tenant AND e.entity_kind = 'obligation' AND e.entity_id = o.id
+                      AND e.event_type IN ('obligation.satisfied', 'obligation.cancelled')) AS "ended_at?"
+            FROM public.kernel_obligations o WHERE o.tenant = $1 AND o.agreement_id = $2
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *conn)
         .await
         .map_err(failed("read billed obligations"))?;
-        let begun = || {
-            period_begin(period_key)
-                .zip(row.ended_at)
-                .is_some_and(|(begin, ended)| begin <= ended)
+        let begin = period_begin(period_key).unwrap_or_default();
+        let end = Self::agreement_terms_in_conn(conn, tenant, agreement_id)
+            .await?
+            .iter()
+            .find_map(|version| version.terms.billing)
+            .map_or(i64::MAX, |billing| billing.interval.period_at(begin).end);
+        Ok(claim(&lines, begin, end))
+    }
+
+    /// Refuse a period the shop never closes for an agreement it bills by itself: one of another length than agreed, and
+    /// one before the period that is billed next. Usage recorded there would never reach a bill.
+    ///
+    /// Periods from before the interval was agreed stay free; the merchant closes them.
+    pub(super) async fn admit_period(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+        period_key: &str,
+    ) -> Result<(), KernelError> {
+        let versions = Self::agreement_terms_in_conn(&mut *conn, tenant, agreement_id).await?;
+        let agreed = versions.iter().find_map(|version| {
+            let billing = version.terms.billing?;
+            Some((billing.interval, version.from_micros))
+        });
+        let Some((interval, agreed_from)) = agreed else {
+            return Ok(());
         };
-        Ok(row.open || row.used || begun())
+        let begin = period_begin(period_key);
+        let earlier = agreed_from
+            .zip(begin)
+            .is_some_and(|(from, begin)| begin.saturating_mul(1_000_000) < from);
+        if earlier {
+            return Ok(());
+        }
+        let Some(begin) = begin.filter(|_| interval.names(period_key)) else {
+            let own = begin.map(|begin| format!(", such as '{}'", interval.period_at(begin).key));
+            return Err(KernelError::validation(format!(
+                "the agreement is billed by {}; '{period_key}' is not the key of such a period{}",
+                interval.as_str(),
+                own.unwrap_or_default()
+            )));
+        };
+        let next = sqlx::query_scalar!(
+            r#"SELECT period_key AS "period_key!" FROM public.kernel_billing_schedule WHERE tenant = $1 AND agreement_id = $2"#,
+            tenant,
+            agreement_id
+        )
+        .fetch_optional(conn)
+        .await
+        .map_err(failed("read billing plan"))?;
+        match next {
+            Some(next) if period_begin(&next).is_some_and(|next| begin < next) => {
+                Err(KernelError::conflict(format!(
+                    "billing period '{period_key}' is closed; the agreement is billed from '{next}' on"
+                )))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// The subscriptions an agreement ever measured usage for, as its period keys name them. The empty name stands for
@@ -201,10 +322,12 @@ impl PgKernelStore {
         conn: &mut PgConnection,
         tenant: &str,
         due: &DuePeriod,
-        still_owed: bool,
+        claim: PeriodClaim,
     ) -> Result<(), KernelError> {
         let mut next = None;
-        if still_owed && let Some(begin) = period_begin(&due.period_key) {
+        if claim != PeriodClaim::Ended
+            && let Some(begin) = period_begin(&due.period_key)
+        {
             let versions =
                 Self::agreement_terms_in_conn(&mut *conn, tenant, &due.agreement_id).await?;
             // The interval never changes, so any version that states one names the length of the period just closed.
