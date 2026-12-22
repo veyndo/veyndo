@@ -1115,6 +1115,7 @@
         "src/demo_catalog.rs",
         "src/developer",
         "src/documents",
+        "src/eis_access.rs",
         "src/events.rs",
         "src/experience.rs",
         "src/extensibility",

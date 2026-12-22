@@ -715,6 +715,15 @@ async fn finish_build_run_with_bundle(
     })))
 }
 
+/// The kernel role a surface acts in: a shopper's surface offers what a buyer can execute, priced as the storefront prices it.
+fn action_role(surface: &str) -> &'static str {
+    if surface == "admin" {
+        "merchant"
+    } else {
+        veyndo_kernel::eis::buyer::BUYER
+    }
+}
+
 async fn glass_create_run_http(
     State(a): State<App>,
     h: RequestContext,
@@ -748,6 +757,9 @@ async fn glass_create_run_http(
         .get_model_lock(&t, &req.model_lock_id)
         .await
         .map_err(crate::modular_commerce::map_kernel_err)?;
+    if req.principal_id.is_some() {
+        crate::auth::permit(&h, "orders.read")?;
+    }
     let pid = req.principal_id.unwrap_or_else(|| {
         h.principal
             .user
@@ -757,7 +769,7 @@ async fn glass_create_run_http(
     let action_scope = RequestScope {
         tenant: t.clone(),
         principal_id: pid,
-        role: "merchant".into(),
+        role: action_role(&surface).into(),
     };
     let action_space = build_action_space_report(
         &store,
@@ -886,7 +898,7 @@ async fn glass_resume_run_http(
             .user
             .clone()
             .unwrap_or_else(|| "merchant".to_string()),
-        role: "merchant".into(),
+        role: action_role(&claimed.surface).into(),
     };
     let action_space =
         build_action_space_report(&store, registry, &project_lock, &action_scope, None)

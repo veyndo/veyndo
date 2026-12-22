@@ -1,0 +1,373 @@
+"""Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged."""
+from decimal import Decimal
+import hashlib
+import json
+import uuid
+
+EXECUTE = "/store-api/commerce/eis/execute"
+SPACE = "/store-api/commerce/eis/action-space"
+MERCHANT = "/api/merchant/commerce/eis"
+PASSWORD = "Synthetic-access-buyer-2026!"
+TABLES = (
+    "kernel_principals", "kernel_mandates", "kernel_allocations", "kernel_quotes", "kernel_agreements", "kernel_amendments",
+    "kernel_obligations", "kernel_ledger_accounts", "kernel_ledger_transactions", "kernel_ledger_entries",
+    "kernel_outbox_effects", "kernel_attestations", "kernel_meter_readings", "api_idempotency_keys",
+)
+
+
+class Shop:
+    """One synthetic shop with two signed-in customers, a published offer and one agreement per customer."""
+
+    def __init__(self, base, sql, http, register):
+        self.base, self.sql, self.http = base, sql, http
+        self.results, self.wrong = 0, []
+        self.tenant, self.owner, _, self.admin = register(base, "access")
+        self.other, _, _, self.other_admin = register(base, "access-other")
+        self.public = {"x-tenant": self.tenant}
+
+    def key(self, permissions):
+        _, made = self.http(
+            self.base, "/api/workspace/integrations", {"name": "access-" + uuid.uuid4().hex[:6], "permissions": permissions, "expiresInDays": 1},
+            headers={"Authorization": f"Bearer {self.owner}", **self.public}, expected=200)
+        return {"Authorization": f"Bearer {made['key']}", **self.public}
+
+    def customer(self, name, tenant=None):
+        """A registered customer: its session headers, stable account ID and kernel principal."""
+        tenant = tenant or self.tenant
+        email = f"{name}-{uuid.uuid4().hex[:8]}@example.test"
+        address = {"firstName": "Access", "lastName": "Buyer", "name": "Access Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+        _, made = self.http(
+            self.base, "/store-api/account/register",
+            {"name": "Access Buyer", "firstName": "Access", "lastName": "Buyer", "email": email, "password": PASSWORD, "billingAddress": address, "shippingAddress": address},
+            headers={"x-tenant": tenant}, expected=200)
+        account = self.sql(f"SELECT id FROM customers WHERE tenant='{tenant}' AND email='{email}'")
+        assert account, "registered customer has no account ID"
+        return {"headers": {"x-tenant": tenant, "x-customer-token": made["customerToken"]}, "id": account, "principal": f"principal:{account}", "email": email, "address": address}
+
+    def rows(self):
+        parts = " UNION ALL ".join(f"SELECT '{t}:'||to_jsonb(r)::text AS x FROM public.{t} r WHERE tenant='{self.tenant}'" for t in TABLES)
+        return self.sql(f"SELECT count(*)||':'||md5(coalesce(string_agg(x,'|' ORDER BY x),'')) FROM ({parts}) s")
+
+    def execute(self, headers, verb, args, key=None, principal=None, path=EXECUTE, **extra):
+        body = {"verb": verb, "args": args, **extra, **({"principalId": principal} if principal else {})}
+        status, payload = self.http(self.base, path, body, headers={**headers, "Idempotency-Key": key or uuid.uuid4().hex})
+        return status, payload
+
+    def space(self, headers, query="", path=SPACE):
+        return self.http(self.base, path + query, headers=headers)
+
+    def mcp(self, headers, verb, args, key=None):
+        """A tool call; the status of its answer is the problem's status or 200."""
+        _, payload = self.http(
+            self.base, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": f"eis.{verb}", "arguments": args}},
+            headers={**headers, "Idempotency-Key": key or uuid.uuid4().hex})
+        if "error" in payload:
+            return payload["error"]["code"], payload
+        result = payload["result"]
+        if result["isError"]:
+            return int(result["structuredContent"]["errors"][0]["status"]), result["structuredContent"]
+        return 200, result["structuredContent"]
+
+    def refused(self, name, expected, call):
+        """The call is refused with this status and changes no kernel row."""
+        before = self.rows()
+        status, payload = call()
+        self.results += 1
+        if status != expected:
+            self.wrong.append(f"{name}: expected {expected}, got {status} {json.dumps(payload)[:160]}")
+        elif self.rows() != before:
+            self.wrong.append(f"{name}: refused with {status}, but kernel rows changed")
+        return status, detail(payload)
+
+    def alike(self, name, expected, foreign, unknown):
+        """A foreign and an unknown ID get the same answer."""
+        one, two = self.refused(f"{name} (foreign)", expected, foreign), self.refused(f"{name} (unknown)", expected, unknown)
+        if one != two:
+            self.wrong.append(f"{name}: a foreign ID is answered {one}, an unknown one {two}")
+
+    def allowed(self, name, call):
+        status, payload = call()
+        self.results += 1
+        if status != 200:
+            self.wrong.append(f"{name}: expected 200, got {status} {json.dumps(payload)[:200]}")
+            return None
+        return payload
+
+    def holds(self, name, condition, shown=""):
+        self.results += 1
+        if not condition:
+            self.wrong.append(f"{name} {json.dumps(shown)[:240]}")
+
+
+def detail(payload):
+    errors = payload.get("errors") if isinstance(payload, dict) else None
+    return errors[0].get("detail") if errors else None
+
+
+def quote_args(offer="offer-access", **price):
+    return {"offerId": offer, "offerVersion": 1, "valuationInput": {"selectionKey": offer, "quantity": 1, **price}}
+
+
+PUBLISHED = {"unitMinor": 1500, "taxBps": 1000, "currency": "USD"}
+
+
+def obligation(key, debtor, creditor):
+    return {"nodeKey": key, "debtorParty": debtor, "creditorParty": creditor, "typeUri": f"veyndo:access:{key}", "payload": {}, "state": "ready", "triggerKind": "manual"}
+
+
+def blueprint(name, pinned=None):
+    return {
+        "modelId": name, "version": "1.0.0", "requiredCapabilities": ["orders.manage"], "pinnedPorts": pinned or {}, "parameters": {}, "values": {},
+        "obligations": [obligation("pay", "buyer", "merchant"), obligation("deliver", "merchant", "buyer")],
+        "edges": [], "submodels": [], "crossEdges": [], "exports": ["pay", "deliver"]}
+
+
+def provision(shop, one, two, wat):
+    """Offers, a pool, an evaluator and a mandate for the merchant, both customers and the shared guest principal."""
+    _, made = shop.http(
+        shop.base, f"{MERCHANT}/evaluators", {"portId": "access.flat", "version": "1.0.0", "sourceWat": wat, "unitSchema": {}}, headers=shop.admin, expected=200)
+    pin = {"portId": "access.flat", "version": "1.0.0", "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
+    people = [(one["principal"], one["id"]), (two["principal"], two["id"]), ("buyer", "guest")]
+    verbs = ["reserve_allocation", "request_quote", "commit_agreement", "submit_attestation"]
+    _, setup = shop.http(shop.base, f"{MERCHANT}/setup", {
+        "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}]
+        + [{"id": pid, "partyRef": party, "displayKind": "customer", "active": True} for pid, party in people],
+        "mandates": [{"id": "m-self", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "active": True}]
+        + [{"id": f"m-{party}", "principalId": pid, "role": "buyer", "allowedActions": verbs, "active": True} for pid, party in people],
+        "pools": [{"id": "pool-access", "owner": "access", "kind": "unit", "resourceId": "seat", "rev": 1, "capacity": 100, "unit": "unit"}],
+        "blueprints": [blueprint("access-plan"), blueprint("access-pinned", {"valuation": pin})],
+        "offers": [
+            {"id": "offer-access", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1500, "taxBps": 1000, "currency": "USD"}, "active": True},
+            {"id": "offer-pinned", "modelLockId": "access-pinned@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1500, "currency": "USD"}, "active": True},
+            {"id": "offer-unpriced", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {}, "active": True}],
+    }, headers=shop.admin, expected=200)
+    return setup["callerPrincipalId"]
+
+
+def agreement_for(shop, person):
+    """A merchant server acts for the customer on the storefront route: hold, quote and commit."""
+    def act(verb, args):
+        status, receipt = shop.execute(shop.admin, verb, args, principal=person["principal"])
+        assert status == 200, (verb, status, receipt)
+        assert receipt["actor"] == person["principal"], receipt["actor"]
+        return receipt["result"]
+    held = act("reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 900})["allocation"]["id"]
+    priced = {**quote_args(**PUBLISHED), "valuationPortId": "eval.linear@1.0.0"}
+    quote = act("request_quote", priced)["quote"]
+    assert quote["totalMinor"] == 1650, quote
+    made = act("commit_agreement", {"quoteId": quote["id"], "allocationIds": [held]})["agreement"]["id"]
+    due = dict(line.split("=") for line in shop.sql(
+        f"SELECT node_key||'='||id FROM kernel_obligations WHERE tenant='{shop.tenant}' AND agreement_id='{made}'").splitlines())
+    spare = act("request_quote", priced)["quote"]["id"]
+    hold = act("reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 900})["allocation"]["id"]
+    return {"agreement": made, "pay": due["pay"], "deliver": due["deliver"], "quote": spare, "allocation": hold}
+
+
+def attestation(owned, node="pay", **extra):
+    return {"agreementId": owned["agreement"], "obligationId": owned[node], "attestationType": node, "proofDigest": hashlib.sha256(node.encode()).hexdigest(), **extra}
+
+
+EFFECT = {"adapterId": "payout.webhook", "action": "payout", "payload": {"amountMinor": 1}, "dispatchOutsideTx": True}
+
+
+def anonymous_rules(shop, one, mine):
+    """Without a credential nobody names a principal, and only offers, quotes and holds are open."""
+    named, hold = one["principal"], {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}
+    by_header = {**shop.public, "x-principal-id": named}
+    shop.refused("anonymous names a principal in the body", 401, lambda: shop.execute(shop.public, "request_quote", quote_args(**PUBLISHED), principal=named))
+    shop.refused("anonymous names a principal in the header", 401, lambda: shop.execute(by_header, "reserve_allocation", hold))
+    shop.refused("anonymous names a principal in the query", 401, lambda: shop.space(shop.public, f"?principalId={named}"))
+    shop.refused("anonymous names the guest principal", 401, lambda: shop.execute(shop.public, "reserve_allocation", hold, principal="buyer"))
+    closed = [
+        ("commit_agreement", {"quoteId": mine["quote"]}),
+        ("submit_attestation", attestation(mine)),
+        ("submit_attestation", attestation(mine, outboxEffect=EFFECT)),
+        ("read_ledger_statement", {}),
+        ("read_ledger_statement", {"agreementId": mine["agreement"]}),
+        ("inspect_action_space", {"agreementId": mine["agreement"]}),
+        ("inspect_action_space", {"agreement_id": mine["agreement"]}),
+    ]
+    for verb, args in closed:
+        label = f"{verb} {sorted(args)}"
+        shop.refused(f"anonymous {label}", 401, lambda v=verb, a=args: shop.execute(shop.public, v, a))
+        shop.refused(f"anonymous MCP naming a principal, {label}", 401, lambda v=verb, a=args: shop.mcp(by_header, v, a))
+        shop.refused(f"anonymous MCP {label}", 401 if verb == "inspect_action_space" else -32602, lambda v=verb, a=args: shop.mcp(shop.public, v, a))
+    shop.refused("anonymous action space of an agreement", 401, lambda: shop.space(shop.public, f"?agreementId={mine['agreement']}"))
+    shop.refused("an expired customer session is no guest", 401, lambda: shop.execute({**shop.public, "x-customer-token": "unknown"}, "reserve_allocation", hold))
+    guest = shop.allowed("a guest quotes the published price", lambda: shop.execute(shop.public, "request_quote", quote_args()))
+    shop.holds("the guest quote belongs to the shared guest principal", guest and guest["result"]["quote"]["principalId"] == "buyer" and guest["result"]["quote"]["totalMinor"] == 1650, guest)
+    shop.allowed("a guest holds capacity", lambda: shop.execute(shop.public, "reserve_allocation", hold))
+    shop.allowed("a guest discovers offers", lambda: shop.execute(shop.public, "discover_offers", {}))
+    shop.allowed("a guest inspects the action space", lambda: shop.space(shop.public))
+    shop.allowed("a guest discovers offers over MCP", lambda: shop.mcp(shop.public, "discover_offers", {}))
+
+
+def foreign_rules(shop, one, two, mine, theirs):
+    """A signed-in customer acts as their own principal on their own agreements; foreign and unknown IDs look alike."""
+    me, hold = one["headers"], {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}
+    other = two["principal"]
+    shop.refused("a customer names another principal in the body", 403, lambda: shop.execute(me, "reserve_allocation", hold, principal=other))
+    shop.refused("a customer names another principal in the header", 403, lambda: shop.execute({**me, "x-principal-id": other}, "reserve_allocation", hold))
+    shop.refused("a customer names another principal in the query", 403, lambda: shop.space(me, f"?principalId={other}"))
+    shop.refused("a customer names another principal over MCP", 403, lambda: shop.mcp({**me, "x-principal-id": other}, "reserve_allocation", hold))
+    shop.refused("a customer names a role as principal", 403, lambda: shop.execute(me, "reserve_allocation", hold, principal="buyer"))
+    unknown = {k: str(uuid.uuid4()) for k in theirs}
+    for channel, call in (("HTTP", shop.execute), ("MCP", shop.mcp)):
+        def pair(name, verb, args, call=call, channel=channel):
+            shop.alike(f"{channel} {name}", 404, lambda: call(me, verb, args(theirs)), lambda: call(me, verb, args(unknown)))
+        pair("ledger of an agreement", "read_ledger_statement", lambda o: {"agreementId": o["agreement"]})
+        pair("action space of an agreement", "inspect_action_space", lambda o: {"agreementId": o["agreement"]})
+        pair("attestation on an agreement", "submit_attestation", attestation)
+        pair("obligation of another agreement", "submit_attestation", lambda o: attestation({**mine, "pay": o["pay"]}))
+        pair("quote", "commit_agreement", lambda o: {"quoteId": o["quote"]})
+        pair("allocation", "commit_agreement", lambda o: {"quoteId": mine["quote"], "allocationIds": [mine["allocation"], o["allocation"]]})
+        shop.refused(f"{channel} ledger of the whole shop", 400, lambda call=call: call(me, "read_ledger_statement", {}))
+        shop.refused(f"{channel} ledger with a blank agreement", 400, lambda call=call: call(me, "read_ledger_statement", {"agreementId": " "}))
+        shop.refused(f"{channel} effect of a buyer's attestation", 403, lambda call=call: call(me, "submit_attestation", attestation(mine, outboxEffect=EFFECT)))
+        shop.refused(f"{channel} attestation of the merchant's obligation", 403, lambda call=call: call(me, "submit_attestation", attestation(mine, "deliver")))
+        for field, value in reserved_fields(shop):
+            shop.refused(f"{channel} commit with {field}", 403, lambda call=call, f=field, v=value: call(me, "commit_agreement", {"quoteId": mine["quote"], f: v}))
+        for name, args in price_changes():
+            shop.refused(f"{channel} quote with {name}", 400, lambda call=call, a=args: call(me, "request_quote", a))
+    shop.alike("GET action space of an agreement", 404, lambda: shop.space(me, f"?agreementId={theirs['agreement']}"), lambda: shop.space(me, f"?agreementId={unknown['agreement']}"))
+    shop.refused("a guest quote with another price", 400, lambda: shop.execute(shop.public, "request_quote", quote_args(**{**PUBLISHED, "unitMinor": 1})))
+    shop.refused("a merchant verb", 403, lambda: shop.execute(me, "close_billing_period", {"agreementId": mine["agreement"], "periodKey": "p"}))
+    foreign_shop = shop.customer("elsewhere", shop.other)
+    shop.refused("a customer session of another shop", 401, lambda: shop.execute({**foreign_shop["headers"], **shop.public}, "read_ledger_statement", {"agreementId": mine["agreement"]}))
+    shop.refused("a merchant credential of another shop names a principal", 403, lambda: shop.execute({**shop.other_admin, **shop.public}, "reserve_allocation", hold, principal=other))
+
+
+def reserved_fields(shop):
+    entries = [{"id": f"le-{side}", "accountId": f"acct:access:{side}", "unit": "USD", "side": side, "amountMinor": 1} for side in ("debit", "credit")]
+    posting = {"tenant": shop.tenant, "id": "ltx-access", "agreementId": None, "idempotencyKey": "ltx-access", "description": "own posting", "reversalsTxId": None, "entries": entries}
+    return (("ledgerTransaction", posting), ("skipInitialLedger", True), ("buyerAccountId", "acct:mine"), ("sellerAccountId", "acct:mine"), ("partyIds", ["someone"]))
+
+
+def price_changes():
+    return (
+        ("another price", quote_args(**{**PUBLISHED, "unitMinor": 1})),
+        ("another tax rate", quote_args(**{**PUBLISHED, "taxBps": 0})),
+        ("another currency", quote_args(**{**PUBLISHED, "currency": "JPY"})),
+        ("no quantity", quote_args(**{**PUBLISHED, "quantity": 0, "usageUnits": 1})),
+        ("an evaluator the offer does not pin", {**quote_args(**PUBLISHED), "valuationPortId": "access.flat@1.0.0"}),
+        ("an evaluator other than the pinned one", {**quote_args("offer-pinned", unitMinor=1500, currency="USD"), "valuationPortId": "eval.linear@1.0.0"}),
+        ("an offer without a published price", quote_args("offer-unpriced", unitMinor=1, currency="USD")),
+    )
+
+
+def merchant_rules(shop, operator, one, mine):
+    """A merchant acts as the signed-in user; acting for someone else needs the right that sets up mandates."""
+    writer, reader = shop.key(["orders.read", "orders.write"]), shop.key(["orders.read"])
+    named, hold = one["principal"], {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}
+    execute = f"{MERCHANT}/execute"
+    shop.refused("an order key names a principal in the body", 403, lambda: shop.execute(writer, "reserve_allocation", hold, principal=named, path=execute))
+    shop.refused("an order key names a principal in the header", 403, lambda: shop.execute({**writer, "x-principal-id": named}, "reserve_allocation", hold, path=execute))
+    shop.refused("an order key declares a role", 403, lambda: shop.execute(writer, "reserve_allocation", hold, path=execute, role="approver"))
+    shop.refused("an order key names a principal on the verb route", 403, lambda: shop.http(
+        shop.base, f"{MERCHANT}/verbs/reserve_allocation", {"args": hold, "principalId": named}, headers={**writer, "Idempotency-Key": uuid.uuid4().hex}))
+    shop.refused("an order key names a principal over MCP", 403, lambda: shop.mcp({**writer, "x-principal-id": named}, "reserve_allocation", hold))
+    shop.refused("an order key names a principal on the storefront", 403, lambda: shop.execute(writer, "reserve_allocation", hold, principal=named))
+    beside = shop.allowed("a customer session beside a key acts as the customer", lambda: shop.execute({**writer, **one["headers"]}, "reserve_allocation", hold))
+    shop.holds("the session decides the principal", beside and beside["actor"] == named, beside)
+    shop.refused("a read key cannot write on the storefront for a customer", 403, lambda: shop.execute(reader, "reserve_allocation", hold, principal=named))
+    shop.allowed("an order key acts as itself", lambda: shop.execute(writer, "reserve_allocation", hold, principal=operator, path=execute))
+    shop.allowed("a read key reads as a named principal", lambda: shop.http(
+        shop.base, f"{MERCHANT}/query", {"verb": "read_ledger_statement", "principalId": named, "args": {"agreementId": mine["agreement"]}}, headers=reader))
+    shop.allowed("a read key inspects a named principal", lambda: shop.space(reader, f"?principalId={named}&role=buyer&agreementId={mine['agreement']}", f"{MERCHANT}/action-space"))
+    shop.allowed("a settings key acts for a named principal", lambda: shop.execute(shop.admin, "reserve_allocation", hold, principal=named, path=execute))
+    whole = shop.allowed("a merchant reads the ledger of the shop", lambda: shop.execute(reader, "read_ledger_statement", {}, path=f"{MERCHANT}/query"))
+    shop.holds("the merchant ledger keeps the shared revenue account", whole and any(a["id"].startswith("acct:rev:") for a in whole["result"]["accounts"]), whole)
+
+
+def customer_journey(shop, person, channel, call):
+    """Quote at the published price, hold, commit, attest the own payment and read the own ledger."""
+    me = person["headers"]
+    quoted = shop.allowed(f"{channel} customer quotes", lambda: call(me, "request_quote", quote_args(), "journey-quote-" + channel))
+    held = shop.allowed(f"{channel} customer holds", lambda: call(me, "reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}, "journey-hold-" + channel))
+    if not quoted or not held:
+        return
+    quote = quoted["result"]["quote"]
+    shop.holds(f"{channel} quote belongs to the customer at the published price", quote["principalId"] == person["principal"] and quote["totalMinor"] == 1650, quote)
+    made = shop.allowed(f"{channel} customer commits", lambda: call(me, "commit_agreement", {"quoteId": quote["id"], "allocationIds": [held["result"]["allocation"]["id"]]}, "journey-commit-" + channel))
+    if not made:
+        return
+    agreement = made["result"]["agreement"]["id"]
+    shop.holds(f"{channel} customer is a party", person["principal"] in made["result"]["agreement"]["parties"], made)
+    again = shop.allowed(f"{channel} commit is replayed", lambda: call(me, "commit_agreement", {"quoteId": quote["id"]}, "journey-commit-" + channel))
+    shop.holds(f"{channel} replay returns the same agreement", again and again["result"]["agreement"]["id"] == agreement, again)
+    ledger = shop.allowed(f"{channel} customer reads the own ledger", lambda: call(me, "read_ledger_statement", {"agreementId": agreement}))
+    if ledger:
+        accounts = ledger["result"]["accounts"]
+        shop.holds(f"{channel} ledger shows only the customer's account", [a["balanceMinor"] for a in accounts] == [1650] and ledger["result"]["conservedNetByUnit"] == {"USD": 0}, ledger["result"])
+    space = shop.allowed(f"{channel} customer inspects the own agreement", lambda: call(me, "inspect_action_space", {"agreementId": agreement}))
+    if not space:
+        return
+    offered = [a for a in space["result"]["actions"] if a["verb"] == "submit_attestation"]
+    shop.holds(f"{channel} action space offers only the customer's obligation", [a["obligationNodeKey"] for a in offered] == ["pay"], offered)
+    if offered:
+        proof = hashlib.sha256(b"paid").hexdigest()
+        attested = shop.allowed(f"{channel} customer attests the own obligation", lambda: call(me, "submit_attestation", {**offered[0]["defaults"], "proofDigest": proof}))
+        shop.holds(f"{channel} attestation settles the obligation", attested and attested["result"]["newlySatisfied"] is True, attested)
+
+
+def keys_are_private(shop, one, two):
+    """The same idempotency key of two customers is two requests."""
+    key = "shared-key-" + uuid.uuid4().hex
+    for verb, args, kind in (("request_quote", quote_args(), "quote"), ("reserve_allocation", {"poolId": "pool-access", "quantity": 1, "ttlSeconds": 60}, "allocation")):
+        first = shop.allowed(f"{verb} of one customer", lambda v=verb, a=args: shop.execute(one["headers"], v, a, key))
+        second = shop.allowed(f"{verb} of another customer with the same key", lambda v=verb, a=args: shop.execute(two["headers"], v, a, key))
+        shop.holds(f"{verb} is not replayed across customers", first and second and first["result"][kind]["id"] != second["result"][kind]["id"], second)
+
+
+def pinned_evaluator(shop, person):
+    """An offer whose model pins an evaluator is charged by that evaluator without the buyer naming it."""
+    quoted = shop.allowed("a pinned evaluator prices the quote", lambda: shop.execute(person["headers"], "request_quote", quote_args("offer-pinned")))
+    shop.holds("the pinned evaluator's formula applies", quoted and quoted["result"]["valuationPort"]["portId"] == "access.flat" and quoted["result"]["quote"]["totalMinor"] == 2000, quoted)
+    space = shop.allowed("a customer sees the action space", lambda: shop.space(person["headers"]))
+    for action in [a for a in (space or {}).get("actions", []) if a["verb"] == "request_quote"]:
+        shop.allowed(f"advertised {action['actionId']} executes", lambda a=action: shop.execute(person["headers"], a["verb"], a["defaults"]))
+
+
+def checkout_agreement(shop, person, stranger):
+    """The agreement of a signed-in checkout belongs to the customer's principal, without any mandate."""
+    http, base, auth = shop.http, shop.base, {"Authorization": f"Bearer {shop.owner}", **shop.public}
+    sku = str(uuid.uuid4())
+    http(base, "/api/merchant/products", {
+        "id": sku, "revision": 0,
+        "catalog": {"active": True, "parentId": None, "productNumber": f"ACC-{sku[:8]}", "options": {}, "categoryIds": []},
+        "commerce": {"price": 19.99, "taxRate": 19, "stock": 10, "minPurchase": 1, "purchaseSteps": 1, "maxPurchase": None, "deliveryDays": 2, "listPrice": None, "advancedPrices": [], "media": [], "properties": {}},
+        "extra": {}, "translations": {"en": {"name": "Access sensor", "description": "Reference SKU"}}}, headers=auth, expected=200)
+    _, cart = http(base, "/store-api/checkout/cart", {}, headers=person["headers"], expected=200)
+    buyer = {**person["headers"], "sw-context-token": cart["token"]}
+    _, policy = http(base, "/store-api/legal", headers=buyer, expected=200)
+    http(base, "/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=buyer, method="PUT", expected=200)
+    _, cart = http(base, "/store-api/checkout/cart/line-item", {"items": [{"referencedId": sku, "quantity": 1}]}, headers=buyer, expected=200)
+    chosen = {**cart["checkout"], "customerEmail": person["email"], "address": person["address"], "billingAddress": person["address"]}
+    _, cart = http(base, "/store-api/checkout/context", {"revision": cart["revision"], "checkout": chosen}, headers=buyer, method="PUT", expected=200)
+    total = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
+    _, order = http(base, "/store-api/checkout/order", {}, headers={
+        **buyer, "Idempotency-Key": "access-" + sku, "x-commerce-cart-revision": str(cart["revision"]), "x-commerce-total-minor": total, "x-commerce-currency": "EUR"}, expected=200)
+    made = shop.sql(f"SELECT id FROM kernel_agreements WHERE tenant='{shop.tenant}' AND idempotency_key='checkout:order:{order['id']}'")
+    ledger = shop.allowed("a customer reads the ledger of their checkout", lambda: shop.execute(person["headers"], "read_ledger_statement", {"agreementId": made}))
+    shop.holds("the checkout ledger shows the customer's receivable", ledger and [str(a["balanceMinor"]) for a in ledger["result"]["accounts"]] == [total], ledger)
+    shop.allowed("a customer inspects their checkout", lambda: shop.space(person["headers"], f"?agreementId={made}"))
+    shop.refused("another customer reads that ledger", 404, lambda: shop.execute(stranger["headers"], "read_ledger_statement", {"agreementId": made}))
+    shop.refused("the cart token alone is no kernel identity", 401, lambda: shop.execute({**shop.public, "sw-context-token": cart["token"]}, "read_ledger_statement", {"agreementId": made}))
+
+
+def check(base, sql, http, register, flat_wat):
+    """Run every rule and report all deviations together."""
+    shop = Shop(base, sql, http, register)
+    one, two, buyer = shop.customer("one"), shop.customer("two"), shop.customer("checkout")
+    operator = provision(shop, one, two, flat_wat)
+    mine, theirs = agreement_for(shop, one), agreement_for(shop, two)
+    anonymous_rules(shop, one, mine)
+    foreign_rules(shop, one, two, mine, theirs)
+    merchant_rules(shop, operator, one, mine)
+    customer_journey(shop, one, "HTTP", shop.execute)
+    customer_journey(shop, two, "MCP", shop.mcp)
+    keys_are_private(shop, one, two)
+    pinned_evaluator(shop, one)
+    checkout_agreement(shop, buyer, one)
+    assert not shop.wrong, f"{len(shop.wrong)} of {shop.results} EIS access rules do not hold:\n" + "\n".join(shop.wrong)
+    return {"rules": shop.results}

@@ -34,6 +34,7 @@ mod customer;
 mod demo_catalog;
 mod developer;
 mod documents;
+mod eis_access;
 mod events;
 mod experience;
 mod extensibility;

@@ -9,7 +9,11 @@ import {
   Stack,
   TextInput,
 } from "../../kit/ui";
-import { createHeadlessEisBridge, type HeadlessRequest } from "../../kit/api";
+import {
+  createHeadlessEisBridge,
+  withQuery,
+  type HeadlessRequest,
+} from "../../kit/api";
 import { useGlassText } from "../i18n/glass-i18n";
 import "./glass.css";
 
@@ -116,10 +120,12 @@ export function TrustedHostShell({
   const loadActive = useCallback(async () => {
     setError("");
     try {
-      const path =
+      const path = withQuery(
         mode === "storefront"
-          ? `/store-api/commerce/glass/active?surface=${encodeURIComponent(surface)}`
-          : `/api/merchant/commerce/glass/active?surface=${encodeURIComponent(surface)}`;
+          ? "/store-api/commerce/glass/active"
+          : "/api/merchant/commerce/glass/active",
+        { surface },
+      );
       const res = (await request(path, undefined, "GET")) as DeploymentState;
       activeDigestRef.current =
         res?.deployment?.activeDigest ?? res?.activeDigest ?? null;

@@ -21,11 +21,13 @@ import {
 } from "../../src/kit/storefront";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
-import {
+import ModularStorefrontPage, {
   buildOfferCartItems,
   parseCustomTimeWindow,
   resolveCatalogProduct,
 } from "../../src/storefront/shell/ModularStorefrontPage";
+import { StorefrontContext } from "../../src/storefront/shell/StorefrontContext";
+import type { StorefrontController } from "../../src/storefront/shell/useStorefrontController";
 
 describe("modular commerce UI surfaces", () => {
   it("renders all four modular storefront parts cleanly in EN and DE without raw leakage", () => {
@@ -994,4 +996,58 @@ it("reviews generated surfaces before publishing a version and switching Studio 
       versionReq: "=1.0.0",
     }),
   );
+});
+
+it("reads the access rights of the shopper's own cart with its cart token", async () => {
+  const request = vi.fn(async (path: string, init?: RequestInit) => {
+    const proven =
+      new Headers(init?.headers).get("sw-context-token") === "cart-proof";
+    return new Response(
+      JSON.stringify(
+        path === "/store-api/commerce/entitlements/cart-1" && proven
+          ? {
+              entitlements: [
+                {
+                  id: "ent-1",
+                  subjectId: "course-pass",
+                  state: "active",
+                  usedCount: 0,
+                },
+              ],
+            }
+          : { models: [], errors: [{ detail: "Not available" }] },
+      ),
+      {
+        status:
+          path.startsWith("/store-api/commerce/entitlements/") && !proven
+            ? 404
+            : 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  });
+  vi.stubGlobal("fetch", request);
+  const page = (token: string) => (
+    <StorefrontContext.Provider
+      value={
+        {
+          shopTenant: "shop",
+          products: [],
+          openBag: vi.fn(),
+          save: vi.fn(),
+          cart: { id: "cart-1", token, price: { currency: "EUR" } },
+        } as unknown as StorefrontController
+      }
+    >
+      <ModularStorefrontPage initialProfile="" locale="en" />
+    </StorefrontContext.Provider>
+  );
+  try {
+    const view = render(page("cart-proof"));
+    await screen.findByText(/course-pass/);
+    view.rerender(page("another-token"));
+    await waitFor(() => expect(screen.queryByText(/course-pass/)).toBeNull());
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

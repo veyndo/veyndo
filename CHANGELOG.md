@@ -1,5 +1,23 @@
 # Changelog
 
+## Access rules of the commerce kernel API · 22 December 2026
+
+Breaking for API clients that relied on naming a principal without the matching permission:
+
+- `principalId`, `role` and `x-principal-id` on the merchant EIS routes and over MCP: writing for
+  another principal or in another role needs `settings.write`, reading needs `orders.read`.
+- `/store-api/commerce/eis/*` and the buyer tools over MCP: a signed-in customer acts as their own
+  principal, a server acts for a customer with a merchant credential. A visitor may discover offers,
+  request quotes and hold capacity as the shared principal `buyer`, and gets 401 for naming a
+  principal, for any agreement and for the other verbs.
+- A buyer sees and changes only agreements their principal is a party of. `read_ledger_statement`
+  needs an `agreementId`; `commit_agreement` accepts `quoteId`, `allocationIds` and `approvalDigest`;
+  `submit_attestation` covers the buyer's own obligations and no `outboxEffect`. Unit price, tax rate,
+  currency and evaluator of a quote come from the published offer: a request may leave them out, and a
+  contradicting value is refused, as is an offer without one published price.
+- `GET /store-api/commerce/entitlements/{holder}` needs the customer session of the holder, the cart
+  token (`sw-context-token`) for a cart or order ID, or a merchant credential with `orders.read`.
+
 ## V4 foundation · 21 December 2026
 
 - [PR #565](https://github.com/veyndo/veyndo/pull/565) introduced model-based fulfilment, agreement parity reporting and digest-bound Glass audits.

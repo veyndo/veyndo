@@ -551,20 +551,20 @@ export default function ModularStorefrontPage({
     void loadCapacity();
   }, [loadCapacity]);
 
+  // The cart token proves the order placed from this cart, so guests see their own access rights too.
   useEffect(() => {
     if (!cart?.id) {
       setEntitlements([]);
       return;
     }
-    fetch(`/store-api/commerce/entitlements/${encodeURIComponent(cart.id)}`, {
-      headers: { "x-tenant": shopTenant },
-    })
-      .then((res) => (res.ok ? res.json() : { entitlements: [] }))
-      .then((data: { entitlements?: EntitlementRow[] }) =>
-        setEntitlements(data.entitlements ?? []),
-      )
+    shopApi<{ entitlements?: EntitlementRow[] }>(
+      `/store-api/commerce/entitlements/${encodeURIComponent(cart.id)}`,
+      undefined,
+      cart.token,
+    )
+      .then((data) => setEntitlements(data.entitlements ?? []))
       .catch(() => setEntitlements([]));
-  }, [shopTenant, cart?.id]);
+  }, [shopTenant, cart?.id, cart?.token, cart?.order?.id]);
 
   const slotRemaining = (startsAt: number, endsAt: number) => {
     const used = allocations
@@ -920,18 +920,7 @@ export default function ModularStorefrontPage({
       )}
 
       <TrustedHostShell
-        request={async (path, body, method) => {
-          const res = await fetch(path, {
-            method: method ?? (body === undefined ? "GET" : "POST"),
-            headers: {
-              "Content-Type": "application/json",
-              "x-tenant": shopTenant,
-            },
-            body: body === undefined ? undefined : JSON.stringify(body),
-          });
-          if (!res.ok) throw new Error(await res.text());
-          return res.json();
-        }}
+        request={(path, body, method) => shopApi(path, body, undefined, method)}
         tenant={shopTenant}
         mode="storefront"
         surface={

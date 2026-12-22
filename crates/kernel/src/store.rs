@@ -18,6 +18,8 @@ use std::sync::Arc;
 
 pub use crate::binding::AgreementProjection;
 
+mod parties;
+
 /// Structured delta applied when accepting an immutable Agreement amendment.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

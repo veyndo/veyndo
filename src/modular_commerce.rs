@@ -1,5 +1,6 @@
 //! Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks).
 use crate::auth::SecureRoutes;
+use crate::eis_access;
 use crate::foundation::{App, merchant};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
@@ -38,9 +39,11 @@ use veyndo_kernel::effects::{
     Attestation as KernelAttestation, DeterministicEffectAdapter,
     MeterReading as KernelMeterReading,
 };
+use veyndo_kernel::eis::buyer::BUYER_VERBS;
 use veyndo_kernel::eis::{
-    EisExecutionTrace, all_eis_verbs, build_action_space_report, execute_eis_verb_traced,
-    normalize_eis_verb_name, register_wasm_evaluator_persistent, sync_and_collect_evaluators,
+    EisExecutionTrace, all_eis_verbs, build_action_space_report, build_mcp_tools,
+    execute_eis_verb_traced, normalize_eis_verb_name, register_wasm_evaluator_persistent,
+    sync_and_collect_evaluators,
 };
 use veyndo_kernel::ledger::{
     LedgerAccount as KernelLedgerAccount, LedgerEntry as KernelLedgerEntry,
@@ -1473,10 +1476,7 @@ async fn list_holder_entitlements(
     h: RequestContext,
     Path(holder): Path<String>,
 ) -> Result<Json<Value>> {
-    let t = tenant(&h)?;
-    let mut tx = a.core.db.begin().await?;
-    let rows = order_store::list_entitlements_for_holder(&mut tx, &t, &holder).await?;
-    tx.commit().await?;
+    let rows = eis_access::entitlements(&a, &h, &holder).await?;
     Ok(Json(json!({"holderId": holder, "entitlements": rows})))
 }
 
@@ -3113,6 +3113,7 @@ pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
     match err.code.as_str() {
         "conflict" => conflict(&err.message),
         "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
+        "unauthenticated" => Error(StatusCode::UNAUTHORIZED, err.message),
         "not_found" => Error(StatusCode::NOT_FOUND, err.message),
         _ => bad(err.message),
     }
@@ -3242,58 +3243,6 @@ fn host_project_lock_from_registry(
         capabilities: caps,
         lock_digest: digest,
     }
-}
-
-fn eis_verb_permission(verb: &str) -> &'static str {
-    match verb {
-        "inspect_project_lock" => "settings.read",
-        "discover_offers" | "inspect_action_space" | "read_ledger_statement" => "orders.read",
-        "approve_mandate_action" => "b2b.manage",
-        _ => "orders.write",
-    }
-}
-
-fn is_eis_read_verb(verb: &str) -> bool {
-    matches!(
-        verb,
-        "inspect_project_lock"
-            | "discover_offers"
-            | "inspect_action_space"
-            | "read_ledger_statement"
-    )
-}
-
-fn is_storefront_buyer_eis_verb(verb: &str) -> bool {
-    matches!(
-        verb,
-        "discover_offers"
-            | "inspect_action_space"
-            | "read_ledger_statement"
-            | "reserve_allocation"
-            | "request_quote"
-            | "commit_agreement"
-            | "submit_attestation"
-    )
-}
-
-fn resolve_eis_principal(h: &RequestContext, explicit: Option<&str>, fallback: &str) -> String {
-    explicit
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "@self")
-        .or_else(|| {
-            req_header(h, "x-principal-id")
-                .map(str::trim)
-                .filter(|s| !s.is_empty() && *s != "@self")
-        })
-        .or_else(|| {
-            h.principal
-                .user
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-        })
-        .unwrap_or(fallback)
-        .to_string()
 }
 
 fn resolve_idempotency_key(h: &RequestContext, explicit: Option<&str>) -> String {
@@ -3454,6 +3403,12 @@ async fn eis_action_space_http(
     Query(q): Query<EisActionSpaceQuery>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
+    let actor = eis_access::merchant(
+        &h,
+        q.principal_id.as_deref(),
+        q.role.as_deref(),
+        "inspect_action_space",
+    )?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
     let _ = sync_and_collect_evaluators(&store, registry, &t)
@@ -3462,8 +3417,8 @@ async fn eis_action_space_http(
     let lock = host_project_lock_from_registry(registry);
     let scope = KernelRequestScope {
         tenant: t,
-        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "operator"),
-        role: q.role.unwrap_or_else(|| "merchant".into()),
+        principal_id: actor.principal,
+        role: actor.role,
     };
     let report =
         build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
@@ -3479,8 +3434,7 @@ async fn eis_execute_core(
     a: &App,
     h: &RequestContext,
     tenant_id: String,
-    principal_id: String,
-    role: String,
+    actor: eis_access::Actor,
     verb: &str,
     args: Value,
     idempotency: String,
@@ -3495,14 +3449,14 @@ async fn eis_execute_core(
         veyndo_kernel::eis::match_port_tool_name(verb, &evaluators).map(|_| "request_quote")
     });
     if enforce_merchant_rbac && let Some(canon) = resolved_canon {
-        crate::auth::permit(h, eis_verb_permission(canon))?;
+        crate::auth::permit(h, eis_access::permission(canon))?;
     }
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id.clone();
     let scope = KernelRequestScope {
         tenant: tenant_id,
-        principal_id,
-        role,
+        principal_id: actor.principal,
+        role: actor.role,
     };
     let req_started = std::time::Instant::now();
     let api_started_epoch_ms = std::time::SystemTime::now()
@@ -3557,10 +3511,14 @@ async fn eis_execute_http(
     Json(req): Json<EisExecuteReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
-    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let actor = eis_access::merchant(
+        &h,
+        req.principal_id.as_deref(),
+        req.role.as_deref(),
+        &req.verb,
+    )?;
     let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
-    let out = eis_execute_core(&a, &h, t, principal, role, &req.verb, req.args, idem, true).await?;
+    let out = eis_execute_core(&a, &h, t, actor, &req.verb, req.args, idem, true).await?;
     Ok(Json(out))
 }
 
@@ -3571,27 +3529,15 @@ async fn eis_query_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let canon = normalize_eis_verb_name(&req.verb)
-        .filter(|v| is_eis_read_verb(v))
+        .filter(|v| eis_access::reads(v))
         .ok_or_else(|| {
             Error(
                 StatusCode::FORBIDDEN,
                 "Read-only EIS query endpoint only permits read verbs".into(),
             )
         })?;
-    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
-    let role = req.role.unwrap_or_else(|| "merchant".into());
-    let out = eis_execute_core(
-        &a,
-        &h,
-        t,
-        principal,
-        role,
-        canon,
-        req.args,
-        String::new(),
-        true,
-    )
-    .await?;
+    let actor = eis_access::merchant(&h, req.principal_id.as_deref(), req.role.as_deref(), canon)?;
+    let out = eis_execute_core(&a, &h, t, actor, canon, req.args, String::new(), true).await?;
     Ok(Json(out))
 }
 
@@ -3602,10 +3548,9 @@ async fn eis_execute_verb_path_http(
     Json(req): Json<EisVerbPathReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "operator");
-    let role = req.role.unwrap_or_else(|| "merchant".into());
+    let actor = eis_access::merchant(&h, req.principal_id.as_deref(), req.role.as_deref(), &verb)?;
     let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
-    let out = eis_execute_core(&a, &h, t, principal, role, &verb, req.args, idem, true).await?;
+    let out = eis_execute_core(&a, &h, t, actor, &verb, req.args, idem, true).await?;
     Ok(Json(out))
 }
 
@@ -3647,7 +3592,7 @@ async fn eis_setup_http(
     Json(req): Json<EisSetupReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    let caller_principal = resolve_eis_principal(&h, None, "operator");
+    let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
 
@@ -3798,6 +3743,8 @@ async fn storefront_eis_action_space_http(
     Query(q): Query<EisActionSpaceQuery>,
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
+    let actor =
+        eis_access::storefront(&a, &h, q.principal_id.as_deref(), "inspect_action_space").await?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
     let _ = sync_and_collect_evaluators(&store, registry, &t)
@@ -3806,8 +3753,8 @@ async fn storefront_eis_action_space_http(
     let lock = host_project_lock_from_registry(registry);
     let scope = KernelRequestScope {
         tenant: t,
-        principal_id: resolve_eis_principal(&h, q.principal_id.as_deref(), "buyer"),
-        role: "buyer".into(),
+        principal_id: actor.principal,
+        role: actor.role,
     };
     let report =
         build_action_space_report(&store, registry, &lock, &scope, q.agreement_id.as_deref())
@@ -3835,26 +3782,15 @@ async fn storefront_eis_execute_http(
                 .map(|_| "request_quote")
         })
         .ok_or_else(|| bad(format!("Unknown EIS verb '{}'", req.verb)))?;
-    if !is_storefront_buyer_eis_verb(canon) {
+    if !BUYER_VERBS.contains(&canon) {
         return Err(Error(
             StatusCode::FORBIDDEN,
             format!("Storefront buyer callers may not execute merchant verb '{canon}'"),
         ));
     }
-    let principal = resolve_eis_principal(&h, req.principal_id.as_deref(), "buyer");
+    let actor = eis_access::storefront(&a, &h, req.principal_id.as_deref(), canon).await?;
     let idem = resolve_idempotency_key(&h, req.idempotency_key.as_deref());
-    let out = eis_execute_core(
-        &a,
-        &h,
-        t,
-        principal,
-        "buyer".into(),
-        &req.verb,
-        req.args,
-        idem,
-        false,
-    )
-    .await?;
+    let out = eis_execute_core(&a, &h, t, actor, &req.verb, req.args, idem, false).await?;
     Ok(Json(out))
 }
 
@@ -3870,7 +3806,7 @@ pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Val
         let lock = host_project_lock_from_registry(registry);
         let scope = KernelRequestScope {
             tenant: t,
-            principal_id: resolve_eis_principal(h, None, "operator"),
+            principal_id: eis_access::own(h).into(),
             role: "merchant".into(),
         };
         let report = build_action_space_report(&store, registry, &lock, &scope, None)
@@ -3882,7 +3818,7 @@ pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Val
                 continue;
             };
             let allowed_tool = if let Some(verb) = normalize_eis_verb_name(name) {
-                crate::auth::allowed(h, eis_verb_permission(verb))
+                crate::auth::allowed(h, eis_access::permission(verb))
             } else {
                 // Dynamic evaluator port tools map to `request_quote` (`orders.write`)
                 crate::auth::allowed(h, "orders.write")
@@ -3894,42 +3830,28 @@ pub(crate) async fn eis_mcp_tools(a: &App, h: &RequestContext) -> Result<Vec<Val
         return Ok(filtered);
     }
 
-    if req_header(h, "x-principal-id").is_some()
-        && let Ok(t) = tenant(h)
-    {
-        let store =
-            PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
-        let registry = host_kernel_registry();
-        let _ = sync_and_collect_evaluators(&store, registry, &t)
-            .await
-            .map_err(map_kernel_err)?;
-        let lock = host_project_lock_from_registry(registry);
-        let scope = KernelRequestScope {
-            tenant: t,
-            principal_id: resolve_eis_principal(h, None, "buyer"),
-            role: "buyer".into(),
-        };
-        let report = build_action_space_report(&store, registry, &lock, &scope, None)
-            .await
-            .map_err(map_kernel_err)?;
-        let buyer_tools = report
-            .mcp_tools
-            .into_iter()
-            .filter(|tool| {
-                let Some(name) = tool.get("name").and_then(Value::as_str) else {
-                    return false;
-                };
-                if let Some(v) = normalize_eis_verb_name(name) {
-                    is_storefront_buyer_eis_verb(v)
-                } else {
-                    true
-                }
-            })
-            .collect();
-        return Ok(buyer_tools);
+    let Ok(t) = tenant(h) else {
+        return Ok(Vec::new());
+    };
+    let verbs = eis_access::offered_verbs(a, h).await?;
+    if verbs.is_empty() {
+        return Ok(Vec::new());
     }
-
-    Ok(Vec::new())
+    let evaluators =
+        sync_and_collect_evaluators(&kernel_store_for_app(a), host_kernel_registry(), &t)
+            .await
+            .map_err(map_kernel_err)?;
+    let active: Vec<_> = evaluators.iter().filter(|e| e.status == "active").collect();
+    Ok(build_mcp_tools(&all_eis_verbs(), &active)
+        .into_iter()
+        .filter(|tool| {
+            tool.get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| {
+                    verbs.contains(&normalize_eis_verb_name(name).unwrap_or("request_quote"))
+                })
+        })
+        .collect())
 }
 
 /// Execute any `eis.<verb>` or dynamic `eis.port.<id>` MCP call via the Ring-0 EIS dispatcher.
@@ -3946,19 +3868,8 @@ pub(crate) async fn invoke_eis_mcp(
         idem
     };
     if let Ok(t) = merchant(a, h) {
-        let principal = resolve_eis_principal(h, None, "operator");
-        return eis_execute_core(
-            a,
-            h,
-            t,
-            principal,
-            "merchant".into(),
-            name,
-            input.clone(),
-            effective_idem,
-            true,
-        )
-        .await;
+        let actor = eis_access::merchant(h, None, None, name)?;
+        return eis_execute_core(a, h, t, actor, name, input.clone(), effective_idem, true).await;
     }
     let t = tenant(h)?;
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
@@ -3971,25 +3882,14 @@ pub(crate) async fn invoke_eis_mcp(
             veyndo_kernel::eis::match_port_tool_name(name, &evaluators).map(|_| "request_quote")
         })
         .ok_or_else(|| bad(format!("Unknown EIS tool '{name}'")))?;
-    if !is_storefront_buyer_eis_verb(canon) {
+    if !BUYER_VERBS.contains(&canon) {
         return Err(Error(
             StatusCode::FORBIDDEN,
             format!("Storefront buyer MCP caller cannot invoke '{canon}'"),
         ));
     }
-    let principal = resolve_eis_principal(h, None, "buyer");
-    eis_execute_core(
-        a,
-        h,
-        t,
-        principal,
-        "buyer".into(),
-        name,
-        input.clone(),
-        effective_idem,
-        false,
-    )
-    .await
+    let actor = eis_access::storefront(a, h, None, canon).await?;
+    eis_execute_core(a, h, t, actor, name, input.clone(), effective_idem, false).await
 }
 
 #[derive(Deserialize, Default)]
@@ -4658,7 +4558,7 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
         "commerce.tools.discover" => "apps.read",
         other if other.starts_with("commerce.eis.") => {
             let verb = normalize_eis_verb_name(other)?;
-            eis_verb_permission(verb)
+            eis_access::permission(verb)
         }
         _ => return None,
     })
