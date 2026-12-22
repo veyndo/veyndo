@@ -2606,6 +2606,59 @@ await journey("embedded-offer", "de-DE", async (page) => {
   assert.deepEqual(refused, []);
 });
 
+// 29. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
+//     stored ones, and a pattern without records says so.
+await journey("interface-patterns", "de-DE", async (page) => {
+  const shop = shops.patterns;
+  await signIn(page, shop);
+  await openArea(page, shop, "modularCommerce");
+  await page
+    .locator("select")
+    .filter({ has: page.locator('option[value="studio-day"]') })
+    .first()
+    .selectOption("studio-day");
+  await page.getByRole("button", { name: "TaskSpec-Plan erzeugen" }).click();
+  const surface = page.getByTestId("pattern-surface-renderer");
+  const pattern = (id) => surface.locator(`[data-pattern-id="${id}"]`);
+  await surface.waitFor();
+
+  await pattern("price_breakdown")
+    .getByText(priceOf(shop, ["bag", "coat", "shirt"]))
+    .first()
+    .waitFor();
+  const days = await page.evaluate(() =>
+    Array.from({ length: 14 }, (_, offset) => {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() + offset);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 1);
+      return { start: start / 1000, end: end / 1000 };
+    }),
+  );
+  const free = days.map((day) => freeRooms(shop, day));
+  assert.ok(new Set(free).size > 1, "The fixture books a room in this fortnight");
+  await pattern("availability_calendar").getByText(free[0]).first().waitFor();
+  assert.deepEqual(
+    (await pattern("availability_calendar").innerText()).match(/\d+ von \d+ frei/g),
+    free,
+  );
+  assert.equal(
+    await pattern("resource_planner").getByRole("listitem").count(),
+    stored(shop, "SELECT id FROM capacity_allocations WHERE tenant=:'shop' AND state<>'released';").length,
+  );
+  const [[units, unit, billed]] = stored(
+    shop,
+    `SELECT sum(m.quantity), m.meter_unit, max(r.total_minor) FROM usage_measurements m
+      JOIN usage_period_ratings r USING (tenant, subscription_id, period_key) WHERE m.tenant=:'shop' GROUP BY m.meter_unit;`,
+  );
+  await pattern("usage_meter").getByText(`${units} ${unit}`, { exact: true }).waitFor();
+  await pattern("usage_meter").getByText(euro(billed / 100), { exact: true }).waitFor();
+  await pattern("quote_review").getByText("Es wurde noch kein Angebot angefragt.").waitFor();
+  // Every kind of task the server plans for this business has a view.
+  assert.equal(await surface.getByText(/^Für diese Aufgabenarten gibt es keine Ansicht/).count(), 0);
+});
+
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.
 await journey(
   "deployed-storefront-cart",

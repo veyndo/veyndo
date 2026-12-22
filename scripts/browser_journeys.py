@@ -27,7 +27,8 @@ operator operations views with a confirmed cache purge, the merchant shop health
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
 used by a shopper, the price, window, right and usage of a signed-in buyer compared with
-PostgreSQL, an offer embedded in a page of another origin and bought there, a rented machine that is returned and a partner's payout that is released from
+PostgreSQL, the same figures in the interface patterns of the Studio, an offer embedded in a
+page of another origin and bought there, a rented machine that is returned and a partner's payout that is released from
 their lists, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
@@ -95,7 +96,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'records', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'patterns', 'records', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -387,6 +388,10 @@ def rented_machine(shop):
     return {'order': order, 'rental': rental['id'], 'members': members(shop)}
 
 
+POWER = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5}
+METERED_POWER = {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': 'shirt'}, 'tariffs': {'usage-meter': POWER}}
+
+
 def studio_offer(shop, *others):
     """A published offer (a bookable room and a membership, both with price products) with its pool of three rooms."""
     offer = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
@@ -417,8 +422,7 @@ def published_offer(shop):
 
 def metered_offer(shop):
     """A live page with all four offer parts of a room, a membership and metered power, and a customer who can sign in."""
-    studio_offer(shop, {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': 'shirt'},
-                        'tariffs': {'usage-meter': {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5}}})
+    studio_offer(shop, METERED_POWER)
     parts = [('capacity-slot', {'modelId': 'studio-day', 'lineId': 'booking-capacity:capacity-slot'}), ('offer-bundle', {'modelId': 'studio-day'}),
              ('entitlement-list', {}), ('usage-meter', {'modelId': 'studio-day'})]
     stage = offer_page(shop, [{'id': part.replace('-', '_'), 'kind': 'part', 'part': {'id': part, 'version': 1, 'config': config}} for part, config in parts])
@@ -430,6 +434,18 @@ def metered_offer(shop):
     call('/store-api/account/register', {**customer, **{key: address[key] for key in ('name', 'firstName', 'lastName')},
                                          'billingAddress': address, 'shippingAddress': address}, {'x-tenant': shop['id']})
     return customer
+
+
+def used_studio(shop):
+    """The metered offer with one room booked from tomorrow noon for a day and one billed month of 150 kWh."""
+    studio_offer(shop, METERED_POWER)
+    path, owner = '/api/merchant/commerce/', merchant(shop)
+    noon = (int(time.time()) // 86400 + 1) * 86400 + 43200
+    call(path + 'capacity/reserve', {'resourceKey': 'studio-room', 'startsAt': noon, 'endsAt': noon + 86400, 'quantity': 1}, owner)
+    period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12'}
+    call(path + 'metering/record', {**period, 'meterUnit': 'kWh', 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
+    usage_agreement(call, owner, period['subscriptionId'], POWER)
+    call(path + 'metering/rate', period, owner)
 
 
 class Magazine(BaseHTTPRequestHandler):
@@ -551,6 +567,7 @@ try:
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
+    prepare('interface-patterns', lambda: used_studio(shops['patterns']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
     with runner(base):
@@ -573,7 +590,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
