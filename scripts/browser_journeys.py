@@ -14,8 +14,9 @@ installation, Spanish main language with a fifth content language, first-run com
 details, complete first-run setup (company, languages, shipping and payment
 activation, first product), product with variants and prices, nested categories in
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
-sale, App Studio template installed in a sandbox, sandbox change reviewed and
-released, AI sample catalogue during onboarding (model fixture, never a real model)
+sale, App Studio template edited, previewed, installed in a sandbox and released, a Wasm
+pricing app changed in its test bench and released to the storefront cart, sandbox change
+reviewed and released, AI sample catalogue during onboarding (model fixture, never a real model)
 the operator's platform AI settings (needs the operator console of PR #524), the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication) and moving a category by drag
@@ -68,7 +69,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
             'tree', 'deployed')
 
 
@@ -329,22 +330,27 @@ log = artifact_path('browser-journeys/server.log').open('w')
 server = serve(env, base, log)
 try:
     shops = {label: register(label) for label in JOURNEYS}
-    shops['refund']['order'] = provider_order(shops['refund'])
-    spanish_main_language(shops['language'])
-    inactive_express_and_invoice(shops['onboarding'])
-    shops['b2b']['quote'] = b2b_quote_request(shops['b2b'])
-    pos_register(shops['pos'])
-    platform_operator(shops['operator'])
+    # A subset prepares only what its own journeys use.
+    def prepare(journey, seed):
+        return seed() if not only or journey in only else None
+    shops['refund']['order'] = prepare('refund', lambda: provider_order(shops['refund']))
+    prepare('non-english-main-language', lambda: spanish_main_language(shops['language']))
+    prepare('first-run-setup', lambda: inactive_express_and_invoice(shops['onboarding']))
+    shops['b2b']['quote'] = prepare('b2b-quote', lambda: b2b_quote_request(shops['b2b']))
+    prepare('pos-sale', lambda: pos_register(shops['pos']))
+    if not only or any(name.startswith('operator') for name in only):
+        platform_operator(shops['operator'])
     started = time.monotonic()
     run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
     if not only or 'refund' in only:
         assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
     if not only or 'ai-sample-catalogue' in only:
         assert len(model_calls) == 1 and 'Leinenhemd' in model_calls[0], model_calls
-    print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
+    print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
-          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
+          'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
+          'storefront cart, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

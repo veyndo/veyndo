@@ -81,89 +81,97 @@ export default function AppConfigurationExamples({
               )
             }
           >
-            <LocalizedField
-              label={b("title")}
-              value={example.label}
-              maxLength={2000}
-              onChange={(label) => patch({ label: textMap(label) })}
-            />
-            {[
-              ...inputs.fields.map((field) => ({
-                name: field.name,
-                kind: field.kind as string,
-                label: contentText(field.label, language, mainLocale),
-              })),
-              ...extra.map((name) => ({ name, kind: "json", label: name })),
-            ].map(({ name, kind, label }) => (
-              <ValueField
-                key={name}
-                label={label || name}
-                kind={kind}
-                value={example.fields[name]}
-                onChange={(value) => {
-                  const { [name]: _, ...rest } = example.fields;
-                  patch({
-                    fields:
-                      value === undefined ? rest : { ...rest, [name]: value },
-                  });
-                }}
-              />
-            ))}
-            <AmountField
-              label={b("recordFee")}
-              minor={example.materialFeeMinor}
-              scale={scale}
-              onChange={(materialFeeMinor) => patch({ materialFeeMinor })}
-            />
-            <fieldset>
-              <legend>{b("expected")}</legend>
-              <Checkbox
-                label={b("refuses")}
-                checked={example.expectedFeeMinor === null}
-                onChange={(e) =>
-                  patch({ expectedFeeMinor: e.target.checked ? null : 0 })
-                }
-              />
-              {example.expectedFeeMinor !== null && (
-                <AmountField
-                  label={b("fee")}
-                  minor={example.expectedFeeMinor}
-                  scale={scale}
-                  onChange={(expectedFeeMinor) => patch({ expectedFeeMinor })}
-                />
+            <Stack gap="4">
+              {result && (
+                <dl aria-label={b("result")}>
+                  <dt>{b("expected")}</dt>
+                  <dd>
+                    {result.expected === null
+                      ? b("refused")
+                      : fee(result.expected)}
+                  </dd>
+                  <dt>{b("observed")}</dt>
+                  <dd>
+                    {result.observed === null
+                      ? [b("refused"), result.error].filter(Boolean).join(" · ")
+                      : fee(result.observed)}
+                  </dd>
+                </dl>
               )}
-            </fieldset>
-            {result && (
-              <dl aria-label={b("result")}>
-                <dt>{b("expected")}</dt>
-                <dd>
-                  {result.expected === null
-                    ? b("refused")
-                    : fee(result.expected)}
-                </dd>
-                <dt>{b("observed")}</dt>
-                <dd>
-                  {result.observed === null
-                    ? [b("refused"), result.error].filter(Boolean).join(" · ")
-                    : fee(result.observed)}
-                </dd>
-              </dl>
-            )}
-            <Stack direction="row" wrap>
               {result && !result.passed && (
+                <Stack direction="row" wrap>
+                  <Button
+                    type="button"
+                    onClick={() => patch({ expectedFeeMinor: result.observed })}
+                  >
+                    {b("adopt")}
+                  </Button>
+                </Stack>
+              )}
+              <LocalizedField
+                label={b("title")}
+                value={example.label}
+                maxLength={2000}
+                onChange={(label) => patch({ label: textMap(label) })}
+              />
+              {[
+                ...inputs.fields.map((field) => ({
+                  name: field.name,
+                  kind: field.kind as string,
+                  label: contentText(field.label, language, mainLocale),
+                })),
+                ...extra.map((name) => ({ name, kind: "json", label: name })),
+              ].map(({ name, kind, label }) => (
+                <ValueField
+                  key={name}
+                  label={label || name}
+                  kind={kind}
+                  value={example.fields[name]}
+                  onChange={(value) => {
+                    const { [name]: _, ...rest } = example.fields;
+                    patch({
+                      fields:
+                        value === undefined ? rest : { ...rest, [name]: value },
+                    });
+                  }}
+                />
+              ))}
+              <AmountField
+                label={b("recordFee")}
+                minor={example.materialFeeMinor}
+                scale={scale}
+                onChange={(materialFeeMinor) => patch({ materialFeeMinor })}
+              />
+              <fieldset>
+                <legend>{b("expected")}</legend>
+                <Stack gap="4">
+                  <Checkbox
+                    label={b("refuses")}
+                    checked={example.expectedFeeMinor === null}
+                    onChange={(e) =>
+                      patch({ expectedFeeMinor: e.target.checked ? null : 0 })
+                    }
+                  />
+                  {example.expectedFeeMinor !== null && (
+                    <AmountField
+                      label={b("fee")}
+                      minor={example.expectedFeeMinor}
+                      scale={scale}
+                      onChange={(expectedFeeMinor) =>
+                        patch({ expectedFeeMinor })
+                      }
+                    />
+                  )}
+                </Stack>
+              </fieldset>
+              <Stack direction="row" wrap>
                 <Button
                   type="button"
-                  onClick={() => patch({ expectedFeeMinor: result.observed })}
+                  onClick={() => save(examples.filter((_, i) => i !== index))}
                 >
-                  {b("adopt")}
+                  {b("removeSituation")}
                 </Button>
-              )}
-              <Button
-                type="button"
-                onClick={() => save(examples.filter((_, i) => i !== index))}
-              >
-                {b("removeSituation")}
-              </Button>
+              </Stack>
             </Stack>
           </Card>
         );

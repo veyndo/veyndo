@@ -780,7 +780,51 @@ await journey("pos-sale", "de-DE", async (page) => {
   assert.equal(bag.commerce.stock, 29, "The sale took one bag from stock");
 });
 
-// 13. App Studio: a template becomes a saved version installed in a private sandbox.
+/** Opens one part of the App Studio editor. */
+async function openStudioSection(page, name) {
+  await selectStartingWith(
+    page.getByRole("combobox", { name: "App Studio" }),
+    name,
+  );
+}
+
+/** Saves the canvas as an immutable version. */
+async function saveVersion(page) {
+  await page.getByRole("button", { name: "Neue Version speichern" }).click();
+  await page.getByRole("status").filter({ hasText: "Version gespeichert" }).waitFor();
+}
+
+/** Installs the newest saved version into the selected sandbox after its check. */
+async function installInSandbox(page) {
+  await openStudioSection(page, "Versionen & Releases");
+  const version = page.locator(".app-version-row").first();
+  await version.getByRole("button", { name: "Vor Installation prüfen" }).click();
+  await version.getByRole("heading", { name: "Bereit zur Installation" }).waitFor();
+  await version
+    .getByRole("button", { name: "Prüfen & in Sandbox installieren" })
+    .click();
+  await version.getByText("In Sandbox installiert").waitFor();
+}
+
+/** Reviews the difference to the live shop and publishes only this app package. */
+async function releaseApp(page) {
+  await page.getByRole("button", { name: "Änderungen prüfen" }).click();
+  await page
+    .getByRole("button", { name: "Diese App-Version veröffentlichen" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
+    .waitFor();
+}
+
+/** The installed package whose ID starts with `prefix`, in the live shop or a sandbox. */
+async function installedApp(page, shop, prefix, tenant = shop.id) {
+  const { packages } = await api(page, shop, "/api/apps", {}, tenant);
+  return packages.find((app) => app.id.startsWith(prefix));
+}
+
+// 13. App Studio: a template is edited, tried in the private preview, saved, installed in a sandbox and released.
 await journey("app-studio-template", "de-DE", async (page) => {
   const shop = shops.appstudio;
   await signIn(page, shop, "developers");
@@ -792,29 +836,167 @@ await journey("app-studio-template", "de-DE", async (page) => {
     .getByRole("textbox", { name: "Name der Sandbox" })
     .fill("Journey Apps");
   await page.getByRole("button", { name: "Sandbox anlegen" }).click();
-  await page.getByRole("button", { name: "Neue Version speichern" }).click();
-  await page.getByRole("status").filter({ hasText: "Version gespeichert" }).waitFor();
-  await selectStartingWith(
-    page.getByRole("combobox", { name: "App Studio" }),
-    "Versionen & Releases",
-  );
-  await page.getByRole("button", { name: "Vor Installation prüfen" }).click();
-  await page.getByRole("heading", { name: "Bereit zur Installation" }).waitFor();
+  // The person renames the save button on the canvas.
+  await page.getByRole("button", { name: "Bearbeiten" }).first().click();
+  const canvas = page.getByLabel("Visuelle Arbeitsfläche", { exact: true });
+  await canvas.getByText("Datensatz speichern").first().click();
+  const title = page
+    .locator(".app-inspector")
+    .getByRole("textbox", { name: "Titel" })
+    .first();
+  assert.equal(await title.inputValue(), "Datensatz speichern");
+  await title.fill("Retourenfall sichern");
+  // The private preview runs the edited definition without saving a version.
   await page
-    .getByRole("button", { name: "Prüfen & in Sandbox installieren" })
+    .getByRole("button", { name: "Funktionierende Sandbox-Vorschau" })
     .click();
-  await page.getByText("In Sandbox installiert").waitFor();
-  const sandbox = await sandboxId(page, shop, "Journey Apps");
-  const staged = await api(page, shop, "/api/apps", {}, sandbox);
-  assert.ok(
-    staged.packages.some((app) => app.id.startsWith("returns_")),
-    JSON.stringify(staged.packages.map((app) => app.id)),
+  const preview = page.locator(".app-sandbox-preview");
+  await preview.getByRole("button", { name: "Retourenfall sichern" }).waitFor();
+  await capture(page, "app-studio-preview");
+  assert.equal(
+    (await api(page, shop, "/api/developer")).builds.length,
+    0,
+    "A preview saves no version",
   );
-  const live = await api(page, shop, "/api/apps");
-  assert.ok(
-    !live.packages.some((app) => app.id.startsWith("returns_")),
+  await page.getByRole("button", { name: "Gestaltung", exact: true }).click();
+  await saveVersion(page);
+  await installInSandbox(page);
+  const sandbox = await sandboxId(page, shop, "Journey Apps");
+  const staged = await installedApp(page, shop, "returns_", sandbox);
+  assert.ok(staged, "The version is installed in the sandbox");
+  assert.equal(
+    await installedApp(page, shop, "returns_"),
+    undefined,
     "The sandbox installation stays out of the live shop",
   );
+  await releaseApp(page);
+  const live = await installedApp(page, shop, "returns_");
+  assert.ok(live, "The release installs the app in the live shop");
+  assert.equal(live.version, staged.version);
+  const button = live.manifest.views[0].blocks.find(
+    (block) => block.kind === "button",
+  );
+  assert.equal(button.title.de, "Retourenfall sichern");
+  assert.equal(button.title.en, "Save record", "Other languages stay");
+});
+
+// 13b. A Wasm app: its rule is changed in the module source, the test bench shows which
+//      situations now differ, the merchant takes over the new results, and the
+//      storefront cart follows the rule only after the release.
+await journey("app-studio-wasm", "de-DE", async (page) => {
+  const shop = shops.appwasm;
+  // Another guest puts one bag into the live cart and reads the shown total.
+  const guestCart = async (name) => {
+    const context = await browser.newContext({ locale: "de-DE" });
+    try {
+      const guest = await context.newPage();
+      guest.setDefaultTimeout(20000);
+      await guest.goto(`${base}/products/bag?shop=${shop.id}`);
+      await declineOptionalTracking(guest);
+      const answer = guest.waitForResponse(
+        (response) =>
+          response.request().method() === "PUT" &&
+          response.url().endsWith("/store-api/checkout/cart"),
+      );
+      await guest.getByRole("button", { name: "In den Warenkorb" }).click();
+      const cart = await (await answer).json();
+      const checkout = guest.getByRole("dialog", { name: "Zur Kasse" });
+      await checkout.waitFor();
+      await capture(guest, name);
+      return { cart, text: await checkout.innerText() };
+    } finally {
+      await context.close();
+    }
+  };
+  const before = await guestCart("app-wasm-cart-before");
+  assert.equal(before.cart.price.totalMinor, "16900");
+  await signIn(page, shop, "developers");
+  await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();
+  await page
+    .getByRole("textbox", { name: "Name der Sandbox" })
+    .fill("Journey Regeln");
+  await page.getByRole("button", { name: "Sandbox anlegen" }).click();
+  await page.getByRole("button", { name: "KI-Assistent" }).first().click();
+  await page.getByText("Schema & manueller Import").click();
+  await page
+    .getByRole("textbox", { name: "Paketvertrag" })
+    .fill(
+      readFileSync("extensions/apps/snapshot-pricing/manifest.json", "utf8"),
+    );
+  await page
+    .getByRole("button", { name: "Agent-JSON auf Arbeitsfläche übernehmen" })
+    .click();
+  await page
+    .getByRole("button", { name: "Diesen Vorschlag übernehmen" })
+    .click();
+  // One percent becomes two percent in the source of the module.
+  await openStudioSection(page, "Verbindungen");
+  await page.getByText("Servermodule", { exact: true }).first().click();
+  const source = page.getByRole("textbox", {
+    name: "WIT-Komponentenquelle (WAT)",
+  });
+  const original = await source.inputValue();
+  const changed = original.replace(
+    "i64.const 100 i64.div_s",
+    "i64.const 50 i64.div_s",
+  );
+  assert.notEqual(changed, original);
+  await source.fill(changed);
+  await page.getByRole("button", { name: "Testsituationen ausführen" }).click();
+  await page.getByText(/^3 von 5 Situationen liefern ein anderes Ergebnis/).waitFor();
+  const onePercent = page
+    .locator(".vy-card")
+    .filter({ has: page.getByRole("heading", { name: "Ein Prozent" }) })
+    .last();
+  assert.match(
+    await onePercent.getByLabel("Ergebnis").innerText(),
+    /^Erwartet\s+1,00\s€ · angenommen[^]*Beobachtet\s+2,00\s€ · angenommen/,
+  );
+  await capture(page, "app-test-bench-differs");
+  // A definition whose situations differ cannot become a version.
+  await page.getByRole("button", { name: "Neue Version speichern" }).click();
+  await page.locator(".app-error").waitFor();
+  assert.equal(
+    (await api(page, shop, "/api/developer")).builds.length,
+    1,
+    "Only the imported version is stored",
+  );
+  const adopt = page.getByRole("button", {
+    name: "Beobachtetes Ergebnis als erwartet übernehmen",
+  });
+  while (await adopt.count()) {
+    await adopt.first().click();
+    // Every edit of the definition discards the shown result, so the situations run again.
+    await page.getByRole("button", { name: "Testsituationen ausführen" }).click();
+    await page.locator(".vy-notice").filter({ hasText: /Situation/ }).waitFor();
+  }
+  await page.getByText("Jede Situation liefert ihr erwartetes Ergebnis.").waitFor();
+  await capture(page, "app-test-bench-passes");
+  await saveVersion(page);
+  await installInSandbox(page);
+  const sandbox = await sandboxId(page, shop, "Journey Regeln");
+  assert.ok(await installedApp(page, shop, "snapshot_pricing", sandbox));
+  assert.equal(await installedApp(page, shop, "snapshot_pricing"), undefined);
+  const staged = await guestCart("app-wasm-cart-staged");
+  assert.deepEqual(
+    [staged.cart.price.totalMinor, staged.cart.appHookOutcomes],
+    ["16900", []],
+    "The live cart ignores the sandbox app",
+  );
+  await releaseApp(page);
+  // Two percent of 169.00 raise the price, of 172.38 the discount and of 168.94 the shipping.
+  const after = await guestCart("app-wasm-cart-after");
+  assert.deepEqual(
+    after.cart.appHookOutcomes.map(({ app, hook, minor }) => [app, hook, minor]),
+    [
+      ["snapshot_pricing", "price", 338],
+      ["snapshot_pricing", "discount", 344],
+      ["snapshot_pricing", "shipping", 337],
+      ["snapshot_pricing", "validation", 0],
+    ],
+  );
+  assert.equal(after.cart.price.totalMinor, "17231");
+  assert.match(after.text, /Gesamtbetrag\s+172,31\s€/, "The shopper sees the total");
 });
 
 // 14. A change in a private sandbox is reviewed as a diff and released to the live shop.

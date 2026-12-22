@@ -91,117 +91,128 @@ export default function AppCommerceExamples({
               )
             }
           >
-            <LocalizedField
-              label={b("title")}
-              value={example.label}
-              maxLength={2000}
-              onChange={(label) => patch({ ...example, label: textMap(label) })}
-            />
-            <Field label={b("decision")}>
-              <Select
-                value={example.hook}
-                onChange={(e) =>
-                  patch({
-                    ...example,
-                    hook: e.target.value as CommerceExample["hook"],
-                  })
-                }
-              >
-                {[...new Set([...hooks, example.hook])].map((hook) => (
-                  <option key={hook} value={hook}>
-                    {t(hook)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <AmountField
-              label={b("subtotal")}
-              minor={subtotal.minor}
-              scale={subtotal.scale}
-              onChange={(minor) =>
-                patch({
-                  ...example,
-                  snapshot: { ...data, subtotal: { ...subtotal, minor } },
-                })
-              }
-            />
-            <CurrencyField
-              label={b("currency")}
-              value={subtotal.currency}
-              onChange={(currency) => patch(withCurrency(example, currency))}
-            />
-            <details>
-              <summary>{b("moreData")}</summary>
-              <ObjectField
-                label={b("moreData")}
-                hint={b("moreDataHint")}
-                invalid={b("invalidData")}
-                value={{ ...data, context: example.context }}
-                onChange={({ context, ...rest }) =>
-                  patch({
-                    ...example,
-                    snapshot: { ...rest, subtotal },
-                    context: (context ?? {}) as Record<string, unknown>,
-                  })
+            <Stack gap="4">
+              {result && (
+                <dl aria-label={b("result")}>
+                  <dt>{b("expected")}</dt>
+                  <dd>{decision(result.expected)}</dd>
+                  <dt>{b("observed")}</dt>
+                  <dd>
+                    {observed
+                      ? decision(observed)
+                      : b("noAnswer").replace("{reason}", result.error ?? "")}
+                  </dd>
+                </dl>
+              )}
+              {observed && !result.passed && (
+                <Stack direction="row" wrap>
+                  <Button
+                    type="button"
+                    onClick={() => patch({ ...example, expected: observed })}
+                  >
+                    {b("adopt")}
+                  </Button>
+                </Stack>
+              )}
+              <LocalizedField
+                label={b("title")}
+                value={example.label}
+                maxLength={2000}
+                onChange={(label) =>
+                  patch({ ...example, label: textMap(label) })
                 }
               />
-            </details>
-            <fieldset>
-              <legend>{b("expected")}</legend>
-              <AmountField
-                label={b("adjustment")}
-                minor={example.expected.adjustment.minor}
-                scale={example.expected.adjustment.scale}
-                onChange={(minor) =>
-                  expect({
-                    adjustment: { ...example.expected.adjustment, minor },
-                  })
-                }
-              />
-              <Checkbox
-                label={b("accepts")}
-                checked={example.expected.accepted}
-                onChange={(e) => expect({ accepted: e.target.checked })}
-              />
-              <Field label={b("reason")}>
-                <TextInput
-                  maxLength={100}
-                  value={example.expected.reasonCode}
+              <Field label={b("decision")}>
+                <Select
+                  value={example.hook}
                   onChange={(e) =>
-                    expect({
-                      reasonCode: e.target.value.replace(/[^A-Za-z0-9_]/g, ""),
+                    patch({
+                      ...example,
+                      hook: e.target.value as CommerceExample["hook"],
+                    })
+                  }
+                >
+                  {[...new Set([...hooks, example.hook])].map((hook) => (
+                    <option key={hook} value={hook}>
+                      {t(hook)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <AmountField
+                label={b("subtotal")}
+                minor={subtotal.minor}
+                scale={subtotal.scale}
+                onChange={(minor) =>
+                  patch({
+                    ...example,
+                    snapshot: { ...data, subtotal: { ...subtotal, minor } },
+                  })
+                }
+              />
+              <CurrencyField
+                label={b("currency")}
+                value={subtotal.currency}
+                onChange={(currency) => patch(withCurrency(example, currency))}
+              />
+              <details>
+                <summary>{b("moreData")}</summary>
+                <ObjectField
+                  label={b("moreData")}
+                  hint={b("moreDataHint")}
+                  invalid={b("invalidData")}
+                  value={{ ...data, context: example.context }}
+                  onChange={({ context, ...rest }) =>
+                    patch({
+                      ...example,
+                      snapshot: { ...rest, subtotal },
+                      context: (context ?? {}) as Record<string, unknown>,
                     })
                   }
                 />
-              </Field>
-            </fieldset>
-            {result && (
-              <dl aria-label={b("result")}>
-                <dt>{b("expected")}</dt>
-                <dd>{decision(result.expected)}</dd>
-                <dt>{b("observed")}</dt>
-                <dd>
-                  {observed
-                    ? decision(observed)
-                    : b("noAnswer").replace("{reason}", result.error ?? "")}
-                </dd>
-              </dl>
-            )}
-            <Stack direction="row" wrap>
-              {observed && !result.passed && (
+              </details>
+              <fieldset>
+                <legend>{b("expected")}</legend>
+                <Stack gap="4">
+                  <AmountField
+                    label={b("adjustment")}
+                    minor={example.expected.adjustment.minor}
+                    scale={example.expected.adjustment.scale}
+                    onChange={(minor) =>
+                      expect({
+                        adjustment: { ...example.expected.adjustment, minor },
+                      })
+                    }
+                  />
+                  <Checkbox
+                    label={b("accepts")}
+                    checked={example.expected.accepted}
+                    onChange={(e) => expect({ accepted: e.target.checked })}
+                  />
+                  <Field label={b("reason")}>
+                    <TextInput
+                      maxLength={100}
+                      value={example.expected.reasonCode}
+                      onChange={(e) =>
+                        expect({
+                          reasonCode: e.target.value.replace(
+                            /[^A-Za-z0-9_]/g,
+                            "",
+                          ),
+                        })
+                      }
+                    />
+                  </Field>
+                </Stack>
+              </fieldset>
+              <Stack direction="row" wrap>
                 <Button
                   type="button"
-                  onClick={() => patch({ ...example, expected: observed })}
+                  onClick={() => save(examples.filter((_, i) => i !== index))}
                 >
-                  {b("adopt")}
+                  {b("removeSituation")}
                 </Button>
-              )}
-              <Button
-                type="button"
-                onClick={() => save(examples.filter((_, i) => i !== index))}
-              >
-                {b("removeSituation")}
-              </Button>
+              </Stack>
             </Stack>
           </Card>
         );
