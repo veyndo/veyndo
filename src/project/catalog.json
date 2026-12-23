@@ -1116,7 +1116,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "124ac964a32106e5205da275ddec6cb2551a1740cc79066d0136d504b0955bf5",
+    "sourceHash": "149454d7687fbb068a271ef2f0eac408e6cf4b4c4336b1558183d0e7ef8f4356",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],

@@ -2328,7 +2328,7 @@
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
-      "sha256": "904d4320029bde2469ede10a3d4b5c89fc66c2785681979d3c57b3bb98d97992",
+      "sha256": "4c7abd4fd6c731795c2a84cbef68422c52b92aca6c3f9ff11be15cc6a9716618",
       "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/catalog/src/store/purchase_products.rs": {
@@ -13389,7 +13389,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c82cb03d4142ed73f8ac815e1812235358f7872b54341a653931ba642a30e72b",
+      "sha256": "5f9787f2a3396cbb5efd7eb880ddf73dcd4a64565a89da959d06ffeafcc456a6",
       "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/ucp/b2b-negotiation.json": {
