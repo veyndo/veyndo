@@ -26,8 +26,8 @@ client ─/v1/…─▶ api_v1::front ─translated request─▶ existing route
        ◀─v1 shape────────────── response::shape ◀──────────── existing answer ◀──────────────────────────────┘
 ```
 
-The same table produces the OpenAPI contract `contracts/http/v1.openapi.json` and
-the typed v1 clients of the [SDKs](sdks.md#api-v1-clients). To expose a new
+The same table produces the OpenAPI contract `contracts/http/v1.openapi.json`, which
+every server answers at `GET /v1/openapi.json`, and the typed v1 clients of the [SDKs](sdks.md#api-v1-clients). To expose a new
 feature under v1, extend its owner and add one route entry. A v1 route never holds
 business rules. Two routes compose existing calls: the product price and stock
 subresources described below.

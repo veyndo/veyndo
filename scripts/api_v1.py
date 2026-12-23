@@ -181,6 +181,10 @@ status, headers, raw = http('/v1')
 index = json.loads(raw)
 assert status == 200 and index['version'] == TABLE['version'] and len(index['routes']) == len(TABLE['routes'])
 assert {h['name'] for h in index['headers'].values()} == {SHOP, CHANNEL, CONTEXT, CUSTOMER}
+status, headers, raw = http(index['openapi'])
+assert status == 200 and headers['Content-Type'] == 'application/json' and headers['Veyndo-Api-Version'] == TABLE['version'], dict(headers)
+assert json.loads(raw) == json.loads((ROOT / 'contracts/http/v1.openapi.json').read_text())
+assert http(index['openapi'], {}, method='POST')[0] == 405
 status, headers, raw = http('/v1/storefront/nothing', headers=new)
 assert status == 404 and headers['Content-Type'] == 'application/problem+json'
 problem(json.loads(raw), 404)
@@ -192,7 +196,7 @@ status, headers, raw = http('/v1/storefront/products?limit=24', headers={**new, 
 assert status == 200 and headers.get('Content-Encoding') == 'gzip', (status, dict(headers))
 zipped = json.loads(gzip.decompress(raw))
 assert set(zipped) >= {'data', 'page'} and 'elements' not in zipped, list(zipped)[:5]
-check('GET /v1 lists every route and header; unknown paths and methods answer Problem JSON with Allow; compressed answers keep the v1 shape')
+check('GET /v1 lists every route and header and names the contract the server answers; unknown paths and methods answer Problem JSON with Allow; compressed answers keep the v1 shape')
 
 # --- Storefront reads equal the Store API --------------------------------------------------------------------
 listing = legacy('/store-api/product', {'limit': 3, 'facets': True}, {**old, **fresh})
