@@ -360,7 +360,7 @@ def its_origin_is_kept(target, receiver, package):
     """What BIZ3 merges against: publisher, name, version, digest, signature and the signed value of every unit."""
     head, shop = files.value(package[files.HEAD]), receiver.shop
     listed = target.call(PACKAGES, headers=shop.owner)
-    assert listed['businesses'] == [{'publisher': 'werkstatt', 'name': 'bench-day', 'version': '1.0.0', 'digest': files.digest(head)}], listed
+    assert (listed['mainLocale'], listed['publishers']) == ('de-DE', ['atelier', 'werkstatt']) and listed['businesses'] == [{'publisher': 'werkstatt', 'name': 'bench-day', 'version': '1.0.0', 'digest': files.digest(head)}], listed
     stored = json.loads(target.sql(f"SELECT jsonb_build_object('head',head,'signature',signature) FROM business_origins WHERE tenant='{shop.id}'"))
     kept = stored['head'] if isinstance(stored['head'], dict) else json.loads(stored['head'])
     assert kept == head and stored['signature'] == files.value(package[files.SIGNATURE]), stored
@@ -407,7 +407,7 @@ def main():
 
             package = files.read(business)
             receiver = Receiver(target, f'receiver-{MARK}')
-            assert target.call(PACKAGES, headers=receiver.shop.owner) == {'businesses': [], 'publishers': ['atelier', 'werkstatt']}
+            assert target.call(PACKAGES, headers=receiver.shop.owner)['businesses'] == []
             nothing_arrives(target, receiver, package, (good, other, retired, stranger))
             an_address_needs_a_yes(target, gateways[1], package, good)
             imported_once(target, receiver, business)

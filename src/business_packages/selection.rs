@@ -2,6 +2,7 @@
 //! take prices from, its own apps, flows, rules, promotions and published pages, and everything these cannot work without.
 //! A product goes along only when an offer or a rule names it. What the platform or another publisher brings is named as
 //! something the business needs.
+use super::export::refusal;
 use super::origin::Base;
 use super::units::{self, Locales, apps, document, kind};
 use crate::modular_commerce::release_units::{self, Sold};
@@ -281,7 +282,7 @@ pub(super) async fn collect(
         if wish.without.contains(&key) {
             let by: Vec<_> = by.into_iter().collect();
             return Err(Error::validation(
-                "/without",
+                &refusal("needed", &key),
                 format!("{key} cannot stay behind; {} needs it", by.join(", ")),
             ));
         }

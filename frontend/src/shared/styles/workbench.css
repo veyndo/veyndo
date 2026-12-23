@@ -10,6 +10,10 @@
   font-size: 13px;
   color: var(--muted);
 }
+/* The label of a field holds its words and the mark of a required one, side by side. */
+.workbench .vy-field > label {
+  display: block;
+}
 .workbench input:not([type="checkbox"]),
 .workbench textarea,
 .workbench select,

@@ -264,6 +264,7 @@ describe("a refused release", () => {
       new Set([
         "app",
         "binding",
+        "code",
         "model",
         "offer",
         "product",

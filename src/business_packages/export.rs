@@ -20,7 +20,7 @@ use veyndo_core::document_release::{
     Choice, Decision, Finding, Kind, Own, Reason, Release, release, serves,
 };
 use veyndo_core::localized::valid_locale_key;
-use veyndo_core::{Error, RequestContext, Result, bad, conflict};
+use veyndo_core::{Error, RequestContext, Result, bad};
 use veyndo_host::business_package::{
     Files, Head, Package, SIGNATURE, Signature, UNITS, named, signature_file,
 };
@@ -97,8 +97,15 @@ fn first<'a>(values: &'a Value, names: &[&str]) -> Option<&'a Value> {
         .filter(|value| !value.is_null())
 }
 
+fn untitled() -> Error {
+    Error::validation(
+        &refusal("title", ""),
+        "A business needs a title in its main language and a license".into(),
+    )
+}
+
 /// The words of the card. The owner writes them for whoever gets the business, so a long text needs no decision.
-fn card(stated: &Value, decided: &[Decision], own: &Own) -> Result<(Value, Release)> {
+fn card(stated: &Value, decided: &[Decision], own: &Own, main: &str) -> Result<(Value, Release)> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Card {
@@ -107,14 +114,18 @@ fn card(stated: &Value, decided: &[Decision], own: &Own) -> Result<(Value, Relea
         description: BTreeMap<String, String>,
         license: String,
     }
-    let read: Card = serde_json::from_value(stated.clone())
-        .map_err(|_| bad("A business needs a title by language and a license"))?;
+    let read: Card = serde_json::from_value(stated.clone()).map_err(|_| untitled())?;
     let texts = read.title.iter().chain(&read.description);
-    if read.title.values().all(|title| title.trim().is_empty())
+    let own_title = [Some(main), main.split('-').next()]
+        .into_iter()
+        .flatten()
+        .filter_map(|locale| read.title.get(locale))
+        .any(|title| !title.trim().is_empty());
+    if !own_title
         || read.license.trim().is_empty()
         || !texts.clone().all(|(locale, _)| valid_locale_key(locale))
     {
-        return Err(bad("A business needs a title by language and a license"));
+        return Err(untitled());
     }
     let mut decisions = decided.to_vec();
     let found = release(Kind::Card, stated, &decisions, own);
@@ -186,18 +197,19 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
     let version = version.unwrap_or_default();
     if !named(&asked.publisher, &asked.name, &version) {
         return Err(Error::validation(
-            "/version",
+            &refusal("identity", ""),
             "State publisher and name in small letters, digits, - and _, and a version such as 1.0.0".into(),
         ));
     }
     if business.units.is_empty() && business.sells.is_empty() {
-        return Err(conflict(
-            "This shop has no business to pack yet: it sells no model and has no app, flow or rule of its own",
+        return Err(Error::conflict_at(
+            &refusal("empty", ""),
+            "This shop has no business to pack yet: it sells no model and has no app, flow or rule of its own".into(),
         ));
     }
     if business.units.len() > UNITS {
         return Err(Error::validation(
-            "/units",
+            &refusal("size", &business.units.len().to_string()),
             format!(
                 "A package holds at most {UNITS} units and this business has {}",
                 business.units.len()
@@ -216,9 +228,10 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
         let before = signed.and_then(|units| units.get(key));
         unit.value =
             units::told(unit.kind, &unit.value, before, main, &settings).ok_or_else(|| {
-                conflict(&format!(
-                    "{key} has no name in {main}, the main language of this business"
-                ))
+                Error::conflict_at(
+                    &refusal("language", main),
+                    format!("{key} has no name in {main}, the main language of this business"),
+                )
             })?;
     }
     let documents: Vec<&Value> = business.units.values().map(|unit| &unit.value).collect();
@@ -239,9 +252,9 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
         .card
         .as_ref()
         .or(base.as_ref().map(|base| &base.head.card));
-    let stated = stated.ok_or_else(|| bad("A business needs a title by language and a license"))?;
+    let stated = stated.ok_or_else(untitled)?;
     let decided = asked.decisions.get(CARD).map_or(&[][..], Vec::as_slice);
-    let (card, about) = card(stated, decided, &own)?;
+    let (card, about) = card(stated, decided, &own, main)?;
     let mut open = about.open().count();
     let mut inputs: BTreeMap<String, String> = BTreeMap::new();
     let mut used: BTreeMap<String, Vec<Value>> = BTreeMap::new();
@@ -289,6 +302,9 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
                 .map(|unit| unit.digest.clone())
                 .unwrap_or_default();
             let before = signed.map(|signed| signed.get(&key));
+            // A product states every amount once more as a rounded number, which says nothing new about what stays.
+            let value = &business.units[&key].value;
+            let repeated = |field: &String| value.pointer(&format!("{field}_decimal")).is_some();
             Shown {
                 change: before.map(|before| match before {
                     None => "new",
@@ -301,7 +317,11 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
                 kind: business.units[&key].kind,
                 needed_by: business.units[&key].needed_by.clone(),
                 digest,
-                stays: release.stays,
+                stays: release
+                    .stays
+                    .into_iter()
+                    .filter(|field| !repeated(field))
+                    .collect(),
                 findings: release.findings,
                 key,
             }
@@ -387,7 +407,7 @@ fn closed(packed: &Packed) -> Result<()> {
         .or_else(|| places.next());
     let (at, detail) = match place {
         None => (
-            "/package/card".to_owned(),
+            refusal("card", ""),
             "The title or the description of the business holds something that must not leave"
                 .to_owned(),
         ),
@@ -437,12 +457,15 @@ pub(super) async fn export_of(a: &App, h: &RequestContext, asked: Value) -> Resu
     let asked: Exporting =
         serde_json::from_value(asked).map_err(|e| bad(format!("Invalid business: {e}")))?;
     if !asked.approve {
-        return Err(bad("Look at the preview and approve what leaves"));
+        return Err(Error::conflict_at(
+            &refusal("preview", ""),
+            "Look at the preview and approve what leaves".into(),
+        ));
     }
     let packed = pack(a, h, &asked.business).await?;
     if packed.package.digest() != asked.digest {
         return Err(Error::conflict_at(
-            "/package/preview",
+            &refusal("preview", ""),
             "The business changed since the preview; look at it again".to_owned(),
         ));
     }
@@ -457,7 +480,8 @@ pub(super) async fn export_of(a: &App, h: &RequestContext, asked: Value) -> Resu
     Ok(answer)
 }
 
-/// `GET /api/business-packages`: the businesses this shop took over and the publishers whose packages it accepts.
+/// `GET /api/business-packages`: the businesses this shop took over, the publishers whose packages it accepts and the
+/// languages the words about a business are written in.
 pub(super) async fn list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = live(&a, &h).await?;
     let mut tx = a.core.db.begin().await?;
@@ -469,7 +493,11 @@ pub(super) async fn list(State(a): State<App>, h: RequestContext) -> Result<Json
         .collect();
     let keys: Map<String, Value> = view(&veyndo_core::process_config::get().publishers);
     let publishers: Vec<&String> = keys.keys().collect();
-    Ok(Json(json!({"businesses": known, "publishers": publishers})))
+    let settings = commerce::config(&a, &t).await?.0;
+    Ok(Json(json!({
+        "businesses": known, "publishers": publishers,
+        "mainLocale": settings.main_locale, "locales": settings.locales,
+    })))
 }
 pub(super) async fn preview_http(
     State(a): State<App>,
