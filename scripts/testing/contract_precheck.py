@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compiled contract pre-check: build the server, compare every generated contract with its registry and run the project tests.
+"""Compiled contract pre-check: build the server and the host programs, compare every generated contract with its registry and run the project tests.
 
 Run it after a change to `src/capabilities/`, `src/project/`, `crates/host/` or `contracts/`,
 before pushing. Verify prototype runs the same three steps for pushes and pull requests whose
@@ -13,7 +13,9 @@ import time
 
 from runtime import ROOT
 
-BUILD = ['cargo', 'build', '--locked', '--bin', 'veyndo']
+# The profile check also starts the shared host and the module catalogue as processes of their own.
+PROGRAMS = ('veyndo', 'veyndo-host', 'veyndo-modules')
+BUILD = ['cargo', 'build', '--locked', *(part for name in PROGRAMS for part in ('-p', name, '--bin', name))]
 # Includes scripts/testing/project_profiles.py against src/project/catalog.json.
 CONTRACTS = [sys.executable, 'scripts/testing/operation_contracts.py', '--check']
 PROJECT_TESTS = ['cargo', 'test', '--locked', '-p', 'veyndo', '--bin', 'veyndo', 'project::']
@@ -37,7 +39,7 @@ def passed_tests(output):
 
 
 def main():
-    step('server build', BUILD)
+    step('server and host build', BUILD)
     step('generated contracts match the compiled registry', CONTRACTS)
     count = passed_tests(step('project tests', PROJECT_TESTS, capture=True))
     if not count:
