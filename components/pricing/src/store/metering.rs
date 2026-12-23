@@ -92,7 +92,7 @@ pub async fn record_measurement(
             tenant,subscription_id,period_key
         ).fetch_one(&mut *tx).await?;
         if billed {
-            return Err(conflict("This period is billed; it takes no more readings"));
+            return Err(conflict("This period is closed and billed; it takes no more readings"));
         }
     }
 

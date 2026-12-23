@@ -98,7 +98,7 @@ export const recordErrors: Record<string, readonly string[]> = {
     "Le remboursement dépasse le montant restant.",
     "El reembolso supera el importe restante.",
   ],
-  "This period is billed; it takes no more readings": [
+  "This period is closed and billed; it takes no more readings": [
     "This period is already billed, so it takes no more readings.",
     "Dieser Zeitraum ist bereits abgerechnet und nimmt keine Messwerte mehr auf.",
     "Cette période est déjà facturée et n’accepte plus de relevés.",

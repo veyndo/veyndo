@@ -9,7 +9,7 @@
    ],
    "reason": "Studio overview reads the incremental order totals (R2); only while order_projection_state reports a rebuild does a one-time filter switch to the live aggregation of orders (docs/read-performance.md)."
   },
-  "studio.records.entitlements:af5b4aa4fe097dcc": {
+  "studio.records.entitlements:c2f1003cb7fe33d2": {
    "tables": [
     "order_entitlements"
    ],
@@ -99,7 +99,7 @@
  "queries": {
   "studio.records.rentals.attention:8de6e1381be9aafc": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT r.id, (-?*extract(epoch FROM r.created_at))::bigint AS place FROM order_rentals r WHERE $?::boolean AND r.tenant=$? AND ($?::text[] IS NULL OR r.state=ANY($?)) AND ($?::bigint IS NULL OR (r.created_at",
-   "cost": 925008,
+   "cost": 1256922,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -153,7 +153,7 @@
   },
   "studio.records.rentals.attention:97c4f0d66e46aeef": {
    "query": "SELECT count(*) AS \"total!\" FROM ( SELECT CASE WHEN $?::text[] IS NOT NULL THEN (SELECT k.risk FROM order_rental_risk($?,r.state,r.allocation_id,CASE WHEN w.id IS NULL THEN r.resource_key ELSE w.resource_key END, CASE WHEN w.id IS NULL THEN",
-   "cost": 924398,
+   "cost": 1256311,
    "shape": [
     "Aggregate:Plain",
     "Subquery Scan",
@@ -199,9 +199,9 @@
     "Function Scan:SubPlan 2"
    ]
   },
-  "studio.records.entitlements:af5b4aa4fe097dcc": {
+  "studio.records.entitlements:c2f1003cb7fe33d2": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT e.id, (-?*extract(epoch FROM e.created_at))::bigint AS place FROM order_entitlements e WHERE $?::boolean AND e.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN e.state=? AND e.valid_until<=extract(epoc",
-   "cost": 7402,
+   "cost": 7826,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -220,12 +220,13 @@
     "Index Scan:order_entitlements:order_entitlements_pkey",
     "Nested Loop:Inner",
     "Index Scan:kernel_agreement_names:kernel_agreement_names_order",
-    "Index Scan:kernel_agreements:kernel_agreements_pkey"
+    "Index Scan:kernel_agreements:kernel_agreements_pkey",
+    "Index Scan:orders:orders_tenant_id_key:SubPlan 2"
    ]
   },
   "studio.records.reservations:8663f0d1b24f357a": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT a.id, (-?*extract(epoch FROM a.created_at))::bigint AS place FROM capacity_allocations a WHERE $?::boolean AND a.tenant=$? AND ($?::text[] IS NULL OR a.state=ANY($?)) AND ($?::bigint IS NULL OR (a.cre",
-   "cost": 7382,
+   "cost": 7485,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -260,6 +261,17 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
+  "studio.records.reservations:5b25b8485451577f": {
+   "query": "SELECT count(*) AS \"total!\" FROM capacity_allocations a LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=a.order_id AND m.rank<=? WHERE a.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($",
+   "cost": 6473,
+   "shape": [
+    "Aggregate:Plain",
+    "Hash Join:Inner",
+    "Seq Scan:capacity_allocations",
+    "Hash",
+    "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
+   ]
+  },
   "studio.records.entitlements:f86007e6f2488b67": {
    "query": "SELECT count(*) AS \"total!\" FROM order_entitlements e LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=e.order_id AND m.rank<=? WHERE e.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($?)",
    "cost": 6381,
@@ -267,17 +279,6 @@
     "Aggregate:Plain",
     "Hash Join:Inner",
     "Seq Scan:order_entitlements",
-    "Hash",
-    "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
-   ]
-  },
-  "studio.records.reservations:5b25b8485451577f": {
-   "query": "SELECT count(*) AS \"total!\" FROM capacity_allocations a LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=a.order_id AND m.rank<=? WHERE a.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($",
-   "cost": 6370,
-   "shape": [
-    "Aggregate:Plain",
-    "Hash Join:Inner",
-    "Seq Scan:capacity_allocations",
     "Hash",
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
@@ -382,9 +383,9 @@
     "Seq Scan:semantic_products"
    ]
   },
-  "studio.records.usage:b87bc0fd4db87f1f": {
+  "studio.records.usage:0969064322c52af5": {
    "query": "WITH listed AS MATERIALIZED ( SELECT p.period_key, p.subscription_id, p.rated, coalesce(m.agreement_id,i.agreement_id) AS agreement_id FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT ",
-   "cost": 2348,
+   "cost": 2486,
    "shape": [
     "Nested Loop:Left",
     "Limit:CTE listed",
@@ -399,6 +400,7 @@
     "Index Scan:kernel_agreement_names:kernel_agreement_names_order",
     "Nested Loop:Left",
     "Nested Loop:Left",
+    "Nested Loop:Left",
     "CTE Scan",
     "Index Scan:kernel_agreements:kernel_agreements_pkey",
     "Seq Scan:usage_period_ratings",
@@ -406,6 +408,8 @@
     "Aggregate:Sorted",
     "Sort",
     "Index Scan:usage_measurements:usage_measurements_period_page",
+    "Limit",
+    "Seq Scan:kernel_state_events",
     "Function Scan:SubPlan 3",
     "Limit:InitPlan 2",
     "Sort",
@@ -561,9 +565,9 @@
     "Index Scan:orders:orders_tenant_id_key"
    ]
   },
-  "studio.customers.search:6af1778dd7ba47cf": {
+  "studio.customers.search:7eb3c8f24408400b": {
    "query": "WITH contacts AS ( (SELECT email, jsonb_build_object( ?,id,?,customer_number,?,email,?,profile, ?,company,?,group_name,?,active,?,revision, ?,default_billing_address_id, ?,default_shipping_address_id, ?,created_at::text,?,false) AS contact ",
-   "cost": 254,
+   "cost": 202,
    "shape": [
     "Limit",
     "Merge Append",

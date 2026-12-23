@@ -542,15 +542,15 @@ def verify_metered(shop, check):
     seen = shop.records('usage', headers=shop.key('orders.read'))
     assert seen['withheld'] == ['amounts'] and all(row['totalMinor'] is None for row in seen['elements']), seen
     check('A metered period is billed with the agreed tariff from its list; without a tariff the list says so and offers no bill')
-    verify_meters(shop, call, check)
+    verify_meters(shop, check)
 
 
-def verify_meters(shop, call, check):
+def verify_meters(shop, check):
     """One subscription with power and water: each source and unit counts for itself, and the bill has a line for each tariff."""
-    publish_tariff(call, shop.owner, 'water-plan', {'unit': 'm3', 'baseMinor': 300, 'includedUnits': 0, 'minorPerUnit': 40})
-    both = publish_tariff(call, shop.owner, 'house-plan', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2},
+    publish_tariff(shop.call, shop.owner, 'water-plan', {'unit': 'm3', 'baseMinor': 300, 'includedUnits': 0, 'minorPerUnit': 40})
+    both = publish_tariff(shop.call, shop.owner, 'house-plan', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2},
                           others=[{'id': 'water-plan', 'version': '1.0.0'}])
-    bind(call, shop.owner, 'house', 'house-plan', both)
+    bind(shop.call, shop.owner, 'house', 'house-plan', both)
 
     def read(event, source, unit, units, expected=200):
         return shop.post('/metering/record', {'subscriptionId': 'house', 'externalEventId': event, 'source': source,
@@ -578,7 +578,7 @@ def verify_meters(shop, call, check):
     assert 'rated' not in bill and bill['kernelTotalMinor'] == 920, bill
     billed = period()
     assert billed['totalMinor'] == 920 and [line['totalMinor'] for line in billed['positions']] == [220, 700], billed
-    assert read('p3', 'power', 'kWh', 1, expected=409)['errors'][0]['detail'] == 'This period is billed; it takes no more readings'
+    assert read('p3', 'power', 'kWh', 1, expected=409)['errors'][0]['detail'] == 'This period is closed and billed; it takes no more readings'
     seen = shop.records('usage', headers=shop.key('orders.read'), query='house')['elements'][0]
     assert seen['positions'] is None and seen['meters'] == billed['meters'], seen
     check('Several sources and units of one period count separately and are billed by their tariff lines; a unit without a line is refused')

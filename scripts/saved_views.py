@@ -12,6 +12,7 @@ import uuid
 from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.runtime import ROOT, artifact_path, serve, stop
+from testing.usage_agreement import usage_agreement
 
 BASE = os.environ.get('BASE_URL', 'http://127.0.0.1:8787')
 TAG = uuid.uuid4().hex[:8]
@@ -117,7 +118,7 @@ class World:
         shop, now = self.shop, self.now
         self.model, self.other = f'tools-{TAG}', f'boats-{TAG}'
         goods = shop.product('Drill')
-        shop.publish(self.model, goods, 'drill')
+        lent = shop.publish(self.model, goods, 'drill')
         shop.publish(self.other, shop.product('Boat'), 'boat')
         shop.activate(self.model)
         shop.post('/capacity/pools', {'resourceKey': 'drill', 'totalCapacity': 1, 'unit': 'unit'})
@@ -126,11 +127,13 @@ class World:
         for name, resource, starts, ends in (
                 ('needed', 'drill', now - 2 * DAY, end), ('late', 'saw', now - 5 * DAY, now - 3600),
                 ('calm', 'ladder', now - DAY, end), ('far', 'crane', now - DAY, now + 40 * DAY)):
+            shop.cover(f'order-{name}', lent)
             shop.post('/rentals', {'id': name, 'orderId': f'order-{name}', 'resourceKey': resource, 'depositMinor': 5000, 'startsAt': starts, 'endsAt': ends})
             row = next(one for one in shop.records('rentals', query=name)['elements'] if one['id'] == name)
             shop.run(row['actions'][0])
         # The next customer of the only drill, half an hour after it is due back.
         shop.post('/capacity/reserve', {'resourceKey': 'drill', 'startsAt': end + 1800, 'endsAt': end + DAY, 'quantity': 1})
+        usage_agreement(shop.call, shop.owner, 'meter-1', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2})
         shop.post('/metering/record', {'subscriptionId': 'meter-1', 'externalEventId': 'read-1', 'source': 'meter', 'meterUnit': 'kWh', 'quantity': 12, 'periodKey': '2026-12'})
 
 
@@ -285,7 +288,7 @@ def verify_model(world, morning):
     shop.activate(world.other)
     now = owner.open('of_model')
     assert lost(now) == {('filter', 'model', 'model', True)} and about(now, 'model') == world.model, now['lost']
-    # Nobody else promises such records now, so those that name no model belong to the only active one.
+    # Without any active model the shop makes no such records any more; those it has stay.
     owner.save('of_model', {**view, 'order': {'by': 'created', 'direction': 'asc'}}, revision=1)
     shop.activate()
     now = owner.open('of_model')

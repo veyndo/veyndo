@@ -152,6 +152,9 @@ def check(call, shop):
                               ("other_hook", "webhook", "https://hooks.example.test/")):
         call(f"/api/automation/inputs/{name}", {"revision": 0, "data": {"kind": kind, "value": value}}, merchant, method="PUT")
     company_requests(call, session, words)
+    view = {"revision": 0, "titles": {"en-GB": "Customers"}, "definition": {"source": "customers", "columns": ["name", "email"]}, "sharedRole": None}
+    call("/api/studio/views/people", view, merchant, method="PUT")
+    assert words[1] in json.dumps(call("/api/studio/views/people", h=merchant)["elements"]), "the saved list shows the person"
     saved_method(tenant, customer, order)
     paid_through_a_provider(tenant, order, words)
     started = {"revision": call("/api/merchant/orders/" + order, h=merchant)["revision"], "kind": "order", "state": "in_progress", "requestKey": "start-" + order}
@@ -169,6 +172,7 @@ def check(call, shop):
     assert recorded_steps(tenant, order, later) == 2, "the flow recorded what it did to both orders"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "automation_inputs", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
+    assert "studio_views" in tables and "studio_views" not in known, "a saved list keeps what to show and no record it showed"
     path = f"/api/merchant/customers/{email}"
     revision = call(path, h=merchant)["revision"]
     call(path, {"revision": revision}, public, method="DELETE", expected=401)
@@ -193,6 +197,8 @@ def check(call, shop):
     rest = {row["id"]: row["data"].get("value") for row in call("/api/automation", h=merchant)["inputs"]}
     assert rest == {"mail_ada": None, "mail_desk": "desk@example.test", "note": None, "hook": None, "other_hook": "https://hooks.example.test/"}, (
         "no named value holds the address of the person, the others stay", rest)
+    shown = json.dumps(call("/api/studio/views/people", h=merchant)["elements"])
+    assert not any(word in shown for word in words), ("the saved list forgets the person with their account", shown)
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
     assert sql(f"SELECT state||':'||(visitor IS NULL) FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released:true", "the cart ended with its holds"
