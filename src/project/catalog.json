@@ -1345,7 +1345,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "19f90f87a0f6d52d76bf2efd2f47a21a96d53c1984463bc0098fabf049c19933",
+    "sourceHash": "95774db265b49c2ba8d766fd074a9acf9c429e891a6652dbdc7c59eae028911b",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1422,7 +1422,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "1c0801ba8a8c4f767c5e32533b4421fd0e1ba334fa83d48a4a8d2031aa99f8db",
+    "sourceHash": "e915de2da39789e6e33e5a401f13a110f8d5b71b4ed90aafead0704dbf08895e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1697,7 +1697,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "6da60fbc98c7e1c6622020b25b25480a7bb2719d21ac6a794d05910fb528c5c4",
+    "sourceHash": "92bd77371a5a9a92789beabb61013cc20b6a9574870a11f68db0fb2f7ce3d43f",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2044,7 +2044,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "96c65a7cedca1ed4fc64eb23506ba76a4a993707d5f67339bd1ca38e1f2f8973",
+    "sourceHash": "a50072420cebba5d34bf4423f36ca6f5b456943de320d786e622f93a64568910",
     "studio": [],
     "surfaces": [],
     "tables": [

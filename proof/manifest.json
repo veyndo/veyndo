@@ -2673,8 +2673,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "f704fee2019e31d4dcb3fe5f208861efd9a6e7783029b5ca7c2356881aa3476e",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "feffa00b4c3574ea0fd1a5dddedc65bbffe0881da49ed091643a5b8c8c7833c2",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2913,8 +2913,8 @@
     },
     "components/core/src/localized.rs": {
       "status": "unproved",
-      "sha256": "2e075a23950d948bf48d1355935b0a50a275affa0f1cde8d0755be33306f5ad1",
-      "review": "delivery_split_admissible and carrier_booking_admissible bindings moved into components/shipping"
+      "sha256": "eeaac48cb3305ac83611410f04f0c30e860303bdaecc7a5b48cba29f2fe37953",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "components/core/src/model_contract/schema_tests.rs": {
       "status": "unproved",
@@ -3258,13 +3258,18 @@
     },
     "components/customers/src/service/sign_in.rs": {
       "status": "unproved",
-      "sha256": "6af5c91887bb30fcc228ef7f81c423059a82494a69f593c7cce51ccb9113c17b",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "7e469471ae67d5a467ef781c0d35b203e0170d4722b304037aff36559bf6e9af",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
+    },
+    "components/customers/src/service/waiting_carts.rs": {
+      "status": "unproved",
+      "sha256": "7ad228c5751041ae20f6d564d8c57e9b6c99339fec5caa2ba81ad3b3b681ac04",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "components/customers/src/service.rs": {
       "status": "unproved",
-      "sha256": "b1ef0dc918cb81d5d5307cfe4423324ea354b50b8dde707efa3a3ed24f0ffee2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "4969218f162db2d650bad43a5edea04b59925dafe8dc128eb0a19a934befcda9",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "components/customers/src/store/accounts.rs": {
       "status": "unproved",
@@ -7628,8 +7633,8 @@
     },
     "crates/kernel/src/store/offers.rs": {
       "status": "unproved",
-      "sha256": "3e41be19aff928f21c64a5436f60ec1543384a601cf2fd42b615496c7457bc9e",
-      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+      "sha256": "6cf969ee727dfd0778ab075704b42a445c4edd50c0066c6577950834fc639f89",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -9758,8 +9763,8 @@
     },
     "src/accounts/mod.rs": {
       "status": "unproved",
-      "sha256": "88116aa1550c4d35ccf25edef54de020337bad27b8858f9db5453fbab25b78ac",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "f460cd0de7fac75ffba6c1df3c403b7989b46b046ac8e471daaed2180ccc3b99",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "src/accounts/orders.rs": {
       "status": "unproved",
@@ -11498,8 +11503,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "00c5d4a0f07cfa90783711cdf6eb0e18f2fb4c71ab3cb86204f69a4c2ebe20f9",
-      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+      "sha256": "4c5ec21d3e378a3ec02ca7c6c92ae6a09ea62509f09fce1acc309434fe0b78a2",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11508,8 +11513,8 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "8d0dd4c30bb14398f3a19c86bd41fb74584ad3f6d4bfeac353fe62dc54a5c02f",
-      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+      "sha256": "91df7396a35c65798550371e6c5c79307791e2ec39d5fc2f34be5e54a27dd000",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
@@ -13159,8 +13164,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "718d8a640686a1d8a4e9a42247582be9784f1433fbc88b266456ecd40d360eff",
-      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+      "sha256": "eb21cbb7d5eccd8970d54ea16a4eb94efd2e1d9ca16b629b6ff546dd987f687a",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13399,8 +13404,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "86848d547d116a7475bb946ee50ed520f1149958d34f0b06da90e7e0821d6606",
-      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+      "sha256": "a171883b2d3ac04849c2e4f6155e6e383f67aa67c3c3544ae70ade31581a585d",
+      "review": "Agent review of the offer changes: a composition keeps its own order as a part of another one, a new offer version is read under the lock of its offer, a sign-in and a sign-out cover the waiting carts of a browser with the same checks as the open cart, and the length of a translated text counts characters"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
