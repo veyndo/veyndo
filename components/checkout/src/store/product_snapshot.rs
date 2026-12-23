@@ -1,4 +1,4 @@
-//! Localized immutable checkout SKU snapshots read under the purchase transaction's locks.
+//! Localized immutable checkout SKU snapshots; what they read is proven by the content clocks when the purchase locks its products.
 use veyndo_catalog::domain::family::inherited_extra;
 use veyndo_core::Result;
 use veyndo_pricing::catalog::Product;
@@ -13,7 +13,8 @@ pub async fn snapshot(
 ) -> Result<Vec<Product>> {
     let ids = locked.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
     let translations =
-        veyndo_catalog::store::translations::lock_for_products(tx, &c.tenant, chain, &ids).await?;
+        veyndo_catalog::store::translations::for_products(&mut **tx, &c.tenant, chain, &ids)
+            .await?;
     let roots = veyndo_catalog::domain::hydration::hydrate(
         locked
             .iter()

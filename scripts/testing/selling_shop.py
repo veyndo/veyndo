@@ -26,7 +26,7 @@ class Lost(AssertionError):
 class SellingShop:
     """The traffic of one shop on `host` (an `Installation`) and what its clients were told, for comparison with the database."""
 
-    def __init__(self, host, name):
+    def __init__(self, host, name, stock=None):
         self.host, self.lock, self.done = host, threading.Lock(), threading.Event()
         made = host.call('/api/auth/register', {'workspaceId': name, 'workspaceName': 'Upgrade laboratory', 'name': 'Upgrade owner',
                                                 'email': f'{name}@example.test', 'password': 'Synthetic-upgrade-fixture-2026!'})
@@ -36,7 +36,7 @@ class SellingShop:
         self.samples, self.lost = [], []
         self.orders, self.paid, self.unpaid = {}, set(), collections.deque()
         # Lamps are only sold, crates are sold and counted, the sign is only edited.
-        self.stock = {**{f'lamp {n}': 100_000 for n in range(6)}, **{f'crate {n}': 50_000 for n in range(3)}, 'sign': 10}
+        self.stock = stock or {**{f'lamp {n}': 100_000 for n in range(6)}, **{f'crate {n}': 50_000 for n in range(3)}, 'sign': 10}
         self.sold, self.counted, self.price = collections.Counter(), collections.Counter(), None
         self.products = {label: self._product(label, stock) for label, stock in self.stock.items()}
 
@@ -83,13 +83,13 @@ class SellingShop:
 
     # People
 
-    def buy(self):
-        """A cart and its order; the client remembers what it was told it had bought."""
-        label, quantity = random.choice([label for label in self.stock if label != 'sign']), random.randint(1, 3)
+    def buy(self, different=1):
+        """A cart with so many different products and its order; the client remembers what it was told it had bought."""
+        bought = {label: random.randint(1, 3) for label in random.sample([label for label in self.stock if label != 'sign'], different)}
         cart = self.insist('cart', '/store-api/checkout/cart', {}, self.public)
         buyer = {**self.public, 'sw-context-token': cart['token']}
         cart = self.insist('cart line', '/store-api/checkout/cart/line-item',
-                           {'items': [{'referencedId': self.products[label], 'quantity': quantity}]}, buyer)
+                           {'items': [{'referencedId': self.products[label], 'quantity': quantity} for label, quantity in bought.items()]}, buyer)
         tag = uuid.uuid4().hex
         selection = {**cart['checkout'], 'customerEmail': f'{tag}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
         self.insist('cart address', '/store-api/checkout/context', {'revision': cart['revision'], 'checkout': selection}, buyer, 'PUT')
@@ -103,7 +103,7 @@ class SellingShop:
         with self.lock:
             assert order['id'] not in self.orders, order['id']
             self.orders[order['id']] = total
-            self.sold[label] += quantity
+            self.sold.update(bought)
             self.unpaid.append(order['id'])
 
     def look(self):
@@ -125,7 +125,7 @@ class SellingShop:
             body = {key: json.loads(json.dumps(product[key])) for key in ('revision', 'contentRevision', 'catalog', 'commerce', 'extra', 'translations')
                     if key in product}
             body['translations']['en']['description'] = mark
-            edit(body['commerce'])
+            edit(body)
             status, value = self.ask(kind, '/api/merchant/products/' + self.products[label], body, self.owner, 'PUT')
             if status == 200:
                 return
@@ -137,9 +137,9 @@ class SellingShop:
     def edit_product(self, marks=itertools.count(1)):
         price = round(random.uniform(5, 50), 2)
 
-        def edit(commerce):
-            commerce['price'] = price
-            commerce.pop('stock')
+        def edit(product):
+            product['commerce']['price'] = price
+            product['commerce'].pop('stock')
         self.change('sign', 'product edit', marks, edit)
         self.price = price
         time.sleep(.05)
@@ -148,8 +148,8 @@ class SellingShop:
         """Seven pieces arrive while others are being sold."""
         label = random.choice([label for label in self.stock if label.startswith('crate')])
 
-        def edit(commerce):
-            commerce['stock'] += 7
+        def edit(product):
+            product['commerce']['stock'] += 7
         self.change(label, 'stock change', marks, edit)
         self.counted[label] += 7
         time.sleep(.1)
@@ -177,7 +177,7 @@ class SellingShop:
 
     # The run
 
-    def open(self, buyers=3):
+    def open(self, buyers=3, others=None):
         def work(person):
             while not self.done.is_set():
                 try:
@@ -186,7 +186,7 @@ class SellingShop:
                     with self.lock:
                         self.lost.append(f'{type(error).__name__}: {error}')
                     time.sleep(.2)
-        people = [self.buy] * buyers + [self.look, self.edit_product, self.count_stock, self.book_payment]
+        people = [self.buy] * buyers + (others or [self.look, self.edit_product, self.count_stock, self.book_payment])
         self.threads = [threading.Thread(target=work, args=(person,), daemon=True) for person in people]
         for thread in self.threads:
             thread.start()

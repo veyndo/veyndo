@@ -1,4 +1,9 @@
 //! Writes of one product edit inside its transaction: allocation lock, creation, clocks, identity, content and translations.
+//!
+//! Everything that writes a product takes the locks it needs in this order: the lock for product numbers where whole products are saved, created or
+//! released, the settings of the shop, the rows of the products in ID order, and then their texts. The editor, a catalogue import, a price run, an applied
+//! translation, a release of a test environment and a purchase all keep it, so none of them waits for another that waits for it. A purchase locks
+//! no text at all. A text is written only under the lock of its product and together with the product's revision, which moves the content clock.
 use crate::store::exact::Exact;
 use crate::store::products::ProductRow;
 use crate::types::product_edit::CatalogFields;
@@ -7,7 +12,7 @@ use sqlx::PgConnection;
 use veyndo_core::Result;
 use veyndo_pricing::catalog::Product;
 
-/// Serializes product number allocation for this shop, not globally.
+/// Serializes product number allocation for this shop, not globally. The first of the locks a product needs: the settings of the shop come after it.
 pub async fn lock_numbers(tx: &mut PgConnection, tenant: &str) -> Result<()> {
     sqlx::query!(
         r#"SELECT pg_advisory_xact_lock(hashtextextended($1,727))"#,

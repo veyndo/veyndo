@@ -20,7 +20,7 @@ pub async fn localize(
         return Ok(products);
     }
     let ids = products.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
-    let texts = translations::for_products(&c.core, tenant, chain, &ids).await?;
+    let texts = translations::for_products(&c.core.db, tenant, chain, &ids).await?;
     let locales = c.shop.locales(chain).await?;
     Ok(hydrate(products, &texts, chain, &locales))
 }

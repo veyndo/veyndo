@@ -138,7 +138,7 @@ pub async fn lock_range(
         .collect())
 }
 
-/// Stores the fixed prices of one currency on a product and advances its revision.
+/// Stores the fixed prices of one currency on a product and advances its revision. A product without prices of its own may say so with `null`.
 pub async fn store_fixed_prices(
     tx: &mut PgConnection,
     tenant: &str,
@@ -146,7 +146,7 @@ pub async fn store_fixed_prices(
     currency: &str,
     prices: Value,
 ) -> Result<()> {
-    sqlx::query!(r#"UPDATE products SET extra=jsonb_set(extra,'{currencyPrices}',coalesce(extra->'currencyPrices','{}') || jsonb_build_object($1::text,$2::jsonb)),revision=revision+1 WHERE tenant=$3 AND id=$4"#, currency, prices, tenant, product)
+    sqlx::query!(r#"UPDATE products SET extra=jsonb_set(extra,'{currencyPrices}',CASE WHEN jsonb_typeof(extra->'currencyPrices')='object' THEN extra->'currencyPrices' ELSE '{}' END || jsonb_build_object($1::text,$2::jsonb)),revision=revision+1 WHERE tenant=$3 AND id=$4"#, currency, prices, tenant, product)
         .execute(tx)
         .await?;
     Ok(())

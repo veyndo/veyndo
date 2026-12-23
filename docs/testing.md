@@ -16,7 +16,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 | Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
 | Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
 | Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
-| Catalogue, media and languages | `catalog_management`, `catalog_import`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
+| Catalogue, media and languages | `catalog_management`, `catalog_import`, `product_locks`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
 | Cart, checkout and settings | `commerce`, `scalability`, `checkout_handoff`, `checkout_review`, `checkout_failures`, `currencies`, `international_commerce`, `settings_scopes`, `channel_management`, `company_settings`, `legal_privacy` |
 | Orders, customers and companies | `merchant_operations`, `merchant_reports`, `order_projections`, `shipment_workflows`, `shipping_contract`, `customer_accounts`, `crm_history`, `admin_creation`, `marketing_accounts`, `pos`, `b2b`, `b2b_ucp` |
 | Payments and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `risk` |
@@ -69,9 +69,8 @@ new binary migrates the database, and other sessions hold transactions open on t
 suite measures every request and allows none to wait longer than six seconds. It counts as an error
 at first every answer 429, 500 or above and every broken connection; the client sends the same
 request again, an order with the same idempotency key, and the suite fails when one stays without an
-answer. Such errors also occur while no setup runs: a purchase locks the texts of its products
-before the products, a save of the same product the other way round, and PostgreSQL ends one of the
-two. An answer 409 says that something changed in between; the client looks at it again, as on any
+answer. The previous release that serves here may cause some of them itself, because a purchase of it
+locks the texts of its products before the products. An answer 409 says that something changed in between; the client looks at it again, as on any
 day, and the suite prints how many there were. It also prints the longest wait by request, the
 errors with their reason and how often the setup gave way.
 
@@ -103,6 +102,15 @@ On a second database every migration of several steps is broken off after each o
 the index that step was building, and begun again.
 
 ## An installation without our servers
+
+## Writers of the same products
+
+The registered `product_locks` suite (`scripts/product_locks.py`) lets everything that writes products
+run at once on the same few of them: purchases of several products, edits, stock counts, price runs in
+a second currency, applied translations, catalogue imports and releases of a test environment. No request may get a server
+error, PostgreSQL may not have ended a transaction for a deadlock, and orders and stock must agree with
+what each client was told. The order in which the writers take their locks is under
+[Editing while orders arrive](product-management.md#editing-while-orders-arrive).
 
 The registered `testing/vendor_free_install` suite (`scripts/testing/vendor_free_install.py` and
 `.mjs`) starts a fresh installation from the built binaries: commerce with its workers, the
