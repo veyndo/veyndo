@@ -1031,13 +1031,21 @@ it("states which part of a composition starts after another and drops it with th
       lines: [{ lineId: "line", commitment, charge: "once" }],
     },
   });
-  const request = vi.fn(async (path: string) =>
-    path === "/store-api/commerce/models"
-      ? {
-          models: [model("goods", "deliver"), model("course", "grant_access")],
-        }
-      : { reviewedDigest: "reviewed", surfaces: [] },
-  );
+  const request = vi.fn(async (path: string, body?: any) => {
+    if (path === "/store-api/commerce/models")
+      return {
+        models: [model("goods", "deliver"), model("course", "grant_access")],
+      };
+    if (!path.endsWith("/relations/validate"))
+      return { reviewedDigest: "reviewed", surfaces: [] };
+    const [{ from, to }] = body.graph.relations;
+    const carriedOut = from === "goods";
+    const reason = { index: 0, code: "circle", from, to, reason: "circle" };
+    return {
+      relations: [{ carriedOut }],
+      reasons: carriedOut ? [] : [reason],
+    };
+  });
   render(
     <LocaleProvider>
       <ModularCommerceManager request={request as never} />
@@ -1054,6 +1062,16 @@ it("states which part of a composition starts after another and drops it with th
       name: "course starts after goods is fulfilled",
     }),
   ).toBeInTheDocument();
+  // What the shop said about an earlier statement never stands beside the present one.
+  const first = screen.getByLabelText("First part");
+  expect(await screen.findByText("Carried out by this shop")).toBeVisible();
+  fireEvent.change(first, { target: { value: "course" } });
+  expect(screen.queryByText("Carried out by this shop")).toBeNull();
+  expect(screen.getByText("Being checked …")).toBeVisible();
+  expect(await screen.findByText("Not possible")).toBeVisible();
+  fireEvent.change(first, { target: { value: "goods" } });
+  expect(screen.queryByText("Not possible")).toBeNull();
+  expect(await screen.findByText("Carried out by this shop")).toBeVisible();
   fireEvent.change(screen.getByLabelText(/Model ID/i), {
     target: { value: "bundle" },
   });
