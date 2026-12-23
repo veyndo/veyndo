@@ -154,6 +154,8 @@ A POS sale uses immediate **collection**, rather than inventing a parcel shipmen
 cash or by a confirmed capture, its goods count as handed over in the same transaction, and the order is
 completed unless it still owes something else, such as a rental, or an app has a rule on the step that would
 complete it. A sale that is not paid yet, or whose payment waits for a risk review, stays open like any order.
+A completed sale is final: its money can be paid back from the order, but it is not cancelled any more, so goods
+that come back enter the stock with an edit of the product.
 Location country is fixed by the register. Live channel state/location is rechecked
 under the same settings/channel lock order before committing. Staging cannot settle
 cash purchases. The current register requires an online server for each completed sale.
