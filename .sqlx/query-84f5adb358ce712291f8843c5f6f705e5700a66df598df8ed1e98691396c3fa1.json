@@ -1,0 +1,175 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- One page of metered periods, newest first: open ones with their readings so far, closed ones with their charge. A period\n-- belongs to the agreement its subscription names, else to the one of the order the subscription began with.\nWITH listed AS MATERIALIZED (\nSELECT p.period_key, p.subscription_id, p.rated, coalesce(m.agreement_id,i.agreement_id) AS agreement_id\nFROM usage_periods p\nLEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=p.subscription_id\nLEFT JOIN payment_subscriptions s ON s.tenant=$1 AND s.id=p.subscription_id\nLEFT JOIN kernel_agreement_names i ON i.tenant=$1 AND i.name=s.initial_order_id AND i.rank<=1\nWHERE p.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(m.model_id,i.model_id,'')=ANY($2))\n  AND ($3::text[] IS NULL OR (CASE WHEN p.rated THEN 'rated' ELSE 'open' END)=ANY($3))\n  AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR s.initial_order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)\n  AND ($6::text IS NULL OR (p.period_key,p.subscription_id)<($6,$7))\nORDER BY p.period_key DESC, p.subscription_id DESC LIMIT $8\n)\nSELECT p.period_key AS \"period_key!\", p.subscription_id AS \"subscription_id!\",\n       CASE WHEN p.rated THEN 'rated' ELSE 'open' END AS \"state!\",\n       coalesce(t.units,r.total_units,0)::bigint AS \"total_units!\", coalesce(t.meter_unit,r.pricing_terms->>'unit') AS \"meter_unit?\",\n       t.source AS \"source?\", coalesce(t.meters,'[]') AS \"meters!\", r.included_units AS \"included_units?\",\n       r.overage_units AS \"overage_units?\", r.total_minor AS \"total_minor?\", r.currency AS \"currency?\",\n       r.tariff_version AS \"tariff_version?\", r.pricing_terms->'bill'->'rated' AS \"positions?\",\n       EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(\n         (SELECT a.terms FROM kernel_agreement_terms a WHERE a.tenant=$1 AND a.agreement_id=o.id ORDER BY a.terms_seq DESC LIMIT 1),\n         o.terms)->'positions') agreed WHERE agreed ? 'tariff') AS \"priced!\",\n       c.closed_by AS \"closed_by?\", o.model_lock_id AS \"model_lock?\"\nFROM listed p\nLEFT JOIN usage_period_ratings r ON r.tenant=$1 AND r.subscription_id=p.subscription_id AND r.period_key=p.period_key\nLEFT JOIN kernel_agreements o ON o.tenant=$1 AND o.id=p.agreement_id\nLEFT JOIN LATERAL (\n  SELECT sum(c.units) AS units, CASE WHEN count(DISTINCT c.meter_unit)=1 THEN max(c.meter_unit) END AS meter_unit,\n         CASE WHEN count(DISTINCT c.source)=1 THEN max(c.source) END AS source,\n         jsonb_agg(jsonb_build_object('source',c.source,'unit',c.meter_unit,'units',c.units) ORDER BY c.source,c.meter_unit) AS meters\n  FROM (SELECT u.source, u.meter_unit, sum(u.quantity)::bigint AS units FROM usage_measurements u\n    WHERE u.tenant=$1 AND u.subscription_id=p.subscription_id AND u.period_key=p.period_key GROUP BY u.source, u.meter_unit) c) t ON true\nLEFT JOIN LATERAL (\n  SELECT CASE WHEN e.actor='shop:worker' THEN 'shop' ELSE 'member' END AS closed_by FROM kernel_state_events e\n  WHERE e.tenant=$1 AND e.entity_kind='meter_period' AND e.event_type='meter.closed'\n    AND e.entity_id IN (o.id||'|'||p.period_key, o.id||'|'||p.subscription_id||':'||p.period_key) LIMIT 1) c ON r.period_key IS NOT NULL\nORDER BY p.period_key DESC, p.subscription_id DESC\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_periods",
+            "name": "period_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "subscription_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_periods",
+            "name": "subscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total_units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "meter_unit?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "source?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "meters!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "included_units?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "included_units"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "overage_units?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "overage_units"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "total_minor?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "total_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "currency?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "tariff_version?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_period_ratings",
+            "name": "tariff_version"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "positions?",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "priced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "closed_by?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "model_lock?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "model_lock_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      true,
+      true
+    ]
+  },
+  "hash": "84f5adb358ce712291f8843c5f6f705e5700a66df598df8ed1e98691396c3fa1"
+}

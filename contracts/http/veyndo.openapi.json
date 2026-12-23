@@ -45025,6 +45025,14 @@
             "maxLength": 100,
             "type": "string"
           },
+          "productIds": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "query": {
             "maxLength": 200,
             "type": "string"
@@ -45325,6 +45333,168 @@
       "PosReplaceInput": {
         "additionalProperties": false,
         "properties": {
+          "add": {
+            "description": "Lines that join the cart instead, such as all lines of a published offer.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "cartToken": {
             "maxLength": 100,
             "type": "string"
@@ -45334,11 +45504,152 @@
             "type": "string"
           },
           "items": {
+            "description": "The whole cart. A line that names only its product and quantity stays the offer it was added with.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "id": {
                   "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
                 },
                 "quantity": {
                   "minimum": 1,
@@ -45361,8 +45672,7 @@
         "required": [
           "channelId",
           "cartToken",
-          "revision",
-          "items"
+          "revision"
         ],
         "type": "object"
       },

@@ -315,6 +315,7 @@ Search channel products or resolve a barcode for an authenticated cashier.
 | `barcode` | string (max length 100) | no |
 | `cartToken` | string (max length 100) | no |
 | `channelId` | string (max length 100) | yes |
+| `productIds` | array of string (max length 100) | no |
 | `query` | string (max length 200) | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
@@ -1180,9 +1181,10 @@ Revision-checked native POS cart edit.
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `add` | array of object | no |
 | `cartToken` | string (max length 100) | yes |
 | `channelId` | string (max length 100) | yes |
-| `items` | array of object | yes |
+| `items` | array of object | no |
 | `revision` | integer | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
@@ -1196,25 +1198,25 @@ curl -fsS -X POST "$VEYNDO_URL/mcp" \
   -H "x-tenant: $VEYNDO_SHOP" \
   -H "authorization: Bearer $VEYNDO_TOKEN" \
   -H 'content-type: application/json' \
-  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "pos.replace", "arguments": {"channelId": "<string>", "cartToken": "<string>", "revision": 1, "items": []}}}'
+  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "pos.replace", "arguments": {"channelId": "<string>", "cartToken": "<string>", "revision": 1}}}'
 ```
 
 <p class="docs-example-label">TypeScript</p>
 
 ```typescript
-const result = await client.mcp.call("pos.replace", {"channelId": "<string>", "cartToken": "<string>", "revision": 1, "items": []});
+const result = await client.mcp.call("pos.replace", {"channelId": "<string>", "cartToken": "<string>", "revision": 1});
 ```
 
 <p class="docs-example-label">Python</p>
 
 ```python
-result = client.mcp.call("pos.replace", {"channelId": "<string>", "cartToken": "<string>", "revision": 1, "items": []})
+result = client.mcp.call("pos.replace", {"channelId": "<string>", "cartToken": "<string>", "revision": 1})
 ```
 
 <p class="docs-example-label">Rust</p>
 
 ```rust
-let result = client.mcp().call_raw("pos.replace", json!({"channelId": "<string>", "cartToken": "<string>", "revision": 1, "items": []})).await?;
+let result = client.mcp().call_raw("pos.replace", json!({"channelId": "<string>", "cartToken": "<string>", "revision": 1})).await?;
 ```
 
 </div>

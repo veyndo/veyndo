@@ -91,6 +91,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
   request,
   models = [],
   initial,
+  heading: named,
   changes = 0,
   onChange,
   onOrder,
@@ -100,6 +101,8 @@ export default function RecordDirectory<Kind extends RecordKind>({
   /** The active models, to choose one of them. */
   models?: { id: string; title?: string }[];
   initial?: GridCriteria;
+  /** What the list is called where it is one task of several. */
+  heading?: string;
   /** Counts the steps taken in this and other lists; a new number reads the list again. */
   changes?: number;
   onChange?: () => void;
@@ -158,7 +161,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
     withheld: answer?.withheld ?? [],
   })[kind];
   const filters = useFilters(kind, models, page.criteria);
-  const heading = m(recordHeading[kind]);
+  const heading = named ?? m(recordHeading[kind]);
   return (
     <Stack gap="3">
       <Stack direction="row" align="center" gap="3" wrap>
@@ -170,8 +173,9 @@ export default function RecordDirectory<Kind extends RecordKind>({
         <Notice tone="warning">{r("noProvider")}</Notice>
       )}
       <AgenticGrid<RecordRows[Kind]>
-        id={`records.${kind}`}
+        id={named ? `records.${kind}.${initial?.state}` : `records.${kind}`}
         title={heading}
+        cards
         columns={shown.columns}
         rows={page.rows as RecordRows[Kind][]}
         rowKey={shown.key}

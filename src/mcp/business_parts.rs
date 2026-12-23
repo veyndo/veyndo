@@ -13,6 +13,7 @@ pub(super) enum Part {
     Slots(Slots),
     Rights(Rights),
     Meter(Meter),
+    Kept(Kept),
     Flow(Flow),
 }
 
@@ -129,6 +130,47 @@ pub(super) struct Meter {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Charge {
     pub rated_charge: f64,
+    pub currency: String,
+}
+
+/// Rentals, contracts or payouts with their state.
+#[derive(Serialize)]
+pub(super) struct Kept {
+    pub kind: &'static str,
+    pub records: Vec<Record>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub more: bool,
+}
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Record {
+    pub id: String,
+    pub title: String,
+    pub state: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub starts_at: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ends_at: Option<i64>,
+    /// When a contract or share began.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub since: Option<i64>,
+    /// Promises that are not kept yet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub open: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order_number: Option<String>,
+    /// The version of the business model the record was made with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub amounts: Vec<RecordAmount>,
+}
+#[derive(Serialize)]
+pub(super) struct RecordAmount {
+    pub kind: &'static str,
+    pub amount: f64,
     pub currency: String,
 }
 

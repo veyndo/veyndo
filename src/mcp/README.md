@@ -6,7 +6,8 @@ The parent `mcp.rs` owns request authentication and JSON-RPC framing.
 
 `storefront_views.rs` links tools to the kit view `ui://veyndo/kit/storefront` and adds each
 result's part payload; `business_views.rs` reads the answers of the business-model and kernel
-tools for it and `business_parts.rs` holds the props of the parts they fill. A payload states
+tools for it, `record_views.rs` turns its rentals, contracts and payouts into the record list,
+and `business_parts.rs` holds the props of the parts they fill. A payload states
 only what the answer states. Its cases are shared with the view's own test in
 `frontend/tests/unit/business-tool-views.json`.
 

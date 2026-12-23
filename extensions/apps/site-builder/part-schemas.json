@@ -124,6 +124,30 @@
       }
     }
   },
+  "record-list": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "recordKind": {
+          "default": "rentals",
+          "type": "string",
+          "enum": [
+            "rentals",
+            "bookings",
+            "agreements",
+            "payouts"
+          ]
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    }
+  },
   "cinema-hero": {
     "version": 1,
     "config": {

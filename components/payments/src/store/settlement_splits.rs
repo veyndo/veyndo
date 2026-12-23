@@ -87,7 +87,7 @@ pub async fn record_split(
 /// Whether a recorded share of the order still waits to be paid out.
 pub async fn share_waits(tx: &mut PgConnection, tenant: &str, order_id: &str) -> Result<bool> {
     let open = RecordFilter {
-        order: Some(order_id.into()),
+        orders: Some(vec![order_id.into()]),
         states: Some(vec!["open".into()]),
         ..RecordFilter::default()
     };

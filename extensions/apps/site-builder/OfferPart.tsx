@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   offerBundle,
   storefrontText,
+  type RecordListKind,
 } from "../../../frontend/src/kit/storefront";
 import { Notice } from "../../../frontend/src/kit/ui";
 import {
@@ -22,6 +23,7 @@ import {
   Unmatched,
   UsagePanel,
 } from "../../../frontend/src/shared/commerce/OfferPanels";
+import { RecordPanel } from "../../../frontend/src/shared/commerce/RecordPanel";
 import type { SiteProduct } from "./Renderer";
 
 export type OfferConfig = {
@@ -31,6 +33,8 @@ export type OfferConfig = {
   resourceKey?: string;
   holderLabel?: string;
   periodKey?: string;
+  recordKind?: RecordListKind;
+  heading?: string;
 };
 type Shared = { language: string; products: SiteProduct[] };
 
@@ -158,6 +162,14 @@ export default function OfferPart({
         holderLabel={
           config.holderLabel === "account" ? undefined : config.holderLabel
         }
+      />
+    );
+  if (id === "record-list")
+    return (
+      <RecordPanel
+        locale={language}
+        kind={config.recordKind ?? "rentals"}
+        heading={config.heading}
       />
     );
   if (id === "usage-meter")

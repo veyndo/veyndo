@@ -1,17 +1,16 @@
-/** Native commerce sections share the channel page document and its existing publication boundary. */
+/** Native commerce sections share the channel page document and its existing publication boundary. The product page, the category page and every surface of the published business is one such document. */
 import { effectivePages, type Page } from "./model";
+import layouts from "./commerce-layouts.json";
 
-export const commerceSections = {
-  product: ["purchase", "details", "assistance", "reviews"],
-  category: ["filters", "listing"],
-} as const;
-export type CommerceLayout = keyof typeof commerceSections;
+/** The built-in controls of each page, which the server requires exactly once. */
+export const commerceSections = layouts;
+export type CommerceLayout = keyof typeof layouts;
+export const commerceLayouts = Object.keys(layouts) as CommerceLayout[];
 export const commerceSlug = (kind: CommerceLayout) => `layout-${kind}`;
 
 export function layoutKind(page?: Page): CommerceLayout | undefined {
   if (!page?.content.blocks.some((block) => block.kind === "native")) return;
-  if (page.slug === commerceSlug("product")) return "product";
-  if (page.slug === commerceSlug("category")) return "category";
+  return commerceLayouts.find((kind) => page.slug === commerceSlug(kind));
 }
 
 export function commercePage(

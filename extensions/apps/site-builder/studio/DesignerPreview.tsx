@@ -14,6 +14,7 @@ import NativeCategoryPreview, {
 } from "./NativeCategoryPreview";
 import EditableSection, { CellEnd, DropPosition } from "./EditableSection";
 import EmptyCanvas from "./EmptyCanvas";
+import { nativeSurface, surfaceOf } from "./native-surface";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Designer } from "./useDesigner";
 export default function DesignerPreview({
@@ -62,6 +63,7 @@ export default function DesignerPreview({
     x = useWysiwygText();
   const page = comparison ?? d.draft;
   const kind = layoutKind(page);
+  const surface = surfaceOf(kind);
   const product =
     d.context!.catalogue.elements.find((p) => p.id === previewId) ??
     d.context!.catalogue.elements[0];
@@ -172,6 +174,10 @@ export default function DesignerPreview({
         onCategories={onCategories}
         renderLayout={render}
       />
+    ) : surface ? (
+      <main className="shop-content">
+        {render(nativeSurface(surface, language, t("surfaceSample")))}
+      </main>
     ) : (
       render()
     );

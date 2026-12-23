@@ -36,6 +36,7 @@ export const memberPermissions = [
   "lists",
   "quotes",
   "companyOrders",
+  "payouts",
 ] as const;
 export type Member = {
   unitId: string;

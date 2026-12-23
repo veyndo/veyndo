@@ -388,6 +388,47 @@ export type EntitlementListDocumentProps = {
   }[];
 };
 
+/** What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts. */
+export type RecordListDocumentProps = {
+  kind: "rentals" | "bookings" | "agreements" | "payouts";
+  heading?: string;
+  records: {
+    id: string;
+    title: string;
+    state:
+      | "reserved"
+      | "handed_over"
+      | "returned"
+      | "damaged"
+      | "closed"
+      | "tentative"
+      | "committed"
+      | "consumed"
+      | "released"
+      | "open"
+      | "settled"
+      | "cancelled"
+      | "refunded";
+    late?: boolean;
+    startsAt?: number;
+    endsAt?: number;
+    since?: number;
+    count?: number;
+    open?: number;
+    role?: string;
+    orderNumber?: string;
+    orderState?: string;
+    orderId?: string;
+    model?: string;
+    amounts?: {
+      kind: "deposit" | "kept" | "share" | "refunded" | "total";
+      amount: number;
+      currency: string;
+    }[];
+  }[];
+  more?: boolean;
+};
+
 /** Verified metered consumption readout with free quota allowance and rated charge. */
 export type UsageMeterDocumentProps = {
   title: string;
@@ -521,6 +562,11 @@ export type DocumentNode =
   | {
       component: "EntitlementList";
       props?: Bindable<EntitlementListDocumentProps>;
+      action?: DocumentAction;
+    }
+  | {
+      component: "RecordList";
+      props?: Bindable<RecordListDocumentProps>;
       action?: DocumentAction;
     }
   | { component: "UsageMeter"; props?: Bindable<UsageMeterDocumentProps> };

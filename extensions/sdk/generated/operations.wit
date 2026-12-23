@@ -1217,6 +1217,7 @@ interface inputs {
     %barcode: option<string>,
     %cart-token: option<string>,
     %channel-id: string,
+    %product-ids: option<list<string>>,
     %query: option<string>,
   }
   record pos-context-input {
@@ -1247,14 +1248,85 @@ interface inputs {
     %cart-token: string,
     %channel-id: string,
   }
+  record pos-replace-input-add-item-offer-charge {
+    %included: option<s64>,
+    %kind: string,
+    %period: option<string>,
+    %schedule: option<string>,
+    %timing: option<string>,
+    %unit: option<string>,
+  }
+  record pos-replace-input-add-item-offer-commitment {
+    %code: option<string>,
+    %kind: string,
+  }
+  record pos-replace-input-add-item-offer-subject {
+    %id: string,
+    %resource-type: string,
+    %source: string,
+    %tenant: string,
+    %version: string,
+  }
+  record pos-replace-input-add-item-offer-term {
+    %end-epoch-secs: s64,
+    %start-epoch-secs: s64,
+  }
+  record pos-replace-input-add-item-offer {
+    %charge: pos-replace-input-add-item-offer-charge,
+    %commitment: pos-replace-input-add-item-offer-commitment,
+    %line-id: string,
+    %offer-id: string,
+    %offer-version: s64,
+    %subject: pos-replace-input-add-item-offer-subject,
+    %term: option<pos-replace-input-add-item-offer-term>,
+  }
+  record pos-replace-input-add-item {
+    %id: string,
+    %offer: option<pos-replace-input-add-item-offer>,
+    %quantity: s64,
+  }
+  record pos-replace-input-items-item-offer-charge {
+    %included: option<s64>,
+    %kind: string,
+    %period: option<string>,
+    %schedule: option<string>,
+    %timing: option<string>,
+    %unit: option<string>,
+  }
+  record pos-replace-input-items-item-offer-commitment {
+    %code: option<string>,
+    %kind: string,
+  }
+  record pos-replace-input-items-item-offer-subject {
+    %id: string,
+    %resource-type: string,
+    %source: string,
+    %tenant: string,
+    %version: string,
+  }
+  record pos-replace-input-items-item-offer-term {
+    %end-epoch-secs: s64,
+    %start-epoch-secs: s64,
+  }
+  record pos-replace-input-items-item-offer {
+    %charge: pos-replace-input-items-item-offer-charge,
+    %commitment: pos-replace-input-items-item-offer-commitment,
+    %line-id: string,
+    %offer-id: string,
+    %offer-version: s64,
+    %subject: pos-replace-input-items-item-offer-subject,
+    %term: option<pos-replace-input-items-item-offer-term>,
+  }
   record pos-replace-input-items-item {
     %id: string,
+    %offer: option<pos-replace-input-items-item-offer>,
     %quantity: s64,
   }
   record pos-replace-input {
+    %add: option<list<pos-replace-input-add-item>>,
     %cart-token: string,
     %channel-id: string,
-    %items: list<pos-replace-input-items-item>,
+    %items: option<list<pos-replace-input-items-item>>,
     %revision: s64,
   }
   record pos-select-input {

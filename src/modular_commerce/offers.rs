@@ -356,11 +356,11 @@ pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec
 #[serde(rename_all = "camelCase")]
 pub(super) struct Share {
     pub(super) party_id: String,
-    role: String,
-    share_minor: i64,
+    pub(super) role: String,
+    pub(super) share_minor: i64,
     /// What refunds took back from this share.
-    refunded_minor: i64,
-    released: bool,
+    pub(super) refunded_minor: i64,
+    pub(super) released: bool,
     pub(super) actions: Vec<Offer>,
 }
 

@@ -32,9 +32,60 @@ export interface Inputs16 {
   "pos.create": { channelId: string };
   "pos.cart": { cartToken: string; channelId: string };
   "pos.replace": {
+    add?: Array<{
+      id: string;
+      offer?: {
+        charge: {
+          included?: number;
+          kind: string;
+          period?: string;
+          schedule?: string;
+          timing?: string;
+          unit?: string;
+        };
+        commitment: { code?: string; kind: string };
+        lineId: string;
+        offerId: string;
+        offerVersion: number;
+        subject: {
+          id: string;
+          resourceType: string;
+          source: string;
+          tenant: string;
+          version: string;
+        };
+        term?: { endEpochSecs: number; startEpochSecs: number };
+      };
+      quantity: number;
+    }>;
     cartToken: string;
     channelId: string;
-    items: Array<{ id: string; quantity: number }>;
+    items?: Array<{
+      id: string;
+      offer?: {
+        charge: {
+          included?: number;
+          kind: string;
+          period?: string;
+          schedule?: string;
+          timing?: string;
+          unit?: string;
+        };
+        commitment: { code?: string; kind: string };
+        lineId: string;
+        offerId: string;
+        offerVersion: number;
+        subject: {
+          id: string;
+          resourceType: string;
+          source: string;
+          tenant: string;
+          version: string;
+        };
+        term?: { endEpochSecs: number; startEpochSecs: number };
+      };
+      quantity: number;
+    }>;
     revision: number;
   };
   "pos.select": {

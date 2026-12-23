@@ -162,6 +162,7 @@ describe("StudioSidebar", () => {
     ]);
     expect(first(owner, ["loan_and_return"])).toEqual([
       "Machines & reservations",
+      "Staff tasks",
       "Orders",
       "Customers",
     ]);
@@ -183,6 +184,7 @@ describe("StudioSidebar", () => {
       "Products",
       "Machines & reservations",
       "Meters & usage",
+      "Staff tasks",
       "Orders",
       "Customers",
       "Payments",

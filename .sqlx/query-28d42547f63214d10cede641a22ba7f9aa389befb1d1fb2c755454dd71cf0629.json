@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many agreements the filter of agreements.sql matches on all pages.\nSELECT count(*) AS \"total!\"\nFROM business_model_agreements a\nWHERE a.tenant=$1\n  AND ($2::text[] IS NULL OR a.model_id=ANY($2))\n  AND ($3::text[] IS NULL OR a.status=ANY($3))\n  AND ($4::text[] IS NULL OR a.agreement_id=ANY($4) OR (starts_with(a.agreement_id,'agr_') AND substr(a.agreement_id,5)=ANY($4)))\n  AND ($5::text IS NULL OR strpos(lower(a.agreement_id||' '||a.model_id),lower($5))>0)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "28d42547f63214d10cede641a22ba7f9aa389befb1d1fb2c755454dd71cf0629"
+}

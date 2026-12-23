@@ -123,6 +123,12 @@ const bag = product("p-1", "SKU-1", "Everyday bag", 169);
 /** A booked time is sold at the price of the product that carries the name of its pool. */
 const truck = product("p-truck", "truck-pool", "Truck for a day", 89);
 const records: BuyerCommerce = {
+  rentals: [],
+  reservations: [],
+  agreements: [],
+  orderNumbers: {},
+  orderStateLabels: {},
+  more: [],
   entitlements: [
     {
       id: "e-1",

@@ -45,7 +45,7 @@ pub async fn count_reservations(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.ends_from,
         f.ends_before
@@ -67,7 +67,7 @@ pub async fn reservations(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.ends_from,
         f.ends_before,

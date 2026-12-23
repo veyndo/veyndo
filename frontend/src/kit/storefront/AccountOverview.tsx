@@ -66,7 +66,6 @@ function Orders({
           className="vy-sf-order"
           key={o.id}
           onClick={() => onOpen?.({ kind: "order", id: o.id })}
-          aria-label={`${t("viewOrder")} ${o.number}`}
         >
           <div className="vy-sf-order-heading">
             <div>

@@ -1,5 +1,5 @@
 //! What a client may send as cart lines: at most 100 distinct products, each once, in a sane quantity, and never a price.
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::HashSet;
 use veyndo_core::{Result, bad};
 use veyndo_pricing::domain::cart::Item;
@@ -63,10 +63,70 @@ pub fn keep_offers(stored: &[Item], mut lines: Vec<Item>) -> Vec<Item> {
     lines
 }
 
+/// The cart with more lines in it: more of a product it holds, or a new line. An offer that is added again as it is sold
+/// now takes the place of the one from before, with its time and version.
+pub fn add(stored: &[Item], added: Vec<Item>) -> Result<Vec<Item>> {
+    let mut lines = stored.to_vec();
+    for new in added {
+        let same = lines.iter_mut().find(|line| {
+            line.id == new.id
+                && match (&line.offer, &new.offer) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => a.line_id == b.line_id,
+                    _ => false,
+                }
+        });
+        match same {
+            Some(line) if line.offer == new.offer => {
+                line.quantity = line
+                    .quantity
+                    .checked_add(new.quantity)
+                    .ok_or(bad("Quantity overflow"))?;
+            }
+            Some(line) => *line = new,
+            None => lines.push(new),
+        }
+    }
+    Ok(lines)
+}
+
+/// The published line a cart line is bought as, for the tools of a cashier: the shop compares every part of it with the
+/// version on sale.
+pub fn offer_schema() -> Value {
+    let text = json!({"type": "string", "minLength": 1, "maxLength": 200});
+    let time = json!({"type": "integer"});
+    let kind = |fields: Value| json!({"type": "object", "properties": fields, "required": ["kind"], "additionalProperties": false});
+    json!({
+        "type": "object",
+        "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+        "properties": {
+            "lineId": text,
+            "offerId": text,
+            "offerVersion": {"type": "integer", "minimum": 1},
+            "subject": {
+                "type": "object",
+                "properties": {"tenant": text, "source": text, "resourceType": text, "id": text, "version": text},
+                "required": ["tenant", "source", "resourceType", "id", "version"],
+                "additionalProperties": false
+            },
+            "commitment": kind(json!({"kind": text, "code": text})),
+            "charge": kind(json!({"kind": text, "period": text, "timing": text, "unit": text, "included": {"type": "integer", "minimum": 0}, "schedule": text})),
+            "term": {
+                "type": "object",
+                "properties": {"startEpochSecs": time, "endEpochSecs": time},
+                "required": ["startEpochSecs", "endEpochSecs"],
+                "additionalProperties": false
+            }
+        },
+        "required": ["lineId", "offerId", "offerVersion", "subject", "commitment", "charge"],
+        "additionalProperties": false
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{keep_offers, read, refuse_price, validate};
-    use serde_json::json;
+    use super::{add, keep_offers, offer_schema, read, refuse_price, validate};
+    use serde_json::{Value, json};
     use veyndo_pricing::domain::cart::Item;
 
     fn item(id: &str, quantity: u32) -> Item {
@@ -98,16 +158,52 @@ mod tests {
         assert_eq!(read(&json!([{"id": "a", "quantity": 2}])).unwrap().len(), 1);
     }
 
+    fn stated(line: &str, version: u32) -> Value {
+        json!({
+            "lineId": line, "offerId": "offer:pass", "offerVersion": version,
+            "subject": {"tenant": "t", "source": "orders", "resourceType": "entitlement", "id": "pass", "version": "1"},
+            "commitment": {"kind": "grant_access"}, "charge": {"kind": "once"}
+        })
+    }
+
+    #[test]
+    fn an_offer_added_again_takes_the_place_of_the_one_before() {
+        let line = |version, quantity| Item {
+            offer: Some(serde_json::from_value(stated("access", version)).unwrap()),
+            ..item("a", quantity)
+        };
+        let stored = [item("a", 1), line(1, 1)];
+        let more = add(&stored, vec![item("a", 2), line(1, 1), item("b", 1)]).unwrap();
+        let quantities: Vec<_> = more.iter().map(|l| (l.id.as_str(), l.quantity)).collect();
+        assert_eq!(quantities, [("a", 3), ("a", 2), ("b", 1)]);
+        let newer = add(&stored, vec![line(2, 1)]).unwrap();
+        assert_eq!(newer.len(), 2);
+        assert_eq!((newer[1].quantity, &newer[1].offer), (1, &line(2, 1).offer));
+        assert!(add(&[item("a", u32::MAX)], vec![item("a", 1)]).is_err());
+    }
+
+    #[test]
+    fn the_schema_of_an_offer_names_every_field_a_line_can_state() {
+        let mut full = stated("access", 1);
+        full["term"] = json!({"startEpochSecs": 1, "endEpochSecs": 2});
+        let schema = offer_schema();
+        let named = |at: &str, value: &Value| {
+            for name in value.as_object().unwrap().keys() {
+                assert!(
+                    schema.pointer(&format!("{at}/properties/{name}")).is_some(),
+                    "{at} {name}"
+                );
+            }
+        };
+        named("", &full);
+        for part in ["subject", "commitment", "charge", "term"] {
+            named(&format!("/properties/{part}"), &full[part]);
+        }
+    }
+
     #[test]
     fn a_changed_quantity_keeps_the_offer_of_its_line() {
-        let offer = |line: &str| {
-            serde_json::from_value(json!({
-                "lineId": line, "offerId": "offer:pass", "offerVersion": 2,
-                "subject": {"tenant": "t", "source": "orders", "resourceType": "entitlement", "id": "pass", "version": "1"},
-                "commitment": {"kind": "grant_access"}, "charge": {"kind": "once"}
-            }))
-            .unwrap()
-        };
+        let offer = |line: &str| serde_json::from_value(stated(line, 2)).unwrap();
         let mut stored = vec![item("a", 1), item("b", 1)];
         stored[0].offer = Some(offer("access"));
         let lines = keep_offers(&stored, vec![item("a", 3), item("b", 1), item("c", 1)]);

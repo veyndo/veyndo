@@ -112,6 +112,20 @@ paper to a physical receipt printer. Recent
 register sales link to the existing order-management screen, including its normal
 state transitions, cancellation documents and delivery/customer information.
 
+### Sell a published offer at the counter
+
+When your shop publishes a business model, the register lists its offers above the
+products. Choose the time where the offer books one, check the price and select **Add to
+cart**. The register holds that time for the open sale and adds every line of the offer
+together, in the prices of this sale. The completed sale is one order with one agreement of
+the version on sale, the same as in the storefront. A rental appears under **Machines and
+reservations**, and an access right starts with the payment.
+
+An offer is sold whole: the server refuses to complete a sale that contains only some of its lines.
+An offer that combines several models is a sale of its own; sell other goods in the next sale. The
+offer needs all its products in this register's catalogue. A shop without a published offer
+shows only products.
+
 ![Current native order created by the fictional register sale](assets/product-tour-20261102/pos-order.jpg)
 
 ## How the pieces connect

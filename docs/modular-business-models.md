@@ -19,10 +19,10 @@ The Studio sidebar then starts with the entries of your business and names the o
 | Commitment in an active model | Entries at the top of Studio |
 | --- | --- |
 | Goods are delivered | Products, orders, customers, import centre, sales channels |
-| A device is lent or a time slot is reserved | Machines and reservations, orders, customers |
+| A device is lent or a time slot is reserved | Machines and reservations, staff tasks, orders, customers |
 | Usage is metered | Meters and usage, customers, payments |
-| Access is granted | Access and memberships, customers, payments |
-| A service or an individual contract | Contracts and services, orders, customers |
+| Access is granted | Access and memberships, staff tasks, customers, payments |
+| A service or an individual contract | Contracts and services, staff tasks (a service), orders, customers |
 | Several parties share a payment | Traders and payouts, orders, payments |
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
@@ -50,6 +50,28 @@ A rental you add with a start and an end takes a place of its resource for that 
 | `GET /api/merchant/reports/business` | The figures of the active models. |
 
 A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
+
+## Where a published business shows
+
+A published model reaches every place where your customers, partners and colleagues work. All
+of them read the same offer, prices, free times and rights, and each order becomes one
+agreement of the published version.
+
+| Surface | What it shows | When it appears |
+| --- | --- | --- |
+| Shop, embedded offer | The offer with its price, free times and steps | A model is published |
+| Booking | Offers that book a time | An offer books one |
+| Marketplace | Offers whose payment is divided among partners | An offer divides its payment |
+| Customer account | The person's rentals with due date and deposit, bookings, access rights, usage and contracts | The person has such records, or an offer promises them |
+| Company portal | The offers to buy for the unit and the records of the company's orders | The person belongs to a company |
+| Partner portal | The company's own share of each order and its payouts | The person may see the payouts of the company |
+| Point of sale | The offers beside the products | A model is published |
+| Staff tasks in Studio | What is to be handed over, taken back, let in or performed | An active model promises one of these |
+
+Each surface is also a page in the Experience Designer. In the overview of your shop, choose
+for example **Design “Partner portal”** and arrange it: its built-in controls stay on the page and can move, and every offer section fits.
+When you change a page after asking the AI for a design, both changes stay; if they concern
+the same place, you decide.
 
 ## Read and publish models over the API
 

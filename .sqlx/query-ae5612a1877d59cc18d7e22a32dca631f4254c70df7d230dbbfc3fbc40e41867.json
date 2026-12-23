@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM orders WHERE tenant=$1 AND data->'b2b'->>'companyId'=$2 AND (data->'b2b'->>'unitId'=ANY($3) OR data->'orderCustomer'->>'customerId'=$4) ORDER BY created_at DESC,id DESC LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ae5612a1877d59cc18d7e22a32dca631f4254c70df7d230dbbfc3fbc40e41867"
+}

@@ -1,10 +1,9 @@
 /** Non-sensitive editor intent survives native sandbox handoff; only a current authorized private preview can resume it. */
 import { useEffect, useState, type RefObject } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
-import { commercePage } from "../commerce-layout";
-import { commerceDraft } from "./commerce-layout-draft";
+import type { CommerceLayout } from "../commerce-layout";
 import { homeDraft } from "./home-draft";
-import { designIntent, type DesignIntent } from "./DesignSetup";
+import { designIntent, intendedLayout, type DesignIntent } from "./DesignSetup";
 import type { Designer } from "./useDesigner";
 import type { DesignerMode } from "./DesignerInspector";
 import type { HomeSnapshot } from "./StorefrontCanvas";
@@ -21,6 +20,7 @@ export default function useDesignResume({
   snapshotScope,
   scopeKey,
   setMode,
+  openLayout,
 }: {
   workspace: string;
   request: RequestFn;
@@ -34,6 +34,8 @@ export default function useDesignResume({
   snapshotScope: string;
   scopeKey: string;
   setMode: (mode: DesignerMode) => void;
+  /** Opens the page document of a commerce page, or the one the shop starts with. */
+  openLayout: (kind: CommerceLayout) => void;
 }) {
   const [resume, setResume] = useState<{
     intent: DesignIntent;
@@ -64,13 +66,9 @@ export default function useDesignResume({
     setMode(
       intent === "agent" ? "agent" : intent === "blocks" ? "blocks" : "edit",
     );
-    if (intent === "product-layout" || intent === "category-layout") {
-      const kind = intent === "product-layout" ? "product" : "category";
-      d.open(
-        commercePage(d.workingPages, d.channel, kind) ??
-          commerceDraft(kind, d.channel, mainLocale, language),
-      );
-    } else setResume({ intent, scope: scopeKey });
+    const kind = intendedLayout(intent);
+    if (kind) openLayout(kind);
+    else setResume({ intent, scope: scopeKey });
   }, [workspace, request, writable, missing, d.loaded]);
   useEffect(() => {
     if (

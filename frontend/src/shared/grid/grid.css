@@ -1,5 +1,9 @@
 /** Reusable grid table, result feedback and responsive presentation. */
 @import "./grid-controls.css";
+/* A list next to its heading stays inside the page around it. */
+.vy-stack:has(> .agent-grid) {
+  min-width: 0;
+}
 .agent-grid-scroll {
   overflow-x: auto;
   border-top: 1px solid var(--grid-line);
@@ -257,6 +261,34 @@
   .agent-grid-table td {
     padding-left: 14px;
     padding-right: 14px;
+  }
+  /* Each row is a card with its column names; nothing has to be scrolled sideways. */
+  .agent-grid.is-cards thead {
+    display: none;
+  }
+  .agent-grid.is-cards :is(.agent-grid-table, tbody, tr, td) {
+    display: block;
+  }
+  .agent-grid.is-cards .agent-grid-table {
+    white-space: normal;
+  }
+  .agent-grid.is-cards tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--grid-line);
+  }
+  .agent-grid.is-cards td {
+    position: static;
+    height: auto;
+    padding: 6px 14px;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .agent-grid.is-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--muted, var(--vy-color-muted));
   }
   .agent-grid-agent-panel {
     position: fixed;

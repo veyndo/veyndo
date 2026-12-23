@@ -174,7 +174,11 @@ export function OfferFlow({
 }) {
   const t = storefrontText(locale);
   const flow = useOfferFlow(profile, products, locale);
-  const steps = useOfferSteps(flow.offer.status === "ready" ? profile : "");
+  // At the counter somebody else buys: the offer and its time are sold there, the buyer's own records and steps are not.
+  const own = useOfferShop().buyer !== "counter";
+  const steps = useOfferSteps(
+    own && flow.offer.status === "ready" ? profile : "",
+  );
   const { offer, resource, notice } = flow;
   const has = (commitment: string) =>
     offer.lines.some((line) => line.commitment === commitment);
@@ -203,9 +207,11 @@ export function OfferFlow({
           locale={locale}
         />
       )}
-      {has("grant_access") && <EntitlementPanel locale={locale} />}
-      {has("meter_usage") && <UsagePanel locale={locale} modelId={profile} />}
-      {offer.status === "ready" && (
+      {own && has("grant_access") && <EntitlementPanel locale={locale} />}
+      {own && has("meter_usage") && (
+        <UsagePanel locale={locale} modelId={profile} />
+      )}
+      {own && offer.status === "ready" && (
         <CommerceFlow
           {...steps}
           busy={flow.busy}

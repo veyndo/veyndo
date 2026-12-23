@@ -2,10 +2,10 @@
 import type { Tab } from "../../../../../frontend/src/admin/shell/navigation";
 import { openPinnedView } from "../../../../../frontend/src/shared/grid/pinned-view";
 import type { GridCriteria } from "../../../../../frontend/src/shared/grid/types";
-import type { BusinessViewId } from "./modular-i18n";
+import type { RecordsViewId } from "./BusinessObjectsView";
 import type { RecordKind } from "./record-lists";
 
-export const viewOfKind: Record<RecordKind, BusinessViewId> = {
+export const viewOfKind: Record<RecordKind, RecordsViewId> = {
   rentals: "reservations",
   reservations: "reservations",
   pools: "reservations",

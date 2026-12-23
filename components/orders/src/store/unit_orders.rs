@@ -23,6 +23,25 @@ pub async fn orders(
     .await?)
 }
 
+/// The newest orders an employee sees of their company: those of `units`, and those they placed for it themselves.
+pub async fn ids_of_company(
+    conn: &mut PgConnection,
+    tenant: &str,
+    company: &str,
+    units: &[String],
+    customer: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM orders WHERE tenant=$1 AND data->'b2b'->>'companyId'=$2 AND (data->'b2b'->>'unitId'=ANY($3) OR data->'orderCustomer'->>'customerId'=$4) ORDER BY created_at DESC,id DESC LIMIT 200",
+        tenant,
+        company,
+        units,
+        customer
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 /// An issued receipt of an order.
 pub struct Receipt {
     pub id: String,

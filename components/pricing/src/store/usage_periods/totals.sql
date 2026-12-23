@@ -7,5 +7,5 @@ LEFT JOIN kernel_agreement_names i ON i.tenant=$1 AND i.name=s.initial_order_id 
 WHERE p.tenant=$1
   AND ($2::text[] IS NULL OR coalesce(m.model_id,i.model_id,'')=ANY($2))
   AND ($3::text[] IS NULL OR (CASE WHEN p.rated THEN 'rated' ELSE 'open' END)=ANY($3))
-  AND ($4::text IS NULL OR p.subscription_id IN ($4,'agr_'||$4,'subscription:'||$4,'checkout:order:'||$4) OR s.initial_order_id=$4)
+  AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR s.initial_order_id=ANY($4))
   AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)

@@ -21,6 +21,7 @@ mod business_views;
 mod catalog_documents;
 pub(crate) mod poppy;
 pub(crate) mod protocol;
+mod record_views;
 mod storefront_views;
 mod transport;
 use protocol::RpcError;

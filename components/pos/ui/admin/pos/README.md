@@ -18,6 +18,10 @@ Private app slots: `admin.pos.catalog`, `admin.pos.cart`, `admin.pos.receipt`.
 Their permission-bound context comes from the existing app surface provider.
 App business logic/assets remain in the app package, never in these host files.
 
+`RegisterOffers` lists the published offers through the shared `OfferSession`. It holds a time
+for the open sale and adds the whole offer with `replace {add}`; prices of its products come from
+this register's catalogue. The page document `layout-counter` arranges offers and goods.
+
 No offline settlement, terminal driver, fiscal hardware/certification or shift
 cash-book is implied. This register requires the server for every committed sale.
 

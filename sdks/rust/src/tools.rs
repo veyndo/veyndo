@@ -8722,6 +8722,12 @@ pub struct PosCatalogInput {
     pub cart_token: Option<String>,
     #[serde(rename = "channelId")]
     pub channel_id: String,
+    #[serde(
+        rename = "productIds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub product_ids: Option<Vec<String>>,
     #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
 }
@@ -9021,9 +9027,162 @@ impl Tool for PosCartInput {
 
 /// Part of the `pos.replace` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItemOfferCharge {
+    #[serde(rename = "included", default, skip_serializing_if = "Option::is_none")]
+    pub included: Option<i64>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "period", default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
+    #[serde(rename = "schedule", default, skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<String>,
+    #[serde(rename = "timing", default, skip_serializing_if = "Option::is_none")]
+    pub timing: Option<String>,
+    #[serde(rename = "unit", default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItemOfferCommitment {
+    #[serde(rename = "code", default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItemOfferSubject {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "resourceType")]
+    pub resource_type: String,
+    #[serde(rename = "source")]
+    pub source: String,
+    #[serde(rename = "tenant")]
+    pub tenant: String,
+    #[serde(rename = "version")]
+    pub version: String,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItemOfferTerm {
+    #[serde(rename = "endEpochSecs")]
+    pub end_epoch_secs: i64,
+    #[serde(rename = "startEpochSecs")]
+    pub start_epoch_secs: i64,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItemOffer {
+    #[serde(rename = "charge")]
+    pub charge: PosReplaceInputAddItemOfferCharge,
+    #[serde(rename = "commitment")]
+    pub commitment: PosReplaceInputAddItemOfferCommitment,
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(rename = "subject")]
+    pub subject: PosReplaceInputAddItemOfferSubject,
+    #[serde(rename = "term", default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<PosReplaceInputAddItemOfferTerm>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputAddItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    /// A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.
+    #[serde(rename = "offer", default, skip_serializing_if = "Option::is_none")]
+    pub offer: Option<PosReplaceInputAddItemOffer>,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputItemsItemOfferCharge {
+    #[serde(rename = "included", default, skip_serializing_if = "Option::is_none")]
+    pub included: Option<i64>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "period", default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
+    #[serde(rename = "schedule", default, skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<String>,
+    #[serde(rename = "timing", default, skip_serializing_if = "Option::is_none")]
+    pub timing: Option<String>,
+    #[serde(rename = "unit", default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputItemsItemOfferCommitment {
+    #[serde(rename = "code", default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(rename = "kind")]
+    pub kind: String,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputItemsItemOfferSubject {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "resourceType")]
+    pub resource_type: String,
+    #[serde(rename = "source")]
+    pub source: String,
+    #[serde(rename = "tenant")]
+    pub tenant: String,
+    #[serde(rename = "version")]
+    pub version: String,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputItemsItemOfferTerm {
+    #[serde(rename = "endEpochSecs")]
+    pub end_epoch_secs: i64,
+    #[serde(rename = "startEpochSecs")]
+    pub start_epoch_secs: i64,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceInputItemsItemOffer {
+    #[serde(rename = "charge")]
+    pub charge: PosReplaceInputItemsItemOfferCharge,
+    #[serde(rename = "commitment")]
+    pub commitment: PosReplaceInputItemsItemOfferCommitment,
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    #[serde(rename = "offerVersion")]
+    pub offer_version: i64,
+    #[serde(rename = "subject")]
+    pub subject: PosReplaceInputItemsItemOfferSubject,
+    #[serde(rename = "term", default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<PosReplaceInputItemsItemOfferTerm>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PosReplaceInputItemsItem {
     #[serde(rename = "id")]
     pub id: String,
+    /// A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.
+    #[serde(rename = "offer", default, skip_serializing_if = "Option::is_none")]
+    pub offer: Option<PosReplaceInputItemsItemOffer>,
     #[serde(rename = "quantity")]
     pub quantity: i64,
 }
@@ -9031,12 +9190,16 @@ pub struct PosReplaceInputItemsItem {
 /// Input of `pos.replace`: Revision-checked native POS cart edit
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PosReplaceInput {
+    /// Lines that join the cart instead, such as all lines of a published offer.
+    #[serde(rename = "add", default, skip_serializing_if = "Option::is_none")]
+    pub add: Option<Vec<PosReplaceInputAddItem>>,
     #[serde(rename = "cartToken")]
     pub cart_token: String,
     #[serde(rename = "channelId")]
     pub channel_id: String,
-    #[serde(rename = "items")]
-    pub items: Vec<PosReplaceInputItemsItem>,
+    /// The whole cart. A line that names only its product and quantity stays the offer it was added with.
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<PosReplaceInputItemsItem>>,
     #[serde(rename = "revision")]
     pub revision: i64,
 }

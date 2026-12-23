@@ -122,12 +122,28 @@ Events include `b2b.organization_changed`, `b2b.employee_changed`,
 App subscriptions require `events:b2b.*` (or an exact event) and `b2b.read`;
 the app projection strips customer identity, addresses and private quote/cart tokens.
 
+### Companies as partners
+
+When a payment is divided, each share names a party. Enter the ID of a company as the
+partner, and its employees with the right **Partner payouts** (`payouts`) find the
+share under **Account → Partner portal**: the order number, their role, the amount, what
+refunds took back and whether it was paid out. They see neither the order nor its buyer, its
+total or the shares of others.
+
+`GET /store-api/account/commerce?company=<ID>` returns both portals: the records of the
+company's orders as far as the employee's seat reaches, and `shares` with the `payouts`
+right. Someone who does not belong to the company gets `403`. Without `company` the answer
+holds the records of the person's own orders.
+
 ### Company purchases in the commerce kernel
 
 An order placed in a company context belongs to the company: its agreement names
 `principal:company:<company ID>`, whoever of the employees ordered. An employee
 reaches the agreements of orders they placed for the company, and with
 `companyOrders` those of their unit. Someone who has left the company reaches none.
+Under **Account → Company purchasing** the same rule decides which rentals, deposits, access
+rights, usage and contracts an employee sees, and which published offers they buy for the
+unit.
 A direct `commit_agreement` for the company needs `buy` and a unit without budget,
 approval threshold below the total, purchase order, private catalogue or method
 restriction; every other purchase goes through the company cart. The kernel record

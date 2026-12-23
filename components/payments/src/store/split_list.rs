@@ -40,8 +40,9 @@ pub async fn count_splits(conn: &mut PgConnection, tenant: &str, f: &RecordFilte
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
-        f.text.as_deref()
+        f.orders.as_deref(),
+        f.text.as_deref(),
+        f.party.as_deref()
     )
     .fetch_one(conn)
     .await?)
@@ -60,8 +61,9 @@ pub async fn splits(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
+        f.party.as_deref(),
         f.sorted.sign(),
         f.is_newest_first(),
         start.as_ref().map(|start| start.place),

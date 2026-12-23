@@ -4,6 +4,13 @@ import { usePosText } from "./pos-i18n";
 import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shared/api/types";
 import type { Channel } from "../../../../marketing/ui/admin/channels/channel-model";
 import type { PosCart, PosOrder, PosProduct } from "./pos-model";
+import { withQuantity } from "../../../../../frontend/src/shared/commerce/cart-offers";
+import type { OfferCartItemPayload } from "../../../../../frontend/src/shared/commerce/offer-model";
+const cartItems = (lines: PosCart["lineItems"]) =>
+  lines.map((line) => ({
+    id: line.referencedId ?? line.id,
+    quantity: line.quantity,
+  }));
 export function useRegister(
   request: RequestFn,
   channel: Channel,
@@ -117,11 +124,7 @@ export function useRegister(
     setCart(v);
     current.current = v;
   };
-  const items = () =>
-    current.current?.lineItems.map((i) => ({
-      id: i.referencedId ?? i.id,
-      quantity: i.quantity,
-    })) ?? [];
+  const items = () => cartItems(current.current?.lineItems ?? []);
   const add = (p: PosProduct) =>
     run(async () => {
       const rows = items();
@@ -132,30 +135,39 @@ export function useRegister(
       await replace(rows);
       return p.name;
     });
-  const quantity = (id: string, delta: number) =>
-    run(() =>
-      replace(
-        items()
-          .map((i) =>
-            i.id === id
-              ? {
-                  ...i,
-                  quantity:
-                    delta < 0 &&
-                    i.quantity <=
-                      (current.current?.lineItems.find((l) => l.id === id)
-                        ?.minPurchase ?? 1)
-                      ? 0
-                      : i.quantity +
-                        delta *
-                          (current.current?.lineItems.find((l) => l.id === id)
-                            ?.purchaseSteps ?? 1),
-                }
-              : i,
-          )
-          .filter((i) => i.quantity > 0),
-      ),
-    );
+  const quantity = (line: PosCart["lineItems"][number], delta: number) =>
+    run(() => {
+      const next =
+        delta < 0 && line.quantity <= (line.minPurchase ?? 1)
+          ? 0
+          : line.quantity + delta * (line.purchaseSteps ?? 1);
+      return replace(
+        cartItems(withQuantity(current.current?.lineItems ?? [], line, next)),
+      );
+    });
+  /** Puts all lines of a published offer in the sale. The caller says why the shop refused it. */
+  const sell = async (lines: OfferCartItemPayload[]) => {
+    const c = current.current;
+    if (!c || fence.current) throw new Error(t("busy"));
+    fence.current = true;
+    setBusy(true);
+    try {
+      const v = await command("replace", {
+        cartToken: c.token,
+        revision: c.revision,
+        add: lines.map(({ referencedId, quantity, offer }) => ({
+          id: referencedId,
+          quantity,
+          offer,
+        })),
+      });
+      setCart(v);
+      current.current = v;
+    } finally {
+      fence.current = false;
+      setBusy(false);
+    }
+  };
   const select = (checkout: PosCart["checkout"]) =>
     run(async () => {
       const c = current.current!;
@@ -248,6 +260,7 @@ export function useRegister(
     command,
     catalog,
     add,
+    sell,
     quantity,
     select,
     adjust,

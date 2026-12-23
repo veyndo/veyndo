@@ -96,8 +96,9 @@ def cart_line(tenant, offer, model, line, product, version=1, window=None, held=
     return {'referencedId': product, 'quantity': quantity, 'offer': stated}
 
 
-def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1):
-    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first."""
+def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1, hold=hold):
+    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first. A register passes
+    its own `hold`, because a cashier holds a time for the open sale."""
     products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one['products'].items()}
     items = []
     for line in sold['offerPlan']['lines']:

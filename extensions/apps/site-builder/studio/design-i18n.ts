@@ -110,6 +110,43 @@ const words = {
     "Consommation vérifiée, quota inclus et tarif appliqué",
     "Consumo verificado, cuota incluida y cargo tarificado",
   ],
+  partRecordList: [
+    "Records of the customer",
+    "Vorgänge der Kundschaft",
+    "Dossiers du client",
+    "Registros del cliente",
+  ],
+  partRecordListHint: [
+    "Rentals with returns and deposits, booked times, contracts or partner payouts",
+    "Mieten mit Rückgabe und Kaution, gebuchte Zeiten, Verträge oder Partnerauszahlungen",
+    "Locations avec retour et caution, créneaux réservés, contrats ou versements aux partenaires",
+    "Alquileres con devolución y fianza, horarios reservados, contratos o pagos a socios",
+  ],
+  partRecordKind: [
+    "Records to show",
+    "Gezeigte Vorgänge",
+    "Dossiers affichés",
+    "Registros mostrados",
+  ],
+  partRentals: [
+    "Rentals and returns",
+    "Mieten und Rückgaben",
+    "Locations et retours",
+    "Alquileres y devoluciones",
+  ],
+  partBookings: [
+    "Booked times",
+    "Gebuchte Zeiten",
+    "Créneaux réservés",
+    "Horarios reservados",
+  ],
+  partAgreements: ["Contracts", "Verträge", "Contrats", "Contratos"],
+  partPayouts: [
+    "Partner payouts",
+    "Partnerauszahlungen",
+    "Versements aux partenaires",
+    "Pagos a socios",
+  ],
   partProduct: ["Product", "Produkt", "Produit", "Producto"],
   partChooseProduct: [
     "Choose a product",

@@ -37,6 +37,24 @@ const words = {
     "Organisez les filtres, la liste de produits et vos propres sections.",
     "Organiza los filtros, la lista de productos y tus propias secciones.",
   ],
+  editSurface: [
+    "Design “{surface}”",
+    "„{surface}“ gestalten",
+    "Concevoir « {surface} »",
+    "Diseñar «{surface}»",
+  ],
+  surfaceHint: [
+    "Arrange the built-in controls, the records of your offers and your own sections.",
+    "Ordne die eingebauten Bereiche, die Vorgänge deiner Angebote und eigene Abschnitte an.",
+    "Organisez les commandes intégrées, les dossiers de vos offres et vos propres sections.",
+    "Organiza los controles integrados, los registros de tus ofertas y tus propias secciones.",
+  ],
+  surfaceSample: [
+    "This is where the signed-in person works with their own live data.",
+    "Hier arbeitet die angemeldete Person mit ihren eigenen Live-Daten.",
+    "La personne connectée travaille ici avec ses propres données en direct.",
+    "Aquí la persona conectada trabaja con sus propios datos en vivo.",
+  ],
   chooseCategory: [
     "Preview category",
     "Kategorie für die Vorschau",
@@ -147,5 +165,9 @@ export function useOverviewText() {
         : locale === "es-ES"
           ? 3
           : 0;
-  return (key: keyof typeof words) => words[key][index];
+  return (key: keyof typeof words, values: Record<string, string> = {}) =>
+    words[key][index].replace(
+      /\{(\w+)\}/g,
+      (_, name: string) => values[name] ?? "",
+    );
 }

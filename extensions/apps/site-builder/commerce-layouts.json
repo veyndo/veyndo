@@ -1,0 +1,11 @@
+{
+  "product": ["purchase", "details", "assistance", "reviews"],
+  "category": ["filters", "listing"],
+  "account": ["overview"],
+  "company": ["purchasing", "offers"],
+  "partner": ["payouts"],
+  "booking": ["offers"],
+  "marketplace": ["offers"],
+  "counter": ["offers", "goods"],
+  "staff": ["tasks"]
+}

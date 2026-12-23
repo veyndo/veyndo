@@ -43,6 +43,7 @@ export default function AgenticGrid<Row>({
   onPin,
   emptyAction,
   agent,
+  cards = false,
 }: GridProps<Row>) {
   const { g } = useGridText();
   const { locale } = useLocale();
@@ -73,6 +74,8 @@ export default function AgenticGrid<Row>({
   const active = Object.entries(criteria).filter(
     ([k, v]) => !["sort", "direction"].includes(k) && v !== "",
   );
+  // Rows laid out as cards are no longer tables to a browser unless they say so.
+  const role = (name: string) => (cards ? name : undefined);
   const labels = {
     [searchKey]: g("search"),
     appFilter: extensionText("fields"),
@@ -82,7 +85,7 @@ export default function AgenticGrid<Row>({
   };
   return (
     <section
-      className={`agent-grid ${layout.compact ? "is-compact" : ""}`}
+      className={`agent-grid ${layout.compact ? "is-compact" : ""} ${cards ? "is-cards" : ""}`}
       aria-label={title}
     >
       <div className="agent-grid-toolbar">
@@ -261,7 +264,7 @@ export default function AgenticGrid<Row>({
         aria-label={title}
         tabIndex={0}
       >
-        <table className="agent-grid-table">
+        <table className="agent-grid-table" role={role("table")}>
           <thead>
             <tr>
               {visible.map((c) => (
@@ -328,17 +331,19 @@ export default function AgenticGrid<Row>({
           <tbody>
             {rows.map((row) => (
               <Fragment key={rowKey(row)}>
-                <tr>
+                <tr role={role("row")}>
                   {visible.map((c) => (
                     <td
                       key={c.id}
+                      role={role("cell")}
+                      data-label={c.label}
                       className={c.align === "end" ? "is-end" : ""}
                     >
                       {c.render(row)}
                     </td>
                   ))}
                   {onRow && (
-                    <td>
+                    <td role={role("cell")}>
                       <button
                         type="button"
                         className="agent-grid-open"

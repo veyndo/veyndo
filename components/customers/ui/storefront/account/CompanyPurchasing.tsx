@@ -2,6 +2,7 @@
 import CompanyLists, { type OrderList } from "./CompanyLists";
 import CompanyOrders from "./CompanyOrders";
 import CompanyQuotes from "./CompanyQuotes";
+import { useCompanies } from "./useCompanies";
 import { useEffect, useState, useRef } from "react";
 import {
   shopApi,
@@ -23,13 +24,18 @@ type Approval = {
   revision: number;
   data: { quote: Cart };
 };
+/** One list for "not loaded yet", so effects run once. */
+const none: CompanyContext[] = [];
 export default function CompanyPurchasing({
   cart,
   onCart,
   customerId,
   busy,
   run,
+  onContext,
 }: {
+  /** Tells the portal which unit and company the person works for. */
+  onContext?: (context?: CompanyContext) => void;
   cart?: Cart;
   onCart: (c: Cart) => void;
   customerId: string;
@@ -39,15 +45,12 @@ export default function CompanyPurchasing({
   const t = useB2BText(),
     { locale } = useLocale();
   const generation = useRef(0);
-  const [contexts, setContexts] = useState<CompanyContext[]>([]),
-    [unit, setUnit] = useState(""),
+  const [unit, setUnit] = useState(""),
     [po, setPO] = useState(""),
     [approvals, setApprovals] = useState<Approval[]>([]),
     [lists, setLists] = useState<OrderList[]>([]),
     [skus, setSkus] = useState("");
-  const [locales, setLocales] = useState<string[]>([]);
-  const [main, setMain] = useState(""),
-    [error, setError] = useState("");
+  const [error, setError] = useState("");
   const command = <T,>(op: string, v: unknown = {}) =>
     shopApi<T>(`/store-api/b2b/${op}`, v, cart?.token);
   const reload = async (id: string) => {
@@ -63,27 +66,22 @@ export default function CompanyPurchasing({
       setLists(l.elements);
     }
   };
+  const companies = useCompanies(customerId);
+  const contexts = companies?.elements ?? none;
+  const main = companies?.mainLocale ?? "",
+    locales = companies?.locales ?? [];
   useEffect(() => {
-    void (async () => {
-      const v = await command<{
-        elements: CompanyContext[];
-        mainLocale: string;
-        locales: string[];
-      }>("contexts");
-      setContexts(v.elements);
-      setMain(v.mainLocale);
-      setLocales(v.locales);
-      setUnit(
-        (old) =>
-          [old, cart?.b2b?.unitId].find((id) =>
-            v.elements.some((u) => u.id === id),
-          ) ??
-          v.elements[0]?.id ??
-          "",
-      );
-    })().catch((e) => setError((e as Error).message));
-  }, []);
+    setUnit(
+      (old) =>
+        [old, cart?.b2b?.unitId].find((id) =>
+          contexts.some((u) => u.id === id),
+        ) ??
+        contexts[0]?.id ??
+        "",
+    );
+  }, [contexts]);
   const context = contexts.find((c) => c.id === unit);
+  useEffect(() => onContext?.(context), [context]);
   useEffect(() => {
     setPO(cart?.b2b?.unitId === unit ? (cart.b2b.purchaseOrder ?? "") : "");
   }, [unit, cart?.b2b?.unitId, cart?.b2b?.purchaseOrder]);

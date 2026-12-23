@@ -336,7 +336,8 @@ describe("part components", () => {
     expect(screen.getByText("1. November 2026")).toBeInTheDocument();
     expect(screen.queryByText("10003")).toBeNull(); // two recent orders
     fireEvent.click(
-      screen.getByRole("button", { name: "Bestellung ansehen 10001" }),
+      // The name holds every word the card shows, so that it can be called by what is seen.
+      screen.getByRole("button", { name: /^10001.*Bestellung ansehen/ }),
     );
     expect(onOpen).toHaveBeenLastCalledWith({ kind: "order", id: "o1" });
     fireEvent.click(screen.getByRole("button", { name: /Adressen/ }));

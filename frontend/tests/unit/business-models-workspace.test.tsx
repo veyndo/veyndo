@@ -10,10 +10,11 @@ import { describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ActiveBusinessModels from "../../../components/orders/ui/admin/modular/ActiveBusinessModels";
-import BusinessObjectsView from "../../../components/orders/ui/admin/modular/BusinessObjectsView";
+import BusinessObjectsView, {
+  type RecordsViewId,
+} from "../../../components/orders/ui/admin/modular/BusinessObjectsView";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
 import type { OverviewData } from "../../../components/orders/ui/admin/modular/business-overview";
-import type { BusinessViewId } from "../../../components/orders/ui/admin/modular/modular-i18n";
 
 const line = (lineId: string, commitment: string) => ({
   lineId,
@@ -196,7 +197,7 @@ describe("BusinessObjectsView", () => {
     ],
   };
   const show = (
-    view: BusinessViewId,
+    view: RecordsViewId,
     answer: (path: string, body?: unknown) => unknown = () => models,
     props: object = {},
   ) => {
@@ -239,7 +240,7 @@ describe("BusinessObjectsView", () => {
     ["access", ["Access rights"]],
     ["agreements", ["Contracts"]],
     ["settlements", ["Traders and payouts"]],
-  ] as [BusinessViewId, string[]][])(
+  ] as [RecordsViewId, string[]][])(
     "lists the records of the %s view",
     async (view, expected) => {
       show(view, () => ({ models: [] }));

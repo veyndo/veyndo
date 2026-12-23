@@ -1,5 +1,6 @@
 //! Strict protocol schemas for the same POS operations used by HTTP and MCP.
 use serde_json::{Value, json};
+use veyndo_shop::domain::cart_lines::offer_schema;
 pub const CAPABILITIES: &[(&str, &str)] = &[
     (
         "pos.customers",
@@ -76,6 +77,10 @@ pub const CAPABILITIES: &[(&str, &str)] = &[
         "Read recent channel orders and cash tender records",
     ),
 ];
+/// Cart lines: a product and its quantity, and the published line it is bought as.
+fn lines(description: &str) -> Value {
+    json!({"type":"array","maxItems":100,"description":description,"items":{"type":"object","properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1},"offer":offer_schema()},"required":["id","quantity"],"additionalProperties":false}})
+}
 pub fn schema(name: &str) -> Option<Value> {
     let op = name.strip_prefix("pos.")?;
     if !CAPABILITIES.iter().any(|(n, _)| *n == name) {
@@ -141,6 +146,10 @@ pub fn schema(name: &str) -> Option<Value> {
             props.insert("query".into(), json!({"type":"string","maxLength":200}));
             props.insert("after".into(), json!({"type":"string","maxLength":200}));
             props.insert("barcode".into(), json!({"type":"string","maxLength":100}));
+            props.insert(
+                "productIds".into(),
+                json!({"type":"array","maxItems":100,"items":{"type":"string","maxLength":100}}),
+            );
         }
         "currency" | "coupons" => {
             props.insert("revision".into(), json!({"type":"integer"}));
@@ -158,8 +167,12 @@ pub fn schema(name: &str) -> Option<Value> {
         }
         "replace" => {
             props.insert("revision".into(), json!({"type":"integer"}));
-            props.insert("items".into(), json!({"type":"array","maxItems":100,"items":{"type":"object","properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1}},"required":["id","quantity"],"additionalProperties":false}}));
-            required.extend(["revision", "items"]);
+            props.insert("items".into(), lines("The whole cart. A line that names only its product and quantity stays the offer it was added with."));
+            props.insert(
+                "add".into(),
+                lines("Lines that join the cart instead, such as all lines of a published offer."),
+            );
+            required.push("revision");
         }
         "select" => {
             props.insert("revision".into(), json!({"type":"integer"}));
@@ -205,7 +218,7 @@ pub fn schema(name: &str) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CAPABILITIES, schema};
+    use super::{CAPABILITIES, lines, schema};
     use serde_json::{Value, json};
 
     /// The schema builder before it used a typed property map; the shapes must stay identical.
@@ -270,6 +283,7 @@ mod tests {
                 props["query"] = json!({"type":"string","maxLength":200});
                 props["after"] = json!({"type":"string","maxLength":200});
                 props["barcode"] = json!({"type":"string","maxLength":100});
+                props["productIds"] = json!({"type":"array","maxItems":100,"items":{"type":"string","maxLength":100}});
             }
             "currency" | "coupons" => {
                 props["revision"] = json!({"type":"integer"});
@@ -284,8 +298,13 @@ mod tests {
             }
             "replace" => {
                 props["revision"] = json!({"type":"integer"});
-                props["items"] = json!({"type":"array","maxItems":100,"items":{"type":"object","properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1}},"required":["id","quantity"],"additionalProperties":false}});
-                required.extend(["revision", "items"]);
+                props["items"] = lines(
+                    "The whole cart. A line that names only its product and quantity stays the offer it was added with.",
+                );
+                props["add"] = lines(
+                    "Lines that join the cart instead, such as all lines of a published offer.",
+                );
+                required.push("revision");
             }
             "select" => {
                 props["revision"] = json!({"type":"integer"});

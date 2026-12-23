@@ -89,14 +89,22 @@ impl Unit {
         Ok(())
     }
 }
+/// What an employee can be allowed in a unit; `payouts` shows what the shop pays the company as its partner.
+const PERMISSIONS: [&str; 6] = [
+    "buy",
+    "approve",
+    "lists",
+    "quotes",
+    "companyOrders",
+    "payouts",
+];
 impl Member {
     pub fn validate(&self) -> Result<()> {
         let mut seen = std::collections::HashSet::new();
-        if self.permissions.len() > 5
-            || self.permissions.iter().any(|p| {
-                !["buy", "approve", "lists", "quotes", "companyOrders"].contains(&p.as_str())
-                    || !seen.insert(p)
-            })
+        if self
+            .permissions
+            .iter()
+            .any(|p| !PERMISSIONS.contains(&p.as_str()) || !seen.insert(p))
             || self
                 .approval_above_minor
                 .is_some_and(|n| n > 1_000_000_000_000)

@@ -24,6 +24,10 @@ current native employee grants.
 | `AccountOrderDetail.tsx` | Immutable purchase addresses, current statuses, tracking and receipts    |
 | `AccountDownloads.tsx`   | Paid entitlements and authenticated binary retrieval                     |
 | `AccountProfile.tsx`     | Contact/preferences and password rotation                                |
+| `AccountCommerce.tsx`    | Rentals, bookings, rights, usage and contracts of the published business |
+| `CompanyPortal.tsx`      | Company purchasing, offers for the unit and the company's records        |
+| `PartnerPortal.tsx`      | Shares and payouts of a company the shop divides payments with           |
+| `useCompanies.ts`        | The companies and rights of the signed-in person                         |
 | `account-polish.css`     | Brand-aware orientation panel and small-screen interaction refinements   |
 | `account.css`            | Dialog, navigation and responsive layout                                 |
 | `account-fields.css`     | Authentication and shared address/profile form controls                  |

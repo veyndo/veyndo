@@ -4,8 +4,7 @@ mod own_orders;
 
 use crate::auth::{allowed, permit};
 use crate::foundation::App;
-pub(crate) use company::Employee;
-use company::Seats;
+pub(crate) use company::{Employee, Seats};
 pub(crate) use own_orders::agreement_of;
 use veyndo_core::party::PartyRef;
 use veyndo_core::request_context::RequestContext;

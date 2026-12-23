@@ -317,6 +317,43 @@ export const b2bWords = {
     "Historique de l’unité",
     "Historial de la unidad",
   ],
+  payouts: [
+    "Partner payouts",
+    "Partnerauszahlungen",
+    "Versements au partenaire",
+    "Pagos al socio",
+  ],
+  partnerPortal: [
+    "Partner portal",
+    "Partnerportal",
+    "Portail partenaire",
+    "Portal de socios",
+  ],
+  partnerCompany: ["Company", "Firma", "Entreprise", "Empresa"],
+  partnerOffers: [
+    "Offers you take part in",
+    "Angebote, an denen ihr beteiligt seid",
+    "Offres auxquelles vous participez",
+    "Ofertas en las que participáis",
+  ],
+  partnerOffersNone: [
+    "No published offer names your company as a partner at the moment.",
+    "Zurzeit nennt kein veröffentlichtes Angebot deine Firma als Partner.",
+    "Aucune offre publiée ne mentionne votre entreprise comme partenaire pour le moment.",
+    "Ahora mismo ninguna oferta publicada nombra a tu empresa como socia.",
+  ],
+  companyOffers: [
+    "Offers for your company",
+    "Angebote für deine Firma",
+    "Offres pour votre entreprise",
+    "Ofertas para tu empresa",
+  ],
+  companyOffersUnit: [
+    "Choose the purchasing unit you buy for. Then you can order the offers of this shop here.",
+    "Wähle die Einkaufsabteilung, für die du kaufst. Danach kannst du die Angebote dieses Shops hier bestellen.",
+    "Choisissez l’unité pour laquelle vous achetez. Vous pourrez ensuite commander ici les offres de cette boutique.",
+    "Elige la unidad para la que compras. Después podrás pedir aquí las ofertas de esta tienda.",
+  ],
   manageMembers: [
     "Manage employees",
     "Mitarbeiter verwalten",
