@@ -79,6 +79,7 @@ pub struct NewOutboxEffect {
 #[derive(Clone, Debug)]
 pub struct LiveAllocation {
     pub id: String,
+    pub pool_id: String,
     pub quantity: i64,
     pub starts_at: Option<i64>,
     pub ends_at: Option<i64>,
@@ -599,27 +600,32 @@ impl PgKernelStore {
         .map_err(|e| KernelError::internal(format!("find unknown allocations failed: {e}")))
     }
 
-    /// Atom 2: What takes places of a pool at this moment, latest first: allocations of agreements and holds that still run.
+    /// Atom 2: What takes places of the given pools at this moment, latest first and at most `limit` of each pool:
+    /// allocations of agreements and holds that still run.
     pub async fn live_allocations_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
-        pool_id: &str,
+        pool_ids: &[String],
         limit: i64,
     ) -> Result<Vec<LiveAllocation>, KernelError> {
         sqlx::query_as!(
             LiveAllocation,
             r#"
-            SELECT id AS "id!", quantity AS "quantity!",
-                   EXTRACT(EPOCH FROM slot_start)::bigint AS starts_at,
-                   EXTRACT(EPOCH FROM slot_end)::bigint AS ends_at
-            FROM public.kernel_allocations
-            WHERE tenant = $1 AND pool_id = $2
-              AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
-            ORDER BY slot_end DESC NULLS FIRST, slot_start DESC, id
-            LIMIT $3
+            SELECT live.id AS "id!", live.pool_id AS "pool_id!", live.quantity AS "quantity!",
+                   EXTRACT(EPOCH FROM live.slot_start)::bigint AS starts_at,
+                   EXTRACT(EPOCH FROM live.slot_end)::bigint AS ends_at
+            FROM unnest($2::text[]) AS pool(id)
+            CROSS JOIN LATERAL (
+                SELECT id, pool_id, quantity, slot_start, slot_end
+                FROM public.kernel_allocations
+                WHERE tenant = $1 AND pool_id = pool.id
+                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+                ORDER BY slot_end DESC NULLS FIRST, slot_start DESC, id
+                LIMIT $3
+            ) live
             "#,
             tenant,
-            pool_id,
+            pool_ids,
             limit
         )
         .fetch_all(conn)
