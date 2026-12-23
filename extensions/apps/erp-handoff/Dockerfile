@@ -10,6 +10,7 @@ COPY migrations/ migrations/
 COPY profiles/ profiles/
 COPY templates/ templates/
 COPY contracts/browser-reads.json contracts/browser-reads.json
+COPY contracts/http/v1.openapi.json contracts/http/v1.openapi.json
 COPY tools/ tools/
 COPY sdks/rust/ sdks/rust/
 COPY components/ components/

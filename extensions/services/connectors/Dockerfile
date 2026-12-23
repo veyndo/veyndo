@@ -17,6 +17,7 @@ COPY components/ components/
 COPY extensions/ extensions/
 COPY fixtures/ fixtures/
 COPY contracts/browser-reads.json contracts/browser-reads.json
+COPY contracts/http/v1.openapi.json contracts/http/v1.openapi.json
 COPY reference/app-manifests/ reference/app-manifests/
 ARG BUILD_JOBS=4
 RUN CARGO_BUILD_JOBS=${BUILD_JOBS} cargo build --release --locked --bin connectors
