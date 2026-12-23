@@ -9,7 +9,8 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`EnvironmentManager.tsx`](EnvironmentManager.tsx): Private environment creation and digest-bound selective release.
 - [`ReleaseChange.tsx`](ReleaseChange.tsx): One reviewed change with the agreements that keep their terms and the changes it needs.
 - [`ReleaseHistory.tsx`](ReleaseHistory.tsx): Past releases and what the shop consisted of after each.
-- [`release-units.ts`](release-units.ts), [`useUnitNames.ts`](useUnitNames.ts), [`release-units-i18n.ts`](release-units-i18n.ts): Kind, name and changed values of a unit in the words of the merchant.
+- [`release-units.ts`](release-units.ts), [`useUnitNames.ts`](useUnitNames.ts), [`release-units-i18n.ts`](release-units-i18n.ts): Kind and name of a unit in the words of the merchant.
+- [`release-values.ts`](release-values.ts), [`useValueText.ts`](useValueText.ts), [`release-values-i18n.ts`](release-values-i18n.ts): The single values a change sets, each named by its field and written with its currency, country or language.
 
 ## Studio registration
 

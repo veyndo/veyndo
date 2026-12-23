@@ -60,6 +60,17 @@ const resources = {
   none: ["None", "Keine", "Aucune", "Ninguno"],
 } as const satisfies Words;
 
+/** The terms of a line that take one of a few names, by the field that holds them. */
+const terms = {
+  charge: charges,
+  period: periods,
+  timing: timings,
+  resourceType: resources,
+} as const;
+export type LineTerm = keyof typeof terms;
+export const isLineTerm = (field: string): field is LineTerm =>
+  Object.hasOwn(terms, field);
+
 type Promised = Pick<DynamicOfferLine, "lineId" | "commitment">;
 
 export function usePromiseText() {
@@ -76,6 +87,8 @@ export function usePromiseText() {
   };
   return {
     promise,
+    /** One term of a line on its own. */
+    term: (field: LineTerm, name: string) => named(terms[field], name),
     /** A line by what it promises. Its ID is added only where two lines of an offer promise the same. */
     lineName: (line: Promised, lines: Promised[]) =>
       lines.filter((other) => other.commitment === line.commitment).length > 1

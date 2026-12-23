@@ -6,6 +6,7 @@ import {
   Card,
   Notice,
   Spinner,
+  Stack,
 } from "../../../../../frontend/src/kit/ui";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -138,43 +139,58 @@ export default function ReleaseHistory({
   };
   return (
     <Card>
-      <h2>{w("history")}</h2>
-      <p className="muted">{r("recordHint")}</p>
-      <Button
-        type="button"
-        disabled={busy || !manage}
-        onClick={() => void record()}
-      >
-        {r("record")}
-      </Button>
-      {error && <Notice tone="danger">{error}</Notice>}
-      {recorded && <ReleaseContents id={recorded.id} request={request} />}
-      {releases.map((release) => {
-        const shown = open === release.id;
-        const first = release.selections.slice(0, 5);
-        return (
-          <article className="release-change" key={release.id}>
-            <p>
-              <strong>{date(release.createdAt)}</strong> ·{" "}
-              {first.map((key) => names.full(key, null)).join("; ")}
-              {release.selections.length > first.length &&
-                ` … ${r("size", { count: number(release.selections.length) })}`}
-            </p>
-            {release.recorded === false ? (
-              <p className="muted">{r("notRecorded")}</p>
-            ) : (
-              <Button
-                type="button"
-                aria-expanded={shown}
-                onClick={() => setOpen(shown ? "" : release.id)}
+      <Stack gap="4">
+        <div>
+          <h2>{w("history")}</h2>
+          <p className="muted">{r("recordHint")}</p>
+        </div>
+        <Stack direction="row">
+          <Button
+            type="button"
+            disabled={busy || !manage}
+            onClick={() => void record()}
+          >
+            {r("record")}
+          </Button>
+        </Stack>
+        {error && <Notice tone="danger">{error}</Notice>}
+        {recorded && <ReleaseContents id={recorded.id} request={request} />}
+        <div>
+          {releases.map((release) => {
+            const shown = open === release.id;
+            const first = release.selections.slice(0, 5);
+            return (
+              <Stack
+                as="article"
+                gap="2"
+                className="release-change"
+                key={release.id}
               >
-                {r(shown ? "hide" : "contents")}
-              </Button>
-            )}
-            {shown && <ReleaseContents id={release.id} request={request} />}
-          </article>
-        );
-      })}
+                <p>
+                  <strong>{date(release.createdAt)}</strong> ·{" "}
+                  {first.map((key) => names.full(key, null)).join("; ")}
+                  {release.selections.length > first.length &&
+                    ` … ${r("size", { count: number(release.selections.length) })}`}
+                </p>
+                {release.recorded === false ? (
+                  <p className="muted">{r("notRecorded")}</p>
+                ) : (
+                  <Stack direction="row">
+                    <Button
+                      type="button"
+                      aria-expanded={shown}
+                      onClick={() => setOpen(shown ? "" : release.id)}
+                    >
+                      {r(shown ? "hide" : "contents")}
+                    </Button>
+                  </Stack>
+                )}
+                {shown && <ReleaseContents id={release.id} request={request} />}
+              </Stack>
+            );
+          })}
+        </div>
+      </Stack>
     </Card>
   );
 }
