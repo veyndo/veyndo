@@ -49,4 +49,6 @@ export type GridProps<Row> = {
   onPin?: () => void;
   emptyAction?: ReactNode;
   agent?: { entity: GridEntity; request: RequestFn; enabled: boolean };
+  /** On a phone every row becomes a card that names its values, so that nothing has to be scrolled sideways. */
+  cards?: boolean;
 };

@@ -511,6 +511,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
       <AgenticGrid<RecordRows[Kind]>
         id={named ? `records.${kind}.${initial?.state}` : `records.${kind}`}
         title={heading}
+        cards
         columns={shown.columns}
         rows={page.rows as RecordRows[Kind][]}
         rowKey={shown.key}

@@ -407,9 +407,14 @@ function BuyerSection({
 }) {
   const id = useId();
   return (
-    <section className="vy-sf-entitlements" aria-labelledby={id}>
+    <section
+      className="vy-sf-entitlements"
+      aria-labelledby={label === heading ? id : `${id}-label ${id}`}
+    >
       <div className="vy-sf-entitlements-head">
-        <span className="vy-sf-kicker">{label}</span>
+        <span className="vy-sf-kicker" id={`${id}-label`}>
+          {label}
+        </span>
         <h3 id={id}>{heading}</h3>
       </div>
       {children}

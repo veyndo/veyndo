@@ -104,9 +104,15 @@ export default function CustomerAccount({
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, []);
+  const place = `${page}/${orderId ?? ""}`;
+  const shown = useRef(place);
   useEffect(() => {
     content.current?.scrollTo?.({ top: 0 });
-  }, [page, orderId, account.signed]);
+    // On a phone the pages list scrolls with the content; a page that was chosen starts at the top of the screen.
+    if (shown.current !== place)
+      content.current?.scrollIntoView?.({ block: "start" });
+    shown.current = place;
+  }, [place, account.signed]);
   const navigate = (next: AccountPage) => {
     setOrderId(undefined);
     setPage(next);

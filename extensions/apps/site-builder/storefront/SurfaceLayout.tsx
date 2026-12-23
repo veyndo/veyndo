@@ -2,7 +2,10 @@
 import { Fragment, type ReactNode } from "react";
 import { getContentLocale } from "../../../../frontend/src/shared/api/shop-api";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
-import type { SurfacePart } from "../../../../frontend/src/shared/commerce/surfaces";
+import {
+  isSurface,
+  type SurfacePart,
+} from "../../../../frontend/src/shared/commerce/surfaces";
 import { inheritedTheme, explicitTheme, type Page } from "../model";
 import { commercePage, type CommerceLayout as Kind } from "../commerce-layout";
 import SiteRenderer, { type SiteProduct } from "../Renderer";
@@ -33,8 +36,8 @@ export default function SurfaceLayout({
   language?: string;
 }) {
   const page = host && commercePage(host.pages, host.channel, kind);
-  if (!host || !page)
-    return (
+  if (!host || !page) {
+    const all = (
       <>
         {Object.entries(sections).map(([id, section]) => (
           <Fragment key={id}>{section}</Fragment>
@@ -50,6 +53,9 @@ export default function SurfaceLayout({
         ))}
       </>
     );
+    // The pages of the catalogue bring their own arrangement.
+    return isSurface(kind) ? <div className="vy-sf-surface">{all}</div> : all;
+  }
   return (
     <SiteRenderer
       page={page}

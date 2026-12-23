@@ -98,7 +98,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'patterns', 'records', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'patterns', 'records', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -315,7 +315,7 @@ def installed_returns(shop):
 def pos_register(shop):
     """A POS sales channel and the seller details a receipt requires."""
     data = {'name': {'en-GB': 'Front desk', 'de-DE': 'Ladenkasse'}, 'kind': 'pos', 'active': True,
-            'locales': ['en-GB', 'de-DE'], 'productIds': [],
+            'locales': ['en-GB', 'de-DE', 'fr-FR', 'es-ES'], 'productIds': [],
             'pos': {'country': 'DE', 'columns': 4, 'compact': False,
                     'receiptMessage': {'en-GB': 'Thank you', 'de-DE': 'Danke für deinen Besuch'}}}
     call('/api/automation/channels/register', {'revision': 0, 'data': data}, merchant(shop), 'PUT')
@@ -503,8 +503,9 @@ class Magazine(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     @staticmethod
-    def document(title, tag):
-        return (f'<!doctype html><html lang="de"><meta charset="utf-8"><title>Magazin</title><h1>{title}</h1>'
+    def document(title, tag, language='de'):
+        return (f'<!doctype html><html lang="{language}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+                f'<title>Magazin</title><h1>{title}</h1>'
                 f'{tag}<script type="module" src="{base}/assets/elements.js"></script></html>')
 
 
@@ -551,8 +552,37 @@ def workshop_day(shop):
     company(shop, 'hofladen', 'Hofladen Nord', people['partner'], ['payouts'])
     company(shop, 'fremd', 'Fremd GmbH', people['stranger'], ['buy', 'companyOrders', 'payouts'])
     tag = call('/store-api/commerce/tasks/werkstatt-tag', headers={'x-tenant': shop['id']})['embedTag']
-    Magazine.pages['/werkstatt'] = Magazine.document('Ein Tag in der Werkstatt', tag)
-    return {'people': people, 'page': f'http://localhost:{magazine.server_address[1]}/werkstatt', 'digest': sold['digest']}
+    pages = {}
+    for language in ('en', 'de', 'es', 'fr'):
+        path = f"/{shop['id']}/{language}"
+        Magazine.pages[path] = Magazine.document('Werkstatt', tag, language)
+        pages[language] = f'http://localhost:{magazine.server_address[1]}{path}'
+    return {'people': people, 'pages': pages, 'sold': sold}
+
+
+def every_surface(shop):
+    """A workshop that runs its business: one person who buys for a company, is its partner and already has an order, so that every
+    surface has something to show."""
+    made = workshop_day(shop)
+    records, person = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), made['people']['buyer']
+    settings = call('/api/merchant/commerce', headers=records.owner)
+    settings['data']['activeBusinessModels'] = [{'id': 'werkstatt-tag', 'version': '1.0.0'}]
+    call('/api/merchant/commerce', settings, records.owner, 'PUT')
+    call('/api/b2b/member.save', {'unitId': 'acme_unit', 'customerId': person['id'], 'revision': 1,
+                                  'data': {'active': True, 'permissions': ['buy', 'companyOrders', 'payouts']}}, records.owner)
+    buyer = records.visitor()
+    signed_in = call('/store-api/account/login', {key: person[key] for key in ('email', 'password')}, buyer)
+    buyer = {**buyer, 'sw-context-token': signed_in['token'], 'x-customer-token': signed_in['customerToken']}
+    cart = call('/store-api/b2b/select', {'unitId': 'acme_unit', 'revision': signed_in['revision'], 'purchaseOrder': 'WERK-1'}, buyer)
+    day = int(datetime.datetime(2027, 5, 3, 9, tzinfo=datetime.timezone.utc).timestamp())
+    items = published_sale.cart_lines(call, buyer, shop['id'], made['sold'], (day, day + 8 * 3600))
+    cart = call('/store-api/checkout/cart/line-item', {'items': items}, buyer)
+    order = records.place((buyer, cart), 'every-surface')
+    total = round(float(cart['price']['totalPrice']) * 100)
+    shares = [{'partyId': party, 'role': role, 'obligationId': f'share-{party}', 'shareMinor': minor}
+              for party, role, minor in (('acme', 'executor', 7500), ('marktplatz', 'platform', total - 7500))]
+    records.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': total, 'shares': shares}})
+    return {**made, 'order': order}
 
 
 def as_owner(tenant, statement):
@@ -576,6 +606,7 @@ def run_journeys(fixture_data, extra_env):
     try:
         subprocess.run([node, str(ROOT / 'scripts/testing/browser_journeys.mjs')], cwd=ROOT, check=True,
                        env={**os.environ, **extra_env, 'BROWSER_MODULE': module, 'JOURNEY_FIXTURE': fixture_file,
+                            'AXE_PATH': str(ROOT / 'frontend/node_modules/axe-core/axe.min.js'),
                             'JOURNEY_ARTIFACTS': str(artifact_path('browser-journeys/screens/.keep').parent)})
     finally:
         os.unlink(fixture_file)
@@ -650,8 +681,8 @@ try:
     shops['tariff']['stage'] = prepare('model-release', lambda: new_tariff(shops['tariff']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
-    if not only or only & {'one-business', 'portal-surfaces'}:
-        shops['portals'].update(workshop_day(shops['portals']))
+    prepare('one-business', lambda: shops['portals'].update(workshop_day(shops['portals'])))
+    prepare('portal-surfaces', lambda: shops['surfaces'].update(every_surface(shops['surfaces'])))
     prepare('interface-patterns', lambda: used_studio(shops['patterns']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.

@@ -704,6 +704,12 @@
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
 }
+.vy-sf-surface {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vy-space-6);
+}
 .vy-sf-directory,
 .vy-sf-offer-flow {
   display: grid;

@@ -40,7 +40,10 @@ export const usageMeter = definePart({
   }) {
     const t = storefrontText(language);
     return (
-      <section className="vy-sf-meter" aria-label={title}>
+      <section
+        className="vy-sf-meter"
+        aria-label={`${t("usageMeter")}: ${title}`}
+      >
         <span className="vy-sf-kicker">
           {t("usageMeter")} · {t("period")}: {periodKey}
         </span>

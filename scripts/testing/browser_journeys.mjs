@@ -3095,7 +3095,7 @@ await journey("one-business", "de-DE", async (page) => {
 
   // A reader of another website buys it there.
   await apart(async (reader) => {
-    await reader.goto(shop.page);
+    await reader.goto(shop.pages.de);
     const element = reader.locator("veyndo-commerce-flow");
     await takeOffer(reader, element, "04");
     await element.getByRole("button", { name: /Zur Kasse/ }).click();
@@ -3188,6 +3188,212 @@ await journey("one-business", "de-DE", async (page) => {
     assert.deepEqual([answers.own[1].rentals, answers.own[1].agreements, answers.own[1].shares], [[], [], []]);
     assert.deepEqual([answers.other[0], answers.partner[0]], [403, 403], JSON.stringify(answers));
   });
+});
+
+const axeSource = process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
+/** What a phone does not show, what axe refuses and what the keyboard cannot reach in `part` of the page. */
+async function surfaceProblems(page, part) {
+  const problems = await part.evaluate((root) => {
+    const found = [];
+    const width = document.documentElement.clientWidth;
+    if (document.scrollingElement.scrollWidth > width)
+      found.push(`the page is ${document.scrollingElement.scrollWidth} wide on a screen of ${width}`);
+    const name = (element) =>
+      `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${(element.textContent ?? "").trim().slice(0, 40)}"`;
+    const sideways = (element) =>
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowX) &&
+      element.scrollWidth > element.clientWidth + 1;
+    const beyond = (element) => {
+      const box = element.getBoundingClientRect();
+      return box.width > 1 && box.height > 1 && (box.right > width + 1 || box.left < -1);
+    };
+    // The innermost element names the cause.
+    const visit = (element) => {
+      if (!element.checkVisibility()) return false;
+      if (sideways(element)) return found.push(`scrolls sideways: ${name(element)}`) > 0;
+      const inside = [...element.children].map(visit).some(Boolean);
+      return inside || (beyond(element) && found.push(`beyond the screen: ${name(element)}`) > 0);
+    };
+    visit(root);
+    return found.slice(0, 12);
+  });
+  await page.evaluate((source) => window.axe ?? (0, eval)(source), axeSource);
+  problems.push(
+    ...(await part.evaluate(async (root) => {
+      const shadow = root.getRootNode();
+      const result = await window.axe.run(shadow === document ? root : shadow.host, { resultTypes: ["violations"] });
+      return result.violations.map(
+        (rule) =>
+          `axe ${rule.id} (${rule.impact}): ${rule.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`,
+      );
+    })),
+  );
+  // Tab visits every control of the part and shows where it is.
+  const controls = await part.evaluate((root) => {
+    const seen = new Set();
+    const list = [...root.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex='0']")].filter(
+      (element) => {
+        if (!element.checkVisibility() || element.disabled || element.tabIndex < 0) return false;
+        // One stop per group of choices.
+        if (element.type !== "radio") return true;
+        return !seen.has(element.name) && seen.add(element.name);
+      },
+    );
+    window.awaited = new Set(list);
+    window.unmarked = [];
+    window.arrived = (event) => {
+      const element = event.composedPath()[0];
+      if (!window.awaited.delete(element)) {
+        if (element.type === "radio")
+          for (const one of window.awaited) if (one.name === element.name) window.awaited.delete(one);
+      }
+      const style = getComputedStyle(element);
+      if (root.contains(element) && style.outlineStyle === "none" && style.boxShadow === "none")
+        window.unmarked.push(element.outerHTML.slice(0, 120));
+    };
+    document.addEventListener("focusin", window.arrived, true);
+    root.setAttribute("tabindex", "-1");
+    root.focus();
+    return list.length;
+  });
+  for (let step = 0; step < controls * 8 + 10; step++) {
+    if (!(await page.evaluate(() => window.awaited.size))) break;
+    await page.keyboard.press("Tab");
+  }
+  problems.push(
+    ...(await part.evaluate((root) => {
+      document.removeEventListener("focusin", window.arrived, true);
+      root.removeAttribute("tabindex");
+      return [
+        ...[...window.awaited].map((element) => `Tab never reaches ${element.outerHTML.slice(0, 120)}`),
+        ...window.unmarked.map((element) => `shows no focus: ${element}`),
+      ];
+    })),
+  );
+  return problems;
+}
+/** Moves on with Tab until `target` has the focus. */
+async function tabTo(page, target, label) {
+  for (let step = 0; step < 120; step++) {
+    if (await target.evaluate((element) => element.getRootNode().activeElement === element).catch(() => false)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reaches ${label}`);
+}
+
+// 31. Every surface on a phone, in four languages: nothing runs off the screen or scrolls sideways, axe finds nothing and Tab
+//     reaches every control. Then the whole purchase at the counter and in the shop with the keyboard alone.
+await journey("portal-surfaces", "de-DE", async (shopper) => {
+  const shop = shops.surfaces;
+  const phone = { width: 375, height: 812 };
+  const words = {
+    "en-GB": { account: "My account", company: "Company purchasing", partner: "Partner portal", embed: "en" },
+    "de-DE": { account: "Mein Konto", company: "Firmeneinkauf", partner: "Partnerportal", embed: "de" },
+    "es-ES": { account: "Mi cuenta", company: "Compras de empresa", partner: "Portal de socios", embed: "es" },
+    "fr-FR": { account: "Mon compte", company: "Achats d’entreprise", partner: "Portail partenaire", embed: "fr" },
+  };
+  const problems = [];
+  const check = async (page, surface, locale, part) => {
+    // Colours are judged as they stay, not while something fades in.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const problem of await surfaceProblems(page, part)) problems.push(`${surface} ${locale}: ${problem}`);
+    await page.screenshot({ path: path.join(screens, `surface-${surface}-${locale}.png`) });
+  };
+  const person = shop.people.buyer;
+  await openAccount(shopper, shop, person);
+  await shopper.setViewportSize(phone);
+  const visit = async (page, address) => {
+    await page.goto("about:blank");
+    await page.goto(`${base}/?shop=${shop.id}&${address}`);
+  };
+  for (const [locale, word] of Object.entries(words)) {
+    for (const surface of ["booking", "marketplace"]) {
+      await visit(shopper, `language=${locale}#${surface}`);
+      const main = shopper.getByRole("main");
+      await main.locator(".vy-sf-directory .vy-sf-offer-flow").waitFor();
+      await main.locator("input[type=datetime-local]").first().waitFor();
+      await check(shopper, surface, locale, main);
+    }
+    await visit(shopper, `language=${locale}`);
+    await shopper.locator(".shop-menu-button").click();
+    await shopper.getByRole("button", { name: word.account, exact: true }).click();
+    const account = shopper.getByRole("dialog");
+    await account.locator(".vy-sf-entitlements").first().waitFor();
+    await check(shopper, "account", locale, account);
+    await account.getByRole("button", { name: word.company }).click();
+    await account.locator(".vy-sf-entitlements").first().waitFor();
+    await check(shopper, "company", locale, account);
+    await account.getByRole("button", { name: word.partner }).click();
+    await account.locator(".vy-sf-entitlement-row").first().waitFor();
+    await check(shopper, "partner", locale, account);
+  }
+  await apart(async (reader) => {
+    await reader.setViewportSize(phone);
+    for (const [locale, word] of Object.entries(words)) {
+      await reader.goto(shop.pages[word.embed]);
+      const element = reader.locator("veyndo-commerce-flow");
+      await element.locator("input[type=datetime-local]").first().waitFor();
+      await check(reader, "embed", locale, element.locator(".vy-sf-offer-flow").first());
+    }
+  });
+  await apart(async (staff) => {
+    await signIn(staff, shop);
+    await staff.setViewportSize(phone);
+    for (const locale of Object.keys(words)) {
+      await visit(staff, `language=${locale}&studio=pos#merchant`);
+      const register = staff.locator(".pos-register");
+      await register.locator("input[type=datetime-local]").first().waitFor();
+      await check(staff, "counter", locale, register);
+      await visit(staff, `language=${locale}&studio=modularCommerce&view=staff#merchant`);
+      const tasks = staff.getByRole("main");
+      await tasks.locator("tbody tr").first().waitFor();
+      await check(staff, "staff", locale, tasks);
+    }
+  });
+  assert.deepEqual(problems, [], problems.join("\n"));
+
+  // The keyboard alone: hold a time, take the offer and order it.
+  const orders = () => Number(stored(shop, "SELECT count(*) FROM orders WHERE tenant=:'shop';")[0][0]);
+  const press = async (page, target, label) => {
+    await tabTo(page, target, label);
+    await page.keyboard.press("Enter");
+  };
+  const takeByKeyboard = async (page, offer, day) => {
+    for (const [label, hour] of [["Start", "09"], ["Ende", "11"]]) {
+      const field = offer.getByLabel(label);
+      await tabTo(page, field, label);
+      // Day and month are the same number and the hour is a morning one: their order and the clock follow the browser.
+      await page.keyboard.type(`${day}${day}2027`);
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.type(`${hour}00a`);
+      assert.equal(await field.inputValue(), `2027-${day}-${day}T${hour}:00`);
+    }
+    await press(page, offer.getByRole("button", { name: "Zeitfenster reservieren" }), "reserving");
+    await offer.getByText(/ist für dich reserviert/).waitFor();
+    await press(page, offer.getByRole("button", { name: "In den Warenkorb", exact: true }), "taking the offer");
+  };
+  const before = orders();
+  await visit(shopper, "language=de-DE#booking");
+  await takeByKeyboard(shopper, shopper.getByRole("region", { name: "Buchen" }), "07");
+  const checkout = shopper.getByRole("dialog", { name: "Zur Kasse" });
+  await press(shopper, checkout.getByRole("button", { name: "Bestellung prüfen" }), "the review");
+  await press(shopper, checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }), "ordering");
+  await shopper.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  assert.equal(orders(), before + 1);
+  await apart(async (staff) => {
+    await signIn(staff, shop);
+    await visit(staff, "language=de-DE&studio=pos#merchant");
+    const offers = staff.getByRole("region", { name: "Angebote", exact: true });
+    await offers.getByLabel("Start").waitFor();
+    await takeByKeyboard(staff, offers, "08");
+    const cash = staff.getByRole("textbox", { name: "Erhaltenes Bargeld" });
+    await staff.getByText("Teil eines Angebots").first().waitFor();
+    await tabTo(staff, cash, "the cash received");
+    await staff.keyboard.type("500");
+    await press(staff, staff.getByRole("button", { name: "Verkauf abschließen" }), "completing the sale");
+    await staff.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
+  });
+  assert.equal(orders(), before + 2);
 });
 
 // 32. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the

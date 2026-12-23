@@ -134,7 +134,7 @@ it("opens a purchase, its address snapshots, current shipping and an authenticat
   mount();
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "View order INV-OWN-42" }),
+    await screen.findByRole("button", { name: /^INV-OWN-42.*View order/ }),
   );
   expect(await screen.findByText(/INV-0042/)).toBeInTheDocument();
   expect(screen.getAllByText("Fixture Lane 1")).toHaveLength(2);
@@ -168,7 +168,7 @@ it.each([
   mount();
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "View order INV-OWN-42" }),
+    await screen.findByRole("button", { name: /^INV-OWN-42.*View order/ }),
   );
   await screen.findByText("TRACK-42");
   expect(
@@ -250,10 +250,10 @@ it("loads older orders without losing current purchases or leaking the customer 
   await user.click(await screen.findByRole("button", { name: "Orders" }));
   await user.click(screen.getByRole("button", { name: "Load older orders" }));
   expect(
-    await screen.findByRole("button", { name: "View order INV-OLDER-1" }),
+    await screen.findByRole("button", { name: /^INV-OLDER-1.*View order/ }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "View order INV-OWN-42" }),
+    screen.getByRole("button", { name: /^INV-OWN-42.*View order/ }),
   ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Load older orders" }),
@@ -299,7 +299,7 @@ it("uses translated configurable state labels for the purchased order and its de
   mount();
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "View order INV-OWN-42" }),
+    await screen.findByRole("button", { name: /^INV-OWN-42.*View order/ }),
   );
   expect(await screen.findByText("Being prepared")).toBeInTheDocument();
   expect(screen.getByText("On its way")).toBeInTheDocument();
