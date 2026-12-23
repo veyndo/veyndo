@@ -484,7 +484,7 @@ class Pass(Shop):
                       'entries': [{'kind': 'capability', 'entryId': 'access', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}]}
         req(f'{COMMERCE}/models/compile', {'rootId': 'pass', 'versionReq': f'={version}', 'definitions': [definition]}, headers or self.owner)
 
-    def name(self, version, headers=None):
+    def put_on_sale(self, version, headers=None):
         """Names the version in the settings, or none."""
         settings = req(COMMERCE, headers=headers or self.owner)
         settings['data']['activeBusinessModels'] = [{'id': 'pass', 'version': version}] if version else []
@@ -525,23 +525,23 @@ def verify_one_offer():
     shop.publish_pass('1.5.0', 15)
     shop.publish_pass('3.0.0-rc.1', 31)
     assert shop.sold() == ('2.0.0', 2, 2), 'neither a lower version nor a pre-release replaces the one on sale'
-    shop.name('2.0.0')
+    shop.put_on_sale('2.0.0')
     assert shop.sold() == ('2.0.0', 2, 2)
     shop.publish_pass('3.0.0', 3)
     assert shop.sold() == ('2.0.0', 2, 2), 'publishing is not selling while the settings name a version'
     shop.change(accessTerms={'seat': {'days': 20}})
     assert shop.sold() == ('2.0.0', 3, 20)
     waiting = shop.cart(3)
-    shop.name('3.0.0')
+    shop.put_on_sale('3.0.0')
     assert shop.sold() == ('3.0.0', 4, 3)
     assert told(shop.place(waiting, f'replaced-{SUFFIX}', 409)) == REPLACED
     shop.place(shop.cart(4), f'pass-{SUFFIX}')
     # The version before comes back with the terms the shop had given its offer.
-    shop.name('2.0.0')
+    shop.put_on_sale('2.0.0')
     assert shop.sold() == ('2.0.0', 5, 20)
-    shop.name(None)
+    shop.put_on_sale(None)
     assert shop.sold() == ('2.0.0', 5, 20), 'the settings name no version any more, so the offer decides'
-    shop.name('2.0.0')
+    shop.put_on_sale('2.0.0')
     by_hand = {'offers': [{'id': 'offer:pass', 'modelLockId': 'pass@3.0.0', 'offerVersion': 6, 'parameters': {}, 'active': True}]}
     assert 'sell another version' in told(req(f'{COMMERCE}/eis/setup', by_hand, shop.owner, 409))
     check('A model with one offer is sold in the version the settings name, with the terms its offer had for that version; without a name the offer decides')
@@ -549,7 +549,7 @@ def verify_one_offer():
     stage = Sandbox(shop, 'Longer pass')
     shop.publish_pass('4.0.0', 4, stage.owner)
     assert set(stage.comparison()) == {'model:pass@4.0.0'} and shop.sold(stage.public) == ('2.0.0', 5, 20)
-    shop.name('4.0.0', stage.owner)
+    shop.put_on_sale('4.0.0', stage.owner)
     shop.change(stage.owner, accessTerms={'seat': {'days': 40}})
     assert shop.sold(stage.public) == ('4.0.0', 7, 40)
     offer, changes = 'offer:offer:pass', stage.comparison()
