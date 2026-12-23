@@ -287,8 +287,8 @@ def an_address_needs_a_yes(target, gateway, receiver, package, publisher):
     passed('An address the publisher signed stops the import until a person approves it, and is called only by a flow a person of the shop switched on')
 
 
-def a_shop_it_does_not_fit(target, receiver, package):
-    """Nothing arrives in a shop that lacks an app, that already changed its copy of the business, or that somebody else owns."""
+def a_shop_it_does_not_fit(target, receiver, package, publisher):
+    """Nothing arrives in a shop that lacks an app, speaks or charges otherwise, has another part of the same name or version, or that somebody else owns."""
     before = at_rest(target)
     for shop, place in ((receiver.shop.id, 'the live shop'), (target.call('/api/environments', headers=receiver.neighbour.shop.owner)['environments'][0]['id'], 'a sandbox of another shop')):
         for path in ('package', 'package/review'):
@@ -302,15 +302,28 @@ def a_shop_it_does_not_fit(target, receiver, package):
     sandbox = target.call('/api/environments', {'name': 'Nothing installed'}, plain.owner)['id']
     # The origin of a released business goes into every later sandbox, also when the sandbox it came in is not used any more.
     copied = receiver.neighbour.environment('Next')
-    for shop, place, why in ((plain, sandbox, 'app'), (receiver.neighbour.shop, copied, 'version')):
-        review = target.call(f'/api/environments/{place}/package/review', {'files': package}, shop.owner)
-        assert why in {one['reason'] for one in review['against']}, review['against']
+    taken = receiver.environment('A rule of its own')
+    rule = files.unit(package, 'rule:big_order')
+    rule['priority'] = rule.get('priority', 0) + 1
+    target.call('/api/automation/rules/big_order', {'revision': 0, 'data': rule}, {**receiver.shop.owner, 'x-tenant': taken}, method='PUT')
+    plainly = {name: text for name, text in package.items() if name != files.SIGNATURE}
+    head = files.value(package[files.HEAD])
+
+    def stated(**other):
+        return publisher.sign({**plainly, files.HEAD: files.file({**head, **other})})
+
+    for shop, place, sent, why in (
+            (plain, sandbox, package, 'app'), (receiver.neighbour.shop, copied, package, 'version'), (receiver.shop, taken, package, 'exists'),
+            (receiver.shop, receiver.sandbox, stated(currency='CHF'), 'currency'),
+            (receiver.shop, receiver.sandbox, stated(languages=[head['mainLocale']]), 'language')):
+        review = target.call(f'/api/environments/{place}/package/review', {'files': sent}, shop.owner)
+        assert why in {one['reason'] for one in review['against']}, (why, review['against'])
         before = at_rest(target)
-        body = {'files': package, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']], 'inputs': OWN}
+        body = {'files': sent, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']], 'inputs': OWN}
         found = target.call(f'/api/environments/{place}/package', body, shop.owner, 409)
-        assert reason(found) in {one['reason'] for one in review['against']}, found
+        assert reason(found) == review['against'][0]['reason'] == why, (why, found, review['against'])
         untouched(target, before, why)
-    passed('A shop without an app the business needs, with another version of it, or of somebody else takes nothing over')
+    passed('A shop without an app the business needs, with another version, rule, currency or language, or of somebody else takes nothing over')
 
 
 def imported_once(target, receiver, folder):
@@ -459,7 +472,7 @@ def main():
             assert target.call(PACKAGES, headers=receiver.shop.owner)['businesses'] == []
             nothing_arrives(target, receiver, package, (good, other, retired, stranger))
             an_address_needs_a_yes(target, gateways[1], receiver, package, good)
-            a_shop_it_does_not_fit(target, receiver, package)
+            a_shop_it_does_not_fit(target, receiver, package, good)
             imported_once(target, receiver, business)
             sold_at_its_price(target, receiver, package)
             its_origin_is_kept(target, receiver, package)
