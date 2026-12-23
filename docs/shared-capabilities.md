@@ -140,10 +140,10 @@ no decision per field, and they get no new features.
 | Model handover, `POST /api/merchant/commerce/handover/export` and `/import` | published business models with their definitions and tariffs | the import computes every digest again and resolves the model against the target shop | move a model with its real terms ([details](modular-business-models.md#handing-a-model-over-handoverexport--handoverimport)) |
 | Glass handover `veyndo-handover/v1`, `POST /api/merchant/commerce/glass/handover/export` and `/import` | model locks, offers, evaluators, resource pools, generated pages and which of them were live | signature with the key of the installation; fields with names such as `email` or `token` are removed; the target rebuilds and audits every page | move generated pages ([details](glass-experiences.md#versions-from-earlier-releases)) |
 
-Neither looks at the values it carries. The Glass handover leaves out fields by their name and nothing else; the model handover leaves
-out nothing, because its format has no field for customers, orders or credentials. A name, an address or a key that somebody wrote
-into a text or a parameter travels along in both, whatever `containsSecrets`, `secretsStripped` or `piiStripped` say. Read an
-exported file before you hand it to anybody else.
+Neither looks at the values it carries. The Glass handover leaves out fields by their name and nothing else. The model handover has
+no field for customers, orders or credentials; it leaves out only definitions that no other shop can import and names them in
+`omittedDefinitions`. A name, an address or a key that somebody wrote into a text or a parameter travels along in both, whatever
+`containsSecrets`, `secretsStripped` or `piiStripped` say. Read an exported file before you hand it to anybody else.
 
 ## Limits
 
