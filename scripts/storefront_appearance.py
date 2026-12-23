@@ -43,7 +43,7 @@ class Shop:
         made = host.call('/api/auth/register', {**self.login, 'name': 'Synthetic Owner', 'workspaceId': shop, 'workspaceName': name})
         self.owner, self.public = {'x-tenant': shop, 'Authorization': 'Bearer ' + made['token']}, {'x-tenant': shop}
         self.call('/api/settings/master-data', {'revision': 0, 'data': {
-            'name': name, 'street': 'Kronenweg', 'houseNumber': '16', 'postalCode': '48683', 'city': 'Ahaus', 'country': 'DE',
+            'name': name, 'street': 'Musterweg', 'houseNumber': '16', 'postalCode': '00123', 'city': 'Musterhausen', 'country': 'DE',
             'email': 'office@example.test'}}, method='PUT')
 
     def call(self, path, body=None, headers=None, expected=200, method=None):
@@ -56,7 +56,7 @@ class Shop:
 
     def product(self, key, price, name, parent=None, options=None, shelves=(), extra=None, language='en'):
         self.call('/api/merchant/products', {
-            'id': key, 'revision': 0, 'extra': extra or {}, 'translations': {language: {'name': name, 'description': f'{name}, made in Ahaus.'}},
+            'id': key, 'revision': 0, 'extra': extra or {}, 'translations': {language: {'name': name, 'description': f'{name}, made in Musterhausen.'}},
             'catalog': {'active': True, 'parentId': parent, 'productNumber': key.upper(), 'options': options or {}, 'categoryIds': list(shelves)},
             'commerce': {'price': price, 'taxRate': 19, 'stock': 40, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
                          'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}}})
