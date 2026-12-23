@@ -119,8 +119,12 @@
   align-items: end;
   gap: 12px;
 }
-.personal-goals form label {
+.personal-goals form > .vy-field {
   flex: 1;
+}
+.personal-goals form,
+.personal-goals .personal-cards {
+  margin-top: 20px;
 }
 .personal-workspace label {
   display: grid;
