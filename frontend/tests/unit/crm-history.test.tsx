@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import AddressBook from "../../src/shared/customer/AddressBook";
 import EntityHistory from "../../src/shared/history/EntityHistory";
-import { changes, printable } from "../../src/shared/history/history-model";
+import { changes } from "../../src/shared/history/history-model";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { useEntityNavigation } from "../../src/admin/shell/useEntityNavigation";
 import OrderDetail from "../../../components/orders/ui/admin/orders/OrderDetail";
@@ -304,9 +304,7 @@ it("disables dirty rollback and preserves a failed restoration for explicit retr
 it("compares inherited/explicit empty fields without executing content, ignores bookkeeping and bounds large changes", () => {
   expect(
     changes({ revision: 1, name: null }, { revision: 2, name: "" }),
-  ).toEqual([{ path: "name", before: null, after: "" }]);
-  expect(printable("<img onerror=alert(1)>")).toContain("onerror");
-  expect(printable(null)).toBe("—");
+  ).toEqual([{ keys: ["name"], before: null, after: "" }]);
   expect(
     changes(
       {},
@@ -431,7 +429,7 @@ it("shows individual translated fields inside collections and preserves order ch
   after.customerGroups[0].translations["de-DE"].name = "Changed";
   expect(changes(before, after)).toEqual([
     {
-      path: "customerGroups[0].translations.de-DE.name",
+      keys: ["customerGroups", 0, "translations", "de-DE", "name"],
       before: "Original",
       after: "Changed",
     },

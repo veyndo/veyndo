@@ -67,15 +67,14 @@
   border-bottom: 1px solid var(--studio-border, var(--vy-color-border));
   overflow-wrap: anywhere;
 }
-.history-comparison pre {
+.history-comparison td {
+  font-size: 13px;
+  line-height: 1.6;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font:
-    12px/1.6 ui-monospace,
-    monospace;
-  max-height: 200px;
-  overflow: auto;
-  margin: 0;
+}
+.history-comparison tbody th {
+  font-size: 13px;
+  font-weight: 550;
 }
 .history-actions {
   display: flex;
