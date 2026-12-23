@@ -10483,8 +10483,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "9e147c05549d1d06f22864ddcee64ed6815ccfae75a1a2c71633734282a14b37",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "c817a371352c0de3290c7d36de8ec3e963879d97ef67976b34c0b9722f4cc473",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -11376,6 +11376,11 @@
       "sha256": "7dd28dd39891326fd7963d4196680cf857195bb53fbf4e910073f7dca9408c88",
       "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
+    "src/migrations/locks.rs": {
+      "status": "unproved",
+      "sha256": "ddb50dce18f6468e0a3b955a30319bcd00757b401f377f2aa29488d5cffc1fcb",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+    },
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "9593307cc4ec451c1964ce313b205663be69149b8d8ad2ff73414eec5807f754",
@@ -11383,13 +11388,13 @@
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
-      "sha256": "01b883fea8f223329966d8217a52f8c10e6e6707c5c1f35921c9fb3954d415b9",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "1131033f3d3c34929ed9f6a32e9ec6c7237a17b6dff3783ec95a7197fbb6db63",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "9ff21701a20c5d16963ec4f1171c9160e362db19759292ab877cf99e68401415",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "66f1b6f2a8e7e3f7e34ab456026d5431cd9ee4115ff80a24de823a81fbf87b8e",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/modular_commerce/authority.rs": {
       "status": "unproved",
@@ -12183,8 +12188,8 @@
     },
     "src/provision.rs": {
       "status": "unproved",
-      "sha256": "cea1f4effb5aa61ad5884d1da6eeb870bc57825e51d0098b9d9abcd205616232",
-      "review": "Release provisioning: veyndo --provision and post-migration grants run generated GRANT/REVOKE statements and the existing authority configure/activate functions on the migration-owner connection, verified by privilege coverage and the managed_install suite; browser origin refusal names the configured Studio origin in a header without admitting the host. No proved policy changes."
+      "sha256": "bff8c0ff069d26489447f7debb72a436472a0dfca390d8513c326497d74cba15",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/relocation/archive.rs": {
       "status": "unproved",
@@ -12228,8 +12233,8 @@
     },
     "src/relocation/tables.rs": {
       "status": "unproved",
-      "sha256": "1a46425ddb6df1093b564300c09af3bdf6983cc4101ba7ae7dea76ad08842522",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "ad5cf87a8dabbcbe19d49ceb933df156441d633fa6defad1f2aa1b7647ef1fd5",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/relocation.rs": {
       "status": "unproved",
@@ -12338,13 +12343,13 @@
     },
     "src/store/migrations.rs": {
       "status": "unproved",
-      "sha256": "b912eff8a43dc4c5d7d943cc31b48902a9b89a090274e88b1758e2ecb5d2f2d6",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5ee304936ab4ccde3d97011558aeb39a7bc324100a7df92e7a03205b5b4bac3b",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/store/move_rows.rs": {
       "status": "unproved",
-      "sha256": "6f0a1c3545bbb856bd478be004c0a206406dcba8b32ae853f3fb3a7dcfdb2773",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "35e4f394f7fc7ab22fef8a93e6d1eafc77779bea12e69e828c26d9084acc8c31",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/store/platform.rs": {
       "status": "unproved",
@@ -12358,8 +12363,8 @@
     },
     "src/store/provision.rs": {
       "status": "unproved",
-      "sha256": "f89cba1f7616f001e6750b9248864b6de4085dfe1f0396992c329e0088f593a0",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "6ef2720a6303a93ad7fee39a3ce2e7687fa3febc5954b9d713316f7327497c12",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/store/shops.rs": {
       "status": "unproved",
@@ -13384,8 +13389,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "552047c5ad53e9834b81a27d3209df13d5eaf50e91936e2adc8129cae034c37b",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "1a455578ad5b4baa4f97c2b2073e80fb1c8c3eb3086ddfe3f6afbea30f8bf84a",
+      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
