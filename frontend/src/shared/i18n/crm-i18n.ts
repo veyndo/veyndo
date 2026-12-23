@@ -96,6 +96,13 @@ export const crmWords = {
     "Prestataire de paiement",
     "Proveedor de pago",
   ],
+  /** The caller of a public action of an app, such as a visitor of the shop. */
+  notSignedIn: [
+    "Without Studio sign-in",
+    "Ohne Studio-Anmeldung",
+    "Sans connexion à Studio",
+    "Sin sesión de Studio",
+  ],
   system: [
     "System / unknown author",
     "System / Autor nicht bekannt",

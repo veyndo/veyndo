@@ -249,7 +249,7 @@ export default function IntegrationKeys({ request }: { request: RequestFn }) {
             <small>
               {t("expiry")}:{" "}
               {key.expiresAt
-                ? new Date(key.expiresAt).toLocaleString()
+                ? new Date(key.expiresAt).toLocaleString(locale)
                 : t("permanent")}
               {key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now()
                 ? ` · ${t("expired")}`

@@ -14,6 +14,7 @@ import {
   useRead,
   useSetRead,
 } from "../../../../../frontend/src/admin/shell/useRead";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
 import PermissionPicker from "./PermissionPicker";
 import { usePermissionText } from "./permission-i18n";
@@ -33,6 +34,7 @@ const PATH = "/api/workspace/oauth-clients";
 
 export default function OAuthClients({ request }: { request: RequestFn }) {
   const t = useOAuthClientText();
+  const { locale } = useLocale();
   const pt = usePermissionText();
   const current = useRef(request);
   current.current = request;
@@ -167,10 +169,10 @@ export default function OAuthClients({ request }: { request: RequestFn }) {
             {c.revokedAt && <Badge tone="danger">{t("revoked")}</Badge>}
             <p>{c.scopes.map((p) => `${pt(p)} (${p})`).join(" · ")}</p>
             <small>
-              {t("expires")}: {new Date(c.expiresAt).toLocaleString()} ·{" "}
+              {t("expires")}: {new Date(c.expiresAt).toLocaleString(locale)} ·{" "}
               {t("lastUsed")}:{" "}
               {c.lastUsedAt
-                ? new Date(c.lastUsedAt).toLocaleString()
+                ? new Date(c.lastUsedAt).toLocaleString(locale)
                 : t("never")}
             </small>
           </div>

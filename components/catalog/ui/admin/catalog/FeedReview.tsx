@@ -12,6 +12,7 @@ import {
   Notice,
   Stack,
 } from "../../../../../frontend/src/kit/ui";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useFeedText, isFeedWord } from "./feeds-i18n";
 import type { Run, Suggestion } from "./feeds-model";
 
@@ -119,6 +120,7 @@ export function FeedRuns({
   feedId: string;
 }) {
   const t = useFeedText();
+  const { locale } = useLocale();
   const read = useRead<{ runs: Run[] }>(
     request,
     `/api/merchant/feeds/${feedId}`,
@@ -139,7 +141,7 @@ export function FeedRuns({
         <tbody>
           {runs.map((r) => (
             <tr key={r.id}>
-              <td>{new Date(r.startedAt).toLocaleString()}</td>
+              <td>{new Date(r.startedAt).toLocaleString(locale)}</td>
               <td>{isFeedWord(r.kind) ? t(r.kind) : r.kind}</td>
               <td>
                 <Badge

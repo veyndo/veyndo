@@ -3,6 +3,7 @@ import { useState } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
 import { locate } from "../commands";
 import { useCanvas } from "./canvas-context";
 import type {
@@ -58,6 +59,7 @@ export default function ShopperPanel({
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
+    { locale } = useLocale(),
     { language, mainLocale } = useContentLanguage();
   const [busy, setBusy] = useState(false);
   if (!canvas) return null;
@@ -67,7 +69,7 @@ export default function ShopperPanel({
     canvas.announce(w("shoppersRunning"));
     // Probes and customer tests place sandbox orders; the live shop gets the page walk only.
     const result = canvas.sandbox ? await check(canvas.request) : {};
-    setRun({ ...result, checkedAt: new Date().toLocaleTimeString() });
+    setRun({ ...result, checkedAt: new Date().toISOString() });
     setBusy(false);
   };
   const reveal = (f: ShopperFinding) => {
@@ -101,7 +103,9 @@ export default function ShopperPanel({
       </div>
       {run && (
         <p className="designer-quality-ok" role="status">
-          {w("shopperChecked", { time: run.checkedAt })}
+          {w("shopperChecked", {
+            time: new Date(run.checkedAt).toLocaleTimeString(locale),
+          })}
           {run.attack &&
             !findings.some((f) => f.kind === "attack") &&
             ` · ${w("findingHeld", { count: run.attack.probes.length })}`}

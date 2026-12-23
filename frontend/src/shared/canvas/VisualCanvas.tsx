@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useMeasures } from "../i18n/measures";
 import Icon from "../ui/Icon";
 import { useCanvasText } from "./canvas-i18n";
 import "./canvas.css";
@@ -31,6 +32,7 @@ export default function VisualCanvas({
   children?: ReactNode;
 }) {
   const t = useCanvasText();
+  const { rate } = useMeasures();
   const [zoom, setZoom] = useState(1),
     [start, setStart] = useState(0);
   const [choice, setChoice] = useState(selected ?? "");
@@ -103,7 +105,7 @@ export default function VisualCanvas({
               onChange={(e) => scale(Number(e.target.value) / 100)}
             />
           </label>
-          <output>{Math.round(zoom * 100)}%</output>
+          <output>{rate(Math.round(zoom * 100))}</output>
           <button
             type="button"
             onClick={() => scale(zoom + 0.1)}

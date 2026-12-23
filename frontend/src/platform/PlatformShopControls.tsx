@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import {
   usePlatformOperationsText,
   type PlatformOperationsWord,
@@ -98,7 +99,8 @@ export default function PlatformShopControls({
   onChanged?: () => void;
 }) {
   const o = usePlatformOperationsText(),
-    { number, date } = useLocale();
+    { number, date } = useLocale(),
+    { rate } = useMeasures();
   const limits = usePlatformResource<RateLimits>(
     token,
     `/api/platform/shops/${shop}/rate-limits`,
@@ -376,7 +378,7 @@ export default function PlatformShopControls({
               >
                 {[1, 4, 24, 72].map((h) => (
                   <option key={h} value={h}>
-                    {o("hours", { count: h })}
+                    {o("hours", { count: number(h) })}
                   </option>
                 ))}
               </Select>
@@ -388,7 +390,7 @@ export default function PlatformShopControls({
               >
                 {[50, 25, 10, 1].map((p) => (
                   <option key={p} value={p}>
-                    {o("percent", { count: p })}
+                    {rate(p)}
                   </option>
                 ))}
               </Select>

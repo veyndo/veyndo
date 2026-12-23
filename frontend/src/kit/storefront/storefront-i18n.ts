@@ -891,6 +891,12 @@ export const actionText = (t: StorefrontText, operation: string) =>
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+/** The average of the reviews with one decimal, formatted for `locale`. */
+export const averageText = (locale: string, average: number) =>
+  new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(average);
 /** A discount in percent, formatted for `locale`. */
 export const percentText = (locale: string, percent: number) =>
   new Intl.NumberFormat(locale, {

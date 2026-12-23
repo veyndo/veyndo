@@ -8,6 +8,7 @@ import {
   type SectionStyle,
 } from "../model";
 import { useCanvas } from "./canvas-context";
+import { useMeasures } from "../../../../frontend/src/shared/i18n/measures";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import {
   useCinematicText,
@@ -69,7 +70,8 @@ export default function TimelinePanel({
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
-    c = useCinematicText();
+    c = useCinematicText(),
+    { rate } = useMeasures();
   const [playing, setPlaying] = useState(false);
   const frame = useRef(0);
   useEffect(
@@ -168,7 +170,7 @@ export default function TimelinePanel({
             {scrub !== null && <span className="designer-timeline-head" />}
           </div>
           <label>
-            {c("start", { value: scene.start })}
+            {c("start", { value: rate(scene.start) })}
             <input
               type="range"
               min={0}
@@ -183,7 +185,7 @@ export default function TimelinePanel({
             />
           </label>
           <label>
-            {c("end", { value: scene.end })}
+            {c("end", { value: rate(scene.end) })}
             <input
               type="range"
               min={1}
@@ -226,7 +228,7 @@ export default function TimelinePanel({
             ))}
           </div>
           <label>
-            {c("scrub", { value: scrub ?? 100 })}
+            {c("scrub", { value: rate(scrub ?? 100) })}
             <input
               type="range"
               min={0}

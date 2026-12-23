@@ -1,6 +1,7 @@
 /** Who acted, on every screen that shows a history: a name or a plain word in the language of the interface, never the number of an account, and a time a person reads. */
 import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import AppActivity from "../../../components/apps/ui/admin/apps/AppActivity";
 import OrderDetail from "../../../components/orders/ui/admin/orders/OrderDetail";
 import PageHistory from "../../../extensions/apps/site-builder/studio/PageHistory";
 import { createStudioRequest } from "../../src/admin/shell/requests";
@@ -17,28 +18,32 @@ it.each([
     "System / unknown author",
     "Payment provider stripe",
     "Erased customer",
+    "Without Studio sign-in",
   ],
   [
     "de-DE",
     "System / Autor nicht bekannt",
     "Zahlungsanbieter stripe",
     "Gelöschter Kunde",
+    "Ohne Studio-Anmeldung",
   ],
   [
     "fr-FR",
     "Système / auteur inconnu",
     "Prestataire de paiement stripe",
     "Client supprimé",
+    "Sans connexion à Studio",
   ],
   [
     "es-ES",
     "Sistema / autor desconocido",
     "Proveedor de pago stripe",
     "Cliente eliminado",
+    "Sin sesión de Studio",
   ],
-] as [Locale, string, string, string][])(
+] as [Locale, string, string, string, string][])(
   "names an actor in %s",
-  (locale, unknown, provider, erased) => {
+  (locale, unknown, provider, erased, anonymous) => {
     const { result } = renderHook(() => useActorName(), {
       wrapper: ({ children }) => (
         <LocaleScope locale={locale}>{children}</LocaleScope>
@@ -52,6 +57,7 @@ it.each([
       "ana@example.test",
     );
     expect(result.current(`customer:${ACCOUNT}`)).toBe(erased);
+    expect(result.current("anonymous", null)).toBe(anonymous);
   },
 );
 
@@ -108,6 +114,59 @@ it("names the person behind each step of an order", async () => {
   );
   expect(await screen.findByText(/Mia Berg/)).toBeInTheDocument();
   expect(screen.getByText(/Payment provider stripe/)).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain(ACCOUNT);
+});
+
+it("names who called an app, when and how long it took", async () => {
+  const at = "2026-12-20T10:00:00Z";
+  const call = { action: "erp.stock", status: 200, at };
+  render(
+    <LocaleScope locale="de-DE">
+      <AppActivity
+        app="erp"
+        request={
+          (async () => ({
+            calls: [
+              {
+                ...call,
+                id: 3,
+                actor: ACCOUNT,
+                actorName: "Mia Berg",
+                durationMs: 1234,
+              },
+              {
+                ...call,
+                id: 2,
+                actor: ACCOUNT,
+                actorName: null,
+                durationMs: 8,
+              },
+              {
+                ...call,
+                id: 1,
+                actor: "anonymous",
+                actorName: null,
+                durationMs: 9,
+              },
+            ],
+            deliveries: [],
+            storage: null,
+          })) as any
+        }
+      />
+    </LocaleScope>,
+  );
+  await screen.findByText(/Mia Berg/);
+  const rows = [...document.querySelectorAll("details p")]
+    .map((row) => row.textContent!.replace(/[\u00a0\u202f]/g, " "))
+    .filter((row) => row.includes("erp.stock"));
+  const time = new Date(at).toLocaleString("de-DE");
+  expect(rows).toEqual([
+    expect.stringMatching(/1\.234 ms.*Mia Berg/),
+    expect.stringMatching(/8 ms.*System \/ Autor nicht bekannt/),
+    expect.stringMatching(/9 ms.*Ohne Studio-Anmeldung/),
+  ]);
+  for (const row of rows) expect(row).toContain(time);
   expect(document.body.textContent).not.toContain(ACCOUNT);
 });
 

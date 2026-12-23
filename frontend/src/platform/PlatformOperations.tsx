@@ -85,7 +85,7 @@ export default function PlatformOperations({
 }) {
   const o = usePlatformOperationsText(),
     { number } = useLocale(),
-    { share, decimal } = useMeasures();
+    { share, decimal, milliseconds } = useMeasures();
   const [hours, setHours] = useState(24),
     [sort, setSort] = useState("products"),
     [light, setLight] = useState<Light | "">("");
@@ -224,7 +224,7 @@ export default function PlatformOperations({
                         <td>
                           {r.health.meanMs === null
                             ? "—"
-                            : `${decimal(r.health.meanMs, 1)} / ${number(r.health.maxMs)} ms`}
+                            : `${decimal(r.health.meanMs, 1)} / ${milliseconds(r.health.maxMs)}`}
                         </td>
                         <td>{number(r.health.throttled)}</td>
                       </tr>
@@ -239,9 +239,9 @@ export default function PlatformOperations({
               {o("objectivesHint", {
                 errorWarn: share(data.objectives.errorWarn),
                 errorBreach: share(data.objectives.errorBreach),
-                latencyWarn: data.objectives.latencyWarnMs,
-                latencyBreach: data.objectives.latencyBreachMs,
-                minCalls: data.objectives.minCalls,
+                latencyWarn: number(data.objectives.latencyWarnMs),
+                latencyBreach: number(data.objectives.latencyBreachMs),
+                minCalls: number(data.objectives.minCalls),
               })}
             </p>
             <p className="platform-muted">{o("trafficScope")}</p>

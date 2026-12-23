@@ -649,7 +649,6 @@ const rows = {
     "Part du plan",
   ],
   hours: ["{count} h", "{count} Std.", "{count} h", "{count} h"],
-  percent: ["{count} %", "{count} %", "{count} %", "{count} %"],
   throttleApplied: [
     "Throttle saved; other replicas apply it within 30 seconds.",
     "Drosselung gespeichert; andere Instanzen übernehmen sie innerhalb von 30 Sekunden.",

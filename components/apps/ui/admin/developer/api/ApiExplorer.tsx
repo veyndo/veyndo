@@ -17,6 +17,7 @@ import {
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import { createStudioRequest } from "../../../../../../frontend/src/admin/shell/requests";
 import { useLocale } from "../../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../../frontend/src/shared/i18n/measures";
 import { useApiText } from "./api-i18n";
 export function routePath(
   route: Pick<Route, "path">,
@@ -43,7 +44,8 @@ export default function ApiExplorer({
   workspace: string;
 }) {
   const t = useApiText(),
-    { locale } = useLocale();
+    { locale } = useLocale(),
+    { milliseconds } = useMeasures();
   const [search, setSearch] = useState(""),
     [selected, setSelected] = useState<Route>(
       routes.find(
@@ -72,7 +74,7 @@ export default function ApiExplorer({
           )
         : await transport(routePath(selected, params), undefined, "GET");
       setResult(
-        `${Math.round(performance.now() - start)} ms\n${JSON.stringify(value, null, 2)}`,
+        `${milliseconds(performance.now() - start)}\n${JSON.stringify(value, null, 2)}`,
       );
     } catch (e) {
       setResult((e as Error).message);

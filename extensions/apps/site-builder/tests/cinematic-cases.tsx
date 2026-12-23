@@ -502,9 +502,12 @@ it("animates a section on a scroll timeline per viewport with presets, keyframes
         .getAttribute("data-cine-scroll-b"),
     ).toContain('"scale":115'),
   );
-  fireEvent.change(within(panel).getByRole("slider", { name: /Preview at/ }), {
-    target: { value: "30" },
-  });
+  fireEvent.change(
+    within(panel).getByRole("slider", { name: "Preview at 100%" }),
+    {
+      target: { value: "30" },
+    },
+  );
   expect(document.querySelector('[data-cine-scrub="30"]')).toBeInTheDocument();
   fireEvent.change(
     within(panel).getByRole("combobox", { name: "Shop motion" }),

@@ -2,6 +2,7 @@
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useMeasures } from "../../../../frontend/src/shared/i18n/measures";
 import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
 import { flatten, type Command } from "../commands";
 import {
@@ -60,7 +61,7 @@ export function checkPage(
         id: "contrast",
         area: "a11y",
         word: "contrastLow",
-        values: { tone: "text", ratio: ratio.toFixed(1) },
+        values: { tone: "text", ratio },
         fix: [
           {
             op: "setTheme",
@@ -361,8 +362,16 @@ export default function QualityPanel({
   const canvas = useCanvas(),
     w = useWysiwygText(),
     named = useSectionName(),
+    { decimal } = useMeasures(),
     { language, mainLocale } = useContentLanguage();
   if (!canvas) return null;
+  const described = ({ word, values }: Issue) =>
+    w(
+      word,
+      typeof values?.ratio === "number"
+        ? { ...values, ratio: decimal(values.ratio, 1) }
+        : values,
+    );
   const issues = checkPage(
     page,
     theme,
@@ -401,7 +410,7 @@ export default function QualityPanel({
             <ul>
               {list.map((issue) => (
                 <li key={issue.id}>
-                  <span>{w(issue.word, issue.values)}</span>
+                  <span>{described(issue)}</span>
                   <span className="designer-toolbar-actions">
                     {issue.target && (
                       <button
