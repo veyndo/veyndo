@@ -1402,7 +1402,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "bd0f69003276d0bd3e4df603971a511f791704819493a4c4829d577f589ea49d",
+    "sourceHash": "13d14d1b852d683e891fa7a2afb06290197703b9235d5aee6c800e8b9f9eb64e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2004,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "364817bd38b725faaa758ff9b63b670076e1d583d73302255e3d24f78ce476b3",
+    "sourceHash": "e693a0a8fb3632879fdb1c028cdd78a8b7d8da63098fc7d20270eb35b91cebf1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2052,7 +2052,7 @@
         }
       ]
     },
-    "contractHash": "4c3767057ca15c5d7a9701df6751780da01cd6c6ae6abb86de17b485d2806352",
+    "contractHash": "92019fdc82076d0a11c9facaf0cf50aba576ffd7dff6483d6cfdfa5d1a16bdda",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -2158,8 +2158,9 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "205976ff4a123b7d60f6f9a24b8571f5ab062258f4020f2f3a8010b45656830b",
+    "sourceHash": "c334480339c7899cba2851d0468d2e7bfbf328ae7cd9b963256e97247ab1b84d",
     "studio": [
+      "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
     "surfaces": [
@@ -2259,7 +2260,7 @@
         }
       ]
     },
-    "contractHash": "975093e8f1ff1a93f7c1d09ad01945a081701797e5c900554a838604b4a34b49",
+    "contractHash": "54320368dd4e516aaf8f57ddb5c6fe02aeafcb64b79b345d8baf9512e7b7ab89",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2643,7 +2644,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
+        "schemaHash": "bee4c103f4c7167575f7c69cf92e02c89daf416b1dd405fadcde496f2a9d48d2"
       },
       "merchant.run.create": {
         "hasOutput": true,
@@ -2655,7 +2656,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a7cdc30bd3c788eeefa7a52d57075572c6ee164c8ff216fff7cde845008c60cb"
+        "schemaHash": "473dec4f3f8f8a1b45d7aedd0e7bbdd4bc214556564b21979f82e1909818bfdd"
       },
       "merchant.run.develop": {
         "hasOutput": true,
@@ -2684,7 +2685,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "8bbaeca9ac75541f0667565743b0873a21bac109ec1e4dbe2581fd5fa3c8497c"
+        "schemaHash": "0d1563be9a356b24428cc1eaa6a488f5e5c7373591fb1ec8390ba8f4c58963c4"
       },
       "merchant.run.pause": {
         "hasOutput": true,
@@ -2698,7 +2699,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
+        "schemaHash": "bee4c103f4c7167575f7c69cf92e02c89daf416b1dd405fadcde496f2a9d48d2"
       },
       "merchant.run.resume": {
         "hasOutput": true,
@@ -2712,7 +2713,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "11e54cd38be424a156072a97f34856a4b8089a1d1cc0baef65ca9537cac4753c"
+        "schemaHash": "bee4c103f4c7167575f7c69cf92e02c89daf416b1dd405fadcde496f2a9d48d2"
       },
       "merchant.run.status": {
         "hasOutput": true,
@@ -2726,7 +2727,7 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "8bbaeca9ac75541f0667565743b0873a21bac109ec1e4dbe2581fd5fa3c8497c"
+        "schemaHash": "0d1563be9a356b24428cc1eaa6a488f5e5c7373591fb1ec8390ba8f4c58963c4"
       },
       "merchant.scenario.attacks": {
         "hasOutput": true,
@@ -2951,7 +2952,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "416a5319b0c1e3144157619618e1f26ffd27a44248e018f62f547b73eb57690d",
+    "sourceHash": "e71c2630ddbeca9820bad730ea472887123aae3cf1ba049889c75fb44126d410",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3645,7 +3646,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "418ca8245d17c65e02a7f8de9de3ed01a17b5264fcd33f887fe3d7524ebc54af",
+    "sourceHash": "575a4c64f51bf9a4ce18a670ec658a6c62c0209dd979836aa26b1eab4025f411",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4632,7 +4633,7 @@
         }
       ]
     },
-    "contractHash": "bbca3b23aa0e3884c78c068a028fb98bdbf4d364be861572e6532036435a6c44",
+    "contractHash": "2e15bdbb85a5d10b022d65fdaa0a75d9c759235d4c84fe5afa5205de22e5e774",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -4731,6 +4732,9 @@
       "POST /api/merchant/commerce/capabilities/validate",
       "GET /api/merchant/commerce/channels/{channel}",
       "PUT /api/merchant/commerce/channels/{channel}",
+      "GET /api/merchant/commerce/mandates",
+      "GET /api/merchant/commerce/mandates/{id}",
+      "PUT /api/merchant/commerce/mandates/{id}",
       "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
       "POST /api/merchant/commerce/optimization/evaluate",
       "GET /api/merchant/commerce/overview",
@@ -5144,7 +5148,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "de4d0dd978d721d0c848c295d081028434d02452234677a71d8905639997ea79",
+    "sourceHash": "fb1f668cb95ac9bf7abd3420b4ffb4a33624d2b4e4ff5f298a2a27e5fe1c46ff",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

@@ -6112,7 +6112,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }
@@ -6274,7 +6275,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }
@@ -6436,7 +6438,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }
@@ -6598,7 +6601,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }
@@ -6762,7 +6766,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }
@@ -6926,7 +6931,8 @@
                                       "apps",
                                       "developers",
                                       "environments",
-                                      "users"
+                                      "users",
+                                      "mandates"
                                     ],
                                     "type": "string"
                                   }

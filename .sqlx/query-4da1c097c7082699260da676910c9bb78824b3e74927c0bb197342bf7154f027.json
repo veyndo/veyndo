@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\" FROM public.kernel_mandates\n            WHERE tenant = $1 AND active AND scope -> 'allowedActions' ?| ARRAY['*', $2::text]\n            ORDER BY id LIMIT $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4da1c097c7082699260da676910c9bb78824b3e74927c0bb197342bf7154f027"
+}

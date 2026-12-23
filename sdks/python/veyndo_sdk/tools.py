@@ -5040,7 +5040,7 @@ class MerchantRunCreateInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunCreateInputWorkspaceContext:
     """Part of the `MerchantRunCreateInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunCreateInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5089,7 +5089,7 @@ class MerchantRunStatusInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunStatusInputWorkspaceContext:
     """Part of the `MerchantRunStatusInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunStatusInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5138,7 +5138,7 @@ class MerchantRunExplainInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunExplainInputWorkspaceContext:
     """Part of the `MerchantRunExplainInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunExplainInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5187,7 +5187,7 @@ class MerchantRunPauseInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunPauseInputWorkspaceContext:
     """Part of the `MerchantRunPauseInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunPauseInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5236,7 +5236,7 @@ class MerchantRunCancelInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunCancelInputWorkspaceContext:
     """Part of the `MerchantRunCancelInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunCancelInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5285,7 +5285,7 @@ class MerchantRunResumeInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunResumeInputWorkspaceContext:
     """Part of the `MerchantRunResumeInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunResumeInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 

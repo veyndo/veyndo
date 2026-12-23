@@ -47,6 +47,30 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/mandates` · permission `settings.write`
+    pub async fn get_merchant_commerce_mandates(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/commerce/mandates", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/commerce/mandates/{id}` · permission `settings.write`
+    pub async fn get_merchant_commerce_mandates_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/mandates/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/methods/{area}/{id}/dependencies` · permission `settings.read`
     pub async fn get_merchant_commerce_methods_by_area_by_id_dependencies(
         &self,
@@ -410,6 +434,21 @@ impl ShopApi<'_> {
                 Method::PUT,
                 "/api/merchant/commerce/channels/{channel}",
                 &[("channel", channel)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/commerce/mandates/{id}` · permission `settings.write`
+    pub async fn put_merchant_commerce_mandates_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/commerce/mandates/{id}",
+                &[("id", id)],
                 options,
             )
             .await

@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 30 | 3 | 27 |
 | payments | 138 | 3 | 135 |
-| orders | 95 | 4 | 91 |
-| **all** | **398** | **20** | **378** |
+| orders | 96 | 4 | 92 |
+| **all** | **399** | **20** | **379** |
 
 ## Functions that bind proved rules
 
@@ -136,7 +136,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (102)
+### decision-outside-subset (103)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -151,7 +151,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
-- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `finishes`, `settles_payment`, `terminal`
+- `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `finishes`, `may_change`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
@@ -235,6 +235,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/orders/src/domain/order_machine.rs::OrderMachine::validate`: Graph validation of a configured machine (identifiers, labels, no edge out of a terminal state, reachability). The order run theorems do not rely on it: admitted_edge rechecks the listed target and the terminal source.
 - `components/orders/src/domain/order_transitions.rs::delivery`: Delivery state strings; terminal orders are refused before it runs by guard (order_edit_admissible).
 - `components/orders/src/domain/order_workflow.rs::finishes`: String membership; it selects the targets the proved completion_admissible decides.
+- `components/orders/src/domain/order_workflow.rs::may_change`: Reads two rights of the request; the workspace_roles and modular_commerce_p03 suites fail without it.
 - `components/orders/src/domain/order_workflow.rs::terminal`: String membership; its result is the terminal input of the proved order_edit_admissible and order_transition_admissible.
 - `components/pricing/src/domain/decimal.rs::Decimal::from_wire`: The one boundary conversion from a JSON number: the shortest decimal that reads back as the number (Rust f64 display digits); unit and property tested.
 - `components/pricing/src/domain/decimal.rs::quotient`: Refuses operands outside the rule's range instead of letting it saturate; Ratio::rounded rounds every exact amount into minor units through it.

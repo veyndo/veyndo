@@ -13095,6 +13095,159 @@
         ]
       }
     },
+    "/api/merchant/commerce/mandates": {
+      "get": {
+        "operationId": "getMerchantCommerceMandates",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/mandates/{id}": {
+      "get": {
+        "operationId": "getMerchantCommerceMandatesById",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putMerchantCommerceMandatesById",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/metering/rate": {
       "post": {
         "operationId": "postMerchantCommerceMeteringRate",
@@ -37244,15 +37397,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -37260,7 +37421,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -37405,15 +37567,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -37421,7 +37591,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -37566,15 +37737,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -37582,7 +37761,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -37727,15 +37907,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -37743,7 +37931,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -37890,15 +38079,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -37906,7 +38103,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -38053,15 +38251,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -38069,7 +38275,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }

@@ -59,7 +59,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.status": {
@@ -113,7 +114,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.explain": {
@@ -167,7 +169,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.pause": {
@@ -221,7 +224,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.cancel": {
@@ -275,7 +279,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.resume": {
@@ -329,7 +334,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.develop": {

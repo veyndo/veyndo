@@ -267,6 +267,11 @@ export const routeSources = {
     "src/glass_ops_build.rs",
   "POST /api/merchant/commerce/handover/export": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/handover/import": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/mandates": "src/modular_commerce/mandates.rs",
+  "GET /api/merchant/commerce/mandates/{id}":
+    "src/modular_commerce/mandates.rs",
+  "PUT /api/merchant/commerce/mandates/{id}":
+    "src/modular_commerce/mandates.rs",
   "POST /api/merchant/commerce/metering/rate": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/metering/record": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":

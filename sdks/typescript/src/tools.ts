@@ -4426,7 +4426,7 @@ export interface MerchantRunCreateInputWorkspaceContextSelected {
 /** Input of `merchant.run.create`. */
 export interface MerchantRunCreateInputWorkspaceContext {
   "selected"?: MerchantRunCreateInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.create`. */
@@ -4469,7 +4469,7 @@ export interface MerchantRunStatusInputWorkspaceContextSelected {
 /** Input of `merchant.run.status`. */
 export interface MerchantRunStatusInputWorkspaceContext {
   "selected"?: MerchantRunStatusInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.status`. */
@@ -4512,7 +4512,7 @@ export interface MerchantRunExplainInputWorkspaceContextSelected {
 /** Input of `merchant.run.explain`. */
 export interface MerchantRunExplainInputWorkspaceContext {
   "selected"?: MerchantRunExplainInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.explain`. */
@@ -4555,7 +4555,7 @@ export interface MerchantRunPauseInputWorkspaceContextSelected {
 /** Input of `merchant.run.pause`. */
 export interface MerchantRunPauseInputWorkspaceContext {
   "selected"?: MerchantRunPauseInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.pause`. */
@@ -4598,7 +4598,7 @@ export interface MerchantRunCancelInputWorkspaceContextSelected {
 /** Input of `merchant.run.cancel`. */
 export interface MerchantRunCancelInputWorkspaceContext {
   "selected"?: MerchantRunCancelInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.cancel`. */
@@ -4641,7 +4641,7 @@ export interface MerchantRunResumeInputWorkspaceContextSelected {
 /** Input of `merchant.run.resume`. */
 export interface MerchantRunResumeInputWorkspaceContext {
   "selected"?: MerchantRunResumeInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.resume`. */
