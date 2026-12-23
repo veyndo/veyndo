@@ -101,7 +101,11 @@ it("shows where each role stands, who judged it and what stops the release", asy
   const money = within(row("Money"));
   expect(money.getByText("Not passed")).toBeTruthy();
   expect(money.getByText("Checkout would refuse this decision")).toBeTruthy();
-  expect(money.getByText(/Decided by fixed rules/)).toBeTruthy();
+  expect(
+    money.getByText("Decided by fixed rules · instruction version 1"),
+  ).toBeVisible();
+  // The recorded names stand with the evidence.
+  expect(money.getByText(/rules:app-review-economics@1/)).not.toBeVisible();
   expect(money.getByText(/"decisions": 30/)).toBeTruthy();
   fireEvent.click(money.getByRole("button", { name: "Repeat Money" }));
   await screen.findByText("All five reviews allow the release.");
@@ -109,6 +113,44 @@ it("shows where each role stands, who judged it and what stops the release", asy
     digest: build.digest,
     role: "economics",
   });
+});
+
+it("names the author and the judge in words", async () => {
+  const review = {
+    judgedBy: "browser" as const,
+    reviewer: "browser:page-runner",
+    instruction: "app-review-interface@2",
+    findings: [],
+    evidence: {},
+    createdAt: "",
+  };
+  const written = async (author: string, over = {}) => {
+    const read = answer({ interface: "failed" }, { ...review, ...over });
+    read.overview.author = author;
+    const { unmount } = show(async () => read);
+    const line = await screen.findByText(/^Written by/);
+    const judged = screen.getByText(/instruction version/);
+    const text = [line.textContent, judged.textContent];
+    unmount();
+    return text;
+  };
+  expect(await written("agent:external-agent")).toEqual([
+    "Written by an external agent",
+    "Measured in Chromium · instruction version 2",
+  ]);
+  expect(
+    await written("model:ollama/qwen3.6:35b", {
+      judgedBy: "model",
+      reviewer: "model:ollama/library/second",
+    }),
+  ).toEqual([
+    "Written by the model qwen3.6:35b (ollama)",
+    "Fixed rules and a model · library/second (ollama) · instruction version 2",
+  ]);
+  const authors = { person: "a person", shared: "another shop" };
+  for (const [author, name] of Object.entries(authors))
+    expect((await written(author))[0]).toBe(`Written by ${name}`);
+  expect((await written("agent:codex"))[0]).toBe("Written by the agent codex");
 });
 
 it("reads the browser review again until the runner has measured", async () => {

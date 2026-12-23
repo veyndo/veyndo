@@ -53,11 +53,11 @@ const words = {
     "Écrit par {name}",
     "Escrito por {name}",
   ],
-  reviewer: [
-    "Reviewer {name}, instruction {instruction}",
-    "Prüfer {name}, Anweisung {instruction}",
-    "Contrôle {name}, instruction {instruction}",
-    "Revisor {name}, instrucción {instruction}",
+  instruction: [
+    "instruction version {version}",
+    "Anweisung Version {version}",
+    "instruction version {version}",
+    "instrucción versión {version}",
   ],
   evidence: ["Evidence", "Belege", "Preuves", "Pruebas"],
   nothing: [
@@ -79,6 +79,30 @@ const words = {
     "El verificador de páginas aún no ha medido esta versión. Forma parte de la instalación; desde el código fuente, un operador lo inicia con scripts/glass_qa_runner.py.",
   ],
   personAuthor: ["a person", "einem Menschen", "une personne", "una persona"],
+  shopAuthor: [
+    "another shop",
+    "einem anderen Shop",
+    "une autre boutique",
+    "otra tienda",
+  ],
+  agentAuthor: [
+    "an external agent",
+    "einem externen Agenten",
+    "un agent externe",
+    "un agente externo",
+  ],
+  namedAgent: [
+    "the agent {name}",
+    "dem Agenten {name}",
+    "l’agent {name}",
+    "el agente {name}",
+  ],
+  namedModel: [
+    "the model {name}",
+    "dem Modell {name}",
+    "le modèle {name}",
+    "el modelo {name}",
+  ],
 } as const satisfies Record<string, Words>;
 const roles: Record<ReviewRole, Words> = {
   architecture: ["Architecture", "Architektur", "Architecture", "Arquitectura"],
@@ -425,19 +449,53 @@ const findings: Record<string, Words> = {
 };
 const column = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 } as const;
 
+/** A recorded name states its kind before the first colon. */
+const split = (name: string) => {
+  const at = name.indexOf(":");
+  return at < 0 ? ["", name] : [name.slice(0, at), name.slice(at + 1)];
+};
+/** A model with the provider that runs it, recorded as provider/model. */
+const modelName = (name: string) => {
+  const at = name.indexOf("/");
+  return at < 0 ? name : `${name.slice(at + 1)} (${name.slice(0, at)})`;
+};
+
 export function useReleaseReviewsText() {
   const { locale } = useLocale();
   const i = column[locale];
+  const t = (key: keyof typeof words, values: Record<string, string> = {}) =>
+    Object.entries(values).reduce<string>(
+      (text, [name, value]) => text.replace(`{${name}}`, value),
+      words[key][i],
+    );
   return {
-    t: (key: keyof typeof words, values: Record<string, string> = {}) =>
-      Object.entries(values).reduce<string>(
-        (text, [name, value]) => text.replace(`{${name}}`, value),
-        words[key][i],
-      ),
+    t,
+    /** Who wrote a version, from the name the server records for the author. */
+    author: (author: string) => {
+      const [kind, name] = split(author);
+      if (author === "person") return t("personAuthor");
+      if (author === "shared") return t("shopAuthor");
+      if (author === "agent:external-agent") return t("agentAuthor");
+      if (kind === "agent") return t("namedAgent", { name });
+      return kind === "model"
+        ? t("namedModel", { name: modelName(name) })
+        : author;
+    },
+    /** What decided: the kind of judge, the model that read along and the version of its instruction. */
+    decided: (judge: Judge, reviewer: string, instruction: string) => {
+      const [kind, name] = split(reviewer);
+      const version = instruction.match(/@(\w+)$/)?.[1];
+      return [
+        judges[judge][i],
+        kind === "model" && modelName(name),
+        version && t("instruction", { version }),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
     role: (role: ReviewRole) => roles[role][i],
     scope: (role: ReviewRole) => scopes[role][i],
     state: (state: ReviewState) => states[state][i],
-    judge: (judge: Judge) => judges[judge][i],
     /** A rule of a newer server is shown by its name rather than hidden. */
     finding: (rule: string) => findings[rule]?.[i] ?? rule,
   };

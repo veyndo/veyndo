@@ -41,7 +41,7 @@ export function ReviewArea({
   /** Absent where the five areas are only reviewed together. */
   onRepeat?: () => void;
 }) {
-  const { t, role, scope, state, judge, finding } = useReleaseReviewsText();
+  const { t, role, scope, state, decided, finding } = useReleaseReviewsText();
   const { review } = standpoint;
   const problem = unfinished ?? standpoint.error;
   return (
@@ -56,11 +56,7 @@ export function ReviewArea({
       {review && (
         <>
           <small>
-            {judge(review.judgedBy)} ·{" "}
-            {t("reviewer", {
-              name: review.reviewer,
-              instruction: review.instruction,
-            })}
+            {decided(review.judgedBy, review.reviewer, review.instruction)}
           </small>
           {review.findings.length > 0 ? (
             <ul>
@@ -82,6 +78,9 @@ export function ReviewArea({
           )}
           <details>
             <summary>{t("evidence")}</summary>
+            <code>
+              {review.reviewer} · {review.instruction}
+            </code>
             <pre>{JSON.stringify(review.evidence, null, 2)}</pre>
           </details>
         </>
@@ -121,7 +120,7 @@ export default function AppReleaseReviews({
   disabled,
   onRead,
 }: Props) {
-  const { t } = useReleaseReviewsText();
+  const { t, author } = useReleaseReviewsText();
   const [answer, setAnswer] = useState<ReviewAnswer>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -161,13 +160,13 @@ export default function AppReleaseReviews({
     return () => clearTimeout(timer);
   }, [waits, answer, ask]);
   const overview = answer?.overview;
-  const author =
-    overview?.author === "person" ? t("personAuthor") : overview?.author;
   return (
     <Card title={t("title")} level={3}>
       <Stack gap="4">
         <p>{t("hint")}</p>
-        {author && <small>{t("author", { name: author })}</small>}
+        {overview?.author && (
+          <small>{t("author", { name: author(overview.author) })}</small>
+        )}
         {error && <Notice tone="danger">{error}</Notice>}
         {overview && (
           <Notice tone={overview.releasable ? "positive" : "warning"}>
