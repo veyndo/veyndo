@@ -472,7 +472,9 @@ def verify_rights(shop):
     assert listed == req('/api/environments', headers=shop.owner)['releases'] and listed[0]['id'] == release, listed
     told = rpc(reader, 'tools/call', name='merchant.release.review_take_back', arguments={'id': release, 'keep': [f'product:{sku}']})
     assert told['structuredContent'] == review, told
-    refused = rpc(shop.key('environments.read'), 'tools/call', name='merchant.release.review_take_back', arguments={'id': release})
+    watcher = shop.key('environments.read')
+    assert not any(tool['name'].startswith('merchant.release.') for tool in rpc(watcher, 'tools/list')['tools'])
+    refused = rpc(watcher, 'tools/call', name='merchant.release.review_take_back', arguments={'id': release})
     assert refused is None or refused.get('isError'), refused
     take(shop, release, 200, reader, seen=review['digest'], keep=[f'product:{sku}'])
     assert changed(before, units(shop)) == {'settings'}
