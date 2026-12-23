@@ -40,6 +40,8 @@ import ShopSite from "../../../../extensions/apps/site-builder/storefront/ShopSi
 import ModularStorefrontPage from "./ModularStorefrontPage";
 import OfferSurfacePage, { offerRoute } from "./OfferSurfacePage";
 import StorefrontOffers from "./StorefrontOffers";
+import SeparateOrderDialog from "./SeparateOrderDialog";
+import WaitingCarts from "./WaitingCarts";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
 import "../styles/storefront-polish.css";
@@ -74,7 +76,20 @@ export default function Storefront(props: { onMerchant: () => void }) {
     quantity,
     selection,
     buy,
+    separate,
   } = c;
+  const waiting = !checkoutParent() && separate.waiting.length > 0 && (
+    <WaitingCarts
+      carts={separate.waiting}
+      busy={busy}
+      onOpen={(other) => {
+        separate.open(other);
+        c.setOrder(undefined);
+        setError("");
+        setBag(true);
+      }}
+    />
+  );
   // Motion language: reveal marked sections on scroll, and enter each route with the shop's page transition.
   const shop = useRef<HTMLDivElement>(null);
   useEffect(() => (shop.current ? observeReveal(shop.current) : undefined), []);
@@ -147,6 +162,7 @@ export default function Storefront(props: { onMerchant: () => void }) {
                       <OrderCompletion
                         order={order}
                         onBack={returnToCollection}
+                        notice={waiting}
                       />
                     ) : returnedAttempt &&
                       localStorage.getItem(
@@ -192,7 +208,7 @@ export default function Storefront(props: { onMerchant: () => void }) {
                         cart={cart}
                         busy={busy}
                         onAdd={add}
-                        onConfigure={c.actions.configureProduct}
+                        onConfigure={c.configure}
                       />
                     ) : (
                       <ShopSite fallback={<StorefrontHome />} />
@@ -206,10 +222,17 @@ export default function Storefront(props: { onMerchant: () => void }) {
                         onClose={() => setAccount(false)}
                       />
                     )}
+                    {separate.question && (
+                      <SeparateOrderDialog
+                        question={separate.question}
+                        onStart={separate.start}
+                      />
+                    )}
                     {bag && (
                       <CheckoutPanel
                         cart={cart}
                         requestError={error}
+                        notice={waiting}
                         order={order}
                         busy={busy}
                         onClose={() => {

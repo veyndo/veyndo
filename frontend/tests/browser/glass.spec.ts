@@ -1429,7 +1429,9 @@ async function main() {
         name: /Publish combined offer|Gemeinsames Angebot veröffentlichen/,
       });
       await publish.waitFor();
-      assert.equal(await composer.locator("details").count(), 4);
+      // The review lists the tasks of each of the four channels.
+      const channels = composer.locator("summary", { hasText: /· \d+\s*$/ });
+      assert.equal(await channels.count(), 4);
       const saved = req();
       await publish.click();
       const res = await saved;

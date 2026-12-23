@@ -1,10 +1,10 @@
 //! The priced cart as storefront, Studio and agents receive it: native quote, promotions, app hooks, taxes, legal flags, delivery dates and exact minor totals.
-use crate::domain::cart_quote::quote;
+use crate::domain::cart_quote::quote_named;
 use crate::domain::quote_view::{OrderRef, digital, quote_view};
 use crate::domain::session_payment::{has_saved_funding, provider, test_environment};
 use crate::domain::tax_lines::tax_products;
 use crate::http::buyer_identity::browser_checkout_transport;
-use crate::ports::Quotes;
+use crate::ports::{Quotes, offer_names};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::payment_terms::agreed;
 use crate::store::tax_conditions::tax_settings_for_cart;
@@ -84,8 +84,9 @@ pub async fn project(
     let taxes = tax_settings_for_cart(&mut *a.db.begin().await?, &preview, &ps, &config).await?;
     let today = economic_time::now(&a.db, &c.tenant).await?.date_naive();
     let ps = tax_products(&ps, &selected, &taxes, today)?;
+    let names = offer_names(&mut *a.db.begin().await?, c, &config.main_locale).await?;
     let base = enrich(
-        quote(&preview, &ps, &config)?,
+        quote_named(&preview, &ps, &config, &names)?,
         &preview,
         &ps,
         &config,

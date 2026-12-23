@@ -1,5 +1,10 @@
 /** Shared native storefront commands for UI, apps and WebMCP; never expose capabilities or submit a financial order. */
-import { withQuantity } from "../../shared/commerce/cart-offers";
+import {
+  lineKey,
+  sentLine,
+  withProduct,
+  withQuantity,
+} from "../../shared/commerce/cart-offers";
 import type { ApiPath } from "../../kit/api";
 import { storefrontActionText as text } from "./storefront-actions-i18n";
 import type { Cart, Product } from "../../shared/api/shop-api";
@@ -17,7 +22,7 @@ type Owner = {
   session?: string;
   active?: () => boolean;
 };
-type Items = { id: string; quantity: number }[];
+type Items = ReturnType<typeof sentLine>[];
 type CartReview = {
   revision: number;
   review: string;
@@ -28,13 +33,6 @@ type CartReview = {
   shippingMethod: string | null;
   delivery: Cart["deliveries"][number]["deliveryDate"] | null;
 };
-function addItem(cart: Cart, id: string, quantity: number): Items {
-  const items = cart.lineItems.map(({ id, quantity }) => ({ id, quantity }));
-  const item = items.find((item) => item.id === id);
-  if (item) item.quantity += quantity;
-  else items.push({ id, quantity });
-  return items;
-}
 function publicCart(cart: Cart | undefined) {
   if (!cart) return { items: [], currency: null, total: null };
   return {
@@ -81,7 +79,7 @@ export function createStorefrontActions(owner: Owner) {
     return result;
   }
   function mutate(
-    change: (cart: Cart) => { id: string; quantity: number }[],
+    change: (cart: Cart) => Items,
     create = false,
     signal?: AbortSignal,
   ) {
@@ -100,7 +98,7 @@ export function createStorefrontActions(owner: Owner) {
               item.quantity < 1 ||
               item.quantity > 10000,
           ) ||
-          new Set(items.map((item) => item.id)).size !== items.length
+          new Set(items.map(lineKey)).size !== items.length
         )
           throw new Error(text("items"));
         const next = await owner.request<Cart>(
@@ -120,16 +118,16 @@ export function createStorefrontActions(owner: Owner) {
   return {
     previewProduct(id: string, quantity: number) {
       return withCart(async (cart) => {
-        const items = addItem(cart, id, quantity);
+        const items = withProduct(cart.lineItems, id, quantity);
         const quote = await owner.request<CartReview>(
           "/store-api/checkout/cart/preview",
           { revision: cart.revision, items },
           cart.token,
         );
         guard();
-        const line = quote.lineItems.find((line) => line.id === id);
-        const before =
-          cart.lineItems.find((line) => line.id === id)?.quantity ?? 0;
+        const own = (line: Cart["lineItems"][number]) => lineKey(line) === id;
+        const line = quote.lineItems.find(own);
+        const before = cart.lineItems.find(own)?.quantity ?? 0;
         if (
           !line ||
           line.quantity !== before + quantity ||
@@ -236,15 +234,16 @@ export function createStorefrontActions(owner: Owner) {
     ) {
       return mutate(() => input.items, false, options?.signal);
     },
-    setQuantity(id: string, quantity: number) {
+    /** `line` is the key of a cart line, see `lineKey`. */
+    setQuantity(line: string, quantity: number) {
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10000)
         return Promise.reject(new Error(text("items")));
       return mutate((cart) => {
-        const changed = cart.lineItems.find((item) => item.id === id);
+        const changed = cart.lineItems.find((item) => lineKey(item) === line);
         const lines = changed
           ? withQuantity(cart.lineItems, changed, quantity)
           : cart.lineItems;
-        return lines.map((item) => ({ id: item.id, quantity: item.quantity }));
+        return lines.map(sentLine);
       });
     },
     addProduct(
@@ -262,7 +261,7 @@ export function createStorefrontActions(owner: Owner) {
       )
         return Promise.reject(new Error(text("items")));
       return mutate(
-        (cart) => addItem(cart, id, quantity),
+        (cart) => withProduct(cart.lineItems, id, quantity),
         true,
         options?.signal,
       );

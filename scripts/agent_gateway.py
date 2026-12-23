@@ -7,6 +7,7 @@ merchant visibility and MCP tool parity with OpenAI's commerce plugin guidance.
 Synthetic keys, customers and tokens only."""
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
+from testing import composed_cart, published_sale
 from testing.database import psql
 import base64, hashlib, json, os, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
 
@@ -346,6 +347,16 @@ again_cart = tool('account.reorder', {'orderId': order_id, 'cartToken': fresh['t
 assert again_cart['status'] == 'added' and again_cart['cart']['lineItems'], again_cart
 missing = tool('account.reorder', {'orderId': 'no-such-order', 'cartToken': fresh['token']}, hh())
 assert missing['isError'] and 'Order not found' in json.dumps(missing), missing
+# What was ordered before does not join an offer of several parts, which is ordered on its own.
+bundle = published_sale.publish(lambda path, body, h: call(path, body, h)[0], ah, 'agent-bundle-' + suffix,
+                                [published_sale.part(published_sale.ACCESS, 'mug'), published_sale.part(published_sale.GOODS, 'chair')])
+offered = composed_cart.named(published_sale.cart_lines(None, None, 'workshop', bundle))
+alone = tool('cart.create', {}, hh())['structuredContent']
+alone = tool('cart.replace', {'cartToken': alone['token'], 'revision': alone['revision'], 'items': offered}, hh())['structuredContent']
+beside = tool('account.reorder', {'orderId': order_id, 'cartToken': alone['token']}, hh())['structuredContent']
+assert beside == {'status': 'not_added', 'message': composed_cart.ALONE}, beside
+kept = tool('cart.replace', {'cartToken': alone['token'], 'revision': alone['revision'], 'items': offered}, hh())
+assert not kept['isError'] and len(kept['structuredContent']['lineItems']) == 2, kept
 ok('With the orders scope the agent reads history without personal data and reorders into the shopper cart; profile and purchase stay hidden')
 
 profiled = link(customer, 'profile', ['profile'])['access_token']

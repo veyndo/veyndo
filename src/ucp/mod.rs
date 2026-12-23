@@ -134,7 +134,7 @@ pub(crate) async fn ucp_update(
     let c = ucp_load(&a, &h, &id).await?;
     let buyer = consent::buyer(&v, c.data.buyer.as_ref())?;
     let privacy = consent::prepare(&a, &h, &v).await?;
-    let items = cart_mutation::known_lines(&a, &c, ucp_items(&v)?).await?;
+    let items = cart_mutation::known_lines(&c, ucp_items(&v)?);
     let c = cart_mutation::set_consented_cart(
         &a,
         &h,

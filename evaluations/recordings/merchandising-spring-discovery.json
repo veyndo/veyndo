@@ -4,9 +4,9 @@
  "runDigest": "4cf611ce9f67d7d55b70d99203f82ff259f2b9765d80a092d717ec172cdd4334",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T05:57:35+00:00",
-  "reason": "The shop move, the simulated year, saved views and the portals add tools and fields to the offered tool list; the recorded decisions are unchanged",
-  "head": "eb208e51468db744ceec1f21c133d44a952a5da0"
+  "recordedAt": "2026-12-23T12:58:39+00:00",
+  "reason": "Composing a model takes the name of its offer and lists only the relation kinds a shop carries out; changing an offer takes translations",
+  "head": "055700cb923bed755311a4636f8907099c04aa99"
  },
  "steps": [
   {

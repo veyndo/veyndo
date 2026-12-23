@@ -1,6 +1,8 @@
 //! What an order still owes: every obligation of its agreement with who owes it, what it waits for, the record behind it and what the signed-in member can do about it.
 use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, metered, split_row};
+use super::offer_texts::Reader;
 use super::offers::{self, Member, NewRecord, Offer, Offers};
+use super::sold_names::SoldNames;
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::facts::claimed_records;
@@ -11,6 +13,7 @@ use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
+use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, Result, StatusCode, economic_time, uid};
 use veyndo_inventory::store::record_lists::{ReservationRecord, reservations};
 use veyndo_kernel::binding::AgreementProjection;
@@ -391,6 +394,15 @@ async fn read(
         splits,
         now,
     };
+    let key = [agreement.idempotency_key.clone()];
+    let reader = Reader {
+        locale: header(h, "x-commerce-locale").unwrap_or_default(),
+        main: &settings.main_locale,
+    };
+    let names = SoldNames::of_orders(&mut *conn, tenant, &[order.to_string()])
+        .await?
+        .with_agreements(conn, tenant, &key, reader)
+        .await?;
     let open = open_count(&projection.obligations);
     let create = if open == 0 {
         Vec::new()
@@ -400,7 +412,7 @@ async fn read(
     Ok(Duties {
         order_id: order.into(),
         agreed: true,
-        model: active.model_name(Some(&agreement.model_lock_id)),
+        model: names.titled(order, active.model_name(Some(&agreement.model_lock_id))),
         open,
         obligations: duties(&projection, &moments, &records, &steps),
         create,

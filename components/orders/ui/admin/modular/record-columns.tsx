@@ -58,11 +58,13 @@ export function useRecordColumns(tools: RecordTools): {
   const tag = (state: string) => (
     <span className="agent-grid-tag">{stateName(state)}</span>
   );
+  const soldAs = (model: { id: string; title?: string }) =>
+    model.title || modelName(model.id);
   const model = <Row extends RecordRows[RecordKind]>(): GridColumn<Row> => ({
     id: "model",
     label: m("modelColumn"),
     hidden: true,
-    render: (row) => (row.model ? modelName(row.model.id) : r("unassigned")),
+    render: (row) => (row.model ? soldAs(row.model) : r("unassigned")),
   });
   const next = <Row extends RecordRows[RecordKind]>(
     name: (row: Row) => string,
@@ -390,7 +392,7 @@ export function useRecordColumns(tools: RecordTools): {
           label: m("modelColumn"),
           render: (row) =>
             row.model
-              ? `${modelName(row.model.id)} (${row.model.version})`
+              ? `${soldAs(row.model)} (${row.model.version})`
               : r("unassigned"),
         },
         {

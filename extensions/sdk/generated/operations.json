@@ -27611,6 +27611,31 @@
             "minLength": 1,
             "type": "string"
           },
+          "translations": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "maxLength": 4000,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "description": "The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty.",
+            "type": "object"
+          },
           "versionReq": {
             "type": "string"
           }
@@ -27783,6 +27808,31 @@
             "maximum": 10000,
             "minimum": 0,
             "type": "integer"
+          },
+          "translations": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "maxLength": 4000,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "description": "The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty.",
+            "type": "object"
           },
           "unitMinor": {
             "description": "The price of one unit the offer states itself, in minor units; what its products cost together must equal it.",

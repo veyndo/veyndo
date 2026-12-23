@@ -45,7 +45,7 @@ struct Parameters {
 /// The offers of the models the shop published itself. A built-in model without one is no offer of the shop's own.
 pub(crate) async fn offers(a: &App, t: &str) -> Result<Playable> {
     let mut playable = Playable::default();
-    for model in models_on_sale(a, t).await? {
+    for model in models_on_sale(a, t, "").await? {
         let Ok(listed) = serde_json::from_value::<Listed>(model) else {
             continue;
         };

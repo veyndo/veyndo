@@ -27,6 +27,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/checkout/src/domain/cart_quote.rs::OfferPart::of": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
     "components/checkout/src/domain/cart_quote.rs::configuration_price": {
       "status": "unproved",
       "reason": "money-representation"
@@ -44,6 +48,10 @@
       "reason": "decision-outside-subset"
     },
     "components/checkout/src/domain/cart_quote.rs::quote": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/checkout/src/domain/cart_quote.rs::quote_named": {
       "status": "binds-proved-rule",
       "rules": [
         "amount_sum",
@@ -255,6 +263,10 @@
     "components/orders/src/domain/entitlements.rs::Entitlement::revoke": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/entitlements.rs::right_of_line": {
+      "status": "unproved",
+      "reason": "text-and-locale"
     },
     "components/orders/src/domain/import_product.rs::projection": {
       "status": "unproved",

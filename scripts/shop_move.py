@@ -547,10 +547,12 @@ def usage_is_billed(target, business):
     billed = until('the open period', lambda: shop.records('usage', state='rated')['elements'])
     assert [(row['subscriptionId'], row['periodKey'], row['totalMinor'], row['closedBy']) for row in billed] == [('meter-7', business.period, first, 'shop')], billed
     second = publish_tariff(target.call, business.owner, 'readings', SECOND, version='2.0.0', product=shop.product('Readings, second price'), period='day')
+    called = {one['id']: one['name'] for one in target.call('/api/merchant/commerce/offers', headers={**business.owner, 'x-commerce-locale': 'de-DE'})['offers']}
+    assert [called[f'offer:readings@{version}.0.0'] for version in (1, 2)] == ['Zählerstände'] * 2, called
     order = shop.order(lambda buyer: cart_lines(shop.call, buyer, MOVING, second), 'second-version')
     terms = target.call(f'/api/merchant/orders/{order}/projection', headers=business.owner)['agreed']['terms'][-1]['terms']
     assert terms['model']['version'] == '2.0.0' and SECOND['minorPerUnit'] in {(one.get('tariff') or {}).get('minorPerUnit') for one in terms['positions']}, terms
-    passed(f'The open period is billed once under version 1 ({first}), and version 2 is published and sold at the target')
+    passed(f'The open period is billed once under version 1 ({first}), and version 2 is published and sold at the target under the name the offer moved with')
 
 
 def limits_hold(target, business):

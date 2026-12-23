@@ -3,18 +3,18 @@
 //! A line names an offer and its version. What it promises, how it is charged, which product prices it, the resource, the
 //! time and the length of an access right come from the published version. A line that says anything else is refused with a
 //! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
+use super::offer_texts::TRANSLATIONS;
 use super::sold::{self, Sales};
 use super::{
     BusinessModelRef, build_custom_profile_version, internal, load_builtin_profile, map_kernel_err,
     shop_settings,
 };
-use crate::foundation::App;
 use crate::ports::orders_kernel::price::LinePrice;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_core::{Error, Result, State, bad, conflict};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
@@ -107,6 +107,11 @@ pub(super) fn admit_parameters<'a>(
         // A parameter of a part carries the name of that part in front.
         let own = name.rsplit("::").next().unwrap_or(name);
         let read = plain(own);
+        if own == TRANSLATIONS {
+            return Err(bad(
+                "The name and the description belong to the offer, not to its model; state them as translations when you publish or revise it",
+            ));
+        }
         if let Some(known) = TERMS
             .iter()
             .find(|term| plain(term) == read && **term != own)
@@ -190,6 +195,11 @@ impl OnSale {
             lines: profile.commitments,
             parameters: profile.parameters,
         }))
+    }
+
+    /// What the offer states beside its lines, the texts included.
+    pub(super) fn parameters(&self) -> &BTreeMap<String, Value> {
+        &self.parameters
     }
 
     fn text(&self, name: &str) -> Option<&str> {
@@ -597,27 +607,27 @@ async fn read(
     Ok(sold)
 }
 
-/// Check the offer lines a cart gets or gets more of, before they are stored. What it held before may always be taken out,
-/// also after the offer changed. The order checks every line again, with the prices and the held windows.
-pub(crate) async fn check(a: &App, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
-    let known = |line: &Item| {
-        stored.iter().any(|item| {
-            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
-        })
-    };
-    let added: Vec<Item> = items
-        .iter()
-        .filter(|line| line.offer.is_some() && !known(line))
-        .cloned()
-        .collect();
-    if added.is_empty() {
+/// Check the cart an edit results in, as soon as the edit adds a line or more of one: every offer line as the shop sells it
+/// now, and a composition on its own, whichever of them came first. An edit that only takes something out passes, also after
+/// an offer changed. The order checks every line again, with the prices and the held windows.
+pub(crate) async fn check(a: &State, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
+    if !extends(stored, items) || items.iter().all(|line| line.offer.is_none()) {
         return Ok(());
     }
-    let (settings, _) = shop_settings(&a.core, tenant).await?;
-    let mut tx = a.core.db.begin().await?;
-    let sold = read(&mut tx, tenant, &settings.active_business_models, &added).await?;
+    let (settings, _) = shop_settings(a, tenant).await?;
+    let mut tx = a.db.begin().await?;
+    let sold = read(&mut tx, tenant, &settings.active_business_models, items).await?;
     sold.composition(items)?;
     Ok(tx.commit().await?)
+}
+
+/// Whether `items` hold something the cart did not hold before, or more of it.
+fn extends(stored: &[Item], items: &[Item]) -> bool {
+    items.iter().any(|line| {
+        !stored.iter().any(|item| {
+            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
+        })
+    })
 }
 
 impl Sold {

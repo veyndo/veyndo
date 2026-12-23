@@ -52,6 +52,8 @@ pub(super) struct KeptRow {
 struct KeptModel {
     id: String,
     version: String,
+    #[serde(deserialize_with = "lenient")]
+    title: Option<String>,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -82,7 +84,10 @@ impl KeptRow {
         let number = self.order_id.as_ref().and_then(|id| numbers.get(id));
         Record {
             order_number: number.cloned().flatten(),
-            model: (self.model.as_ref()).map(|m| text(&format!("{} {}", m.id, m.version), 300)),
+            model: (self.model.as_ref()).map(|m| {
+                let name = m.title.as_ref().unwrap_or(&m.id);
+                text(&format!("{name} {}", m.version), 300)
+            }),
             ..Record::default()
         }
     }

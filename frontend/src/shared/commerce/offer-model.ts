@@ -57,7 +57,9 @@ export type ModelSummary = {
   /** The version the shop sells now; a cart line has to name exactly this one. */
   offer?: { id: string; version: number };
   version?: string;
+  /** What the shop calls its offer in the reader's language, else the name of the model. */
   title: string;
+  description?: string | null;
   source: string;
   /** The shop published or switched on this model; the other built-in ones are only a choice it has. */
   published?: boolean;

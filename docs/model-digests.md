@@ -29,6 +29,8 @@ Python writes some very small and very large numbers differently. [`scripts/test
 | Model | The list `[id, version, entries, instances, exports, parameterBindings, parameterSpecs]` of the compiled model | `ModelRegistry::compile` in [`composition.rs`](../crates/host/src/composition.rs) |
 | Built-in profile | The complete profile, as `GET /store-api/commerce/models` returns it | [`plans.rs`](../src/modular_commerce/plans.rs) |
 | Resolved plan | The plan with an empty `digest` field | [`resolved_plan.rs`](../crates/host/src/resolved_plan.rs) |
+| Offer version | The model's digest for a first version that states nothing of its own. Every other version: the list `[offer ID, model lock ID, version, parameters]`. `parameters` holds the prices, the terms and, as `translations`, the name and the description of the offer. | `publish_next_offer_in_conn` in [`offers.rs`](../crates/kernel/src/store/offers.rs) |
+| Reviewed model | The digest of the plan. With a name for the offer: the list `[plan digest, translations]`. | `reviewed` in [`offer_texts.rs`](../src/modular_commerce/offer_texts.rs) |
 | Handover bundle | The bundle without its `digest` field | `bundle_digest` in [`autonomous.rs`](../crates/host/src/autonomous.rs) |
 | Release unit | The value of one part of a shop, see [Release manifests](#release-manifests) | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
 | Business package | `business.json`, see [Business packages](#business-packages) | [`business_package.rs`](../crates/host/src/business_package.rs) |
@@ -88,7 +90,7 @@ The content of a unit is stored once per digest, as the exact text the digest is
 | Key | Value |
 | --- | --- |
 | `model:{id}@{version}` | `id`, `version`, `digest`, the stored `definition` and the `lock` that agreements are made on. A model that only occurs inside others has no lock. |
-| `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active` |
+| `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active`. The name and the description are in `parameters`, so a manifest covers them. |
 | `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
 | `price-rule:{name}@{version}` | A price rule the shop registered itself: `name`, `version`, `digest`, the program as text in `source`, `unitSchema`, and `active`, which says whether it takes new quotes. The rules of an app belong to the unit of the app, and those of the host to `software`. |
 | `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks; otherwise the answer is `409` with `/release/origin/{unit}`. |

@@ -89,10 +89,13 @@ const rental = model("lift", "Lift by the day", [
   line("loan_and_return", "lift"),
 ]);
 const pass = model("pass", "Workshop pass", [line("grant_access", "pass")]);
-const shared = model("market", "Bag by a partner", [
-  line("deliver", "BAG"),
-  line("split_settlement", "firm-1", "split"),
-]);
+const shared = {
+  ...model("market", "Bag by a partner", [
+    line("deliver", "BAG"),
+    line("split_settlement", "firm-1", "split"),
+  ]),
+  description: "Sewn by a partner of the shop",
+};
 const foreign = model("other-market", "Bag by somebody else", [
   line("deliver", "BAG"),
   line("split_settlement", "firm-2", "split"),
@@ -302,6 +305,24 @@ describe("records", () => {
       ).toBe(late);
   });
 
+  it("keeps the name a record was sold under, also when the offer is called something else today", () => {
+    const [row] = recordRows(
+      "rentals",
+      {
+        ...records,
+        rentals: [
+          {
+            ...records.rentals[0]!,
+            model: { ...sold, title: "Lift for a weekend" },
+          },
+        ],
+      },
+      models,
+      "en-GB",
+    );
+    expect(row!.model).toBe("Lift for a weekend 1.0.0");
+  });
+
   it("states a share with what refunds took back and what the shop calls the order", () => {
     const rows = recordRows(
       "payouts",
@@ -505,6 +526,11 @@ describe("partner portal", () => {
       name: "Offers you take part in",
     });
     await within(offers).findAllByText(/Product BAG/);
+    expect(offers).toHaveTextContent("Bag by a partner");
+    // The description belongs to the card of its offer, below the name.
+    expect(
+      within(offers).getByRole("region", { name: "Bag by a partner" }),
+    ).toHaveTextContent(/Bag by a partner.*Sewn by a partner of the shop/);
     expect(offers).not.toHaveTextContent("somebody else");
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     expect(await problems()).toEqual([]);

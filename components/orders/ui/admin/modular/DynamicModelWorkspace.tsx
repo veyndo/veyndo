@@ -5,6 +5,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import type { StatedRelation } from "./RelationStates";
 import { recordHeading } from "./record-columns";
 import {
   kindOfCommitment,
@@ -32,6 +33,8 @@ export type DynamicModelSummary = {
   /** The highest version the shop published itself. */
   latestVersion?: string;
   source?: string;
+  /** What the shop published with the model; the parts of a composition can state relations. */
+  parameters?: { relations?: StatedRelation[] };
   offerPlan?: {
     authority?: string;
     lines?: DynamicOfferLine[];

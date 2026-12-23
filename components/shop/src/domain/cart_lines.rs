@@ -1,8 +1,11 @@
 //! What a client may send as cart lines: at most 100 distinct products, each once, in a sane quantity, and never a price.
+use serde::{Deserialize, de::IgnoredAny};
 use serde_json::{Value, json};
 use std::collections::HashSet;
-use veyndo_core::{Result, bad};
+use veyndo_core::{Result, bad, conflict};
 use veyndo_pricing::domain::cart::Item;
+
+const NOT_HELD: &str = "The cart does not hold this part of an offer; reload the cart";
 
 pub fn validate(items: &[Item]) -> Result<()> {
     if items.len() > 100 {
@@ -43,21 +46,70 @@ pub fn refuse_price(line: &Value) -> Result<()> {
     }
 }
 
-/// The lines a client sent for a whole cart.
-pub fn read(lines: &Value) -> Result<Vec<Item>> {
-    for line in lines.as_array().into_iter().flatten() {
-        refuse_price(line)?;
+/// A line that names the part of an offer it stands for as the cart shows it. Without a subject it states nothing else; the
+/// cart knows the rest.
+#[derive(Deserialize)]
+struct ShownLine {
+    id: String,
+    quantity: u32,
+    offer: ShownPart,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownPart {
+    line_id: String,
+    offer_id: String,
+    offer_version: u32,
+    subject: Option<IgnoredAny>,
+}
+
+impl ShownLine {
+    fn held(self, stored: &[Item]) -> Result<Item> {
+        let part = &self.offer;
+        let offer = stored
+            .iter()
+            .filter(|item| item.id == self.id)
+            .filter_map(|item| item.offer.as_ref())
+            .find(|held| {
+                (&held.line_id, &held.offer_id, held.offer_version)
+                    == (&part.line_id, &part.offer_id, part.offer_version)
+            })
+            .ok_or(conflict(NOT_HELD))?;
+        Ok(Item {
+            offer: Some(offer.clone()),
+            id: self.id,
+            quantity: self.quantity,
+        })
     }
-    serde_json::from_value(lines.clone()).map_err(|e| bad(e.to_string()))
+}
+
+/// The lines a client sent for a whole cart. A line can name the part of an offer it stands for as the cart shows it, so
+/// that a product the cart holds more than once stays told apart.
+pub fn read(stored: &[Item], lines: &Value) -> Result<Vec<Item>> {
+    let read = |line: &Value| {
+        refuse_price(line)?;
+        match ShownLine::deserialize(line) {
+            Ok(line) if line.offer.subject.is_none() => line.held(stored),
+            _ => Item::deserialize(line).map_err(|e| bad(e.to_string())),
+        }
+    };
+    let lines = lines.as_array().ok_or(bad("items array required"))?;
+    lines.iter().map(read).collect()
 }
 
 /// The sent lines with the offers they were added with. A client that only changes a quantity names product and quantity;
-/// where the cart holds that product under one offer, the line stays that offer.
+/// where the cart holds that product under one offer, the line stays that offer, unless another line stands for it.
 pub fn keep_offers(stored: &[Item], mut lines: Vec<Item>) -> Vec<Item> {
+    let stated: Vec<_> = (lines.iter())
+        .filter_map(|line| Some((line.id.clone(), line.offer.clone()?.line_id)))
+        .collect();
     for line in lines.iter_mut().filter(|line| line.offer.is_none()) {
         let mut same = stored.iter().filter(|item| item.id == line.id);
-        if let (Some(item), None) = (same.next(), same.next()) {
-            line.offer.clone_from(&item.offer);
+        if let (Some(item), None) = (same.next(), same.next())
+            && let Some(offer) = &item.offer
+            && !(stated.iter()).any(|(id, part)| *id == item.id && *part == offer.line_id)
+        {
+            line.offer = Some(offer.clone());
         }
     }
     lines
@@ -153,9 +205,10 @@ mod tests {
             assert!(refuse_price(&line).is_ok());
             line[name] = json!(1);
             assert!(refuse_price(&line).unwrap_err().1.contains(name));
-            assert!(read(&json!([line])).is_err(), "{name}");
+            assert!(read(&[], &json!([line])).is_err(), "{name}");
         }
-        assert_eq!(read(&json!([{"id": "a", "quantity": 2}])).unwrap().len(), 1);
+        let plain = read(&[], &json!([{"id": "a", "quantity": 2}])).unwrap();
+        assert_eq!(plain.len(), 1);
     }
 
     fn stated(line: &str, version: u32) -> Value {
@@ -214,6 +267,31 @@ mod tests {
         stored[1] = item("a", 1);
         stored[1].offer = Some(offer("other"));
         assert!(keep_offers(&stored, vec![item("a", 3)])[0].offer.is_none());
+    }
+
+    #[test]
+    fn a_product_held_twice_is_told_apart_by_the_part_of_the_offer() {
+        let mut part = item("a", 1);
+        part.offer = Some(serde_json::from_value(stated("access", 2)).unwrap());
+        let shown =
+            |line: &str| json!({"lineId": line, "offerId": "offer:pass", "offerVersion": 2});
+        let stored = [part.clone(), item("a", 1)];
+        let sent = json!([
+            {"id": "a", "quantity": 3, "offer": shown("access")}, {"id": "a", "quantity": 1}
+        ]);
+        for held in [&stored[..], &stored[..1]] {
+            let lines = keep_offers(held, read(held, &sent).unwrap());
+            assert_eq!((lines[0].quantity, &lines[0].offer), (3, &part.offer));
+            assert!(lines[1].offer.is_none() && validate(&lines).is_ok());
+        }
+        // A part the cart does not hold is not made up, under no product, line or version.
+        for (field, value) in [("lineId", json!("other")), ("offerVersion", json!(3))] {
+            let mut unknown = sent.clone();
+            unknown[0]["offer"][field] = value;
+            assert_eq!(read(&stored, &unknown).unwrap_err().1, super::NOT_HELD);
+        }
+        assert_eq!(read(&[], &sent).unwrap_err().1, super::NOT_HELD);
+        assert!(read(&stored, &json!({"id": "a"})).is_err());
     }
 
     #[test]

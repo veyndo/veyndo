@@ -152,6 +152,10 @@ export interface Inputs20 {
     }>;
     reviewedDigest?: string;
     rootId: string;
+    translations?: Record<
+      string,
+      { description?: string | null; name?: string | null }
+    >;
     versionReq?: string;
   } & Record<string, JsonValue>;
   "commerce.offers.list": JsonValue;
@@ -162,6 +166,10 @@ export interface Inputs20 {
     offerId: string;
     priceProducts?: Record<string, string>;
     taxBps?: number;
+    translations?: Record<
+      string,
+      { description?: string | null; name?: string | null }
+    >;
     unitMinor?: number;
   };
 }

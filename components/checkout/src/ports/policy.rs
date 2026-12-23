@@ -1,11 +1,12 @@
 //! Admission and rule checks required by checkout. Locked reads must use the caller's connection.
+use crate::domain::cart_quote::OfferNames;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
 use veyndo_core::conflict;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
 use veyndo_pricing::catalog::Product;
-use veyndo_shop::types::cart::StoredCart;
+use veyndo_shop::types::cart::{Item, StoredCart};
 pub trait CheckoutPolicy: Send + Sync {
     fn channel<'a>(
         &'a self,
@@ -20,6 +21,26 @@ pub trait CheckoutPolicy: Send + Sync {
         h: &'a RequestContext,
         id: &'a str,
     ) -> PortFuture<'a, ()>;
+    /// Refuses a cart that got a line or more of one and does not fit together, for example an offer that is ordered on its
+    /// own beside other articles. `stored` are the lines before the edit, `items` the ones after it. An edit that only takes
+    /// something out passes.
+    fn admit_lines<'a>(
+        &'a self,
+        a: &'a State,
+        tenant: &'a str,
+        stored: &'a [Item],
+        items: &'a [Item],
+    ) -> PortFuture<'a, ()>;
+    /// What the shop calls the offers these lines buy, in the language of the cart and otherwise in its main language. An
+    /// offer without a name is left out.
+    fn offer_names<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        items: &'a [Item],
+        locale: &'a str,
+        main: &'a str,
+    ) -> PortFuture<'a, OfferNames>;
     fn catalog_scope<'a>(
         &'a self,
         a: &'a State,
@@ -68,6 +89,19 @@ pub(crate) fn policy() -> Result<&'static dyn CheckoutPolicy> {
         .get()
         .map(Box::as_ref)
         .ok_or_else(|| conflict("Checkout policy is unavailable"))
+}
+/// The names of the offers in a cart, read only when it holds one.
+pub(crate) async fn offer_names(
+    conn: &mut PgConnection,
+    c: &StoredCart,
+    main: &str,
+) -> Result<OfferNames> {
+    if c.data.items.iter().all(|item| item.offer.is_none()) {
+        return Ok(OfferNames::new());
+    }
+    policy()?
+        .offer_names(conn, &c.tenant, &c.data.items, &c.data.locale, main)
+        .await
 }
 pub(crate) fn validate_condition(v: &Value) -> Result<()> {
     policy()?.validate_condition(v)

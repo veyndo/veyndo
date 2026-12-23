@@ -58,11 +58,14 @@ def verify(call, command, owner, cashier, foreign):
     # The only lift is held for this sale; another sale of the same cashier cannot take the time.
     other = open_sale()
     hold_for(other, status=409)(None, None, lift, WINDOW, 1)
-    # An offer composed of several models is a sale of its own. Goods beside it leave its lines as they are and wait for the next sale.
+    # An offer composed of several models is a sale of its own. Goods beside it wait for the next sale, and this one keeps its lines.
     both = [{'id': line['referencedId'], 'quantity': 1} for line in cart['lineItems']]
-    cart = command('replace', {'cartToken': cart['token'], 'revision': cart['revision'], 'items': [*both, {'id': 'lamp', 'quantity': 1}]}, cashier)
-    assert sum('offer' in line for line in cart['lineItems']) == 2 and len(cart['lineItems']) == 3, cart['lineItems']
-    complete(cart, status=409)
+    lamp = {'id': 'lamp', 'quantity': 1}
+    for beside in ({'items': [*both, lamp]}, {'add': [lamp]}):
+        refused = command('replace', {'cartToken': cart['token'], 'revision': cart['revision'], **beside}, cashier, status=409)
+        assert 'ordered on its own' in refused['errors'][0]['detail'], refused
+    held = command('cart', {'cartToken': cart['token']}, cashier)
+    assert held['revision'] == cart['revision'] and held['lineItems'] == cart['lineItems'], held['lineItems']
     cart = command('replace', {'cartToken': cart['token'], 'revision': cart['revision'], 'items': both}, cashier)
     assert sum('offer' in line for line in cart['lineItems']) == 2 == len(cart['lineItems']), cart['lineItems']
     order = complete(cart)

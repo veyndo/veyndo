@@ -39,6 +39,8 @@ export type BuyerEntitlement = {
   id: string;
   orderId: string;
   subjectId: string;
+  /** What the buyer read on the order line that grants the right. */
+  title?: string;
   state: "pending" | "active" | "suspended" | "revoked" | "expired";
   validUntil: number | null;
   maxUses: number | null;
@@ -55,8 +57,12 @@ export type BuyerUsage = {
   currency: string | null;
   currencyScale: number | null;
 };
-/** The published version a record was made with; a model the shop no longer uses keeps its records without a name. */
-export type RecordModel = { id: string; version: string } | null;
+/** The published version a record was made with, under the name its offer had when it was sold. */
+export type RecordModel = {
+  id: string;
+  version: string;
+  title?: string;
+} | null;
 export type BuyerRental = {
   id: string;
   orderId: string;

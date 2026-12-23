@@ -29,6 +29,8 @@ pub(super) enum Stage {
 pub(super) struct Offer {
     pub bundle_id: String,
     pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub lines: Vec<OfferLine>,
     /// Left out while the lines are only offered.
     #[serde(skip_serializing_if = "Option::is_none")]

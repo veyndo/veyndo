@@ -10,9 +10,8 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
-import OffersPanel, {
-  type ShopOffer,
-} from "../../../components/orders/ui/admin/modular/OffersPanel";
+import OffersPanel from "../../../components/orders/ui/admin/modular/OffersPanel";
+import type { ShopOffer } from "../../../components/orders/ui/admin/modular/shop-offers";
 import WriteAuthorityPanel, {
   type WriteAuthority,
 } from "../../../components/orders/ui/admin/modular/WriteAuthorityPanel";
@@ -22,6 +21,9 @@ const RULE = "/api/merchant/commerce/authority";
 const studio: ShopOffer = {
   id: "offer:studio-day@1.0.0",
   modelId: "studio-day",
+  name: null,
+  description: null,
+  translations: {},
   composition: true,
   state: "on_sale",
   version: 2,
@@ -49,6 +51,13 @@ const studio: ShopOffer = {
   ],
 };
 
+/** The offers of a shop that writes in German first and in two more languages, one of them outside the interface. */
+const listing = (offer: ShopOffer) => ({
+  offers: [offer],
+  mainLocale: "de-DE",
+  locales: ["de-DE", "en-GB", "nl-NL"],
+});
+
 function shop(answers: Record<string, (body: any) => unknown>) {
   return vi.fn(async (path: string, body?: any, method?: string) => {
     const answer = answers[method ? `${method} ${path}` : path];
@@ -73,7 +82,7 @@ describe("offers of the shop", () => {
   it("shows the version on sale and publishes only what the merchant changed as the next one", async () => {
     let offer = studio;
     const request = shop({
-      [OFFERS]: () => ({ offers: [offer] }),
+      [OFFERS]: () => listing(offer),
       [`${OFFERS}/revise`]: () => {
         offer = {
           ...studio,
@@ -94,7 +103,9 @@ describe("offers of the shop", () => {
       "course:access: PASS-1 · 30 days of access · 5 uses",
     );
     fireEvent.click(
-      within(entry).getByRole("button", { name: /^Change price or terms/ }),
+      within(entry).getByRole("button", {
+        name: /^Change name, price or terms/,
+      }),
     );
     const publish = screen.getByRole("button", { name: "Publish version 3" });
     expect(publish).toBeDisabled();
@@ -115,6 +126,7 @@ describe("offers of the shop", () => {
           expectedVersion: 2,
           priceProducts: { "course:access": "PASS-2" },
           accessTerms: { "course:access": { days: 30, maxUses: null } },
+          translations: {},
         },
       ],
     ]);
@@ -123,11 +135,72 @@ describe("offers of the shop", () => {
     expect(screen.queryByLabelText(/^Access in days/)).toBeNull();
   });
 
+  it("names an offer in the languages of the shop and sends only what changed", async () => {
+    let offer: ShopOffer = {
+      ...studio,
+      name: "Workshop day",
+      description: "A day at the bench",
+      translations: {
+        de: { name: "Werkstatttag", description: "Ein Tag an der Werkbank" },
+        en: { name: "Workshop day", description: "A day at the bench" },
+      },
+    };
+    const request = shop({
+      [OFFERS]: () => listing(offer),
+      [`${OFFERS}/revise`]: () => {
+        offer = { ...offer, name: "Bench day", version: 3 };
+        return { offer };
+      },
+    });
+    show(<OffersPanel request={request} canWrite />);
+    const entry = await screen.findByRole("listitem", { name: studio.id });
+    expect(within(entry).getByText("Workshop day").tagName).toBe("STRONG");
+    expect(entry).toHaveTextContent("A day at the bench");
+    fireEvent.click(
+      within(entry).getByRole("button", { name: /^Change name/ }),
+    );
+    const texts = within(
+      screen.getByRole("group", { name: "What buyers read" }),
+    );
+    // One content language at a time, first the one the merchant works in.
+    expect(texts.getAllByRole("textbox")).toHaveLength(2);
+    expect(texts.getByLabelText("Name")).toHaveValue("Workshop day");
+    fireEvent.change(texts.getByLabelText("Name"), {
+      target: { value: "Bench day" },
+    });
+    // An empty description is a text of its own; a language without one shows the main language.
+    const language = texts.getByRole("combobox");
+    fireEvent.change(language, { target: { value: "nl-NL" } });
+    expect(texts.getByLabelText("Name")).toHaveValue("");
+    expect(texts.getByLabelText("Name")).toHaveAttribute(
+      "placeholder",
+      "Werkstatttag",
+    );
+    fireEvent.change(texts.getByLabelText("Description"), {
+      target: { value: "x" },
+    });
+    fireEvent.change(texts.getByLabelText("Description"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Publish version 3" }));
+    await screen.findByText("Bench day: version 3 is on sale.");
+    expect(sent(request, `${OFFERS}/revise`)[0]?.[1]).toEqual({
+      offerId: studio.id,
+      expectedVersion: 2,
+      priceProducts: {},
+      accessTerms: {},
+      translations: {
+        en: { name: "Bench day", description: "A day at the bench" },
+        "nl-NL": { name: null, description: "" },
+      },
+    });
+  });
+
   it("ends a sale and sells again without naming a version nobody sells", async () => {
     let state: ShopOffer["state"] = "on_sale";
     const now = () => ({ ...studio, state });
     const request = shop({
-      [OFFERS]: () => ({ offers: [now()] }),
+      [OFFERS]: () => listing(now()),
       [`${OFFERS}/withdraw`]: () => {
         state = "withdrawn";
         return { offer: now() };
@@ -157,7 +230,7 @@ describe("offers of the shop", () => {
 
   it("tells why a change was refused and lets a reader change nothing", async () => {
     const request = shop({
-      [OFFERS]: () => ({ offers: [studio] }),
+      [OFFERS]: () => listing(studio),
       [`${OFFERS}/withdraw`]: () =>
         Promise.reject(Error("This offer has changed; reload it first")),
     });

@@ -3,7 +3,7 @@ use crate::cart_mutation::set_items;
 use crate::cart_price::cart_json;
 use crate::cart_storage::load_cart;
 use crate::foundation::App;
-use crate::{cart_mutation, legal, modular_commerce};
+use crate::{cart_mutation, legal};
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
@@ -132,7 +132,6 @@ pub(crate) async fn add_items(
         })
         .collect::<Result<Vec<_>>>()?;
     let items = cart_lines::add(&c.data.items, rows)?;
-    modular_commerce::sale::check(&a, &c.tenant, &c.data.items, &items).await?;
     let changed = set_items(&a, &h, items, Some(c.revision)).await?;
     Ok(Json(cart_json(&a, &changed).await?))
 }

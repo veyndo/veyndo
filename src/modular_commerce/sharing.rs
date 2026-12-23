@@ -1,7 +1,7 @@
 //! A published business model as another shop of this installation gets it: the root with its own parts, read from where
 //! they are published, and the publication of such a set in a private environment with the values of that shop.
 use super::plans::{ShopCapabilities, wire};
-use super::published::{is_built_in, portable, published_definitions, registry_of};
+use super::published::{admit_handover, is_built_in, portable, published_definitions, registry_of};
 use super::publishing::{admit_terms, kernel_lock, publish_model, store_definitions};
 use super::{
     App, RequestContext, Result, Value, bad, check_published, compiled_profile, conflict, json,
@@ -89,11 +89,7 @@ pub(crate) async fn shared_document(
         return Ok(None);
     }
     let (definitions, omitted) = portable(published_definitions(&stored)?);
-    if omitted.contains(&format!("{id}@{version}")) {
-        return Err(conflict(&format!(
-            "{id}@{version} uses the version of a built-in model for other content; publish it under a new version"
-        )));
-    }
+    admit_handover(&omitted, &format!("{id}@{version}"))?;
     let parts = closure(&definitions, id, version);
     let compiled = registry_of(parts.iter().copied())?
         .compile(id, &format!("={version}"))
@@ -263,7 +259,7 @@ pub(crate) async fn take_over(
         .await?
         .contains(&(shared.root.id.clone(), shared.root.version.clone()));
     store_definitions(&mut tx, t, &registry, &shared.definitions).await?;
-    publish_model(&mut tx, t, &compiled).await?;
+    publish_model(&mut tx, t, &compiled, None).await?;
     tx.commit().await?;
     Ok(Taken {
         name: format!("{}@{}", shared.root.id, shared.root.version),

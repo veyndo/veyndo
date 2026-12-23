@@ -126,6 +126,7 @@ fn bundle(id: &str, lines: Vec<OfferLine>) -> Option<Offer> {
     (!id.is_empty() && !lines.is_empty()).then(|| Offer {
         bundle_id: text(id, 200),
         title: text(id, 300),
+        description: None,
         lines,
         stage: None,
         valid_until: None,
@@ -137,6 +138,8 @@ fn bundle(id: &str, lines: Vec<OfferLine>) -> Option<Offer> {
 #[serde(default, rename_all = "camelCase")]
 struct Compiled {
     root_id: String,
+    #[serde(deserialize_with = "lenient")]
+    offer_name: Option<String>,
     #[serde(deserialize_with = "lenient")]
     offer_plan: Plan,
     /// The parameters of a published model per scope; its own are under the empty name.
@@ -157,7 +160,12 @@ fn model(answer: &Value) -> Option<Offer> {
         Some(own) if compiled.offer_plan.lines.is_empty() => &own.commitments,
         _ => &compiled.offer_plan.lines,
     };
-    bundle(&compiled.root_id, model_lines(lines))
+    let shown = bundle(&compiled.root_id, model_lines(lines))?;
+    Some(Offer {
+        title: (compiled.offer_name.as_deref())
+            .map_or_else(|| shown.title.clone(), |name| text(name, 300)),
+        ..shown
+    })
 }
 
 #[derive(Deserialize, Default)]
@@ -167,10 +175,34 @@ struct Receipt<T: Default + serde::de::DeserializeOwned> {
     result: T,
 }
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Offers {
     #[serde(deserialize_with = "lenient_list")]
     offers: Vec<Published>,
+    offer_names: OfferNames,
+}
+/// What the shop calls the offers of an answer, by their ID, in the language of the request.
+type OfferNames = BTreeMap<String, OfferName>;
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct OfferName {
+    #[serde(deserialize_with = "lenient")]
+    name: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    description: Option<String>,
+}
+
+/// The offer under the name the shop gave it, with its description; without a name it goes by the ID of its model.
+fn titled(offer: Offer, names: &OfferNames, id: &str) -> Offer {
+    let Some(texts) = names.get(id) else {
+        return offer;
+    };
+    let described = texts.description.as_deref();
+    Offer {
+        title: (texts.name.as_deref()).map_or(offer.title, |name| text(name, 300)),
+        description: (described.filter(|said| !said.is_empty())).map(|said| text(said, 4000)),
+        ..offer
+    }
 }
 #[derive(Deserialize, Default)]
 #[serde(default)]
@@ -181,6 +213,7 @@ struct Published {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct StoredOffer {
+    id: String,
     active: bool,
     model_lock_id: String,
     #[serde(deserialize_with = "lenient")]
@@ -206,16 +239,18 @@ fn offers(answer: &Value) -> Vec<Offer> {
                 model_id(&offer.model_lock_id),
                 model_lines(&offer.parameters.commitments),
             )
+            .map(|shown| titled(shown, &found.result.offer_names, &offer.id))
         })
         .take(ITEMS)
         .collect()
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Quoted {
     #[serde(deserialize_with = "lenient")]
     quote: Quote,
+    offer_names: OfferNames,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -274,7 +309,7 @@ fn position(
 
 fn quote(answer: &Value) -> Option<Offer> {
     let quoted: Receipt<Quoted> = view(answer);
-    let quote = quoted.result.quote;
+    let quote = &quoted.result.quote;
     if !quote.valuation_output.accepted {
         return None;
     }
@@ -304,13 +339,18 @@ fn quote(answer: &Value) -> Option<Offer> {
                 total_price,
                 currency: quote.currency.clone(),
             }),
-        ..bundle(model_id(&quote.offer_id), lines)?
+        ..titled(
+            bundle(model_id(&quote.offer_id), lines)?,
+            &quoted.result.offer_names,
+            &quote.offer_id,
+        )
     })
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Agreed {
+    offer_names: OfferNames,
     #[serde(deserialize_with = "lenient")]
     agreement: AgreementHead,
     #[serde(deserialize_with = "lenient")]
@@ -384,7 +424,11 @@ fn agreement(answer: &Value) -> Option<Offer> {
         .collect();
     Some(Offer {
         stage: Some(Stage::Agreement),
-        ..bundle(model_id(&agreed.result.agreement.offer_id), lines)?
+        ..titled(
+            bundle(model_id(&agreed.result.agreement.offer_id), lines)?,
+            &agreed.result.offer_names,
+            &agreed.result.agreement.offer_id,
+        )
     })
 }
 

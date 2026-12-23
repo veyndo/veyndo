@@ -2076,6 +2076,7 @@ interface inputs {
     %relations: option<list<commerce-models-compile-input-relations-item>>,
     %reviewed-digest: option<string>,
     %root-id: string,
+    %translations: option<string>,
     %version-req: option<string>,
   }
   record commerce-offers-revise-input {
@@ -2085,6 +2086,7 @@ interface inputs {
     %offer-id: string,
     %price-products: option<string>,
     %tax-bps: option<s64>,
+    %translations: option<string>,
     %unit-minor: option<s64>,
   }
   record commerce-offers-withdraw-input {

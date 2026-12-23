@@ -465,6 +465,25 @@ describe("payouts", () => {
     expect(screen.getAllByRole("button", { name: /^Release/ })).toHaveLength(1);
   });
 
+  it("names an agreement as its offer was called when it was sold", async () => {
+    const agreement = (id: string, title?: string) => ({
+      agreementId: id,
+      orderId: null,
+      status: "active",
+      openObligations: 0,
+      createdAt: 1_797_000_000,
+      model: { id: "rental", version: "1.0.0", title },
+      actions: [],
+    });
+    show("agreements", () =>
+      page("agreements", [agreement("a-1", "Workshop day"), agreement("a-2")]),
+    );
+    await screen.findByText(/^Workshop day/);
+    const [, named, plain] = screen.getAllByRole("row");
+    expect(named).toHaveTextContent("Workshop day (1.0.0)");
+    expect(plain).toHaveTextContent("Rental & handover (1.0.0)");
+  });
+
   it("explains missing payouts when the server names no provider", async () => {
     show("splits", () =>
       page(
@@ -769,7 +788,7 @@ describe("words", () => {
       ...[
         "src/modular_commerce",
         "crates/kernel/src",
-        ...["orders", "inventory", "pricing", "payments"].map(
+        ...["orders", "inventory", "pricing", "payments", "shop"].map(
           (name) => `components/${name}/src`,
         ),
       ].flatMap((folder) =>

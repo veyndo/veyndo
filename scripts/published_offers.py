@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-from testing import published_sale
+from testing import composed_cart, published_sale
+from testing.composed_cart import ALONE, CART, contents, held
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT
@@ -105,7 +106,7 @@ def product(label, stock=50, price=25.0, number=None, headers=AH):
 
 class Buyer:
     """One visitor with one cart, who may ask either process. Every buyer has an address of its own unless one is named."""
-    known = 0
+    known, email = 0, 'buyer@example.test'
 
     def __init__(self, at=0, address=None):
         Buyer.known += 1
@@ -128,7 +129,7 @@ class Buyer:
 
     def ready(self, method=MANUAL):
         """Everything but the order itself."""
-        chosen = {**self.cart['checkout'], 'paymentMethodId': method, 'customerEmail': 'buyer@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+        chosen = {**self.cart['checkout'], 'paymentMethodId': method, 'customerEmail': self.email, 'address': ADDRESS, 'billingAddress': ADDRESS}
         self('/store-api/checkout/context', {'revision': self.cart['revision'], 'checkout': chosen}, method='PUT')
         return self
 
@@ -143,6 +144,22 @@ class Buyer:
 
 def goods(sku, quantity=1):
     return {'referencedId': sku, 'quantity': quantity}
+
+
+class Customer(Buyer):
+    """A buyer with an account, who reads the shop in one language and the own records afterwards."""
+
+    def __init__(self, locale):
+        super().__init__()
+        self.language = {'x-tenant': SHOP, 'x-commerce-locale': locale}
+        self.email = f'reader-{uuid.uuid4().hex[:8]}@example.test'
+        login = call('/store-api/account/register', {'email': self.email, 'name': 'Fixture Reader', 'password': PASSWORD}, self.language)
+        self.account = {**self.language, 'x-customer-token': login['customerToken']}
+        self.cart = call('/store-api/checkout/cart', {'session': uuid.uuid4().hex}, self.account)
+        self.headers = {**self.account, 'sw-context-token': self.cart['token']}
+
+    def records(self, kind):
+        return call('/store-api/account/commerce', headers=self.account)[kind]
 
 
 def offers(at=0):
@@ -206,7 +223,7 @@ def lines(sold):
     status, value = moved.put(room, access).ready().order()
     assert (status, value['errors'][0]['detail']) == (409, 'The time of this offer differs from the reserved one; reserve the time again'), value
     together = Buyer()
-    refused(409, 'This offer is ordered on its own; order the other items separately', line,
+    refused(409, ALONE, line,
             {'items': [*studio(sold, together, (4000, 5000)), goods(product('Beside an offer'))]}, together.headers)
     assert sql("SELECT count(*) FROM orders WHERE tenant=:'shop';") == '0'
     passed('a cart line states offer, version, product, promise, charge, subject and time as published, or the buyer reads what differs')
@@ -241,6 +258,78 @@ def several_units():
     right = json.loads(sql("SELECT jsonb_agg(jsonb_build_object('state',state,'uses',max_uses,'days',(valid_until-valid_from)/86400)) FROM order_entitlements WHERE tenant=:'shop' AND order_id=:'order';", order=order))
     assert right == [{'state': 'active', 'uses': 30, 'days': 30}], right
     passed('an access right counts the uses of every unit bought')
+
+
+def on_its_own():
+    """The cart that results from an edit is what the shop checks: the order of lines and requests changes nothing."""
+    sold = published_sale.publish(call, AH, 'course-bundle', [published_sale.part(ACCESS, product('Bundle access')), published_sale.part(GOODS, product('Bundle book'))])
+    offered, lamp = (lambda **more: published_sale.cart_lines(None, None, SHOP, sold, **more)), goods(product('Beside the bundle'))
+    ways = composed_cart.Ways(answer, SHOP, AH)
+    for order in ([*offered(), lamp], [lamp, *offered()]):
+        assert ways.store_add(Buyer().headers, order) == (409, ALONE), order
+    refusals = {}
+    for name in (*ways.STATING, *ways.NAMING):
+        with_offer = Buyer().put(*offered())
+        before = contents(ways.cart(with_offer.headers))
+        refusals[name, 'an article beside the offer'] = getattr(ways, name)(with_offer.headers, [lamp])
+        assert contents(ways.cart(with_offer.headers)) == before and len(before) == 2, (name, before)
+        # Without the offer the same article is welcome, so it is the offer that refuses it.
+        assert getattr(ways, name)(Buyer().headers, [lamp]) == (200, None), name
+    for name in ways.STATING:
+        with_article = Buyer().put(lamp)
+        refusals[name, 'the offer beside an article'] = getattr(ways, name)(with_article.headers, offered())
+        assert contents(ways.cart(with_article.headers)) == [(lamp['referencedId'], None, 1)], name
+    account = call('/store-api/account/register', {'name': 'Fixture Buyer', 'email': f'{SHOP}-buyer@example.test', 'password': PASSWORD}, {'x-tenant': SHOP})
+    customer = call('/store-api/account/profile', headers={'x-tenant': SHOP, 'x-customer-token': account['customerToken']})['id']
+    delivery = {'country': 'DE', 'shippingMethodId': 'standard', 'paymentMethodId': MANUAL, 'customerEmail': 'buyer@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+    refusals['assisted', 'both'] = ways.assisted(customer, [*offered(), lamp], delivery)
+    alone = ways.assisted(customer, offered(), delivery)
+    assert alone == (200, None), alone
+    composed_cart.open_register(answer, AH)
+    for first, then in ((offered(), [lamp]), ([lamp], offered())):
+        till = composed_cart.Register(answer, AH)
+        assert till.change('add', first) == (200, None)
+        for how in ('add', 'items'):
+            refusals['register', how, len(first)] = till.change(how, then)
+        assert len(till.sale['lineItems']) == len(first)
+    assert set(refusals.values()) == {(409, ALONE)}, refusals
+    passed(f'an offer of several parts is ordered on its own: {len(refusals)} ways to put it beside an article are refused in the same words, and the cart keeps what it held')
+    fewer(sold, offered, lamp, ways)
+
+
+def fewer(sold, offered, lamp, ways):
+    """Taking out and lowering always works, also after the offer changed; the same product is told apart by its part."""
+    book = offered()[1]['referencedId']
+    part, whole = Buyer().put(*offered(quantity=3)), Buyer().put(*offered(quantity=2))
+    # The product of a part is an article as well: beside the offer it is refused, alone it is sold.
+    assert ways.store_add(part.headers, [goods(book)]) == (409, ALONE)
+    call(COMMERCE + 'offers/revise', {'offerId': sold['id'], 'expectedVersion': 1, 'accessTerms': {access_line(sold): {'days': 30, 'maxUses': 1}}}, AH)
+    assert ways.store_add(whole.headers, [lamp]) == (409, CHANGED)
+
+    def keep(buyer, change):
+        cart = ways.cart(buyer.headers)
+        items = [{**line, 'quantity': int(change(line))} for line in held(cart)]
+        return composed_cart.told(*answer(CART, {'revision': cart['revision'], 'items': [line for line in items if line['quantity']]}, buyer.headers, 'PUT'))
+
+    assert keep(part, lambda line: 4) == (409, CHANGED)
+    assert keep(part, lambda line: 1) == (200, None)
+    assert keep(part, lambda line: line['id'] == book) == (200, None)
+    assert contents(ways.cart(part.headers)) == [(book, sold['id'], 1)]
+    assert keep(part, lambda line: 0) == (200, None) and ways.cart(part.headers)['lineItems'] == []
+    assert ways.store_add(part.headers, [lamp]) == (200, None)
+    # A cart that already holds both, stored before they were kept apart, can still be reduced to either.
+    for kept in (True, False):
+        mixed = Buyer().put(*offered(version=2))
+        sql("""UPDATE carts SET data=jsonb_set(data,'{items}',data->'items'||jsonb_build_array(jsonb_build_object('id',:'sku','quantity',1))) WHERE tenant=:'shop' AND token=:'token';""",
+            sku=lamp['referencedId'], token=mixed.headers['sw-context-token'])
+        assert keep(mixed, lambda line: line['quantity'] + 1) == (409, ALONE)
+        assert keep(mixed, lambda line: bool(line.get('offer')) is kept) == (200, None)
+        assert {bool(offer) for _, offer, _ in contents(ways.cart(mixed.headers))} == {kept}
+    # A line that names a part the cart does not hold states an offer without a price, so nobody guesses it.
+    empty = Buyer()
+    refused(409, 'The cart does not hold this part of an offer; reload the cart', CART,
+            {'revision': 0, 'items': [{'id': book, 'quantity': 1, 'offer': {'lineId': 'physical-goods:goods-delivery', 'offerId': sold['id'], 'offerVersion': 2}}]}, empty.headers, 'PUT')
+    passed('lines are taken out and lowered at any time, also after the offer changed; the cart tells a product from the part of an offer that is sold as it')
 
 
 def named_by_protocols(sold):
@@ -305,6 +394,125 @@ def versions(sold):
     assert right == {'uses': 5, 'days': 30}, right
     passed('a new price or term is the next version, decided once between two processes; carts read that they are outdated and agreements stay')
     return offer
+
+
+NAMED = 'bench-day'
+TEXTS = {'en': {'name': 'Workshop day', 'description': 'A day at the bench'}, 'de': {'name': 'Werkstatttag'}, 'es': {'name': None, 'description': ''}}
+
+
+def shown(model, locale, at=0):
+    """What the storefront says about a model in a language."""
+    listed = call('/store-api/commerce/models', headers={'x-tenant': SHOP, 'x-commerce-locale': locale}, at=at)['models']
+    [one] = [one for one in listed if one['id'] == model]
+    assert 'translations' not in one['parameters'], one['parameters']
+    return one['title'], one['description']
+
+
+def texts_refused(parts):
+    """Texts nobody could read, and texts nobody reviewed, are not published."""
+    body = {'rootId': NAMED, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': [], 'previewOnly': True}
+    path = COMMERCE + 'models/compile'
+    for texts, says in (
+            ({'nl-NL': {'name': 'Werkdag'}}, 'in the content languages of the shop'), ({'en': {'name': ' '}}, 'cannot be empty'),
+            ({'en': {'name': 'x' * 201}}, 'up to 200 characters'), ({'de': {'name': 'Werkstatttag'}}, 'main language'),
+            ({'en': {'name': 'Ask anna@example.test'}}, 'no e-mail address'), ({'en': {'name': 'Day', 'description': '+49 30 1234567'}}, 'no telephone number')):
+        refused(400, lambda said, says=says: says in said, path, {**body, 'translations': texts}, AH)
+    long = {'en': {'name': 'ä' * 200, 'description': 'é' * 4000}}
+    assert call(path, {**body, 'translations': long}, AH)['offerName'] == long['en']['name'], 'a letter is one character in every language'
+    reviewed = call(path, {**body, 'translations': TEXTS}, AH)
+    assert reviewed['offerName'] == 'Workshop day', reviewed
+    final = {key: value for key, value in body.items() if key != 'previewOnly'} | {'reviewedDigest': reviewed['reviewedDigest']}
+    other = {**TEXTS, 'de': {'name': 'Kurstag'}}
+    for changed in ({}, {'translations': other}):
+        refused(409, 'offer or surface changed; preview again', path, {**final, **changed}, AH)
+    assert sql("SELECT count(*) FROM kernel_offers WHERE tenant=:'shop' AND id LIKE 'offer:bench-day@%';") == '0'
+
+
+def named_offer():
+    """An offer has a name and a description per content language; a sale keeps the name its buyer read."""
+    parts = [published_sale.part(SLOT, product('Bench'), 'bench'), published_sale.part(ACCESS, product('Course access'))]
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'bench', 'totalCapacity': 1, 'unit': 'slot'}, AH)
+    texts_refused(parts)
+    sold = published_sale.publish(call, AH, NAMED, parts, texts=TEXTS)
+    offer = sold['id']
+    # The name belongs to the offer. The model has the digest it has without one, and the offer version covers its texts.
+    plain = call(COMMERCE + 'models/compile', {'rootId': NAMED, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': [], 'previewOnly': True}, AH)
+    assert (plain['digest'], plain['offerName']) == (sold['digest'], 'Workshop day'), plain
+    stored = json.loads(sql("SELECT jsonb_build_object('model',(SELECT to_jsonb(l)::text FROM kernel_model_locks l WHERE l.tenant=o.tenant AND l.id=o.model_lock_id),'texts',o.parameters->'translations','digest',o.digest) FROM kernel_offers o WHERE o.tenant=:'shop' AND o.id=:'offer';", offer=offer))
+    assert 'Workshop' not in stored['model'] and stored['texts']['de']['name'] == 'Werkstatttag' and stored['digest'] != sold['digest'], stored
+    assert {locale: shown(NAMED, locale) for locale in ('en-GB', 'de-DE', 'es-ES', 'fr-FR')} == {
+        'en-GB': ('Workshop day', 'A day at the bench'), 'de-DE': ('Werkstatttag', 'A day at the bench'),
+        'es-ES': ('Workshop day', ''), 'fr-FR': ('Workshop day', 'A day at the bench')}
+
+    # The cart, the order, its invoice and every record of it say what the buyer read, also after the offer has another name.
+    german, late = Customer('de-DE'), Customer('de-DE')
+    german.put(*studio(sold, german, (1_000, 2_000)))
+    late.put(*studio(sold, late, (2_000, 3_000)))
+    labels = ['Werkstatttag – Bench', 'Werkstatttag – Course access']
+    assert [line['label'] for line in german.cart['lineItems']] == labels, german.cart['lineItems']
+    order = german.bought(SIMULATED)
+    terms = agreement(order)
+    renamed = call(COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 1, 'translations': {'de': {'name': 'Tag an der Werkbank'}}}, {**AH, 'x-commerce-locale': 'de-DE'})['offer']
+    assert (renamed['version'], renamed['name'], renamed['translations']['en']) == (2, 'Tag an der Werkbank', TEXTS['en']), renamed
+    refused(400, 'The new version changes nothing', COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 2, 'translations': {'de': {'name': 'Tag an der Werkbank'}}}, AH)
+    assert shown(NAMED, 'de-DE', at=1)[0] == 'Tag an der Werkbank'
+    status, value = late.ready().order()
+    assert (status, value['errors'][0]['detail']) == (409, CHANGED), value
+    kept = call('/api/merchant/orders/' + order, headers=AH)
+    assert [line['label'] for line in kept['lineItems']] == labels and agreement(order) == terms, kept['lineItems']
+    call('/api/settings/master-data', {'revision': 0, 'data': {'name': 'Synthetic Seller', 'address': 'Seller Road 1', 'taxId': 'TEST', 'email': 'seller@example.test'}}, AH, method='PUT')
+    invoice = call(f'/api/merchant/orders/{order}/receipts', {'revision': kept['revision'], 'kind': 'invoice', 'locale': 'de', 'requestKey': 'named-' + SUFFIX}, AH)
+    with urllib.request.urlopen(urllib.request.Request(SERVERS[0] + invoice['pdfPath'], headers=AH), timeout=60) as response:
+        printed = response.read()
+    assert b'Werkstatttag' in printed and b'Tag an der Werkbank' not in printed, printed[:2000]
+    listed = lambda kind: [row for row in call(COMMERCE + f'records/{kind}?limit=50&order={order}', headers=AH)['elements'] if row['orderId'] == order]
+    names = {kind: [row['model']['title'] for row in listed(kind)] for kind in ('agreements', 'reservations', 'entitlements')}
+    assert names == {kind: ['Werkstatttag'] for kind in names}, names
+    owed = call(COMMERCE + f'orders/{order}/obligations', headers=AH)
+    assert owed['model']['title'] == 'Werkstatttag', owed['model']
+    # An access right goes by the line that grants it, for the account and for the token of the cart that bought it.
+    held = call('/store-api/commerce/entitlements/' + german.cart['id'], headers=german.headers)['entitlements']
+    assert [[row['title'] for row in rows] for rows in (german.records('entitlements'), held)] == [labels[1:]] * 2, held
+    assert [[row['model']['title'] for row in german.records(kind)] for kind in ('agreements', 'reservations')] == [['Werkstatttag']] * 2
+
+    # An agreement without an order goes by the offer version it was made on, in the language of the reader.
+    call(COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 2, 'translations': {'de': {}, 'en': {'name': 'Bench day'}}}, AH)
+    assert shown(NAMED, 'de-DE') == ('Bench day', None), shown(NAMED, 'de-DE')
+    published_sale.bind(call, AH, 'by-hand-' + SUFFIX, sold)
+    call(COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 3, 'translations': {'en': {'name': 'Course day'}}}, AH)
+    [row] = [row for row in call(COMMERCE + 'records/agreements?limit=50', headers=AH)['elements'] if row['agreementId'] == 'by-hand-' + SUFFIX]
+    assert row['model']['title'] == 'Bench day', row
+
+    # The next version of the composition keeps the name until somebody gives it another one, and a withdrawn offer gets none.
+    following = published_sale.publish(call, AH, NAMED, parts, version='2.0.0')
+    assert offers()[following['id']]['name'] == 'Course day', offers()[following['id']]
+    tool('commerce.offers.withdraw', {'offerId': offer, 'expectedVersion': 4})
+    refused(409, lambda said: 'withdrawn' in said, COMMERCE + 'models/compile', {
+        'rootId': NAMED, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': [], 'translations': TEXTS,
+        'reviewedDigest': call(COMMERCE + 'models/compile', {'rootId': NAMED, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': [], 'translations': TEXTS, 'previewOnly': True}, AH)['reviewedDigest']}, AH)
+    passed('an offer has a name and a description per language that leave the model as it is; orders, invoices, records and portals keep the name of the sale')
+    return following['id']
+
+
+def named_for_agents(offer):
+    """An agent and its client read the same name, in the language they ask in."""
+    def ask(name, arguments):
+        answer = call('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}},
+                      {**AH, 'x-commerce-locale': 'de-DE', 'Idempotency-Key': uuid.uuid4().hex})['result']
+        assert not answer.get('isError'), answer
+        return answer
+
+    revised = ask('commerce.offers.revise', {'offerId': offer, 'expectedVersion': offers()[offer]['version'], 'translations': {'de-DE': {'name': 'Kurstag', 'description': 'Mit Anleitung'}}})
+    assert (revised['structuredContent']['offer']['name'], revised['structuredContent']['offer']['description']) == ('Kurstag', 'Mit Anleitung'), revised
+    [listed] = [one for one in ask('commerce.offers.list', {})['structuredContent']['offers'] if one['id'] == offer]
+    assert listed['name'] == 'Kurstag', listed
+    found = ask('eis.discover_offers', {})
+    assert found['structuredContent']['result']['offerNames'][offer] == {'name': 'Kurstag', 'description': 'Mit Anleitung'}, found['structuredContent']['result'].get('offerNames')
+    part = found['_meta']['ai.veyndo/part']
+    assert 'Kurstag' in {one['title'] for one in part.get('items', [part.get('props')])}, part
+    quoted = ask('eis.request_quote', {'offerId': offer, 'offerVersion': listed['version'], 'valuationInput': {'selectionKey': offer, 'quantity': 1, 'unitMinor': NET, 'taxBps': 1900, 'currency': 'EUR'}})
+    assert quoted['_meta']['ai.veyndo/part']['props']['title'] == 'Kurstag', quoted['_meta']
+    passed('an agent names an offer and reads its name in the list, in what the shop offers and in a quote')
 
 
 def quotes(offer):
@@ -719,9 +927,11 @@ def verify():
     lines(SOLD)
     access(SOLD)
     several_units()
+    on_its_own()
     named_by_protocols(SOLD)
     forgotten = left_alone()
     quotes(versions(SOLD))
+    named_for_agents(named_offer())
     holds(SOLD)
     last_ones(SOLD)
     stock_books()

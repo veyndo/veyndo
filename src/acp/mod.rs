@@ -278,7 +278,7 @@ async fn update(
         .into());
     }
     if let Some(items) = input.items() {
-        let items = cart_mutation::known_lines(&a, &c, items?).await?;
+        let items = cart_mutation::known_lines(&c, items?);
         c = cart_mutation::set_items(&a, &h, items, Some(c.revision)).await?;
     }
     let c = apply(&a, &h, c, &input).await?;

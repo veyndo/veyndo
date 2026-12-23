@@ -1,7 +1,7 @@
 //! The carts of a buyer account for the customers component: the sign-in binding and the detachment after access changes.
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::Result;
+use veyndo_core::{Error, Result, StatusCode};
 use veyndo_shop::types::cart::{CartRow, StoredCart};
 
 /// The cart of a context token under an update lock.
@@ -12,8 +12,9 @@ pub async fn lock_by_token(conn: &mut PgConnection, t: &str, token: &str) -> Res
         t,
         token
     )
-    .fetch_one(conn)
+    .fetch_optional(conn)
     .await?
+    .ok_or(Error(StatusCode::NOT_FOUND, "Cart not found".into()))?
     .hydrate()
 }
 

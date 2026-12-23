@@ -64,9 +64,17 @@ pub(crate) async fn identity(a: &App, h: &RequestContext) -> Result<(String, Str
     let email = veyndo_customers::service::sessions::identify(&a.core, &t, &digest).await?;
     Ok((t, email))
 }
-async fn logout(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+/// Ends the session. The open cart and the waiting carts of the browser forget the buyer.
+async fn logout(
+    State(a): State<App>,
+    h: RequestContext,
+    body: Option<Json<Value>>,
+) -> Result<Json<Value>> {
     let (t, email) = identity(&a, &h).await?;
-    if header(&h, "sw-context-token").is_some() {
+    let open = header(&h, "sw-context-token");
+    let body = body.map(|Json(body)| body).unwrap_or_default();
+    let waiting = veyndo_customers::service::waiting_carts::named(&body, open)?;
+    if open.is_some() {
         load_cart(&a, &h).await?;
     }
     veyndo_customers::service::sessions::close(
@@ -75,7 +83,7 @@ async fn logout(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> 
         header(&h, "x-customer-token").unwrap(),
     )
     .await?;
-    if let Some(token) = header(&h, "sw-context-token") {
+    for token in open.into_iter().chain(waiting.iter().map(String::as_str)) {
         veyndo_checkout::store::cart_load::forget_customer(&a, &t, token, &email).await?;
     }
     Ok(Json(json!({"loggedOut":true})))

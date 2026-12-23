@@ -187,6 +187,7 @@ export function OfferPanel({
     locale,
     bundleId: product?.id ?? model.id,
     title: product?.name ?? (model.title || model.id),
+    description: model.description || undefined,
     currency,
     totalPrice: known.length
       ? known.reduce((sum, p) => sum + p.price, 0)
@@ -442,7 +443,7 @@ export function EntitlementPanel({
         holderLabel={label}
         entitlements={data.entitlements.slice(0, 50).map((e) => ({
           id: e.id,
-          subjectLabel: subjectName(e.subjectId),
+          subjectLabel: e.title ?? subjectName(e.subjectId),
           state: e.state,
           usedCount: e.usedCount,
           maxUses: e.maxUses ?? undefined,

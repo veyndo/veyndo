@@ -4,6 +4,7 @@
 //! their seat reaches, and of a split only the shares of that company: no other partner, buyer or total is named.
 use super::listing::{ActiveModels, ModelName};
 use super::offers;
+use super::sold_names::{Granted, SoldNames, granted};
 use crate::eis_access::Seats;
 use crate::foundation::App;
 use axum::Json;
@@ -110,7 +111,7 @@ struct PartnerShare {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct BuyerCommerce {
-    entitlements: Vec<order_store::OwnedEntitlement>,
+    entitlements: Vec<Granted<order_store::OwnedEntitlement>>,
     usage: Vec<Usage>,
     rentals: Vec<Rental>,
     reservations: Vec<Booked>,
@@ -241,15 +242,18 @@ async fn shares(
     };
     let page = split_list::splits(&mut *conn, tenant, &filter).await?;
     let orders: Vec<String> = page.elements.iter().map(|r| r.order_id.clone()).collect();
-    let heads: HashMap<String, OrderHead> = order_heads(conn, tenant, &orders)
+    let heads: HashMap<String, OrderHead> = order_heads(&mut *conn, tenant, &orders)
         .await?
         .into_iter()
         .map(|head| (head.id.clone(), head))
         .collect();
+    let names = SoldNames::of_orders(&mut *conn, tenant, &orders).await?;
     let elements = page
         .elements
         .iter()
         .flat_map(|row| {
+            let model = active.model_name(row.model_lock.as_deref());
+            let model = names.titled(&row.order_id, model);
             let head = heads.get(&row.order_id);
             offers::shares(&|_| false, row, false)
                 .into_iter()
@@ -264,7 +268,7 @@ async fn shares(
                     released: share.released,
                     currency: row.currency.clone(),
                     currency_scale: row.currency_scale,
-                    model: active.model_name(row.model_lock.as_deref()),
+                    model: model.clone(),
                 })
         })
         .collect();
@@ -291,6 +295,10 @@ async fn read(
         ..RecordFilter::default()
     };
     let entitlements = rights(&mut tx, tenant, &owner, &filter).await?;
+    let entitlements = granted(&mut tx, tenant, entitlements, |right| {
+        (&right.order_id, &right.id)
+    })
+    .await?;
     let usage = usage(&mut tx, tenant, &owner).await?;
     let rentals = record_lists::rentals(&mut tx, tenant, &filter).await?;
     let reservations = windows::reservations(&mut tx, tenant, &filter).await?;
@@ -318,7 +326,10 @@ async fn read(
                 .is_some_and(|page| page.next_cursor.is_some()),
         ),
     ];
-    let model = |lock: &Option<String>| active.model_name(lock.as_deref());
+    let names = SoldNames::of_orders(&mut tx, tenant, &owner.orders).await?;
+    let model = |order: &str, lock: &Option<String>| {
+        names.titled(order, active.model_name(lock.as_deref()))
+    };
     // A rental books its time itself, so that time is no booking of its own.
     let rented: BTreeSet<String> = (rentals.elements.iter())
         .filter_map(|rental| rental.allocation_id.clone())
@@ -331,7 +342,7 @@ async fn read(
             .elements
             .into_iter()
             .map(|row| Rental {
-                model: model(&row.model_lock),
+                model: model(&row.order_id, &row.model_lock),
                 id: row.id,
                 order_id: row.order_id,
                 resource_key: row.resource_key,
@@ -349,10 +360,11 @@ async fn read(
             .into_iter()
             .filter(|row| !rented.contains(&row.id))
             .filter_map(|row| {
+                let order_id = row.order_id?;
                 Some(Booked {
-                    model: model(&row.model_lock),
+                    model: model(&order_id, &row.model_lock),
                     id: row.id,
-                    order_id: row.order_id?,
+                    order_id,
                     resource_key: row.resource_key,
                     starts_at: row.starts_at,
                     ends_at: row.ends_at,
@@ -365,10 +377,12 @@ async fn read(
             .elements
             .into_iter()
             .filter_map(|row| {
+                let order_id = row.order_id?;
+                let model = active.named(&row.model_id, &row.model_version);
                 Some(Contract {
-                    model: active.named(&row.model_id, &row.model_version),
+                    model: names.titled(&order_id, model),
                     id: row.agreement_id,
-                    order_id: row.order_id?,
+                    order_id,
                     status: row.status,
                     open_obligations: row.open_obligations,
                     created_at: row.created_at,

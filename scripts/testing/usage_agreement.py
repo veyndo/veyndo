@@ -5,18 +5,18 @@
 from testing import published_sale
 
 
-def publish_tariff(call, auth, model, tariff, version='1.0.0', others=(), product=None, period=None):
+def publish_tariff(call, auth, model, tariff, version='1.0.0', others=(), product=None, period=None, texts=None):
     """Publish a version of a model whose usage line costs `tariff`.
 
     `product` is what the shop charges for the line with the order, `others` are further profiles of the composition,
-    `period` is how often the shop bills the usage by itself.
+    `period` is how often the shop bills the usage by itself, `texts` are the name and the description buyers read.
     """
     usage = {'id': 'usage-billing', 'version': '1.0.0', 'tariffs': {'usage-meter': tariff}}
     if product:
         usage['products'] = {'usage-meter': product}
     if period:
         usage['billingPeriods'] = {'usage-meter': period}
-    return published_sale.publish(call, auth, model, [usage, *others], version)
+    return published_sale.publish(call, auth, model, [usage, *others], version, texts=texts)
 
 
 def bind(call, auth, agreement, model, published, version='1.0.0'):

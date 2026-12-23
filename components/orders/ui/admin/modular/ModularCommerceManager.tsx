@@ -19,8 +19,14 @@ import {
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
 import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
+import RelationStates from "./RelationStates";
+import { useRelationText } from "./relation-i18n";
 import { recordKinds, type OverviewData } from "./business-overview";
 import OffersPanel from "./OffersPanel";
+import { useOfferText } from "./offer-i18n";
+import { newTexts, useShopOffers } from "./shop-offers";
+import TranslationFields from "../../../../../frontend/src/shared/geography/TranslationFields";
+import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 import WriteAuthorityPanel from "./WriteAuthorityPanel";
 import { useRecordText } from "./record-i18n";
 import { recordHeading } from "./record-columns";
@@ -152,6 +158,8 @@ export default function ModularCommerceManager({
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
   const { m, profileName, channelName } = useModularText();
+  const { t } = useRelationText();
+  const { o } = useOfferText();
   const { r } = useRecordText();
   const { number } = useLocale();
   const [profile, setProfile] = useState<string>(
@@ -220,6 +228,8 @@ export default function ModularCommerceManager({
     {},
   );
   const [relations, setRelations] = useState<ModelRelation[]>([]);
+  const [texts, setTexts] = useState<TextMap>({});
+  const languages = useShopOffers(request, published, !!settings).data;
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
@@ -232,6 +242,7 @@ export default function ModularCommerceManager({
       ? profileName(id as ProfileOptionId)
       : (modelsList.find((item) => item.id === id)?.title ?? id);
   const selected = modelsList.find((item) => item.id === profile);
+  const translations = newTexts(texts);
   const composition = {
     rootId: compositionId,
     versionReq: "=" + compositionVersion,
@@ -266,6 +277,7 @@ export default function ModularCommerceManager({
       }),
     })),
     relations: between(relations, selection),
+    ...(Object.keys(translations).length ? { translations } : {}),
   };
   const compositionKey = JSON.stringify(composition);
   type Review = {
@@ -361,7 +373,12 @@ export default function ModularCommerceManager({
         </section>
       )}
 
-      <section className="panel" aria-label={m("profileLabel")}>
+      {/* The longest name of a model may not make the page wider than a phone. */}
+      <section
+        className="panel"
+        style={{ minWidth: 0 }}
+        aria-label={m("profileLabel")}
+      >
         <div className="field-row">
           <label>
             <span>{m("profileLabel")}</span>
@@ -383,7 +400,7 @@ export default function ModularCommerceManager({
                 .filter((id) => !PROFILES.includes(id as ProfileOptionId))
                 .map((id) => (
                   <option key={id} value={id}>
-                    {id}
+                    {modelName(id)}
                   </option>
                 ))}
             </select>
@@ -632,6 +649,26 @@ export default function ModularCommerceManager({
           disabled={busy}
           onChange={setRelations}
         />
+        {selection.length > 1 && (
+          <RelationStates
+            request={request}
+            relations={composition.relations}
+            label={modelName}
+          />
+        )}
+        {languages && selection.length > 0 && (
+          <fieldset disabled={busy}>
+            <legend>{o("shownToBuyers")}</legend>
+            <p>{o("shownToBuyersHint")}</p>
+            <TranslationFields
+              value={texts}
+              onChange={setTexts}
+              locales={languages.locales}
+              mainLocale={languages.mainLocale}
+              required={false}
+            />
+          </fieldset>
+        )}
         <div className="field-row">
           <label>
             {m("composeId")}
@@ -715,6 +752,7 @@ export default function ModularCommerceManager({
                     setBoundApps([]);
                     setPriceProducts({});
                     setRelations([]);
+                    setTexts({});
                     setReview(undefined);
                   },
                 )
@@ -785,14 +823,26 @@ export default function ModularCommerceManager({
         />
       )}
 
+      {!!selected?.parameters?.relations?.length && (
+        <section className="panel" aria-label={t("heading")}>
+          <h2>{t("heading")}</h2>
+          <RelationStates
+            request={request}
+            relations={selected.parameters.relations}
+            label={modelName}
+          />
+        </section>
+      )}
+
       {overview && overview.models.length > 0 && (
         <section className="panel" aria-label={m("modelsHeading")}>
           <h2>{m("modelsHeading")}</h2>
           <ul>
             {overview.models.map((mod) => (
               <li key={`${mod.modelId}@${mod.version}`}>
-                <strong>{mod.modelId}</strong>@{mod.version} ·{" "}
-                <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
+                <strong>{modelName(mod.modelId)}</strong>
+                {modelName(mod.modelId) !== mod.modelId && ` ${mod.modelId}`}@
+                {mod.version} · <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
                 <Button
                   type="button"
                   tone="secondary"

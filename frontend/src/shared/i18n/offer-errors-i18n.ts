@@ -18,7 +18,17 @@ const tooMany = [
   "Has reservado todos los horarios que admite una cesta. Pide o libera uno primero.",
 ] as const;
 
+/** The storefront answers this one with a second order. */
+export const ORDERED_ALONE =
+  "This offer is ordered on its own; order the other items separately";
+
 export const offerErrors: Record<string, readonly string[]> = {
+  "The cart does not hold this part of an offer; reload the cart": [
+    "The cart has changed and no longer holds this part of the offer. Reload it.",
+    "Der Warenkorb hat sich geändert und enthält diesen Teil des Angebots nicht mehr. Lade ihn neu.",
+    "Le panier a changé et ne contient plus cette partie de l’offre. Rechargez-le.",
+    "La cesta ha cambiado y ya no contiene esta parte de la oferta. Vuelve a cargarla.",
+  ],
   "This shop does not sell this offer": [
     "This shop does not sell this offer. Remove it from the cart.",
     "Dieser Shop verkauft dieses Angebot nicht. Entferne es aus dem Warenkorb.",
@@ -79,7 +89,7 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Cette offre se vend en un seul lot. Ajoutez toutes ses parties au panier en même quantité.",
     "Esta oferta solo se vende completa. Añade todas sus partes a la cesta en la misma cantidad.",
   ],
-  "This offer is ordered on its own; order the other items separately": [
+  [ORDERED_ALONE]: [
     "This offer is ordered on its own. Order the other items separately.",
     "Dieses Angebot wird einzeln bestellt. Bestelle die anderen Artikel getrennt.",
     "Cette offre se commande seule. Commandez les autres articles séparément.",

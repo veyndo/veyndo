@@ -15,6 +15,7 @@ use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationState;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::access_unlock;
+use veyndo_orders::domain::entitlements::right_of_line;
 use veyndo_orders::domain::kernel_steps::RESERVE_CAPACITY;
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation};
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, mirror_of, order_of};
@@ -167,7 +168,7 @@ async fn attach_fulfilment_records(
                 let ent = order_store::grant_entitlement(
                     &mut *tx,
                     tenant,
-                    &format!("ent_{}_{}", order_id, ob.line_id),
+                    &right_of_line(order_id, &ob.line_id),
                     order_id,
                     &subject_key,
                     start.holder,

@@ -337,6 +337,7 @@ export type OrderListDocumentProps = {
 export type OfferBundleDocumentProps = {
   bundleId: string;
   title: string;
+  description?: string;
   lines: {
     id: string;
     label: string;

@@ -636,7 +636,9 @@ def workshop_day(shop):
     records.post('/capacity/pools', {'resourceKey': 'Hebebühne', 'totalCapacity': 6, 'unit': 'device'})
     box, lift, power, fee = (records.product(label) for label in ('Werkzeugkoffer', 'Hebebühne für einen Tag', 'Strom der Werkstatt', 'Vermittlung'))
     sold = sale.publish(records.call, records.owner, 'werkstatt-tag', [
-        sale.part(sale.LOAN, lift, 'Hebebühne'), sale.part(sale.USAGE, power, tariff=POWER), sale.shared_part(box, fee)])
+        sale.part(sale.LOAN, lift, 'Hebebühne'), sale.part(sale.USAGE, power, tariff=POWER), sale.shared_part(box, fee)], texts={
+            'en': {'name': 'A day in our workshop', 'description': 'Car lift, power and a tool box for one day'},
+            'de': {'name': 'Ein Tag in unserer Werkstatt', 'description': 'Hebebühne, Strom und Werkzeugkoffer für einen Tag'}})
     people = {name: account(shop, name) for name in ('shopper', 'buyer', 'partner', 'stranger')}
     company(shop, 'acme', 'Acme Bau', people['buyer'], ['buy', 'companyOrders'])
     company(shop, 'hofladen', 'Hofladen Nord', people['partner'], ['payouts'])

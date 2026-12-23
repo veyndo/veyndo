@@ -10,11 +10,13 @@ import agreed_terms as base
 from agreed_terms import READING, SUFFIX, check, request, sql
 from testing.app_approval import consent
 from testing.late_service import late_service
+from testing.model_plans import bundle_digest, model_digest
 from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, cart_lines, part
 from testing.usage_agreement import bind, publish_tariff
 
 LANGUAGES = ('en', 'de', 'es', 'fr')
 AUTOMATION = '/api/automation/'
+EXPORT, IMPORT = (COMMERCE + 'handover/' + way for way in ('export', 'import'))
 CONTACTS = Path(__file__).parents[1] / 'extensions/apps/assistant-examples/integration.json'
 
 
@@ -103,6 +105,129 @@ def relations(shop):
     assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
     check('Goods that arrive before the payment give no access; the payment does')
     in_a_row(shop, parts[1])
+    within_another(shop, parts)
+
+
+PARALLEL, STARTS_AFTER = 'parallel', 'depends_on'
+# What each other kind of relation has to state beside its two parts.
+DETAILS = {'conditional': {'condition': 'approved'}, 'shared_resource': {'resourceKey': 'device'}, 'shared_settlement': {'settlementGroup': 'invoice'},
+           'compensates_with': {'compensationPolicy': 'terminate'}, 'temporal_coupling': {'offsetSecs': 900, 'temporalAnchor': 'after_completion'}}
+
+
+def between(kind, first, then):
+    return {'kind': kind, 'from': first, 'to': then, **DETAILS.get(kind, {})}
+
+
+def judged(shop, relations, expected=200):
+    """What the shop says about relations before anybody publishes them."""
+    parts = sorted({name for relation in relations for name in (relation['from'], relation['to'])})
+    return request(COMMERCE + 'models/relations/validate', {'graph': {'instances': parts, 'relations': relations}}, shop.auth, expected)
+
+
+def told(refused):
+    return refused['errors'][0]['detail']
+
+
+def judgement(shop):
+    """The shop says about every kind of relation what publishing does with it, and every way to publish refuses two parts that are to start on their own and after one another."""
+    parts = [*course_with_goods(shop), part('membership-access', shop.product(15.0))]
+    carried = {}
+    for kind in (STARTS_AFTER, PARALLEL, 'alternative', *DETAILS):
+        relation = between(kind, GOODS, ACCESS)
+        answer, model = judged(shop, [relation]), 'kind-' + kind.replace('_', '-')
+        [said] = answer['relations']
+        carried[kind] = said['carriedOut']
+        preview = compose(shop, model, parts, [relation], 200 if said['carriedOut'] else 400, previewOnly=True)
+        assert answer['valid'] and answer['publishable'] == said['carriedOut'] == (answer['schedule']['waves'] != [] and 'reviewedDigest' in preview), (answer, preview)
+        if said['carriedOut']:
+            compose(shop, model, parts, [relation], reviewedDigest=preview['reviewedDigest'])
+        else:
+            assert told(preview) == said['reason'] and kind in said['reason'], (preview, said)
+        assert {row['kind']: row['carriedOut'] for row in answer['kinds']}[kind] == said['carriedOut'], answer
+    assert carried == {kind: kind in (STARTS_AFTER, PARALLEL) for kind in carried} and len(carried) == len(judged(shop, [])['kinds']), carried
+    check('What the shop says about each of the eight kinds of relation is what publishing does with it')
+
+    MEMBER = 'membership-access'
+    apart = [([between(PARALLEL, *stated), between(STARTS_AFTER, *waits)], stated, waits)
+             for stated in ((GOODS, ACCESS), (ACCESS, GOODS)) for waits in ((GOODS, ACCESS), (ACCESS, GOODS))]
+    way = (GOODS, MEMBER, ACCESS)
+    apart.append(([between(STARTS_AFTER, GOODS, MEMBER), between(STARTS_AFTER, MEMBER, ACCESS), between(PARALLEL, ACCESS, GOODS)], (ACCESS, GOODS), way))
+    for relations, stated, path in apart:
+        sentence = f'contradictory relations on ({stated[0]}, {stated[1]}): parallel conflicts with the dependency {" -> ".join(path)}'
+        for order in (relations, relations[::-1]):
+            for asked in ({'previewOnly': True}, {'reviewedDigest': '0' * 64}, {}):
+                assert told(compose(shop, 'apart', parts, order, 400, **asked)) == sentence
+            assert told(judged(shop, order, 400)) == sentence
+    # Two parts that follow the same one start together.
+    beside = [between(STARTS_AFTER, GOODS, ACCESS), between(STARTS_AFTER, GOODS, MEMBER), between(PARALLEL, ACCESS, MEMBER)]
+    assert judged(shop, beside)['publishable'] and publish(shop, 'beside', parts, beside)
+    check('Parts that start on their own never wait for each other, not even over a third part: preview, publication and the check name both parts and the way')
+
+
+def stored_relations(shop, model, relations):
+    """States other relations in a model that is published already, as a release that did not compare them would have."""
+    row = f"tenant='{shop.tenant}' AND model_id='{model}' AND version='1.0.0'"
+    definition = json.loads(sql(f'SELECT definition FROM business_model_definitions WHERE {row}'))
+    definition['values']['relations'] = relations
+    named, stated = model_digest([definition], model, '1.0.0'), json.dumps(relations)
+    lock = f"tenant='{shop.tenant}' AND id='{model}@1.0.0'"
+    sql(f"""BEGIN; SET LOCAL session_replication_role=replica;
+        UPDATE business_model_definitions SET compiled_digest='{named}', definition=$d${json.dumps(definition)}$d$ WHERE {row};
+        UPDATE kernel_model_locks SET digest='{named}', canonical_json=jsonb_set(jsonb_set(canonical_json,'{{definition,parameters,relations}}','{stated}'),'{{digest}}','"{named}"')
+            WHERE {lock};
+        UPDATE kernel_offers SET digest='{named}', parameters=jsonb_set(parameters,'{{relations}}','{stated}') WHERE tenant='{shop.tenant}' AND model_lock_id='{model}@1.0.0';
+        COMMIT;""")
+    return definition
+
+
+def kept_contradiction(shop):
+    """A model whose relations exclude each other stays readable where it is published, and nobody can publish it again."""
+    parts = course_with_goods(shop)
+    waits = between(STARTS_AFTER, GOODS, ACCESS)
+    sold = publish(shop, 'kept', parts, [waits])
+    publish(shop, 'clean', parts, [waits])
+    before = shop.buy(items(shop, sold), 'kept-before')['id']
+    agreed = shop.projection(before)['agreement']
+    both = [between(PARALLEL, GOODS, ACCESS), waits]
+    definition = stored_relations(shop, 'kept', both)
+    sentence = f'parallel conflicts with the dependency {GOODS} -> {ACCESS}'
+
+    listed = {row['id']: row for row in request('/store-api/commerce/models', headers=shop.public)['models']}
+    assert listed['kept']['version'] == '1.0.0', listed.keys()
+    assert shop.projection(before)['agreement'] == agreed
+    waiting = {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'pending'}
+    assert owed(shop, before) == waiting and owed(shop, shop.buy(items(shop, sold), 'kept-after')['id']) == waiting
+    named = {'id': 'kept', 'version': '1.0.0'}
+    for active in (lambda rows: [*rows, named], lambda rows: [row for row in rows if row != named]):
+        settings = request('/api/merchant/commerce', headers=shop.auth)
+        settings['data']['activeBusinessModels'] = active(settings['data'].get('activeBusinessModels', []))
+        request('/api/merchant/commerce', settings, shop.auth, method='PUT')
+        stored = request('/api/merchant/commerce', headers=shop.auth)['data'].get('activeBusinessModels', [])
+        assert stored == settings['data']['activeBusinessModels'], stored
+    check('A model that already holds the contradiction is listed, sold and activated as it was, and its agreements keep what they agreed')
+
+    asked = lambda model: {'profileId': model, 'operatorApproved': True}
+    refused = told(request(EXPORT, asked('kept'), shop.auth, 409))
+    assert sentence in refused and 'under a new version' in refused, refused
+    bundle = request(EXPORT, asked('clean'), shop.auth)
+    assert bundle['omittedDefinitions'] == ['kept@1.0.0'], bundle['omittedDefinitions']
+    for version in ('=1.0.0', '=1.1.0'):
+        assert sentence in told(compose(shop, 'kept', parts, both, 400, versionReq=version, previewOnly=True))
+    # A bundle that carries it is refused as a whole, also when it hands over another model and this one could only be stored
+    # for later, because the shop lacks what it needs.
+    other, absent = base.Shop('receives'), {'kind': 'capability', 'entryId': 'absent', 'version': '^1.0.0', 'capability': 'synthetic.absent'}
+
+    def carrying(relations, *needs):
+        added = {**definition, 'entries': [*definition['entries'], *needs], 'values': {**definition['values'], 'relations': relations}}
+        full = {**bundle, 'definitions': [*bundle['definitions'], added],
+                'modelDigests': {**bundle['modelDigests'], 'kept@1.0.0': model_digest([added], 'kept', '1.0.0')}}
+        return {**full, 'digest': bundle_digest(full)}
+
+    for needs in ((), (absent,)):
+        assert sentence in told(request(IMPORT, carrying(both, *needs), other.auth, 400)), needs
+    assert sql(f"SELECT count(*) FROM business_model_definitions WHERE tenant='{other.tenant}'") == '0'
+    assert request(IMPORT, carrying([waits], absent), other.auth)['importedDefinitions'] == len(bundle['definitions']) + 1
+    check('It is left out of what the shop hands over, and preview, a new version and an import refuse it')
 
 
 def withdrawn(shop):
@@ -249,6 +374,16 @@ def in_a_row(shop, access):
     rights = request(f'{COMMERCE}records/entitlements?order={order}', headers=shop.auth)['elements']
     assert [row['state'] for row in rights] == ['active', 'active'], rights
     check('Confirming a service starts the access after it and the access after that one')
+
+
+def within_another(shop, parts):
+    """The order a composition states holds as well where it is a part of another composition."""
+    lines = {f"{one['id']}:{line}": product for one in parts for line, product in one['products'].items()}
+    evening = [{'id': 'school', 'version': '1.0.0', 'products': lines}, part(SERVICE, shop.product(60.0))]
+    order = shop.buy(items(shop, publish(shop, 'evening', evening, [])), 'evening')['id']
+    assert owed(shop, order) == {'school:physical-goods:goods-delivery': 'ready', 'school:digital-access:digital-unlock': 'pending',
+                                 'services:service-milestone': 'ready'}, owed(shop, order)
+    check('A composition keeps its own order where it is a part of another one')
 
 
 def step(node, action, config, following=None):
@@ -546,6 +681,8 @@ def main():
     try:
         shop = base.Shop('owed')
         relations(shop)
+        judgement(shop)
+        kept_contradiction(shop)
         withdrawn(shop)
         over(shop)
         lent_out(shop)

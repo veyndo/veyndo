@@ -1,7 +1,7 @@
 /** Dedicated completion page renders the accepted order snapshot and honest provider state, with no ID-only reads. */
 import { mediaImage } from "../../../../../frontend/src/shared/media/product-media";
 import { notifyCheckout, returnFromCheckout } from "./embedded-checkout";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Order } from "../../../../../frontend/src/shared/api/shop-api";
 import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkout-i18n";
 import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
@@ -14,12 +14,16 @@ import OrderConfetti from "./OrderConfetti";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
 import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
+import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 export default function OrderCompletion({
   order,
   onBack,
+  notice,
 }: {
   order: Order;
+  /** What is left to do after this order, such as another cart that waits. */
+  notice?: ReactNode;
   onBack: () => void;
 }) {
   const { x } = useCheckoutText(),
@@ -50,6 +54,7 @@ export default function OrderCompletion({
           <strong>{order.orderNumber}</strong>
         </div>
       </div>
+      {notice}
       <div className="order-completion-grid">
         <section className="completion-card">
           <Summary
@@ -58,7 +63,7 @@ export default function OrderCompletion({
             priceKind={snapshot.price.taxStatus === "net" ? "net" : "gross"}
             busy={false}
             lines={snapshot.lineItems.map((item) => ({
-              id: item.id,
+              id: lineKey(item),
               label: item.label,
               quantity: item.quantity,
               total: item.price.totalPrice,
@@ -81,7 +86,9 @@ export default function OrderCompletion({
             tax={snapshot.price.tax}
             total={snapshot.price.totalPrice}
             renderLineDetail={(id) => {
-              const item = snapshot.lineItems.find((line) => line.id === id);
+              const item = snapshot.lineItems.find(
+                (line) => lineKey(line) === id,
+              );
               return item ? (
                 <ConfigurationSummary
                   configurations={configurationSnapshots(item)}

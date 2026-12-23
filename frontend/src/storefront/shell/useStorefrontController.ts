@@ -3,6 +3,7 @@ import { useShopperAdvice } from "./useShopperAdvice";
 import { useStorefrontActions } from "./useStorefrontActions";
 import { routeProductId } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { shopScope } from "../../shared/api/shop-scope";
+import { cartKeyOf } from "../../shared/commerce/browser-carts";
 import { useCompanyIdentity } from "./useCompanyIdentity";
 import { shopBrandName } from "../../shared/content/shop-brand";
 import { mediaImage } from "../../shared/media/product-media";
@@ -22,7 +23,8 @@ import {
   type Order,
   type Selection,
 } from "../../shared/api/shop-api";
-import { newStorefrontCart } from "./cart-commands";
+import { addToCart, newStorefrontCart } from "./cart-commands";
+import { useSeparateOrder } from "./useSeparateOrder";
 import { placeCheckoutOrder } from "../../../../components/checkout/ui/storefront/checkout/checkout-order";
 import { checkoutParent } from "../../../../components/checkout/ui/storefront/checkout/embedded-checkout";
 import type { AccountPage } from "../../../../components/customers/ui/storefront/account/account-types";
@@ -54,10 +56,7 @@ export function useStorefrontController({
   const salesChannel =
     new URLSearchParams(location.search).get("channel") ?? "default";
   const company = useCompanyIdentity(shopTenant, salesChannel, locale);
-  const cartKey =
-    salesChannel === "default"
-      ? `rac-cart:${shopTenant}`
-      : `rac-cart:${shopTenant}:${salesChannel}`;
+  const cartKey = cartKeyOf(shopTenant, salesChannel);
   const transfer = useRef<{ ticket: string; promise: Promise<Cart> } | null>(
     null,
   );
@@ -136,6 +135,7 @@ export function useStorefrontController({
     session,
     locale,
   );
+  const separate = useSeparateOrder({ cart, save, cartKey, session, locale });
   useStorefrontNavigation(productId, setId, setAppPath);
   useStorefrontAnchors(id, appPath);
   // `#collection/<category>` addresses one category of the native listing (shop page buttons and links use it).
@@ -212,7 +212,7 @@ export function useStorefrontController({
               !location.hash.startsWith("#payment/") &&
               location.hash !== "#order-confirmed"
             )
-              c = await newStorefrontCart(session, c.token);
+              c = await separate.next(c.token);
           } catch {
             c = await newStorefrontCart(session);
           }
@@ -249,7 +249,7 @@ export function useStorefrontController({
   const openBag = () =>
     run(async () => {
       if (cart?.status === "completed") {
-        save(await newStorefrontCart(session, cart.token));
+        save(await separate.next(cart.token));
         setOrder(undefined);
       }
       setBag(true);
@@ -257,7 +257,10 @@ export function useStorefrontController({
   const add = (pid: string, q: number) =>
     run(async () => {
       if (!cart) return;
-      await actions.addProduct(pid, q);
+      await separate.add(
+        () => actions.addProduct(pid, q),
+        (other) => addToCart(other, [{ referencedId: pid, quantity: q }]),
+      );
       const item = products.find((p) => p.id === pid);
       const actual = cart.lineItems.find((i) => i.id === pid);
       commerceEvent("add_to_cart", {
@@ -278,9 +281,24 @@ export function useStorefrontController({
       setBag(true);
       setOrder(undefined);
     });
-  const quantity = (pid: string, q: number) =>
+  const configure = (
+    app: string,
+    productId: string,
+    fields: Record<string, unknown>,
+  ) =>
+    separate.add(
+      () => actions.configureProduct(app, productId, fields),
+      (other) =>
+        shopApi<Cart>(
+          `/store-api/apps/${encodeURIComponent(app)}/configure`,
+          { productId, fields, revision: other.revision },
+          other.token,
+        ),
+    );
+  /** `line` is the key of a cart line, see `lineKey`. */
+  const quantity = (line: string, q: number) =>
     run(async () => {
-      if (cart) await actions.setQuantity(pid, q);
+      if (cart) await actions.setQuantity(line, q);
     });
   const selection = async (checkout: Selection) => {
     if (!cart) throw new Error(s("empty"));
@@ -347,6 +365,8 @@ export function useStorefrontController({
     company,
     brand,
     actions,
+    separate,
+    configure,
     openBag,
     onMerchant,
     s,

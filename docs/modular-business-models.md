@@ -84,7 +84,8 @@ Several models combine. Each member sees only the entries their role opens, and 
 
 A published model reaches every place where your customers, partners and colleagues work. All
 of them read the same offer, prices, free times and rights, and each order becomes one
-agreement of the published version.
+agreement of the published version. An offer appears under the [name you gave it](#the-name-of-an-offer)
+in the language of the reader; one without a name appears under the ID of its model.
 
 | Surface | What it shows | When it appears |
 | --- | --- | --- |
@@ -124,14 +125,26 @@ The settings of the shop name the version of a model that is on sale (**Active b
 
 *Version 2.0.0 of the power tariff is on sale. Version 1.0.0 is marked as replaced.*
 
-An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
+An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
+
+A composition is bought as a whole and on its own. What counts is the cart that a change results in, so the order in which articles and offers come makes no difference, and neither does the way they take: shop, company order, quick order, reorder, assisted order, point of sale, GraphQL, MCP, UCP or ACP. A change that would put something beside such an offer is refused with the same sentence everywhere, and the cart keeps what it held. The lines of the offer may arrive one after the other; an order needs all of them. Lines can be taken out and quantities lowered at any time, also after the offer has changed. For a choice that does not fit, the shop offers the buyer a second order: it gets a cart of its own, and the first one waits until the buyer returns to it. Both belong to the same buyer: a second order for a company is one for that company as well, a sign-in puts both in the account, and after a sign-out neither can be opened again.
 
 | What happens | Effect |
 | --- | --- |
-| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Change price or terms** in Studio | The next version with other price products, price, tax, currency or `accessTerms` (`days`, `maxUses`). `expectedVersion` names the version that is replaced. |
+| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Change name, price or terms** in Studio | The next version with other price products, price, tax, currency, `accessTerms` (`days`, `maxUses`) or `translations`. `expectedVersion` names the version that is replaced. |
 | `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` or **End the sale** | The sale ends. **Sell again**, a `revise` without changes, puts the offer on sale as a new version. |
 | A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
 | A cart with an earlier version | Is refused until the buyer adds the offer again. |
+
+### The name of an offer
+
+An offer has a name and a short description in each content language of the shop. Write them when you compose a model or later under **Offers** in Studio; in the API and for agents they are `translations`: `{"de-DE": {"name": "Werkstatttag", "description": "Ein Tag an der Werkbank"}}`. A language that states nothing uses the text of the main language, and an empty description stays empty. A name in another language needs one in the main language as well. The texts of an offer are public and stay in its history, so keep data about people out of them. A text with an e-mail address and one that is only a telephone number are refused.
+
+The texts belong to the offer, not to the model. A published model version and its digest stay as they are, whatever its offer is called. Another name is the next version of the offer, like another price: open carts ask the buyer to add the offer again. The next version of a composition keeps the name until you change it. The texts travel with the offer into a sandbox, a release, its manifest and a move to another installation.
+
+The shop, the customer account, the company and the partner portal, Studio, the point of sale and the answers to agents show the name. An order line reads `Werkstatttag – Werkbank` and keeps that text, also on the invoice. Contracts, rentals, bookings and access rights take their name from the order, so they say what the buyer read, even after the offer got another name. An agreement without an order takes the name of the offer version it was made on.
+
+### Models without a version of their own
 
 A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
 
@@ -383,10 +396,22 @@ Checkout loads the model lock the order names. A composed cart contains exactly 
 
 `relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
 lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
-stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
-Other kinds, a circle and a part that is not in the composition are refused. An access right that waits is granted as
+stored with the model, and the reviewed digest covers them. A composition that is used as a part of another one keeps its
+own order there. `parallel` states that two parts do not wait for each other.
+It excludes a dependency between the same two parts, in either direction and also over other parts. The refusal names the
+two parts and the path: `contradictory relations on (physical-goods, digital-access): parallel conflicts with the
+dependency physical-goods -> rental -> digital-access`. Other kinds, a circle and a part that is not in the composition are
+refused. Compiling, previewing, publishing and importing apply the same rules. An access right that waits is granted as
 `pending` and starts by itself once the order is paid (or sold on invoice) and the part before it is fulfilled. In Studio
 you choose the order below the selected models of a new offer.
+
+A model that was published with such a contradiction stays readable, its offer stays on sale and its agreements keep
+their terms: its lines wait as the dependency says. A new version with it is refused, and so is handing the model over to
+another shop. A bundle leaves it out together with every model that contains it, and names them in `omittedDefinitions`.
+
+`POST /api/merchant/commerce/models/relations/validate` checks relations without a model and states for each one whether
+this shop carries it out (`carriedOut`) and, if not, why (`reason`). Publishing decides with the same rule. Studio shows
+the answer beside the order of the parts and under **Which relations this shop carries out**.
 
 ### Models inside models
 

@@ -1,7 +1,7 @@
 /** One-page checkout: server-reviewed selection, explicit purchase and durable provider handoff. */
 import { useLegalText } from "../../../../../frontend/src/shared/i18n/legal-i18n";
 import CheckoutLegal from "../../../../shop/ui/storefront/legal/CheckoutLegal";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   Cart,
   Order,
@@ -30,8 +30,11 @@ export default function CheckoutPanel({
   onCoupons,
   onCart,
   requestError,
+  notice,
   preview = false,
 }: {
+  /** What the shopper should know before the lines, such as another cart that waits. */
+  notice?: ReactNode;
   preview?: boolean;
   requestError?: string;
   cart?: Cart;
@@ -137,6 +140,7 @@ export default function CheckoutPanel({
       {preview && <ChannelPreview />}
       <CheckoutProgress reviewed={reviewed} complete={!!order} />
       <div className="bag-body">
+        {notice}
         <AppSurfaceSlot
           location="cart.summary"
           context={{ itemCount: cart?.lineItems.length ?? 0 }}

@@ -2,6 +2,7 @@
 use crate::auth::SecureRoutes;
 use crate::eis_access;
 use crate::foundation::{App, merchant};
+use crate::localization::language_context;
 use crate::ports::orders_kernel::{capacity, facts, opening};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
@@ -93,6 +94,7 @@ pub(crate) mod holds;
 mod listing;
 mod mandates;
 mod metering;
+pub(crate) mod offer_texts;
 mod offer_versions;
 mod offers;
 mod partner_accounts;
@@ -101,11 +103,12 @@ pub(crate) mod playable;
 mod published;
 mod publishing;
 mod records;
-mod relations;
+pub(crate) mod relations;
 pub(crate) mod release_units;
 pub(crate) mod sale;
 pub(crate) mod sharing;
 mod sold;
+mod sold_names;
 mod view_sources;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
@@ -168,6 +171,9 @@ struct CompileModelReq {
     /// Installed apps whose actions belong to this model. No other app takes part in it.
     #[serde(default)]
     bind_apps: Vec<BindAppReq>,
+    /// The name and the description the offer of this model gets, by content language.
+    #[serde(default)]
+    translations: offer_texts::Texts,
 }
 fn star() -> String {
     "*".into()
@@ -1513,6 +1519,12 @@ async fn list_holder_entitlements(
     Path(holder): Path<String>,
 ) -> Result<Json<Value>> {
     let rows = eis_access::entitlements(&a, &h, &holder).await?;
+    let mut tx = a.core.db.begin_read_snapshot().await?;
+    let rows = sold_names::granted(&mut tx, &tenant(&h)?, rows, |right| {
+        (&right.order_id, &right.id)
+    })
+    .await?;
+    tx.commit().await?;
     Ok(Json(json!({"holderId": holder, "entitlements": rows})))
 }
 
@@ -2193,11 +2205,14 @@ fn custom_model_summary_json(
 
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    Ok(Json(json!({ "models": models_on_sale(&a, &t).await? })))
+    let (locale, _) = language_context(&a, &h).await?;
+    Ok(Json(
+        json!({ "models": models_on_sale(&a, &t, &locale).await? }),
+    ))
 }
 
-/// The business models a shop sells, each in the version on sale, as every visitor reads them.
-async fn models_on_sale(a: &App, t: &str) -> Result<Vec<Value>> {
+/// The business models a shop sells, each in the version on sale, as every visitor reads them in this language.
+async fn models_on_sale(a: &App, t: &str, locale: &str) -> Result<Vec<Value>> {
     let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
     let stored = order_store::list_model_definitions(&mut tx, t).await?;
@@ -2216,7 +2231,11 @@ async fn models_on_sale(a: &App, t: &str) -> Result<Vec<Value>> {
             list.push(builtin_model_summary_json(p, switched_on)?);
         }
     }
-    let list = offer_versions::on_sale_only(&mut tx, t, &stored, list).await?;
+    let reader = offer_texts::Reader {
+        locale,
+        main: &settings.main_locale,
+    };
+    let list = offer_versions::on_sale_only(&mut tx, t, &stored, list, reader).await?;
     tx.commit().await?;
     Ok(list)
 }
@@ -3003,7 +3022,7 @@ async fn eis_execute_core(
             }
         });
     let pre_exec_us = req_started.elapsed().as_micros() as u64;
-    let (receipt, exec_trace): (_, EisExecutionTrace) = execute_eis_verb_traced(
+    let (mut receipt, exec_trace): (_, EisExecutionTrace) = execute_eis_verb_traced(
         &store,
         registry,
         &lock,
@@ -3018,6 +3037,12 @@ async fn eis_execute_core(
     if let Some(order) = attested {
         turns_after_attestation(a, &trace_tenant, &order).await?;
     }
+    let (settings, _) = shop_settings(&a.core, &trace_tenant).await?;
+    let reader = offer_texts::Reader {
+        locale: req_header(h, "x-commerce-locale").unwrap_or_default(),
+        main: &settings.main_locale,
+    };
+    offer_texts::name_answer(&a.core, &trace_tenant, &mut receipt.result, reader).await?;
     let receipt_started = std::time::Instant::now();
     let serialized = serde_json::to_value(&receipt).map_err(internal)?;
     let receipt_encode_us = receipt_started.elapsed().as_micros() as u64;
@@ -3121,9 +3146,10 @@ async fn eis_register_evaluator_http(
 async fn setup_offers(
     store: &PgKernelStore,
     tenant: &str,
-    active: &[BusinessModelRef],
+    settings: &veyndo_shop::Settings,
     offers: Vec<EisSetupOfferInput>,
 ) -> Result<Vec<Value>> {
+    let active = &settings.active_business_models;
     let mut published_offers = Vec::new();
     for o in offers {
         let digest = canonical_sha256(&(&o.id, &o.model_lock_id, o.offer_version, &o.parameters))
@@ -3137,7 +3163,9 @@ async fn setup_offers(
             parameters: o.parameters,
             active: o.active,
         };
-        sale::admit_parameters(&offer.parameters)?;
+        offer_texts::admit(&offer.parameters, settings.languages())?;
+        let texts = offer_texts::TRANSLATIONS;
+        sale::admit_parameters(offer.parameters.iter().filter(|(name, _)| *name != texts))?;
         let lock = store
             .get_model_lock(tenant, &offer.model_lock_id)
             .await
@@ -3300,7 +3328,7 @@ async fn eis_setup_http(
 
     let published_offers = {
         let (settings, _) = shop_settings(&a.core, &t).await?;
-        setup_offers(&store, &t, &settings.active_business_models, req.offers).await?
+        setup_offers(&store, &t, &settings, req.offers).await?
     };
 
     Ok(Json(json!({
@@ -3707,10 +3735,11 @@ fn schema_core(name: &str) -> Option<Value> {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
                 "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"billingPeriods":{"type":"object","description":"How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.","additionalProperties":{"type":"string","enum":BillingInterval::ALL}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
-                "relations":{"type":"array","maxItems":256,"description":"How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.","items":{"type":"object","properties":{"kind":{"type":"string","enum":["depends_on","parallel"]},"from":{"type":"string"},"to":{"type":"string"}},"required":["kind","from","to"],"additionalProperties":false}},
+                "relations":{"type":"array","maxItems":256,"description":"How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.","items":{"type":"object","properties":{"kind":{"type":"string","enum":relations::offered_kinds()},"from":{"type":"string"},"to":{"type":"string"}},"required":["kind","from","to"],"additionalProperties":false}},
                 "bindApps":{"type":"array","maxItems":64,"description":"Installed apps whose actions this model may use. Apps left out take no part in it.","items":{"type":"object","properties":{"app":{"type":"string","minLength":1},"version":{"type":"string","description":"Accepted versions such as ^1.2; the installed one when left out."}},"required":["app"],"additionalProperties":false}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
+                "translations": offer_texts::schema(),
                 "definitions": {"type": "array", "items": {"type": "object"}}
             },
             "required": ["rootId", "definitions"]
@@ -4048,7 +4077,7 @@ pub(crate) async fn invoke_capability(
             Ok(exec_discover_tools(a, h, q.q.as_deref()))
         }
         other if other.starts_with("commerce.offers.") => {
-            offer_versions::invoke(a, &t, other, v).await
+            offer_versions::invoke(a, h, &t, other, v).await
         }
         other if other.starts_with("commerce.authority.") => {
             authority::invoke(a, &t, other, v).await

@@ -2231,6 +2231,13 @@ class CommerceModelsCompileInputRelationsItem:
 
 
 @dataclass
+class CommerceModelsCompileInputTranslationsValue:
+    """Part of the `CommerceModelsCompileInputTranslationsValue` tool contract."""
+    description: Optional[Optional[str]] = field(default=None, metadata={"json": "description"})
+    name: Optional[Optional[str]] = field(default=None, metadata={"json": "name"})
+
+
+@dataclass
 class CommerceModelsCompileInput:
     """Input of the `commerce.models.compile` tool contract."""
     TOOL: ClassVar[str] = "commerce.models.compile"
@@ -2241,6 +2248,7 @@ class CommerceModelsCompileInput:
     preview_only: Optional[bool] = field(default=None, metadata={"json": "previewOnly"})
     relations: Optional[list[CommerceModelsCompileInputRelationsItem]] = field(default=None, metadata={"json": "relations"})
     reviewed_digest: Optional[str] = field(default=None, metadata={"json": "reviewedDigest"})
+    translations: Optional[dict[str, CommerceModelsCompileInputTranslationsValue]] = field(default=None, metadata={"json": "translations"})
     version_req: Optional[str] = field(default=None, metadata={"json": "versionReq"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -2282,6 +2290,13 @@ class CommerceOffersReviseInputAccessTermsValue:
 
 
 @dataclass
+class CommerceOffersReviseInputTranslationsValue:
+    """Part of the `CommerceOffersReviseInputTranslationsValue` tool contract."""
+    description: Optional[Optional[str]] = field(default=None, metadata={"json": "description"})
+    name: Optional[Optional[str]] = field(default=None, metadata={"json": "name"})
+
+
+@dataclass
 class CommerceOffersReviseInput:
     """Input of the `commerce.offers.revise` tool contract."""
     TOOL: ClassVar[str] = "commerce.offers.revise"
@@ -2291,6 +2306,7 @@ class CommerceOffersReviseInput:
     expected_version: Optional[int] = field(default=None, metadata={"json": "expectedVersion"})
     price_products: Optional[dict[str, str]] = field(default=None, metadata={"json": "priceProducts"})
     tax_bps: Optional[int] = field(default=None, metadata={"json": "taxBps"})
+    translations: Optional[dict[str, CommerceOffersReviseInputTranslationsValue]] = field(default=None, metadata={"json": "translations"})
     unit_minor: Optional[int] = field(default=None, metadata={"json": "unitMinor"})
 
 

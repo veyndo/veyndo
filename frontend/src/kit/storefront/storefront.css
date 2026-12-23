@@ -662,6 +662,9 @@
   align-items: baseline;
   gap: 0.5rem;
 }
+.vy-sf-bundle > p {
+  margin: 0;
+}
 .vy-sf-bundle-lines,
 .vy-sf-entitlement-rows,
 .vy-sf-flow-steps {

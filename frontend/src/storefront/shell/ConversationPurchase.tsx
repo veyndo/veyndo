@@ -3,6 +3,8 @@ import { useRef, useState } from "react";
 import { shopApi, type Detail } from "../../shared/api/shop-api";
 import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { useStorefront } from "./StorefrontContext";
+import { addToCart } from "./cart-commands";
+import { orderedAlone } from "./useSeparateOrder";
 import { conversationPurchaseText as text } from "./conversation-purchase-i18n";
 import "../styles/conversation-purchase.css";
 
@@ -11,7 +13,7 @@ export default function ConversationPurchase({
 }: {
   productId: string;
 }) {
-  const { cart, actions, locale, s, openBag } = useStorefront();
+  const { cart, actions, separate, locale, s, openBag } = useStorefront();
   const [detail, setDetail] = useState<Detail>();
   const [variant, setVariant] = useState("");
   const [reviewed, setReviewed] =
@@ -27,8 +29,8 @@ export default function ConversationPurchase({
     setError("");
     try {
       await fn();
-    } catch {
-      setError(failure);
+    } catch (failed) {
+      setError(orderedAlone(failed) ? (failed as Error).message : failure);
     } finally {
       inFlight.current = false;
       setPending(false);
@@ -152,12 +154,16 @@ export default function ConversationPurchase({
                   disabled={pending || cart?.status !== "open"}
                   onClick={() =>
                     void perform(async () => {
-                      setReviewed(
-                        await actions.previewProduct(
-                          selected.id,
-                          selected.min_purchase,
-                        ),
+                      const { id, min_purchase: quantity } = selected;
+                      const moved = await separate.add(
+                        async () =>
+                          setReviewed(
+                            await actions.previewProduct(id, quantity),
+                          ),
+                        (other) =>
+                          addToCart(other, [{ referencedId: id, quantity }]),
                       );
+                      if (moved) setAdded(true);
                     }, text("quoteError"))
                   }
                 >

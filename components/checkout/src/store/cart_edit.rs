@@ -77,6 +77,10 @@ pub async fn candidate(
     if expected.is_some_and(|v| v != c.revision) {
         return Err(conflict("Cart revision changed; reload before editing"));
     }
+    // Every way into the cart ends here, so this is the one place that looks at the cart an edit results in.
+    policy()?
+        .admit_lines(a, &c.tenant, &c.data.items, &items)
+        .await?;
     let (locale, chain) = language_context(a, h).await?;
     let ps = quotes.products(&c.tenant, &chain, &items).await?;
     c.data.items = items

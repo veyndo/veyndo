@@ -1225,6 +1225,9 @@ a.vy-button {
   align-items: baseline;
   gap: 0.5rem;
 }
+.vy-sf-bundle > p {
+  margin: 0;
+}
 .vy-sf-bundle-lines,
 .vy-sf-entitlement-rows,
 .vy-sf-flow-steps {
@@ -2657,6 +2660,7 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 | --- | --- | --- | --- |
 | `bundleId` (host data) | string | yes |  |
 | `title` (host data) | string | yes |  |
+| `description` | string | no |  |
 | `lines` (host data) | object[] | yes |  |
 | `totalPrice` (host data) | number | no |  |
 | `currency` (host data) | string | no |  |
