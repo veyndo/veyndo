@@ -170,7 +170,7 @@ def story(shop, sold, times):
     assert not taken(shop, times.window) and set(owed(shop, order).values()) == {'satisfied'}, owed(shop, order)
     assert stands(shop, order) == {**dict.fromkeys((LOAN, SLOT, START, SERVICE), 'fulfilled'), ACCESS: 'ended', USAGE: 'ended'}, stands(shop, order)
     proven(shop, times.copied)
-    return left(shop, order), list(billed().values()), owed(shop, order), {name: count for name, count in facts(shop, order).items() if name != 'usage.billed'}
+    return left(shop, order), list(billed().values()), owed(shop, order), facts(shop, order)
 
 
 def reviewed(shop, sold):
@@ -244,6 +244,11 @@ def released(shop, stage):
     assert request(f'/api/environments/{stage.tenant}/diff', headers=shop.auth)['changes'] == []
 
 
+def same(told, lived):
+    """Two tellings of the story end alike in their money, their bills, their steps and the facts they recorded."""
+    assert told == lived, [(here, there) for here, there in zip(told, lived) if here != there]
+
+
 def main():
     server = base.Server()
     try:
@@ -262,11 +267,11 @@ def main():
         stage = staged(other)
         pretend = Staged(signed_in(stage), datetime(2031, 3, 10, tzinfo=timezone.utc).timestamp())
         hire = reference(stage, MODEL, relations=SHARED, own=parts)
-        assert story(pretend.shop, hire, pretend) == lived
+        same(story(pretend.shop, hire, pretend), lived)
         check('In a sandbox whose clock goes from month to month the same story ends with the same amounts')
         released(other, stage)
         other = signed_in(other)
-        assert story(other, hire, Live(other, server, 'month')) == lived
+        same(story(other, hire, Live(other, server, 'month')), lived)
         check('After the release the live shop sells the reviewed hire, and the story ends the same way')
     finally:
         server.close()
