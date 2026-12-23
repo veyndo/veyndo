@@ -1116,7 +1116,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "10b09c0b8ea99663bc704f9bd734dc820f4b539a2868d69fb25a272c15942850",
+    "sourceHash": "d8efdd56d1a5af05bfdfbac4eec9c48cd3509acdce98b176036aef1eac7fe6de",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -2198,7 +2198,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "0a786345a479e475db0dd8ab2a6d76d28a1831dcb57f5ab22bc266a6010844fc",
+    "sourceHash": "7232f0afd831a69d6b9f858b310a70107593586b318b1de550fc2133c6470bc7",
     "studio": [
       "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
@@ -3898,7 +3898,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "49c2d20f4e5206e1d5fdef64f8dc6b773533495d0642aa256c9f0f819b9bd238",
+    "sourceHash": "4272c7760deba0eaa07542b71adf060f5595b37ea489b099e582986f653e19aa",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -5040,7 +5040,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "2afade12ccb2a8f154e98274798dabfea45fee32825c835af49d5dd4f6213a20",
+    "sourceHash": "e722f470722f88f2831e2fa39e31a268e1961b52a3aa49c8a5376fe43ab723ab",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5412,7 +5412,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "fb2712383c6be3d4456de5e76c334a59f6ffef7cb57d9fcb110d4d615b283f3f",
+    "sourceHash": "8d2bce29a9e4a603090aa3f664c535036c7f55ff6d981df7f0ef1ebc70f8ace3",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
