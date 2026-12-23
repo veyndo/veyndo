@@ -4,6 +4,7 @@ import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
 import { Stack } from "../../../../../frontend/src/kit/ui";
 import type { GridColumn } from "../../../../../frontend/src/shared/grid/types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeteredAmount } from "../../../../../frontend/src/shared/i18n/meter-units-i18n";
 import { useModularText, type ModularWord } from "./modular-i18n";
 import { useRecordText } from "./record-i18n";
 import type {
@@ -53,6 +54,9 @@ export function useRecordColumns(tools: RecordTools): {
   const { m, stateName, modelName } = useModularText();
   const { r, roleName, riskName } = useRecordText();
   const { locale, date, number } = useLocale();
+  const metered = useMeteredAmount();
+  const units = (count: number, unit: string | null | undefined) =>
+    unit ? metered(count, unit) : number(count);
   const time = (seconds: number) =>
     date(new Date(seconds * 1000).toISOString());
   const money = (minor: number, currency: string | null) =>
@@ -223,7 +227,7 @@ export function useRecordColumns(tools: RecordTools): {
         {
           id: "capacity",
           label: m("capacityColumn"),
-          render: (row) => `${number(row.totalCapacity)} ${row.unit}`,
+          render: (row) => units(row.totalCapacity, row.unit),
         },
         next(pool),
       ],
@@ -248,18 +252,13 @@ export function useRecordColumns(tools: RecordTools): {
               <Stack gap="1" role="list">
                 {row.meters.map((meter) => (
                   <span role="listitem" key={`${meter.source}:${meter.unit}`}>
-                    {number(meter.units)} {meter.unit}
+                    {units(meter.units, meter.unit)}
                     <small className="grid-secondary">{meter.source}</small>
                   </span>
                 ))}
               </Stack>
             ) : (
-              <span>
-                <span>{number(row.totalUnits)}</span>
-                {row.meterUnit && (
-                  <small className="grid-secondary">{row.meterUnit}</small>
-                )}
-              </span>
+              units(row.totalUnits, row.meterUnit)
             ),
         },
         {
@@ -279,8 +278,7 @@ export function useRecordColumns(tools: RecordTools): {
                   row.positions?.map((position) => (
                     <small className="grid-secondary" key={position.key}>
                       {r("position", {
-                        units:
-                          `${number(position.units)} ${position.unit ?? ""}`.trim(),
+                        units: units(position.units, position.unit),
                         amount: money(position.totalMinor, row.currency),
                       })}
                     </small>
@@ -352,7 +350,9 @@ export function useRecordColumns(tools: RecordTools): {
                       ? m("payoutReleased")
                       : row.state === "refunded"
                         ? stateName("refunded")
-                        : m("payoutOpen")}
+                        : share.role === "platform"
+                          ? r("ownShare")
+                          : m("payoutOpen")}
                   </span>
                   {tools.steps(share.actions, tools.party(share.partyId))}
                 </Stack>

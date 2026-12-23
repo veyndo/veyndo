@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use veyndo_core::record_page::{RecordFilter, RecordPage};
 use veyndo_core::{Result, bad};
 
-/// A stored split; `open` while a share waits to be paid out, `refunded` when refunds took back all that waited.
+/// A stored split; `open` while the share of somebody else waits to be paid out, `refunded` when refunds took back all that waited.
 #[derive(Clone, Debug)]
 pub struct SplitRecord {
     pub order_id: String,
