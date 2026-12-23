@@ -1,7 +1,8 @@
-//! Checkout into the kernel: the reviewed composition, the held windows, the agreement of the order and the records its lines start with.
-use super::map_kernel_err;
+//! Checkout into the kernel: what the lines buy from published offers, the held windows, the agreement of the order and the records its lines start with.
 use super::records::{attest_access, attest_rental};
-use crate::ports::orders_kernel::{capacity, document, opening};
+use super::sale::{self, AccessTerms, Sold};
+use super::{internal, map_kernel_err};
+use crate::ports::orders_kernel::{capacity, document, opening, price};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -9,11 +10,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo_checkout::domain::draft_selection::DraftSelection;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::AllocationRow;
-use veyndo_kernel::binding::{Agreement, ModelLock};
+use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationState;
 use veyndo_kernel::store::PgKernelStore;
-use veyndo_kernel::terms::UsageTariff;
+use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_steps::RESERVE_CAPACITY;
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation};
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, mirror_of, order_of};
@@ -52,12 +53,12 @@ struct ModularDetails {
 /// The windows of an order by line, held in the kernel before its agreement is committed.
 type Windows = BTreeMap<String, AllocationRow>;
 
-/// Hold every window the lines need: one booked before by its `alloc:` id, or a new one.
+/// Hold every window the lines need: one the cart reserved, named by its `alloc:` id, or a new one.
 /// Resources are taken in one order, so two orders for the same resources wait for each other instead of blocking.
 async fn hold_windows(
     tx: &mut PgConnection,
     tenant: &str,
-    order_id: &str,
+    (order_id, cart): (&str, &str),
     obligations: &[Obligation],
 ) -> Result<Windows> {
     let mut lines: Vec<&Obligation> = obligations
@@ -74,7 +75,7 @@ async fn hold_windows(
     for line in lines {
         let resource = line.subject.id.as_str();
         if let Some(booked) = resource.strip_prefix("alloc:") {
-            let row = capacity::attach(&mut *tx, tenant, booked, order_id).await?;
+            let row = capacity::attach(&mut *tx, tenant, booked, order_id, Some(cart)).await?;
             windows.insert(line.line_id.clone(), row);
             continue;
         }
@@ -97,6 +98,7 @@ async fn hold_windows(
             id: &format!("cap_{order_id}_{}", line.line_id),
             resource_key: resource,
             order: Some(order_id),
+            holder: None,
             starts_at: term.start_epoch_secs,
             ends_at: term.end_epoch_secs,
             quantity: i32::try_from(line.quantity)
@@ -108,16 +110,49 @@ async fn hold_windows(
     Ok(windows)
 }
 
+/// The lines of a composed order that wait for another part, by the relations of its model. Access on such a line starts
+/// pending and is activated once its turn has come.
+async fn waiting_lines(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<BTreeSet<String>> {
+    let obligations = PgKernelStore::list_obligations_in_conn(tx, tenant, &agreement.id)
+        .await
+        .map_err(map_kernel_err)?;
+    Ok(obligations
+        .into_iter()
+        .filter(|(_, node)| node.state == ObligationState::Pending)
+        .map(|(_, node)| node.node_key)
+        .collect())
+}
+
+/// The time and uses the published terms give an access right that starts now.
+fn access_span(terms: AccessTerms) -> (Option<i64>, Option<i64>, Option<i64>) {
+    let from = chrono::Utc::now().timestamp();
+    let until = terms.days.map(|days| from + i64::from(days) * 86_400);
+    (until.map(|_| from), until, terms.max_uses.map(i64::from))
+}
+
+/// What the records of an order start from.
+struct Start<'a> {
+    holder: &'a str,
+    /// Whether the order is paid or sold on credit. Access waits for its payment otherwise, and for its turn in the model.
+    unlocked: bool,
+    sold: &'a Sold,
+}
+
 /// Create the entitlements and rentals the lines start with, and attest them and the held windows.
 async fn attach_fulfilment_records(
     tx: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
-    holder_id: &str,
+    start: &Start<'_>,
     obligations: &[Obligation],
     windows: &Windows,
 ) -> Result<Vec<AttachedRecord>> {
     let order_id = order_of(agreement);
+    let waiting = waiting_lines(&mut *tx, tenant, agreement).await?;
     let mut records = Vec::new();
     for ob in obligations {
         let line = Some(ob.line_id.as_str());
@@ -127,17 +162,18 @@ async fn attach_fulfilment_records(
                     "{}:{}:{}",
                     ob.subject.source, ob.subject.resource_type, ob.subject.id
                 );
+                let (from, until, uses) = access_span(start.sold.access(&ob.line_id)?);
                 let ent = order_store::grant_entitlement(
                     &mut *tx,
                     tenant,
                     &format!("ent_{}_{}", order_id, ob.line_id),
                     order_id,
                     &subject_key,
-                    holder_id,
-                    true,
-                    ob.term.map(|t| t.start_epoch_secs),
-                    ob.term.map(|t| t.end_epoch_secs),
-                    None,
+                    start.holder,
+                    start.unlocked && !waiting.contains(&ob.line_id),
+                    from,
+                    until,
+                    uses,
                 )
                 .await?;
                 attest_access(&mut *tx, tenant, agreement, &ent, line, "grant").await?;
@@ -184,16 +220,30 @@ async fn attach_fulfilment_records(
     Ok(records)
 }
 
+/// Commit a window to the agreement of its order and attest it there.
+pub(super) async fn agreement_window(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    window: &AllocationRow,
+) -> Result<()> {
+    let id = std::slice::from_ref(&window.id);
+    PgKernelStore::commit_allocations_in_conn(&mut *tx, tenant, &agreement.id, id)
+        .await
+        .map_err(map_kernel_err)?;
+    attest_window(tx, tenant, agreement, window, None, false).await
+}
+
 /// Attest a held window on the capacity line of an order.
-pub(super) async fn attest_window(
+async fn attest_window(
     tx: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
     window: &AllocationRow,
     line: Option<&str>,
     may_add: bool,
-) -> Result<bool> {
-    let written = kernel()?
+) -> Result<()> {
+    kernel()?
         .attest(
             tx,
             tenant,
@@ -217,137 +267,8 @@ pub(super) async fn attest_window(
                 key: &format!("capacity:{}:reserved", window.id),
             },
         )
-        .await?;
-    Ok(written.is_some())
-}
-
-/// Whether a metered cart line names the unit and the included units its published tariff bills.
-fn states_agreed_usage(tariff: Option<&Value>, unit: &str, included: u64) -> bool {
-    tariff.is_none_or(|published| {
-        serde_json::from_value::<UsageTariff>(published.clone()).is_ok_and(|tariff| {
-            tariff.unit.as_deref() == Some(unit) && tariff.included_units == included
-        })
-    })
-}
-
-/// A composed order has one immutable lock. Never let a partial selection,
-/// different version or changed commercial term fall through to the DTC path.
-async fn checkout_composition(
-    tx: &mut PgConnection,
-    tenant: &str,
-    items: &[veyndo_pricing::cart::Item],
-    order_id: &str,
-) -> Result<Option<ModelLock>> {
-    use veyndo_pricing::offer::{ChargeKind, CommitmentKind};
-    let Some(id) = items
-        .iter()
-        .filter_map(|i| i.offer.as_ref()?.offer_id.strip_prefix("offer:"))
-        .find(|id| id.contains('@'))
-    else {
-        return Ok(None);
-    };
-    let lock = PgKernelStore::get_model_lock_in_conn(&mut *tx, tenant, id)
         .await
-        .map_err(map_kernel_err)?;
-    let params = &lock.definition.parameters;
-    if !params.contains_key("composedOf") || items.len() != lock.definition.obligations.len() {
-        return Err(conflict(
-            "checkout requires one complete published composition",
-        ));
-    }
-    let prices: BTreeMap<String, String> = serde_json::from_value(
-        params
-            .get("priceProducts")
-            .cloned()
-            .unwrap_or_else(|| json!({})),
-    )
-    .map_err(|e| bad(e.to_string()))?;
-    let mut seen = BTreeSet::new();
-    for item in items {
-        let offer = item
-            .offer
-            .as_ref()
-            .ok_or_else(|| conflict("unbound item in composed order"))?;
-        if offer.offer_id.strip_prefix("offer:") != Some(id)
-            || offer.offer_version != 1
-            || offer.subject.tenant != tenant
-            || !seen.insert(&offer.line_id)
-        {
-            return Err(conflict("inconsistent offer identity"));
-        }
-        let node = lock
-            .definition
-            .obligations
-            .iter()
-            .find(|node| node.node_key == offer.line_id)
-            .ok_or_else(|| conflict("unknown offer line"))?;
-        let line: veyndo_host::profile::CommitmentSpec =
-            serde_json::from_value(node.payload.clone()).map_err(|e| bad(e.to_string()))?;
-        let expected = match line.commitment.as_str() {
-            "deliver" => CommitmentKind::Deliver,
-            "grant_access" => CommitmentKind::GrantAccess,
-            "reserve_window" => CommitmentKind::ReserveWindow,
-            "loan_and_return" => CommitmentKind::LoanAndReturn,
-            "meter_usage" => CommitmentKind::ProcessUsage,
-            code => CommitmentKind::Custom { code: code.into() },
-        };
-        let timing_matches =
-            |t: &veyndo_pricing::offer::ChargeTiming| json!(t) == json!(line.timing);
-        let matches_charge = match &offer.charge {
-            ChargeKind::Once => line.charge == "once",
-            ChargeKind::Recurring { period, timing } => {
-                line.charge == "recurring"
-                    && line.period.as_ref() == Some(period)
-                    && timing_matches(timing)
-            }
-            ChargeKind::Metered {
-                unit,
-                included,
-                timing,
-            } => {
-                line.charge == "usage"
-                    && timing_matches(timing)
-                    && states_agreed_usage(line.tariff.as_ref(), unit, *included)
-            }
-            ChargeKind::Milestone { schedule } => {
-                line.charge == "milestone" && schedule == "acceptance"
-            }
-        };
-        if let Some(product) = prices.get(&line.line_id) {
-            if product != &item.id {
-                return Err(conflict("price product changed"));
-            }
-        } else if line.resource_type != "catalog_product" {
-            return Err(conflict("bind a price product before storefront checkout"));
-        }
-        if expected != offer.commitment
-            || !matches_charge
-            || (line.requires_slot && offer.term.is_none())
-            || (line.resource_type == "catalog_product"
-                && (offer.subject.source != "catalog" || offer.subject.id != item.id))
-        {
-            return Err(conflict("order differs from reviewed offer"));
-        }
-        if line.resource_type == "capacity_window" {
-            let alloc_id = offer
-                .subject
-                .id
-                .strip_prefix("alloc:")
-                .ok_or_else(|| conflict("reservation required"))?;
-            let alloc = capacity::attach(&mut *tx, tenant, alloc_id, order_id).await?;
-            let term = offer.term.ok_or_else(|| conflict("time window required"))?;
-            if line.resource_key.as_ref() != Some(&alloc.resource_key)
-                || alloc.starts_at != term.start_epoch_secs
-                || alloc.ends_at != term.end_epoch_secs
-                || i64::from(alloc.quantity) != i64::from(item.quantity)
-            {
-                return Err(conflict(
-                    "reservation differs from reviewed resource or term",
-                ));
-            }
-        }
-    }
-    Ok(Some(lock))
+        .map(drop)
 }
 
 /// Commit the kernel agreement of a placed order with its obligations, held windows and receivable, and start its records.
@@ -368,11 +289,23 @@ pub(crate) async fn bind_checkout_obligations(
         return Ok(());
     }
     let lines = opening::line_kinds(&parsed.obligations);
-    let model_lock = match checkout_composition(tx, tenant, items, &order_id).await? {
-        Some(lock) => lock,
-        None => opening::order_lock(&mut *tx, tenant, &draft.model_id, &lines).await?,
+    let sold = sale::read(&mut *tx, tenant, items).await?;
+    let (model_lock, offer) = match sold.composition(items)? {
+        // The published offer a composition was sold as is the one its agreement is quoted on.
+        Some((offer, lock)) => (lock.clone(), Some((offer.id.clone(), offer.version))),
+        None => {
+            let lock = opening::order_lock(&mut *tx, tenant, &draft.model_id, &lines).await?;
+            (lock, None)
+        }
     };
-    let windows = hold_windows(&mut *tx, tenant, &order_id, &parsed.obligations).await?;
+    sold.admits_prices(&draft.currency, || {
+        price::line_prices(order, &draft.currency)
+    })?;
+    let cart = draft.cart_id.as_str();
+    let windows = hold_windows(&mut *tx, tenant, (&order_id, cart), &parsed.obligations).await?;
+    sold.admits_windows(items, &windows)?;
+    // The cart ends here, and with it whatever else it holds.
+    capacity::release_cart(&mut *tx, tenant, cart, None).await?;
     let allocations: Vec<String> = windows.values().map(|window| window.id.clone()).collect();
     let agreement = opening::open(
         &mut *tx,
@@ -388,6 +321,7 @@ pub(crate) async fn bind_checkout_obligations(
             lines: &parsed.obligations,
             allocations: &allocations,
             origin: opening::Origin::Checkout,
+            offer: offer.as_ref().map(|(id, version)| (id.as_str(), *version)),
         },
         &model_lock,
     )
@@ -397,11 +331,16 @@ pub(crate) async fn bind_checkout_obligations(
     if parsed.obligations.is_empty() {
         return Ok(());
     }
+    let start = Start {
+        holder: &draft.buyer_ref,
+        unlocked: access_unlock::unlocks(order),
+        sold: &sold,
+    };
     let records = attach_fulfilment_records(
         &mut *tx,
         tenant,
         &agreement,
-        &draft.buyer_ref,
+        &start,
         &parsed.obligations,
         &windows,
     )
@@ -418,8 +357,7 @@ pub(crate) async fn bind_checkout_obligations(
         })
         .count();
     let agreement_id = mirror_of(&agreement);
-    let obligations_val =
-        serde_json::to_value(&parsed.obligations).map_err(|e| bad(e.to_string()))?;
+    let obligations_val = serde_json::to_value(&parsed.obligations).map_err(internal)?;
     order_store::bind_agreement(
         &mut *tx,
         tenant,

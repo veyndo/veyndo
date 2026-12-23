@@ -1,6 +1,6 @@
 # veyndo-marketing
 
-Rules, coupons, promotions, flows and sales channels. The server routes in
+Rules, coupons, promotions, flows, the named inputs of a shop and sales channels. The server routes in
 [`src/marketing`](../../src/marketing/README.md) delegate to this crate; the
 automation guide in [`docs/automation.md`](../../docs/automation.md) describes
 the contracts.
@@ -27,7 +27,7 @@ component calls it for the `automation.save` steps of a work plan.
 
 ## Records of other components
 
-Marketing owns rules, promotions, flows, flow jobs and sales channels. It reads and
+Marketing owns rules, promotions, flows, flow jobs, named inputs and sales channels. It reads and
 changes other components' rows only through their owners:
 
 - Components it depends on are called directly on marketing's connection: catalog

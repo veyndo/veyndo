@@ -132,6 +132,10 @@ with CPU, memory and network of the machine and the share of the run in which th
 host waited for its disk or a processor (`dockerHost`). Latencies of a host that waited
 say nothing about the server.
 
+Every result file states `"acceptance": {"twoHosts": false, …}` and the command ends with the
+same sentence: the server, PostgreSQL and all clients share one machine, so a run here is no
+acceptance for two hosts, whatever its numbers.
+
 The server runs with production defaults; `--server-env NAME=VALUE` changes one and is
 recorded in the result. With the defaults, the concurrency admission of one shop refuses most
 buyers of the hot SKU before they compete

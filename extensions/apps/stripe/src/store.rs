@@ -377,3 +377,16 @@ pub async fn delete_operation(
         .execute(&mut **tx).await?;
     Ok(())
 }
+
+/// Drops capture reservations Stripe's captured total does not contain. A request older than a minute has either
+/// arrived or never will, so its amount is free again.
+pub async fn drop_missing_captures(
+    tx: &mut Tx<'_>,
+    (t, env, attempt): (&str, &str, &str),
+    confirmed: &[String],
+) -> Outcome<()> {
+    sqlx::query("DELETE FROM connector_stripe_operations WHERE tenant=$1 AND environment=$2 AND attempt_id=$3 AND kind='capture' AND object_id<>ALL($4) AND created_at<now()-interval '60 seconds'")
+        .bind(t).bind(env).bind(attempt).bind(confirmed)
+        .execute(&mut **tx).await?;
+    Ok(())
+}

@@ -2624,6 +2624,50 @@
         "x-veyndo-source": "src/routes.rs"
       }
     },
+    "/store-api/commerce/capacity/release": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityRelease",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/commerce/capacity/reserve": {
       "post": {
         "operationId": "postStoreCommerceCapacityReserve",
@@ -3937,7 +3981,7 @@
             "type": "string"
           },
           "terms": {
-            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
             "type": [
               "object",
               "null"

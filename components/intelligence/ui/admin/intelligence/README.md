@@ -39,8 +39,12 @@ Run `npm run build`, `npm test`, `npm run test:coverage` and `npm run architectu
 
 The connected cognition editors use native APIs: `EvidenceReview.tsx` reviews
 current document-bound claims; `GuardrailSettings.tsx` edits canonical commerce
-settings and currency scales; `ExperimentStudio.tsx` registers and controls native
-layout experiments with clear preliminary/final readouts. Each uses the shared
+settings and currency scales; `GoalPanel.tsx` states goals with their limits, budget
+and deadline; `ExperimentStudio.tsx` registers and controls native layout experiments,
+`ExperimentAutomation.tsx` shows the counted signal a suggestion rests on, and
+`ExperimentResult.tsx` the one result with sample, interval, limits and assumptions.
+`experiment-types.ts` and `experiment-format.ts` hold what the server answers and how
+amounts and shares are written. Each uses the shared
 typed four-language vocabulary. Revision and permission failures remain visible.
 See [cognitive commerce](../../../../../docs/cognitive-commerce.md) for tested scope.
 

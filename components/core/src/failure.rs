@@ -145,6 +145,12 @@ impl Failure {
         error.2.reasons = Some(Box::new(json!(reasons)));
         error
     }
+    /// A service the named part of the request needs is not running; the same request can succeed later.
+    pub fn unavailable_at(pointer: &str, detail: String) -> Self {
+        let mut error = Self::new(StatusCode::SERVICE_UNAVAILABLE, detail);
+        error.2.pointer = Some(pointer.into());
+        error
+    }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
         error.2.kind = Kind::RevisionConflict;

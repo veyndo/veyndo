@@ -47,7 +47,10 @@ impl SettingsGuards for Guards {
         t: &'a str,
         settings: &'a Settings,
     ) -> PortFuture<'a, ()> {
-        Box::pin(payments::capture_configuration::validate(tx, t, settings))
+        Box::pin(async move {
+            marketing::answers_in_cart(tx, t, &serde_json::json!(settings)).await?;
+            payments::capture_configuration::validate(tx, t, settings).await
+        })
     }
     fn business_models<'a>(
         &'a self,

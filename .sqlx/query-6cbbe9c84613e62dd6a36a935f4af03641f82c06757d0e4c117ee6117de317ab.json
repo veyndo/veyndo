@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO automation_inputs(tenant,id,data) SELECT $2,id,data FROM automation_inputs WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6cbbe9c84613e62dd6a36a935f4af03641f82c06757d0e4c117ee6117de317ab"
+}

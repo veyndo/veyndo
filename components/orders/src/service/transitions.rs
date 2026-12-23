@@ -3,10 +3,13 @@ use crate::domain::open_obligations::{is_unfinished, refusal};
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
 use crate::domain::order_patches::{Revised, Stated, strip_cart_token};
-use crate::domain::order_transitions::{cancellation_blocker, delivery, payment};
+use crate::domain::order_transitions::{cancellation_blocker, delivery, payment, refund};
 use crate::domain::order_workflow::{admitted_edge, finishes, guard, settles_payment};
+use crate::domain::returns::{at_home, receive};
+use crate::domain::shown_facts::shown;
 use crate::ports::kernel;
-use crate::service::kernel_lifecycle as lifecycle;
+use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
+use crate::service::{return_steps, withdrawals};
 use crate::store::machine::machine_conn;
 use crate::store::order_mutation::{self, Tx};
 use crate::types::events::StateChanged;
@@ -34,7 +37,14 @@ fn reason(h: &RequestContext, edge: &MachineEdge, o: &Value) -> Option<&'static 
     veyndo_app_model::native_lifecycle::reason(edge, o, |p| permit(h, p).is_ok())
 }
 
-/// A requested order, payment or delivery transition at the revision it was shown.
+/// Why an order ends: somebody asked for it, or its whole contract was withdrawn and everything is back.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ending {
+    Asked,
+    Withdrawn,
+}
+
+/// A requested order, payment, delivery or return transition at the revision it was shown.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct TransitionRequest {
@@ -51,6 +61,12 @@ pub struct TransitionRequest {
     tracking_code: Value,
     tracking_url: Value,
     delivery_index: Value,
+    /// What the shop paid back without a provider.
+    #[serde(deserialize_with = "lenient")]
+    amount_minor: Option<i64>,
+    /// The withdrawal whose goods are back.
+    #[serde(deserialize_with = "lenient")]
+    return_id: Option<String>,
 }
 
 /// Moves the order itself along an admitted edge: the guards decide, an ended order gives everything back,
@@ -62,12 +78,13 @@ async fn move_order(
     (machine, edge): (&OrderMachine, &MachineEdge),
     from: &Value,
     o: &mut Value,
-    goods_back: bool,
+    ending: Ending,
 ) -> Result<()> {
     let target = edge.to.as_str();
-    let native = guard(o, machine, "order", target)
-        .filter(|reason| !(goods_back && *reason == "returnFirst"));
-    let policy = reason(h, edge, o);
+    // The end of a withdrawn contract is a fact and no request somebody needs a right for.
+    let asked = ending == Ending::Asked;
+    let native = guard(o, machine, "order", target).filter(|_| asked);
+    let policy = reason(h, edge, o).filter(|_| asked);
     // What an unfinished order still owes is named by its agreement.
     let finishing = finishes(machine, target);
     let unfinished = finishing && native.is_some_and(is_unfinished);
@@ -83,7 +100,7 @@ async fn move_order(
         return Err(conflict(refused.unwrap_or("Invalid order transition")));
     }
     if target == "cancelled" {
-        cancel(tx, h, (t, id), from, o, goods_back).await?;
+        cancel(tx, h, (t, id), from, o, ending).await?;
     }
     if finishing {
         complete(tx, (t, id), from, o, native).await?;
@@ -92,16 +109,19 @@ async fn move_order(
 }
 
 /// Ends the order: stock, company budget, time windows and the open receivable are free again. Goods that were shipped
-/// and came back are not sellable by themselves; the shop puts them into stock once it has seen them.
+/// and came back are not sellable by themselves; the shop puts them into stock once it has seen them. A withdrawal
+/// freed the goods that never left when it was accepted.
 async fn cancel(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (t, id): (&str, &str),
     from: &Value,
     o: &mut Value,
-    goods_back: bool,
+    ending: Ending,
 ) -> Result<()> {
-    if !goods_back && let Some(reason) = cancellation_blocker(o) {
+    if ending == Ending::Asked
+        && let Some(reason) = cancellation_blocker(o)
+    {
         return Err(conflict(reason));
     }
     kernel()?.ensure_agreement(&mut *tx, t, from).await?;
@@ -111,13 +131,19 @@ async fn cancel(
     if view::<OrderControl>(from).b2b.is_some() {
         crate::ports::budgets()?.release(&mut *tx, h, t, id).await?;
     }
-    if !goods_back {
-        crate::ports::reservations()?
-            .release(&mut *tx, t, id)
-            .await?;
+    if ending == Ending::Asked {
+        let stock = crate::ports::reservations()?;
+        match at_home(from) {
+            None => stock.release(&mut *tx, t, id).await?,
+            Some(free) => stock.release_part(&mut *tx, t, id, &free).await?,
+        }
     }
     let currency = lifecycle::price(from)?.1;
     lifecycle::ended(&mut *tx, t, id, &currency, "cancelled").await?;
+    // Money that arrived and went back stays on record.
+    if shown(from).captured_minor > 0 {
+        return Ok(());
+    }
     merge(field(o, "payment")?, Stated { state: "cancelled" })
 }
 
@@ -157,23 +183,22 @@ pub async fn apply(
     body: &Value,
     request_key: Option<&str>,
 ) -> Result<Applied> {
-    change(tx, h, (t, id), body, request_key, false).await
+    let applied = change(tx, h, (t, id), body, request_key, Ending::Asked).await?;
+    // The last goods or the last money of a withdrawn contract end its order.
+    let ended = withdrawals::conclude(tx, h, (t, id)).await?;
+    Ok(ended.unwrap_or(applied))
 }
 
-/// Cancels an order under a withdrawal the shop accepted. `goods_back`: what was shipped came back, so it no longer
-/// stands in the way.
+/// Cancels an order whose withdrawn goods are back and whose money was returned.
 pub(crate) async fn cancel_withdrawn(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (t, id): (&str, &str),
-    (order, request): (&Value, &str),
-    goods_back: bool,
-) -> Result<()> {
+    order: &Value,
+) -> Result<Applied> {
     let revision = view::<OrderControl>(order).revision;
     let body = json!({"kind":"order","state":"cancelled","revision":revision});
-    change(tx, h, (t, id), &body, Some(request), goods_back)
-        .await
-        .map(drop)
+    change(tx, h, (t, id), &body, None, Ending::Withdrawn).await
 }
 
 async fn change(
@@ -182,7 +207,7 @@ async fn change(
     (t, id): (&str, &str),
     body: &Value,
     request_key: Option<&str>,
-    goods_back: bool,
+    ending: Ending,
 ) -> Result<Applied> {
     let input: TransitionRequest = view(body);
     let mut o: Value = order_mutation::lock_data(&mut *tx, t, id)
@@ -213,7 +238,35 @@ async fn change(
             )
             .ok_or(conflict("Invalid order transition"))?;
             let along = (&machine, edge);
-            move_order(&mut *tx, h, (t, id), along, &from, &mut o, goods_back).await?;
+            move_order(&mut *tx, h, (t, id), along, &from, &mut o, ending).await?;
+        }
+        "return" => {
+            let returned = input.return_id.as_deref().ok_or(bad("Return required"))?;
+            if target != "received" {
+                return Err(conflict("Invalid return transition"));
+            }
+            let entry = receive(&mut o, returned)?;
+            kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
+            return_steps::received(&mut *tx, t, id, &entry).await?;
+            lifecycle::parcels_settled(&mut *tx, t, id, &o, &format!("{returned}:back")).await?;
+            withdrawals::record(&mut *tx, h, t, &mut o, &entry).await?;
+            return Ok(Applied {
+                order: o,
+                machine,
+                machine_revision,
+            });
+        }
+        "payment" if target == "refunded" => {
+            let amount_minor = input.amount_minor.ok_or(bad("Refund amount required"))?;
+            let total = refund(&mut o, amount_minor)?;
+            kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
+            let receipt = Receipt {
+                key: &format!("manual:{}:{total}", revision + 1),
+                amount_minor,
+                currency: &lifecycle::price(&from)?.1,
+                source: "merchant",
+            };
+            lifecycle::refunded(&mut *tx, t, id, receipt).await?;
         }
         "payment" => {
             if let Some(reason) = guard(&o, &machine, kind, target) {
@@ -232,7 +285,7 @@ async fn change(
             kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
             lifecycle::parcel(&mut *tx, t, id, &o, index, revision + 1).await?;
         }
-        _ => return Err(bad("Kind must be payment or delivery")),
+        _ => return Err(bad("Kind must be order, payment, delivery or return")),
     }
     merge(
         &mut o,
@@ -255,9 +308,15 @@ async fn change(
     } else {
         before.delivery(index).state
     };
+    // A refund of a part leaves the payment partly refunded, whatever the request called it.
+    let payment_state = view::<OrderControl>(&o).payment.state;
+    let target = match kind {
+        "payment" => payment_state.as_str().unwrap_or(target),
+        _ => target,
+    };
     order_mutation::persist(&mut *tx, t, h, &mut o, order_mutation::Audit {
         kind:"transition",
-        data:json!({"kind":kind,"state":target,"revision":revision+1,"trackingCode":input.tracking_code,"trackingUrl":input.tracking_url,"deliveryIndex":input.delivery_index,"requestKey":request_key,"lifecycle":if kind=="order" {machine.transitions.iter().find(|e|e.to==target && e.from==before.state).and_then(|e|e.policy.as_ref())} else {None}}),
+        data:json!({"kind":kind,"state":target,"revision":revision+1,"trackingCode":input.tracking_code,"trackingUrl":input.tracking_url,"deliveryIndex":input.delivery_index,"amountMinor":input.amount_minor,"requestKey":request_key,"lifecycle":if kind=="order" {machine.transitions.iter().find(|e|e.to==target && e.from==before.state).and_then(|e|e.policy.as_ref())} else {None}}),
         event_kind,
         event:StateChanged{order_id:id,kind,from:from_state.as_str(),state:target,revision:revision+1,request_key,order:event_order},
     }).await?;

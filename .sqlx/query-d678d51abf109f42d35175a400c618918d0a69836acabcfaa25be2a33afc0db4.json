@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.kernel_ledger_accounts a SET holder_ref = $3\n               WHERE a.tenant = $1 AND a.holder_ref = $4 AND (a.agreement_id = $2 OR a.id IN (\n                 SELECT e.account_id FROM public.kernel_ledger_transactions t\n                 JOIN public.kernel_ledger_entries e ON e.tenant = t.tenant AND e.transaction_id = t.id\n                 WHERE t.tenant = $1 AND t.agreement_id = $2))\n               RETURNING a.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_accounts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d678d51abf109f42d35175a400c618918d0a69836acabcfaa25be2a33afc0db4"
+}

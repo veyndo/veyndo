@@ -325,12 +325,13 @@ requires current catalog/settings rights, an explicit product corridor and a dai
 unique-SKU quota. Default limits are ±5% and 20 products per UTC day. The original
 daily price and currency prevent repeatedly compounding a permitted adjustment.
 Native transactional apply rechecks settings/product revisions, guardrails and
-budgets; preview is not execution. There is no autonomous recurring merchant-goal
-worker in this slice.
+budgets; preview is not execution. Goals of the merchant with their own budget and
+limits belong to [experiments](knowledge-workspace.md#goals-and-experiments); no goal
+changes prices.
 
 ## Controlled experiments and private preferences
 
-An approved experiment can opt into worker automation (`automation.finish`, `automation.apply` in its immutable design): the agent worker lane completes it at the horizon, saves the final readout after settlement and may fix the proved treatment as the shop layout mode. See [the guide](knowledge-workspace.md#experiments-that-run-themselves).
+A goal (`intelligence_goals`) holds a measure, limits, a budget and a deadline; its budget is one kernel mandate, and every start and publication reserves the amount per step in the transaction that changes the experiment. The agent worker lane completes an approved experiment at the horizon (`automation.finish`), stops it when a limit of its goal breaks, saves the final readout after settlement, may publish a proved treatment (`automation.apply`, goal required) and restores the layout before when a limit breaks during the watch. See [the guide](knowledge-workspace.md#goals-and-experiments).
 
 Studio **Shop knowledge → Experiments** creates immutable preregistrations for two
 native layouts, one channel/currency, horizon, settlement delay, minimum arm size,
@@ -347,7 +348,8 @@ Erasure invalidates inference and the published graph result rather than hiding
 attrition. Repeated reports cannot manufacture additional final looks. This assumes
 independent cart units; repeated buyers/interference and unrecorded late returns
 remain limitations. No actual commerce uplift has been established by synthetic
-transport tests. Switchbacks, contribution-margin outcomes and automatic goal
+transport tests. A goal can limit the margin after unit costs, but the margin is not
+a measure an experiment can prove. Switchbacks, prices as arms and automatic goal
 selection are not implemented.
 
 Customer profile controls save a typed private graph only with personalization
@@ -421,7 +423,7 @@ price change. Transport fixtures separately test denials and malformed output.
 | Modern serving/tool use | Configurable self-hosted protocol, routing, admission, read rounds, progress SSE | Real deployment/throughput; token streaming; generic write proposals |
 | Provenance ontology | Typed nodes/time/history; on-demand and opt-in document-event extraction/review; bounded public graph retrieval | Continuous product/review/return/support extraction with privacy gates (document events already use the native Flow worker) |
 | Verified autonomy | Native price corridors, margin/budget checks and exact extracted predicates | Broader actions and recurring goal execution |
-| Causal learning | Native layout holdouts/CUPED/delayed net-cash readout | Switchbacks, recorded-return/CM metrics, actual live evaluation |
+| Causal learning | Native layout holdouts/CUPED/delayed net-cash and paid-order readout; one result with interval and assumptions | Switchbacks, CM metrics, actual live evaluation |
 | Intent navigation | Saved typed current-public-fact predicates in native categories, Store API/MCP listing, localized editor and staging | Multi-hop intent resolution, benchmarked semantic quality and richer query language |
 | Claim compiler | Exact current confirmed statement admission; private native Storyfront bridge | Every generated/edited prose claim must bind its original native knowledge path |
 | Agent offers | Signed native facts; existing authoritative checkout | Constrained bundle/quantity/delivery negotiation and reservation contracts |
@@ -429,7 +431,7 @@ price change. Transport fixtures separately test denials and malformed output.
 | Retouren/reviews feedback | Node types declared | Actual feedback intake, size advice proposal and return-rate experiment |
 | Private customer memory | Consent-bound cart graph and explicit AI sharing/export/delete | Customer-owned cross-device memory with complete privacy lifecycle |
 | Graph-native apps | Optional namespaced node/edge mappings over selected native app fields/references; current revisions and grants; one Studio/agent manifest and API/MCP/planner consumer | Unstructured app extraction, product-fact source admission and global semantic traversal |
-| Merchant goals | Existing approved proposals | Durable observe→hypothesis→experiment→proposal loop and progress UI |
+| Merchant goals | Goal with limits, kernel budget and deadline; counted signal → experiment → publication → watch, kept as experience for the next suggestion | Goals beyond layouts and page variants |
 | Infrastructure recommendations | Existing Rust/PG17/RLS/outbox/cache/lease/CDN contracts remain | PG18 upgrade, generated OpenAPI, OTEL export, analytic projection, CoW staging; measured sharding strategy |
 
 These remaining items must extend their existing owners. Do not introduce another

@@ -537,20 +537,10 @@ pub fn decided(example: &Value) -> String {
     plain.to_string()
 }
 
-/// Whether a version changes code and an example its parent froze. New examples may come with the code.
-pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
+/// Whether a version misses or changes an example of the version before it. New examples may join; a label may change.
+/// It does not matter whether the code changes as well: the next version could change it against fewer examples.
+pub fn loses_examples(before: &Value, after: &Value) -> bool {
     let (before, after) = (stated(before), stated(after));
-    let code = |m: &Judged| {
-        json!([
-            m.commerce_hooks.get("source"),
-            m.commerce_hooks.get("program"),
-            m.configuration.get("wasmSource"),
-            m.price_rules
-                .iter()
-                .map(|r| r.get("source"))
-                .collect::<Vec<_>>(),
-        ])
-    };
     let examples = |m: &Judged| -> BTreeSet<String> {
         [
             m.capability.get("examples"),
@@ -566,13 +556,12 @@ pub fn rewrites_examples(before: &Value, after: &Value) -> bool {
         .map(decided)
         .collect()
     };
-    code(&before) != code(&after) && !examples(&before).is_subset(&examples(&after))
+    !examples(&before).is_subset(&examples(&after))
 }
 /// The members of a definition an author of code is judged by.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Judged {
-    commerce_hooks: Map<String, Value>,
     configuration: Map<String, Value>,
     capability: Map<String, Value>,
     price_rules: Vec<Map<String, Value>>,
@@ -748,7 +737,7 @@ mod tests {
     }
 
     #[test]
-    fn code_and_a_frozen_example_never_change_together() {
+    fn a_frozen_example_stays_with_and_without_a_change_of_the_code() {
         assert_eq!(
             decided(&json!({"id":"a","label":{"en":"A"},"cost":[5.0,1.5]})),
             decided(&json!({"id":"a","label":{"en":"B"},"cost":[5,1.5]}))
@@ -761,31 +750,29 @@ mod tests {
             }
             json!({"commerceHooks":{"source":source},"capability":{"examples":examples}})
         };
-        assert!(rewrites_examples(
-            &version("x", 1, false),
-            &version("y", 2, false)
-        ));
-        assert!(!rewrites_examples(
-            &version("x", 1, false),
-            &version("x", 2, false)
-        ));
-        assert!(!rewrites_examples(
-            &version("x", 1, false),
-            &version("y", 1, true)
-        ));
-        assert!(rewrites_examples(
-            &version("x", 1, true),
-            &version("y", 1, false)
-        ));
+        for source in ["x", "y"] {
+            assert!(loses_examples(
+                &version("x", 1, false),
+                &version(source, 2, false)
+            ));
+            assert!(!loses_examples(
+                &version("x", 1, false),
+                &version(source, 1, true)
+            ));
+            assert!(loses_examples(
+                &version("x", 1, true),
+                &version(source, 1, false)
+            ));
+        }
         let mut labelled = version("y", 1, false);
         labelled["capability"]["examples"][0]["label"] = json!({"en":"A","de":"A"});
-        assert!(!rewrites_examples(&version("x", 1, false), &labelled));
-        assert!(!rewrites_examples(&json!({}), &version("y", 1, false)));
+        assert!(!loses_examples(&version("x", 1, false), &labelled));
+        assert!(!loses_examples(&json!({}), &version("y", 1, false)));
         let rule = |source: &str, expected: i64| json!({"priceRules":[{"source":source,"examples":[{"id":"a","expected":expected}]}]});
-        assert!(rewrites_examples(&rule("x", 1), &rule("y", 2)));
+        assert!(loses_examples(&rule("x", 1), &rule("y", 2)));
         let form = |source: &str, fee: i64| json!({"configuration":{"wasmSource":source,"inputs":{"examples":[{"id":"a","expectedFeeMinor":fee}]}}});
-        assert!(rewrites_examples(&form("x", 1), &form("y", 2)));
-        assert!(!rewrites_examples(&form("x", 1), &form("y", 1)));
+        assert!(loses_examples(&form("x", 1), &form("y", 2)));
+        assert!(!loses_examples(&form("x", 1), &form("y", 1)));
     }
 
     #[test]
@@ -800,12 +787,12 @@ mod tests {
         let mut full = short.clone();
         full["usageUnits"] = json!(0);
         full["taxBps"] = json!(0);
-        assert!(!rewrites_examples(
+        assert!(!loses_examples(
             &package("x", full.clone()),
             &package("y", short.clone())
         ));
         full["taxBps"] = json!(700);
-        assert!(rewrites_examples(&package("x", full), &package("y", short)));
+        assert!(loses_examples(&package("x", full), &package("y", short)));
     }
 
     #[test]

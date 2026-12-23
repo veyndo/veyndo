@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH job AS MATERIALIZED (SELECT state FROM flow_jobs WHERE id=$2 FOR SHARE)\n         UPDATE flow_steps SET state='failed',finished_at=now(),\n           error=CASE WHEN (SELECT state FROM job)<>'cancelled' THEN $1::text END WHERE job=$2 AND node=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62fa04ddc650c8679f019ca90038ec7331ca267d21a34c90c5a8c9f52cb2f6b9"
+}

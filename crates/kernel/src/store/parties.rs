@@ -1,6 +1,6 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
 use super::PgKernelStore;
-use super::history::record;
+use super::history::{SHOP_WORKER, record};
 use crate::principal::Principal;
 use crate::references::reference;
 use crate::replay::EntityKind as Kind;
@@ -140,6 +140,11 @@ impl PgKernelStore {
     /// Admits a principal by its names: references without a person in them.
     pub(super) fn admit_principal(principal: &Principal) -> Result<(), KernelError> {
         reference("principalId", &principal.id)?;
+        if principal.id == SHOP_WORKER {
+            return Err(KernelError::validation(format!(
+                "principalId '{SHOP_WORKER}' names the shop itself in the history"
+            )));
+        }
         reference("partyRef", &principal.party_ref)?;
         reference("displayKind", &principal.display_kind)
     }
@@ -163,6 +168,36 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit principal read failed: {e}")))?;
         Ok(party)
+    }
+
+    /// How many windows and units a principal holds without an agreement, beside the one this request may have made before.
+    /// The count stands until the transaction ends: the next request of the same principal waits for it.
+    pub(super) async fn lock_open_holds(
+        conn: &mut PgConnection,
+        tenant: &str,
+        principal_id: &str,
+        idempotency_key: &str,
+    ) -> Result<(i64, i64), KernelError> {
+        sqlx::query!(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 7742))",
+            serde_json::json!([tenant, principal_id]).to_string()
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock hold count failed: {e}")))?;
+        let held = sqlx::query!(
+            r#"SELECT count(*) AS "windows!", COALESCE(sum(quantity), 0)::bigint AS "units!"
+               FROM public.kernel_allocations
+               WHERE tenant = $1 AND holder_principal_id = $2 AND state = 'held' AND agreement_id IS NULL
+                 AND (expires_at IS NULL OR expires_at > now()) AND idempotency_key <> $3"#,
+            tenant,
+            principal_id,
+            idempotency_key
+        )
+        .fetch_one(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("count open holds failed: {e}")))?;
+        Ok((held.windows, held.units))
     }
 
     /// Whether every one of these allocations exists and is held by the principal.

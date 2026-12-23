@@ -370,7 +370,7 @@ async fn import(a: &State, h: &RequestContext, source: Source<'_>, v: Value) -> 
             .map(|l| (l.product_id.as_str(), l.quantity)),
     )?;
     reservations::allocate(&mut tx, &t, &inventory, &id).await?;
-    reservations::consume(&mut tx, &t, &inventory).await?;
+    reservations::consume(&mut tx, &t, &inventory, &id).await?;
     veyndo_catalog::store::order_downloads::grant(&mut tx, &t, &ids, &id).await?;
     let placed = ExternalOrderPlaced {
         order_id: &id,

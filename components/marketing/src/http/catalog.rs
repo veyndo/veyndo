@@ -1,6 +1,8 @@
 //! Native condition metadata, app action/event discovery and source-compatible condition import.
+use crate::domain::agreement_fields;
 use crate::domain::condition_import::normalize;
 use crate::domain::flow_actions;
+use crate::domain::inputs::InputKind;
 use crate::domain::rule_fields::FIELDS;
 use crate::domain::rules::Condition;
 use crate::store::catalog;
@@ -43,6 +45,15 @@ fn conditions() -> Value {
     ])
 }
 
+/// The facts a `contextField` condition can compare; those about an agreement have a kind and their own operators.
+fn fields() -> Vec<&'static str> {
+    FIELDS
+        .iter()
+        .copied()
+        .chain(agreement_fields::FIELDS.iter().map(|(name, _)| *name))
+        .collect()
+}
+
 /// `GET /api/automation/catalog`: conditions, events, actions and the installed apps a flow can use.
 pub async fn catalog(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
     permit(&h, "automation.read")?;
@@ -51,29 +62,8 @@ pub async fn catalog(Shared(a): Shared<State>, h: RequestContext) -> Result<Json
     let rules = catalog::active_rules(&a, &t).await?;
     let source: SourceCatalog = view(automation_rules::catalog());
     Ok(Json(
-        json!({"upstream":"shopware/core 6.7.14.2","conditions":conditions(),"fields":FIELDS,"events":builtin::EVENTS,"apps":rows.iter().map(|r|json!({"id":r.id,"manifest":r.manifest})).collect::<Vec<_>>(),"completeUpstreamConditionCatalog":false,"rules":rules.iter().map(|r|json!({"id":r.id,"name":r.name,"revision":r.revision})).collect::<Vec<_>>(),"sourceConditions":source.conditions,"actions":builtin::PIPELINE_ACTIONS,"actionFacts":action_facts(),"sourceActions":source.actions,"flowCatalogVersion":builtin::VERSION,"kernelLifecycleEvents":kernel_lifecycle_events(),"kernelBridge":{"mandatoryAuthority":"veyndo_kernel","flowsCanBypassObligations":false},"pipelineContract":{"nodes":["condition","action","delay","stop"],"maxNodes":veyndo_flow_graph::MAX_NODES,"maxDelaySeconds":2592000,"cyclicGraphs":false}}),
+        json!({"upstream":"shopware/core 6.7.14.2","conditions":conditions(),"fields":fields(),"fieldKinds":agreement_fields::described(),"inputKinds":InputKind::ALL,"events":builtin::EVENTS,"apps":rows.iter().map(|r|json!({"id":r.id,"manifest":r.manifest})).collect::<Vec<_>>(),"completeUpstreamConditionCatalog":false,"rules":rules.iter().map(|r|json!({"id":r.id,"name":r.name,"revision":r.revision})).collect::<Vec<_>>(),"sourceConditions":source.conditions,"actions":builtin::PIPELINE_ACTIONS,"actionFacts":action_facts(),"sourceActions":source.actions,"flowCatalogVersion":builtin::VERSION,"pipelineContract":{"nodes":["condition","action","delay","stop"],"maxNodes":veyndo_flow_graph::MAX_NODES,"maxDelaySeconds":2592000,"cyclicGraphs":false}}),
     ))
-}
-
-/// Read-only lifecycle triggers derived directly from the 14 canonical kernel EIS verbs (V5 ADM3).
-/// Flows and Rules can react to committed kernel transitions, never bypass mandatory obligations.
-pub fn kernel_lifecycle_events() -> Vec<Value> {
-    veyndo_kernel::eis::all_eis_verbs()
-        .into_iter()
-        .map(|d| {
-            json!({
-                "event": format!("kernel.eis.{}", d.verb),
-                "verb": d.verb,
-                "group": d.group,
-                "mutating": d.mutating,
-                "riskLevel": d.risk_level,
-                "requiresConfirmation": d.requires_confirmation,
-                "mandatoryAuthority": true,
-                "flowsCanBypassObligations": false,
-                "automationRole": if d.mutating { "post_commit_reaction_only" } else { "read_condition_only" },
-            })
-        })
-        .collect()
 }
 
 /// The typed facts of every built-in action, generated from the one declaration that also admits them.
@@ -102,28 +92,4 @@ pub async fn import(h: RequestContext, Json(v): Json<Value>) -> Result<Json<Valu
 struct SourceCatalog {
     conditions: Value,
     actions: Value,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::kernel_lifecycle_events;
-
-    #[test]
-    fn kernel_lifecycle_events_cover_all_eis_verbs_without_bypass() {
-        let events = kernel_lifecycle_events();
-        assert_eq!(events.len(), 14);
-        assert!(events.iter().all(|e| {
-            e["flowsCanBypassObligations"] == false
-                && e["mandatoryAuthority"] == true
-                && e["event"]
-                    .as_str()
-                    .is_some_and(|s| s.starts_with("kernel.eis."))
-        }));
-        assert!(events.iter().any(|e| e["verb"] == "commit_agreement"
-            && e["automationRole"] == "post_commit_reaction_only"));
-        assert!(
-            events.iter().any(|e| e["verb"] == "inspect_action_space"
-                && e["automationRole"] == "read_condition_only")
-        );
-    }
 }

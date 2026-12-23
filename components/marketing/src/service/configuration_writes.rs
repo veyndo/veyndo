@@ -1,7 +1,8 @@
-//! Typed configuration reads and revision-bound saves of rules, promotions, flows and channels; flow drafts validate without saving.
+//! Typed configuration reads and revision-bound saves of rules, promotions, flows, channels and named inputs; a saved rule or flow names its shop-specific values, and flow drafts validate without saving.
 use crate::domain::configuration_kinds::{configuration_right, table};
 use crate::domain::flow_actions::permissions;
 use crate::domain::flow_text;
+use crate::domain::inputs::{Input, ONLY_IN_RULES, agree, named};
 use crate::domain::pipeline::Node;
 use crate::domain::rules::Condition;
 use crate::http::flow_jobs::values as job_values;
@@ -9,6 +10,7 @@ use crate::ports::ConfigurationHost;
 use crate::store::channel_config::validate_channel_config;
 use crate::store::configuration_lifecycle::{lock, validate_references};
 use crate::store::configuration_writes as rows;
+use crate::store::inputs;
 use crate::types::channel::normalize_channel;
 use crate::types::flow::Flow;
 use crate::types::promotion::{Promotion, preserve_import, validate_promotion};
@@ -41,7 +43,7 @@ pub async fn list(a: &State, h: &RequestContext) -> Result<Value> {
         permit(h, "automation.read")?;
     }
     let mut result = serde_json::Map::new();
-    for kind in ["rules", "promotions", "flows", "channels"] {
+    for kind in ["rules", "promotions", "flows", "channels", "inputs"] {
         if !allowed(h, configuration_right(kind, false)?) {
             result.insert(kind.into(), json!([]));
             continue;
@@ -104,6 +106,20 @@ pub fn authorize_flow(h: &RequestContext, f: &Flow) -> Result<()> {
         }
     } else {
         action(h, &f.action)?;
+    }
+    Ok(())
+}
+
+/// A value a flow sends or acts on is part of that flow: whoever changes it holds the rights of every flow that names it.
+pub async fn authorize_input(
+    tx: &mut Transaction<'_, Postgres>,
+    t: &str,
+    h: &RequestContext,
+    input: &str,
+) -> Result<()> {
+    for flow in inputs::flows_naming(tx, t, input).await? {
+        let flow: Flow = serde_json::from_value(flow).map_err(|_| bad("Invalid flow"))?;
+        authorize_flow(h, &flow)?;
     }
     Ok(())
 }
@@ -181,7 +197,9 @@ async fn validate_config<H: ConfigurationHost>(
     lock: bool,
 ) -> Result<()> {
     let input: ValidateConfigInput = view(value);
-    let f: Flow = serde_json::from_value(value.clone()).map_err(|_| bad("Invalid flow"))?;
+    // An app and a step are checked with what the shop would send, or with a stand-in for an input without a value.
+    let value = inputs::filled(&mut *tx, t, value).await?;
+    let f: Flow = serde_json::from_value(value).map_err(|_| bad("Invalid flow"))?;
     f.validate()?;
     authorize_flow(h, &f)?;
     host.validate_template(tx, t, h, &f).await?;
@@ -213,6 +231,9 @@ async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Re
             }
         }
         "promotions" => {
+            if !named(data)?.is_empty() {
+                return Err(bad(ONLY_IN_RULES));
+            }
             let p: Promotion = serde_json::from_value(data.clone())
                 .map_err(|_| bad("Invalid promotion schema"))?;
             validate_promotion(&p)?;
@@ -232,6 +253,10 @@ async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Re
         }
         "flows" => {}
         "channels" => normalize_channel(data, id, &settings)?,
+        "inputs" => {
+            *data = json!(Input::read(data)?);
+            return Ok(());
+        }
         _ => unreachable!(),
     }
     settings
@@ -294,10 +319,24 @@ pub async fn save<H: ConfigurationHost>(
         let settings = decode(rows::settings(&mut tx, &t, false).await?)?;
         validate_channel_config(&mut tx, &t, id, &data, &settings).await?;
     }
+    history_context::context(&mut tx, h, "merchant").await?;
+    let added = if ["rules", "flows"].contains(&kind) {
+        inputs::adopt(&mut tx, &t, &mut data).await?
+    } else {
+        Vec::new()
+    };
+    if kind == "inputs" {
+        // The definitions that name it state its kind.
+        let current = inputs::of_shop(&mut tx, &t).await?;
+        agree(
+            &[(id.to_string(), Input::read(&data)?.kind)].into(),
+            &current,
+        )?;
+        authorize_input(&mut tx, &t, h, id).await?;
+    }
     if kind == "flows" {
         validate_flow_config(host, &mut tx, &t, h, &data).await?;
     }
-    history_context::context(&mut tx, h, "merchant").await?;
     validate_references(&mut tx, &t, kind, id, &data).await?;
     let rev = locked_revision(&mut tx, &t, (kind, table), id).await?;
     if rev.unwrap_or(0) != expected {
@@ -312,7 +351,14 @@ pub async fn save<H: ConfigurationHost>(
             .await?;
     }
     tx.commit().await?;
-    Ok(json!({"saved":true,"revision":expected+1}))
+    if kind != "rules" && kind != "flows" {
+        return Ok(json!({"saved":true,"revision":expected+1}));
+    }
+    let inputs: Vec<Value> = added
+        .into_iter()
+        .map(|new| json!({"id":new.id,"data":new.input,"revision":1}))
+        .collect();
+    Ok(json!({"saved":true,"revision":expected+1,"data":data,"inputs":inputs}))
 }
 
 async fn locked_revision(

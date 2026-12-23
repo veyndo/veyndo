@@ -319,11 +319,12 @@ export default function CustomersManager({
                 onRestored={() => detail(customer.email)}
               />
             )}
-            {editable && permissions.includes("customers.pii") && (
+            {canEdit && permissions.includes("customers.pii") && (
               <EraseCustomer
                 request={request}
                 email={customer.email}
                 revision={customer.revision}
+                guest={customer.guest === true}
                 disabled={dirty || addressDirty || busy}
                 onErased={leave}
                 onError={setError}

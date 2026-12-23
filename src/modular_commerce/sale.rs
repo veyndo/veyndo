@@ -1,0 +1,715 @@
+//! What the shop sells: the version of an offer that is on sale, and whether a cart line states exactly that.
+//!
+//! A line names an offer and its version. What it promises, how it is charged, which product prices it, the resource, the
+//! time and the length of an access right come from the published version. A line that says anything else is refused with a
+//! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
+use super::{
+    build_custom_profile_from_stored, build_custom_profile_version, internal, load_builtin_profile,
+    map_kernel_err,
+};
+use crate::foundation::App;
+use crate::ports::orders_kernel::price::LinePrice;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::PgConnection;
+use std::collections::{BTreeMap, BTreeSet};
+use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_host::profile::CommitmentSpec;
+use veyndo_inventory::store::allocations::AllocationRow;
+use veyndo_kernel::binding::{ModelLock, OfferVersion};
+use veyndo_kernel::eis::PRICE_KEYS;
+use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::terms::UsageTariff;
+use veyndo_kernel::valuation::TaxBasis;
+use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_definitions};
+use veyndo_pricing::domain::cart::Item;
+use veyndo_pricing::domain::offer::{
+    ChargeKind, ChargeTiming, CommitmentKind, OfferLineRef, SubjectRef,
+};
+
+const UNKNOWN: &str = "This shop does not sell this offer";
+const WITHDRAWN: &str = "This offer is no longer sold; take it out of the cart";
+const CHANGED: &str =
+    "This offer has changed since it was put in the cart; take it out and add it again";
+const UNPRICED: &str =
+    "This offer cannot be bought yet because the shop has not priced all of its parts";
+const DIFFERS: &str =
+    "This item differs from the published offer; take it out of the cart and add the offer again";
+const PRODUCT: &str = "The product of this item does not belong to the published offer; take it out of the cart and add the offer again";
+const NO_TIME: &str = "This offer needs a time; choose one before adding it to the cart";
+const RESERVE: &str = "Reserve the time of this offer before ordering it";
+const TIME: &str = "The time of this offer differs from the reserved one; reserve the time again";
+const SET_TIME: &str = "The shop sets how long this part of the offer runs; take the offer out of the cart and add it again";
+const WHOLE: &str = "This offer is sold as a whole; add all of its parts in the same quantity";
+const ALONE: &str = "This offer is ordered on its own; order the other items separately";
+const CURRENCY: &str = "This offer is not sold in the currency of the cart";
+const PRICE: &str = "The price in the cart differs from the published price of this offer";
+
+/// How long access runs and how often it can be used, as the parameter `accessTerms` states it by line.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct AccessTerms {
+    pub days: Option<u32>,
+    pub max_uses: Option<u32>,
+}
+
+/// One version of an offer, on sale now.
+#[derive(Clone, Debug)]
+pub(super) struct OnSale {
+    /// The kernel's name of the offer.
+    pub id: String,
+    pub version: i32,
+    pub model_id: String,
+    /// The lock of a composition: an order of it follows this lock and its lines are bought together.
+    pub composition: Option<ModelLock>,
+    pub lines: Vec<CommitmentSpec>,
+    parameters: BTreeMap<String, Value>,
+}
+
+fn unknown() -> Error {
+    conflict(UNKNOWN)
+}
+
+/// The name an offer has in the kernel. A line may leave out the prefix.
+pub(super) fn offer_id(stated: &str) -> String {
+    format!("offer:{}", stated.strip_prefix("offer:").unwrap_or(stated))
+}
+
+/// The names under which an offer states prices and terms.
+const TERMS: [&str; 11] = [
+    "priceMinor",
+    "unitMinor",
+    "basePriceMinor",
+    "taxBps",
+    "taxRateBps",
+    "taxBasis",
+    "currency",
+    "priceProducts",
+    "accessTerms",
+    "resourceKey",
+    "metering",
+];
+
+/// Refuse a published parameter that spells a price or a term in a way nobody reads, such as `unit_minor`, and access terms
+/// that are none.
+pub(super) fn admit_parameters<'a>(
+    parameters: impl IntoIterator<Item = (&'a String, &'a Value)>,
+) -> Result<()> {
+    let plain = |name: &str| {
+        name.chars()
+            .filter(char::is_ascii_alphanumeric)
+            .collect::<String>()
+            .to_ascii_lowercase()
+    };
+    for (name, value) in parameters {
+        // A parameter of a part carries the name of that part in front.
+        let own = name.rsplit("::").next().unwrap_or(name);
+        let read = plain(own);
+        if let Some(known) = TERMS
+            .iter()
+            .find(|term| plain(term) == read && **term != own)
+        {
+            return Err(bad(format!("Unknown parameter '{own}'; write '{known}'")));
+        }
+        if own.contains(['_', '-']) && (read.ends_with("minor") || read.ends_with("bps")) {
+            return Err(bad(format!(
+                "Unknown price parameter '{own}'; amounts are written like 'unitMinor'"
+            )));
+        }
+        if own == "accessTerms" {
+            serde_json::from_value::<BTreeMap<String, AccessTerms>>(value.clone())
+                .map_err(|e| bad(format!("accessTerms: {e}")))?;
+        }
+    }
+    Ok(())
+}
+
+impl OnSale {
+    /// What the shop published under this version, or nothing when the offer is a record behind an agreement.
+    fn of(
+        defs: &[StoredModelDefinition],
+        offer: OfferVersion,
+        lock: ModelLock,
+    ) -> Result<Option<Self>> {
+        let (lines, composition) = if lock.is_composition() {
+            let lines = lock
+                .definition
+                .obligations
+                .iter()
+                .map(|node| serde_json::from_value(node.payload.clone()).map_err(internal))
+                .collect::<Result<Vec<CommitmentSpec>>>()?;
+            (lines, Some(lock.clone()))
+        } else if offer.id == offer_id(&lock.model_id) {
+            let exact = format!("={}", lock.version);
+            let lines = build_custom_profile_version(defs, &lock.model_id, &exact)?
+                .map(|profile| profile.commitments)
+                .unwrap_or_default();
+            (lines, None)
+        } else {
+            return Ok(None);
+        };
+        if lines.is_empty() {
+            return Ok(None);
+        }
+        let mut parameters = lock.definition.parameters;
+        parameters.extend(offer.parameters);
+        Ok(Some(Self {
+            id: offer.id,
+            version: offer.offer_version,
+            model_id: lock.model_id,
+            composition,
+            lines,
+            parameters,
+        }))
+    }
+
+    /// The first version of a model that has no version in the kernel: a definition of an earlier release or a built-in one.
+    pub(super) fn implied(defs: &[StoredModelDefinition], id: String) -> Result<Option<Self>> {
+        let model = id.strip_prefix("offer:").unwrap_or(&id);
+        let profile = match build_custom_profile_from_stored(defs, model)? {
+            Some(profile) => profile,
+            None => match load_builtin_profile(model) {
+                Ok(profile) => profile,
+                Err(_) => return Ok(None),
+            },
+        };
+        if profile.commitments.is_empty() || profile.parameters.contains_key("composedOf") {
+            return Ok(None);
+        }
+        Ok(Some(Self {
+            model_id: profile.id,
+            id,
+            version: 1,
+            composition: None,
+            lines: profile.commitments,
+            parameters: profile.parameters,
+        }))
+    }
+
+    fn text(&self, name: &str) -> Option<&str> {
+        self.parameters.get(name).and_then(Value::as_str)
+    }
+
+    pub(super) fn currency(&self) -> Option<&str> {
+        self.text("currency")
+    }
+
+    /// The line a cart line stands for. A line booked for a time carries the name of that time behind its own.
+    fn line(&self, stated: &str) -> Option<(&CommitmentSpec, String)> {
+        self.lines
+            .iter()
+            .filter_map(|line| {
+                let rest = stated.strip_prefix(line.line_id.as_str())?;
+                (rest.is_empty() || (self.composition.is_none() && rest.starts_with('-')))
+                    .then(|| (line, rest.to_string()))
+            })
+            .max_by_key(|(line, _)| line.line_id.len())
+    }
+
+    /// The pool a line books.
+    fn resource<'a>(&'a self, line: &'a CommitmentSpec) -> &'a str {
+        line.resource_key
+            .as_deref()
+            .or_else(|| self.text("resourceKey"))
+            .unwrap_or(&self.model_id)
+    }
+
+    /// The product whose price a line is sold for: the one the offer binds, else the one its resource is sold as. A
+    /// composition binds the product of everything but goods.
+    pub(super) fn price_product(&self, line: &CommitmentSpec) -> Option<String> {
+        let bound = self
+            .parameters
+            .get("priceProducts")
+            .and_then(|products| products.get(&line.line_id))
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        if bound.is_some() {
+            return bound;
+        }
+        match line.resource_type.as_str() {
+            "catalog_product" => line.resource_key.clone(),
+            _ if self.composition.is_some() => None,
+            _ => Some(self.own_subject(line).2),
+        }
+    }
+
+    /// The unit a usage line counts and how much of it is included.
+    fn usage(&self, line: &CommitmentSpec) -> (String, u64) {
+        let tariff = line
+            .tariff
+            .clone()
+            .and_then(|tariff| serde_json::from_value::<UsageTariff>(tariff).ok());
+        if let Some((unit, included)) =
+            tariff.and_then(|tariff| Some((tariff.unit?, tariff.included_units)))
+        {
+            return (unit, included);
+        }
+        let stated = self.parameters.get("metering");
+        let unit = stated.and_then(|m| m.get("unit")).and_then(Value::as_str);
+        let included = stated
+            .and_then(|m| m.get("included"))
+            .and_then(Value::as_u64);
+        match (unit.filter(|unit| !unit.is_empty()), included) {
+            (Some(unit), Some(included)) => (unit.to_string(), included),
+            _ => (
+                line.resource_key.clone().unwrap_or_else(|| "unit".into()),
+                0,
+            ),
+        }
+    }
+
+    pub(super) fn access(&self, line: &CommitmentSpec) -> Result<AccessTerms> {
+        self.parameters
+            .get("accessTerms")
+            .and_then(|terms| terms.get(&line.line_id))
+            .map_or_else(
+                || Ok(AccessTerms::default()),
+                |terms| {
+                    serde_json::from_value(terms.clone())
+                        .map_err(|e| bad(format!("accessTerms of '{}': {e}", line.line_id)))
+                },
+            )
+    }
+
+    fn charge(&self, line: &CommitmentSpec) -> Option<ChargeKind> {
+        let timing = || match line.timing.as_deref() {
+            Some("advance") => Some(ChargeTiming::Advance),
+            Some("arrears") => Some(ChargeTiming::Arrears),
+            _ => None,
+        };
+        Some(match line.charge.as_str() {
+            "once" => ChargeKind::Once,
+            "milestone" => ChargeKind::Milestone {
+                schedule: "acceptance".into(),
+            },
+            "recurring" => ChargeKind::Recurring {
+                period: line.period.clone()?,
+                timing: timing()?,
+            },
+            "usage" => {
+                let (unit, included) = self.usage(line);
+                ChargeKind::Metered {
+                    unit,
+                    included,
+                    timing: timing()?,
+                }
+            }
+            _ => return None,
+        })
+    }
+
+    /// Source, kind and ID of what a line other than goods is about.
+    fn own_subject(&self, line: &CommitmentSpec) -> (&'static str, &'static str, String) {
+        let key = |fallback: String| line.resource_key.clone().unwrap_or(fallback);
+        match line.resource_type.as_str() {
+            "capacity_window" => ("inventory", "window", self.resource(line).to_string()),
+            "entitlement" => {
+                let own = format!("ent-{}-{}", self.model_id, line.line_id);
+                ("orders", "entitlement", key(own))
+            }
+            "meter" => ("orders", "meter", key(format!("meter-{}", self.model_id))),
+            "service_milestone" => ("orders", "service_milestone", key(line.line_id.clone())),
+            "agreement" => ("orders", "agreement", key(format!("agr-{}", self.model_id))),
+            _ => ("orders", "item", key(line.line_id.clone())),
+        }
+    }
+
+    /// What a line is about. A window can also be named by the reservation the cart holds.
+    fn subject(
+        &self,
+        tenant: &str,
+        line: &CommitmentSpec,
+        item: &Item,
+        stated: &str,
+    ) -> SubjectRef {
+        let (source, resource_type, id) = match line.resource_type.as_str() {
+            "catalog_product" => ("catalog", "product", item.id.clone()),
+            "capacity_window" if stated.starts_with("alloc:") => {
+                ("inventory", "window", stated.to_string())
+            }
+            _ => self.own_subject(line),
+        };
+        SubjectRef {
+            tenant: tenant.into(),
+            source: source.into(),
+            resource_type: resource_type.into(),
+            id,
+            version: "1".into(),
+        }
+    }
+
+    /// Refuse a cart line that says something else than the published line. `number` is the product number of its product.
+    fn admits(
+        &self,
+        tenant: &str,
+        line: &CommitmentSpec,
+        item: &Item,
+        stated: &OfferLineRef,
+        number: Option<&str>,
+    ) -> Result<()> {
+        let catalog = line.resource_type == "catalog_product";
+        match self.price_product(line) {
+            Some(product) if product == item.id || Some(product.as_str()) == number => {}
+            Some(_) => return Err(conflict(PRODUCT)),
+            // Only a line of goods without a product of its own leaves the choice to the buyer.
+            None if catalog => {}
+            None => return Err(conflict(UNPRICED)),
+        }
+        let promised = match line.commitment.as_str() {
+            "deliver" => CommitmentKind::Deliver,
+            "grant_access" => CommitmentKind::GrantAccess,
+            "reserve_window" => CommitmentKind::ReserveWindow,
+            "loan_and_return" => CommitmentKind::LoanAndReturn,
+            "meter_usage" => CommitmentKind::ProcessUsage,
+            code => CommitmentKind::Custom { code: code.into() },
+        };
+        if stated.commitment != promised
+            || self.charge(line).as_ref() != Some(&stated.charge)
+            || stated.subject != self.subject(tenant, line, item, &stated.subject.id)
+        {
+            return Err(conflict(DIFFERS));
+        }
+        match (books_time(line), stated.term.is_some()) {
+            (true, false) => Err(conflict(NO_TIME)),
+            (false, true) => Err(conflict(SET_TIME)),
+            _ => Ok(()),
+        }
+    }
+
+    /// The price of one unit the offer states itself, beside the price products of its lines.
+    pub(super) fn stated_price(&self) -> Option<i64> {
+        PRICE_KEYS
+            .into_iter()
+            .find_map(|name| self.parameters.get(name).and_then(Value::as_i64))
+            .filter(|amount| *amount > 0)
+    }
+
+    pub(super) fn stated_tax(&self) -> Option<u32> {
+        ["taxBps", "taxRateBps"]
+            .into_iter()
+            .find_map(|name| self.parameters.get(name).and_then(Value::as_u64))
+            .and_then(|bps| u32::try_from(bps).ok())
+    }
+
+    /// Refuse a price the shop's own calculation found for `units` of the offer when the offer states another one.
+    fn admits_price(&self, currency: &str, units: i64, parts: &[&LinePrice]) -> Result<()> {
+        if self
+            .currency()
+            .is_some_and(|stated| !stated.eq_ignore_ascii_case(currency))
+        {
+            return Err(conflict(CURRENCY));
+        }
+        let tax = self.stated_tax();
+        if tax.is_some_and(|bps| parts.iter().any(|part| part.tax_bps != bps)) {
+            return Err(conflict(PRICE));
+        }
+        let Some(unit) = self.stated_price() else {
+            return Ok(());
+        };
+        let gross = self.text("taxBasis") == Some("gross");
+        let rate = i64::from(tax.unwrap_or_default());
+        let expected = match parts.first().map(|part| part.basis) {
+            None => return Err(conflict(PRICE)),
+            Some(TaxBasis::Gross) if !gross => (unit * (10_000 + rate) + 5_000) / 10_000,
+            Some(TaxBasis::Net) if gross => (unit * 10_000 + (10_000 + rate) / 2) / (10_000 + rate),
+            Some(_) => unit,
+        };
+        let priced = parts.iter().try_fold(0_i64, |sum, part| {
+            sum.checked_add(part.unit_minor.checked_mul(i64::from(part.quantity))?)
+        });
+        if priced.is_some() && priced == expected.checked_mul(units) {
+            Ok(())
+        } else {
+            Err(conflict(PRICE))
+        }
+    }
+}
+
+/// Whether a line is sold for a time the buyer chooses.
+fn books_time(line: &CommitmentSpec) -> bool {
+    line.requires_slot
+        || matches!(
+            line.commitment.as_str(),
+            "reserve_window" | "loan_and_return"
+        )
+}
+
+/// The version on sale that sells exactly this model version; nothing when a newer one is sold or it was never put on sale.
+/// A withdrawn offer is refused, so that nobody agrees on it by hand either.
+pub(super) async fn sold_as(
+    conn: &mut PgConnection,
+    tenant: &str,
+    lock: &ModelLock,
+) -> Result<Option<OfferVersion>> {
+    let name = if lock.is_composition() {
+        &lock.id
+    } else {
+        &lock.model_id
+    };
+    let versions = PgKernelStore::offer_versions_in_conn(conn, tenant, &offer_id(name))
+        .await
+        .map_err(map_kernel_err)?;
+    let withdrawn = !versions.is_empty() && versions.iter().all(|offer| !offer.active);
+    if withdrawn {
+        return Err(conflict(
+            "This offer is withdrawn; put it on sale again before agreeing on it",
+        ));
+    }
+    Ok(versions
+        .into_iter()
+        .find(|offer| offer.active && offer.model_lock_id == lock.id))
+}
+
+/// The version of an offer that is on sale; none when the shop has no such offer, a refusal when it withdrew it.
+pub(super) async fn on_sale(
+    conn: &mut PgConnection,
+    tenant: &str,
+    defs: &[StoredModelDefinition],
+    stated: &str,
+) -> Result<Option<OnSale>> {
+    let id = offer_id(stated);
+    let versions = PgKernelStore::offer_versions_in_conn(&mut *conn, tenant, &id)
+        .await
+        .map_err(map_kernel_err)?;
+    if versions.is_empty() {
+        return OnSale::implied(defs, id);
+    }
+    let Some(offer) = versions.into_iter().find(|offer| offer.active) else {
+        return Err(conflict(WITHDRAWN));
+    };
+    of_version(conn, tenant, defs, offer).await
+}
+
+/// What one version of an offer sells.
+pub(super) async fn of_version(
+    conn: &mut PgConnection,
+    tenant: &str,
+    defs: &[StoredModelDefinition],
+    offer: OfferVersion,
+) -> Result<Option<OnSale>> {
+    let lock = PgKernelStore::get_model_lock_in_conn(conn, tenant, &offer.model_lock_id)
+        .await
+        .map_err(map_kernel_err)?;
+    OnSale::of(defs, offer, lock)
+}
+
+/// One cart line with the published line it buys.
+#[derive(Debug)]
+struct Part {
+    /// Index of the cart line, which is also the index of its price.
+    index: usize,
+    /// The line of the order.
+    line_id: String,
+    quantity: u32,
+    /// The offer in `Sold::offers`.
+    offer: usize,
+    spec: CommitmentSpec,
+    /// The time a booked line was chosen for; lines of one purchase of the offer share it.
+    slot: String,
+}
+
+/// What a cart buys from published offers.
+#[derive(Debug, Default)]
+pub(super) struct Sold {
+    offers: Vec<OnSale>,
+    parts: Vec<Part>,
+}
+
+/// Read what the lines of a cart buy and refuse every line that differs from its published offer.
+pub(super) async fn read(conn: &mut PgConnection, tenant: &str, items: &[Item]) -> Result<Sold> {
+    let mut sold = Sold::default();
+    if items.iter().all(|item| item.offer.is_none()) {
+        return Ok(sold);
+    }
+    let defs = list_model_definitions(&mut *conn, tenant).await?;
+    let ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
+    let numbers = veyndo_catalog::store::references::numbers(&mut *conn, tenant, &ids).await?;
+    let mut held = BTreeSet::new();
+    for (index, item) in items.iter().enumerate() {
+        let Some(stated) = &item.offer else { continue };
+        let id = offer_id(&stated.offer_id);
+        let offer = match sold.offers.iter().position(|offer| offer.id == id) {
+            Some(known) => known,
+            None => {
+                let found = on_sale(&mut *conn, tenant, &defs, &id).await?;
+                sold.offers.push(found.ok_or_else(unknown)?);
+                sold.offers.len() - 1
+            }
+        };
+        let published = &sold.offers[offer];
+        if i64::from(stated.offer_version) != i64::from(published.version) {
+            return Err(conflict(CHANGED));
+        }
+        let (line, slot) = published
+            .line(&stated.line_id)
+            .ok_or_else(|| conflict(DIFFERS))?;
+        let number = numbers.get(&item.id).map(String::as_str);
+        published.admits(tenant, line, item, stated, number)?;
+        stated.validate().map_err(|e| bad(e.to_string()))?;
+        if stated.subject.id.starts_with("alloc:") && !held.insert(&stated.subject.id) {
+            return Err(conflict(RESERVE));
+        }
+        // An order names its records after their lines.
+        if line.commitment != "deliver"
+            && sold
+                .parts
+                .iter()
+                .any(|part| part.line_id == stated.line_id && part.offer != offer)
+        {
+            return Err(conflict(ALONE));
+        }
+        sold.parts.push(Part {
+            index,
+            line_id: stated.line_id.clone(),
+            quantity: item.quantity,
+            offer,
+            spec: line.clone(),
+            slot,
+        });
+    }
+    Ok(sold)
+}
+
+/// Check the offer lines a cart gets or gets more of, before they are stored. What it held before may always be taken out,
+/// also after the offer changed. The order checks every line again, with the prices and the held windows.
+pub(crate) async fn check(a: &App, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
+    let known = |line: &Item| {
+        stored.iter().any(|item| {
+            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
+        })
+    };
+    let added: Vec<Item> = items
+        .iter()
+        .filter(|line| line.offer.is_some() && !known(line))
+        .cloned()
+        .collect();
+    if added.is_empty() {
+        return Ok(());
+    }
+    let mut tx = a.core.db.begin().await?;
+    let sold = read(&mut tx, tenant, &added).await?;
+    sold.composition(items)?;
+    Ok(tx.commit().await?)
+}
+
+impl Sold {
+    /// The composition an order buys. It is ordered on its own, because the order follows its lock.
+    pub(super) fn composition(&self, items: &[Item]) -> Result<Option<(&OnSale, &ModelLock)>> {
+        let Some((offer, lock)) = self
+            .offers
+            .iter()
+            .find_map(|offer| Some((offer, offer.composition.as_ref()?)))
+        else {
+            return Ok(None);
+        };
+        let whole = |item: &Item| {
+            (item.offer.as_ref()).is_some_and(|stated| offer_id(&stated.offer_id) == offer.id)
+        };
+        if !items.iter().all(whole) {
+            return Err(conflict(ALONE));
+        }
+        Ok(Some((offer, lock)))
+    }
+
+    /// How often an offer is bought, by offer and chosen time. Refuses a purchase that leaves out a part of an offer or takes
+    /// its parts in different quantities.
+    fn units(&self) -> Result<BTreeMap<(usize, &str), i64>> {
+        let mut bought: BTreeMap<(usize, &str), BTreeMap<&str, i64>> = BTreeMap::new();
+        for part in &self.parts {
+            *bought
+                .entry((part.offer, part.slot.as_str()))
+                .or_default()
+                .entry(part.spec.line_id.as_str())
+                .or_default() += i64::from(part.quantity);
+        }
+        bought
+            .into_iter()
+            .map(|(purchase, lines)| {
+                let units = lines.values().copied().next().unwrap_or_default();
+                if lines.len() == self.offers[purchase.0].lines.len()
+                    && lines.values().all(|quantity| *quantity == units)
+                {
+                    Ok((purchase, units))
+                } else {
+                    Err(conflict(WHOLE))
+                }
+            })
+            .collect()
+    }
+
+    /// Refuse a window that is not the one the published line books, and a composition without its reservations.
+    pub(super) fn admits_windows(
+        &self,
+        items: &[Item],
+        windows: &BTreeMap<String, AllocationRow>,
+    ) -> Result<()> {
+        for part in &self.parts {
+            if part.spec.resource_type != "capacity_window" {
+                continue;
+            }
+            let item = &items[part.index];
+            let Some(stated) = &item.offer else { continue };
+            let offer = &self.offers[part.offer];
+            if offer.composition.is_some() && !stated.subject.id.starts_with("alloc:") {
+                return Err(conflict(RESERVE));
+            }
+            // A rented thing without a pool is not counted per window.
+            let Some(window) = windows.get(&part.line_id) else {
+                continue;
+            };
+            let same = stated.term.is_some_and(|term| {
+                term.start_epoch_secs == window.starts_at && term.end_epoch_secs == window.ends_at
+            });
+            if !same
+                || window.resource_key != offer.resource(&part.spec)
+                || i64::from(window.quantity) != i64::from(item.quantity)
+            {
+                return Err(conflict(TIME));
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuse an order that leaves out a part of an offer, or whose calculated price differs from what an offer states itself.
+    pub(super) fn admits_prices(
+        &self,
+        currency: &str,
+        prices: impl FnOnce() -> Result<Vec<LinePrice>>,
+    ) -> Result<()> {
+        let units = self.units()?;
+        if units.is_empty() {
+            return Ok(());
+        }
+        let prices = prices()?;
+        for ((offer, slot), units) in units {
+            let parts: Vec<&LinePrice> = self
+                .parts
+                .iter()
+                .filter(|part| part.offer == offer && part.slot == slot)
+                .flat_map(|part| prices.iter().filter(|price| price.line == part.index))
+                .collect();
+            self.offers[offer].admits_price(currency, units, &parts)?;
+        }
+        Ok(())
+    }
+
+    /// The published access terms of an order line. Each unit bought brings its own uses; the time runs once for all of them.
+    pub(super) fn access(&self, line_id: &str) -> Result<AccessTerms> {
+        let mut parts = self.parts.iter().filter(|part| part.line_id == line_id);
+        let Some(first) = parts.next() else {
+            return Ok(AccessTerms::default());
+        };
+        let units = parts.fold(first.quantity, |sum, part| {
+            sum.saturating_add(part.quantity)
+        });
+        let terms = self.offers[first.offer].access(&first.spec)?;
+        Ok(AccessTerms {
+            max_uses: terms.max_uses.map(|uses| uses.saturating_mul(units)),
+            ..terms
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "sale_tests.rs"]
+mod tests;

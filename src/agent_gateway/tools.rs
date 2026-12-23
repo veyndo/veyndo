@@ -527,7 +527,7 @@ async fn reorder(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
     }
     let mut items = c.data.items.clone();
     for (id, quantity) in &past {
-        match items.iter_mut().find(|i| &i.id == id) {
+        match items.iter_mut().find(|i| &i.id == id && i.offer.is_none()) {
             Some(existing) => existing.quantity = existing.quantity.saturating_add(*quantity),
             None => items.push(
                 serde_json::from_value(json!({"id":id,"quantity":quantity}))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real HTTP/PostgreSQL role edits, current session/key/worker grants and native B2B setup regressions."""
 import json, os, urllib.request, urllib.error, uuid
-from testing.usage_agreement import usage_agreement
+from testing.usage_agreement import bind,publish_tariff
 BASE=os.environ.get('BASE_URL','http://127.0.0.1:8787'); tag=uuid.uuid4().hex[:10]
 def request(path, data=None, h=None, method=None, expected=200):
     req=urllib.request.Request(BASE+path,data=None if data is None else json.dumps(data).encode(),headers={'Content-Type':'application/json',**(h or {})},method=method or ('POST' if data is not None else 'GET'))
@@ -78,8 +78,9 @@ role('business_finance',['orders.read','payments.read'])
 business='/api/merchant/commerce/'
 request(business+'capacity/pools',{'resourceKey':'crane-1','totalCapacity':2,'unit':'device'},ah)
 request(business+'capacity/reserve',{'resourceKey':'crane-1','startsAt':1797000000,'endsAt':1797086400,'quantity':1},ah)
+plan=publish_tariff(request,ah,'usage-plan',{'unit':'kWh','baseMinor':500,'includedUnits':100,'minorPerUnit':5})
+for reference in ('meter-7','split-1','order-7'): bind(request,ah,reference,'usage-plan',plan)
 request(business+'metering/record',{'subscriptionId':'meter-7','externalEventId':'read-1','source':'fixture','meterUnit':'kWh','quantity':150,'periodKey':'2026-12'},ah)
-usage_agreement(request,ah,'meter-7',{'unit':'kWh','baseMinor':500,'includedUnits':100,'minorPerUnit':5})
 request(business+'metering/rate',{'subscriptionId':'meter-7','periodKey':'2026-12'},ah)
 request(business+'splits',{'orderId':'split-1','split':{'currency':'EUR','currencyScale':2,'grossMinor':10000,'shares':[{'partyId':'trader-a','role':'executor','obligationId':'goods','shareMinor':10000,'providerVerified':True}]}},ah)
 records=['agreements','pools','reservations','entitlements','rentals','usagePeriods']; amounts=['splits','periodRatings']

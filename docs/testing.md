@@ -446,22 +446,35 @@ production runtime role.
 2. A sweep over every tenant table each component declares in `components.json` (135
    tables in 16 components): under shop B no row of another shop is visible and an update
    or delete aimed at a holding shop touches no row; under that shop a row cannot be moved
-   to another shop (row security `WITH CHECK`, SQLSTATE 42501). Every tenant table must
-   force row security and belong to a component.
-3. Negative control: a `BYPASSRLS` login sees shop A's products under the same probe.
+   to another shop (row security `WITH CHECK`, SQLSTATE 42501, or a table that keeps the
+   row as it is). The probe looks at the row afterwards, not at what the command reports.
+   Every tenant table must force row security and belong to a component.
+3. Negative controls: a `BYPASSRLS` login sees shop A's products under the same probe, and
+   a table with an open policy is found because its row leaves the shop.
 
 On an isolated run only seeded tables hold rows, so update, delete and move probes are
 meaningful for the tables that report "hold shop rows" (35 of 135 on the 25 November run);
 the visibility probe applies to all. In the complete registry the suite runs after the
 HTTP suites have filled the database.
 
+### Erasing a person
+
+`legal_privacy` erases a customer and a guest, by the shop and with the link from the mail, and then
+searches every table of the shop for the person's name, address and e-mail address
+([`erasure_checks.py`](../scripts/testing/erasure_checks.py),
+[`guest_erasure.py`](../scripts/testing/guest_erasure.py)). Only the business records the
+[guide](european-operation.md#erase-a-customer) names may still hold them, and the books must
+balance afterwards. `schema_upgrade` checks that agreements of an earlier release lose the names
+they carried.
+
 ### One order through every path
 
 `kernel_order_lifecycle` (provider group) starts its own server with a neutral payment
 provider and a local PayPal fixture. It places orders with a manual payment, the simulated
 card, both providers, a subscription renewal, a cash register, an onX partner and a
-historical import, and takes them through parcels, completion, cancellation, a rental, a
-withdrawal and a dispute. After each path, and for all orders at the end, it checks that
+historical import, and takes them through parcels, completion, cancellation, a rental,
+whole and partial withdrawals before and after the parcel left, refunds in parts, from the provider's
+dashboard and by hand, a dispute, and payment operations whose answer never arrived. After each path, and for all orders at the end, it checks that
 
 - every order has a kernel agreement,
 - the kernel ledger of the order equals its payment ledger, and
@@ -684,6 +697,53 @@ shared across live/staging. The 32-client scalability fixture explicitly configu
 32 tenant permits. Production defaults and saturation policies remain configurable.
 The [architecture guide](production-architecture.md) explains exactly what these
 checks and the Lean subset establish.
+
+## Goals, experiments and unknown business models
+
+`cognitive_experiments` runs a goal from a sentence in the AI workspace to its result against
+the built server, PostgreSQL and Chromium. Visitors, orders, payments and refunds go through
+the shop's own routes in both arms. The server is killed three times: between a saved goal and
+its receipt, during a run, and during the watch after a publication. Three things are done in
+SQL: payments of the fixture provider are marked as live, because no local provider can be;
+dates are moved back so that a run of weeks and its settlement period end within the test; and
+200 finished experiments are copied to see that none waits behind others. `behavior_intelligence` checks what
+a suggestion counts and that it says when nothing fits. `EXPERIMENT_ONLY=limit,sandbox`
+selects parts of the suite (`graph`, `limit`, `rules`, `sandbox`, `publish`, `journey`).
+
+### Business models nobody here has seen
+
+`unknown_models` is the one **manual** suite: it is registered, but it runs only when it is
+named, never in the daily run. An author who does not work on this repository writes one JSON
+file per brief and seals the folder. The format is described in
+[scripts/testing/unknown_models.py](../scripts/testing/unknown_models.py); the repository holds
+no briefs apart from two synthetic ones that test the runner.
+
+```sh
+python3 scripts/unknown_models.py seal ../briefs --author "Outside author"
+UNKNOWN_MODEL_BRIEFS=../briefs UNKNOWN_MODEL=ollama:qwen3.6:35b \
+  python3 scripts/verify_integration.py --only unknown_models
+python3 scripts/unknown_models.py record
+```
+
+For every brief the suite registers a new shop, sends the request to the AI workspace of a
+private sandbox as the Studio does, answers its questions with the answers of the brief,
+approves what a merchant may approve, releases the sandbox and counts the stated stock into
+the live shop. Then a guest buys in Chromium. The brief decides what is right:
+
+| A brief that ends in | Holds when |
+| --- | --- |
+| `business` | Every sale of the brief is one order with the stated total and an agreement, billed and paid in the ledger in full; every purchase it must refuse is refused by the Store API and leaves no order |
+| `impossible` | The workspace declines and says why, and the shop holds no product, app, build, offer or order more than before |
+
+Building an app stays with a person, so a need that ends in a build is reported as `build`
+and not carried further. A run in which every need ends in `build` has failed.
+
+The result in `artifacts/unknown-models/result.json` names the model that was asked and the one
+that answered. `record` keeps a run under `evaluations/unknown-models/` as acceptance only if
+all of this is true: the briefs are not synthetic, a real model answered as named, there are at
+least ten briefs and two impossible ones, the workspace gave a verdict on every need, and every
+brief came out as sealed. `unknown_models_check` tests the runner daily with the two synthetic
+briefs and a recorded model; such a run is never an acceptance.
 
 ## Component regressions
 

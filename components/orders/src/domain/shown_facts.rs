@@ -1,8 +1,10 @@
 //! What the stored document of an order shows about its payment, its parcels and its end.
 //! The agreement is brought up to it before a change, and a screen leaves out steps the document already shows as done.
 use super::kernel_steps::{
-    BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RESERVE_STOCK, SHIP_PARCEL,
+    BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RECEIVE_RETURN, REFUND_RETURN,
+    RESERVE_STOCK, SHIP_PARCEL,
 };
+use super::returns::{WITHDRAWN, credited_minor, settled_parcel};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document::{lenient, view};
@@ -27,7 +29,7 @@ struct Payment {
 
 impl Payment {
     /// Captured and refunded amounts; a paid order without amounts was paid in full.
-    fn settled(&self, total_minor: i64) -> (i64, i64) {
+    fn settled(&self, due_minor: i64) -> (i64, i64) {
         let paid = matches!(
             self.state.as_str(),
             "paid"
@@ -39,7 +41,7 @@ impl Payment {
         );
         let captured = self
             .captured_minor
-            .unwrap_or(if paid { total_minor } else { 0 });
+            .unwrap_or(if paid { due_minor } else { 0 });
         let refunded = self.refunded_minor.unwrap_or(if self.state == "refunded" {
             captured
         } else {
@@ -75,6 +77,8 @@ pub struct Shown {
     /// The order ended. A payment that arrives afterwards leaves it in review and is owed back.
     pub ended: bool,
     pub payment_state: String,
+    /// The price without what accepted withdrawals took off it before it was paid.
+    pub due_minor: i64,
     pub captured_minor: i64,
     pub refunded_minor: i64,
     pub parcels: Option<usize>,
@@ -83,8 +87,12 @@ pub struct Shown {
 }
 
 impl Shown {
-    /// Whether the document leaves nothing to do for a step of this type.
+    /// Whether the document leaves nothing to do for a step of this type. Goods and money of a withdrawal come back
+    /// after the end of the order as well.
     pub fn settles(&self, obligation: &str) -> bool {
+        if matches!(obligation, RECEIVE_RETURN | REFUND_RETURN) {
+            return false;
+        }
         // A composed delivery is one step that ends with the last parcel.
         let step = if obligation == LineKind::Delivery.composed_type() {
             CONFIRM_DELIVERY
@@ -102,7 +110,7 @@ fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
     let Some(parcels) = parcels else {
         return Vec::new();
     };
-    if parcels.is_empty() {
+    if parcels.iter().all(|p| p.state == WITHDRAWN) {
         let nothing = "delivery.nothing_to_ship";
         return vec![(SHIP_PARCEL, nothing), (CONFIRM_DELIVERY, nothing)];
     }
@@ -110,7 +118,10 @@ fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
     if parcels.iter().all(|p| p.state != "open") {
         done.push((SHIP_PARCEL, "parcel.shipped"));
     }
-    if parcels.iter().all(|p| p.state == "delivered") {
+    if parcels
+        .iter()
+        .all(|p| p.state == "delivered" || settled_parcel(&p.state))
+    {
         done.push((CONFIRM_DELIVERY, "parcel.delivered"));
     }
     done
@@ -119,10 +130,11 @@ fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
 /// Read the facts of an order document.
 pub fn shown(order: &Value) -> Shown {
     let document: Document = view(order);
-    let total = document.money.minor;
-    let (captured_minor, refunded_minor) = document.payment.settled(total);
+    let credited_minor = credited_minor(order);
+    let due_minor = document.money.minor.saturating_sub(credited_minor);
+    let (captured_minor, refunded_minor) = document.payment.settled(due_minor);
     let mut done = parcels(document.deliveries.as_deref());
-    if captured_minor > 0 && captured_minor >= total {
+    if captured_minor.max(credited_minor) > 0 && captured_minor >= due_minor {
         done.insert(0, (CAPTURE_PAYMENT, "payment.captured"));
     }
     Shown {
@@ -131,6 +143,7 @@ pub fn shown(order: &Value) -> Shown {
             Some("cancelled" | "canceled" | "expired" | "payment_review")
         ),
         payment_state: document.payment.state,
+        due_minor,
         captured_minor,
         refunded_minor,
         parcels: document.deliveries.as_ref().map(Vec::len),
@@ -178,6 +191,35 @@ mod tests {
     }
 
     #[test]
+    fn withdrawn_goods_and_waived_money_leave_nothing_to_do() {
+        let pending = json!({"state": "pending"});
+        let kept = shown(&order(
+            "placed",
+            pending.clone(),
+            &["withdrawn", "delivered"],
+        ));
+        assert!(kept.settles(SHIP_PARCEL) && kept.settles(CONFIRM_DELIVERY));
+        let open = shown(&order("placed", pending.clone(), &["withdrawn", "open"]));
+        assert!(!open.settles(SHIP_PARCEL));
+        let back = shown(&order("placed", pending.clone(), &["returned"]));
+        assert!(back.settles(CONFIRM_DELIVERY));
+        let nothing = shown(&order("placed", pending.clone(), &["withdrawn"]));
+        assert_eq!(nothing.done[0], (SHIP_PARCEL, "delivery.nothing_to_ship"));
+
+        // The buyer pays the price without the waived part, and then the payment is complete.
+        let mut part = order("placed", pending, &["open"]);
+        part["returns"] = json!([{"id": "w", "creditMinor": 400}]);
+        assert_eq!(
+            (shown(&part).due_minor, shown(&part).captured_minor),
+            (600, 0)
+        );
+        assert!(!shown(&part).settles(CAPTURE_PAYMENT));
+        part["payment"] = json!({"state": "paid"});
+        assert_eq!(shown(&part).captured_minor, 600);
+        assert!(shown(&part).settles(CAPTURE_PAYMENT));
+    }
+
+    #[test]
     fn an_ended_order_has_nothing_left_to_do() {
         let ended = shown(&order(
             "cancelled",
@@ -185,6 +227,10 @@ mod tests {
             &["open"],
         ));
         assert!(ended.ended && ended.settles("veyndo:rental:handover"));
+        assert!(
+            !ended.settles("veyndo:return:refund"),
+            "money still goes back"
+        );
         assert!(!shown(&json!({"state": "placed"})).settles(CAPTURE_PAYMENT));
     }
 }

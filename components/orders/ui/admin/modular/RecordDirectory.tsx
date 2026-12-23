@@ -247,7 +247,22 @@ function useShown(tools: Tools): {
                 ? m("recordsWithheld")
                 : money(row.totalMinor, row.currency),
         },
-        { id: "state", label: m("status"), render: (row) => tag(row.state) },
+        {
+          id: "state",
+          label: m("status"),
+          render: (row) => (
+            <span>
+              {tag(row.state)}
+              {row.closedBy && (
+                <small className="grid-secondary">
+                  {r(
+                    row.closedBy === "shop" ? "closedByShop" : "closedByMember",
+                  )}
+                </small>
+              )}
+            </span>
+          ),
+        },
         model(),
         next(period),
       ],

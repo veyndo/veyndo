@@ -49,7 +49,7 @@
       "type": "object"
     }
   ],
-  "description": "An experiment was saved or moved by an operation (start, stop, finish). | Experiment automation decided a settled experiment: the treatment was `published` or `kept`.",
+  "description": "An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself. | A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`. After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.",
   "properties": {
     "actor": {
       "type": "string"

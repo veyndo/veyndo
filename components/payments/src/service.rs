@@ -18,4 +18,5 @@ pub mod risk;
 pub mod sessions;
 pub mod subscriptions;
 pub mod terminal;
+pub mod unclear;
 pub mod worker;

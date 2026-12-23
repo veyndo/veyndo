@@ -80,6 +80,10 @@ export class PaymentsApi {
   getPaymentsSubscriptions(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/subscriptions", {}, options);
   }
+  /** `GET /api/payments/unclear` · permission `payments.read` */
+  getPaymentsUnclear(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/unclear", {}, options);
+  }
   /** `GET /store-api/account/payment-methods` */
   getStoreAccountPaymentMethods(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/payment-methods", {}, options);
@@ -135,6 +139,10 @@ export class PaymentsApi {
   /** `POST /api/payments/subscriptions/{id}/{operation}` · permission `payments.manage` */
   postPaymentsSubscriptionsByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payments/subscriptions/{id}/{operation}", params, options);
+  }
+  /** `POST /api/payments/unclear/{id}` · permission `payments.manage` */
+  postPaymentsUnclearById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/payments/unclear/{id}", params, options);
   }
   /** `POST /store-api/account/payment-methods/{id}/revoke` */
   postStoreAccountPaymentMethodsByIdRevoke(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

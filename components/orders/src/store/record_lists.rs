@@ -1,5 +1,7 @@
 //! Pages of rentals, access rights and agreements with the exact number of matches, filtered by the model their order follows.
+use crate::domain::access_unlock;
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::Result;
 use veyndo_core::record_page::{RecordFilter, RecordPage};
@@ -42,6 +44,21 @@ pub struct EntitlementRecord {
     pub created_at: i64,
     #[serde(skip)]
     pub model_lock: Option<String>,
+    /// State, payment and amount of the order a waiting right belongs to.
+    #[serde(skip)]
+    pub awaited: Option<Value>,
+}
+
+impl EntitlementRecord {
+    /// Whether the right may be used from now on: it no longer waits, its order unlocks it, or the merchant bound an agreement
+    /// on it without an order.
+    pub fn unlocked(&self) -> bool {
+        self.state != "pending"
+            || self
+                .awaited
+                .as_ref()
+                .map_or(self.model_lock.is_some(), access_unlock::unlocks)
+    }
 }
 
 /// An agreement with the obligations that can be settled now.

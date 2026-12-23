@@ -15,6 +15,9 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`OrderObligationsPanel.tsx`](OrderObligationsPanel.tsx): What an order still owes, in the `admin.order` slot of the order page.
 - [`DynamicModelWorkspace.tsx`](DynamicModelWorkspace.tsx): The promises of a model's offer with the number of their records.
 - [`ActiveBusinessModels.tsx`](ActiveBusinessModels.tsx): Chooses the models the shop runs. They are `activeBusinessModels` in the revisioned commerce settings.
+- [`OffersPanel.tsx`](OffersPanel.tsx): The offers of the shop with the version on sale. A changed product or access term publishes the next version; ending a sale and selling again are the other two steps.
+- [`WriteAuthorityPanel.tsx`](WriteAuthorityPanel.tsx): Whether records are written on agreements only, the records that have none yet, and taking them over.
+- [`offer-i18n.ts`](offer-i18n.ts): The words of both panels.
 - [`business-overview.ts`](business-overview.ts): The typed overview answer: published models and the exact number of records per kind. A kind the member may not read has no number, which is not 0.
 - [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace. It holds no sample values: a model, a brand or a record is chosen or entered first.
 - [`AppBindings.tsx`](AppBindings.tsx): The installed apps a merchant binds to the model being combined.

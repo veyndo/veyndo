@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT order_id AS \"order!\",product_id AS \"product!\",quantity AS \"quantity!\" FROM order_inventory_reservations\n           WHERE tenant=$1 AND order_id=ANY($2) AND (released_at IS NULL)=$3 ORDER BY order_id,product_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_inventory_reservations",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_inventory_reservations",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "order_inventory_reservations",
+            "name": "quantity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "582c3a3ba3e274c8456481c9c5fc08e689ff9c066fbc9a718870b92508e240df"
+}

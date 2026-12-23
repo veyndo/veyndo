@@ -2,7 +2,7 @@
 //! what a review may conclude, and when the reviews of a digest release it.
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_core::{Error, Result, StatusCode, hash};
+use veyndo_core::{Error, Result, hash};
 
 /// What a review is responsible for. Each role is a run of its own with its own instruction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -274,15 +274,13 @@ pub fn release(states: &[(Role, State)]) -> Result<()> {
     if open.is_empty() {
         return Ok(());
     }
-    let mut error = Error::validation(
+    Err(Error::conflict_at(
         "/reviews",
         format!(
             "This app version needs five passed reviews before it goes live; open: {}",
             open.join(", ")
         ),
-    );
-    error.0 = StatusCode::CONFLICT;
-    Err(error)
+    ))
 }
 
 #[cfg(test)]
@@ -307,6 +305,11 @@ mod tests {
             for open in [State::Failed, State::Missing, State::Running] {
                 let refused = release(&all(Some((role, open)))).unwrap_err();
                 assert_eq!(refused.0.as_u16(), 409);
+                let problem = refused.problem();
+                assert_eq!(
+                    (&problem["kind"], &problem["pointer"]),
+                    (&json!("conflict"), &json!("/reviews"))
+                );
                 assert!(refused.1.contains(role.name()), "{}", refused.1);
             }
             let without: Vec<_> = all(None).into_iter().filter(|(r, _)| *r != role).collect();

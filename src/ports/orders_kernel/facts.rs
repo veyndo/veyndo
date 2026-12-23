@@ -11,7 +11,7 @@ use veyndo_kernel::effects::{Attestation, AttestationMode, RecordedAttestation};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_kernel::traits::canonical_sha256;
-use veyndo_orders::domain::kernel_steps::{LINE_CLAIMED, LineKind, line_of};
+use veyndo_orders::domain::kernel_steps::{HAND_OVER_RENTAL, LINE_CLAIMED, LineKind, line_of};
 use veyndo_orders::ports::{OrderAttestation, OrderFact, OrderRecord, mirror_of, order_of};
 use veyndo_orders::store::commerce_models::project_open_obligations;
 
@@ -169,7 +169,8 @@ pub(crate) async fn declare(
     obligations(conn, tenant, agreement).await
 }
 
-/// Cancel every obligation that is still open, and say how many there were.
+/// Cancel every obligation that is still open, and say how many there were. What an accepted withdrawal owes in either
+/// direction outlives the order.
 pub(super) async fn cancel_open(
     conn: &mut PgConnection,
     tenant: &str,
@@ -182,7 +183,9 @@ pub(super) async fn cancel_open(
     let open: Vec<String> = obligations(&mut *conn, tenant, agreement)
         .await?
         .into_iter()
-        .filter(|(_, node)| is_open(node.state))
+        .filter(|(_, node)| {
+            is_open(node.state) && LineKind::of_step(&node.type_uri) != Some(LineKind::Return)
+        })
         .map(|(_, node)| node.node_key)
         .collect();
     let count = open.len();
@@ -378,6 +381,13 @@ pub(super) async fn attest(
     let Some(target) = target(&mut *conn, tenant, agreement, &mut known, &fact).await? else {
         return Ok(None);
     };
+    // What a composed model puts after another part is prepared until then, not handed over and not completed.
+    if target.obligation.1.state == ObligationState::Pending
+        && fact.mode == AttestationMode::Settle
+        && (target.completes || fact.obligation == HAND_OVER_RENTAL)
+    {
+        return Err(conflict("This part of the order waits for an earlier one"));
+    }
     let mode = if target.completes && is_open(target.obligation.1.state) {
         fact.mode
     } else {

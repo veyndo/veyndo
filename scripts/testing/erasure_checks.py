@@ -10,6 +10,7 @@ from testing.database import psql
 PASSWORD = "Synthetic-erasure-2026!"
 # The business records of a purchase, which the shop keeps for as long as the law asks it to
 BUSINESS_RECORDS = {"orders", "order_receipts"}
+RECORDING = "erasure_steps"
 
 
 def sql(query):
@@ -43,6 +44,22 @@ def settle(tenant):
             return
         time.sleep(.5)
     raise AssertionError(f"events of {tenant} are still being delivered")
+
+
+def recording_flow(call, merchant):
+    """A flow of the shop whose one step records what it did to an order."""
+    words = {"en-GB": "Mark the order"}
+    step = {"kind": "action", "id": "mark", "action": "action.add.order.tag", "config": {"tags": ["seen"]}, "next": None}
+    flow = {"name": words, "active": True, "event": "order.placed", "condition": {"type": "alwaysValid"}, "action": "pipeline", "instruction": words, "locale": "en-GB",
+            "pipeline": {"entry": "mark", "nodes": [step]}}
+    call(f"/api/automation/flows/{RECORDING}", {"revision": 0, "data": flow}, merchant, method="PUT")
+
+
+def recorded_steps(tenant, *orders):
+    """How many steps of that flow for these orders keep a result or a reason. The table names no shop, its job does."""
+    listed = ",".join(f"'{order}'" for order in orders)
+    return int(sql(f"""SELECT count(*) FROM flow_steps s JOIN flow_jobs j ON j.id=s.job WHERE j.tenant='{tenant}' AND j.flow='{RECORDING}'
+      AND j.definition->>'orderId' IN ({listed}) AND (s.result IS NOT NULL OR s.error IS NOT NULL)"""))
 
 
 def saved_method(tenant, customer, order):
@@ -118,19 +135,29 @@ def check(call, shop):
     tenant, public = made["workspace"], {"x-tenant": made["workspace"], "x-commerce-locale": "de-DE"}
     email, words, registration, session = person(call, public, "ada")
     customer = call("/store-api/account/profile", h=session)["id"]
+    recording_flow(call, merchant)
     order, later = (buy(call, session)["id"] for _ in range(2))
     basket = {**session, "sw-context-token": call("/store-api/checkout/cart", {}, session)["token"]}
+    call("/api/merchant/commerce/capacity/pools", {"resourceKey": "atelier", "totalCapacity": 1, "unit": "place"}, merchant)
+    noon = (int(time.time()) // 86400 + 3) * 86400 + 43200
+    window = {"resourceKey": "atelier", "startsAt": noon, "endsAt": noon + 3600, "quantity": 1}
+    held = call("/store-api/commerce/capacity/reserve", window, basket)["id"]
+    assert sql(f"SELECT visitor IS NOT NULL FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "t"
     unit = {"name": {"en-GB": "Engines"}, "active": True, "currency": "EUR", "approvalAboveMinor": 0}
     call("/api/b2b/company.save", {"id": "engines", "revision": 0, "data": {"name": {"en-GB": "Engines"}, "active": True}}, merchant)
     call("/api/b2b/unit.save", {"id": "works", "companyId": "engines", "revision": 0, "data": unit}, merchant)
     call("/api/b2b/member.save", {"unitId": "works", "customerId": customer, "revision": 0, "data": {"active": True, "permissions": ["buy", "quotes"]}}, merchant)
+    for name, kind, value in (("mail_ada", "mail", email), ("mail_desk", "mail", f"desk@example.test, {email.upper()}"),
+                              ("note", "text", f"Ask {email} first"), ("hook", "webhook", "https://hooks.example.test/?to=" + email.replace("@", "%40")),
+                              ("other_hook", "webhook", "https://hooks.example.test/")):
+        call(f"/api/automation/inputs/{name}", {"revision": 0, "data": {"kind": kind, "value": value}}, merchant, method="PUT")
     company_requests(call, session, words)
     saved_method(tenant, customer, order)
     paid_through_a_provider(tenant, order, words)
     started = {"revision": call("/api/merchant/orders/" + order, h=merchant)["revision"], "kind": "order", "state": "in_progress", "requestKey": "start-" + order}
     call(f"/api/merchant/orders/{order}/transition", started, merchant)
     settle(tenant)
-    waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND definition->>'orderId'='{later}' RETURNING id")
+    waiting = sql(f"UPDATE flow_jobs SET state='queued',available_at=now()+interval '14 days' WHERE tenant='{tenant}' AND flow<>'{RECORDING}' AND definition->>'orderId'='{later}' RETURNING id")
     assert waiting, "no flow reacted to the order"
 
     before, found = standing(call, merchant, order)
@@ -139,8 +166,9 @@ def check(call, shop):
     kernel = [table for table in tables if table.startswith("kernel_")]
     assert "kernel_state_events" in kernel and len(kernel) > 15, kernel
     assert holding(tenant, kernel, words) == [], "the kernel keeps references only"
+    assert recorded_steps(tenant, order, later) == 2, "the flow recorded what it did to both orders"
     known = {line.split(":")[0] for line in holding(tenant, tables, words)}
-    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
+    assert {"customers", "customer_addresses", "carts", "entity_history", "outbox", "orders", "b2b_quotes", "b2b_approvals", "product_reviews", "automation_inputs", "payment_jobs", "payment_inbox", "order_transition_requests"} <= known, known
     path = f"/api/merchant/customers/{email}"
     revision = call(path, h=merchant)["revision"]
     call(path, {"revision": revision}, public, method="DELETE", expected=401)
@@ -158,11 +186,17 @@ def check(call, shop):
     settle(tenant)
     left = {line.split(":")[0] for line in holding(tenant, tables, words)}
     assert left <= BUSINESS_RECORDS, left
+    assert recorded_steps(tenant, order, later) == 0, "the steps of a flow forget the person with their job"
     for asked in ("quotes", "approvals"):
         kept = sql(f"SELECT (data->'quote'->'lineItems'->0->>'id')||':'||(data->'quote'->'price'->>'currency') FROM b2b_{asked} WHERE tenant='{tenant}' AND buyer_id='{customer}'")
         assert kept.endswith(":EUR") and len(kept) > 4, (asked, "a company keeps what was asked for and at which price", kept)
+    rest = {row["id"]: row["data"].get("value") for row in call("/api/automation", h=merchant)["inputs"]}
+    assert rest == {"mail_ada": None, "mail_desk": "desk@example.test", "note": None, "hook": None, "other_hook": "https://hooks.example.test/"}, (
+        "no named value holds the address of the person, the others stay", rest)
     call("/store-api/account/profile", h=session, expected=401)
     call("/store-api/checkout/cart", h=basket, expected=404)
+    assert sql(f"SELECT state||':'||(visitor IS NULL) FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released:true", "the cart ended with its holds"
+    assert sql(f"SELECT state FROM kernel_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released"
     call("/store-api/account/login", {"email": email, "password": PASSWORD}, public, expected=401)
     assert sql(f"SELECT active FROM customers WHERE tenant='{tenant}' AND id='{customer}'") == "f"
     assert sql(f"SELECT data->>'active' FROM b2b_members WHERE tenant='{tenant}' AND customer_id='{customer}'") == "false"

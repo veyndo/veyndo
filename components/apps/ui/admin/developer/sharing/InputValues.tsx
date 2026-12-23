@@ -139,6 +139,7 @@ export default function InputValues({
             <TextInput
               required
               type={kind === "mail" ? "email" : "text"}
+              multiple={kind === "mail"}
               maxLength={200}
               value={common.value}
               onChange={(event) => common.onChange(event.target.value)}

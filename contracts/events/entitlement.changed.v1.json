@@ -1,0 +1,64 @@
+{
+  "$id": "entitlement.changed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An access right was granted, used, renewed, suspended or revoked. Its holder is not published.",
+  "properties": {
+    "change": {
+      "type": "string"
+    },
+    "entitlementId": {
+      "type": "string"
+    },
+    "orderId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "state": {
+      "type": "string"
+    },
+    "subjectId": {
+      "type": "string"
+    },
+    "usedCount": {
+      "type": "integer"
+    },
+    "validUntil": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "change",
+    "entitlementId",
+    "orderId",
+    "revision",
+    "state",
+    "subjectId",
+    "usedCount",
+    "validUntil"
+  ],
+  "title": "entitlement.changed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "flows"
+    ],
+    "kind": "entitlement.changed",
+    "producers": [
+      {
+        "component": "orders",
+        "crate": "veyndo-orders",
+        "source": "rust",
+        "type": "EntitlementChanged"
+      }
+    ],
+    "version": 1
+  }
+}

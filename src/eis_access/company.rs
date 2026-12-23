@@ -1,19 +1,22 @@
 //! The companies a signed-in employee may act for: which kernel principal their request then uses, which agreements they reach with it and what they may bind.
 #[cfg(not(feature = "b2b"))]
+pub(crate) use absent::Employee;
+#[cfg(not(feature = "b2b"))]
 pub(super) use absent::Seats;
+#[cfg(feature = "b2b")]
+pub(crate) use installed::Employee;
 #[cfg(feature = "b2b")]
 pub(super) use installed::Seats;
 
 #[cfg(feature = "b2b")]
 mod installed {
-    use super::super::Claim;
     use crate::foundation::App;
-    use crate::modular_commerce::{kernel_store_for_app, map_kernel_err};
     use serde_json::Value;
     use veyndo_b2b::domain::representation::{self, Seat};
     use veyndo_b2b::store::units;
-    use veyndo_core::Result;
-    use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
+    use veyndo_core::{Error, Result, StatusCode};
+    use veyndo_kernel::async_trait::async_trait;
+    use veyndo_kernel::eis::caller::{Person, Representation};
     use veyndo_kernel::traits::KernelError;
 
     /// The employee's active memberships.
@@ -61,73 +64,64 @@ mod installed {
             Ok(None)
         }
 
-        /// Refuses to bind the company to a sum its units do not leave to this employee: the total of a quote, or
-        /// what an accepted change adds.
-        pub(crate) async fn may_bind(
-            &self,
-            a: &App,
-            t: &str,
-            company: &str,
-            claim: &Claim<'_>,
-        ) -> Result<()> {
-            let store = kernel_store_for_app(a);
-            let bound = match claim.verb {
-                "commit_agreement" => quoted(&store, t, claim).await,
-                "accept_amendment" | "propose_amendment" => changed(&store, t, claim).await,
-                _ => return Ok(()),
-            };
-            match bound {
-                Ok(Some((currency, minor))) => {
-                    representation::binds_directly(&self.0, company, &currency, minor)
-                }
-                Ok(None) => Ok(()),
-                // The verb itself answers an unknown or foreign subject.
-                Err(missing) if missing.code == "validation_error" => Ok(()),
-                Err(failed) => Err(map_kernel_err(failed)),
+        /// The employee as the one who acts for the company.
+        pub(crate) fn employee(t: &str, company: &str, account: &str) -> Option<Employee> {
+            Some(Employee {
+                tenant: t.into(),
+                company: company.into(),
+                account: account.into(),
+            })
+        }
+    }
+
+    /// An employee who acts for their company, named by their account.
+    #[derive(Clone)]
+    pub(crate) struct Employee {
+        tenant: String,
+        company: String,
+        account: String,
+    }
+
+    impl Employee {
+        pub(crate) fn person(&self) -> Person<'_> {
+            Person {
+                reference: &self.account,
+                representation: self,
             }
         }
     }
 
-    type Bound = std::result::Result<Option<(String, u64)>, KernelError>;
-
-    fn amount(minor: i64) -> u64 {
-        u64::try_from(minor).unwrap_or(u64::MAX)
-    }
-
-    async fn quoted(store: &PgKernelStore, t: &str, claim: &Claim<'_>) -> Bound {
-        let Some(quote) = &claim.subject.quote else {
-            return Ok(None);
-        };
-        let quote = store.get_quote(t, quote).await?;
-        Ok(Some((quote.currency, amount(quote.total_minor))))
-    }
-
-    /// What a change of an agreement binds. New terms and an employee's own proposal state no sum beforehand, so
-    /// they need a unit without any limit.
-    async fn changed(store: &PgKernelStore, t: &str, claim: &Claim<'_>) -> Bound {
-        let Some(agreement) = &claim.subject.agreement else {
-            return Ok(None);
-        };
-        let agreement = store.get_agreement(t, agreement).await?;
-        let currency = store.get_quote(t, &agreement.quote_id).await?.currency;
-        let Some(amendment) = &claim.subject.amendment else {
-            return Ok(Some((currency, u64::MAX)));
-        };
-        let change = AmendmentDelta::stored(&store.get_amendment(t, amendment).await?)?;
-        if change.terms.is_some() {
-            return Ok(Some((currency, u64::MAX)));
+    #[async_trait]
+    impl Representation for Employee {
+        /// Refuses to bind the company to a sum its units do not leave to this employee. New terms and an employee's own
+        /// proposal state no sum, so they need a unit without any limit.
+        async fn admits(
+            &self,
+            conn: &mut sqlx::PgConnection,
+            currency: &str,
+            amount_minor: Option<i64>,
+        ) -> std::result::Result<(), KernelError> {
+            let total =
+                amount_minor.map_or(u64::MAX, |minor| u64::try_from(minor).unwrap_or(u64::MAX));
+            units::held_seats(conn, &self.tenant, &self.company, &self.account)
+                .await
+                .and_then(|seats| {
+                    representation::binds_directly(&seats, &self.company, currency, total)
+                })
+                .map_err(|failed: Error| match failed.0 {
+                    StatusCode::FORBIDDEN => KernelError::unauthorized(failed.1),
+                    _ => KernelError::internal(failed.1),
+                })
         }
-        let (minor, currency) = change.bound()?.in_unit(&currency);
-        Ok(Some((currency, amount(minor))))
     }
 }
 
 #[cfg(not(feature = "b2b"))]
 mod absent {
-    use super::super::Claim;
     use crate::foundation::App;
     use serde_json::Value;
     use veyndo_core::Result;
+    use veyndo_kernel::eis::caller::Person;
 
     /// Without company purchasing nobody acts for a company.
     pub(crate) struct Seats;
@@ -148,14 +142,18 @@ mod absent {
         pub(crate) async fn unit_order(&self, _: &App, _: &str, _: &str) -> Result<Option<Value>> {
             Ok(None)
         }
-        pub(crate) async fn may_bind(
-            &self,
-            _: &App,
-            _: &str,
-            _: &str,
-            _: &Claim<'_>,
-        ) -> Result<()> {
-            Ok(())
+        pub(crate) fn employee(_: &str, _: &str, _: &str) -> Option<Employee> {
+            None
+        }
+    }
+
+    /// Without company purchasing there is no employee.
+    #[derive(Clone)]
+    pub(crate) enum Employee {}
+
+    impl Employee {
+        pub(crate) fn person(&self) -> Person<'_> {
+            match *self {}
         }
     }
 }

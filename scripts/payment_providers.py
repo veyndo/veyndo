@@ -3,6 +3,7 @@
 from testing.app_approval import consent
 from testing.database import psql
 from testing import delegated_provider,kernel_ledger
+from testing.runtime import free_port
 import copy,hashlib,hmac,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];reference={};results={};behavior={};calls=[]
@@ -32,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
    if behavior.get('wrongAccount'):v['accountRef']='foreign-account'
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(v).encode())
 secret='synthetic-private-provider-credential-123';fixture=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=fixture.serve_forever,daemon=True).start()
-base='http://127.0.0.1:8795';cfg={'url':f'http://127.0.0.1:{fixture.server_address[1]}','token':secret,'environment':'contract-fixture','approvalOrigins':['https://provider.example.test']};env={**os.environ,'BIND_ADDR':'127.0.0.1:8795','PAYMENT_SERVICES':json.dumps({'example_payments':{'1.0.0':cfg,'1.1.0':cfg,'1.2.0':cfg}}),'PAYPAL_ACCOUNTS':'{}','PAYPAL_SANDBOX_ACCOUNTS':'{}'}
+own=free_port();base=f'http://127.0.0.1:{own}';cfg={'url':f'http://127.0.0.1:{fixture.server_address[1]}','token':secret,'environment':'contract-fixture','approvalOrigins':['https://provider.example.test']};env={**os.environ,'BIND_ADDR':f'127.0.0.1:{own}','PAYMENT_SERVICES':json.dumps({'example_payments':{'1.0.0':cfg,'1.1.0':cfg,'1.2.0':cfg}}),'PAYPAL_ACCOUNTS':'{}','PAYPAL_SANDBOX_ACCOUNTS':'{}'}
 ROOT.joinpath('artifacts').mkdir(exist_ok=True);log=open(ROOT/'artifacts/generic-payments.log','w');p=None
 ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
 def call(path,body=None,h=None,method=None,expected=200):

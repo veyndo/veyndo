@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,7 +14,7 @@ import {
   bookableResources,
   buildOfferCartItems,
   offerLines,
-  priceProduct,
+  pricedBy,
   productIsChoice,
   statedMetering,
   readSlots,
@@ -57,6 +58,16 @@ export type BuyerCommerce = {
   usage: BuyerUsage[];
 };
 
+export type CapacityHolds = {
+  reserve: (window: {
+    resourceKey: string;
+    startsAt: number;
+    endsAt: number;
+    quantity: number;
+  }) => Promise<{ id: string }>;
+  release: (id: string) => Promise<unknown>;
+};
+
 type OfferShop = {
   /** Separates cached answers of shops, channels, currencies and customers. */
   scope: string;
@@ -65,10 +76,14 @@ type OfferShop = {
   /** `preview` only reads: a designer neither reserves nor buys, and has no records of its own. */
   buyer: "customer" | "guest" | "preview";
   addToCart?: (items: OfferCartItemPayload[]) => Promise<void>;
+  /** Holds times for the shopper's cart, which opens with the first one; a preview has no cart. */
+  holds?: CapacityHolds;
   /** Reads what a guest bought with the open cart; the caller proves the cart with its token. */
   guestRights?: { cart: string; read: () => Promise<BuyerEntitlement[]> };
   windows: ReadonlyMap<string, ChosenWindow>;
   chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
+  /** Reservations no cart line stands for yet, by pool. */
+  reserved: Map<string, string>;
 };
 const Shop = createContext<OfferShop | null>(null);
 
@@ -82,9 +97,13 @@ export function OfferSession({
   request,
   buyer,
   addToCart,
+  holds,
   guestRights,
   children,
-}: Omit<OfferShop, "windows" | "chooseWindow"> & { children: ReactNode }) {
+}: Omit<OfferShop, "windows" | "chooseWindow" | "reserved"> & {
+  children: ReactNode;
+}) {
+  const reserved = useRef(new Map<string, string>()).current;
   const [chosen, setChosen] = useState<
     ReadonlyMap<string, ReadonlyMap<string, ChosenWindow>>
   >(new Map());
@@ -106,9 +125,11 @@ export function OfferSession({
       request,
       buyer,
       addToCart,
+      holds,
       guestRights,
       windows: windows ?? new Map(),
       chooseWindow,
+      reserved,
     }),
     [
       scope,
@@ -116,9 +137,11 @@ export function OfferSession({
       request,
       buyer,
       addToCart,
+      holds,
       guestRights,
       windows,
       chooseWindow,
+      reserved,
     ],
   );
   return <Shop.Provider value={value}>{children}</Shop.Provider>;
@@ -157,9 +180,7 @@ function useLineProducts(
   const wanted = [
     ...new Set(
       offerLines(model).flatMap((line) => {
-        const key =
-          priceProduct(model, line) ??
-          (line.resourceType === "catalog_product" ? line.resourceKey : "");
+        const key = pricedBy(model, line);
         return key && !has(known, key) ? [key] : [];
       }),
     ),
@@ -210,13 +231,8 @@ export function useOffer(
   const windowOf = (resource: string): ChosenWindow | undefined =>
     shop.windows.get(resource) ?? (slots[0] && { slot: slots[0] });
   const composed = !!model?.parameters?.composedOf;
-  const missingProduct = lines.some(
-    (line) =>
-      (composed ||
-        line.resourceType === "catalog_product" ||
-        !!priceProduct(model, line)) &&
-      !productOf(line),
-  );
+  // Every line is sold at the price of a product; the shop cannot sell an offer that lacks one.
+  const missingProduct = lines.some((line) => !productOf(line));
   const build = (): OfferBuildResult => {
     if (missingProduct)
       return { items: [], blockedReason: "catalogProductRequired" };
@@ -266,9 +282,10 @@ export function useOffer(
           const built = build();
           if (!built.items.length) return built;
           await shop.addToCart!(built.items);
-          resources.forEach((resource) =>
-            shop.chooseWindow(resource, undefined),
-          );
+          resources.forEach((resource) => {
+            shop.reserved.delete(`${shop.tenant}:${resource}`);
+            shop.chooseWindow(resource, undefined);
+          });
           return built;
         }
       : undefined,
@@ -282,7 +299,8 @@ type Capacity = {
 };
 /** Live capacity of exactly one pool; `pool` is null when the shop has none under this key. */
 export function useCapacity(resource: string) {
-  const { scope, request, buyer, chooseWindow } = useOfferShop();
+  const { scope, tenant, request, holds, chooseWindow, reserved } =
+    useOfferShop();
   const cache = useQueryCache();
   const key = ["offers", scope, "capacity", resource];
   const query = useQuery<Capacity>(
@@ -311,22 +329,30 @@ export function useCapacity(resource: string) {
             .filter((a) => a.startsAt < slot.endsAt && a.endsAt > slot.startsAt)
             .reduce((sum, a) => sum + a.quantity, 0),
       ),
-    /** Reserves one unit; the server decides and refuses a full window. */
-    reserve:
-      buyer === "preview"
-        ? undefined
-        : async (slot: DeclaredSlot) => {
-            const held = (await request(
-              "/store-api/commerce/capacity/reserve",
-              {
-                resourceKey: resource,
-                startsAt: slot.startsAt,
-                endsAt: slot.endsAt,
-                quantity: 1,
-              },
-            ).finally(() => cache.invalidate(key))) as { id: string };
+    /** Reserves one unit for the cart in place of the time chosen before; the server decides and refuses a full window. */
+    reserve: holds
+      ? async (slot: DeclaredSlot) => {
+          const pool = `${tenant}:${resource}`;
+          const before = reserved.get(pool);
+          try {
+            if (before) {
+              reserved.delete(pool);
+              chooseWindow(resource, { slot });
+              await holds.release(before);
+            }
+            const held = await holds.reserve({
+              resourceKey: resource,
+              startsAt: slot.startsAt,
+              endsAt: slot.endsAt,
+              quantity: 1,
+            });
+            reserved.set(pool, held.id);
             chooseWindow(resource, { slot, id: held.id });
-          },
+          } finally {
+            cache.invalidate(key);
+          }
+        }
+      : undefined,
   };
 }
 

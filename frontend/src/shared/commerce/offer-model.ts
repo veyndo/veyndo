@@ -51,6 +51,8 @@ export type CompiledOfferPlan = {
 
 export type ModelSummary = {
   id: string;
+  /** The version the shop sells now; a cart line has to name exactly this one. */
+  offer?: { id: string; version: number };
   version?: string;
   title: string;
   source: string;
@@ -150,10 +152,52 @@ export const productIsChoice = (
   !line.resourceKey &&
   !priceProduct(model, line);
 
+/** Source, kind and name of what a line other than goods is about, as the server names it. */
+function ownSubject(model: ModelSummary, line: CommitmentSpec) {
+  const orders = (resourceType: string, id: string) => ({
+    source: "orders",
+    resourceType,
+    id: line.resourceKey ?? id,
+  });
+  switch (line.resourceType) {
+    case "capacity_window":
+      return {
+        source: "inventory",
+        resourceType: "window",
+        id: lineResource(model, line),
+      };
+    case "entitlement":
+      return orders("entitlement", `ent-${model.id}-${line.lineId}`);
+    case "meter":
+      return orders("meter", `meter-${model.id}`);
+    case "service_milestone":
+      return orders("service_milestone", line.lineId);
+    case "agreement":
+      return orders("agreement", `agr-${model.id}`);
+    default:
+      return orders("item", line.lineId);
+  }
+}
+
 /**
- * The product a line sells. A bound price product or a declared `resourceKey` alone decides: when no
- * product carries it there is none, so a different article is never sold in its place. Only a line
- * without either leaves the choice to the shopper, starting with the first product.
+ * The product that prices a line without leaving a choice, by ID or number: the one the offer binds, the
+ * article a line of goods names, or the product that carries the name of what the line is about. A
+ * composition binds every product it sells, except for goods.
+ */
+export function pricedBy(
+  model: ModelSummary | undefined,
+  line: CommitmentSpec,
+): string | undefined {
+  const bound = priceProduct(model, line);
+  if (bound || !model) return bound;
+  if (line.resourceType === "catalog_product") return line.resourceKey;
+  return model.parameters?.composedOf ? undefined : ownSubject(model, line).id;
+}
+
+/**
+ * The product a line sells. The product the offer names alone decides: when the shop has none under that
+ * name there is none, so a different article is never sold in its place. Only a line of goods without a
+ * product of its own leaves the choice to the shopper, starting with the first product.
  */
 export function resolveLineProduct<T extends CatalogProductOption>(
   model: ModelSummary | undefined,
@@ -161,13 +205,10 @@ export function resolveLineProduct<T extends CatalogProductOption>(
   products: T[],
   chosen: string,
 ): T | undefined {
-  const bound = priceProduct(model, line);
-  if (bound) return products.find((p) => p.id === bound);
+  const named = pricedBy(model, line);
+  if (named)
+    return products.find((p) => p.id === named || p.product_number === named);
   if (line.resourceType !== "catalog_product") return undefined;
-  if (line.resourceKey)
-    return products.find(
-      (p) => p.id === line.resourceKey || p.product_number === line.resourceKey,
-    );
   return chosen ? products.find((p) => p.id === chosen) : products[0];
 }
 
@@ -265,76 +306,6 @@ export const readMetering = (model?: ModelSummary): MeteringTerms | null =>
   offerLines(model).map(tariffTerms).find(Boolean) ??
   null;
 
-function buildSubjectRef(
-  line: CommitmentSpec,
-  modelId: string,
-  tenant: string,
-  primaryProductId: string | undefined,
-  reservedAllocationId: string,
-  resourceKey: string,
-) {
-  switch (line.resourceType) {
-    case "catalog_product":
-      return {
-        tenant,
-        source: "catalog",
-        resourceType: "product",
-        id: primaryProductId ?? "",
-        version: "1",
-      };
-    case "capacity_window":
-      return {
-        tenant,
-        source: "inventory",
-        resourceType: "window",
-        id: reservedAllocationId
-          ? `alloc:${reservedAllocationId}`
-          : resourceKey,
-        version: "1",
-      };
-    case "entitlement":
-      return {
-        tenant,
-        source: "orders",
-        resourceType: "entitlement",
-        id: line.resourceKey ?? `ent-${modelId}-${line.lineId}`,
-        version: "1",
-      };
-    case "meter":
-      return {
-        tenant,
-        source: "orders",
-        resourceType: "meter",
-        id: line.resourceKey ?? `meter-${modelId}`,
-        version: "1",
-      };
-    case "service_milestone":
-      return {
-        tenant,
-        source: "orders",
-        resourceType: "service_milestone",
-        id: line.resourceKey ?? line.lineId,
-        version: "1",
-      };
-    case "agreement":
-      return {
-        tenant,
-        source: "orders",
-        resourceType: "agreement",
-        id: line.resourceKey ?? `agr-${modelId}`,
-        version: "1",
-      };
-    default:
-      return {
-        tenant,
-        source: "orders",
-        resourceType: "item",
-        id: line.resourceKey ?? line.lineId,
-        version: "1",
-      };
-  }
-}
-
 /** Translates a backend-compiled `offerPlan` verbatim into cart `OfferLineRef` payloads without guessing missing terms. */
 export function buildOfferCartItems(
   model: ModelSummary | undefined,
@@ -357,8 +328,7 @@ export function buildOfferCartItems(
   const items: OfferCartItemPayload[] = [];
   for (const line of plan.lines) {
     const needsCatalog = line.resourceType === "catalog_product";
-    const sku =
-      priceProduct(model, line) ?? (needsCatalog ? productOf(line) : undefined);
+    const sku = priceProduct(model, line) ?? productOf(line);
     if ((needsCatalog || model.parameters?.composedOf) && !sku) {
       return { items: [], blockedReason: "catalogProductRequired" };
     }
@@ -406,27 +376,28 @@ export function buildOfferCartItems(
             line.commitment === "quote_agreement"
           ? { kind: "custom", code: line.commitment }
           : { kind: line.commitment };
-    const subject = buildSubjectRef(
-      line,
-      model.id,
-      tenant,
-      sku,
-      reservation?.id ?? (reservations ? "" : reservedAllocationId),
-      lineResource(model, line),
-    );
+    const held = reservation?.id ?? (reservations ? "" : reservedAllocationId);
+    const own = ownSubject(model, line);
+    const subject = needsCatalog
+      ? { source: "catalog", resourceType: "product", id: sku ?? "" }
+      : line.resourceType === "capacity_window" && held
+        ? { ...own, id: `alloc:${held}` }
+        : own;
     items.push({
-      referencedId: sku ?? line.resourceKey ?? subject.id,
+      referencedId: sku ?? own.id,
       quantity: 1,
       offer: {
         lineId:
           activeSlot && !model.parameters?.composedOf
             ? `${line.lineId}-${activeSlot.id}`
             : line.lineId,
-        offerId: model.parameters?.composedOf
-          ? "offer:" + model.id + "@" + plan.profileVersion
-          : model.id,
-        offerVersion: 1,
-        subject,
+        offerId:
+          model.offer?.id ??
+          (model.parameters?.composedOf
+            ? `offer:${model.id}@${plan.profileVersion}`
+            : `offer:${model.id}`),
+        offerVersion: model.offer?.version ?? 1,
+        subject: { tenant, ...subject, version: "1" },
         commitment,
         charge,
         ...(needsTerm && activeSlot

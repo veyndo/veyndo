@@ -272,6 +272,18 @@ const rows = {
     "Entregas de apps",
     "Livraisons d’apps",
   ],
+  billingPeriods: [
+    "Billing periods to close",
+    "Abzuschließende Abrechnungszeiträume",
+    "Periodos de facturación por cerrar",
+    "Périodes de facturation à clôturer",
+  ],
+  overdueMarks: [
+    "Late obligations not marked",
+    "Nicht markierte verspätete Pflichten",
+    "Obligaciones atrasadas sin marcar",
+    "Obligations en retard non marquées",
+  ],
   nothingDue: [
     "Nothing due",
     "Nichts fällig",

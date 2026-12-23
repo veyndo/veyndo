@@ -44,6 +44,21 @@ event! {
 }
 
 event! {
+    /// The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.
+    #[event(kinds = ["order.return_changed"], version = 1)]
+    pub struct ReturnChanged<'a> {
+        order_id: &'a str => "orderId",
+        return_id: &'a str => "returnId",
+        state: &'a str => "state",
+        whole: bool => "whole",
+        positions: Value => "positions",
+        coming: Value => "coming",
+        refund_minor: i64 => "refundMinor",
+        revision: i64 => "revision",
+    }
+}
+
+event! {
     /// A receipt (invoice, delivery note, cancellation) was issued for an order.
     #[event(kinds = ["document.created"], version = 1)]
     pub struct ReceiptCreated<'a> {
@@ -104,6 +119,78 @@ event! {
     }
 }
 
+event! {
+    /// An agreement was committed on a published model version, by a purchase or by the merchant; `orderId` is empty for
+    /// one that belongs to no order.
+    #[event(kinds = ["agreement.committed"], version = 1, source = SqlTrigger)]
+    pub struct AgreementCommitted<'a> {
+        agreement_id: &'a str => "agreementId",
+        order_id: Option<&'a str> => "orderId",
+        model_id: &'a str => "modelId",
+        model_version: &'a str => "modelVersion",
+    }
+}
+
+event! {
+    /// Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the
+    /// type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.
+    #[event(kinds = ["obligation.satisfied", "obligation.overdue"], version = 1, source = SqlTrigger)]
+    pub struct ObligationChanged<'a> {
+        agreement_id: &'a str => "agreementId",
+        order_id: Option<&'a str> => "orderId",
+        obligation_id: &'a str => "obligationId",
+        node_key: &'a str => "nodeKey",
+        step: &'a str => "step",
+        debtor: &'a str => "debtor",
+        creditor: &'a str => "creditor",
+        due_at: Option<i64> => "dueAt",
+    }
+}
+
+event! {
+    /// A billing period of an agreement was closed and billed; `closedBy` is `shop` when it ended and nobody had closed
+    /// it, else `member`.
+    #[event(kinds = ["usage.period_closed"], version = 1, source = SqlTrigger)]
+    pub struct UsagePeriodClosed<'a> {
+        agreement_id: &'a str => "agreementId",
+        order_id: Option<&'a str> => "orderId",
+        period_key: &'a str => "periodKey",
+        units: i64 => "units",
+        total_minor: i64 => "totalMinor",
+        currency: Option<&'a str> => "currency",
+        closed_by: &'a str => "closedBy",
+    }
+}
+
+event! {
+    /// A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.
+    #[event(kinds = ["rental.handed_over", "rental.returned"], version = 1)]
+    pub struct RentalMoved<'a> {
+        rental_id: &'a str => "rentalId",
+        order_id: &'a str => "orderId",
+        resource_key: &'a str => "resourceKey",
+        state: &'a str => "state",
+        deposit_minor: i64 => "depositMinor",
+        deposit_captured_minor: i64 => "depositCapturedMinor",
+        revision: i64 => "revision",
+    }
+}
+
+event! {
+    /// An access right was granted, used, renewed, suspended or revoked. Its holder is not published.
+    #[event(kinds = ["entitlement.changed"], version = 1)]
+    pub struct EntitlementChanged<'a> {
+        entitlement_id: &'a str => "entitlementId",
+        order_id: &'a str => "orderId",
+        subject_id: &'a str => "subjectId",
+        change: &'a str => "change",
+        state: &'a str => "state",
+        used_count: i64 => "usedCount",
+        valid_until: Option<i64> => "validUntil",
+        revision: i64 => "revision",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -112,11 +199,17 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         OrderUpdated::SPEC,
         StateChanged::SPEC,
         DeliverySplit::SPEC,
+        ReturnChanged::SPEC,
         ReceiptCreated::SPEC,
         CarrierDocumentCreated::SPEC,
         MasterDataSaved::SPEC,
         MasterDataReleased::SPEC,
         ModelCompiled::SPEC,
+        AgreementCommitted::SPEC,
+        ObligationChanged::SPEC,
+        UsagePeriodClosed::SPEC,
+        RentalMoved::SPEC,
+        EntitlementChanged::SPEC,
     ]
 };
 
@@ -130,6 +223,33 @@ mod tests {
     fn payloads_equal_the_json_the_producers_stored_before() {
         let order = json!({"id":"o","state":"open"});
         let checks = [
+            (
+                RentalMoved {
+                    rental_id: "r",
+                    order_id: "o",
+                    resource_key: "drill",
+                    state: "returned",
+                    deposit_minor: 500,
+                    deposit_captured_minor: 0,
+                    revision: 3,
+                }
+                .payload(),
+                json!({"rentalId":"r","orderId":"o","resourceKey":"drill","state":"returned","depositMinor":500,"depositCapturedMinor":0,"revision":3}),
+            ),
+            (
+                EntitlementChanged {
+                    entitlement_id: "e",
+                    order_id: "o",
+                    subject_id: "course",
+                    change: "redeem",
+                    state: "active",
+                    used_count: 1,
+                    valid_until: None,
+                    revision: 2,
+                }
+                .payload(),
+                json!({"entitlementId":"e","orderId":"o","subjectId":"course","change":"redeem","state":"active","usedCount":1,"validUntil":null,"revision":2}),
+            ),
             (
                 ModelCompiled {
                     model_id: "rental",

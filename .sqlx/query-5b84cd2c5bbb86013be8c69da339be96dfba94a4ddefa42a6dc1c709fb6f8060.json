@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,data,revision,state,withdrawn,final_report,goal_id,course,started_at::text,ends_at::text,\n            (ends_at+((data->>'settlementDays')::integer*interval '1 day'))::text AS settles_at,\n            coalesce(now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day'),false) AS \"settled!\",coalesce(ends_at<=now(),false) AS \"over!\",coalesce(watch_until<=now(),false) AS \"watch_over!\"\n           FROM intelligence_experiments WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "data",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "data"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "withdrawn",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "withdrawn"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "final_report",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "final_report"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "goal_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "goal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "course",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "course"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "started_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "ends_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "settles_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "settled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "over!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "watch_over!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5b84cd2c5bbb86013be8c69da339be96dfba94a4ddefa42a6dc1c709fb6f8060"
+}

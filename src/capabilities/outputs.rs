@@ -141,14 +141,14 @@ fn legal_result() -> Value {
 fn knowledge_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"status":{"type":"string"},"items":{"type":"array"},
-        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"}
+        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"},"goals":{"type":"array"}
     }})
 }
 
 fn automation_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"revision":{"type":"integer","minimum":0},"valid":{"type":"boolean"},
-        "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"}
+        "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"},"inputs":{"type":"array"},"data":{"type":"object"}
     }})
 }
 
@@ -167,8 +167,8 @@ fn automation_catalog() -> Value {
         "sourceActions":objects,
         "flowCatalogVersion":{"type":"integer","minimum":1},
         "completeUpstreamConditionCatalog":{"type":"boolean"},
-        "kernelLifecycleEvents":objects,
-        "kernelBridge":{"type":"object"},
+        "fieldKinds":{"type":"object"},
+        "inputKinds":strings(),
         "pipelineContract":{"type":"object"}
     },"required":["events","conditions","actions","sourceConditions","sourceActions"]})
 }

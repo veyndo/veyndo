@@ -11,7 +11,6 @@
     "integration",
     "protocols",
     "intelligence",
-    "cognitive_experiments",
     "commerce",
     "scalability",
     "storefront_listing",
@@ -116,6 +115,8 @@
     "capacity_limits",
     "fashion_demo",
     "agreed_terms",
+    "due_work",
+    "owed_flows",
     "identity_broker",
     "production_foundations",
     "signed_runtime",
@@ -146,6 +147,9 @@
     "query_plans",
     "store_isolation",
     "kernel_order_lifecycle",
+    "cognitive_experiments",
+    "unknown_models_check",
+    "published_offers",
     "read_replica",
     "media_objects"
   ],
@@ -180,5 +184,8 @@
     "testing/app_release_reviews",
     "testing/vendor_free_install",
     "testing/glass_proposal_suite"
+  ],
+  "manual": [
+    "unknown_models"
   ]
 }

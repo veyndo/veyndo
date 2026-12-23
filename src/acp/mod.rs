@@ -278,7 +278,8 @@ async fn update(
         .into());
     }
     if let Some(items) = input.items() {
-        c = cart_mutation::set_items(&a, &h, items?, Some(c.revision)).await?;
+        let items = cart_mutation::known_lines(&a, &c, items?).await?;
+        c = cart_mutation::set_items(&a, &h, items, Some(c.revision)).await?;
     }
     let c = apply(&a, &h, c, &input).await?;
     reply(StatusCode::OK, session(&a, &h, &c).await?)
@@ -456,7 +457,7 @@ async fn complete(
 async fn cancel(State(a): State<App>, h: RequestContext, Path(id): Path<String>) -> Reply {
     let h = bind(&h, &id)?;
     let c = load_cart(&a, &h).await?;
-    let n = veyndo_checkout::store::carts::cancel_open(&a.core, &c.id).await?;
+    let n = crate::modular_commerce::holds::cancel_cart(&a, &c.tenant, &c.id).await?;
     if n != 1 {
         return Err(Error(
             StatusCode::METHOD_NOT_ALLOWED,

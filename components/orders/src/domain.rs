@@ -1,4 +1,5 @@
 //! Rules of orders, free of I/O.
+pub mod access_unlock;
 pub mod company_model;
 pub mod creation_schema;
 pub mod entitlements;
@@ -19,5 +20,9 @@ pub mod receipt_pdf;
 pub mod receipt_text;
 pub mod reconciliation;
 pub mod record_steps;
+pub mod refund_shares;
 pub mod rentals;
+pub mod returns;
+#[cfg(test)]
+mod returns_tests;
 pub mod shown_facts;

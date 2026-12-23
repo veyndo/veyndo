@@ -67,7 +67,8 @@ pub async fn exposure(
     .await?)
 }
 
-/// Records the first exposure of a session; returns `true` if inserted.
+/// Records the layout a session sees; returns `true` if it saw another one or none before. A purchase rewards the layout
+/// that was shown before it, so another layout starts without a reward.
 pub async fn record_exposure(
     tx: &mut PgConnection,
     tenant: &str,
@@ -75,17 +76,20 @@ pub async fn record_exposure(
     variant: &str,
     propensity: f64,
 ) -> Result<bool> {
-    let n = sqlx::query!(
-        "INSERT INTO exposures(tenant,session,variant,propensity) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+    Ok(sqlx::query_scalar!(
+        r#"WITH before AS (SELECT variant FROM exposures WHERE tenant=$1 AND session=$2)
+        INSERT INTO exposures AS seen(tenant,session,variant,propensity) VALUES($1,$2,$3,$4)
+        ON CONFLICT(tenant,session) DO UPDATE SET variant=excluded.variant,propensity=excluded.propensity,
+         rewarded=seen.rewarded AND seen.variant=excluded.variant,
+         rewarded_order=CASE WHEN seen.variant=excluded.variant THEN seen.rewarded_order END
+        RETURNING coalesce((SELECT variant FROM before)<>$3,true) AS "viewed!""#,
         tenant,
         session,
         variant,
         propensity
     )
-    .execute(tx)
-    .await?
-    .rows_affected();
-    Ok(n == 1)
+    .fetch_one(tx)
+    .await?)
 }
 
 /// Daily views and rewarded exposures for the last 7 UTC days.

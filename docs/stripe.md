@@ -221,7 +221,9 @@ Idempotency: every Stripe API mutation (all but the OAuth token exchange and rea
 environment, attempt, core request key)>`. A create is keyed by the attempt, so one attempt never
 gets two PaymentIntents. Before calling Stripe, the service reserves captures and refunds under the
 core request key. After a lost reply, the same key finds the original object. Timeouts, 5xx, 409 lock
-timeouts and 429 are reported as uncertain (502), so the core retries with the same key and reconciles.
+timeouts and 429 are reported as uncertain (502). The core then asks with `reconcile` and `input.effect`
+([contract](payment-provider-api.md#answer-for-an-operation-nobody-heard-about)): refunds and captures are found by
+their request key, a charge without the buyer by its attempt in the PaymentIntents of that time.
 
 ## Webhooks
 

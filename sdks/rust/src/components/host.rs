@@ -784,6 +784,20 @@ impl HostApi<'_> {
             .request(Method::POST, "/api/merchant/custom-types", &[], options)
             .await
     }
+    /// `POST /store-api/commerce/capacity/release`
+    pub async fn post_store_commerce_capacity_release(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/commerce/capacity/release",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /store-api/commerce/capacity/reserve`
     pub async fn post_store_commerce_capacity_reserve(
         &self,

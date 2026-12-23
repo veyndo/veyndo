@@ -1,5 +1,6 @@
 /** Schema-derived flow parameters; runtime-bound event fields are intentionally supplied by the server. */
 import { useState } from "react";
+import ShopValue, { ValueCaption } from "./ShopValue";
 import { useConnectedText } from "../../../../../frontend/src/shared/i18n/connected-i18n";
 export default function FlowInputs({
   action,
@@ -24,7 +25,7 @@ export default function FlowInputs({
   return (
     <div className="connector-settings">
       {fields.map(([name, p]: [string, any]) => (
-        <label key={name}>
+        <ValueCaption key={name} value={value[name]}>
           {p["x-label"]?.[locale.slice(0, 2)] ??
             p.title ??
             x(name === "channel" ? "slackChannel" : name)}
@@ -51,21 +52,23 @@ export default function FlowInputs({
               onChange={(e) => set(name, e.target.checked)}
             />
           ) : (
-            <input
-              required={action.inputSchema.required?.includes(name)}
-              type={p.type === "integer" ? "number" : "text"}
-              value={value[name] ?? ""}
-              onChange={(e) =>
-                set(
-                  name,
-                  p.type === "integer" && e.target.value !== ""
-                    ? Number(e.target.value)
-                    : e.target.value,
-                )
-              }
-            />
+            <ShopValue value={value[name]} onReplace={() => set(name, "")}>
+              <input
+                required={action.inputSchema.required?.includes(name)}
+                type={p.type === "integer" ? "number" : "text"}
+                value={value[name] ?? ""}
+                onChange={(e) =>
+                  set(
+                    name,
+                    p.type === "integer" && e.target.value !== ""
+                      ? Number(e.target.value)
+                      : e.target.value,
+                  )
+                }
+              />
+            </ShopValue>
           )}
-        </label>
+        </ValueCaption>
       ))}
     </div>
   );

@@ -20,7 +20,38 @@ pub async fn experience(e: impl PgExecutor<'_>, tenant: &str) -> Result<Experien
     .await?)
 }
 
-/// The layout variant a session saw, with the probability it was chosen with.
+/// The shop's layout setting: `balanced`, or one fixed layout.
+pub async fn layout(e: impl PgExecutor<'_>, tenant: &str) -> Result<String> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT coalesce(data->>'mode','balanced') AS "mode!" FROM experiences WHERE tenant=$1"#,
+        tenant
+    )
+    .fetch_optional(e)
+    .await?
+    .unwrap_or_else(|| "balanced".into()))
+}
+
+/// Changes the shop's layout setting while it still is `expected`; false when it changed.
+pub async fn replace_layout(
+    c: &mut PgConnection,
+    tenant: &str,
+    expected: &str,
+    layout: &str,
+) -> Result<bool> {
+    Ok(sqlx::query!(
+        "UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($3::text)),revision=revision+1 WHERE tenant=$1 AND coalesce(data->>'mode','balanced')=$2",
+        tenant,
+        expected,
+        layout
+    )
+    .execute(c)
+    .await?
+    .rows_affected()
+        == 1)
+}
+
+/// The layout variant a session saw, with the probability it was chosen with; a layout the shop fixed has probability one.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Exposure {
     pub variant: String,
     pub propensity: f64,
@@ -60,23 +91,26 @@ pub async fn variant_stats(e: impl PgExecutor<'_>, tenant: &str) -> Result<Vec<V
     .await?)
 }
 
-/// Records the session's first exposure and counts its view; an existing exposure stays.
+/// Records the layout a session sees from now on, and counts a view when it saw another one or none before.
 pub async fn expose(
     tx: &mut PgConnection,
     tenant: &str,
     session: &str,
-    variant: &str,
-    propensity: f64,
+    shown: &Exposure,
 ) -> Result<()> {
-    let inserted = veyndo_checkout::store::cart_signals::record_exposure(
-        tx, tenant, session, variant, propensity,
+    let viewed = veyndo_checkout::store::cart_signals::record_exposure(
+        tx,
+        tenant,
+        session,
+        &shown.variant,
+        shown.propensity,
     )
     .await?;
-    if inserted {
+    if viewed {
         sqlx::query!(
             "UPDATE policy SET views=views+1 WHERE tenant=$1 AND variant=$2",
             tenant,
-            variant
+            shown.variant
         )
         .execute(&mut *tx)
         .await?;

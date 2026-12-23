@@ -4,6 +4,7 @@ mod own_orders;
 
 use crate::auth::{allowed, permit};
 use crate::foundation::App;
+pub(crate) use company::Employee;
 use company::Seats;
 pub(crate) use own_orders::agreement_of;
 use veyndo_core::party::PartyRef;
@@ -11,7 +12,7 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::{header, tenant};
 use veyndo_core::{Error, Result, StatusCode};
 use veyndo_kernel::eis::buyer::{
-    BUYER, BUYER_VERBS, EMPLOYEE, GUEST, GUEST_ORDER_VERBS, GUEST_PRINCIPAL, GUEST_VERBS, Subject,
+    BUYER, BUYER_VERBS, EMPLOYEE, GUEST, GUEST_ORDER_VERBS, GUEST_PRINCIPAL, GUEST_VERBS,
 };
 use veyndo_kernel::eis::normalize_eis_verb_name;
 use veyndo_kernel::traits::RequestScope;
@@ -23,6 +24,8 @@ pub(crate) struct Actor {
     pub(crate) principal: String,
     pub(crate) role: String,
     pub(crate) agreement: Option<String>,
+    /// Who acts, where the principal stands for several people.
+    pub(crate) person: Option<Employee>,
 }
 
 impl Actor {
@@ -37,11 +40,11 @@ impl Actor {
     }
 }
 
-/// What a storefront request names: the principal it wants to act as, the verb, and the agreement or quote the verb concerns.
+/// What a storefront request names: the principal it wants to act as, the verb, and the agreement the verb concerns.
 pub(crate) struct Claim<'a> {
     pub(crate) principal: Option<&'a str>,
     pub(crate) verb: &'a str,
-    pub(crate) subject: Subject,
+    pub(crate) agreement: Option<String>,
 }
 
 /// The merchant permission each EIS verb needs.
@@ -127,6 +130,7 @@ pub(crate) fn merchant(
         principal: principal.into(),
         role: role.into(),
         agreement: None,
+        person: None,
     })
 }
 
@@ -166,7 +170,7 @@ pub(crate) async fn storefront(a: &App, h: &RequestContext, claim: &Claim<'_>) -
             "Naming a principal needs a signed-in customer or a merchant credential".into(),
         ));
     }
-    let agreement = match &claim.subject.agreement {
+    let agreement = match &claim.agreement {
         Some(agreement) => own_orders::of_visitor(a, h, &tenant(h)?, agreement)
             .await?
             .map(|_| agreement.clone()),
@@ -176,6 +180,7 @@ pub(crate) async fn storefront(a: &App, h: &RequestContext, claim: &Claim<'_>) -
         principal: GUEST_PRINCIPAL.into(),
         role: GUEST.into(),
         agreement,
+        person: None,
     })
 }
 
@@ -197,11 +202,12 @@ async fn signed_in(
     let named = named.filter(|name| *name != own);
     // An agent acts for the shopper who linked it, not for the shopper's employer.
     let employee = h.agent_link.is_none();
-    if (named.is_some() && !employee) || (named.is_none() && claim.subject.agreement.is_none()) {
+    if (named.is_some() && !employee) || (named.is_none() && claim.agreement.is_none()) {
         return Ok(named.is_none().then(|| Actor {
             principal: own,
             role: BUYER.into(),
             agreement: None,
+            person: None,
         }));
     }
     let seats = Seats::load(a, &t, account).await?;
@@ -212,7 +218,7 @@ async fn signed_in(
         },
         None => None,
     };
-    let proven = match &claim.subject.agreement {
+    let proven = match &claim.agreement {
         Some(agreement) => own_orders::of_customer(a, h, &t, (account, &seats), agreement).await?,
         None => None,
     };
@@ -222,7 +228,8 @@ async fn signed_in(
         return Ok(Some(Actor {
             principal: own,
             role: BUYER.into(),
-            agreement: claim.subject.agreement.clone().filter(|_| proven.is_some()),
+            agreement: claim.agreement.clone().filter(|_| proven.is_some()),
+            person: None,
         }));
     };
     if !reads(claim.verb) && !seats.buys(&company) {
@@ -234,8 +241,7 @@ async fn signed_in(
     let principal = kernel_principal(a, h, &company_party(&t, &company))
         .await?
         .unwrap_or_else(|| format!("principal:{}", company_party(&t, &company)));
-    seats.may_bind(a, &t, &company, claim).await?;
-    let open = match (&claim.subject.agreement, proven) {
+    let open = match (&claim.agreement, proven) {
         (Some(_), Some(_)) => bought_for.as_deref() == Some(company.as_str()),
         // An agreement without an order belongs to no unit: whoever buys for the company sees it.
         (Some(agreement), None) => {
@@ -246,7 +252,8 @@ async fn signed_in(
     Ok(Some(Actor {
         principal,
         role: EMPLOYEE.into(),
-        agreement: claim.subject.agreement.clone().filter(|_| open),
+        agreement: claim.agreement.clone().filter(|_| open),
+        person: Seats::employee(&t, &company, account),
     }))
 }
 

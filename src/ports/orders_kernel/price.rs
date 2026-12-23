@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{self, lenient};
+use veyndo_core::{Result, bad};
 use veyndo_kernel::obligation_dag::ObligationNode;
 use veyndo_kernel::terms::{DueRule, PositionAmount, PositionPrice, TermsPosition, period_begin};
 use veyndo_kernel::valuation::{TaxBasis, TaxBreakdown};
@@ -23,6 +24,52 @@ pub(super) struct OrderPrice {
     pub basis: TaxBasis,
     pub minor_digits: Option<u8>,
     total_minor: i64,
+}
+
+/// What the shop's own calculation charges for one line of a cart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LinePrice {
+    /// Index of the cart line.
+    pub line: usize,
+    /// The price of one piece in minor units, in the basis the cart is stated in.
+    pub unit_minor: i64,
+    pub quantity: u32,
+    pub tax_bps: u32,
+    pub basis: TaxBasis,
+}
+
+/// The prices of the lines of an order document. A line whose tax is split over several rates has one entry for each.
+pub(crate) fn line_prices(order: &Value, currency: &str) -> Result<Vec<LinePrice>> {
+    let unreadable = || bad("The prices of this order cannot be read");
+    let cart = order.get("cart").cloned().unwrap_or_default();
+    let quote: Quote = serde_json::from_value(cart).map_err(|_| unreadable())?;
+    let scale = quote
+        .price
+        .currency_scale
+        .or_else(|| veyndo_pricing::types::currency::scale(currency))
+        .ok_or_else(unreadable)?;
+    let basis = quote.price.basis();
+    let mut prices = Vec::new();
+    for (line, item) in quote.line_items.iter().enumerate() {
+        let shares = item.price.shares(scale).ok_or_else(unreadable)?;
+        let quantity = u32::try_from(item.quantity.unwrap_or(1)).map_err(|_| unreadable())?;
+        let unit = item.price.unit_price.and_then(|unit| minor(unit, scale));
+        let single = shares.len() == 1;
+        for share in shares {
+            let (unit_minor, quantity) = match unit.filter(|_| single) {
+                Some(unit) => (unit, quantity),
+                None => (share.stated, 1),
+            };
+            prices.push(LinePrice {
+                line,
+                unit_minor,
+                quantity,
+                tax_bps: share.tax_bps,
+                basis,
+            });
+        }
+    }
+    Ok(prices)
 }
 
 #[derive(Deserialize)]
@@ -69,6 +116,15 @@ struct Totals {
     currency_scale: Option<u8>,
     #[serde(deserialize_with = "lenient")]
     tax: Option<Decimal>,
+}
+
+impl Totals {
+    fn basis(&self) -> TaxBasis {
+        match self.tax_status.as_deref() {
+            Some("net") => TaxBasis::Net,
+            _ => TaxBasis::Gross,
+        }
+    }
 }
 
 /// The totals of an order whose lines cannot be read.
@@ -248,10 +304,7 @@ impl OrderPrice {
         if quote.line_items.is_empty() {
             return None;
         }
-        let basis = match quote.price.tax_status.as_deref() {
-            Some("net") => TaxBasis::Net,
-            _ => TaxBasis::Gross,
-        };
+        let basis = quote.price.basis();
         let mut statement = Statement {
             currency,
             scale: quote

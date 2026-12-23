@@ -83,14 +83,27 @@ pub async fn rotate_token_returning(
 }
 
 /// Cancels an open cart; the number of carts changed (0 when it is no longer open).
-pub async fn cancel_open(a: &veyndo_core::State, id: &str) -> veyndo_core::Result<u64> {
+pub async fn cancel_open(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<u64> {
     Ok(sqlx::query!(
-        "UPDATE carts SET status='cancelled',revision=revision+1 WHERE id=$1 AND status='open'",
+        "UPDATE carts SET status='cancelled',revision=revision+1 WHERE tenant=$1 AND id=$2 AND status='open'",
+        tenant,
         id
     )
-    .execute(&a.db)
+    .execute(tx)
     .await?
     .rows_affected())
+}
+
+/// Whether the shop has this cart and it is open. It stays open for the rest of the transaction.
+pub async fn lock_open(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT id FROM carts WHERE tenant=$1 AND id=$2 AND status='open' FOR UPDATE"#,
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?
+    .is_some())
 }
 
 /// The document of a completed cart, the template a subscription renewal copies.

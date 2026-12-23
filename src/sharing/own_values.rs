@@ -32,7 +32,10 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
     let conn = &mut *tx;
     keep(
         "product",
-        veyndo_catalog::store::references::known(conn, t, &ids).await?,
+        veyndo_catalog::store::references::known_ids(conn, t, &ids)
+            .await?
+            .into_keys()
+            .collect(),
     );
     keep(
         "order",
@@ -69,6 +72,12 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
             people.push(name);
         }
     }
+    // A saved flow names its values itself, and such a name can repeat the value.
+    own.inputs = veyndo_marketing::store::inputs::of_shop(&mut *conn, t)
+        .await?
+        .into_iter()
+        .filter_map(|(name, input)| Some((name, input.value?)))
+        .collect();
     let mut names: Vec<_> = people.iter().map(|name| name_key(name)).collect();
     names.retain(|name| lookup.names.contains(name));
     own.names.extend(names);
@@ -102,7 +111,7 @@ pub(super) async fn chosen(
         };
         let one = std::slice::from_ref(value);
         let found = match kind.as_str() {
-            "product" => !veyndo_catalog::store::references::known(&mut tx, t, one)
+            "product" => !veyndo_catalog::store::references::known_ids(&mut tx, t, one)
                 .await?
                 .is_empty(),
             "category" => veyndo_catalog::store::categories::exists(&mut tx, t, value).await?,

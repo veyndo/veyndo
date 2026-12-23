@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"ended!\",\n            count(*) FILTER(WHERE run_state='failed' OR proposal->'scenario'->>'outcome'='blocked') AS \"failed!\"\n           FROM tasks WHERE tenant=ANY($1) AND run_actor=$2 AND run_request ? 'scenario' AND run_state IN ('ready','failed') AND created_at>=now()-make_interval(days=>$3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ended!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "4a79d6e682f981017cf5271f2e9b076352078e34f7c4b1454035048eeea2f3b5"
+}

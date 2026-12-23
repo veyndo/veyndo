@@ -1,6 +1,6 @@
 //! The records of the business models as paged lists: which records belong to an active model, how many there are, and what the signed-in member may do with each.
 use super::offers::{self, Offer};
-use super::{permission, published_model};
+use super::{internal, permission, published_model};
 use crate::foundation::{App, merchant};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -560,7 +560,7 @@ pub(super) async fn invoke(
         serde_json::from_value(arguments.clone()).map_err(|e| bad(e.to_string()))?;
     let kind = query.kind.as_deref().unwrap_or_default();
     let page = list_records(a, h, tenant, kind, &query).await?;
-    serde_json::to_value(page).map_err(|e| bad(e.to_string()))
+    serde_json::to_value(page).map_err(internal)
 }
 
 /// `GET /api/merchant/commerce/records/{kind}`

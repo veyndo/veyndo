@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT data->>'orderId' AS \"order!\" FROM consumer_requests\n           WHERE tenant=$1 AND kind='withdrawal' AND state<>'rejected' AND data->>'orderId' IS NOT NULL AND created_at>=now()-make_interval(days=>$2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7e252fd1a9d7580ff92c8abbfbd496f62db613929472db5ae840d2259cbcf1c6"
+}

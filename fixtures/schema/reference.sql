@@ -289,6 +289,11 @@ ALTER TABLE ONLY public.app_webhook_receipts FORCE ROW LEVEL SECURITY;
 ALTER TABLE ONLY public.auth_attempt_buckets
     ADD CONSTRAINT auth_attempt_buckets_pkey PRIMARY KEY (key);
 
+ALTER TABLE ONLY public.automation_inputs
+    ADD CONSTRAINT automation_inputs_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.automation_inputs FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.b2b_approvals
     ADD CONSTRAINT b2b_approvals_pkey PRIMARY KEY (tenant, id);
 
@@ -560,6 +565,11 @@ ALTER TABLE ONLY public.commerce_settings
     ADD CONSTRAINT commerce_settings_pkey PRIMARY KEY (tenant);
 
 ALTER TABLE ONLY public.commerce_settings FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.commerce_write_authority
+    ADD CONSTRAINT commerce_write_authority_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.commerce_write_authority FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.company_logos
     ADD CONSTRAINT company_logos_pkey PRIMARY KEY (tenant, id);
@@ -971,6 +981,9 @@ ALTER TABLE ONLY public.intelligence_assignments
 ALTER TABLE ONLY public.intelligence_assignments FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.intelligence_experiments
+    ADD CONSTRAINT intelligence_experiments_goal_fkey FOREIGN KEY (tenant, goal_id) REFERENCES public.intelligence_goals(tenant, id);
+
+ALTER TABLE ONLY public.intelligence_experiments
     ADD CONSTRAINT intelligence_experiments_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.intelligence_experiments
@@ -980,6 +993,17 @@ ALTER TABLE ONLY public.intelligence_experiments
     ADD CONSTRAINT intelligence_experiments_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.intelligence_experiments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_tenant_channel_fkey FOREIGN KEY (tenant, channel) REFERENCES public.sales_channels(tenant, id);
+
+ALTER TABLE ONLY public.intelligence_goals
+    ADD CONSTRAINT intelligence_goals_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
+
+ALTER TABLE ONLY public.intelligence_goals FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.inventory_reservations
     ADD CONSTRAINT inventory_reservations_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES public.payment_attempts(id);
@@ -994,6 +1018,14 @@ ALTER TABLE ONLY public.inventory_reservations
     ADD CONSTRAINT reservations_attempt_scope FOREIGN KEY (tenant, attempt_id) REFERENCES public.payment_attempts(tenant, id);
 
 ALTER TABLE ONLY public.inventory_reservations FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.kernel_agreement_acts
+    ADD CONSTRAINT kernel_agreement_acts_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
+
+ALTER TABLE ONLY public.kernel_agreement_acts
+    ADD CONSTRAINT kernel_agreement_acts_pkey PRIMARY KEY (tenant, agreement_id, verb, reference);
+
+ALTER TABLE ONLY public.kernel_agreement_acts FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.kernel_agreement_terms
     ADD CONSTRAINT kernel_agreement_terms_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
@@ -1070,6 +1102,14 @@ ALTER TABLE ONLY public.kernel_attestations
     ADD CONSTRAINT kernel_attestations_principal_fk FOREIGN KEY (tenant, attester_principal_id) REFERENCES public.kernel_principals(tenant, id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.kernel_attestations FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.kernel_billing_schedule
+    ADD CONSTRAINT kernel_billing_schedule_agreement_fk FOREIGN KEY (tenant, agreement_id) REFERENCES public.kernel_agreements(tenant, id);
+
+ALTER TABLE ONLY public.kernel_billing_schedule
+    ADD CONSTRAINT kernel_billing_schedule_pkey PRIMARY KEY (tenant, agreement_id);
+
+ALTER TABLE ONLY public.kernel_billing_schedule FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.kernel_evaluator_registry
     ADD CONSTRAINT kernel_evaluator_registry_pkey PRIMARY KEY (tenant, id);
@@ -1193,7 +1233,7 @@ ALTER TABLE ONLY public.kernel_offers
     ADD CONSTRAINT kernel_offers_model_fk FOREIGN KEY (tenant, model_lock_id) REFERENCES public.kernel_model_locks(tenant, id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY public.kernel_offers
-    ADD CONSTRAINT kernel_offers_pkey PRIMARY KEY (tenant, id);
+    ADD CONSTRAINT kernel_offers_pkey PRIMARY KEY (tenant, id, offer_version);
 
 ALTER TABLE ONLY public.kernel_offers
     ADD CONSTRAINT kernel_offers_ver_uniq UNIQUE (tenant, id, offer_version);
@@ -2420,6 +2460,8 @@ ALTER TABLE public.app_versions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.app_webhook_receipts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.automation_inputs ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.b2b_approvals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.b2b_budget_allocations ENABLE ROW LEVEL SECURITY;
@@ -2479,6 +2521,8 @@ ALTER TABLE public.commerce_promotions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_rules ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.commerce_settings ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.commerce_write_authority ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.company_logos ENABLE ROW LEVEL SECURITY;
 
@@ -2577,7 +2621,11 @@ ALTER TABLE public.intelligence_assignments ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.intelligence_experiments ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.intelligence_goals ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.inventory_reservations ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.kernel_agreement_acts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_agreement_terms ENABLE ROW LEVEL SECURITY;
 
@@ -2588,6 +2636,8 @@ ALTER TABLE public.kernel_allocations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.kernel_amendments ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_attestations ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.kernel_billing_schedule ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.kernel_evaluator_registry ENABLE ROW LEVEL SECURITY;
 
@@ -2885,6 +2935,8 @@ ALTER TABLE public.workspace_roles ENABLE ROW LEVEL SECURITY;
 COMMENT ON EXTENSION pg_trgm IS 'text similarity measurement and index searching based on trigrams';
 
 COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
+
+CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.automation_inputs DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('input', 'id');
 
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.categories DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('category', 'id');
 
@@ -3348,6 +3400,7 @@ CREATE FUNCTION public.entity_history_snapshot(kind text, t text, k text) RETURN
 DECLARE s jsonb;
 BEGIN
  IF kind='role' THEN SELECT to_jsonb(r)-'tenant' INTO s FROM workspace_roles r WHERE tenant=t AND id=k; RETURN s; END IF;
+ IF kind='input' THEN SELECT to_jsonb(r)-'tenant' INTO s FROM automation_inputs r WHERE tenant=t AND id=k; RETURN s; END IF;
  RETURN entity_history_snapshot_before_roles(kind,t,k);
 END $$;
 
@@ -3449,6 +3502,16 @@ BEGIN
  END LOOP;
 END $$;
 
+CREATE FUNCTION public.forget_flow_steps() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+ UPDATE public.flow_steps SET result=NULL,error=NULL WHERE job=NEW.id;
+ RETURN NULL;
+END;
+$$;
+
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -3467,6 +3530,21 @@ CREATE FUNCTION public.intelligence_capture_clock() RETURNS trigger
  AND NEW.capture_confirmed_at IS NULL THEN NEW.capture_confirmed_at=now();END IF;
  IF TG_OP='UPDATE' AND OLD.capture_confirmed_at IS NOT NULL THEN NEW.capture_confirmed_at=OLD.capture_confirmed_at;END IF;
  RETURN NEW;END$$;
+
+CREATE FUNCTION public.intelligence_order_payment(shop text, placed text, simulated boolean) RETURNS TABLE(currency text, captured_minor bigint, refunded_minor bigint, closed boolean, confirmed_at timestamp with time zone)
+    LANGUAGE sql STABLE
+    AS $$
+ SELECT p.currency,
+  CASE WHEN p.capture_id IS NOT NULL AND p.state IN ('captured','captured_late','partially_captured','partially_refunded','refunded')
+   THEN coalesce((p.provider_context->>'capturedAmountMinor')::bigint,p.amount_minor) END,
+  p.refunded_minor, p.capture_id IS NULL AND p.state IN ('cancelled','expired'), p.capture_confirmed_at
+ FROM public.payment_attempts p WHERE NOT simulated AND p.tenant=shop AND p.order_id=placed AND p.environment='live'
+ UNION ALL
+ SELECT o.data->'money'->'currency'->>'code',
+  CASE WHEN o.data->'payment'->>'state' IN ('authorized','paid') THEN (o.data->'money'->>'minor')::bigint END,
+  0, o.data->'payment'->>'state'='cancelled', o.created_at
+ FROM public.orders o WHERE simulated AND o.tenant=shop AND o.id=placed
+$$;
 
 CREATE FUNCTION public.keep_published_model_version() RETURNS trigger
     LANGUAGE plpgsql
@@ -3556,6 +3634,43 @@ BEGIN
     RAISE EXCEPTION 'kernel meter readings are immutable; only an open period may close'
         USING ERRCODE = 'check_violation';
 END;
+$$;
+
+CREATE FUNCTION public.kernel_guard_state_event() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    party jsonb := NULLIF(current_setting('rac.kernel_party', true), '')::jsonb;
+BEGIN
+    IF party->>'named' !~ '^(company|cart|order):' THEN
+        IF TG_OP = 'UPDATE' AND OLD.entity_kind IN ('quote', 'agreement', 'ledger_account')
+           AND to_jsonb(NEW) - 'payload' = to_jsonb(OLD) - 'payload'
+           AND NEW.payload = public.kernel_referred(OLD.payload, party) THEN
+            RETURN NEW;
+        END IF;
+        IF TG_OP = 'DELETE' AND OLD.entity_kind = 'principal' AND OLD.entity_id = party->>'namedPrincipal'
+           AND NOT EXISTS (SELECT 1 FROM public.kernel_principals p WHERE p.tenant = OLD.tenant AND p.id = OLD.entity_id) THEN
+            RETURN OLD;
+        END IF;
+    END IF;
+    RAISE EXCEPTION 'kernel table % is append-only; use reversing entries', TG_TABLE_NAME
+        USING ERRCODE = 'check_violation';
+END;
+$$;
+
+CREATE FUNCTION public.kernel_referred(entry jsonb, party jsonb) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    SELECT entry
+        || CASE WHEN entry->'principal_id' = party->'namedPrincipal'
+            THEN jsonb_build_object('principal_id', party->'principal') ELSE '{}'::jsonb END
+        || CASE WHEN entry->'holder_ref' = party->'named'
+            THEN jsonb_build_object('holder_ref', party->'reference') ELSE '{}'::jsonb END
+        || CASE WHEN jsonb_typeof(entry->'parties') = 'array'
+            THEN jsonb_build_object('parties', (
+                SELECT COALESCE(jsonb_agg(CASE WHEN one.value = party->'namedPrincipal' THEN party->'principal' ELSE one.value END ORDER BY one.position), '[]'::jsonb)
+                FROM jsonb_array_elements(entry->'parties') WITH ORDINALITY AS one(value, position)))
+            ELSE '{}'::jsonb END
 $$;
 
 CREATE FUNCTION public.kernel_reject_mutation() RETURNS trigger
@@ -3942,6 +4057,50 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
+
+CREATE FUNCTION public.publish_kernel_event() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $_$
+DECLARE
+    agreed record;
+    about jsonb;
+BEGIN
+    IF current_setting('veyndo.kernel_events', true) = 'off' THEN
+        RETURN NULL;
+    END IF;
+    SELECT a.idempotency_key, a.model_lock_id INTO agreed
+    FROM public.kernel_agreements a WHERE a.tenant = NEW.tenant AND a.id = NEW.agreement_id;
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+    -- An agreement the merchant bound directly belongs to no order.
+    about := jsonb_build_object('agreementId', NEW.agreement_id,
+        'orderId', substring(agreed.idempotency_key FROM '^checkout:order:(.+)$'));
+    IF NEW.event_type = 'agreement.committed' THEN
+        INSERT INTO outbox(tenant,kind,data) VALUES (NEW.tenant,'agreement.committed', about || jsonb_build_object(
+            'modelId', split_part(agreed.model_lock_id, '@', 1),
+            'modelVersion', split_part(split_part(agreed.model_lock_id, '@', 2), '+', 1)));
+        RETURN NULL;
+    END IF;
+    IF NEW.event_type = 'meter.closed' THEN
+        INSERT INTO outbox(tenant,kind,data) VALUES (NEW.tenant,'usage.period_closed', about || jsonb_build_object(
+            'periodKey', NEW.payload->'period_key', 'units', NEW.payload->'quantity',
+            'totalMinor', NEW.payload->'total_minor', 'currency', NEW.payload->'bill'->'currency',
+            'closedBy', CASE WHEN NEW.actor = 'shop:worker' THEN 'shop' ELSE 'member' END));
+        RETURN NULL;
+    END IF;
+    SELECT about || jsonb_build_object('obligationId', o.id, 'nodeKey', o.node_key, 'step', o.type_uri,
+               'debtor', o.debtor_party, 'creditor', o.creditor_party,
+               'dueAt', EXTRACT(EPOCH FROM o.due_at)::bigint) INTO about
+    FROM public.kernel_obligations o WHERE o.tenant = NEW.tenant AND o.id = NEW.entity_id;
+    IF NEW.event_type = 'obligation.satisfied' THEN
+        INSERT INTO outbox(tenant,kind,data) VALUES (NEW.tenant,'obligation.satisfied', about);
+    ELSE
+        INSERT INTO outbox(tenant,kind,data) VALUES (NEW.tenant,'obligation.overdue', about);
+    END IF;
+    RETURN NULL;
+END;
+$_$;
 
 CREATE FUNCTION public.queue_vector_index() RETURNS trigger
     LANGUAGE plpgsql
@@ -4427,11 +4586,17 @@ CREATE INDEX business_model_agreements_model_page ON public.business_model_agree
 
 CREATE INDEX business_model_agreements_page ON public.business_model_agreements USING btree (tenant, created_at DESC, agreement_id DESC);
 
+CREATE INDEX capacity_allocations_cart ON public.capacity_allocations USING btree (tenant, cart_id) WHERE ((cart_id IS NOT NULL) AND (state <> 'released'::text));
+
+CREATE INDEX capacity_allocations_expiry ON public.capacity_allocations USING btree (expires_at) WHERE ((order_id IS NULL) AND (state <> 'released'::text));
+
 CREATE INDEX capacity_allocations_lookup ON public.capacity_allocations USING btree (tenant, resource_key, state, starts_at, ends_at);
 
 CREATE INDEX capacity_allocations_order ON public.capacity_allocations USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
 
 CREATE INDEX capacity_allocations_page ON public.capacity_allocations USING btree (tenant, created_at DESC, id DESC);
+
+CREATE INDEX capacity_allocations_visitor ON public.capacity_allocations USING btree (tenant, visitor) WHERE (visitor IS NOT NULL);
 
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
@@ -4543,15 +4708,29 @@ CREATE INDEX integration_keys_identity ON public.integration_keys USING btree (u
 
 CREATE INDEX intelligence_assignments_time ON public.intelligence_assignments USING btree (tenant, experiment_id, created_at);
 
+CREATE INDEX intelligence_experiment_goal ON public.intelligence_experiments USING btree (tenant, goal_id) WHERE (goal_id IS NOT NULL);
+
+CREATE INDEX intelligence_experiment_watch ON public.intelligence_experiments USING btree (watch_until) WHERE (watch_until IS NOT NULL);
+
 CREATE INDEX intelligence_live_payment_cart ON public.payment_attempts USING btree (tenant, order_id) WHERE ((environment = 'live'::text) AND (state = ANY (ARRAY['captured'::text, 'captured_late'::text, 'refunded'::text])));
 
 CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING btree (tenant, pool_id, state, expires_at);
 
 CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations USING btree (tenant, agreement_id, obligation_id);
 
+CREATE INDEX kernel_billing_schedule_turn_idx ON public.kernel_billing_schedule USING btree (tenant, available_at);
+
+CREATE INDEX kernel_ledger_entries_transaction_idx ON public.kernel_ledger_entries USING btree (tenant, transaction_id);
+
+CREATE INDEX kernel_ledger_transactions_agreement_idx ON public.kernel_ledger_transactions USING btree (tenant, agreement_id);
+
 CREATE INDEX kernel_mandate_approvals_action_idx ON public.kernel_mandate_approvals USING btree (tenant, mandate_id, action_digest);
 
 CREATE INDEX kernel_mandate_approvals_open_idx ON public.kernel_mandate_approvals USING btree (tenant, expires_at) WHERE (consumed_at IS NULL);
+
+CREATE INDEX kernel_obligations_deadline_idx ON public.kernel_obligations USING btree (tenant, due_at) WHERE ((state = 'ready'::text) AND (due_at IS NOT NULL) AND (overdue_at IS NULL));
+
+CREATE INDEX kernel_outbox_effects_open ON public.kernel_outbox_effects USING btree (updated_at) WHERE (state = ANY (ARRAY['dispatched'::text, 'awaiting_reconciliation'::text, 'unknown'::text]));
 
 CREATE INDEX kernel_state_events_agreement_idx ON public.kernel_state_events USING btree (tenant, agreement_id, entity_kind, entity_id) WHERE (agreement_id IS NOT NULL);
 
@@ -4678,6 +4857,8 @@ CREATE INDEX payment_disputes_open ON public.payment_disputes USING btree (tenan
 CREATE INDEX payment_instruments_customer ON public.payment_instruments USING btree (tenant, customer_id, state, created_at);
 
 CREATE INDEX payment_jobs_pending ON public.payment_jobs USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
+
+CREATE INDEX payment_jobs_unclear ON public.payment_jobs USING btree (tenant, available_at) WHERE (state = 'uncertain'::text);
 
 CREATE INDEX payment_risk_assessments_agent ON public.payment_risk_assessments USING btree (tenant, agent_key, created_at) WHERE (agent_key IS NOT NULL);
 
@@ -4871,6 +5052,8 @@ CREATE POLICY authenticated_scope ON public.app_versions AS RESTRICTIVE USING ((
 
 CREATE POLICY authenticated_scope ON public.app_webhook_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.automation_inputs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.b2b_approvals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.b2b_budget_allocations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4930,6 +5113,8 @@ CREATE POLICY authenticated_scope ON public.commerce_promotions AS RESTRICTIVE U
 CREATE POLICY authenticated_scope ON public.commerce_rules AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.commerce_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.commerce_write_authority AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.company_logos AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4997,7 +5182,11 @@ CREATE POLICY authenticated_scope ON public.intelligence_assignments AS RESTRICT
 
 CREATE POLICY authenticated_scope ON public.intelligence_experiments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.intelligence_goals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.kernel_agreement_acts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_agreement_terms AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5008,6 +5197,8 @@ CREATE POLICY authenticated_scope ON public.kernel_allocations AS RESTRICTIVE US
 CREATE POLICY authenticated_scope ON public.kernel_amendments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_attestations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.kernel_billing_schedule AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.kernel_evaluator_registry AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5339,6 +5530,8 @@ CREATE POLICY core_tenant_scope ON public.app_versions USING (((current_setting(
 
 CREATE POLICY core_tenant_scope ON public.app_webhook_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.automation_inputs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.b2b_approvals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.b2b_budget_allocations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5396,6 +5589,8 @@ CREATE POLICY core_tenant_scope ON public.commerce_promotions USING (((current_s
 CREATE POLICY core_tenant_scope ON public.commerce_rules USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.commerce_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.commerce_write_authority USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.company_logos USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5459,7 +5654,11 @@ CREATE POLICY core_tenant_scope ON public.intelligence_assignments USING (((curr
 
 CREATE POLICY core_tenant_scope ON public.intelligence_experiments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.intelligence_goals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_agreement_acts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_agreement_terms USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5470,6 +5669,8 @@ CREATE POLICY core_tenant_scope ON public.kernel_allocations USING (((current_se
 CREATE POLICY core_tenant_scope ON public.kernel_amendments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_attestations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.kernel_billing_schedule USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.kernel_evaluator_registry USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6278,6 +6479,14 @@ CREATE TABLE public.auth_attempt_buckets (
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.automation_inputs (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    data jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    CONSTRAINT automation_inputs_data_chk CHECK (((jsonb_typeof(data) = 'object'::text) AND (data ? 'kind'::text)))
+);
+
 CREATE TABLE public.b2b_approvals (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -6433,6 +6642,9 @@ CREATE TABLE public.capacity_allocations (
     quantity integer NOT NULL,
     state text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    cart_id text,
+    visitor text,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval),
     CONSTRAINT capacity_allocations_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT capacity_allocations_state_check CHECK ((state = ANY (ARRAY['tentative'::text, 'committed'::text, 'consumed'::text, 'released'::text]))),
     CONSTRAINT capacity_allocations_window_check CHECK ((ends_at > starts_at))
@@ -6624,6 +6836,12 @@ CREATE TABLE public.commerce_settings (
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     cache_version uuid DEFAULT gen_random_uuid() NOT NULL
+);
+
+CREATE TABLE public.commerce_write_authority (
+    tenant text NOT NULL,
+    strict boolean NOT NULL,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE public.company_logos (
@@ -7224,8 +7442,26 @@ CREATE TABLE public.intelligence_experiments (
     ends_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     final_report jsonb,
+    goal_id text,
+    course jsonb DEFAULT '{}'::jsonb NOT NULL,
+    watch_until timestamp with time zone,
     CONSTRAINT intelligence_experiments_state_check CHECK ((state = ANY (ARRAY['draft'::text, 'running'::text, 'stopped'::text, 'completed'::text]))),
     CONSTRAINT intelligence_experiments_withdrawn_check CHECK ((withdrawn >= 0))
+);
+
+CREATE TABLE public.intelligence_goals (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    channel text NOT NULL,
+    data jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    state text NOT NULL,
+    mandate_id text NOT NULL,
+    actor text NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    closed_at timestamp with time zone,
+    CONSTRAINT intelligence_goals_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text])))
 );
 
 CREATE TABLE public.inventory_reservations (
@@ -7235,6 +7471,16 @@ CREATE TABLE public.inventory_reservations (
     quantity integer NOT NULL,
     released boolean DEFAULT false NOT NULL,
     CONSTRAINT inventory_reservations_quantity_check CHECK ((quantity > 0))
+);
+
+CREATE TABLE public.kernel_agreement_acts (
+    tenant text NOT NULL,
+    agreement_id text NOT NULL,
+    verb text NOT NULL,
+    reference text NOT NULL,
+    principal_id text NOT NULL,
+    person_ref text NOT NULL,
+    acted_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE public.kernel_agreement_terms (
@@ -7317,6 +7563,17 @@ CREATE TABLE public.kernel_attestations (
     idempotency_key text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     satisfies boolean DEFAULT true NOT NULL
+);
+
+CREATE TABLE public.kernel_billing_schedule (
+    tenant text NOT NULL,
+    agreement_id text NOT NULL,
+    period_key text NOT NULL,
+    close_at timestamp with time zone NOT NULL,
+    available_at timestamp with time zone NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    last_error text,
+    CONSTRAINT kernel_billing_schedule_attempts_chk CHECK ((attempts >= 0))
 );
 
 CREATE TABLE public.kernel_evaluator_registry (
@@ -7476,6 +7733,7 @@ CREATE TABLE public.kernel_obligations (
     trigger_kind text DEFAULT 'manual'::text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    overdue_at timestamp with time zone,
     CONSTRAINT kernel_obligations_state_chk CHECK ((state = ANY (ARRAY['pending'::text, 'ready'::text, 'satisfied'::text, 'cancelled'::text])))
 );
 
@@ -7557,6 +7815,7 @@ CREATE TABLE public.kernel_state_events (
     event_type text NOT NULL,
     payload jsonb NOT NULL,
     recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    actor text,
     CONSTRAINT kernel_state_events_kind_chk CHECK ((entity_kind = ANY (ARRAY['agreement'::text, 'allocation'::text, 'amendment'::text, 'effect'::text, 'evaluator'::text, 'ledger_account'::text, 'mandate'::text, 'mandate_approval'::text, 'mandate_spend'::text, 'meter_period'::text, 'model_lock'::text, 'obligation'::text, 'offer'::text, 'principal'::text, 'quote'::text, 'resource_pool'::text]))),
     CONSTRAINT kernel_state_events_payload_chk CHECK ((jsonb_typeof(payload) = 'object'::text))
 );
@@ -8207,7 +8466,11 @@ CREATE TABLE public.payment_jobs (
     available_at timestamp with time zone DEFAULT now() NOT NULL,
     response jsonb,
     error text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    unclear_since timestamp with time zone,
+    checks integer DEFAULT 0 NOT NULL,
+    refused boolean DEFAULT false NOT NULL,
+    review_since timestamp with time zone
 );
 
 CREATE TABLE public.payment_provider_accounts (
@@ -9207,6 +9470,8 @@ CREATE TRIGGER document_index_outbox AFTER INSERT OR DELETE OR UPDATE ON public.
 
 CREATE TRIGGER exact_prices_sync BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.products_exact_prices();
 
+CREATE TRIGGER forget_steps AFTER UPDATE OF definition ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.forget_flow_steps();
+
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_approvals FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bApproval', 'id');
 
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_catalog FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bUnit', 'unit_id');
@@ -9222,6 +9487,8 @@ CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_quot
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_units FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bUnit', 'id');
 
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.workspace_roles FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('role', 'id');
+
+CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.automation_inputs FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('input', 'id');
 
 CREATE TRIGGER history_before BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_approvals FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bApproval', 'id');
 
@@ -9361,6 +9628,8 @@ CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFEREN
 
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
 
+CREATE TRIGGER trg_kernel_agreement_acts_immutable BEFORE DELETE OR UPDATE ON public.kernel_agreement_acts FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+
 CREATE TRIGGER trg_kernel_agreement_terms_immutable BEFORE DELETE OR UPDATE ON public.kernel_agreement_terms FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
 
 CREATE TRIGGER trg_kernel_agreements_terms_fixed BEFORE UPDATE ON public.kernel_agreements FOR EACH ROW WHEN ((old.terms IS DISTINCT FROM new.terms)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
@@ -9381,7 +9650,9 @@ CREATE TRIGGER trg_kernel_obligation_edges_immutable BEFORE DELETE OR UPDATE ON 
 
 CREATE TRIGGER trg_kernel_obligations_due_fixed BEFORE UPDATE ON public.kernel_obligations FOR EACH ROW WHEN ((old.due_at IS DISTINCT FROM new.due_at)) EXECUTE FUNCTION public.kernel_guard_agreed_terms();
 
-CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_reject_mutation();
+CREATE TRIGGER trg_kernel_state_events_immutable BEFORE DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.kernel_guard_state_event();
+
+CREATE TRIGGER trg_kernel_state_events_publish AFTER INSERT ON public.kernel_state_events FOR EACH ROW WHEN ((new.event_type = ANY (ARRAY['agreement.committed'::text, 'obligation.satisfied'::text, 'obligation.overdue'::text, 'meter.closed'::text]))) EXECUTE FUNCTION public.publish_kernel_event();
 
 CREATE TRIGGER trg_published_model_version_kept BEFORE UPDATE ON public.business_model_definitions FOR EACH ROW EXECUTE FUNCTION public.keep_published_model_version();
 
@@ -9432,6 +9703,8 @@ CREATE UNIQUE INDEX developer_builds_tenant_id_key ON public.developer_builds US
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
 
 CREATE UNIQUE INDEX kernel_mandate_approvals_command_idx ON public.kernel_mandate_approvals USING btree (tenant, approver_principal_id, approved_reference) WHERE (approved_reference IS NOT NULL);
+
+CREATE UNIQUE INDEX kernel_offers_on_sale ON public.kernel_offers USING btree (tenant, id) WHERE active;
 
 CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
 
@@ -9555,6 +9828,9 @@ COPY public.app_webhook_receipts (tenant, app, webhook, request_key, digest, eve
 COPY public.auth_attempt_buckets (key, window_at, attempts, blocked_until, updated_at) FROM stdin;
 
 
+COPY public.automation_inputs (tenant, id, data, revision) FROM stdin;
+
+
 COPY public.b2b_approvals (tenant, id, unit_id, buyer_id, cart_id, fingerprint, data, state, revision, created_at) FROM stdin;
 
 
@@ -9591,7 +9867,7 @@ COPY public.business_model_agreements (tenant, agreement_id, model_id, model_ver
 COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at) FROM stdin;
 
 
-COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at) FROM stdin;
+COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at, cart_id, visitor, expires_at) FROM stdin;
 
 
 COPY public.capacity_pools (tenant, resource_key, total_capacity, unit, updated_at) FROM stdin;
@@ -9644,6 +9920,10 @@ COPY public.commerce_rules (tenant, id, name, condition, active, revision) FROM 
 
 COPY public.commerce_settings (tenant, data, revision, cache_version) FROM stdin;
 
+
+COPY public.commerce_write_authority (tenant, strict, changed_at) FROM stdin;
+atelier	f	<timestamp>
+workshop	f	<timestamp>
 
 COPY public.company_logos (tenant, id, content, digest, mime, width, height, created_at) FROM stdin;
 
@@ -9783,10 +10063,16 @@ COPY public.integration_keys (id, tenant, user_id, digest, name, permissions, ex
 COPY public.intelligence_assignments (tenant, experiment_id, cart_id, arm, baseline, created_at) FROM stdin;
 
 
-COPY public.intelligence_experiments (tenant, id, channel, data, revision, state, withdrawn, actor, started_at, ends_at, created_at, final_report) FROM stdin;
+COPY public.intelligence_experiments (tenant, id, channel, data, revision, state, withdrawn, actor, started_at, ends_at, created_at, final_report, goal_id, course, watch_until) FROM stdin;
+
+
+COPY public.intelligence_goals (tenant, id, channel, data, revision, state, mandate_id, actor, ends_at, created_at, closed_at) FROM stdin;
 
 
 COPY public.inventory_reservations (tenant, attempt_id, product_id, quantity, released) FROM stdin;
+
+
+COPY public.kernel_agreement_acts (tenant, agreement_id, verb, reference, principal_id, person_ref, acted_at) FROM stdin;
 
 
 COPY public.kernel_agreement_terms (tenant, agreement_id, terms_seq, amendment_id, terms, effective_from, created_at) FROM stdin;
@@ -9802,6 +10088,9 @@ COPY public.kernel_amendments (tenant, id, agreement_id, amendment_seq, delta_da
 
 
 COPY public.kernel_attestations (tenant, id, agreement_id, obligation_id, attester_principal_id, attestation_type, proof_digest, evidence, idempotency_key, created_at, satisfies) FROM stdin;
+
+
+COPY public.kernel_billing_schedule (tenant, agreement_id, period_key, close_at, available_at, attempts, last_error) FROM stdin;
 
 
 COPY public.kernel_evaluator_registry (tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata, revision, created_at) FROM stdin;
@@ -9834,7 +10123,7 @@ COPY public.kernel_model_locks (tenant, id, model_id, version, digest, project_l
 COPY public.kernel_obligation_edges (tenant, agreement_id, from_node_id, to_node_id, edge_kind) FROM stdin;
 
 
-COPY public.kernel_obligations (tenant, id, agreement_id, node_key, debtor_party, creditor_party, type_uri, payload, state, due_at, trigger_kind, revision, created_at) FROM stdin;
+COPY public.kernel_obligations (tenant, id, agreement_id, node_key, debtor_party, creditor_party, type_uri, payload, state, due_at, trigger_kind, revision, created_at, overdue_at) FROM stdin;
 
 
 COPY public.kernel_offers (tenant, id, model_lock_id, offer_version, digest, parameters, active, created_at) FROM stdin;
@@ -9852,7 +10141,7 @@ COPY public.kernel_quotes (tenant, id, offer_id, offer_version, principal_id, di
 COPY public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit, metadata, revision, created_at) FROM stdin;
 
 
-COPY public.kernel_state_events (tenant, seq, entity_kind, entity_id, agreement_id, event_type, payload, recorded_at) FROM stdin;
+COPY public.kernel_state_events (tenant, seq, entity_kind, entity_id, agreement_id, event_type, payload, recorded_at, actor) FROM stdin;
 
 
 COPY public.knowledge_chunk_lexemes (tenant, document_id, "position", lexeme) FROM stdin;
@@ -10026,7 +10315,7 @@ COPY public.payment_inbox (tenant, provider, event_id, data, received_at) FROM s
 COPY public.payment_instruments (tenant, id, customer_id, provider, adapter_version, account_ref, environment, method, reference, attempt_id, metadata, consent_version, state, created_at, revoked_at) FROM stdin;
 
 
-COPY public.payment_jobs (id, tenant, attempt_id, operation, request, fingerprint, state, lease_until, attempts, available_at, response, error, created_at) FROM stdin;
+COPY public.payment_jobs (id, tenant, attempt_id, operation, request, fingerprint, state, lease_until, attempts, available_at, response, error, created_at, unclear_since, checks, refused, review_since) FROM stdin;
 
 
 COPY public.payment_provider_accounts (tenant, app, channel, account_ref, environment, ready, data, updated_at) FROM stdin;

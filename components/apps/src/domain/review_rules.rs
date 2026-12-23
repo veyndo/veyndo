@@ -189,11 +189,13 @@ pub fn security(m: &Manifest, known: &Boundaries<'_>) -> (Vec<Finding>, Value) {
         ));
     }
     for action in m.actions.iter().filter(|a| a.public && !readonly(a)) {
-        findings.push(Finding::blocking(
-            "public_write",
-            action.name.clone(),
-            action.handler.clone(),
-        ));
+        // The host bounds two public writes itself: a configuration enters the visitor's own cart, and a form adds
+        // one entry that no visitor can read. Both handlers exist only as public actions.
+        let bounded = matches!(action.handler.as_str(), "configure" | "submit");
+        findings.push(Finding {
+            blocking: !bounded,
+            ..Finding::blocking("public_write", action.name.clone(), action.handler.clone())
+        });
     }
     for entity in m.entities.iter().filter(|e| e.public_read) {
         for field in personal_fields(entity) {

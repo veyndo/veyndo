@@ -195,7 +195,29 @@ pub fn consumer(event: &Value, s: &Settings) -> Result<Value> {
     for key in ["name", "email", "reference", "message", "receivedAt"] {
         receipt[key] = data[key].clone();
     }
+    let confirm = data["confirmUrl"]
+        .as_str()
+        .map(|url| format!("\n\n{} {url}", confirmation(locale)))
+        .unwrap_or_default();
     Ok(
-        json!({"to":data["email"],"subject":subject,"text":format!("{body}\n\n{}",serde_json::to_string_pretty(&receipt).map_err(|_|Error::Database)?)}),
+        json!({"to":data["email"],"subject":subject,"text":format!("{body}{confirm}\n\n{}",serde_json::to_string_pretty(&receipt).map_err(|_|Error::Database)?)}),
     )
+}
+
+/// What a guest is told next to the link that proves their address.
+fn confirmation(locale: &str) -> &'static str {
+    match locale {
+        "de" => {
+            "Bestätige die Löschung deiner Daten innerhalb von sieben Tagen mit diesem Link. Er löscht, was der Shop über dich als Gast gespeichert hat; Bestellungen und Belege bewahrt er als Geschäftsunterlagen auf. Hast du nichts beantragt, ignoriere diese Nachricht:"
+        }
+        "fr" => {
+            "Confirmez l'effacement de vos données dans les sept jours avec ce lien. Il efface ce que la boutique a enregistré sur vous en tant qu'invité ; les commandes et les documents restent ses pièces commerciales. Si vous n'avez rien demandé, ignorez ce message :"
+        }
+        "es" => {
+            "Confirma el borrado de tus datos en un plazo de siete días con este enlace. Borra lo que la tienda ha guardado sobre ti como invitado; los pedidos y los documentos se conservan como registros comerciales. Si no has solicitado nada, ignora este mensaje:"
+        }
+        _ => {
+            "Confirm the erasure of your data within seven days with this link. It erases what the shop stored about you as a guest; orders and documents stay as its business records. If you did not ask for this, ignore this message:"
+        }
+    }
 }

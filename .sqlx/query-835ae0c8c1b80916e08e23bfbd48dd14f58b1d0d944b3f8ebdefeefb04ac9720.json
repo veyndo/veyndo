@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id FROM orders o\n           WHERE o.tenant=$1 AND coalesce(o.data->>'state','') NOT IN ('completed','cancelled') AND NOT EXISTS(\n             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND k.idempotency_key='checkout:order:'||o.id)\n           ORDER BY o.id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "835ae0c8c1b80916e08e23bfbd48dd14f58b1d0d944b3f8ebdefeefb04ac9720"
+}

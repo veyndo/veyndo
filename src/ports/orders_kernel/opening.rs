@@ -3,6 +3,7 @@ use super::kernel_error;
 use super::price::{OrderPrice, due_rules};
 use super::{ensure_merchant, facts, money};
 use crate::modular_commerce::load_builtin_profile;
+use crate::store::kernel_events::announce;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
@@ -124,6 +125,8 @@ pub(crate) struct Terms<'a> {
     /// Windows held for the order that become part of its agreement.
     pub allocations: &'a [String],
     pub origin: Origin,
+    /// The published offer the whole order was bought as, with its version. Any other order is quoted on its own model.
+    pub offer: Option<(&'a str, i32)>,
 }
 
 pub(super) fn currency_code(raw: &str) -> String {
@@ -237,6 +240,15 @@ pub(crate) fn buyer_of(terms: &Terms<'_>) -> String {
     }
 }
 
+/// What the lists of the kernel call a buyer with this reference.
+pub(crate) fn display_kind(buyer: &str) -> &str {
+    match buyer.split_once(':') {
+        Some((kind @ ("company" | "order"), _)) => kind,
+        Some(("cart", _)) => "guest",
+        _ => "customer",
+    }
+}
+
 /// The principal the buyer trades as. A purchase is refused while the shop has it deactivated; an order that
 /// exists already keeps its record and leaves the principal as it is.
 async fn buyer_principal(
@@ -245,14 +257,10 @@ async fn buyer_principal(
     terms: &Terms<'_>,
     buyer: &str,
 ) -> Result<String> {
-    let kind = match buyer.split_once(':') {
-        Some((kind @ ("company" | "order"), _)) => kind,
-        Some(("cart", _)) => "guest",
-        _ => "customer",
-    };
-    let principal = PgKernelStore::party_principal_in_conn(conn, tenant, buyer, kind)
-        .await
-        .map_err(kernel_error)?;
+    let principal =
+        PgKernelStore::party_principal_in_conn(conn, tenant, buyer, display_kind(buyer))
+            .await
+            .map_err(kernel_error)?;
     if !principal.active && terms.origin == Origin::Checkout {
         return Err(Error(
             StatusCode::FORBIDDEN,
@@ -261,6 +269,28 @@ async fn buyer_principal(
         ));
     }
     Ok(principal.id)
+}
+
+/// The offer behind an agreement that no published offer covers: the model itself, without a price of its own. It is never
+/// listed or sold.
+pub(crate) async fn own_offer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    lock: &ModelLock,
+) -> Result<(String, i32)> {
+    let offer = OfferVersion {
+        tenant: tenant.into(),
+        id: format!("offer:{}", lock.id),
+        model_lock_id: lock.id.clone(),
+        offer_version: 1,
+        digest: canonical_sha256(&(&lock.digest, 1_i32)).map_err(bad)?,
+        parameters: BTreeMap::new(),
+        active: true,
+    };
+    PgKernelStore::publish_offer_in_conn(conn, &offer)
+        .await
+        .map_err(kernel_error)?;
+    Ok((offer.id, offer.offer_version))
 }
 
 /// Commit the agreement of an order once; a second call returns the first agreement unchanged.
@@ -290,21 +320,10 @@ pub(crate) async fn open(
     PgKernelStore::publish_model_lock_in_conn(&mut *conn, tenant, lock)
         .await
         .map_err(kernel_error)?;
-    let offer_id = format!("offer:{}", lock.id);
-    PgKernelStore::publish_offer_in_conn(
-        &mut *conn,
-        &OfferVersion {
-            tenant: tenant.into(),
-            id: offer_id.clone(),
-            model_lock_id: lock.id.clone(),
-            offer_version: 1,
-            digest: canonical_sha256(&(&lock.digest, 1_i32)).map_err(bad)?,
-            parameters: BTreeMap::new(),
-            active: true,
-        },
-    )
-    .await
-    .map_err(kernel_error)?;
+    let (offer_id, offer_version) = match terms.offer {
+        Some((id, version)) => (id.to_string(), version),
+        None => own_offer(&mut *conn, tenant, lock).await?,
+    };
     let currency = currency_code(terms.currency);
     let price = OrderPrice::of(terms.document, terms.lines, &currency, terms.total_minor);
     let valuation = SettledTaxValuation::new();
@@ -314,7 +333,7 @@ pub(crate) async fn open(
         tenant,
         &format!("quote:checkout:{order}"),
         &offer_id,
-        1,
+        offer_version,
         &principal_id,
         &valuation,
         ValuationInput {
@@ -369,7 +388,18 @@ pub(crate) async fn open(
     )
     .await
     .map_err(kernel_error)?;
-    opening_facts(conn, tenant, terms, &agreement, lock, ledger.as_deref()).await?;
+    // What the opening itself settles is part of the committed agreement, not news about it.
+    let announced = announce(&mut *conn, false).await?;
+    opening_facts(
+        &mut *conn,
+        tenant,
+        terms,
+        &agreement,
+        lock,
+        ledger.as_deref(),
+    )
+    .await?;
+    announce(conn, announced).await?;
     Ok(EnsuredAgreement {
         agreement,
         created: true,

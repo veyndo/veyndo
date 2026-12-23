@@ -4,16 +4,16 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T22:57:12+00:00",
-  "reason": "merchant-planner@8: the planner may answer that this shop takes over what another shop offers, and the system index names those offers",
-  "head": "b4b15658b9a801f7414ad6900620ef9632acb559"
+  "recordedAt": "2026-12-23T00:46:00+00:00",
+  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments",
+  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [
      "catalog.detail",
@@ -30,6 +30,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -41,7 +42,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
+    "toolsDigest": "5edc54ea509cbe37070544ead435b0792e3258fbdc2685753e3ff1c964227a06",
     "schemaDigest": null
    },
    "decision": {
@@ -61,7 +62,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [
      "catalog.detail",
@@ -78,6 +79,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -89,7 +91,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
+    "toolsDigest": "5edc54ea509cbe37070544ead435b0792e3258fbdc2685753e3ff1c964227a06",
     "schemaDigest": null
    },
    "decision": {
@@ -104,11 +106,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "de07af5aeb018b905816629df621cf3ead11861e474cefe3b82f6ac9675f3b0e"
+    "schemaDigest": "042e62dccc0d17a34f60cae8ccbd5b99f2d4f6a3dc6cf45293cb59655de61c3c"
    },
    "decision": {
     "final": {

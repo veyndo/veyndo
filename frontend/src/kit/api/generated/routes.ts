@@ -218,6 +218,9 @@ export const routeSources = {
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/agreements/{id}": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/authority": "src/modular_commerce.rs",
+  "PUT /api/merchant/commerce/authority": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/authority/take-over": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/capabilities/validate":
     "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/capacity/pools": "src/modular_commerce.rs",
@@ -277,11 +280,12 @@ export const routeSources = {
     "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/models/relations/validate":
     "src/modular_commerce_v4.rs",
+  "GET /api/merchant/commerce/offers": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/offers/revise": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/offers/withdraw": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/ops/psp/webhook": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/replica-read": "src/glass_ops.rs",
   "GET /api/merchant/commerce/ops/traces/{traceId}": "src/glass_ops.rs",
-  "POST /api/merchant/commerce/optimization/evaluate":
-    "src/modular_commerce_v4.rs",
   "GET /api/merchant/commerce/orders/{id}/obligations":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/orders/{id}/projection":
@@ -444,6 +448,8 @@ export const routeSources = {
   "PUT /api/payments/subscription-plans/{id}": "src/payments/routes.rs",
   "GET /api/payments/subscriptions": "src/payments/routes.rs",
   "POST /api/payments/subscriptions/{id}/{operation}": "src/payments/routes.rs",
+  "GET /api/payments/unclear": "src/payments/routes.rs",
+  "POST /api/payments/unclear/{id}": "src/payments/routes.rs",
   "GET /api/payments/{id}/details": "src/payments/routes.rs",
   "GET /api/payments/{id}/instructions": "src/payments/routes.rs",
   "POST /api/payments/{id}/{operation}": "src/payments/routes.rs",
@@ -552,6 +558,7 @@ export const routeSources = {
   "POST /store-api/account/agent-links/{id}/revoke": "src/agent_gateway/mod.rs",
   "GET /store-api/account/commerce": "src/modular_commerce.rs",
   "GET /store-api/account/downloads": "src/assets/mod.rs",
+  "POST /store-api/account/erasure": "src/accounts/mod.rs",
   "POST /store-api/account/login": "src/routes.rs",
   "POST /store-api/account/logout": "src/accounts/mod.rs",
   "GET /store-api/account/orders": "src/accounts/mod.rs",
@@ -616,6 +623,7 @@ export const routeSources = {
   "POST /store-api/checkout/session-order": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-quote": "src/checkout/mod.rs",
   "POST /store-api/checkout/session-receipt": "src/checkout/mod.rs",
+  "POST /store-api/commerce/capacity/release": "src/modular_commerce.rs",
   "POST /store-api/commerce/capacity/reserve": "src/modular_commerce.rs",
   "GET /store-api/commerce/capacity/{resourceKey}": "src/modular_commerce.rs",
   "GET /store-api/commerce/eis/action-space": "src/modular_commerce.rs",

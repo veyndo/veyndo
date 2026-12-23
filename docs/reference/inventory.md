@@ -447,6 +447,7 @@ Atomically reserve a non-overlapping time window capacity allocation with row lo
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `cartId` | string | no |
 | `endsAt` | integer | yes |
 | `id` | string | no |
 | `orderId` | string | no |

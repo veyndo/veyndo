@@ -322,7 +322,7 @@ pub async fn prepare_remote(
         },
     )?;
     sqlx::query!("INSERT INTO payment_attempts(id,tenant,order_id,provider,adapter_version,amount_minor,currency,environment,bn_code,provider_context,currency_scale) VALUES($1,$2,$3,$4,$5,$6,$9,$7,'',$8,$10)", id, c.tenant, order.id.as_deref().ok_or(bad("Order ID required"))?, provider, m.version, minor, environment, context, currency, order.cart.price.currency_scale.as_i64().unwrap_or(2) as i16).execute(&mut **tx).await?;
-    for item in &c.data.items {
+    for item in (c.data.items.iter()).filter(|item| item.requires_stock_reservation()) {
         crate::ports::reservations()?
             .reserve(tx, &c.tenant, &id, &item.id, item.quantity as i32)
             .await?;

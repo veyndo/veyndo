@@ -1,18 +1,18 @@
 //! Entitlements and rentals of an order: the shop's own rows and, in the same transaction, the kernel evidence and deposit postings behind them.
 use super::{
     CreateRentalReq, CycleDriveReq, GrantEntitlementReq, TransitionEntitlementReq,
-    TransitionRentalReq, agreement_for, enforce_kernel_authority, map_kernel_err, order_stage,
-    strict_kernel_only_enabled,
+    TransitionRentalReq, agreement_for, authority, internal, map_kernel_err, order_stage,
 };
 use crate::foundation::App;
 use crate::ports::orders_kernel::capacity;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, uid};
+use veyndo_core::{Result, bad, conflict, uid};
 use veyndo_inventory::store::allocations as windows;
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
     GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
@@ -21,6 +21,7 @@ use veyndo_orders::ports::{
     OrderAttestation, OrderFact, OrderPosting, OrderRecord, kernel, order_of,
 };
 use veyndo_orders::store::commerce_models::{self as rows, StoredEntitlement, StoredRental};
+use veyndo_orders::store::order_mutation::lock_data;
 use veyndo_payments::domain::subscriptions::{
     EntitlementDirective, Outcome as CycleOutcome, entitlement_directive,
 };
@@ -116,16 +117,7 @@ pub(super) async fn attest_access(
         line,
         may_add: true,
     };
-    let evidence = json!({
-        "entitlementId": entitlement.id,
-        "subjectId": entitlement.subject_id,
-        "action": action,
-        "state": entitlement.state,
-        "validFrom": entitlement.valid_from,
-        "validUntil": entitlement.valid_until,
-        "usedCount": entitlement.used_count,
-        "revision": entitlement.revision,
-    });
+    let evidence = entitlement.evidence(action);
     let active = entitlement.state == "active";
     if active {
         // Also for access that an earlier release activated without evidence; the key keeps it to one grant.
@@ -134,7 +126,7 @@ pub(super) async fn attest_access(
             mode: AttestationMode::Settle,
             event: "access.granted",
             evidence: evidence.clone(),
-            key: format!("access:{}:granted", entitlement.id),
+            key: entitlement.granted_key(),
         };
         proof.attested(attest(&mut *conn, tenant, agreement, record, granted).await?);
     }
@@ -302,6 +294,23 @@ async fn post(
     }))
 }
 
+const UNPAID: &str = "This order is not paid yet; its access rights start with the payment";
+
+/// Whether an access right may be used: the order behind it unlocks it, or the merchant bound an agreement on it without an
+/// order. The order stays locked.
+async fn unlocked(
+    conn: &mut PgConnection,
+    tenant: &str,
+    reference: &str,
+    agreement: Option<&Agreement>,
+) -> Result<bool> {
+    let order = agreement.map_or(reference, order_of);
+    Ok(match lock_data(conn, tenant, order).await? {
+        Some(document) => access_unlock::unlocks(&document),
+        None => agreement.is_some(),
+    })
+}
+
 pub(super) async fn exec_grant_entitlement(
     a: &App,
     t: &str,
@@ -309,10 +318,16 @@ pub(super) async fn exec_grant_entitlement(
 ) -> Result<Value> {
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
-    let agreement = agreement_for(&mut tx, t, &req.order_id, "grant_entitlement").await?;
+    let agreement = agreement_for(&mut tx, t, &req.order_id).await?;
     let stage = order_stage(&mut tx, t, agreement.as_ref()).await?;
+    let unlocked = unlocked(&mut tx, t, &req.order_id, agreement.as_ref()).await?;
+    if req.paid == Some(true) && !unlocked {
+        stage.hands_over()?;
+        return Err(conflict(UNPAID));
+    }
+    let active = unlocked && req.paid != Some(false);
     // Paid access is given out at once; access that waits for its payment is a promise.
-    if req.paid {
+    if active {
         stage.hands_over()?;
     } else {
         stage.takes_promises()?;
@@ -324,7 +339,7 @@ pub(super) async fn exec_grant_entitlement(
         agreement.as_ref().map_or(req.order_id.as_str(), order_of),
         &req.subject_id,
         &req.holder_id,
-        req.paid,
+        active,
         req.valid_from,
         req.valid_until,
         req.max_uses,
@@ -335,12 +350,13 @@ pub(super) async fn exec_grant_entitlement(
         None => Proof::default(),
     };
     tx.commit().await?;
-    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(stored).map_err(internal)?;
     proof.describe(&mut val);
     Ok(val)
 }
 
-/// Change an entitlement and attest it on the agreement of its order.
+/// Change an entitlement and attest it on the agreement of its order. The order is locked first, like everywhere else;
+/// an order that is over gives no access any more.
 async fn transition(
     conn: &mut PgConnection,
     tenant: &str,
@@ -349,16 +365,22 @@ async fn transition(
     revision: i64,
     new_valid_until: Option<i64>,
 ) -> Result<(StoredEntitlement, Proof)> {
+    let order = rows::order_of_entitlement(&mut *conn, tenant, id)
+        .await?
+        .ok_or_else(|| bad("Unknown entitlement"))?;
+    let agreement = agreement_for(&mut *conn, tenant, &order).await?;
+    let stage = order_stage(&mut *conn, tenant, agreement.as_ref()).await?;
+    if matches!(action, "activate" | "redeem") {
+        stage.hands_over()?;
+    }
+    let unlocked = unlocked(&mut *conn, tenant, &order, agreement.as_ref()).await?;
+    let before = rows::lock_entitlement_state(&mut *conn, tenant, id).await?;
+    if before == "pending" && matches!(action, "activate" | "renew") && !unlocked {
+        return Err(conflict(UNPAID));
+    }
     let stored =
         rows::transition_entitlement(&mut *conn, tenant, id, action, revision, new_valid_until)
             .await?;
-    let agreement = agreement_for(
-        &mut *conn,
-        tenant,
-        &stored.order_id,
-        "transition_entitlement",
-    )
-    .await?;
     let proof = match &agreement {
         Some(agreement) => attest_access(conn, tenant, agreement, &stored, None, action).await?,
         None => Proof::default(),
@@ -382,7 +404,7 @@ pub(super) async fn exec_transition_entitlement(
     )
     .await?;
     tx.commit().await?;
-    let mut val = serde_json::to_value(stored).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(stored).map_err(internal)?;
     proof.describe(&mut val);
     Ok(val)
 }
@@ -422,7 +444,8 @@ async fn take_window(
     agreement: &Agreement,
     allocation: &str,
 ) -> Result<()> {
-    let window = capacity::attach(&mut *conn, tenant, allocation, order_of(agreement)).await?;
+    let window =
+        capacity::attach(&mut *conn, tenant, allocation, order_of(agreement), None).await?;
     PgKernelStore::commit_allocations_in_conn(conn, tenant, &agreement.id, &[window.id])
         .await
         .map_err(map_kernel_err)
@@ -436,7 +459,7 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
     };
     let id = req.id.unwrap_or_else(uid);
     let mut tx = a.core.db.begin().await?;
-    let agreement = agreement_for(&mut tx, t, &req.order_id, "create_rental").await?;
+    let agreement = agreement_for(&mut tx, t, &req.order_id).await?;
     order_stage(&mut tx, t, agreement.as_ref())
         .await?
         .takes_promises()?;
@@ -470,6 +493,7 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
             id: window,
             resource_key: &req.resource_key,
             order: Some(order),
+            holder: None,
             starts_at: *starts_at,
             ends_at: *ends_at,
             quantity: 1,
@@ -484,7 +508,7 @@ pub(super) async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -
         None => Proof::default(),
     };
     tx.commit().await?;
-    let mut val = serde_json::to_value(rental).map_err(|e| bad(e.to_string()))?;
+    let mut val = serde_json::to_value(rental).map_err(internal)?;
     proof.describe(&mut val);
     Ok(val)
 }
@@ -504,7 +528,7 @@ pub(super) async fn exec_transition_rental(
         req.damage_minor,
     )
     .await?;
-    let agreement = agreement_for(&mut tx, t, &rental.order_id, "transition_rental").await?;
+    let agreement = agreement_for(&mut tx, t, &rental.order_id).await?;
     if req.action == "handover" {
         order_stage(&mut tx, t, agreement.as_ref())
             .await?
@@ -523,12 +547,8 @@ pub(super) async fn exec_transition_rental(
             .await
             .map_err(map_kernel_err)?
             .is_some();
-        enforce_kernel_authority(
-            kernel_released,
-            "transition_rental",
-            strict_kernel_only_enabled(),
-        )?;
         capacity_released = windows::release_window(&mut tx, t, allocation).await?;
+        authority::require(&mut tx, t, kernel_released || !capacity_released).await?;
     }
     tx.commit().await?;
     let mut val = json!({

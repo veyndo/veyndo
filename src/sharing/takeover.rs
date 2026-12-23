@@ -24,6 +24,7 @@ use veyndo_app_platform::service::shared_capabilities::{self as catalogue, Taken
 use veyndo_app_platform::store::developer_reviews;
 use veyndo_app_platform::store::shared_capabilities::{self as rows, Offer, Owned, Use};
 use veyndo_app_storage::build_versions::digest as package_digest;
+use veyndo_core::document::view;
 use veyndo_core::document_release::{Decision, Kind, Own, fill, release, serves};
 use veyndo_core::localized::Languages;
 use veyndo_core::shop_scope::header;
@@ -115,6 +116,13 @@ struct Arrived {
     environment: String,
     /// Settings and secrets a person still enters, values nobody could look up, and capabilities this shop lacks.
     open: Vec<String>,
+}
+
+/// The part of the answer of a save that is kept: the definition as it was stored.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Stored {
+    data: Value,
 }
 
 /// The requesting person inside one of their private environments.
@@ -321,6 +329,7 @@ async fn app(
             main: &settings.main_locale,
             payment: &payment,
             author: Author::Shared,
+            frozen: false,
             parent: None,
         },
         &Lineage {
@@ -427,13 +436,15 @@ async fn flow(
         if let Some(stored) = stored {
             document = stored.data;
         } else {
-            configuration_writes::save(
+            // Saving gives the values of this shop names of its own; what was stored is what arrived.
+            let saved = configuration_writes::save(
                 &Configuration(a),
                 &there,
                 ("flows", &id),
                 &json!({"data": document, "revision": 0}),
             )
             .await?;
+            document = view::<Stored>(&saved).data;
         }
         Ok(Arrived {
             target: id.clone(),

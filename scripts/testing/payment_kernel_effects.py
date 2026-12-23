@@ -13,11 +13,18 @@ def run(ctx):
     call, purchase, wait, sql, ah, reference, calls, base = (
         ctx[k] for k in ('call', 'purchase', 'wait', 'sql', 'ah', 'reference', 'calls', 'base'))
     model = 'effect-' + uuid.uuid4().hex[:8]
+    shop, email = {'x-tenant': 'workshop'}, f'effect-buyer-{uuid.uuid4().hex[:8]}@example.test'
+    address = {'name': 'Effect Buyer', 'firstName': 'Effect', 'lastName': 'Buyer', 'street': 'Fixture Street 1',
+               'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+    signed_in = call('/store-api/account/register', {'name': 'Effect Buyer', 'firstName': 'Effect', 'lastName': 'Buyer', 'email': email,
+                                                     'password': 'Synthetic-effects-2026!', 'billingAddress': address, 'shippingAddress': address}, shop)
+    account = sql(f"SELECT id FROM customers WHERE tenant='workshop' AND email='{email}';")
+    parties = {'effect-merchant': 'party:effect-merchant', 'effect-colleague': 'party:effect-colleague', 'effect-buyer': account}
     call(EIS + 'setup', {
-        'principals': [{'id': i, 'partyRef': 'party:' + i, 'displayKind': kind, 'active': True}
-                       for i, kind in (('effect-merchant', 'operator'), ('effect-buyer', 'customer'))],
+        'principals': [{'id': i, 'partyRef': parties[i], 'displayKind': kind, 'active': True}
+                       for i, kind in (('effect-merchant', 'operator'), ('effect-colleague', 'operator'), ('effect-buyer', 'customer'))],
         'mandates': [{'id': 'effect-' + i, 'principalId': i, 'role': role, 'allowedActions': ['*'], 'active': True}
-                     for i, role in (('effect-merchant', 'merchant'), ('effect-buyer', 'buyer'))],
+                     for i, role in (('effect-merchant', 'merchant'), ('effect-colleague', 'merchant'), ('effect-buyer', 'buyer'))],
         'blueprints': [{**DTC_BLUEPRINT, 'modelId': model, 'version': '1.0.0'}],
         'offers': [{'id': model, 'modelLockId': model + '@1.0.0', 'offerVersion': 1,
                     'parameters': {'unitMinor': 2500, 'currency': 'EUR'}, 'active': True}],
@@ -70,6 +77,10 @@ def run(ctx):
     assert captured['state'] == 'confirmed' and captured['externalRef'] == 'CAP-' + attempt, captured
     wait(attempt, shopper, 'captured')
     assert len(provider_calls(attempt, 'capture')) == 1, provider_calls(attempt, 'capture')
+    # A repeat finds the confirmed effect done, and the key of one person starts nothing for another one.
+    assert attest('capture', {'orderId': order['id'], 'currency': 'EUR'}, key, node)['result']['outboxEffect'] == captured
+    attest('capture', {'orderId': order['id'], 'currency': 'EUR'}, key, node, principal='effect-colleague', expected=409)
+    assert len(provider_calls(attempt, 'capture')) == 1
 
     refund = settled(attest('refund', {'paymentId': attempt, 'amountMinor': 100})['result']['outboxEffect'])
     assert refund['state'] == 'confirmed' and refund['externalRef'].startswith('REFUND-'), refund
@@ -89,12 +100,14 @@ def run(ctx):
     assert attest('authorize_capture', {'paymentId': attempt})['externalStatus'] == 'failed'
     assert len(calls) == before and wait(attempt, shopper, 'partially_refunded')['refundedMinor'] == 100
 
-    # A buyer may attest delivery, but an effect that moves money is never the buyer's to request.
+    # Nobody speaks for the buyer without signing in, least of all to move money. `eis_access_checks` covers the signed-in buyer.
     node = ready_obligation()
-    buyer = {'x-tenant': 'workshop'}
-    denied = attest('refund', {'paymentId': attempt, 'amountMinor': 1}, node=node, headers=buyer, expected=403,
-                    principal='effect-buyer', prefix='/store-api/commerce/eis/')
-    assert 'external effects' in json.dumps(denied), denied
+    asked = {'node': node, 'principal': 'effect-buyer', 'prefix': '/store-api/commerce/eis/'}
+    payment = {'paymentId': attempt, 'amountMinor': 1}
+    denied = attest('refund', payment, headers={**shop, 'x-customer-token': signed_in['customerToken']}, expected=403, **asked)
+    assert 'external effect' in json.dumps(denied), denied
+    # Without that customer's login nobody even acts in their name.
+    attest('refund', payment, headers=shop, expected=401, **asked)
     assert sql("SELECT count(*) FROM kernel_outbox_effects WHERE tenant='workshop' AND adapter_id='effect.psp' AND state='confirmed';") == '2'
-    print('PASS kernel capture and refund effects run once through the payment ledger, confirm only with the provider reference and refuse missing payments, foreign amounts and buyers')
+    print('PASS kernel capture and refund effects run once through the payment ledger, confirm only with the provider reference and refuse missing payments, foreign amounts and callers who only name the buyer')
 

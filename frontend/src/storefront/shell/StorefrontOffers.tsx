@@ -14,6 +14,7 @@ import type { OfferCartItemPayload } from "../../shared/commerce/offer-model";
 import {
   OfferSession,
   type BuyerEntitlement,
+  type CapacityHolds,
 } from "../../shared/commerce/offer-session";
 import { useStorefront } from "./StorefrontContext";
 
@@ -25,25 +26,44 @@ export default function StorefrontOffers({
   const { shopTenant, salesChannel, cart, save, openBag } = useStorefront();
   const { request } = useAppRegistry();
   const token = cart?.token;
+  /** The token of the shopper's cart; the first offer or reservation opens it. */
+  const openCart = useCallback(async () => {
+    if (token) return token;
+    const opened = await shopApi<Cart>("/store-api/checkout/cart", {
+      session: localStorage.getItem("rac-session") || "storefront",
+    });
+    save(opened);
+    return opened.token;
+  }, [token, save]);
   const addToCart = useCallback(
     async (items: OfferCartItemPayload[]) => {
-      const open =
-        token ??
-        (
-          await shopApi<Cart>("/store-api/checkout/cart", {
-            session: localStorage.getItem("rac-session") || "storefront",
-          })
-        ).token;
       save(
         await shopApi<Cart>(
           "/store-api/checkout/cart/line-item",
           { items },
-          open,
+          await openCart(),
         ),
       );
       openBag();
     },
-    [token, save, openBag],
+    [openCart, save, openBag],
+  );
+  const holds = useMemo<CapacityHolds>(
+    () => ({
+      reserve: async (window) =>
+        shopApi(
+          "/store-api/commerce/capacity/reserve",
+          window,
+          await openCart(),
+        ),
+      release: async (id) =>
+        shopApi(
+          "/store-api/commerce/capacity/release",
+          { id },
+          await openCart(),
+        ),
+    }),
+    [openCart],
   );
   const cartId = cart?.id;
   const orderId = cart?.order?.id;
@@ -80,6 +100,7 @@ export default function StorefrontOffers({
       request={request}
       buyer={customerCredential(shopTenant) ? "customer" : "guest"}
       addToCart={addToCart}
+      holds={holds}
       guestRights={guestRights}
     >
       {children}

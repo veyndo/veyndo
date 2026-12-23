@@ -130,48 +130,120 @@ tool) returns the level, the limits and today's changes. It needs
 [what one agent run built](durable-agent-runs.md#one-entrance-for-every-need); that also
 needs `apps.manage`.
 
-## Experiments that run themselves
+## Goals and experiments
 
-A layout experiment compares the two storefront layouts on real, consenting
-visitors and reads the result from real payments. You still decide whether it
-starts. After that it can run without further clicks.
+A **goal** says what should get better, what must not get worse, what you are ready to
+risk and until when. Experiments of a goal compare the two storefront layouts, or two
+arms of a published page, on real, consenting visitors and read the result from real
+payments and refunds.
 
-![Experiment suggestion, automation switches and a self-decided experiment](assets/roadmap/experiments-studio.jpg)
+![Result of an experiment with its groups, interval, limits and assumptions](assets/experiments/result.jpg)
 
-*Local Studio, synthetic shop without live payments, 18 November 2026.*
+*Isolated synthetic test shop, 22 December 2026. The visitors, orders and refunds are the
+test's own; the figures say nothing about real shops.*
 
-1. Open **Shop knowledge → Experiments** and choose **Suggest from shop
-   figures**. The form is prefilled from the live payments of the last 30 days:
-   the layout you show now is the control, the cap is the amount 95 % of
-   payments stay under, and the run is one week with 400 or more payments a
-   month, otherwise two. Nothing is saved yet.
-2. Read the warnings. Without live payments the experiment would run but its
-   result would stay empty, because simulated orders never count. With fewer
-   than 200 payments a month it may stay undecided.
-3. Keep **Finish and read out by itself** on. Turn **Adopt a proved layout by
-   itself** on only if you want the shop to change without asking you again.
-4. Choose **Register experiment**, then **Start random assignment**.
+### State a goal
 
-| After you start | Who acts | What happens |
-| --- | --- | --- |
-| The fixed run ends | Worker, within about 30 seconds | Assignment stops, as if you chose **Finish** |
-| The settlement period ends (14 to 90 days) | Worker | The final readout is computed once and saved |
-| The readout proves an uplift and adopting is on | Worker | The tested layout becomes the shop's fixed layout |
-| No proved uplift, or adopting is off | Worker | The shop stays as it is; the decision is recorded |
+Open **Shop knowledge → Experiments → New goal**, or write a sentence in the AI
+workspace, for example "More paid orders until March, at most 10 % refunds, risk 500
+euros". The workspace answers with the structured goal for your approval: what is at risk,
+every limit and the deadline in plain words. Nothing is stored before you approve. If you
+did not name a limit, an amount or a deadline, the workspace should ask for it.
 
-An experiment without these switches behaves as before and waits for you.
-Stopping early, a withdrawn consent or a foreign currency still invalidate the
-readout, and then nothing is adopted. "Proved" keeps its strict meaning: final
-look only, at least the preregistered minimum in both groups, and a lower bound
-above zero.
+A model reads the sentence, so check the figures. On 22 December 2026 the local model
+`qwen3.6:35b` got three complete sentences (English, German, Spanish) three times each:
+seven of the nine attempts led to the right goal, two only to a description without one.
+Two sentences with a missing part led to no goal in six attempts. The form in the Studio
+needs no model.
 
-Not included: the suggestion is arithmetic on your own payments, not a model
-hypothesis; test customers cannot pre-screen a layout because they use the
-commerce API, not pages; only the two existing layouts can be compared; and the
-adopted layout applies to the whole shop, not one sales channel.
+| Field | Meaning |
+| --- | --- |
+| What is measured | Payments minus refunds per visitor, or the share of visitors with a paid order |
+| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. The margin needs unit costs in the price guardrails; a refund lowers the sales of an order, its costs stay |
+| Budget and amount per step | The ceiling of a [kernel mandate](kernel-authority.md) that belongs to this goal. Every start and every publication reserves the amount per step |
+| Deadline | At most two years ahead; after it no step starts |
+| Watch after publishing | Days in which a broken limit brings the layout before back |
 
-`knowledge.experiment.suggest` (`POST /api/intelligence/experiment.suggest`, also
-an MCP tool) returns the prefilled design, its basis and the warnings.
+A goal never changes. Close it and state another one; closing stops its running
+experiments and ends its mandate. A step the budget does not cover does not start and
+reserves nothing. An API client may choose the UUID of a goal: the same request sent again
+under the same `id` states the goal once.
+
+Whoever holds a kernel mandate needs one that names `start_experiment` or
+`publish_experiment`, also to start an experiment without a goal. The mandate of the person
+who gives a goal bounds its budget as well. Above the approval threshold of that mandate a
+start or publication waits for another person: they approve it under **Business models** in the
+[mandate approval queue](kernel-authority.md), then you choose the step again.
+
+### What the suggestion rests on
+
+**Suggest from shop figures** looks at the last 30 days of what the shop already stores:
+views and carts without the next step and questions of visitors who agreed to statistics,
+closed payments, refunds and withdrawals, and failed runs with synthetic customers. It
+names the observation with its count, its base and the period.
+
+Two layouts can only answer views that led to no cart. If nothing was observed, if the
+observation has nothing to do with the layout, if the shop has too few visitors for a
+difference within 30 days, or if an earlier run already answered it under the same
+conditions, the suggestion says so and proposes nothing. After an undecided run it
+proposes a larger and longer one. The suggestion is arithmetic on your own figures and
+is never saved by itself.
+
+### While it runs
+
+| When | What happens |
+| --- | --- |
+| A limit is broken during the run | The worker stops it within about 30 seconds; every visitor of the run sees the control layout |
+| The tested layout falls short of the control by more than the amount per step | The same |
+| The fixed run ends | Assignment stops |
+| The settlement period ends (14 to 90 days) | The final readout is computed once and saved |
+| The readout proves a gain and **Adopt a proved layout by itself** is on | The layout of the shop is stored, the tested one is published, and the watch begins |
+| A limit breaks during the watch | The stored layout comes back |
+| You changed the layout after the publication | Your change stays; the end of the watch reports it |
+
+A goal tests the layout the shop does not show yet. Before a publication the limits are read
+once more, whoever publishes. A published or restored layout reaches every visitor who agreed
+to personalization, also one who knew another layout; without that consent a visitor always
+sees the standard layout. The layout holds for the whole shop, while the goal and its watch
+read the orders of the goal's sales channel only.
+
+Without a goal you can measure, but nothing is published. Page arms are published only
+through the reviewed release of the page. The worker survives a restart in every phase:
+all of it is state in PostgreSQL.
+
+### The result
+
+Every experiment ends in exactly one of three results, always with the size of both
+groups, the 95 % interval and the assumptions it rests on:
+
+- **Improved**: the whole interval of the one final readout lies above zero.
+- **Taken back**: a limit was broken during the run or after the publication.
+- **Not provable**: everything else, for example an interval that includes zero, a run stopped
+  by hand, too few visitors, a withdrawn consent or payments in another currency.
+
+A stop is a safety rule and proves nothing. An experiment in a private sandbox is marked
+as simulated; it is never a proof and publishing on it is refused. Small shops often end
+at "not provable": with 100 visitors per group the whole interval is about 0.6 of the
+capped amount wide, so only a difference of more than 0.3 of it can be proved.
+
+Finished results stay in the shop's **experience**, one of its knowledge domains, with their
+conditions: channel, currency, language, layouts, measure, period and sizes. The next
+suggestion reads them.
+
+### What cannot be varied
+
+Prices and offers are not experiment arms; a design with such an arm is refused. A price
+test would need an offer version per arm that a buyer keeps for the whole run, which
+the shop does not have yet, and the
+[30-day lowest-price history](european-operation.md) that a reduced price has to state
+in the EU is not kept. There is also no personal price.
+
+### Operations
+
+| Operation, `POST /api/intelligence/…` and MCP `knowledge.…` | Right |
+| --- | --- |
+| `goals`, `experiments`, `experiment.report`, `experiment.suggest` | `knowledge.read` |
+| `goal.create`, `goal.close`, `experiment.create`, `experiment.start`, `experiment.stop`, `experiment.finish`, `experiment.publish` | `settings.write`, `approve: true` |
 
 ## Connected knowledge and testing views
 

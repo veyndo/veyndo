@@ -1,6 +1,7 @@
-"""Taking back one of two released versions of the same extension: the shop returns to the one before it, with its records."""
+"""Taking back one of two released versions of the same extension: the shop returns to the one before it, with its records and its price rules."""
 import copy
 
+from testing.app_price_rules import package
 from testing.need_development import extension
 
 
@@ -44,6 +45,10 @@ def verify_versions(tools):
     def take_back(run, expected=200):
         return call('/api/intelligence/autonomy.revert', {'approve': True, 'taskId': run}, owner, expected, 'POST')
 
+    def price_rules(app):
+        listed = call('/api/merchant/commerce/eis/evaluators', session=owner)['evaluators']
+        return {e['version']: e['status'] for e in listed if e['portId'] == f'app.{app}.tenth_free'}
+
     def color(entities):
         entities[0]['fields'].append({'name': 'color', 'kind': 'string', 'label': {'en': 'Color', 'de': 'Farbe', 'fr': 'Couleur', 'es': 'Color'}})
 
@@ -76,6 +81,19 @@ def verify_versions(tools):
         latest, number = release(photos[1])
         assert take_back(latest)['skipped'] == [{'app': 'gift_photos', 'reason': 'records_need_it'}], take_back(latest)
         assert live('gift_photos') == (number, True), live('gift_photos')
+
+        # A price rule comes and goes with the version that brings it, also when the shop returns to that version. The
+        # checklist of the run keeps a color too: the very list of another app would be refused as a duplicate.
+        priced = {**package('tenth_prices'), 'id': 'tenth_prices'}
+        written = call('/api/developer/import', {'environment': workspace, 'prompt': 'Every tenth piece is free', 'summary': priced['name'], 'manifest': priced}, owner)
+        listed = version('tenth_prices', 2, color)
+        assert price_rules('tenth_prices') == {}, price_rules('tenth_prices')
+        release((None, {'app': 'tenth_prices', 'buildId': written['id'], 'digest': written['digest'], 'version': priced['version']}))
+        assert price_rules('tenth_prices') == {'1.0.0': 'active'}, price_rules('tenth_prices')
+        listing, _ = release(listed)
+        assert price_rules('tenth_prices') == {'1.0.0': 'retired'}, price_rules('tenth_prices')
+        assert take_back(listing)['restoredVersion'] == priced['version'], live('tenth_prices')
+        assert price_rules('tenth_prices') == {'1.0.0': 'active'}, price_rules('tenth_prices')
     finally:
         state['extension'] = previous
-    tools['passed']('taking back the second of two versions returns to the first with its records, or keeps it when they need it; result and note are saved together')
+    tools['passed']('taking back the second of two versions returns to the first with its records, or keeps it when they need it; result and note are saved together; a price rule ends and returns with the version that brings it')

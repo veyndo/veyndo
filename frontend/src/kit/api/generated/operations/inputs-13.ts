@@ -2,6 +2,29 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs13 {
+  "account.reorder": {
+    cartToken?: string;
+    lineItemId?: string;
+    orderId: string;
+    quantity?: number;
+  };
+  "account.profile": JsonValue;
+  "merchant.app.history": {
+    app: string;
+    approve?: boolean;
+    entity: string;
+    id: string;
+    revision?: number;
+    version?: number;
+  };
+  "merchant.app.restore": {
+    app: string;
+    approve: boolean;
+    entity: string;
+    id: string;
+    revision: number;
+    version: number;
+  };
   "merchant.site.task": {
     agent?: "codex" | "claude_code";
     id: string;
@@ -73,65 +96,4 @@ export interface Inputs13 {
     to?: string | null;
   };
   "studio.workspace.work.read": JsonValue;
-  "studio.workspace.read": JsonValue;
-  "studio.workspace.save": { data: JsonValue; revision: number };
-  "merchant.import.inspect": {
-    details?: boolean;
-    options: {
-      acknowledgedWarnings?: Array<string>;
-      channelId?: string;
-      customerGroup?: string;
-      destinationDigest?: string;
-      locale?: string;
-      sourcePriceBasis?: "gross" | "net";
-      taxRate?: number;
-    };
-    record: {
-      data: JsonValue;
-      kind:
-        | "products"
-        | "categories"
-        | "pages"
-        | "customers"
-        | "orders"
-        | "assets"
-        | "reviews"
-        | "coupons";
-      source: string;
-      sourceId: string;
-      sourceShop: string;
-      version: 1;
-      warnings: Array<string>;
-    };
-  };
-  "merchant.import.record": {
-    approve: boolean;
-    assetChunks?: Array<string>;
-    options: {
-      acknowledgedWarnings?: Array<string>;
-      channelId?: string;
-      customerGroup?: string;
-      destinationDigest?: string;
-      locale?: string;
-      sourcePriceBasis?: "gross" | "net";
-      taxRate?: number;
-    };
-    record: {
-      data: JsonValue;
-      kind:
-        | "products"
-        | "categories"
-        | "pages"
-        | "customers"
-        | "orders"
-        | "assets"
-        | "reviews"
-        | "coupons";
-      source: string;
-      sourceId: string;
-      sourceShop: string;
-      version: 1;
-      warnings: Array<string>;
-    };
-  };
 }

@@ -133,9 +133,34 @@ export interface Inputs10 {
   };
   "knowledge.behavior": { days?: number; salesChannelId?: string };
   "knowledge.behavior.journey": { session?: string };
+  "knowledge.goals": JsonValue;
+  "knowledge.goal.create": {
+    approve?: boolean;
+    goal: {
+      budget: { currency?: string; stepMinor?: number; totalMinor: number };
+      channel?: string;
+      deadline: string;
+      limits: {
+        failedCheckoutsMaxBps?: number;
+        marginMinBps?: number;
+        minimumOrders?: number;
+        refundRateMaxBps?: number;
+      };
+      measure?: "netRevenue" | "paidOrders";
+      title: string;
+      watchDays?: number;
+    };
+    id?: string;
+  };
+  "knowledge.goal.close": { approve?: boolean; id?: string; revision?: number };
   "knowledge.experiments": JsonValue;
-  "knowledge.experiment.create": { approve?: boolean; design?: JsonValue };
+  "knowledge.experiment.create": {
+    approve?: boolean;
+    design?: JsonValue;
+    goalId?: string;
+  };
   "knowledge.experiment.start": {
+    approvalDigest?: string;
     approve?: boolean;
     id?: string;
     revision?: number;
@@ -145,11 +170,4 @@ export interface Inputs10 {
     id?: string;
     revision?: number;
   };
-  "knowledge.experiment.finish": {
-    approve?: boolean;
-    id?: string;
-    revision?: number;
-  };
-  "knowledge.experiment.suggest": JsonValue;
-  "knowledge.experiment.report": { id?: string };
 }

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH late AS (SELECT o.tenant, o.id, turn.since FROM kernel_obligations o JOIN kernel_agreements a ON a.tenant = o.tenant AND a.id = o.agreement_id LEFT JOIN orders placed ON placed.tenant = o.tenant AND placed.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$') CROSS JOIN LATERAL (SELECT o.due_at + CASE WHEN o.type_uri = $1 THEN interval '1 day' ELSE interval '0' END AS since) turn WHERE o.state = 'ready' AND o.due_at <= now() AND o.overdue_at IS NULL AND turn.since <= now() AND (o.type_uri <> $1 OR COALESCE(placed.data->'payment'->>'state', '') <> 'authorized') AND o.tenant = $2) SELECT id AS \"id!\" FROM late ORDER BY since, id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "318cacff0e91d5dd59e7f03957a509f3a7ab8f51fcc9af9d8b6fa24b59cdf0c3"
+}

@@ -3,18 +3,22 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, HAND_OVER_RENTAL, LINE_CLAIMED, RECEIVE_RETURN,
-    REFUND_RETURN, RETURN_RENTAL, SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, HAND_OVER_RENTAL, LINE_CLAIMED, RETURN_RENTAL,
+    SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
+use crate::domain::returns::settled_parcel;
 use crate::domain::shown_facts::shown;
-use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, booked_total, kernel};
-use crate::store::commerce_models::{StoredRental, list_rentals_for_order};
+use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
+use crate::service::return_steps;
+use crate::store::commerce_models::{
+    StoredRental, list_rentals_for_order, revoke_entitlements_of_order,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Result, bad};
 use veyndo_kernel::binding::AgreementProjection;
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationState;
@@ -42,7 +46,7 @@ impl Receipt<'_> {
     }
 }
 
-async fn post(
+pub(super) async fn post(
     conn: &mut PgConnection,
     tenant: &str,
     order: &str,
@@ -81,7 +85,7 @@ pub async fn captured(
     let paid = posted.open_receivable_minor <= 0;
     kernel()?
         .attest(
-            conn,
+            &mut *conn,
             tenant,
             order,
             OrderFact {
@@ -98,6 +102,9 @@ pub async fn captured(
             },
         )
         .await?;
+    if paid {
+        super::access::unlock(conn, tenant, order).await?;
+    }
     Ok(())
 }
 
@@ -133,6 +140,7 @@ pub fn price(order: &Value) -> Result<(i64, String)> {
 }
 
 /// Book that an order was paid in full without a provider: `key` names the occasion, `source` who confirms it.
+/// What accepted withdrawals waived is not paid any more.
 pub async fn paid(
     conn: &mut PgConnection,
     tenant: &str,
@@ -140,17 +148,17 @@ pub async fn paid(
     order: &Value,
     (key, source): (&str, &str),
 ) -> Result<()> {
-    let (amount_minor, currency) = price(order)?;
+    let currency = price(order)?.1;
     let receipt = Receipt {
         key,
-        amount_minor,
+        amount_minor: shown(order).due_minor,
         currency: &currency,
         source,
     };
     captured(conn, tenant, id, receipt).await
 }
 
-/// Book a refund and attest it: on the return it pays back, or as evidence on the payment step.
+/// Book a refund, keep its receipt with the payment and pay the withdrawals that wait for money, the oldest first.
 pub async fn refunded(
     conn: &mut PgConnection,
     tenant: &str,
@@ -165,31 +173,61 @@ pub async fn refunded(
     if posted.ledger_transaction_id.is_none() {
         return Ok(());
     }
-    let key = format!("refund:{}", receipt.key);
-    for (obligation, mode) in [
-        (REFUND_RETURN, AttestationMode::SettleWhenReady),
-        (CAPTURE_PAYMENT, AttestationMode::Evidence),
-    ] {
-        let attested = kernel()?
-            .attest(
-                &mut *conn,
-                tenant,
-                order,
-                OrderFact {
-                    obligation,
-                    record: None,
-                    mode,
-                    event: "payment.refunded",
-                    evidence: receipt.evidence(&posted),
-                    key: &key,
-                },
-            )
-            .await?;
-        if attested.is_some() {
-            break;
-        }
+    kernel()?
+        .attest(
+            &mut *conn,
+            tenant,
+            order,
+            OrderFact {
+                obligation: CAPTURE_PAYMENT,
+                record: None,
+                mode: AttestationMode::Evidence,
+                event: "payment.refunded",
+                evidence: receipt.evidence(&posted),
+                key: &format!("refund:{}", receipt.key),
+            },
+        )
+        .await?;
+    return_steps::settle(conn, tenant, order, receipt.currency).await
+}
+
+/// Waive a part of the price that is not paid yet, because its goods were withdrawn. The payment step settles when
+/// the buyer owes nothing any more.
+pub async fn credited(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    receipt: Receipt<'_>,
+) -> Result<()> {
+    let event = OrderLedgerEvent::Credited {
+        amount_minor: receipt.amount_minor,
+    };
+    let names = (receipt.currency, receipt.key);
+    let posted = post(&mut *conn, tenant, order, event, names).await?;
+    if posted.ledger_transaction_id.is_none() {
+        return Ok(());
     }
-    Ok(())
+    let mode = if posted.open_receivable_minor <= 0 {
+        AttestationMode::SettleWhenReady
+    } else {
+        AttestationMode::Evidence
+    };
+    kernel()?
+        .attest(
+            conn,
+            tenant,
+            order,
+            OrderFact {
+                obligation: CAPTURE_PAYMENT,
+                record: None,
+                mode,
+                event: "payment.waived",
+                evidence: receipt.evidence(&posted),
+                key: &format!("credit:{}", receipt.key),
+            },
+        )
+        .await
+        .map(drop)
 }
 
 /// The totals a dispute shows so far. They only grow.
@@ -264,10 +302,45 @@ pub async fn disputed(
             )
             .await?;
     }
+    return_steps::settle(conn, tenant, order, dispute.currency).await
+}
+
+/// End the access an order gave, because its contract was withdrawn: each right is revoked and its step says so.
+pub async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+    for revoked in revoke_entitlements_of_order(&mut *conn, tenant, order).await? {
+        let evidence = json!({
+            "entitlementId": revoked.id,
+            "subjectId": revoked.subject_id,
+            "action": "revoke",
+            "state": revoked.state,
+            "usedCount": revoked.used_count,
+            "revision": revoked.revision,
+        });
+        kernel()?
+            .attest(
+                &mut *conn,
+                tenant,
+                order,
+                OrderFact {
+                    obligation: GRANT_ACCESS,
+                    record: Some(OrderRecord {
+                        id: &revoked.id,
+                        line: None,
+                        may_add: true,
+                    }),
+                    mode: AttestationMode::Evidence,
+                    event: "access.revoke",
+                    evidence,
+                    key: &format!("access:{}:revoke:{}", revoked.id, revoked.revision),
+                },
+            )
+            .await?;
+    }
     Ok(())
 }
 
 /// End an order: its open obligations are cancelled, what the buyer still owes is reversed and unused windows are free again.
+/// Goods and money of an accepted withdrawal still come back, so those steps stay open.
 pub async fn ended(
     conn: &mut PgConnection,
     tenant: &str,
@@ -301,8 +374,8 @@ struct Parcels {
     deliveries: Vec<Value>,
 }
 
-/// Attest that one parcel was shipped or delivered. The step of the order settles with its last parcel.
-/// `order` is the document after the change, `revision` the one the change made.
+/// Attest that one parcel was shipped or delivered. The step of the order settles with its last parcel; a parcel whose
+/// goods were withdrawn needs neither. `order` is the document after the change, `revision` the one the change made.
 pub async fn parcel(
     conn: &mut PgConnection,
     tenant: &str,
@@ -315,19 +388,12 @@ pub async fn parcel(
     let Some(moved) = parcels.get(index) else {
         return Ok(());
     };
-    let (obligation, event, last) = match moved.state.as_str() {
-        "shipped" => (
-            SHIP_PARCEL,
-            "parcel.shipped",
-            parcels.iter().all(|p| p.state != "open"),
-        ),
-        "delivered" => (
-            CONFIRM_DELIVERY,
-            "parcel.delivered",
-            parcels.iter().all(|p| p.state == "delivered"),
-        ),
+    let (obligation, event) = match moved.state.as_str() {
+        "shipped" => (SHIP_PARCEL, "parcel.shipped"),
+        "delivered" => (CONFIRM_DELIVERY, "parcel.delivered"),
         _ => return Ok(()),
     };
+    let last = done(&parcels, obligation);
     let evidence = json!({
         "deliveryIndex": index,
         "deliveryId": moved.id,
@@ -336,7 +402,74 @@ pub async fn parcel(
         "parcels": parcels.len(),
         "last": last,
     });
-    let mode = if last {
+    let step = ParcelStep {
+        obligation,
+        event,
+        evidence,
+        last,
+        key: &format!("delivery:{revision}"),
+    };
+    attest_parcels(conn, tenant, id, step).await
+}
+
+/// Attest the delivery steps that nothing is left to do for, because the goods that were missing were withdrawn.
+pub async fn parcels_settled(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    order: &Value,
+    withdrawal: &str,
+) -> Result<()> {
+    let parcels: Vec<Parcel> = view::<Parcels>(order).deliveries.iter().map(view).collect();
+    if parcels.is_empty() {
+        return Ok(());
+    }
+    for obligation in [SHIP_PARCEL, CONFIRM_DELIVERY] {
+        if !done(&parcels, obligation) {
+            continue;
+        }
+        let evidence = json!({"withdrawalId": withdrawal, "parcels": parcels.len(), "last": true});
+        let step = ParcelStep {
+            obligation,
+            event: "parcel.withdrawn",
+            evidence,
+            last: true,
+            key: &format!("withdrawal:{withdrawal}:{obligation}"),
+        };
+        attest_parcels(&mut *conn, tenant, id, step).await?;
+    }
+    Ok(())
+}
+
+/// Whether no parcel waits for this step any more.
+fn done(parcels: &[Parcel], obligation: &str) -> bool {
+    parcels.iter().all(|parcel| {
+        settled_parcel(&parcel.state)
+            || if obligation == SHIP_PARCEL {
+                parcel.state != "open"
+            } else {
+                parcel.state == "delivered"
+            }
+    })
+}
+
+/// What happened to the parcels of an order.
+struct ParcelStep<'a> {
+    obligation: &'a str,
+    event: &'a str,
+    evidence: Value,
+    last: bool,
+    key: &'a str,
+}
+
+/// Attest a fact on every delivery the agreement of the order promises.
+async fn attest_parcels(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    step: ParcelStep<'_>,
+) -> Result<()> {
+    let mode = if step.last {
         AttestationMode::SettleWhenReady
     } else {
         AttestationMode::Evidence
@@ -354,164 +487,24 @@ pub async fn parcel(
                 tenant,
                 id,
                 OrderFact {
-                    obligation,
+                    obligation: step.obligation,
                     record: line.map(|line| OrderRecord {
                         id: line,
                         line: Some(line),
                         may_add: false,
                     }),
                     mode,
-                    event,
-                    evidence: evidence.clone(),
+                    event: step.event,
+                    evidence: step.evidence.clone(),
                     key: &match line {
-                        Some(line) => format!("delivery:{revision}:{line}"),
-                        None => format!("delivery:{revision}"),
+                        Some(line) => format!("{}:{line}", step.key),
+                        None => step.key.to_string(),
                     },
                 },
             )
             .await?;
     }
     Ok(())
-}
-
-/// An accepted withdrawal: the request that filed it and who accepted it.
-#[derive(Clone, Debug)]
-pub struct Withdrawal<'a> {
-    pub id: &'a str,
-    pub evidence: Value,
-}
-
-/// Release an order whose contract ended although it cannot be cancelled: open promises, windows and what is not paid
-/// yet are released. `goods_back` records the goods that were on their way; the refund of paid money stays open.
-pub async fn withdrawn(
-    conn: &mut PgConnection,
-    tenant: &str,
-    order: &Value,
-    withdrawal: Withdrawal<'_>,
-    goods_back: bool,
-) -> Result<()> {
-    let id = view::<Identity>(order).id;
-    if lent_out(&mut *conn, tenant, &id).await? {
-        return Err(conflict("returnFirst"));
-    }
-    let currency = price(order)?.1;
-    ended(&mut *conn, tenant, &id, &currency, withdrawal.id).await?;
-    let booked = kernel()?.booked_money(&mut *conn, tenant, &id).await?;
-    let kept = booked_total(&booked, "capture")
-        - booked_total(&booked, "void")
-        - booked_total(&booked, "refund");
-    if kept <= 0 && !goods_back {
-        return Ok(());
-    }
-    returned(conn, tenant, &id, withdrawal, kept).await
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Identity {
-    #[serde(deserialize_with = "lenient")]
-    id: String,
-}
-
-/// Attest that goods of an order came back under a withdrawal. The refund it asks for stays open until money
-/// goes back; a refund that was paid before and belongs to no other return settles it, and so does having kept nothing.
-pub async fn returned(
-    conn: &mut PgConnection,
-    tenant: &str,
-    order: &str,
-    withdrawal: Withdrawal<'_>,
-    kept_minor: i64,
-) -> Result<()> {
-    let port = kernel()?;
-    let Withdrawal { id, evidence } = withdrawal;
-    let record = OrderRecord {
-        id,
-        line: None,
-        may_add: true,
-    };
-    let received = port
-        .attest(
-            &mut *conn,
-            tenant,
-            order,
-            OrderFact {
-                obligation: RECEIVE_RETURN,
-                record: Some(record),
-                mode: AttestationMode::SettleWhenReady,
-                event: "return.received",
-                evidence,
-                key: &format!("return:{id}:received"),
-            },
-        )
-        .await?;
-    if received.is_none_or(|received| !received.created) {
-        return Ok(());
-    }
-    let Some(agreement) = port
-        .rebuild_order_projection(&mut *conn, tenant, order)
-        .await?
-    else {
-        return Ok(());
-    };
-    let refunds = unassigned_refunds(&agreement);
-    let (event, evidence) = if !refunds.is_empty() {
-        ("payment.refunded", json!({ "receipts": refunds }))
-    } else if kept_minor <= 0 {
-        ("payment.nothing_due", json!({ "amountMinor": 0 }))
-    } else {
-        return Ok(());
-    };
-    port.attest(
-        conn,
-        tenant,
-        order,
-        OrderFact {
-            obligation: REFUND_RETURN,
-            record: Some(record),
-            mode: AttestationMode::SettleWhenReady,
-            event,
-            evidence,
-            key: &format!("return:{id}:refunded"),
-        },
-    )
-    .await?;
-    Ok(())
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct RefundEvidence {
-    #[serde(deserialize_with = "lenient")]
-    receipt: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    receipts: Vec<String>,
-}
-
-/// Receipts of refunds that no return of the agreement names yet.
-fn unassigned_refunds(agreement: &AgreementProjection) -> Vec<String> {
-    let returns: Vec<&str> = agreement
-        .obligations
-        .iter()
-        .filter(|(_, node)| node.type_uri == REFUND_RETURN)
-        .map(|(id, _)| id.as_str())
-        .collect();
-    let mut free = Vec::new();
-    let mut taken = Vec::new();
-    for stored in &agreement.attestations {
-        let fact = &stored.attestation;
-        if fact.attestation_type != "payment.refunded" {
-            continue;
-        }
-        let evidence: RefundEvidence = view(&fact.evidence);
-        let receipts = evidence.receipts.into_iter().chain(evidence.receipt);
-        if returns.contains(&fact.obligation_id.as_str()) {
-            taken.extend(receipts);
-        } else {
-            free.extend(receipts);
-        }
-    }
-    free.retain(|receipt| !taken.contains(receipt));
-    free
 }
 
 /// Document an event of an order that settles nothing by itself, on the first of the steps the order has.
@@ -658,6 +651,7 @@ fn open_of(agreement: &AgreementProjection) -> Vec<OpenObligation> {
                     state: node.state.as_str().to_string(),
                     recorded,
                     confirm: None,
+                    owed: return_steps::still_owed(agreement, id),
                 },
             )
         })

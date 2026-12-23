@@ -2,7 +2,7 @@
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
-/// Reserves one line of stock for the pending attempt.
+/// Reserves one line of stock for the pending attempt. Lines of the same product share one reservation.
 pub async fn reserve(
     conn: &mut PgConnection,
     tenant: &str,
@@ -10,9 +10,16 @@ pub async fn reserve(
     product: &str,
     quantity: i32,
 ) -> Result<()> {
-    sqlx::query!("INSERT INTO inventory_reservations(tenant,attempt_id,product_id,quantity) VALUES($1,$2,$3,$4)", tenant, attempt, product, quantity)
-        .execute(conn)
-        .await?;
+    sqlx::query!(
+        r#"INSERT INTO inventory_reservations(tenant,attempt_id,product_id,quantity) VALUES($1,$2,$3,$4)
+           ON CONFLICT (tenant,attempt_id,product_id) DO UPDATE SET quantity=inventory_reservations.quantity+EXCLUDED.quantity"#,
+        tenant,
+        attempt,
+        product,
+        quantity
+    )
+    .execute(conn)
+    .await?;
     Ok(())
 }
 

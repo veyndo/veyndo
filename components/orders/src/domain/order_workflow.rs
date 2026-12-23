@@ -1,6 +1,8 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
 use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
+use crate::domain::returns::{returns, settled_parcel};
+use crate::domain::shown_facts::shown;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::RequestContext;
@@ -51,6 +53,8 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     }
     let external = order.external();
     let ps = order.payment.state.as_str().unwrap_or("");
+    // A provider that paid everything back holds nothing of this order any more.
+    let holds_money = external && ps != "refunded";
     let refund = [
         "paid",
         "captured",
@@ -61,21 +65,22 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let deliveries = order.deliveries();
     let deliveries_open = deliveries
         .as_ref()
-        .is_none_or(|ds| ds.iter().all(|d| d.state == "open"));
+        .is_none_or(|ds| ds.iter().all(|d| d.state == "open" || d.settled()));
     let delivered = deliveries
         .as_ref()
-        .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered"));
-    let payment_ready = ["paid", "captured"].contains(&ps) || settles_payment(o);
+        .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered" || d.settled()));
+    let payment_ready =
+        ["paid", "captured"].contains(&ps) || settles_payment(o) || paid_back(o, ps) || waived(o);
     match (kind, target) {
         ("order", "cancelled")
             if !verified_kernel::cancellation_admissible(
                 terminal,
-                external,
+                holds_money,
                 refund,
                 deliveries_open,
             ) =>
         {
-            Some(if external || refund {
+            Some(if holds_money || refund {
                 "refundFirst"
             } else {
                 "returnFirst"
@@ -100,12 +105,54 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
         _ => None,
     }
 }
+
+/// Whether the buyer had paid everything before some or all of it went back.
+fn paid_back(o: &Value, payment: &str) -> bool {
+    let shown = shown(o);
+    ["partially_refunded", "refunded"].contains(&payment) && shown.captured_minor >= shown.due_minor
+}
+
+/// Whether withdrawals waived all that was still to be paid.
+fn waived(o: &Value) -> bool {
+    let shown = shown(o);
+    !returns(o).is_empty() && shown.captured_minor >= shown.due_minor
+}
+
+/// What the shop's own word can still record as paid back: money it took without a payment provider, and money the
+/// channel of the order collected, because no receipt of that channel's refund reaches the shop.
+pub fn refundable_minor(o: &Value) -> i64 {
+    let payment = view::<WorkflowOrder>(o).payment;
+    if !payment.externally_paid
+        && !matches!(
+            payment.provider.as_str(),
+            Some("manual" | "simulated" | "cash") | None
+        )
+    {
+        return 0;
+    }
+    let shown = shown(o);
+    (shown.captured_minor - shown.refunded_minor).max(0)
+}
+
+/// What comes back to the shop or the buyer, also after the order is over: withdrawn goods and money.
+fn coming_back(o: &Value) -> Vec<Value> {
+    let goods = returns(o).into_iter().filter(|entry| !entry.received()).map(|entry| {
+        json!({"id":format!("return_{}_received",entry.id),"kind":"return","from":entry.state,"state":"received","returnId":entry.id,"enabled":true,"reason":null})
+    });
+    let left = refundable_minor(o);
+    let money = (left > 0).then(|| {
+        let payment = view::<WorkflowOrder>(o).payment;
+        json!({"id":"record_refund","kind":"payment","from":payment.state,"state":"refunded","amountMinor":left,"enabled":true,"reason":null})
+    });
+    goods.chain(money).collect()
+}
+
 pub fn workflow(o: &Value, m: &OrderMachine, revision: i64, h: &RequestContext) -> Value {
-    let mut actions = Vec::new();
+    let mut actions = coming_back(o);
     let order: WorkflowOrder = view(o);
     let current = order.state.as_deref().unwrap_or("placed");
     if m.states.iter().any(|s| s.id == current && s.terminal) {
-        return json!({"revision":revision,"mainLocale":order.native_lifecycle.main_locale,"states":m.states,"actions":[]});
+        return json!({"revision":revision,"mainLocale":order.native_lifecycle.main_locale,"states":m.states,"actions":actions});
     }
     if !m.states.iter().any(|s| s.id == current && s.terminal) {
         for e in m.transitions.iter().filter(|e| e.from == current) {
@@ -186,10 +233,13 @@ impl WorkflowOrder {
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct WorkflowPayment {
     state: Value,
     provider: Value,
+    /// The channel the order came from collected the money. No payment attempt of this shop stands behind it.
+    #[serde(deserialize_with = "lenient")]
+    externally_paid: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -206,6 +256,13 @@ struct WorkflowDelivery {
     label: Value,
     #[serde(deserialize_with = "lenient")]
     positions: Option<Vec<Value>>,
+}
+
+impl WorkflowDelivery {
+    /// Whether its goods stay in the shop or are back.
+    fn settled(&self) -> bool {
+        self.state.as_str().is_some_and(settled_parcel)
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -478,6 +535,53 @@ mod tests {
         assert!(admitted_edge(&m, "in_progress", "unlisted", None).is_none());
         m.transitions[2].from = "expired".into();
         assert!(admitted_edge(&m, "expired", "cancelled", None).is_none());
+    }
+
+    #[test]
+    fn what_was_paid_back_no_longer_holds_up_the_end_of_the_order() {
+        let m = default_machine();
+        let paid = |payment: Value, parcel: &str| json!({"state":"in_progress","money":{"minor":1000},"payment":payment,"deliveries":[{"state":parcel}]});
+        let refunded = json!({"provider":"cards","state":"refunded","capturedMinor":1000,"refundedMinor":1000});
+        let part = json!({"provider":"cards","state":"partially_refunded","capturedMinor":1000,"refundedMinor":300});
+        for (payment, parcel, target, refused) in [
+            (&refunded, "open", "cancelled", None),
+            (&refunded, "withdrawn", "cancelled", None),
+            (&refunded, "returned", "cancelled", None),
+            (&refunded, "shipped", "cancelled", Some("returnFirst")),
+            (&part, "open", "cancelled", Some("refundFirst")),
+            (&part, "delivered", "completed", None),
+            (&part, "returned", "completed", None),
+            (&part, "open", "completed", Some("deliveryFirst")),
+        ] {
+            let o = paid(payment.clone(), parcel);
+            assert_eq!(guard(&o, &m, "order", target), refused, "{o} {target}");
+        }
+        // A part payment that went back does not make an order paid.
+        let short = json!({"provider":"cards","state":"partially_refunded","capturedMinor":600,"refundedMinor":100});
+        assert_eq!(
+            guard(&paid(short.clone(), "delivered"), &m, "order", "completed"),
+            Some("paymentFirst")
+        );
+        let mut waived = paid(short, "delivered");
+        waived["returns"] = json!([{"id":"w","state":"received","creditMinor":400}]);
+        assert_eq!(guard(&waived, &m, "order", "completed"), None);
+    }
+
+    #[test]
+    fn goods_and_money_come_back_after_the_order_is_over_too() {
+        let m = default_machine();
+        let mut o = order("completed", "manual", "paid", "delivered");
+        o["money"] = json!({"minor":1000});
+        o["payment"]["refundedMinor"] = json!(250);
+        o["returns"] = json!([{"id":"w1","state":"received"},{"id":"w2","state":"expected"}]);
+        let w = workflow(&o, &m, 1, &RequestContext::new());
+        assert_eq!(w["actions"].as_array().unwrap().len(), 2);
+        assert_eq!(action(&w, "return_w2_received").unwrap()["returnId"], "w2");
+        assert_eq!(action(&w, "record_refund").unwrap()["amountMinor"], 750);
+        // Only its provider pays back what a provider took.
+        o["payment"]["provider"] = json!("cards");
+        let w = workflow(&o, &m, 1, &RequestContext::new());
+        assert!(action(&w, "record_refund").is_none());
     }
 
     #[test]

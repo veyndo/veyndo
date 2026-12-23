@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import OrderPaymentDelivery from "./OrderPaymentDelivery";
+import OrderReturns from "./OrderReturns";
 import OrderWorkflow, {
   type OpenObligation,
   type OrderAction,
@@ -102,13 +103,19 @@ export default function OrderDetail({
       setBusy(false);
     }
   };
-  const transition = (a: OrderAction, tracking = "", trackingUrl = "") =>
+  const transition = (
+    a: OrderAction,
+    tracking = "",
+    trackingUrl = "",
+    amountMinor?: number,
+  ) =>
     void run(async () => {
       const signature = JSON.stringify({
         id,
         action: a.id,
         tracking,
         trackingUrl,
+        amountMinor,
       });
       if (retry.current?.signature !== signature)
         retry.current = {
@@ -122,6 +129,8 @@ export default function OrderDetail({
             deliveryIndex: a.deliveryIndex,
             trackingCode: tracking,
             trackingUrl: a.kind === "delivery" ? trackingUrl : undefined,
+            amountMinor,
+            returnId: a.returnId,
           },
         };
       const current = retry.current;
@@ -310,6 +319,15 @@ export default function OrderDetail({
           onChanged={load}
         />
       </div>
+      <OrderReturns
+        order={order}
+        busy={busy}
+        canEdit={rights.includes("orders.write")}
+        onReceived={transition}
+        onRefunded={(action, amountMinor) =>
+          transition(action, "", "", amountMinor)
+        }
+      />
       {rights.includes("documents.read") && (
         <ReceiptPanel
           order={order}

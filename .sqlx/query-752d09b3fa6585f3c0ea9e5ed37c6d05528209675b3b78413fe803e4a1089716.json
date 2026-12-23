@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", owner AS \"owner!\", kind AS \"kind!\", resource_id AS \"resource_id!\",\n                   capacity AS \"capacity!\", unit AS \"unit!\"\n            FROM public.kernel_resource_pools\n            WHERE tenant = $1 AND NOT (owner = $2 AND kind = $3)\n            ORDER BY id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "owner"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "resource_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "resource_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "capacity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "capacity"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "unit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "752d09b3fa6585f3c0ea9e5ed37c6d05528209675b3b78413fe803e4a1089716"
+}

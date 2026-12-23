@@ -2,6 +2,66 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "b2b.select": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.approval.request": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.approvals": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.approval.decide": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
   "automation.compare_history": {
     condition: JsonValue;
     flowId: string;
@@ -14,6 +74,10 @@ export interface Inputs19 {
     bindApps?: Array<{ app: string; version?: string }>;
     composeProfiles?: Array<
       {
+        billingPeriods?: Record<
+          string,
+          "day" | "week" | "month" | "quarter" | "year"
+        >;
         id: string;
         products?: Record<string, string>;
         resources?: Array<
@@ -36,61 +100,26 @@ export interface Inputs19 {
     >;
     definitions: Array<JsonValue>;
     previewOnly?: boolean;
+    relations?: Array<{
+      from: string;
+      kind: "depends_on" | "parallel";
+      to: string;
+    }>;
     reviewedDigest?: string;
     rootId: string;
     versionReq?: string;
   } & Record<string, JsonValue>;
-  "commerce.agreements.bind": {
-    agreementId?: string;
-    compiledDigest: string;
-    modelId: string;
-    modelVersion: string;
-    openObligations: number;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.settle": {
-    agreementId: string;
-    obligation?: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.pool.save": {
-    resourceKey: string;
-    totalCapacity: number;
-    unit?: string;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.reserve": {
-    endsAt: number;
-    id?: string;
-    orderId?: string;
-    quantity: number;
-    resourceKey: string;
-    startsAt: number;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
-  "commerce.entitlements.grant": {
-    holderId: string;
-    maxUses?: number;
-    orderId: string;
-    paid: boolean;
-    subjectId: string;
-  } & Record<string, JsonValue>;
-  "commerce.entitlements.transition": {
-    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
-    id: string;
-    newValidUntil?: number;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    endsAt?: number;
-    orderId: string;
-    resourceKey: string;
-    startsAt?: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.transition": {
-    action: "handover" | "return_clean" | "claim_damage" | "close";
-    damageMinor?: number;
-    id: string;
-    revision: number;
-  } & Record<string, JsonValue>;
+  "commerce.offers.list": JsonValue;
+  "commerce.offers.revise": {
+    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
+    currency?: string;
+    expectedVersion?: number;
+    offerId: string;
+    priceProducts?: Record<string, string>;
+    taxBps?: number;
+    unitMinor?: number;
+  };
+  "commerce.offers.withdraw": { expectedVersion?: number; offerId: string };
+  "commerce.authority.check": JsonValue;
+  "commerce.authority.take_over": JsonValue;
 }

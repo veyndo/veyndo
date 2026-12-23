@@ -50,6 +50,7 @@ pub async fn experience(
     let requested_locale = language_context(a, &h).await?.0;
     let er = store::experience(&a.db, &t).await?;
     let e: ExperienceDocument = view(&er.data);
+    let mode = e.mode.as_deref().unwrap_or("balanced");
     let mut tx = a.db.begin().await?;
     require_locked(&mut tx, &c, "personalization").await?;
     let subject = experiments::Subject {
@@ -58,59 +59,54 @@ pub async fn experience(
         channel: &c.data.sales_channel,
         open: c.status == "open",
         currency: &c.data.currency,
+        layout: mode,
     };
     if let Some(assignment) = experiments::assign(&mut tx, secret, subject).await? {
         tx.commit().await?;
         return Ok(Json(assignment));
     }
-    let existing = store::exposure(&mut *tx, &t, session).await?;
-    let (variant, probability) = if let Some(r) = existing {
-        (r.variant, r.propensity)
+    let before = store::exposure(&mut *tx, &t, session).await?;
+    let shown = match &before {
+        // A fixed layout is the shop's own setting: it holds for a session that saw another one before as well.
+        _ if mode != "balanced" => store::Exposure {
+            variant: mode.to_owned(),
+            propensity: 1.,
+        },
+        // A drawn layout stays with its session. One the shop had fixed was no draw and ends with that setting.
+        Some(drawn) if drawn.propensity < 1. => drawn.clone(),
+        _ => draw(session, &store::variant_stats(&mut *tx, &t).await?),
+    };
+    if before.as_ref() != Some(&shown) {
+        store::expose(&mut tx, &t, session, &shown).await?;
+    }
+    tx.commit().await?;
+    Ok(Json(
+        json!({"schemaVersion":1,"revision":er.revision,"variant":shown.variant,"propensity":shown.propensity,"headline":if e.headline_locale.as_str().unwrap_or("en-GB")==requested_locale{e.headline}else{Value::Null},"blocks":[{"type":"hero"},{"type":if shown.variant=="comparison"{"comparison-grid"}else{"product-grid"}},{"type":"cart"}],"adaptation":{"localBehavior":true,"policy":"persisted epsilon-greedy; simulated purchase reward"}}),
+    ))
+}
+/// The layout of a session the policy chooses for: the best one so far, or with a small probability a random one.
+fn draw(session: &str, rows: &[store::VariantStats]) -> store::Exposure {
+    let rate = |r: &store::VariantStats| (r.purchases as f64 + 1.) / (r.views as f64 + 2.);
+    let best = rows
+        .iter()
+        .max_by(|x, y| rate(x).total_cmp(&rate(y)))
+        .map_or("discovery", |r| &r.variant);
+    let digest = Sha256::digest(session.as_bytes());
+    let random = if digest[1] % 2 == 0 {
+        "discovery"
     } else {
-        let rows = store::variant_stats(&mut *tx, &t).await?;
-        let best = rows
-            .iter()
-            .max_by(|x, y| {
-                let rate =
-                    |r: &store::VariantStats| (r.purchases as f64 + 1.) / (r.views as f64 + 2.);
-                rate(x).total_cmp(&rate(y))
-            })
-            .map(|r| r.variant.clone())
-            .unwrap_or("discovery".into());
-        let digest = Sha256::digest(session.as_bytes());
-        let explore = digest[0] < 51;
-        let random = if digest[1] % 2 == 0 {
-            "discovery"
-        } else {
-            "comparison"
-        };
-        let chosen = if e.mode == "balanced" {
-            if explore {
-                random.to_string()
-            } else {
-                best.clone()
-            }
-        } else {
-            e.mode.as_str().unwrap().to_string()
-        };
-        let epsilon = 51.0 / 256.0;
-        let p = if e.mode != "balanced" {
-            1.
-        } else if chosen == best {
+        "comparison"
+    };
+    let variant = if digest[0] < 51 { random } else { best };
+    let epsilon = 51.0 / 256.0;
+    store::Exposure {
+        variant: variant.to_owned(),
+        propensity: if variant == best {
             1.0 - epsilon / 2.0
         } else {
             epsilon / 2.0
-        };
-        store::expose(&mut tx, &t, session, &chosen, p).await?;
-        let saved = store::exposure(&mut *tx, &t, session)
-            .await?
-            .ok_or(sqlx::Error::RowNotFound)?;
-        (saved.variant, saved.propensity)
-    };
-    tx.commit().await?;
-    Ok(Json(
-        json!({"schemaVersion":1,"revision":er.revision,"variant":variant,"propensity":probability,"headline":if e.headline_locale.as_str().unwrap_or("en-GB")==requested_locale{e.headline}else{Value::Null},"blocks":[{"type":"hero"},{"type":if variant=="comparison"{"comparison-grid"}else{"product-grid"}},{"type":"cart"}],"adaptation":{"localBehavior":true,"policy":"persisted epsilon-greedy; simulated purchase reward"}}),
-    ))
+        },
+    }
 }
 /// The observed views and purchases of each layout variant.
 pub async fn policy_stats(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
@@ -133,7 +129,8 @@ struct ExperienceInput {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct ExperienceDocument {
-    mode: Value,
+    #[serde(deserialize_with = "lenient")]
+    mode: Option<String>,
     headline_locale: Value,
     headline: Value,
 }

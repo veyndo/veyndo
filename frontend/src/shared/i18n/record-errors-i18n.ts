@@ -33,8 +33,6 @@ export const recordErrors: Record<string, readonly string[]> = {
   "Invalid entitlement state transition": unavailable,
   "Entitlement is not active at this time": unavailable,
   "Agreement conflict or no remaining open obligations": unavailable,
-  "Capacity reservation not found or already claimed by another order":
-    unavailable,
   "This rental is already recorded": recorded,
   "This access right is already recorded": recorded,
   "This window is already booked": recorded,

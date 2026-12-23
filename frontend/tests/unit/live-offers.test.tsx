@@ -57,18 +57,22 @@ const model = (
 });
 const slot = { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 };
 const models = [
-  model(
-    "fleet",
-    [
-      {
-        lineId: "truck",
-        commitment: "reserve_window",
-        resourceType: "capacity_window",
-        resourceKey: "truck-pool",
-      },
-    ],
-    { slots: [slot] },
-  ),
+  {
+    ...model(
+      "fleet",
+      [
+        {
+          lineId: "truck",
+          commitment: "reserve_window",
+          resourceType: "capacity_window",
+          resourceKey: "truck-pool",
+        },
+      ],
+      { slots: [slot] },
+    ),
+    // The shop repriced this offer twice; the cart has to name the version on sale.
+    offer: { id: "offer:fleet", version: 3 },
+  },
   model("yard", [
     {
       lineId: "space",
@@ -108,6 +112,8 @@ const product = (id: string, number: string, name: string, price: number) => ({
   media: [],
 });
 const bag = product("p-1", "SKU-1", "Everyday bag", 169);
+/** A booked time is sold at the price of the product that carries the name of its pool. */
+const truck = product("p-truck", "truck-pool", "Truck for a day", 89);
 const records: BuyerCommerce = {
   entitlements: [
     {
@@ -155,8 +161,11 @@ const request = vi.fn(async (path: string, body?: any): Promise<any> => {
     };
   if (path === "/store-api/commerce/capacity/reserve") {
     if (!shop.pools[body.resourceKey]) throw Error("Capacity exhausted");
-    return { id: "alloc-1" };
+    const made = calls.filter(([p]) => p === path).length;
+    return { id: `alloc-${made}` };
   }
+  if (path === "/store-api/commerce/capacity/release")
+    return { id: body.id, released: true };
   if (path.startsWith("/store-api/commerce/capacity/")) {
     const total = shop.pools[path.split("/").at(-1)!];
     return {
@@ -169,6 +178,12 @@ const request = vi.fn(async (path: string, body?: any): Promise<any> => {
   if (path === "/store-api/commerce/eis/execute") return shop.execute(body);
   throw Error(`Unexpected ${path}`);
 });
+const holds = {
+  reserve: (window: object) =>
+    request("/store-api/commerce/capacity/reserve", window),
+  release: (id: string) =>
+    request("/store-api/commerce/capacity/release", { id }),
+};
 const sent = (path: string) =>
   calls.filter(([p]) => p === path).map(([, body]) => body);
 
@@ -222,6 +237,7 @@ function hub(profile: string, operation = "", addToCart = vi.fn()) {
         request={request}
         buyer="customer"
         addToCart={addToCart}
+        holds={holds}
       >
         <ModularStorefrontPage initialProfile={profile} locale="en-GB" />
       </OfferSession>
@@ -305,6 +321,7 @@ describe("business-model page", () => {
   });
 
   it("reserves the shown window for the action and puts exactly it in the cart", async () => {
+    shop.products = [truck];
     const add = hub("fleet", "commerce.eis.reserve_allocation");
     expect(await screen.findByText("2 of 3 free")).toBeInTheDocument();
     await runAction();
@@ -315,12 +332,36 @@ describe("business-model page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
     await waitFor(() =>
       expect(add.mock.calls).toMatchObject([
-        [[{ offer: { subject: { id: "alloc:alloc-1" } } }]],
+        [
+          [
+            {
+              referencedId: "p-truck",
+              offer: {
+                offerId: "offer:fleet",
+                offerVersion: 3,
+                subject: { id: "alloc:alloc-1" },
+              },
+            },
+          ],
+        ],
       ]),
     );
   });
 
+  it("offers no purchase while no product prices the booked time", async () => {
+    hub("yard");
+    expect(
+      await screen.findByText("A catalog product is required for this offer."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
+    expect(sent("/store-api/product")).toEqual([
+      { ids: ["truck-pool"], limit: 100 },
+      { search: "truck-pool", limit: 25 },
+    ]);
+  });
+
   it("drops the call for a time as soon as the time is reserved", async () => {
+    shop.products = [truck];
     const add = hub("yard", "commerce.eis.reserve_allocation");
     fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
     const missing = "Select a time window before adding this offer.";
@@ -335,6 +376,51 @@ describe("business-model page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
     await screen.findByText(/1 Mar 2027.* is reserved for you\./);
     expect(screen.queryByText(missing)).toBeNull();
+  });
+
+  it("gives a time back when the shopper reserves another one", async () => {
+    shop.products = [truck];
+    const add = hub("yard");
+    const pick = async (end: string) => {
+      fireEvent.change(await screen.findByLabelText("Start"), {
+        target: { value: "2027-03-01T09:00" },
+      });
+      fireEvent.change(screen.getByLabelText("End"), {
+        target: { value: end },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
+    };
+    await pick("2027-03-01T17:00");
+    await screen.findByText(/is reserved for you\./);
+    expect(sent("/store-api/commerce/capacity/release")).toEqual([]);
+    await pick("2027-03-01T12:00");
+    await waitFor(() =>
+      expect(sent("/store-api/commerce/capacity/reserve")).toHaveLength(2),
+    );
+    // The place is free again before the next one is taken, so the last place can be moved.
+    expect(
+      calls
+        .map(([path]) => path)
+        .filter((path) => /re(serve|lease)$/.test(path)),
+    ).toEqual([
+      "/store-api/commerce/capacity/reserve",
+      "/store-api/commerce/capacity/release",
+      "/store-api/commerce/capacity/reserve",
+    ]);
+    expect(sent("/store-api/commerce/capacity/release")).toEqual([
+      { id: "alloc-1" },
+    ]);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Reserve window" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() =>
+      expect(add.mock.calls).toMatchObject([
+        [[{ offer: { subject: { id: "alloc:alloc-2" } } }]],
+      ]),
+    );
   });
 
   it("clears the last result while the next action still runs", async () => {
@@ -448,6 +534,7 @@ describe("placed offer sections", () => {
         request={request}
         buyer={buyer}
         addToCart={addToCart}
+        holds={holds}
       >
         {blocks.map((block) => (
           <SitePart

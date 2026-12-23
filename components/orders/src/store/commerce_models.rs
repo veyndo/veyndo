@@ -1,9 +1,9 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
 use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, rental_after};
-use crate::types::events::ModelCompiled;
+use crate::types::events::{EntitlementChanged, ModelCompiled, RentalMoved};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Error, Result, bad, conflict};
 
@@ -34,6 +34,27 @@ pub struct StoredEntitlement {
     pub max_uses: Option<i64>,
     pub used_count: i64,
     pub revision: i64,
+}
+
+impl StoredEntitlement {
+    /// What the agreement of the order keeps about a step of the right.
+    pub fn evidence(&self, action: &str) -> Value {
+        json!({
+            "entitlementId": self.id,
+            "subjectId": self.subject_id,
+            "action": action,
+            "state": self.state,
+            "validFrom": self.valid_from,
+            "validUntil": self.valid_until,
+            "usedCount": self.used_count,
+            "revision": self.revision,
+        })
+    }
+
+    /// The key of the one attestation that the right was granted.
+    pub fn granted_key(&self) -> String {
+        format!("access:{}:granted", self.id)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -263,12 +284,12 @@ pub async fn grant_entitlement(
         valid_until,
         max_uses
     )
-    .execute(tx)
+    .execute(&mut *tx)
     .await?;
     if granted.rows_affected() == 0 {
         return Err(conflict("This access right is already recorded"));
     }
-    Ok(StoredEntitlement {
+    let granted = StoredEntitlement {
         id: id.into(),
         order_id: order_id.into(),
         subject_id: subject_id.into(),
@@ -279,7 +300,83 @@ pub async fn grant_entitlement(
         max_uses,
         used_count: 0,
         revision: 1,
-    })
+    };
+    entitlement_changed(tx, tenant, &granted, "grant").await?;
+    Ok(granted)
+}
+
+/// Tell the subscribers of the shop what happened to an access right.
+async fn entitlement_changed(
+    tx: &mut PgConnection,
+    tenant: &str,
+    entitlement: &StoredEntitlement,
+    change: &str,
+) -> Result<()> {
+    let event = EntitlementChanged {
+        entitlement_id: &entitlement.id,
+        order_id: &entitlement.order_id,
+        subject_id: &entitlement.subject_id,
+        change,
+        state: &entitlement.state,
+        used_count: entitlement.used_count,
+        valid_until: entitlement.valid_until,
+        revision: entitlement.revision,
+    };
+    veyndo_core::events::emit(tx, tenant, &event).await
+}
+
+/// The order an access right belongs to.
+pub async fn order_of_entitlement(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT order_id FROM order_entitlements WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
+/// The state of an access right, locked for the step that follows.
+pub async fn lock_entitlement_state(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<String> {
+    sqlx::query_scalar!(
+        "SELECT state FROM order_entitlements WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(|| bad("Unknown entitlement"))
+}
+
+/// Activate the access rights of an order that waited for its payment. A right for a number of days starts with its
+/// activation.
+pub async fn activate_waiting(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order_id: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"UPDATE order_entitlements
+           SET state='active', revision=revision+1,
+               valid_until = valid_until + greatest(0, $3::bigint - valid_from),
+               valid_from = greatest(valid_from, $3::bigint)
+           WHERE tenant=$1 AND order_id=$2 AND state='pending'
+           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
+        tenant,
+        order_id,
+        Utc::now().timestamp()
+    )
+    .fetch_all(tx)
+    .await?)
 }
 
 /// Transition entitlement state (`activate`, `redeem`, `suspend`, `revoke`, `renew`) with optimistic revision CAS.
@@ -320,7 +417,7 @@ pub async fn transition_entitlement(
         _ => {}
     }
 
-    Ok(sqlx::query_as!(
+    let changed = sqlx::query_as!(
         StoredEntitlement,
         r#"UPDATE order_entitlements
            SET state=$4, used_count=$5, valid_until=$6, revision=revision+1
@@ -334,6 +431,26 @@ pub async fn transition_entitlement(
         next_until
     )
     .fetch_one(&mut *tx)
+    .await?;
+    entitlement_changed(tx, tenant, &changed, action).await?;
+    Ok(changed)
+}
+
+/// Takes back every access right of an order whose contract was withdrawn; the ones it changed.
+pub async fn revoke_entitlements_of_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"UPDATE order_entitlements SET state='revoked', revision=revision+1
+           WHERE tenant=$1 AND order_id=$2 AND state<>'revoked'
+           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
+        tenant,
+        order
+    )
+    .fetch_all(tx)
     .await?)
 }
 
@@ -534,7 +651,7 @@ pub async fn transition_rental(
         _ => 0,
     };
 
-    Ok(sqlx::query_as!(
+    let moved = sqlx::query_as!(
         StoredRental,
         r#"UPDATE order_rentals
            SET state=$4, deposit_captured_minor=$5, revision=revision+1
@@ -547,7 +664,23 @@ pub async fn transition_rental(
         captured
     )
     .fetch_one(&mut *tx)
-    .await?)
+    .await?;
+    let kind = match (cur.state.as_str(), moved.state.as_str()) {
+        (_, "handed_over") => "rental.handed_over",
+        ("handed_over", _) => "rental.returned",
+        _ => return Ok(moved),
+    };
+    let event = RentalMoved {
+        rental_id: &moved.id,
+        order_id: &moved.order_id,
+        resource_key: &moved.resource_key,
+        state: &moved.state,
+        deposit_minor: moved.deposit_minor,
+        deposit_captured_minor: moved.deposit_captured_minor,
+        revision: moved.revision,
+    };
+    veyndo_core::events::emit_as(tx, tenant, kind, &event).await?;
+    Ok(moved)
 }
 
 pub async fn list_rentals_for_order(

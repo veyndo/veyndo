@@ -2,6 +2,61 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.authority.switch": { strict: boolean };
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
+    agreementId: string;
+    obligation?: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.pool.save": {
+    resourceKey: string;
+    totalCapacity: number;
+    unit?: string;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.reserve": {
+    cartId?: string;
+    endsAt: number;
+    id?: string;
+    orderId?: string;
+    quantity: number;
+    resourceKey: string;
+    startsAt: number;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
+  "commerce.entitlements.grant": {
+    holderId: string;
+    maxUses?: number;
+    orderId: string;
+    paid?: boolean;
+    subjectId: string;
+  } & Record<string, JsonValue>;
+  "commerce.entitlements.transition": {
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
+    id: string;
+    newValidUntil?: number;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.create": {
+    allocationId?: string;
+    depositMinor: number;
+    endsAt?: number;
+    orderId: string;
+    resourceKey: string;
+    startsAt?: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.transition": {
+    action: "handover" | "return_clean" | "claim_damage" | "close";
+    damageMinor?: number;
+    id: string;
+    revision: number;
+  } & Record<string, JsonValue>;
   "commerce.metering.record": {
     externalEventId: string;
     meterUnit: string;
@@ -15,47 +70,4 @@ export interface Inputs20 {
     periodKey: string;
     subscriptionId: string;
   };
-  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
-    string,
-    JsonValue
-  >;
-  "commerce.splits.release": {
-    orderId: string;
-    partyId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.splits.refund": {
-    orderId: string;
-    refundMinor: number;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.records.list": {
-    after?: string;
-    endsBefore?: number;
-    kind:
-      | "rentals"
-      | "entitlements"
-      | "reservations"
-      | "pools"
-      | "usage"
-      | "splits"
-      | "agreements";
-    limit?: number;
-    model?: string;
-    order?: string;
-    query?: string;
-    state?: string;
-  };
-  "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
-    string,
-    JsonValue
-  >;
-  "commerce.tasks.plan": {
-    channel: "agent" | "storefront" | "admin" | "embed";
-    profileId: string;
-  } & Record<string, JsonValue>;
-  "commerce.tools.discover": { q?: string };
-  "commerce.eis.inspect_project_lock": JsonValue;
-  "commerce.eis.discover_offers": { modelId?: string | null };
-  "commerce.eis.inspect_action_space": { agreementId?: string | null };
 }

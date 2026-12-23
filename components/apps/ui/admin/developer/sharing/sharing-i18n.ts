@@ -1,5 +1,6 @@
 /** Four-language vocabulary of capabilities shops of one installation share: finding, offering, deciding, taking over and withdrawing. */
 import { useLocale } from "../../../../../../frontend/src/shared/i18n/i18n";
+import { useShopInputText } from "../../../../../marketing/ui/admin/automation/shop-inputs-i18n";
 import type { Reason, SharedKind } from "./sharing-model";
 
 type Words = readonly [string, string, string, string];
@@ -408,49 +409,17 @@ const reasons: Record<Reason, Words> = {
   ],
 };
 /** What a named input stands for. */
+/** Kinds of values that only offers have; the inputs of a shop name the others. */
 const inputs: Record<string, Words> = {
-  product: ["Product", "Produkt", "Produit", "Producto"],
-  category: ["Category", "Kategorie", "Catégorie", "Categoría"],
-  customerGroup: [
-    "Customer group",
-    "Kundengruppe",
-    "Groupe de clients",
-    "Grupo de clientes",
-  ],
-  salesChannel: [
-    "Sales channel",
-    "Verkaufskanal",
-    "Canal de vente",
-    "Canal de venta",
-  ],
-  shippingMethod: [
-    "Shipping method",
-    "Versandart",
-    "Mode de livraison",
-    "Método de envío",
-  ],
-  paymentMethod: [
-    "Payment method",
-    "Zahlungsart",
-    "Mode de paiement",
-    "Método de pago",
-  ],
-  taxRate: ["Tax rate", "Steuersatz", "Taux de taxe", "Tipo impositivo"],
   rule: ["Rule", "Regel", "Règle", "Regla"],
   resource: ["Resource", "Ressource", "Ressource", "Recurso"],
-  mail: [
-    "Mail address",
-    "E-Mail-Adresse",
-    "Adresse e-mail",
-    "Dirección de correo",
-  ],
-  text: ["Text", "Text", "Texte", "Texto"],
 };
 const column = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 } as const;
 export type SharingWord = keyof typeof words;
 
 export function useSharingText() {
   const { locale } = useLocale();
+  const { kindName } = useShopInputText();
   const i = column[locale];
   return {
     locale,
@@ -462,7 +431,7 @@ export function useSharingText() {
     kind: (kind: SharedKind) => kinds[kind][i],
     /** A reason of a newer server is shown by its name rather than hidden. */
     reason: (reason: Reason) => reasons[reason]?.[i] ?? reason,
-    input: (kind: string) => inputs[kind]?.[i] ?? kind,
+    input: (kind: string) => inputs[kind]?.[i] ?? kindName(kind),
   };
 }
 /** Every reason with a sentence; a test compares it with the reasons of the server. */

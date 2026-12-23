@@ -6,8 +6,10 @@ use crate::store::staging_release as db;
 use serde_json::Value;
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_marketing::ports::ConfigurationHost;
+use veyndo_marketing::service::configuration_writes::authorize_input;
 use veyndo_marketing::store::channel_config::validate_channel_config;
 use veyndo_marketing::store::configuration_lifecycle::validate_references;
+use veyndo_marketing::store::inputs;
 use veyndo_shop::domain::defaults::decode;
 /// Validates the final published channel and automation aggregate and initializes native POS defaults.
 pub async fn validate<H: ReleaseHost>(
@@ -28,7 +30,7 @@ pub async fn validate<H: ReleaseHost>(
     // Validate references against the final aggregate, including jointly selected new rules.
     for key in keys {
         if let Some((kind, unit)) = key.split_once(':') {
-            if ["rule", "promotion", "flow", "channel"].contains(&kind) {
+            if ["rule", "promotion", "flow", "channel", "input"].contains(&kind) {
                 validate_references(
                     tx,
                     t,
@@ -37,6 +39,12 @@ pub async fn validate<H: ReleaseHost>(
                     &current[key],
                 )
                 .await?;
+            }
+            if kind == "input" {
+                authorize_input(tx, t, h, unit).await?;
+            }
+            if kind == "rule" || kind == "flow" {
+                inputs::require(tx, t, &current[key]).await?;
             }
             if kind == "flow" {
                 host.validate_flow(tx, t, h, &current[key]).await?;

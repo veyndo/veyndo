@@ -4,16 +4,16 @@
  "runDigest": "3ce9b05e326cb58626572473bf0714b17ddfd327fa7bdd78cb3c3e9745e0edbc",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T22:57:12+00:00",
-  "reason": "merchant-planner@8: the planner may answer that this shop takes over what another shop offers, and the system index names those offers",
-  "head": "b4b15658b9a801f7414ad6900620ef9632acb559"
+  "recordedAt": "2026-12-23T00:46:00+00:00",
+  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments",
+  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -21,10 +21,12 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
      "commerce.reconcile",
      "commerce.records.list",
      "commerce.tasks.plan",
@@ -36,6 +38,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -55,7 +58,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "ead6c10d6ab98742b44f6b98d5fcc2c333cf2c505328b79439637621b574835c",
+    "toolsDigest": "861003afcd9a1c9af900c755c49809f139c1facf12bf7446c0e22413e09056ae",
     "schemaDigest": null
    },
    "decision": {
@@ -75,7 +78,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [
      "automation.catalog",
@@ -83,10 +86,12 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
      "commerce.reconcile",
      "commerce.records.list",
      "commerce.tasks.plan",
@@ -98,6 +103,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -117,7 +123,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "ead6c10d6ab98742b44f6b98d5fcc2c333cf2c505328b79439637621b574835c",
+    "toolsDigest": "861003afcd9a1c9af900c755c49809f139c1facf12bf7446c0e22413e09056ae",
     "schemaDigest": null
    },
    "decision": {
@@ -132,11 +138,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@8"
+     "merchant-planner@7"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "de07af5aeb018b905816629df621cf3ead11861e474cefe3b82f6ac9675f3b0e"
+    "schemaDigest": "042e62dccc0d17a34f60cae8ccbd5b99f2d4f6a3dc6cf45293cb59655de61c3c"
    },
    "decision": {
     "final": {

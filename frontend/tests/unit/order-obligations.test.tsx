@@ -34,6 +34,7 @@ const step = (
   creditor: "buyer",
   waitsFor: [],
   dueAt: null,
+  overdueAt: null,
   record: null,
   actions: [],
   ...more,
@@ -52,6 +53,7 @@ const owed = (more: Partial<OrderObligations> = {}) =>
         debtor: "buyer",
         creditor: "merchant",
         dueAt: 1_797_086_400,
+        overdueAt: 1_797_090_000,
         record: {
           kind: "rentals",
           id: "r-1",
@@ -107,6 +109,7 @@ describe("what an order still owes", () => {
     expect(back).toHaveTextContent("Customer");
     expect(back).toHaveTextContent("crane-1 · Handed over");
     expect(back).not.toHaveTextContent("No date");
+    expect(back).toHaveTextContent(/Overdue; the shop noted it on 12 Dec/);
     expect(within(back).getByRole("button")).toHaveAccessibleName(
       "Take back undamaged: crane-1",
     );
@@ -115,6 +118,7 @@ describe("what an order still owes", () => {
     expect(deposit).toHaveTextContent("Waits for: Bring back the rental item");
     expect(deposit).toHaveTextContent("Your shop");
     expect(deposit).toHaveTextContent("No date");
+    expect(deposit).not.toHaveTextContent("Overdue");
     expect(within(deposit).queryByRole("button")).toBeNull();
     // A step of the delivery is taken with the order's own controls.
     expect(

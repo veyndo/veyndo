@@ -28,6 +28,7 @@ import { useMergeText } from "../../shared/i18n/merge-i18n";
 import NeedVerdict, {
   type NeedSteps,
 } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import { GoalReview } from "../../../../components/intelligence/ui/admin/intelligence/GoalTerms";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -143,6 +144,9 @@ export default function ProposalCard({
             operation={factsIndex[step.name]}
             known={!factsReady || step.name in factsIndex}
           />
+          {step.name === "knowledge.goal.create" && (
+            <GoalReview value={step.arguments_json} />
+          )}
           <details>
             <summary>{step.name}</summary>
             <pre>{step.arguments_json}</pre>

@@ -12,6 +12,100 @@
 - An owner can withdraw an offer. Shops that use it keep it and see a notice.
 - The model handover and the glass handover are described as older formats. They keep working and get no new features.
 - Migration `components/apps/migrations/0034-shared-capabilities.sql` adds three tables.
+## What is due happens by itself, and flows know what is owed · 22 December 2026
+
+- A worker closes the billing periods of agreements whose model states `billingPeriods`, and marks late obligations as
+  overdue. Shop health, `/api/platform/backlogs` and `veyndo_due_work_*` show what waits. See
+  [billing periods and late obligations](docs/modular-business-models.md#billing-periods-and-late-obligations).
+  Such an agreement takes readings only for periods of its interval that are still billed. `records/usage` returns
+  `closedBy`, `orders/{id}/obligations` returns `overdueAt`.
+- Eight new events: `agreement.committed`, `obligation.satisfied`, `obligation.overdue`, `usage.period_closed`,
+  `rental.handed_over`, `rental.returned`, `entitlement.changed` and `payout.released`. `flowCatalogVersion` is 3.
+- Rules in flows ask about [the agreement behind an order](docs/automation.md#what-an-order-still-owes).
+- `POST /api/merchant/commerce/models/compile` takes `relations` between the parts of a composition.
+- Rules and flows keep [values of one shop as named inputs](docs/automation.md#values-of-one-shop-named-inputs).
+  Breaking for clients that compare a saved definition with what they sent: `automation.save` and
+  `PUT /api/automation/{rules,flows}/{id}` store names in place of such values and return the stored definition.
+- `GET /api/automation/catalog` no longer returns `kernelLifecycleEvents` and `kernelBridge`; it returns `fieldKinds` and `inputKinds`.
+
+## Goals with limits, a budget and one honest result · 22 December 2026
+
+- A merchant states a goal in **Shop knowledge → Experiments** or in a sentence in the AI workspace: a measure,
+  limits, a budget with an amount per step, and a deadline. New operations `knowledge.goals`,
+  `knowledge.goal.create` and `knowledge.goal.close`. The budget is a kernel mandate of its own; a start or a
+  publication it does not cover does not begin.
+- A broken limit stops the run and everybody sees the control layout. `knowledge.experiment.publish` keeps the layout
+  it replaces, and a limit that breaks during the watch period restores it unless a person changed the layout since.
+- `knowledge.experiment.report` answers exactly one `result`: `improved`, `takenBack` or `notProvable`, with visitors per
+  group, interval, limits and assumptions. Measurements of a private sandbox are marked and never published.
+- `knowledge.experiment.suggest` names one counted signal with its base and period, uses earlier results of the shop
+  and proposes nothing when nothing fits.
+- `knowledge.goal.create` accepts an `id`; the same goal under the same id is stated once.
+- A layout the shop fixes reaches every consenting visitor, also one who saw another layout before.
+- Breaking for API clients: `POST /api/merchant/commerce/optimization/evaluate` is gone. `automation.apply` needs a goal.
+  A person with a kernel mandate starts experiments only when it names `start_experiment`.
+- Parallel paid orders of one product no longer wait for each other in a circle at the checkout.
+
+See [goals and experiments](docs/knowledge-workspace.md#goals-and-experiments).
+
+## A shop sells what it published · 22 December 2026
+
+Breaking for API clients. These rules now hold, see
+[what a shop sells](docs/modular-business-models.md#what-a-shop-sells):
+
+- A cart line with an `offer` is compared with the published offer in the cart and at the order. Offer, version, product,
+  charge, subject, time, quantity and access terms have to match; a line that differs is refused with a reason. `offerId`
+  names an offer of the shop (`offer:<model>` or `offer:<composition>@<version>`) or a built-in model.
+- A field with a price in a line item, a model or a quote request that nobody reads is refused, such as `unit_minor`.
+- Offers have versions. `commerce.offers.list`, `revise` and `withdraw`, the routes under
+  `/api/merchant/commerce/offers` and **Offers** in Studio put the next version on sale or end the sale. Quotes and
+  agreements keep the version they were made on.
+- `paid` in a request no longer starts an access right. The right waits for the payment of its order or agreement.
+- `POST /store-api/commerce/capacity/reserve` and `release` need `sw-context-token`. A hold belongs to that cart, ends with it
+  or after 24 hours, and a cart or visitor holds a limited number.
+- New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a
+  check: `GET` and `PUT /api/merchant/commerce/authority`, `POST /api/merchant/commerce/authority/take-over`.
+- Orders and counts also book their stock in the kernel. The product row stays the one that decides. Only orders take goods
+  and give them back; the routes for reservations and EIS refuse the pool of a product.
+- An access right counts the uses of every unit bought. UCP and ACP updates keep the offers a cart holds.
+- A reservation outside the years 1970 to 9999 answers `400`.
+- Commerce routes answer `500` for an internal error and `409` for a conflict.
+- `veyndo-kernel` starts on an address other than the loopback only with `KERNEL_ACCESS_TOKEN`.
+
+## Returns, refunds, unclear payments and erasure · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- An accepted withdrawal stops the parcels of the withdrawn goods; goods on their way become a return that is
+  confirmed with `kind: "return"`. `PUT /api/merchant/legal/requests/{id}` and `merchant.legal.review` take
+  `positions` and `goodsReceived`, so a withdrawal can cover single pieces. The parcel states `withdrawn` and `returned`
+  and the event `order.return_changed` are new. An order nothing is left of ends as cancelled once its goods are back and
+  its money was returned, whoever collected it
+  ([withdrawals, returns and refunds](docs/merchant-operations.md#withdrawals-returns-and-refunds)). The withdrawal of a
+  whole signup order ends its subscription, the downloads of a withdrawn article are locked, and a wholly withdrawn order
+  hands over no loan, takes no new promise and has its access rights revoked. A withdrawal waits while a
+  provider can still collect money for the order, and accepting it again for other pieces is a 409.
+- A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
+  provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
+  same books.
+- A payment operation without an answer is never sent again while it is unclear. The payment worker asks the provider
+  about it with growing pauses and ends it as confirmed or failed, or hands it to a person: **Payments → Unclear**,
+  `GET /api/payments/unclear`, `POST /api/payments/unclear/{id}` and the event `payment.clarification_required`.
+  Payment providers receive the new operation `reconcile`
+  ([provider contract](docs/payment-provider-api.md)).
+- A kernel effect of `effect.psp` is confirmed only by what the shop's payment records say. The notice to
+  `/api/merchant/commerce/ops/psp/webhook` and `/store-api/commerce/ops/psp/webhook` names `effectId` and, for a result that
+  took place, the `externalRef` those records know; anything else is a 409. The adapter `payout.webhook` is removed.
+- A guest can be erased: with a link from the mail to their address (`POST /store-api/account/erasure`) or by the shop
+  (`DELETE /api/merchant/customers/{email}` with `{"guest": true}`). Agreements of earlier releases that name their
+  buyer in words get the reference instead, in small steps after the start
+  ([erase a guest](docs/european-operation.md#erase-a-guest)).
+- An agreement an employee binds for their company names the employee by account ID (`acts`), an idempotency key counts
+  per employee, and the rules of the purchasing unit are checked in the transaction that binds.
+- What the shop owes its partners needs `payments.read` in every view of the books. Without it the accounts are left out
+  and named in `withheld`.
+- A version of an app that changes or drops a workflow step is a new major version. Orders and quote requests that are
+  already running finish with the steps they started with.
 
 ## App Studio writes rules, and five reviews release a version · 22 December 2026
 
@@ -23,6 +117,10 @@ Breaking for API clients:
 - `POST /api/developer/generate` answers a description of a new app with `outcome`: `build`, `exists` with the
   entry of the system index, or `not_possible` with a reason. Only `build` stores a version.
 - A changed definition of an app developed in App Studio is saved as a version before it is installed in the live shop.
+- A version that an agent or integration key hands in keeps every example of the newest version of the app;
+  otherwise `POST /api/developer/import` and the merge of a proposal answer 409.
+- Price rule names that begin with `app.` belong to installed apps. The evaluator routes refuse them, and
+  `glass/handover/import` lists them as `priceRulesOfApps` instead of registering them.
 
 New:
 

@@ -1,10 +1,11 @@
-//! Erasure of a customer: the account becomes an empty shell that keeps its ID, so orders, agreements and balances that refer to it stay valid while nothing in the account says who it was.
+//! Erasure of a customer: the account becomes an empty shell that keeps its ID, so orders, agreements and balances that refer to it stay valid while nothing in the account says who it was. A guest has no account; the shop erases them by their address, and they erase themselves with the link sent to it.
 use crate::ports::Erased;
 use crate::store::purchase_customers;
-use crate::types::events::CustomerErased;
+use crate::types::events::{CustomerErased, GuestErased};
 use serde_json::{Value, json};
 use veyndo_core::shop_scope::header;
 use veyndo_core::{RequestContext, Result, State, conflict, store::history_context};
+use veyndo_shop::store::consumer_requests;
 
 /// The address of an erased account: unique per account, and no mailbox can exist under `.invalid`.
 fn no_address(id: &str) -> String {
@@ -71,6 +72,7 @@ pub async fn erase(
     crate::ports::purchases()?
         .forget(&mut tx, t, person)
         .await?;
+    consumer_requests::forget(&mut tx, t, email).await?;
     let event = CustomerErased {
         customer_id: &row.id,
         actor: header(h, "x-rac-user"),
@@ -78,4 +80,64 @@ pub async fn erase(
     veyndo_core::events::emit(&mut *tx, t, &event).await?;
     tx.commit().await?;
     Ok(json!({"erased":true,"customerId":row.id}))
+}
+
+/// Removes a guest from everything but their orders and issued documents, and announces it by the IDs of those orders.
+async fn forget_guest(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    email: &str,
+    actor: Option<&str>,
+) -> Result<crate::ports::Forgotten> {
+    let found = crate::ports::purchases()?
+        .forget_guest(&mut *tx, t, email)
+        .await?;
+    let event = GuestErased {
+        order_ids: &found.orders,
+        actor,
+    };
+    veyndo_core::events::emit(&mut **tx, t, &event).await?;
+    Ok(found)
+}
+
+/// Erases the guest of an address on request of the shop. An account with the same address stays.
+pub async fn erase_guest(a: &State, h: &RequestContext, t: &str, email: &str) -> Result<Value> {
+    let email = email.trim().to_lowercase();
+    let mut tx = a.db.begin().await?;
+    history_context::context(&mut tx, h, "erasure").await?;
+    let found = forget_guest(&mut tx, t, &email, header(h, "x-rac-user")).await?;
+    if found.orders.is_empty() && found.carts == 0 {
+        return Err(conflict("Customer changed or unavailable"));
+    }
+    if purchase_customers::id_by_email(&mut *tx, t, &email)
+        .await?
+        .is_none()
+    {
+        consumer_requests::forget(&mut tx, t, &email).await?;
+    }
+    tx.commit().await?;
+    Ok(json!({"erased":true,"orders":found.orders}))
+}
+
+/// Erases the guest who opened the link sent to their address. An account with that address is a matter of the shop,
+/// which finds the request with a proven address.
+pub async fn erase_confirmed(
+    a: &State,
+    h: &RequestContext,
+    t: &str,
+    (request, confirmation): (&str, &str),
+) -> Result<Value> {
+    let mut tx = a.db.begin().await?;
+    history_context::context(&mut tx, h, "erasure").await?;
+    let email = consumer_requests::confirm(&mut tx, t, request, confirmation).await?;
+    forget_guest(&mut tx, t, &email, None).await?;
+    let account = purchase_customers::id_by_email(&mut *tx, t, &email)
+        .await?
+        .is_some();
+    if !account {
+        consumer_requests::complete(&mut tx, t, request).await?;
+        consumer_requests::forget(&mut tx, t, &email).await?;
+    }
+    tx.commit().await?;
+    Ok(json!({"erased":true,"accountRemains":account}))
 }

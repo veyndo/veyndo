@@ -20,6 +20,8 @@ pub struct PeriodRecord {
     pub total_minor: Option<i64>,
     pub currency: Option<String>,
     pub tariff_version: Option<String>,
+    /// Who closed the period: `shop` when it was over and nobody had closed it, else `member`. The history says it.
+    pub closed_by: Option<String>,
     /// Whether the agreement of the subscription states a tariff; without one its periods cannot be billed.
     pub priced: bool,
     #[serde(skip)]
@@ -95,6 +97,30 @@ pub async fn open_units(
         "src/store/usage_periods/open_units.sql",
         tenant,
         models
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// Subscriptions with readings nobody billed yet and no agreement.
+pub async fn subscriptions_without_agreement(
+    conn: &mut PgConnection,
+    tenant: &str,
+    limit: i64,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT u.subscription_id FROM usage_measurements u
+           WHERE u.tenant=$1 AND NOT EXISTS(
+             SELECT 1 FROM usage_period_ratings r
+             WHERE r.tenant=$1 AND r.subscription_id=u.subscription_id AND r.period_key=u.period_key)
+           AND NOT EXISTS(
+             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=u.subscription_id OR k.idempotency_key IN (
+               u.subscription_id, 'subscription:'||u.subscription_id, 'checkout:order:'||u.subscription_id,
+               'checkout:order:'||regexp_replace(u.subscription_id,'^agr_',''),
+               'checkout:order:'||(SELECT s.initial_order_id FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=u.subscription_id))))
+           ORDER BY u.subscription_id LIMIT $2"#,
+        tenant,
+        limit
     )
     .fetch_all(conn)
     .await?)

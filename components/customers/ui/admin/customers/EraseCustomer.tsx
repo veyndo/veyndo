@@ -1,4 +1,4 @@
-/** Erases the person behind a customer account after a confirmation that names what goes and what stays. */
+/** Erases the person behind a customer account, or a guest, after a confirmation that names what goes and what stays. */
 import { useState } from "react";
 import { Button } from "../../../../../frontend/src/kit/ui";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
@@ -9,6 +9,7 @@ export default function EraseCustomer({
   request,
   email,
   revision,
+  guest = false,
   disabled,
   onErased,
   onError,
@@ -16,6 +17,8 @@ export default function EraseCustomer({
   request: RequestFn;
   email: string;
   revision: number;
+  /** Bought without an account: known by the address of their orders only. */
+  guest?: boolean;
   disabled: boolean;
   onErased: () => void;
   onError: (message: string) => void;
@@ -29,7 +32,7 @@ export default function EraseCustomer({
     try {
       await request(
         `/api/merchant/customers/${encodeURIComponent(email)}`,
-        { revision },
+        guest ? { guest: true } : { revision },
         "DELETE",
       );
       onErased();
@@ -51,7 +54,7 @@ export default function EraseCustomer({
           onCancel={() => setAsking(false)}
           onConfirm={() => void erase()}
         >
-          <p>{t("what", { customer: email })}</p>
+          <p>{t(guest ? "whatGuest" : "what", { customer: email })}</p>
           <p>{t("stays")}</p>
         </ConfirmDialog>
       )}

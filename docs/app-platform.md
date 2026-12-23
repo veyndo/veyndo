@@ -374,7 +374,10 @@ the expected total and tax. The package needs the permission `commerce.prices`.
   installed. A wrong total is refused and names the example.
 - Installing the app registers its rules for this shop as `app.<app>.<rule>` with version
   and digest. No other shop can see or name them. A sandbox gets them with the app and
-  the live shop with the release.
+  the live shop with the release. The app and its rules change in one transaction.
+- Names that begin with `app.` belong to apps: the evaluator routes refuse them with `409`.
+  A handover lists such rules as `priceRulesOfApps`; the receiving shop gets them by
+  installing the app.
 - Switching the app off, or a new version without the rule, retires it. A retired rule
   takes no new quotes. Open agreements keep the rule they were made with.
 - Changed content needs a new rule version, because quotes and agreements name the version.
@@ -731,6 +734,11 @@ capability contracts of the kernel:
 | The app's own operations, workflows and lifecycles | A shop's version is replaced, up or back | An operation, state, step or surface is gone; a step leads elsewhere; an operation needs another permission, or needs or loses an approval |
 | Each port an active app consumes | Another version or another app would answer it | The same rules for the action behind the port |
 | Input and output schemas of both | Always | A type changes, a field disappears, an input gets required or accepts less, an output is no longer guaranteed or may exceed its former values |
+
+Orders and quote requests that are already running keep the steps they started with,
+whatever the new version changes ([Versions belong to the running
+object](app-native-lifecycles.md#versions-belong-to-the-running-object)). The comparison
+protects who works with new ones.
 
 A breaking difference is refused with 409, unless the version announces it: a new major
 version, or a new minor version before 1.0. For the app itself the package version

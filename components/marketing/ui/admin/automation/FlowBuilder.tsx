@@ -1,4 +1,5 @@
 /** Graphical event → condition tree → action pipeline, including installed app actions. */
+import { useAgreementText } from "./agreement-i18n";
 import { useLifecycleText } from "./lifecycle-i18n";
 import { useConnectedText } from "../../../../../frontend/src/shared/i18n/connected-i18n";
 import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
@@ -25,6 +26,7 @@ export default function FlowBuilder({
   request?: import("../../../../../frontend/src/admin/shell/studio-types").RequestFn;
 }) {
   const lifecycle = useLifecycleText();
+  const agreement = useAgreementText();
   const templateText = useWorkTemplateText();
   const { mainLocale } = useContentLanguage();
   const { a } = useAutomationText();
@@ -90,7 +92,9 @@ export default function FlowBuilder({
                       ? `${l("requestEvent")} · ${l(v.split(".")[1] as "withdrawal")}`
                       : knowledgeEvents[v]
                         ? k(knowledgeEvents[v])
-                        : x(v)}
+                        : x(v) !== v
+                          ? x(v)
+                          : (agreement(v) ?? v)}
             </option>
           ))}
         </select>

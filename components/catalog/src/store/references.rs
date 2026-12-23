@@ -1,6 +1,6 @@
-//! Where products refer to a currency or how far the product IDs reach, for the pricing component, and which words name
-//! a product before a text leaves the shop.
+//! Where products refer to a currency, how far the product IDs reach, which numbers products carry and which words name a product, for other components.
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_core::Result;
 
 /// Whether a product carries fixed prices in, or is priced in, one of the currencies.
@@ -24,13 +24,46 @@ pub async fn highest_id(tx: &mut PgConnection, tenant: &str) -> Result<String> {
     .await?)
 }
 
-/// The product ids and product numbers among `ids`.
-pub async fn known(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM products WHERE tenant=$1 AND id=ANY($2) UNION SELECT product_number FROM products WHERE tenant=$1 AND product_number=ANY($2)"#,
+/// The product numbers of these products by their ID; a product without one is left out.
+pub async fn numbers(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<BTreeMap<String, String>> {
+    Ok(sqlx::query!(
+        r#"SELECT id, product_number AS "number!" FROM products
+           WHERE tenant=$1 AND id=ANY($2) AND product_number IS NOT NULL"#,
         tenant,
         ids
     )
-    .fetch_all(conn)
-    .await?)
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.number))
+    .collect())
+}
+
+/// The IDs of the products a merchant names by ID or by number, by the name used. An ID wins over an equal number.
+pub async fn known_ids(
+    tx: &mut PgConnection,
+    tenant: &str,
+    named: &[String],
+) -> Result<BTreeMap<String, String>> {
+    let rows = sqlx::query!(
+        "SELECT id, product_number FROM products WHERE tenant=$1 AND (id=ANY($2) OR product_number=ANY($2))",
+        tenant,
+        named
+    )
+    .fetch_all(tx)
+    .await?;
+    Ok(named
+        .iter()
+        .filter_map(|name| {
+            let row = (rows.iter().find(|row| row.id == *name)).or_else(|| {
+                rows.iter()
+                    .find(|row| row.product_number.as_ref() == Some(name))
+            })?;
+            Some((name.clone(), row.id.clone()))
+        })
+        .collect())
 }

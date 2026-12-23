@@ -2,6 +2,7 @@
 use super::kernel_error;
 use super::opening::{Origin, Terms, currency_code, line_kinds, open, order_lock};
 use super::{capacity, facts, money};
+use crate::store::kernel_events::announce;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -21,6 +22,7 @@ use veyndo_orders::domain::shown_facts::shown;
 use veyndo_orders::ports::{
     EnsuredAgreement, OrderFact, OrderPosting, OrderRecord, agreement_key, booked_total,
 };
+use veyndo_orders::store::app_orders;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -94,14 +96,7 @@ impl OrderView {
             .as_ref()
             .and_then(|customer| customer.customer_id.as_deref());
         let cart = self.cart.as_ref().and_then(|cart| cart.id.as_deref());
-        let known = |id: &&str| !id.trim().is_empty();
-        company
-            .filter(known)
-            .map(|id| PartyRef::company(tenant, id))
-            .or(account
-                .filter(known)
-                .map(|id| PartyRef::account(tenant, id)))
-            .or(cart.filter(known).map(|id| PartyRef::cart(tenant, id)))
+        PartyRef::buyer(tenant, company, account, cart)
             .map(|party| party.reference())
             .unwrap_or_default()
     }
@@ -296,6 +291,14 @@ pub(super) async fn agreement(
     )
     .await
     .map_err(kernel_error)?;
+    // An order that was there before its agreement did all this earlier: nobody is told about it now.
+    let earlier = known.is_none()
+        && (view.historical() || app_orders::exists(&mut *conn, tenant, &view.id).await?);
+    let announced = if earlier {
+        Some(announce(&mut *conn, false).await?)
+    } else {
+        None
+    };
     let ensured = match known {
         Some(agreement) => EnsuredAgreement {
             agreement,
@@ -304,7 +307,17 @@ pub(super) async fn agreement(
         None => opened(&mut *conn, tenant, order, &view).await?,
     };
     if !view.historical() {
-        catch_up(conn, tenant, &ensured.agreement, order, "brought_forward").await?;
+        catch_up(
+            &mut *conn,
+            tenant,
+            &ensured.agreement,
+            order,
+            "brought_forward",
+        )
+        .await?;
+    }
+    if let Some(announced) = announced {
+        announce(conn, announced).await?;
     }
     Ok(ensured)
 }
@@ -344,6 +357,7 @@ async fn opened(
         } else {
             Origin::Recorded
         },
+        offer: None,
     };
     open(conn, tenant, &terms, &lock).await
 }

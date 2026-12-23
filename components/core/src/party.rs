@@ -58,6 +58,21 @@ impl PartyRef {
         }
     }
 
+    /// The buyer the server recorded for a purchase: the company it was made for, else the account, else the cart.
+    pub fn buyer(
+        tenant: &str,
+        company: Option<&str>,
+        account: Option<&str>,
+        cart: Option<&str>,
+    ) -> Option<Self> {
+        let known = |id: &&str| !id.trim().is_empty();
+        company
+            .filter(known)
+            .map(|id| Self::company(tenant, id))
+            .or(account.filter(known).map(|id| Self::account(tenant, id)))
+            .or(cart.filter(known).map(|id| Self::cart(tenant, id)))
+    }
+
     /// The name agreements, ledgers and entitlements know a party by. An account is its ID; every other
     /// party carries its kind in front, so no company or cart can be named like an account.
     pub fn reference(&self) -> String {

@@ -107,7 +107,7 @@ def recorded(api, model):
         assert asked == [answer['prompt'] for answer in run['answers']] and not model.answers, (name, asked)
         if not run['passed']:
             # The frozen examples caught every program of this run, so nothing was stored.
-            assert out['errors'][0]['pointer'] == '/commerceHooks/program' and not builds(shop, api), out
+            assert out['errors'][0]['pointer'] == '/capability/examples' and not builds(shop, api), out
             continue
         assert out['outcome'] == 'build' and out['origin'] == 'model' and out['state'] == 'draft', sorted(out)
         assert judged(api, shop, out['manifest'], SECOND[name][1]) == [], name
@@ -138,7 +138,7 @@ def frozen(api, model, shop, out):
     assert 'missed these examples' in revised['designEvidence']['hook']['program']['corrections'][0]
     assert revised['manifest']['commerceHooks']['program']['source'].startswith('// Checked again.')
 
-    # A coding agent may change code or add examples, but never both the code and what it has to meet.
+    # A coding agent may change code or add examples, but never what the code has to meet.
     component = build(shop, api, twice)['component']
     count = len(builds(shop, api))
 
@@ -151,14 +151,29 @@ def frozen(api, model, shop, out):
             m['capability']['examples'] = cases
         return m
 
-    def agent(m, expected=200, **more):
+    def agent(m, expected=200, headers=shop['headers'], **more):
         body = {'environment': shop['stage'], 'prompt': 'Agent revision', 'manifest': m, 'summary': m['name'], **more}
-        return api.call('/api/developer/import', body, shop['headers'], expected)
+        return api.call('/api/developer/import', body, headers, expected)
+
+    def held(answer):
+        assert answer['errors'][0]['detail'].startswith('The examples are frozen for the author of the code'), answer
 
     both = version('9.0.0', (twice, component), changed)
     for origin in ({}, {'parent': out['digest']}, {'start': {}}, {'start': manifest}):
-        refused = agent(both, 409, **origin)['errors'][0]
-        assert refused['detail'].startswith('The examples are frozen for the author of the code'), refused
+        held(agent(both, 409, **origin))
+    # Fewer examples now would let the next version change the code against what is left.
+    fewer = copy.deepcopy(revised['manifest'])
+    fewer.update(version='9.0.0', capability={**fewer['capability'], 'examples': examples[1:]})
+    held(agent(fewer, 409))
+    # A key acts for software: it cannot call its version the work of a person, on no way that stores or starts from one.
+    key = api.call('/api/workspace/integrations', {'name': 'Coding agent', 'expiresInDays': 1, 'permissions': [
+        'developer.read', 'developer.manage', 'catalog.read', 'catalog.write', 'settings.write']}, shop['headers'])['key']
+    software = {'x-tenant': shop['tenant'], 'Authorization': f'Bearer {key}'}
+    held(agent(both, 409, software, origin='person'))
+    asked = len(model.asked)
+    held(api.call('/api/developer/generate', {'environment': shop['stage'], 'prompt': 'Two euros', 'mode': 'hook', 'examples': 'keep', 'manifest': both,
+                                             'inference': {'provider': 'ollama', 'model': MODEL}}, software, 409))
+    assert len(model.asked) == asked, 'The model wrote against examples the caller left over'
     rpc = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'developer.import', 'arguments': {
         'environment': shop['stage'], 'prompt': 'Agent revision', 'manifest': both, 'summary': both['name'], 'origin': 'person'}}}
     assert api.call('/mcp', rpc, shop['headers'])['result']['isError'] is True
@@ -168,9 +183,16 @@ def frozen(api, model, shop, out):
     swapped = agent(version('9.0.0', (program, component), changed), 400, origin='person')['errors'][0]
     assert swapped['pointer'] == '/commerceHooks/program', swapped
     assert len(builds(shop, api)) == count
+    proposal = agent(version('8.0.0'), headers=software, parent=revised['digest'])
+    assert proposal['origin'] == 'agent', proposal['origin']
+    canvas = {'environment': shop['stage'], 'manifest': version('8.0.0', (twice, component), changed)}
+    held(api.call(f"/api/developer/builds/{proposal['id']}/merge", canvas, software, 409))
     # A person decides what the rule means, and may change both.
-    assert agent(both, origin='person')['manifest']['capability']['examples'] == changed
-    print('PASS the author of a program cannot change its examples: not in the program run, not as a coding agent over HTTP or MCP, whatever version it names; a person can')
+    decided = agent(both, origin='person')
+    assert decided['manifest']['capability']['examples'] == changed and decided['origin'] == 'person'
+    # From then on these examples hold, also for an agent that names an older version as its start.
+    held(agent(version('9.1.0'), 409, parent=out['digest']))
+    print('PASS the author of a program cannot change its examples: not in the program run, not as a coding agent over HTTP or MCP, not in two steps, by a merge or with the word of a key, whatever version it names; a person can')
 
 
 def outcomes(api, model):
@@ -214,7 +236,7 @@ def signatures(api, shop):
 def unattended(api, shop):
     """Without a runner the caller is told what is missing instead of waiting for ever."""
     refused = build(shop, api, rule('7'), expected=503)['errors'][0]
-    assert 'scripts/glass_qa_runner.py' in refused['detail'], refused
+    assert 'scripts/glass_qa_runner.py' in refused['detail'] and refused['pointer'] == '/commerceHooks/program', refused
     print('PASS a build without a working runner ends with the command that starts one')
 
 

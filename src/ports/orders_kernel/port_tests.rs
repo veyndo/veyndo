@@ -676,3 +676,43 @@ async fn a_change_that_is_still_open_holds_up_no_other_order_of_the_shop() {
             .balances([("cash", 1000), ("revenue", -1000)]);
     }
 }
+
+async fn buyer_of(shop: &Shop, order: &str) -> String {
+    shop.within(false, async |c: &mut PgConnection, t: &str| {
+        let found = PORT.rebuild_order_projection(c, t, order).await.unwrap();
+        found.unwrap().agreement.parties[0].clone()
+    })
+    .await
+}
+
+#[tokio::test]
+#[ignore = "needs the database of the store_isolation suite"]
+async fn words_an_earlier_release_named_a_buyer_by_become_references() {
+    use super::buyer_names::{Position, step};
+    let shop = Shop::open("names").await;
+    let bought = |id: &str, customer: Option<&str>| {
+        let mut order = document(id, "placed", json!({"state": "captured"}));
+        order["cart"]["id"] = json!(format!("cart-{id}"));
+        order["orderCustomer"]["customerId"] = json!(customer);
+        order
+    };
+    // Two purchases carry the same words. The shop has no document of them, so they stand for themselves.
+    for id in ["one", "two"] {
+        shop.ensure(&bought(id, Some("Ada-Lovelace"))).await;
+    }
+    shop.ensure(&bought("guest", None)).await;
+    let before = shop.state("one").await.balances;
+
+    for _ in 0..2 {
+        let mut position = Some(Position::default());
+        while let Some(after) = position {
+            let own = Scope::Tenant(shop.tenant.clone());
+            position = step(&shop.pool, own, after).await.unwrap();
+        }
+        assert_eq!(buyer_of(&shop, "one").await, "principal:order:one");
+        assert_eq!(buyer_of(&shop, "two").await, "principal:order:two");
+        assert_eq!(buyer_of(&shop, "guest").await, "principal:cart:cart-guest");
+        assert_eq!(shop.state("one").await.balances, before);
+        shop.replay_matches().await;
+    }
+}

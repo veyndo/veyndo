@@ -1,0 +1,67 @@
+{
+  "$id": "obligation.overdue.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+  "properties": {
+    "agreementId": {
+      "type": "string"
+    },
+    "creditor": {
+      "type": "string"
+    },
+    "debtor": {
+      "type": "string"
+    },
+    "dueAt": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nodeKey": {
+      "type": "string"
+    },
+    "obligationId": {
+      "type": "string"
+    },
+    "orderId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "step": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "agreementId",
+    "creditor",
+    "debtor",
+    "dueAt",
+    "nodeKey",
+    "obligationId",
+    "orderId",
+    "step"
+  ],
+  "title": "obligation.overdue",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "flows"
+    ],
+    "kind": "obligation.overdue",
+    "producers": [
+      {
+        "component": "orders",
+        "crate": "veyndo-orders",
+        "source": "sql-trigger",
+        "type": "ObligationChanged"
+      }
+    ],
+    "version": 1
+  }
+}

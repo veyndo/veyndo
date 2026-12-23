@@ -1,4 +1,5 @@
 /** Server-owned transitions: one source for permitted actions, labels, business guards, what the order still owes and which of it is confirmed here. */
+import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
@@ -11,6 +12,10 @@ export type OrderAction = {
   enabled: boolean;
   reason?: string;
   deliveryIndex?: number;
+  /** The most the shop can still record as paid back. */
+  amountMinor?: number;
+  /** The withdrawal whose goods arrived. */
+  returnId?: string;
 };
 /** One step of the order's agreement that is neither done nor cancelled. */
 export type OpenObligation = {
@@ -20,6 +25,8 @@ export type OpenObligation = {
   state: string;
   recorded: boolean;
   confirm?: StepConfirmation;
+  /** What a refund still has to pay back. */
+  owed?: { amountMinor: number; currency: string };
 };
 /** What records a step that is ready and that no payment, parcel or return settles. */
 export type StepConfirmation =
@@ -89,6 +96,16 @@ export default function OrderWorkflow({
               {open.map((entry) => (
                 <li key={entry.nodeKey}>
                   {step(entry)}
+                  {entry.owed && (
+                    <strong>
+                      {" "}
+                      {formatMinorUnits(
+                        entry.owed.amountMinor,
+                        entry.owed.currency,
+                        locale,
+                      )}
+                    </strong>
+                  )}
                   {entry.recorded && (
                     <small> · {o("obligationRecorded")}</small>
                   )}

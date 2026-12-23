@@ -18,7 +18,10 @@ import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
+import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
 import { recordKinds, type OverviewData } from "./business-overview";
+import OffersPanel from "./OffersPanel";
+import WriteAuthorityPanel from "./WriteAuthorityPanel";
 import { useRecordText } from "./record-i18n";
 import { recordHeading } from "./RecordDirectory";
 import type { RecordKind } from "./record-lists";
@@ -117,6 +120,15 @@ function publishedTariff(draft?: TariffDraft) {
   };
 }
 
+/** How often a usage line is billed, with the word for each. Without one the merchant closes its periods. */
+const BILLING_PERIODS = [
+  ["day", "billedDaily"],
+  ["week", "billedWeekly"],
+  ["month", "billedMonthly"],
+  ["quarter", "billedQuarterly"],
+  ["year", "billedYearly"],
+] as const;
+
 export default function ModularCommerceManager({
   request,
   headers,
@@ -124,9 +136,12 @@ export default function ModularCommerceManager({
   focusedModelId,
   selectBusinessModel,
   activeModels,
+  settings,
   onOpenRecords,
 }: {
   request: RequestFn;
+  /** The member may read what the shop sells and how it writes its records, and change it when `write` is set. */
+  settings?: { write: boolean };
   /** The saved choice of business models, rendered from the published ones. */
   activeModels?: (published: DynamicModelSummary[]) => ReactNode;
   headers?: Record<string, string>;
@@ -164,6 +179,7 @@ export default function ModularCommerceManager({
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [modelsList, setModelsList] = useState<DynamicModelSummary[]>([]);
+  const [published, setPublished] = useState(0);
   const [customJson, setCustomJson] = useState("");
 
   const loadOverview = useCallback(async () => {
@@ -200,6 +216,10 @@ export default function ModularCommerceManager({
     {},
   );
   const [tariffs, setTariffs] = useState<Record<string, TariffDraft>>({});
+  const [billingPeriods, setBillingPeriods] = useState<Record<string, string>>(
+    {},
+  );
+  const [relations, setRelations] = useState<ModelRelation[]>([]);
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
   const capacityLines = (id: string) =>
@@ -207,6 +227,10 @@ export default function ModularCommerceManager({
       .find((model) => model.id === id)
       ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
     [];
+  const modelName = (id: string) =>
+    PROFILES.includes(id as ProfileOptionId)
+      ? profileName(id as ProfileOptionId)
+      : (modelsList.find((item) => item.id === id)?.title ?? id);
   const selected = modelsList.find((item) => item.id === profile);
   const composition = {
     rootId: compositionId,
@@ -230,11 +254,18 @@ export default function ModularCommerceManager({
           return tariff ? [[line.lineId, tariff]] : [];
         }),
       ),
+      billingPeriods: Object.fromEntries(
+        modelLines(id).flatMap((line) => {
+          const period = billingPeriods[id + ":" + line.lineId];
+          return period ? [[line.lineId, period]] : [];
+        }),
+      ),
       resources: capacityLines(id).flatMap((line) => {
         const resourceKey = bindings[id + ":" + line.lineId]?.trim();
         return resourceKey ? [{ lineId: line.lineId, resourceKey }] : [];
       }),
     })),
+    relations: between(relations, selection),
   };
   const compositionKey = JSON.stringify(composition);
   type Review = {
@@ -251,6 +282,7 @@ export default function ModularCommerceManager({
     try {
       const val = await fn();
       onOk(val);
+      setPublished((count) => count + 1);
       void loadOverview();
     } catch (e) {
       const stated = planReasons(e);
@@ -287,6 +319,14 @@ export default function ModularCommerceManager({
         </Notice>
       )}
       {activeModels?.(modelsList)}
+      {settings && (
+        <OffersPanel
+          request={request}
+          canWrite={settings.write}
+          changed={published}
+          onChanged={() => void loadOverview()}
+        />
+      )}
 
       {overview && (
         <section className="panel" aria-label={m("overviewHeading")}>
@@ -481,10 +521,7 @@ export default function ModularCommerceManager({
                     )
                   }
                 />
-                {PROFILES.includes(item.id as ProfileOptionId)
-                  ? profileName(item.id as ProfileOptionId)
-                  : (item.title ?? item.id)}{" "}
-                · {item.version}
+                {modelName(item.id)} · {item.version}
                 <small>
                   {item.offerPlan?.lines
                     ?.map((line) => line.commitment)
@@ -542,6 +579,25 @@ export default function ModularCommerceManager({
                       />
                     </label>
                   ))}
+                  <label>
+                    {m("billedPeriod")}
+                    <select
+                      value={billingPeriods[key] ?? ""}
+                      onChange={(event) =>
+                        setBillingPeriods({
+                          ...billingPeriods,
+                          [key]: event.target.value,
+                        })
+                      }
+                    >
+                      <option value="">{m("billedByHand")}</option>
+                      {BILLING_PERIODS.map(([period, word]) => (
+                        <option key={period} value={period}>
+                          {m(word)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </fieldset>
               );
             }),
@@ -570,6 +626,12 @@ export default function ModularCommerceManager({
             onBound={setBoundApps}
           />
         )}
+        <ModelRelations
+          parts={selection.map((id) => ({ id, label: modelName(id) }))}
+          relations={relations}
+          disabled={busy}
+          onChange={setRelations}
+        />
         <div className="field-row">
           <label>
             {m("composeId")}
@@ -652,6 +714,7 @@ export default function ModularCommerceManager({
                     setBindings({});
                     setBoundApps([]);
                     setPriceProducts({});
+                    setRelations([]);
                     setReview(undefined);
                   },
                 )
@@ -709,6 +772,10 @@ export default function ModularCommerceManager({
           </Button>
         </div>
       </section>
+
+      {settings && (
+        <WriteAuthorityPanel request={request} canWrite={settings.write} />
+      )}
 
       {selected && (
         <DynamicModelWorkspace

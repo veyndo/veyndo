@@ -105,6 +105,8 @@ def flow_story(north, south, server, person, indexed, passed):
     group = '/pipeline/nodes/0/condition/values/0'
     seen = refused(north, 'flow', 'wholesale_note', revision, group, 'shopValue')
     finding = next(f for f in seen['findings'] if f['pointer'] == group)
+    # Saving named the group after its id, and that name would give the id away.
+    assert finding['excerpt'] == f"input:customerGroup:group_{GROUP['id']}", finding
     assert finding['input'] == 'customerGroup' and not finding['releasable'], finding
     assert set(seen['stays']) == {'/active', '/actor'}, seen['stays']
     card = {**CARD, 'title': {'de-DE': 'Hinweis für Bestellungen einer Kundengruppe'}, 'description': {}}
@@ -126,9 +128,11 @@ def flow_story(north, south, server, person, indexed, passed):
     assert 'group' in missing['detail'], missing
     south.take(made['id'], made['digest'], {'group': 'no_such_group'}, expected=400)
     taken = south.take(made['id'], made['digest'], {'group': 'business'})['taken']
-    flows = {f['id']: f['data'] for f in south.call('/api/automation', session=south.stage)['flows']}
-    mine = flows[taken['targetId']]
-    assert mine['active'] is False and mine['pipeline']['nodes'][0]['condition']['values'] == ['business'], mine
+    there = south.call('/api/automation', session=south.stage)
+    mine = next(f['data'] for f in there['flows'] if f['id'] == taken['targetId'])
+    # The value the person chose is an input of this shop now, under a name of its own.
+    assert mine['active'] is False and mine['pipeline']['nodes'][0]['condition']['values'] == ['input:customerGroup:group_business'], mine
+    assert {i['id']: i['data'] for i in there['inputs']} == {'group_business': {'kind': 'customerGroup', 'value': 'business'}}, there['inputs']
     assert taken['targetId'] not in {f['id'] for f in south.call('/api/automation')['flows']}, 'The flow reached the live shop'
     assert south.take(made['id'], made['digest'], {'group': 'business'})['replayed'] is True
     # Deleted by a person, the flow can be taken over once more; its first record does not stand in the way.
@@ -138,9 +142,10 @@ def flow_story(north, south, server, person, indexed, passed):
     assert again['replayed'] is False and again['taken']['targetId'] == taken['targetId'], again
     assert [t['capability'] for t in south.call(BASE)['taken']].count(made['id']) == 1
     # What came from another shop is not offered again as work of this one.
-    change = next(c for c in south.call(f'/api/environments/{south.environment}/diff')['changes'] if taken['targetId'] in c['key'])
-    south.call(f'/api/environments/{south.environment}/release',
-               {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]})
+    changes = south.call(f'/api/environments/{south.environment}/diff')['changes']
+    wanted = [{'key': c['key'], 'digest': c['digest']} for c in changes if taken['targetId'] in c['key'] or c['key'].startswith('input:')]
+    assert len(wanted) == 2, changes
+    south.call(f'/api/environments/{south.environment}/release', {'approve': True, 'selections': wanted})
     live = {f['id']: str(f['revision']) for f in south.call('/api/automation')['flows']}
     again = {'kind': 'flow', 'id': taken['targetId'], 'version': live[taken['targetId']]}
     south.call(BASE + '/reviews', again)

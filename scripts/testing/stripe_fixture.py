@@ -86,13 +86,17 @@ class Handler(BaseHTTPRequestHandler):
         with state.lock:
             state.calls.append({'method': method, 'path': split.path, 'params': params, 'account': account, 'key': key, 'auth': self.headers.get('Authorization', ''), 'version': self.headers.get('Stripe-Version')})
             replay = (account, key)
-            if key and replay in state.replays:
+            swallow = state.behavior.pop('swallow:' + split.path, None)
+            if swallow:
+                # The request never reached Stripe: nothing happened and no key was seen.
+                code, value = 500, {'error': {'type': 'api_error'}}
+            elif key and replay in state.replays:
                 code, value = state.replays[replay]
             else:
                 code, value = route(state, method, split.path, params, account)
                 if key and code < 500:
                     state.replays[replay] = (code, value)
-            lose = state.behavior.pop('lose:' + split.path, None)
+            lose = state.behavior.pop('lose:' + split.path, None) if method == 'POST' else None
         if lose:
             # The effect happened but the reply is lost: the provider must reconcile with the same key.
             self.reply(500, {'error': {'type': 'api_error'}})
@@ -160,6 +164,12 @@ def intents(state, method, path, p, account):
         code, value = create_intent(state, p, account)
         pi = list(state.intents.values())[-1]
         return (code, value) if code != 200 else (200, view(state, pi))
+    if path == '/v1/payment_intents':
+        found = [view(state, pi) for pi in reversed(state.intents.values()) if pi['_account'] == account
+                 and int(p.get('created[gte]', 0)) <= pi['created'] <= int(p.get('created[lte]', time.time()))]
+        after = next((n + 1 for n, pi in enumerate(found) if pi['id'] == p.get('starting_after')), 0)
+        limit = min(int(p.get('limit', 10)), state.behavior.get('page', 100))
+        return 200, {'object': 'list', 'data': found[after:after + limit], 'has_more': len(found) > after + limit}
     pi = owned(state, account, parts[3])
     if not pi:
         return error(404, 'invalid_request_error', 'resource_missing')

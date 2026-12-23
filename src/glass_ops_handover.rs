@@ -93,13 +93,16 @@ async fn export_http(
     ))
 }
 
+/// Registers the shop's own price rules of a bundle. A rule of an app arrives with its app, whose package is
+/// reviewed and approved in the target shop; the second answer names those.
 async fn import_handover_evaluators(
     store: &veyndo_kernel::store::PgKernelStore,
     registry: &std::sync::Arc<std::sync::RwLock<KernelRegistry>>,
     tenant: &str,
     evaluators: &[Value],
-) -> Result<usize> {
+) -> Result<(usize, Vec<String>)> {
     let mut count = 0usize;
+    let mut of_apps = Vec::new();
     for ev_val in evaluators {
         let obj = ev_val.as_object();
         let port_id = obj
@@ -126,6 +129,10 @@ async fn import_handover_evaluators(
         if runtime_kind == "wasm"
             && let Some(wat) = source_wat
         {
+            if crate::apps::price_rules::free_name(port_id).is_err() {
+                of_apps.push(format!("{port_id}@{version}"));
+                continue;
+            }
             register_wasm_evaluator_persistent(
                 store,
                 registry,
@@ -140,7 +147,7 @@ async fn import_handover_evaluators(
             count += 1;
         }
     }
-    Ok(count)
+    Ok((count, of_apps))
 }
 
 async fn import_http(
@@ -156,7 +163,7 @@ async fn import_http(
     let store = crate::modular_commerce::kernel_store_for_app(&a);
     let registry = crate::modular_commerce::host_kernel_registry();
 
-    let imported_evaluators =
+    let (imported_evaluators, rules_of_apps) =
         import_handover_evaluators(&store, registry, &t, &bundle.evaluators).await?;
 
     let mut imported_pools = 0usize;
@@ -211,6 +218,7 @@ async fn import_http(
         "experienceDigests": experiences.digests,
         "pendingDeployments": experiences.pending,
         "refusedExperiences": experiences.refused,
+        "priceRulesOfApps": rules_of_apps,
         "requiresRuntimeLlm": false,
     })))
 }

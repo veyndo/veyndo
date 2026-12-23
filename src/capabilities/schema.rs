@@ -166,13 +166,13 @@ fn merchant_properties(name: &str) -> Option<Value> {
             json!({"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"data":{"type":"object"}})
         }
         "automation.save" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
         }
         "automation.delete" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
         }
         "automation.dependencies" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"}})
         }
         "automation.preview" | "automation.import" => json!({"condition":{"type":"object"}}),
         "automation.compare_history" => {
@@ -210,7 +210,9 @@ fn merchant_properties(name: &str) -> Option<Value> {
         }
         "merchant.customer.save" => json!({"id":{"type":"string"},"customer":{"type":"object"}}),
         "merchant.order.transition" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"kind":{"type":"string","enum":["order","payment","delivery"]},"state":{"type":"string"},"trackingCode":{"type":"string"},"trackingUrl":{"type":"string","format":"uri"},"requestKey":{"type":"string"},"action":{"type":"string"},"deliveryIndex":{"type":"integer","minimum":0}})
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"kind":{"type":"string","enum":["order","payment","delivery","return"]},"state":{"type":"string"},"trackingCode":{"type":"string"},"trackingUrl":{"type":"string","format":"uri"},"requestKey":{"type":"string"},"action":{"type":"string"},"deliveryIndex":{"type":"integer","minimum":0},
+                "amountMinor":{"type":"integer","minimum":1,"description":"With kind payment and state refunded: what the shop paid back itself, without a payment provider."},
+                "returnId":{"type":"string","description":"With kind return and state received: the withdrawal whose goods are back."}})
         }
         "merchant.order.note" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"text":{"type":"string","maxLength":4000}})

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consumer_requests SET state='completed',revision=revision+1,data=data||jsonb_build_object('reviewedAt',now()::text,'reviewedBy','guest') WHERE tenant=$1 AND id=$2 RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "consumer_requests",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a88835e06a8e35379f65badfa32d0d98c84661dba32ec3ce9f78bad7cc68ab55"
+}

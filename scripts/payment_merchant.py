@@ -6,6 +6,7 @@ from testing.app_approval import consent
 from testing import kernel_ledger
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
+from testing.runtime import free_port
 import copy, csv, hashlib, hmac, io, json, os, pathlib, subprocess, time, urllib.error, urllib.request, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -13,7 +14,8 @@ SECRET = 'synthetic-merchant-provider-credential-456'
 APP = 'merchant_fixture'
 CARD = 'merchant-fixture-card'
 READER = 'merchant-fixture-reader'
-BASE = 'http://127.0.0.1:8796'
+PORT = free_port()
+BASE = f'http://127.0.0.1:{PORT}'
 AH = {'Authorization': 'Bearer ' + os.environ['MERCHANT_TOKEN'], 'x-tenant': 'workshop'}
 PASSWORD = 'Synthetic-subscriber-2026!'
 
@@ -363,7 +365,7 @@ def terminal(fixture):
 
 fixture = Fixture(SECRET)
 cfg = {'url': fixture.url, 'token': SECRET, 'environment': 'contract-fixture', 'approvalOrigins': ['https://provider.example.test']}
-env = {**os.environ, 'BIND_ADDR': '127.0.0.1:8796', 'PAYMENT_SERVICES': json.dumps({APP: {'1.0.0': cfg}}), 'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
+env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{PORT}', 'PAYMENT_SERVICES': json.dumps({APP: {'1.0.0': cfg}}), 'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
 ROOT.joinpath('artifacts').mkdir(exist_ok=True)
 log = open(ROOT / 'artifacts/payment-merchant.log', 'w')
 server = None

@@ -8,10 +8,10 @@ const words = {
     "Proponer un experimento",
   ],
   suggestIntro: [
-    "Prefill the form from your shop's live payments of the last 30 days. Nothing is saved until you register the experiment.",
-    "Füllt das Formular aus den echten Zahlungen deines Shops der letzten 30 Tage vor. Gespeichert wird erst, wenn du das Experiment registrierst.",
-    "Préremplit le formulaire à partir des paiements réels des 30 derniers jours. Rien n’est enregistré avant que vous n’enregistriez l’expérience.",
-    "Rellena el formulario con los pagos reales de los últimos 30 días. No se guarda nada hasta que registres el experimento.",
+    "Counts what your shop observed in the last 30 days and prefills the form when an experiment could answer it. Nothing is saved until you register the experiment.",
+    "Zählt, was dein Shop in den letzten 30 Tagen beobachtet hat, und füllt das Formular aus, wenn ein Experiment darauf antworten kann. Gespeichert wird erst, wenn du das Experiment registrierst.",
+    "Compte ce que votre boutique a observé sur 30 jours et préremplit le formulaire si une expérience peut y répondre. Rien n’est enregistré avant que vous n’enregistriez l’expérience.",
+    "Cuenta lo que tu tienda observó en los últimos 30 días y rellena el formulario si un experimento puede responderlo. No se guarda nada hasta que registres el experimento.",
   ],
   suggestButton: [
     "Suggest from shop figures",
@@ -74,10 +74,10 @@ const words = {
     "Adoptar por sí solo un diseño demostrado",
   ],
   autoApplyHint: [
-    "Only if the final readout proves an uplift, the tested layout becomes the fixed layout of the shop. Otherwise the shop stays as it is.",
-    "Nur wenn die Endauswertung einen Zuwachs beweist, wird das getestete Layout zum festen Layout des Shops. Sonst bleibt der Shop, wie er ist.",
-    "Seulement si le résultat final prouve un gain, la mise en page testée devient la mise en page fixe de la boutique. Sinon rien ne change.",
-    "Solo si el resultado final demuestra una mejora, el diseño probado pasa a ser el diseño fijo de la tienda. Si no, la tienda queda como está.",
+    "Needs a goal. Only if the final readout proves an uplift and the goal’s budget covers it, the tested layout becomes the fixed layout of the shop and is watched. Otherwise the shop stays as it is.",
+    "Braucht ein Ziel. Nur wenn die Endauswertung einen Zuwachs beweist und das Budget des Ziels reicht, wird das getestete Layout zum festen Layout des Shops und danach beobachtet. Sonst bleibt der Shop, wie er ist.",
+    "Nécessite un objectif. Seulement si le résultat final prouve un gain et si le budget de l’objectif suffit, la mise en page testée devient celle de la boutique, puis elle est surveillée. Sinon rien ne change.",
+    "Necesita un objetivo. Solo si el resultado final demuestra una mejora y el presupuesto del objetivo alcanza, el diseño probado pasa a ser el de la tienda y después se vigila. Si no, la tienda queda como está.",
   ],
   badgeAuto: [
     "Runs by itself",

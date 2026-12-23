@@ -123,6 +123,34 @@ impl EffectAdapterPort for HttpPspAdapter {
     }
 }
 
+/// The same new principal, saved by eight transactions at once, is one principal at its first revision for all of them.
+#[tokio::test]
+async fn concurrent_first_saves_of_one_principal_pg() {
+    let store = connect_store().await;
+    for _ in 0..60 {
+        let id = format!("goal:{}", uuid::Uuid::new_v4());
+        let mut saves = JoinSet::new();
+        for _ in 0..8 {
+            let (store, id) = (store.clone(), id.clone());
+            saves.spawn(async move {
+                store
+                    .upsert_principal(&Principal {
+                        tenant: "t-same-principal".into(),
+                        id: id.clone(),
+                        party_ref: id,
+                        display_kind: "goal".into(),
+                        active: true,
+                        revision: 1,
+                    })
+                    .await
+            });
+        }
+        for saved in saves.join_all().await {
+            assert_eq!(saved.expect("save the same principal").revision, 1);
+        }
+    }
+}
+
 #[tokio::test]
 async fn concurrent_last_allocation_and_workerless_ttl_pg() {
     let store = connect_store().await;

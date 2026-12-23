@@ -19,23 +19,23 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 42 | 4 | 0 |
-| [Shop](shop.md) | 48 | 9 | 2 |
+| [Shop](shop.md) | 47 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
 | [Pricing](pricing.md) | 9 | 9 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
-| [Customers](customers.md) | 33 | 12 | 0 |
-| [Orders](orders.md) | 40 | 22 | 0 |
-| [Payments](payments.md) | 42 | 11 | 0 |
+| [Customers](customers.md) | 34 | 12 | 0 |
+| [Orders](orders.md) | 46 | 28 | 0 |
+| [Payments](payments.md) | 44 | 11 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 106 | 9 | 1 |
-| [Intelligence](intelligence.md) | 63 | 49 | 0 |
+| [Apps](apps.md) | 98 | 9 | 1 |
+| [Intelligence](intelligence.md) | 63 | 53 | 0 |
 | [Studio](studio.md) | 43 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
-| [Host](host.md) | 61 | 22 | 1 |
+| [Host](host.md) | 62 | 22 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -138,6 +138,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`checkout.select`](checkout.md#tool-checkout-select) | checkout | shopper | yes | medium | no |
 | [`commerce.agreements.bind`](orders.md#tool-commerce-agreements-bind) | orders | merchant | yes | medium | no |
 | [`commerce.agreements.settle`](orders.md#tool-commerce-agreements-settle) | orders | merchant | yes | low | no |
+| [`commerce.authority.check`](orders.md#tool-commerce-authority-check) | orders | merchant | no | low | no |
+| [`commerce.authority.switch`](orders.md#tool-commerce-authority-switch) | orders | merchant | yes | medium | no |
+| [`commerce.authority.take_over`](orders.md#tool-commerce-authority-take_over) | orders | merchant | yes | low | no |
 | [`commerce.capacity.pool.save`](inventory.md#tool-commerce-capacity-pool-save) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.release`](inventory.md#tool-commerce-capacity-release) | inventory | merchant | yes | low | no |
 | [`commerce.capacity.reserve`](inventory.md#tool-commerce-capacity-reserve) | inventory | merchant | yes | low | no |
@@ -160,6 +163,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.metering.rate`](pricing.md#tool-commerce-metering-rate) | pricing | merchant | yes | low | no |
 | [`commerce.metering.record`](pricing.md#tool-commerce-metering-record) | pricing | merchant | yes | low | no |
 | [`commerce.models.compile`](orders.md#tool-commerce-models-compile) | orders | merchant | yes | low | no |
+| [`commerce.offers.list`](orders.md#tool-commerce-offers-list) | orders | merchant | no | low | no |
+| [`commerce.offers.revise`](orders.md#tool-commerce-offers-revise) | orders | merchant | yes | medium | no |
+| [`commerce.offers.withdraw`](orders.md#tool-commerce-offers-withdraw) | orders | merchant | yes | medium | no |
 | [`commerce.reconcile`](orders.md#tool-commerce-reconcile) | orders | merchant | no | low | no |
 | [`commerce.records.list`](orders.md#tool-commerce-records-list) | orders | merchant | no | low | no |
 | [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |
@@ -188,6 +194,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`knowledge.domain.search`](intelligence.md#tool-knowledge-domain-search) | intelligence | merchant | no | low | no |
 | [`knowledge.experiment.create`](intelligence.md#tool-knowledge-experiment-create) | intelligence | merchant | yes | medium | yes |
 | [`knowledge.experiment.finish`](intelligence.md#tool-knowledge-experiment-finish) | intelligence | merchant | yes | medium | yes |
+| [`knowledge.experiment.publish`](intelligence.md#tool-knowledge-experiment-publish) | intelligence | merchant | yes | high | yes |
 | [`knowledge.experiment.report`](intelligence.md#tool-knowledge-experiment-report) | intelligence | merchant | no | low | no |
 | [`knowledge.experiment.start`](intelligence.md#tool-knowledge-experiment-start) | intelligence | merchant | yes | high | yes |
 | [`knowledge.experiment.stop`](intelligence.md#tool-knowledge-experiment-stop) | intelligence | merchant | yes | medium | yes |
@@ -195,6 +202,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`knowledge.experiments`](intelligence.md#tool-knowledge-experiments) | intelligence | merchant | no | low | no |
 | [`knowledge.external`](intelligence.md#tool-knowledge-external) | intelligence | merchant | no | medium | no |
 | [`knowledge.extract`](intelligence.md#tool-knowledge-extract) | intelligence | merchant | yes | low | no |
+| [`knowledge.goal.close`](intelligence.md#tool-knowledge-goal-close) | intelligence | merchant | yes | medium | yes |
+| [`knowledge.goal.create`](intelligence.md#tool-knowledge-goal-create) | intelligence | merchant | yes | high | yes |
+| [`knowledge.goals`](intelligence.md#tool-knowledge-goals) | intelligence | merchant | no | low | no |
 | [`knowledge.graph`](intelligence.md#tool-knowledge-graph) | intelligence | merchant | no | low | no |
 | [`knowledge.preview`](intelligence.md#tool-knowledge-preview) | intelligence | merchant | no | low | no |
 | [`knowledge.product`](intelligence.md#tool-knowledge-product) | intelligence | merchant | no | low | no |
