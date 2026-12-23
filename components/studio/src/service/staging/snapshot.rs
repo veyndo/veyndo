@@ -99,11 +99,8 @@ pub async fn snapshot(
         data.unwrap_or_else(|| json!(default_machine())),
     );
     documents::snapshot(tx, t, &mut result).await?;
-    // What a simulated business listed or opened stays in the sandbox.
-    result.retain(|key, _| {
-        !key.split_once(':')
-            .is_some_and(|(_, id)| is_simulated_record(id))
-    });
+    // What a simulated business listed, offered or opened stays in the sandbox. An offer names the model it sells.
+    result.retain(|key, _| !key.split(':').any(is_simulated_record));
     Ok(Value::Object(result))
 }
 /// A document's string ID.

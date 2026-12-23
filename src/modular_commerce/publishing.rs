@@ -6,9 +6,9 @@ use super::{
     App, BusinessModelProfile, BusinessModelRef, CompileModelReq, HandoverExportReq, Json,
     KernelModelDef, KernelModelLock, KernelObligationNode, KernelObligationState,
     KernelOfferVersion, PgKernelStore, RequestContext, Result, State, Value, bad,
-    build_custom_profile_from_stored, build_custom_profile_version, canonical_sha256,
-    compiled_profile, composition_obligations, conflict, internal, json, load_builtin_profile,
-    map_kernel_err, merchant, order_store, published_model, relations, sale,
+    build_custom_profile_version, canonical_sha256, compiled_profile, composition_obligations,
+    conflict, internal, json, load_builtin_profile, map_kernel_err, merchant, order_store,
+    published_model, relations, sale, shop_settings,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -465,6 +465,7 @@ pub(super) async fn exec_compile_models(
 fn exported_profile(
     req: &HandoverExportReq,
     stored: &[order_store::StoredModelDefinition],
+    sales: &Sales,
 ) -> Result<BusinessModelProfile> {
     let (id, version) = match (&req.profile, &req.profile_id) {
         (Some(stated), _) => (&stated.id, Some(&stated.version)),
@@ -472,7 +473,7 @@ fn exported_profile(
         (None, None) => return Err(bad("Either profile or profileId is required")),
     };
     let own = match version {
-        None => build_custom_profile_from_stored(stored, id)?,
+        None => sales.profile(stored, id)?,
         Some(v) if stored.iter().any(|d| (&d.model_id, &d.version) == (id, v)) => {
             build_custom_profile_version(stored, id, &format!("={v}"))?
         }
@@ -512,10 +513,12 @@ pub(super) async fn handover_export_http(
     policy
         .can_publish_production(req.operator_approved)
         .map_err(bad)?;
+    let (settings, _) = shop_settings(&a.core, &t).await?;
     let mut tx = a.core.db.begin().await?;
     let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    let sales = Sales::read(&mut tx, &t, &stored, &settings.active_business_models).await?;
     tx.commit().await?;
-    let profile = exported_profile(&req, &stored)?;
+    let profile = exported_profile(&req, &stored, &sales)?;
     let plan = ShopCapabilities::load(&a, &h, &t).await?.plan(&profile)?;
     let (portable, omitted) = portable(published_definitions(&stored)?);
     let name = format!("{}@{}", profile.id, profile.version);

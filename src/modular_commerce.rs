@@ -524,11 +524,13 @@ async fn expand_composition(
     let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
     let defs = order_store::list_model_definitions(&mut tx, t).await?;
+    // A combined offer is made from what the shop sells, in the version every channel shows.
+    let sales = Sales::read(&mut tx, t, &defs, &settings.active_business_models).await?;
     tx.commit().await?;
     let mut profiles = Vec::new();
     let mut products = BTreeMap::new();
     for reference in &req.compose_profiles {
-        let mut profile = match build_custom_profile_from_stored(&defs, &reference.id)? {
+        let mut profile = match sales.profile(&defs, &reference.id)? {
             Some(p) => p,
             None => load_builtin_profile(&reference.id)?,
         };

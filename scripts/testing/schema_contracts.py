@@ -23,6 +23,7 @@ NO_BODY = {
     'POST /api/knowledge/reindex': 'queues the shop reindex',
     'POST /api/merchant/commerce/authority/take-over': 'gives the records of the shop their agreements',
     'POST /api/merchant/supply/proposal': 'computes the reorder proposal of the shop',
+    'POST /api/releases': 'records what the live shop runs',
     'POST /api/search/order': 'lists orders like the GET form',
     'POST /channel-preview/end': 'ends the preview cookie',
     'POST /store-api/navigation': 'returns the navigation like the GET form',

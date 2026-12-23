@@ -37,10 +37,20 @@ impl Shop {
             .connect(&url)
             .await
             .expect("runtime login");
-        Self {
+        let shop = Self {
             pool: ScopedPool::new(raw, true),
             tenant: format!("port-{name}-{}", uuid::Uuid::new_v4().simple()),
-        }
+        };
+        // What happens to an agreement is announced to the shop, so there has to be one.
+        scoped(Scope::System, async {
+            let mut tx = shop.pool.begin().await.expect("system transaction");
+            let created =
+                veyndo_core::store::provisioning::create(&mut tx, &shop.tenant, "Port shop").await;
+            assert!(created.expect("shop"), "the shop is new");
+            tx.commit().await.expect("commit");
+        })
+        .await;
+        shop
     }
 
     fn neighbour(&self) -> Self {

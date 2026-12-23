@@ -180,7 +180,9 @@ def written_rule():
         answer = req(EXPORT, {"profile": profile, "operatorApproved": True}, headers=owner, expected=409)
         assert "is not published in this shop" in answer["errors"][0]["detail"], answer
     # A prerelease is sold on no channel until the settings name it; a release is sold without that.
-    early = req(COMPILE, publication(model("early", "1.0.0-beta.1")), headers=owner)
+    sells = {"commitments": [{"lineId": "seat", "resourceType": "catalog_product", "commitment": "grant_access", "charge": "once", "requiresSlot": False, "timing": "advance"}]}
+    beta = {**model("early", "1.0.0-beta.1", values=sells), "parameters": {"commitments": {"valueType": "array", "required": True}}}
+    early = req(COMPILE, publication(beta), headers=owner)
     for channel in CHANNELS:
         answer = req(f"/api/merchant/commerce/tasks/early/{channel}", headers=owner, expected=400)
         assert "Unknown business-model profile" in answer["errors"][0]["detail"], answer
@@ -189,7 +191,12 @@ def written_rule():
     settings = req("/api/merchant/commerce", headers=owner)
     settings["data"]["activeBusinessModels"] = [{"id": "early", "version": "1.0.0-beta.1"}]
     req("/api/merchant/commerce", settings, headers=owner, method="PUT")
-    assert set(plan_digests("early", owner, public).values()) == {early["planDigest"]}
+    named = plan_digests("early", owner, public)
+    assert set(named.values()) == {early["planDigest"]}, (named, early["planDigest"], released["planDigest"])
+    # A combined offer is made from the version the shop sells, not from another one it once published.
+    for version, expected in (("0.9.0", 409), ("1.0.0-beta.1", 200)):
+        combined = {"rootId": "early-combined", "versionReq": "=1.0.0", "definitions": [], "composeProfiles": [{"id": "early", "version": version}], "previewOnly": True}
+        req(COMPILE, combined, headers=owner, expected=expected)
     check("INV3 Every digest follows the written rule for small, large and negative numbers and for text; an export hands over published content only")
 
 
