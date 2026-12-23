@@ -35,14 +35,15 @@ const studio: ShopOffer = {
       commitment: "reserve_window",
       resourceType: "capacity_window",
       product: "ROOM-1",
-      accessTerms: { days: null, maxUses: null },
+      accessTerms: { days: null, maxUses: null, afterFullRefund: "stays" },
     },
     {
       lineId: "course:access",
       commitment: "grant_access",
       resourceType: "entitlement",
       product: "PASS-1",
-      accessTerms: { days: 30, maxUses: 5 },
+      productName: "Open bench, one month",
+      accessTerms: { days: 30, maxUses: 5, afterFullRefund: "stays" },
     },
   ],
   versions: [
@@ -102,8 +103,10 @@ describe("offers of the shop", () => {
       "studio-day 1.0.0On sale€42.02Name, price and terms: version 2 of 2",
     );
     expect(entry).toHaveTextContent(
-      "Grant access: PASS-1 · 30 days of access · 5 uses",
+      "Grant access: Open bench, one month PASS-1 · 30 days of access · 5 uses · stays after a full refund",
     );
+    // A product the catalogue does not name keeps its number alone.
+    expect(entry).toHaveTextContent(/: ROOM-1(?! ROOM)/);
     expect(entry).not.toHaveTextContent(/course:access|offer:/);
     fireEvent.click(
       within(entry).getByRole("button", {
@@ -113,12 +116,17 @@ describe("offers of the shop", () => {
     const publish = screen.getByRole("button", { name: "Publish version 3" });
     expect(publish).toBeDisabled();
     const access = screen.getByRole("group", { name: "Grant access" });
-    fireEvent.change(within(access).getByLabelText(/^Product that sets/), {
-      target: { value: "PASS-2" },
-    });
+    const pass = within(access).getByLabelText(/^Product that sets/);
+    expect(pass).toHaveAccessibleDescription("Open bench, one month");
+    fireEvent.change(pass, { target: { value: "PASS-2" } });
+    expect(pass).not.toHaveAccessibleDescription();
     fireEvent.change(within(access).getByLabelText(/^Number of uses/), {
       target: { value: "" },
     });
+    // Whether access outlives its money is the merchant's to say, and the offer shows which of the two holds.
+    const refund = within(access).getByLabelText(/^After a full refund/);
+    expect(refund).toHaveValue("stays");
+    fireEvent.change(refund, { target: { value: "ends" } });
     fireEvent.click(publish);
     await screen.findByText(
       "studio-day 1.0.0: version 3 of name, price and terms is on sale.",
@@ -130,7 +138,13 @@ describe("offers of the shop", () => {
           offerId: studio.id,
           expectedVersion: 2,
           priceProducts: { "course:access": "PASS-2" },
-          accessTerms: { "course:access": { days: 30, maxUses: null } },
+          accessTerms: {
+            "course:access": {
+              days: 30,
+              maxUses: null,
+              afterFullRefund: "ends",
+            },
+          },
           translations: {},
         },
       ],

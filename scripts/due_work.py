@@ -78,8 +78,8 @@ def kernel_id(shop, agreement):
 
 
 def closes(shop):
-    """`{(agreement, period): [(actor, total)]}` from the history of the shop."""
-    rows = json.loads(sql(f"SELECT coalesce(jsonb_agg(jsonb_build_array(agreement_id, payload->>'period_key', actor, (payload->>'total_minor')::bigint)), '[]') "
+    """`{(agreement, period): [(actor, total)]}` from the history of the shop, in the order it was written."""
+    rows = json.loads(sql(f"SELECT coalesce(jsonb_agg(jsonb_build_array(agreement_id, payload->>'period_key', actor, (payload->>'total_minor')::bigint) ORDER BY seq), '[]') "
                           f"FROM kernel_state_events WHERE tenant='{shop.tenant}' AND event_type='meter.closed'"))
     found = {}
     for agreement, period, actor, total in rows:

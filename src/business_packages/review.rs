@@ -2,8 +2,11 @@
 //! fields are in them, and every permission, price and address a person of this shop has to agree to. The same check
 //! runs again when the package is imported.
 use super::export::{CARD, card, refusal};
+use super::inputs::Inputs;
 use super::leaving::carried;
-use super::{Tx, origin, units};
+use super::origin::{self, Base};
+use super::upgrade::{self, Plan, Said, State as Became};
+use super::{Tx, units};
 use crate::auth::permit;
 use crate::foundation::App;
 use crate::modular_commerce::sharing;
@@ -19,18 +22,17 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::distribution::{Registered, signed_by};
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::document_release::{Kind, Own, Reason, Release, child, input, release, serves};
 use veyndo_core::localized::valid_locale_key;
 use veyndo_core::process_config;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
-use veyndo_host::business_package::{Fault, Files, Package, Signature, message};
+use veyndo_host::business_package::{Fault, Files, Head, Package, Signature, message};
 use veyndo_host::plan::digest;
 use veyndo_marketing::domain::flow_actions;
-use veyndo_marketing::service::configuration_writes;
 use veyndo_shop::domain::defaults::decode;
 use veyndo_shop::types::settings::Settings;
 use veyndo_studio::domain::staging_access::can_read;
-use veyndo_studio::service::catalog_import;
 use veyndo_studio::store::staging_clone::active_manifests;
 
 /// Something a person of the shop agrees to before the package is imported.
@@ -127,7 +129,7 @@ fn items<'a>(value: &'a Value, pointer: &str) -> impl Iterator<Item = (usize, &'
 }
 
 /// What a unit makes the shop do, charge or call.
-fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Result<Vec<Ask>> {
+pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Result<Vec<Ask>> {
     #[derive(Default, Deserialize)]
     #[serde(default)]
     struct Step {
@@ -308,60 +310,42 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
     })
 }
 
-/// What the shop makes of a checked package.
+/// A reason why a package cannot be imported, what it concerns and the sentence for a client without its own words.
+pub(super) type Against = (&'static str, String, String);
+
+/// What this shop is to the package as a whole.
 pub(super) struct Standing {
     pub settings: Settings,
     pub locales: units::Locales,
+    /// The version of the business the shop took over before.
+    pub base: Option<Base>,
     /// The sandbox already holds exactly this version of the business.
     pub replayed: bool,
-    /// Units the sandbox does not have, or has with the same content.
-    pub same: BTreeSet<String>,
-    /// Every reason why the package cannot be imported, each with what it concerns.
-    pub against: Vec<(&'static str, String, String)>,
+    /// Whether the package has texts in the main language of the shop, and whether its prices fit too.
+    pub speaks: bool,
+    pub fits: bool,
+    pub against: Vec<Against>,
 }
+
 impl Standing {
-    pub(super) fn admit(&self) -> Result<()> {
-        match self.against.first() {
-            Some((reason, name, detail)) => Err(conflicts(reason, name, detail.clone())),
-            None => Ok(()),
-        }
+    pub(super) fn inputs(
+        &self,
+        found: &Checked,
+        shop: &Value,
+        stated: &BTreeMap<String, String>,
+    ) -> Result<Inputs> {
+        let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
+        let asked = &found.package.head.inputs;
+        Inputs::of(asked, self.base.as_ref(), (shop, &self.locales), stated)
     }
 }
 
-/// Whether this shop has a unit as the package states it. In the place of an input it has a value or an input of its
-/// own, the same one everywhere, and fields that never leave a shop say nothing here.
-fn alike(kind: Kind, stated: &Value, there: &Value, own: &Own) -> bool {
-    fn met<'a>(
-        (stated, there): (&'a Value, &Value),
-        pointer: &str,
-        stays: &[String],
-        known: &mut BTreeMap<&'a str, String>,
-    ) -> bool {
-        match (stated, there) {
-            (Value::String(text), Value::String(value)) => match input(text) {
-                Some((_, name)) => known.entry(name).or_insert_with(|| value.clone()) == value,
-                None => text == value,
-            },
-            (Value::Array(stated), Value::Array(there)) => {
-                let mut items = stated.iter().zip(there).enumerate();
-                stated.len() == there.len()
-                    && items
-                        .all(|(at, pair)| met(pair, &child(pointer, &at.to_string()), stays, known))
-            }
-            (Value::Object(stated), Value::Object(there)) => {
-                let here = |name: &String| !stays.contains(&child(pointer, name));
-                stated.len() == there.keys().filter(|name| here(name)).count()
-                    && stated.iter().all(|(name, item)| {
-                        there.get(name).is_some_and(|there| {
-                            met((item, there), &child(pointer, name), stays, known)
-                        })
-                    })
-            }
-            (stated, there) => stated == there,
-        }
+/// Refuses an import for the first of these reasons.
+pub(super) fn admit(against: &[Against]) -> Result<()> {
+    match against.first() {
+        Some((reason, name, detail)) => Err(conflicts(reason, name, detail.clone())),
+        None => Ok(()),
     }
-    let stays = release(kind, there, &[], own).stays;
-    met((stated, there), "", &stays, &mut BTreeMap::new())
 }
 
 /// Where a package is to arrive: the live shop of the caller and one of its sandboxes, in one transaction.
@@ -381,23 +365,13 @@ pub(super) async fn standing(
 ) -> Result<Standing> {
     let head = &found.package.head;
     let settings = decode(shop.get("settings").cloned().unwrap_or_default())?;
-    let mut against: Vec<(&'static str, String, String)> = Vec::new();
-    let known = origin::all(tx, stage).await?.into_iter();
-    let known = known.filter(|k| (&k.publisher, &k.name) == (&head.publisher, &head.name));
-    let digest = found.package.digest();
-    let mut replayed = false;
-    for origin in known {
-        replayed = origin.digest == digest;
-        if !replayed {
-            against.push((
-                "version",
-                format!("{}/{}", head.publisher, head.name),
-                format!(
-                    "The shop already has version {} of this business; another version has to be merged with it",
-                    origin.version
-                ),
-            ));
-        }
+    let mut against: Vec<Against> = Vec::new();
+    let base = origin::of(tx, stage, &head.publisher, &head.name).await?;
+    let replayed = base
+        .as_ref()
+        .is_some_and(|base| base.origin.digest == found.package.digest());
+    if !replayed {
+        against.extend(succeeds(&mut *tx, live, head, base.as_ref()).await?);
     }
     let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
     let speaks = serves(Some(&head.languages), &settings.main_locale);
@@ -423,127 +397,63 @@ pub(super) async fn standing(
         ));
     }
     against.extend(requirements(h, (&mut *tx, live, stage), found, shop).await?);
-    let own = Own {
-        carried: carried(
-            found
-                .package
-                .units
-                .iter()
-                .map(|(key, value)| (key.as_str(), value)),
-        ),
-        ..Own::default()
-    };
-    let locales = units::Locales::of(&mut *tx, shop).await?;
-    let mut numbers = numbers(shop);
-    let mut same = BTreeSet::new();
-    for (key, value) in &found.package.units {
-        let Some(kind) = units::kind(key) else {
-            continue;
-        };
-        if kind == Kind::Surface {
-            against.push(("surface", key.clone(), format!("This installation builds no surface from a package yet, so {key} cannot be imported")));
-            continue;
-        }
-        let equal = if kind == Kind::Model {
-            let mut parts = sharing::release_units(value)?.into_iter();
-            let mut any = false;
-            let equal = parts.all(|(part, unit)| {
-                let there = shop.get(&part);
-                any |= there.is_some_and(|there| there.get("digest") != unit.get("digest"));
-                there == Some(&unit)
-            });
-            if any { None } else { Some(equal) }
-        } else {
-            let there = shop
-                .get(key)
-                .map(|there| units::document(kind, there, &locales));
-            match there {
-                None => Some(false),
-                Some(there) => {
-                    let arrived = units::heard(kind, value, &head.main_locale, &settings);
-                    arrived
-                        .is_some_and(|arrived| alike(kind, &arrived, &there, &own))
-                        .then_some(true)
-                }
-            }
-        };
-        match equal {
-            Some(true) => {
-                same.insert(key.clone());
-            }
-            // In another language or currency nothing fits, which is said already.
-            Some(false) if !speaks || *currency != head.currency => {}
-            Some(false) => {
-                let arrived = units::heard(kind, value, &head.main_locale, &settings);
-                let Some(arrived) = arrived else {
-                    against.push(untold(key, &settings.main_locale));
-                    continue;
-                };
-                if let Err(error) = sound(&mut *tx, kind, &arrived, &settings).await? {
-                    against.push(("invalid", key.clone(), format!("{key}: {}", error.1)));
-                }
-                let number = arrived.get("product_number").and_then(Value::as_str);
-                if let Some(number) = number.filter(|_| kind == Kind::Product)
-                    && let Some(other) = numbers.insert(number.to_owned(), key.clone())
-                {
-                    let detail = format!("{key} has the product number {number} of {other}");
-                    against.push(("number", number.to_owned(), detail));
-                }
-            }
-            None => against.push((
-                "exists",
-                key.clone(),
-                format!("This shop already has another {key}, which the package would replace"),
-            )),
-        }
-    }
     Ok(Standing {
-        locales,
+        locales: units::Locales::of(&mut *tx, shop).await?,
+        fits: speaks && *currency == head.currency,
         settings,
+        base,
         replayed,
-        same,
+        speaks,
         against,
     })
 }
 
-/// The products of a shop by their number, which only one of them may have.
-fn numbers(shop: &Map<String, Value>) -> BTreeMap<String, String> {
-    let products = shop.iter().filter(|(key, _)| key.starts_with("product:"));
-    products
-        .filter_map(|(key, product)| {
-            let number = product.get("product_number")?.as_str()?;
-            Some((number.to_owned(), key.clone()))
-        })
-        .collect()
+/// Why this version cannot follow the one the sandbox has. A version is taken over once, only a higher one follows it, and
+/// a sandbox that knows less than the live shop would take changes of the live shop for changes of the publisher.
+async fn succeeds(
+    tx: &mut Tx<'_>,
+    live: &str,
+    head: &Head,
+    base: Option<&Base>,
+) -> Result<Option<Against>> {
+    let business = format!("{}/{}", head.publisher, head.name);
+    let number = |version: &str| semver::Version::parse(version).ok();
+    let after = |one: &str, other: &str| {
+        number(one)
+            .zip(number(other))
+            .is_some_and(|(one, other)| one.cmp_precedence(&other).is_gt())
+    };
+    let known = origin::all(tx, live).await?.into_iter();
+    let known = known
+        .filter(|known| (&known.publisher, &known.name) == (&head.publisher, &head.name))
+        .map(|known| known.version);
+    let here = base.map(|base| base.origin.version.as_str());
+    for live in known {
+        if here.is_none_or(|here| after(&live, here)) {
+            let detail = format!(
+                "The live shop has version {live} of this business already; import it into a new sandbox"
+            );
+            return Ok(Some(("behind", business, detail)));
+        }
+    }
+    Ok(here.filter(|here| !after(&head.version, here)).map(|here| {
+        if after(here, &head.version) {
+            let detail = format!(
+                "The shop has version {here} of this business already; an earlier one cannot follow it"
+            );
+            ("older", business, detail)
+        } else {
+            let detail = format!(
+                "The shop has version {here} of this business with other content; a changed business needs a higher version"
+            );
+            ("version", business, detail)
+        }
+    }))
 }
 
 pub(super) fn untold(key: &str, main: &str) -> (&'static str, String, String) {
     let detail = format!("{key} has no name in {main}, the main language of this shop");
     ("language", main.to_owned(), detail)
-}
-
-/// Whether a person could save this in the shop. The owners of products, rules and promotions answer as they do for
-/// their editors; the writers of a release check every other kind themselves.
-async fn sound(
-    tx: &mut Tx<'_>,
-    kind: Kind,
-    value: &Value,
-    settings: &Settings,
-) -> Result<Result<()>> {
-    let shape = match kind {
-        Kind::Product => {
-            let checked = catalog_import::check(settings, &units::edited(value, settings));
-            return Ok(checked.map(|_| ()));
-        }
-        Kind::Rule => "rules",
-        Kind::Promotion => "promotions",
-        _ => return Ok(Ok(())),
-    };
-    let found = configuration_writes::shape(&mut **tx, shape, value, settings.languages()).await;
-    match found {
-        Err(error) if error.0.is_server_error() => Err(error),
-        found => Ok(found),
-    }
 }
 
 /// What the business needs and this shop does not have.
@@ -610,7 +520,7 @@ async fn requirements(
     Ok(lacks)
 }
 
-/// The values this shop would most likely state: the only record of a kind it has, or the input of the same name.
+/// The value this shop would most likely state: the one its own input of the same name and kind has.
 fn suggested(shop: &Value, name: &str, kind: &str) -> Option<String> {
     #[derive(Default, Deserialize)]
     #[serde(default)]
@@ -622,48 +532,54 @@ fn suggested(shop: &Value, name: &str, kind: &str) -> Option<String> {
     known.value.filter(|_| known.kind == kind)
 }
 
-fn shown(h: &RequestContext, found: &Checked, standing: &Standing, shop: &Value) -> Value {
+fn shown(
+    h: &RequestContext,
+    (found, standing): (&Checked, &Standing),
+    (inputs, plan): (&Inputs, &Plan),
+    shop: &Value,
+) -> Value {
     let head = &found.package.head;
-    // A value of the shop is shown to whoever may read its inputs.
-    let suggested = |name: &str, kind: &str| {
-        can_read(h, &format!("input:{name}"))
-            .then(|| suggested(shop, name, kind))
-            .flatten()
-    };
-    let units: Vec<Value> = found
-        .package
-        .units
-        .iter()
-        .map(|(key, value)| {
-            let title = ["name", "title", "slug"]
-                .iter()
-                .find_map(|name| value.get(name));
-            json!({
-                "key": key,
-                "kind": units::kind(key),
-                "title": title,
-                "state": if standing.same.contains(key) { "same" } else { "new" },
-            })
+    let asked = head.inputs.iter().map(|(name, kind)| {
+        let settled = inputs.settled.get(name).cloned();
+        let known = settled.is_some();
+        // A value of the shop is shown to whoever may read its inputs.
+        let suggested = settled.or_else(|| suggested(shop, name, kind));
+        let suggested = suggested.filter(|_| can_read(h, &format!("input:{name}")));
+        json!({
+            "name": name, "kind": kind, "used": found.used.get(name), "suggested": suggested, "settled": known,
         })
-        .collect();
-    let inputs = head.inputs.iter().map(|(name, kind)| {
-        json!({"name": name, "kind": kind, "used": found.used.get(name), "suggested": suggested(name, kind)})
     });
-    let against = standing
-        .against
-        .iter()
+    let against = standing.against.iter().chain(&plan.against);
+    let against = against
         .map(|(reason, name, detail)| json!({"reason": reason, "name": name, "detail": detail}));
+    let mut counts: BTreeMap<Became, usize> = BTreeMap::new();
+    for step in &plan.steps {
+        *counts.entry(step.state).or_default() += 1;
+    }
+    let settings = &standing.settings;
     json!({
         "digest": found.signature.digest,
         "publisher": head.publisher, "name": head.name, "version": head.version, "keyId": found.signature.key_id,
         "card": head.card, "software": head.software,
         "mainLocale": head.main_locale, "languages": head.languages, "currency": head.currency,
         "requires": head.requires, "sells": head.sells,
-        "inputs": inputs.collect::<Vec<_>>(),
-        "units": units,
-        "asks": found.asks,
+        "inputs": asked.collect::<Vec<_>>(),
+        "units": plan.steps,
+        "asks": plan.asks,
         "against": against.collect::<Vec<_>>(),
         "replayed": standing.replayed,
+        "upgrade": {
+            "from": standing.base.as_ref().map(|base| &base.origin.version),
+            "to": head.version,
+            "digest": plan.digest,
+            "counts": counts,
+        },
+        // What a reader needs beside the values of this shop.
+        "shop": {
+            "mainLocale": settings.main_locale,
+            "currency": settings.currencies.base_currency,
+            "languages": standing.locales.ids,
+        },
     })
 }
 
@@ -671,6 +587,15 @@ fn shown(h: &RequestContext, found: &Checked, standing: &Standing, shop: &Value)
 #[serde(deny_unknown_fields)]
 struct Asked {
     files: Files,
+    /// Values of this shop for the inputs, as far as a person stated them.
+    #[serde(default)]
+    inputs: BTreeMap<String, String>,
+    /// The side a person chose at each place both sides changed.
+    #[serde(default)]
+    decisions: Decisions,
+    /// Units that stay as they are in this shop.
+    #[serde(default)]
+    keep: BTreeSet<String>,
 }
 
 /// The live shop of the caller, once the environment is one of its own. An environment is a shop beside it, so a request
@@ -701,8 +626,15 @@ pub(super) async fn review_of(
             stage: environment,
         };
         let standing = standing(h, place, &found, &shop).await?;
+        let inputs = standing.inputs(&found, &shop, &asked.inputs)?;
+        let said = Said {
+            decisions: &asked.decisions,
+            keep: &asked.keep,
+        };
+        let meeting = (&found, &standing, &inputs);
+        let plan = upgrade::plan(a, h, &mut tx, meeting, &shop, said).await?;
         tx.rollback().await?;
-        Ok(shown(h, &found, &standing, &shop))
+        Ok(shown(h, (&found, &standing), (&inputs, &plan), &shop))
     })
     .await
 }
@@ -783,33 +715,6 @@ mod tests {
             of("/commerceHooks/source"),
             Some(json!(digest(&json!("AGFzbQ0AAQA="))))
         );
-    }
-
-    #[test]
-    fn a_unit_is_the_same_whatever_the_shop_put_in_the_place_of_an_input() {
-        let flow = |to: &str, copy: &str| {
-            json!({"name": {"en": "Bell"}, "event": "order.placed", "action": "pipeline", "pipeline": {"entry": "a", "nodes": [
-                {"kind": "action", "id": "a", "action": "note", "config": {"instruction": to}},
-                {"kind": "action", "id": "b", "action": "note", "config": {"instruction": copy}},
-            ]}})
-        };
-        let stated = flow("input:mail:office", "input:mail:office");
-        let same =
-            |stated: &Value, there: &Value| alike(Kind::Flow, stated, there, &Own::default());
-        let mut there = flow("input:mail:office_2", "input:mail:office_2");
-        there["active"] = json!(true);
-        assert!(same(&stated, &there));
-        // One name never stands for two values, and what is no input has to be the same.
-        assert!(!same(
-            &stated,
-            &flow("input:mail:office_2", "input:mail:other")
-        ));
-        assert!(!same(
-            &flow("office@example.test", "input:mail:office"),
-            &there
-        ));
-        there["event"] = json!("order.paid");
-        assert!(!same(&stated, &there));
     }
 
     #[test]

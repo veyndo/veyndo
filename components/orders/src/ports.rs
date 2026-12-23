@@ -290,11 +290,66 @@ pub fn mirror_of(agreement: &veyndo_kernel::binding::Agreement) -> String {
         .map_or_else(|| key.to_string(), |order| format!("agr_{order}"))
 }
 
+/// What somebody names when something leaves an order.
+#[derive(Clone, Copy, Debug)]
+pub enum Leaving<'a> {
+    /// Articles and their pieces. A part of an offer is named when everything that is left of it is.
+    Articles(&'a [crate::domain::returns::Quantity]),
+    /// One part of the offer the order was sold as.
+    Part(&'a str),
+}
+
+/// A part of a composed order that ends because it is withdrawn, or because the part it belongs to is.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EndingPart {
+    pub part: String,
+    /// The part it goes with; none for one that was named.
+    pub because: Option<String>,
+    /// Whether it had started. What was used up to now stays owed then.
+    pub started: bool,
+    /// Whether its price goes back. A part that started and only ends stays paid.
+    pub refunded: bool,
+    /// Whether the buyer still has something it lent.
+    pub out: bool,
+    /// The articles its lines were sold as.
+    pub articles: Vec<String>,
+    /// Its loans that never left the shop.
+    pub kept: Vec<String>,
+}
+
 /// The kernel agreement of an order: its obligations, evidence and ledger.
 ///
 /// Every method works on the caller's connection and opens no transaction of its own, so a kernel fact
 /// commits or rolls back together with the order, payment or return write it belongs to.
 pub trait OrderKernel: Send + Sync {
+    /// The parts of a composed order that end when something leaves it, the named ones first. Empty for an order without
+    /// parts and for goods that are only pieces of their part.
+    fn ending_parts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a Value,
+        leaving: Leaving<'a>,
+    ) -> PortFuture<'a, Vec<EndingPart>>;
+
+    /// Takes back the access of parts that end, whether it has started or still waits.
+    fn stop_access<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        parts: &'a [EndingPart],
+    ) -> PortFuture<'a, ()>;
+
+    /// Settles what is still open of parts that end, so that nothing waits for them, and frees the times they booked.
+    fn end_parts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        parts: &'a [EndingPart],
+    ) -> PortFuture<'a, ()>;
+
     fn store_model_lock<'a>(
         &'a self,
         conn: &'a mut PgConnection,

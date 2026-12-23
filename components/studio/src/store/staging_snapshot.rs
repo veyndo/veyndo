@@ -98,7 +98,27 @@ pub async fn upsert_translation(
     veyndo_catalog::store::staging::upsert_translation(tx, t, id, language, name, description).await
 }
 
+/// Removes the texts of a product in every language but these.
+pub async fn retain_translations(
+    tx: &mut Tx<'_>,
+    t: &str,
+    id: &str,
+    languages: &[String],
+) -> Result<()> {
+    veyndo_catalog::store::staging::retain_translations(tx, t, id, languages).await
+}
+
 /// Whether a product exists in the shop.
 pub async fn product_exists(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<bool> {
     veyndo_catalog::store::staging::product_exists(tx, t, id).await
+}
+
+/// Takes the product number from those of `ids` whose present one another product of `numbered` is about to get.
+pub async fn free_numbers(
+    tx: &mut Tx<'_>,
+    t: &str,
+    ids: &[String],
+    numbered: &[(String, String)],
+) -> Result<()> {
+    veyndo_catalog::store::staging::free_numbers(tx, t, ids, numbered).await
 }

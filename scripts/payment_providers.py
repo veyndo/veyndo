@@ -3,7 +3,7 @@
 from testing.app_approval import consent
 from testing.database import psql
 from testing import delegated_provider,kernel_ledger
-from testing.runtime import free_port
+from testing.runtime import await_ready, free_port
 import copy,hashlib,hmac,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];reference={};results={};behavior={};calls=[]
@@ -58,10 +58,7 @@ def purchase(currency="EUR"):
 started=kernel_ledger.started()
 try:
  p=subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env=env,stdout=log,stderr=log)
- for _ in range(100):
-  if p.poll()!=None:raise RuntimeError('See artifacts/generic-payments.log')
-  try:call('/health');break
-  except OSError:time.sleep(.2)
+ await_ready(p,lambda:call('/health'),'see artifacts/generic-payments.log')
  m=json.loads((ROOT/'extensions/apps/payment-provider/manifest.json').read_text());m['paymentProvider']['methods'][0]['currencies']=['EUR','USD','JPY','KWD']
  spare=copy.deepcopy(m['paymentProvider']['methods'][0]);spare['id']='spare';m['paymentProvider']['methods'].append(spare)
  call('/api/apps',{'manifest':m},ah)

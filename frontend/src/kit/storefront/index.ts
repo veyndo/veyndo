@@ -23,6 +23,7 @@ export {
   actionText,
   recordKindText,
   money,
+  momentText,
   day,
 } from "./storefront-i18n";
 export {

@@ -1427,7 +1427,8 @@ await journey("app-capabilities", "de-DE", async (page) => {
   await capture(page, "app-capabilities");
 });
 
-// 14. A change in a private sandbox is reviewed as a diff and released to the live shop.
+// 14. A change in a private sandbox meets what a colleague changed in the live shop: other parts stand together, the
+//     same one waits for a choice. The release goes back in one step and leaves what was changed after it.
 await journey("sandbox-release", "de-DE", async (page) => {
   const shop = shops.sandbox;
   await signIn(page, shop, "environments");
@@ -1460,11 +1461,35 @@ await journey("sandbox-release", "de-DE", async (page) => {
     "Everyday Leather Tote",
     "The sandbox edit stays private until released",
   );
+  /** What a colleague does in the live shop at the same time. */
+  const colleague = async (edit) => {
+    const product = await api(page, shop, "/api/merchant/products/bag");
+    delete product.commerce.stock;
+    edit(product);
+    await api(page, shop, "/api/merchant/products/bag", {
+      method: "PUT",
+      data: product,
+    });
+  };
+  await colleague((product) => {
+    product.translations.en.name = "Everyday Bag";
+    product.commerce.minPurchase = 2;
+  });
   await studioNavigation(page, "Staging & Veröffentlichungen").click();
   await page.getByRole("button", { name: "Änderungen prüfen" }).click();
   const change = page
     .locator("main article")
     .filter({ hasText: "Everyday Tote Released" });
+  const place = change.getByRole("group", { name: /Name/ });
+  await place.getByText("Everyday Bag", { exact: true }).waitFor();
+  assert.equal(
+    await place.getByRole("radio", { name: /^Live-Shop/ }).isChecked(),
+    true,
+    "The live shop keeps its version until somebody chooses",
+  );
+  await change.evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-places");
+  await place.getByRole("radio", { name: /^Sandbox/ }).check();
   await change.getByText("Genaue Änderungen ansehen").click();
   await change.getByText("product:bag").waitFor();
   await change.getByText('"name": "Everyday Tote Released"').first().waitFor();
@@ -1478,6 +1503,72 @@ await journey("sandbox-release", "de-DE", async (page) => {
     .waitFor();
   const after = await api(page, shop, "/api/merchant/products/bag");
   assert.equal(after.translations.en.name, "Everyday Tote Released");
+  assert.equal(after.commerce.minPurchase, 2, "The colleague's change stays");
+
+  // Afterwards the colleague changes the price; the release goes back and the price stays.
+  await colleague((product) => (product.commerce.price += 1));
+  const price = after.commerce.price + 1;
+  await page.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  const back = page.getByRole("region", {
+    name: /^Veröffentlichung vom .* zurücknehmen$/,
+  });
+  await back
+    .getByRole("region", {
+      name: "Kommt zurück, zusammen mit dem, was seitdem geändert wurde",
+    })
+    .getByText("Everyday Bag")
+    .first()
+    .waitFor();
+  await back.evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-take-back");
+  await back
+    .getByRole("button", { name: "Freigeben und zurücknehmen: 1" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Die Veröffentlichung wurde zurückgenommen" })
+    .waitFor();
+  const earlier = await api(page, shop, "/api/merchant/products/bag");
+  assert.equal(earlier.translations.en.name, "Everyday Bag");
+  assert.deepEqual(
+    [earlier.commerce.price, earlier.commerce.minPurchase],
+    [price, 2],
+  );
+  await page.getByText(/^Am .* zurückgenommen$/).waitFor();
+  await page.getByText(/^Nimmt die Veröffentlichung vom .* zurück$/).waitFor();
+  // The sandbox still has the change and can release it again.
+  await page
+    .locator("main article")
+    .filter({ hasText: "Everyday Tote Released" })
+    .getByRole("checkbox")
+    .waitFor();
+
+  // The way back is a release too. The name changed again since, so taking it back waits for a choice between both names.
+  await colleague((product) => {
+    product.translations.en.name = "Everyday Shopper";
+  });
+  await page
+    .getByRole("button", { name: "Zurücknehmen", exact: true })
+    .first()
+    .click();
+  const names = back
+    .getByRole("region", { name: "Wartet auf dich" })
+    .getByRole("group", { name: /Name/ });
+  await names.getByText("Everyday Shopper", { exact: true }).waitFor();
+  await names.getByRole("radio", { name: /^Vor der Veröffentlichung/ }).check();
+  await back.getByRole("button", { name: "Mit dieser Auswahl prüfen" }).click();
+  await back
+    .getByRole("button", { name: "Freigeben und zurücknehmen: 1" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Die Veröffentlichung wurde zurückgenommen" })
+    .waitFor();
+  const again = await api(page, shop, "/api/merchant/products/bag");
+  assert.deepEqual(
+    [again.translations.en.name, again.commerce.price],
+    ["Everyday Tote Released", price],
+  );
 });
 
 // 14a. A business model in the release: the review names the new version with the agreements
@@ -2554,7 +2645,7 @@ const meters = {
   record: "zähler-4711",
   // Amounts need the payments right, the usage itself does not.
   check: async (row, role) => {
-    await row.getByText("150", { exact: true }).waitFor();
+    await row.getByText("150 kWh", { exact: true }).waitFor();
     await row
       .getByText(
         role === "clerk" ? "Für deine Rolle nicht sichtbar" : /^7,50\s€$/,
@@ -2943,7 +3034,7 @@ await journey("usage-tariff", "de-DE", async (page) => {
   const list = page.getByRole("region", { name: "Messperioden" });
   const row = (month) => list.getByRole("row").filter({ hasText: month });
   for (const [month, units, amount] of months) {
-    await row(month).getByText(String(units), { exact: true }).waitFor();
+    await row(month).getByText(`${units} kWh`, { exact: true }).waitFor();
     await row(month).getByText("Noch nicht abgerechnet").waitFor();
     await row(month)
       .getByRole("button", { name: /^Zeitraum abrechnen/ })
@@ -3130,6 +3221,12 @@ await journey("business-records", "de-DE", async (watcher) => {
     });
     await payouts
       .getByRole("button", { name: "Auszahlung freigeben: marktplatz" })
+      .waitFor();
+    // Nobody waits for the shop's own share.
+    await payouts
+      .getByRole("listitem")
+      .filter({ hasText: "marktplatz" })
+      .getByText("Bleibt beim Shop")
       .waitFor();
     await capture(page, "business-payouts");
     await openArea(page, shop, "overview");
@@ -3588,6 +3685,20 @@ await journey("embedded-offer", "de-DE", async (page) => {
     [[order, String(window.start), String(window.end)]],
     "The order claims the window reserved on the other website",
   );
+  // Each embedded offer keeps a cart of its own, so an offer that is ordered on its own never meets the items of another one.
+  await page.goto(`${shop.page}both`);
+  const offers = page.locator("veyndo-commerce-flow");
+  for (const [i, day] of ["05", "06"].entries()) await takeOffer(page, offers.nth(i), day);
+  for (const i of [0, 1]) await offers.nth(i).getByRole("button", { name: /Zur Kasse/ }).waitFor();
+  assert.equal(await page.getByText("wird einzeln bestellt").count(), 0);
+  assert.deepEqual(
+    stored(
+      shop,
+      "SELECT jsonb_agg(DISTINCT split_part(l->'offer'->>'offerId','@',1)) FROM carts c, jsonb_array_elements(c.data->'items') l WHERE c.tenant=:'shop' AND l ? 'offer' GROUP BY c.token ORDER BY 1;",
+    ).flat(),
+    ['["offer:studio-day"]', '["offer:studio-day"]', '["offer:studio-week"]'],
+    "The ordered cart and the two open ones hold one offer each",
+  );
   assert.deepEqual(refused, []);
 });
 
@@ -3851,6 +3962,246 @@ await journey("second-order", "de-DE", async (page) => {
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.endsWith(":waiting")));
   assert.deepEqual(kept, []);
 });
+
+/** What the merchant, the buyer and the pages of the hire read, by the language they use the shop in. */
+const hireWords = {
+  "de-DE": {
+    signIn: ["E-Mail", /^Passwort/, "Anmelden", "Abmelden"],
+    privacy: ["Datenschutzauswahl", "Optionales ablehnen"],
+    models: [/^Miete & Überlassung/, /^Digitale Leistung/, /^Termin/, /^Zubehörkiste/, /^Begleiteter Start/, /^Dienstleistungen/],
+    compose: "Geschäftsmodelle kombinieren",
+    products: "Produkt, das den Preis bestimmt (ID oder Nummer)",
+    pools: "Kapazitätspool",
+    editor: ["Wie die Teile zusammengehören", "Beziehung hinzufügen", "Beziehung", "Erster Teil", "Zweiter Teil"],
+    fields: { condition: "Bedingung", compensationPolicy: "Was dann geschieht", temporalAnchor: "Zeitpunkt", resourceKey: "Gemeinsame Buchung von" },
+    judged: ["Wird in diesem Shop ausgeführt", "Nicht möglich"],
+    impossible: "Nur eine kostenlose Leistung oder ein kostenloser Zugang kann später kommen, und nur nach etwas, das Digitale Leistung & Rechte festhält",
+    sentences: [
+      "Digitale Leistung & Rechte beginnt, wenn Miete & Überlassung beginnt",
+      "Digitale Leistung & Rechte endet mit Miete & Überlassung",
+      "Miete & Überlassung und Termin- & Kapazitätsbuchung nutzen dieselbe Buchung von excavator",
+      "Der Kunde nimmt entweder Zubehörkiste oder Begleiteter Start",
+      "Dienstleistungen kommt hinzu, wenn Miete & Überlassung beschädigt ist",
+    ],
+    publish: ["Modell-ID", "Erstellen und prüfen", "Gemeinsames Angebot veröffentlichen"],
+    buy: ["Buchen", "Start", "Ende", "Zeitfenster reservieren", /ist für dich reserviert/, "Wähle eines", "In den Warenkorb"],
+    order: ["Zur Kasse", "Bestellung prüfen", /^Zahlungspflichtig bestellen/, "Vorfreude steht dir gut."],
+    account: "Mein Konto",
+    inspection: "Dienstleistungen",
+    waits: "Beginnt, wenn du Bagger bekommst",
+    over: /^Beendet am .* zusammen mit Bagger$/,
+    owed: ["Was noch offen ist", "Teile des Angebots", "Bestätigen"],
+    steps: { handover: "Übergeben", damage: "Schaden erfassen", end: "Diesen Teil beenden" },
+    states: { running: "Läuft", ended: "Beendet", waiting: "Noch nicht begonnen", withdrawn: "Zurückgenommen" },
+    goes: (part, amount) => `${part} wird zurückgenommen; der Preis beträgt ${amount}.`,
+    owes: (amount) => `Du schuldest dem Kunden ${amount}. Erstatte den Betrag in der Zahlung der Bestellung.`,
+  },
+  "es-ES": {
+    signIn: ["Correo electrónico", /^Contraseña/, "Iniciar sesión", "Cerrar sesión"],
+    privacy: ["Opciones de privacidad", "Rechazar opcionales"],
+    models: [/^Alquiler y entrega/, /^Acceso digital/, /^Reserva de capacidad/, /^Caja de accesorios/, /^Inicio con ayuda/, /^Servicios/],
+    compose: "Combinar modelos de negocio",
+    products: "Producto que fija el precio (ID o número)",
+    pools: "Grupo de capacidad",
+    editor: ["Cómo se relacionan las partes", "Añadir una relación", "Relación", "Primera parte", "Segunda parte"],
+    fields: { condition: "Condición", compensationPolicy: "Qué ocurre entonces", temporalAnchor: "Momento", resourceKey: "Reserva común de" },
+    judged: ["Esta tienda lo aplica", "No es posible"],
+    impossible: "Solo un servicio o un acceso gratuitos pueden añadirse después, y solo tras algo que Acceso digital registra",
+    sentences: [
+      "Acceso digital empieza cuando empieza Alquiler y entrega",
+      "Acceso digital termina con Alquiler y entrega",
+      "Alquiler y entrega y Reserva de capacidad usan la misma reserva de excavator",
+      "El cliente elige Caja de accesorios o Inicio con ayuda",
+      "Servicios se añade cuando Alquiler y entrega está dañado",
+    ],
+    publish: ["ID del modelo", "Generar y revisar", "Publicar oferta combinada"],
+    buy: ["Reservar", "Inicio", "Fin", "Reservar franja", /queda reservado para ti/, "Elige una", "Añadir al carrito"],
+    order: ["Finalizar compra", "Revisar pedido", /^Pedido con obligación de pago/, "Algo bonito te espera."],
+    account: "Mi cuenta",
+    inspection: "Servicios",
+    waits: "Empieza cuando recibes Excavadora",
+    over: /^Finalizó el .* junto con Excavadora$/,
+    owed: ["Lo que queda pendiente", "Partes de la oferta", "Confirmar"],
+    steps: { handover: "Entregar", damage: "Registrar daño", end: "Finalizar esta parte" },
+    states: { running: "En curso", ended: "Finalizado", waiting: "Sin empezar", withdrawn: "Retirado" },
+    goes: (part, amount) => `${part} se retira; su precio es de ${amount}.`,
+    owes: (amount) => `Debes ${amount} al cliente. Reembólsalo en el pago del pedido.`,
+  },
+};
+
+/** The relations the merchant states for the hire: a kind, its two parts and what the kind asks for. */
+const hireRelations = [
+  ["temporal_coupling", "rental", "digital-access", { temporalAnchor: "after_start" }],
+  ["compensates_with", "rental", "digital-access", { compensationPolicy: "terminate" }],
+  ["shared_resource", "rental", "booking-capacity", { resourceKey: "excavator" }],
+  ["alternative", "kit", "guided-start", {}],
+  ["conditional", "digital-access", "services", { condition: "damaged" }],
+];
+
+/**
+ * 35. The hire of a machine from Studio to the inspection after its damage. The merchant says how the parts belong together, repairs
+ *     the relation the shop refuses and publishes. The buyer chooses one of two parts, books one time for machine and briefing and
+ *     pays. Access opens with the handover and ends with the damage. Ending the machine of a second order shows the amount first.
+ */
+async function composedHire(page, shop, locale) {
+  const w = hireWords[locale];
+  const [machine, manual, briefing, kit, start] = shop.names;
+  const money = (amount) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount);
+  const records = async (kind, order) =>
+    (await api(page, shop, `/api/merchant/commerce/records/${kind}?order=${order}`)).elements;
+  const press = (part, name, exact = true) => part.getByRole("button", { name, exact }).click();
+  const enter = async (one, person) => {
+    await one.getByRole("textbox", { name: w.signIn[0] }).fill(person.email);
+    await one.getByRole("textbox", { name: w.signIn[1] }).or(one.getByLabel(w.signIn[1])).first().fill(person.password);
+    await one.locator("form").getByRole("button", { name: w.signIn[2], exact: true }).last().click();
+  };
+  const visit = async (one, address) => {
+    await one.goto("about:blank");
+    await one.goto(`${base}/?shop=${shop.id}&language=${locale}${address}`);
+  };
+
+  await visit(page, "&studio=modularCommerce#merchant");
+  await enter(page, shop);
+  await page.getByRole("button", { name: w.signIn[3] }).waitFor();
+  const compose = page.getByRole("region", { name: w.compose });
+  for (const model of w.models) await compose.getByRole("checkbox", { name: model }).check();
+  const products = compose.getByRole("group", { name: w.products }).getByRole("textbox");
+  for (const [at, product] of shop.products.entries()) await products.nth(at).fill(product);
+  const pools = compose.getByRole("group", { name: w.pools }).getByRole("textbox");
+  for (const at of [0, 1]) await pools.nth(at).fill("excavator");
+  const [heading, add, kindField, first, second] = w.editor;
+  const editor = compose.getByRole("group", { name: heading });
+  const rows = editor.locator(":scope > * > fieldset");
+  const choose = (row, label, value) => row.getByLabel(label, { exact: true }).selectOption(value);
+  for (const [at, [kind, from, to, more]] of hireRelations.entries()) {
+    await press(editor, add);
+    const row = rows.nth(at);
+    await choose(row, kindField, kind);
+    await choose(row, first, from);
+    await choose(row, second, to);
+    for (const [field, value] of Object.entries(more)) await choose(row, w.fields[field], value);
+  }
+  // Access cannot come back damaged: the shop says so beside that sentence, and every other one is carried out.
+  const [carried, refused] = w.judged;
+  const last = rows.nth(hireRelations.length - 1);
+  await last.getByText(refused, { exact: true }).waitFor();
+  await last.getByText(w.impossible).waitFor();
+  assert.equal(await editor.getByText(carried, { exact: true }).count(), hireRelations.length - 1);
+  await page.screenshot({ path: path.join(screens, `relations-${locale}.png`), fullPage: true });
+  await choose(last, first, "rental");
+  await editor.getByText(carried, { exact: true }).nth(hireRelations.length - 1).waitFor();
+  assert.deepEqual(await rows.locator(":scope > legend").allTextContents(), w.sentences);
+  await compose.getByLabel(w.publish[0]).fill("machine-hire");
+  await press(compose, w.publish[1]);
+  await press(compose, w.publish[2]);
+  const published = async () =>
+    (await api(page, shop, "/store-api/commerce/models")).models.find(({ id }) => id === "machine-hire")?.offerPlan;
+  const plan = await eventually(page, published, (one) => !!one, "The offer was never published");
+  assert.deepEqual([plan.choices, plan.later], [[["guided-start", "kit"]], ["services"]]);
+
+  // The buyer: one choice, one time for the machine and the briefing on it, one payment.
+  const buy = async (buyer, choice, days) => {
+    await visit(buyer, "#booking");
+    const offer = buyer.getByRole("region", { name: w.buy[0], exact: true });
+    const parts = offer.getByRole("group", { name: w.buy[5] });
+    await parts.getByRole("radio", { name: new RegExp(`^${choice}`) }).check();
+    const apartBy = await parts.locator("label").evaluateAll((labels) =>
+      labels.map(({ children: [button, words] }) => {
+        const [one, other] = [button, words].map((part) => part.getBoundingClientRect());
+        return Math.abs(one.top + one.bottom - other.top - other.bottom) / 2;
+      }),
+    );
+    assert.ok(apartBy.length === 2 && apartBy.every((pixels) => pixels <= 2), `Each part stands beside its button: ${apartBy}`);
+    assert.equal(await offer.getByLabel(w.buy[1], { exact: true }).count(), 1, "Machine and briefing have one time");
+    await offer.getByLabel(w.buy[1], { exact: true }).fill(`2027-06-${days[0]}T09:00`);
+    await offer.getByLabel(w.buy[2], { exact: true }).fill(`2027-06-${days[1]}T17:00`);
+    await press(offer, w.buy[3]);
+    await offer.getByText(w.buy[4]).waitFor();
+    await press(offer, w.buy[6]);
+    const checkout = buyer.getByRole("dialog", { name: w.order[0] });
+    for (const part of [machine, manual, briefing, choice]) await checkout.getByText(part).first().waitFor();
+    assert.equal(await checkout.getByText(choice === kit ? start : kit).count(), 0, "The other choice is not in the cart");
+    await press(checkout, w.order[1]);
+    await press(checkout, w.order[2], false);
+    await buyer.getByRole("heading", { name: w.order[3] }).waitFor();
+    const [[order, total]] = stored(shop, "SELECT id, data->>'amountTotal' FROM orders WHERE tenant=:'shop' ORDER BY created_at DESC LIMIT 1;");
+    assert.equal(Number(total), 195);
+    // The payment provider reports the money.
+    const { revision } = await api(page, shop, `/api/merchant/orders/${order}`);
+    await api(page, shop, `/api/merchant/orders/${order}/transition`, {
+      method: "POST",
+      data: { kind: "payment", state: "paid", revision, requestKey: crypto.randomUUID() },
+    });
+    return order;
+  };
+  const rights = (buyer) => buyer.getByRole("dialog", { name: w.account });
+  const account = async (buyer) => {
+    await visit(buyer, "");
+    await press(buyer, w.account, false);
+    return rights(buyer);
+  };
+  await apart(async (buyer) => {
+    await visit(buyer, "");
+    const banner = buyer.getByRole("dialog", { name: w.privacy[0] });
+    await press(banner, w.privacy[1]);
+    await press(buyer, w.account, false);
+    await enter(buyer, shop.customer);
+    await rights(buyer).getByRole("heading", { name: /Record/ }).first().waitFor();
+    const order = await buy(buyer, start, ["01", "03"]);
+    assert.equal((await records("reservations", order)).length, 1, "One booking");
+    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["pending"]);
+    await (await account(buyer)).getByText(w.waits).waitFor();
+
+    // The merchant hands the machine over; access is open, for the buyer too.
+    await visit(page, `&studio=orders&entity=${order}#merchant`);
+    const owed = page.getByRole("region", { name: w.owed[0] });
+    const part = (name) => owed.getByRole("table", { name: w.owed[1] }).getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) });
+    const step = async (name) => {
+      await owed.getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
+      await press(page.getByRole("dialog"), w.owed[2]);
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+    };
+    await step(w.steps.handover);
+    await part(manual).getByText(w.states.running, { exact: true }).waitFor();
+    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["active"]);
+    const open = await account(buyer);
+    await open.getByText(manual).first().waitFor();
+    assert.equal(await open.getByText(w.waits).count(), 0);
+    await buyer.screenshot({ path: path.join(screens, `access-open-${locale}.png`) });
+
+    // It comes back damaged: access has ended with it, and the inspection stands in the order.
+    await step(w.steps.damage);
+    await part(manual).getByText(w.states.ended, { exact: true }).waitFor();
+    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["revoked"]);
+    const { obligations } = await api(page, shop, `/api/merchant/commerce/orders/${order}/obligations`);
+    const inspection = obligations.filter(({ nodeKey }) => nodeKey.startsWith("services:"));
+    assert.deepEqual(inspection.map(({ state }) => state), ["ready"], JSON.stringify(obligations));
+    await part(w.inspection).getByText(w.states.waiting, { exact: true }).waitFor();
+    await page.screenshot({ path: path.join(screens, `damaged-${locale}.png`), fullPage: true });
+    await (await account(buyer)).getByText(w.over).waitFor();
+    await buyer.screenshot({ path: path.join(screens, `access-over-${locale}.png`) });
+
+    // A second order with the other choice: ending its machine shows what goes and what is owed before anything happens.
+    const other = await buy(buyer, kit, ["10", "12"]);
+    await visit(page, `&studio=orders&entity=${other}#merchant`);
+    await part(machine).getByRole("button", { name: new RegExp(`^${w.steps.end}`) }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText(w.goes(machine, money(150))).waitFor();
+    await dialog.getByText(w.goes(manual, money(10))).waitFor();
+    await page.screenshot({ path: path.join(screens, `end-part-${locale}.png`) });
+    const before = await api(page, shop, `/api/merchant/commerce/orders/${other}/obligations`);
+    assert.ok(before.parts.every(({ state }) => state === "waiting"), JSON.stringify(before.parts));
+    const shown = await dialog.innerText();
+    await press(dialog, w.owed[2]);
+    await part(machine).getByText(w.states.withdrawn, { exact: true }).waitFor();
+    await part(manual).getByText(w.states.withdrawn, { exact: true }).waitFor();
+    const [[back]] = stored(shop, `SELECT data->'returns'->0->>'refundMinor' FROM orders WHERE tenant=:'shop' AND id='${other}';`);
+    assert.ok(shown.includes(w.owes(money(Number(back) / 100))), `${back}: ${shown}`);
+    assert.deepEqual((await records("entitlements", other)).map(({ state }) => state), ["revoked"]);
+  });
+}
+await journey("composed-hire", "de-DE", (page) => composedHire(page, shops.hire, "de-DE"));
+await journey("composed-hire-spanish", "es-ES", (page) => composedHire(page, shops.alquiler, "es-ES"));
 
 const axeSource = process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
 /** What a phone does not show, what axe refuses and what the keyboard cannot reach in `part` of the page. */

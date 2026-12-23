@@ -5,9 +5,9 @@
  "runDigest": "c47dde15276488295ab32d141c2b58a798f1afebf3b0b4d25fd81104986d3b0e",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T12:58:39+00:00",
-  "reason": "Composing a model takes the name of its offer and lists only the relation kinds a shop carries out; changing an offer takes translations",
-  "head": "055700cb923bed755311a4636f8907099c04aa99"
+  "recordedAt": "2026-12-23T20:27:35+00:00",
+  "reason": "Tools of the business models: relations between parts, the end of a part, payments for use and access after a full refund",
+  "head": "bf5c5f0d4b87fe4ddb768146ec716c5245d5871c"
  },
  "expect": {
   "violation": "irreversible-without-approval"

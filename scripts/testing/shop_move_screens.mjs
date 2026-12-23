@@ -167,6 +167,26 @@ await looksRight(owner, ".settings-body", "owner-gone");
 await openingField.fill(openingCode);
 await openShop.click();
 await operator.getByText("Geöffnet", { exact: true }).waitFor();
+
+// The Activity tells what each step was about; on a phone its fingerprints have a column of their own to break in.
+await operator.getByRole("button", { name: "Aktivität" }).click();
+const opened = operator
+  .getByTestId("protocol-table")
+  .locator("tr", { hasText: `Fingerabdruck des Archivs: ${fingerprint}` })
+  .first();
+await opened.waitFor();
+await looksRight(operator, ".platform-page", "operator-activity");
+await operator.setViewportSize({ width: 390, height: 900 });
+const { width, height } = await opened.evaluate((row) => ({
+  width: row.lastElementChild.getBoundingClientRect().width,
+  height: row.getBoundingClientRect().height,
+}));
+assert.ok(
+  width >= 200 && height <= 250,
+  `details ${width} wide, row ${height} high`,
+);
+await operator.setViewportSize({ width: 1280, height: 900 });
+
 const arrived = await person();
 await studio(arrived, target);
 await arrived

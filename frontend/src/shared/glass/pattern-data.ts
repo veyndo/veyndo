@@ -129,7 +129,13 @@ export type Statement = {
 export type OrderHistory = {
   id: string;
   revision: number;
-  events: (OrderEvent & { id: number; actor: string; at: string })[];
+  events: (OrderEvent & {
+    id: number;
+    actor: string;
+    /** The person behind the actor; none for a payment provider or the system. */
+    actorName: string | null;
+    at: string;
+  })[];
   /** The states the merchant gave this kind of order. */
   workflow: OrderStates;
 };
@@ -241,7 +247,10 @@ export function readRecords(kind: RecordKind, page: Json): RecordList {
       case "agreements":
         return {
           id: r.agreementId,
-          name: `${r.modelId}@${r.modelVersion}`,
+          // The version the offer was published as; the record itself names the terms of this one order.
+          name: r.model
+            ? `${r.model.id}@${r.model.version}`
+            : `${r.modelId}@${r.modelVersion}`,
           state: r.status,
           ...order(r.orderId),
           count: { value: r.openObligations },
@@ -426,6 +435,7 @@ export const readOrder = (order: Json): OrderHistory => ({
     id: event.id,
     kind: event.kind,
     actor: event.actor,
+    actorName: event.actorName ?? null,
     data: event.data ?? {},
     at: event.createdAt,
   })),

@@ -269,3 +269,95 @@ fn who_gets_a_discount_and_whether_it_adds_up_belong_to_its_price() {
         assert_eq!(merged.document, human);
     }
 }
+
+/// The same merge in which prices, taxes and terms of the other side wait.
+fn waiting(kind: DocumentKind, base: &Value, human: &Value, ai: &Value) -> Merged {
+    let shape = kind.shape().with_terms_waiting();
+    merge(&shape, base, human, ai, &BTreeMap::new(), |_| true)
+}
+
+#[test]
+fn a_price_only_the_other_side_changed_waits_and_its_text_arrives() {
+    let base = json!({"id":"helmet","name":"Helmet","price_decimal":60.0,"tax_rate_decimal":19.0,"active":true,
+        "translations":[{"language_id":"1","name":"Helm","description":null}],"advanced_prices":[],
+        "extra":{"currencyPrices":{"USD":{"price":"70.00"}},"seo":{"en":{"title":"Helmet"}}}});
+    let ai = with(
+        &base,
+        &[
+            ("/price_decimal", json!(65.0)),
+            ("/translations/0/name", json!("Fahrradhelm")),
+            ("/extra/currencyPrices/USD/price", json!("75.00")),
+            ("/extra/seo/en/title", json!("Bike helmet")),
+        ],
+    );
+    let merged = waiting(DocumentKind::Product, &base, &base, &ai);
+    assert_eq!(
+        places(&merged),
+        [
+            ("/extra/currencyPrices", Kind::Changed),
+            ("/price_decimal", Kind::Changed)
+        ]
+    );
+    assert!(merged.conflicts.iter().all(|c| c.terms));
+    assert_eq!(merged.document["price_decimal"], 60.0);
+    assert_eq!(merged.document["translations"], ai["translations"]);
+    assert_eq!(merged.document["extra"]["seo"], ai["extra"]["seo"]);
+    // Without the flag nobody is asked: the price is the other side's own reviewed change.
+    let merged = plain(DocumentKind::Product, &base, &base, &ai);
+    assert_eq!((merged.document, merged.conflicts), (ai, vec![]));
+}
+
+#[test]
+fn a_part_with_a_price_that_arrives_or_disappears_waits_as_one_place() {
+    let method = |id: &str, price: f64| json!({"id":id,"name":id,"price":price,"countries":["DE"],"active":true});
+    let shop = |shipping: Vec<Value>, tax: &str| {
+        json!({"shipping":shipping,"payments":[{"id":"cash","name":"Cash"}],"mainLocale":"de-DE",
+            "taxes":[{"id":tax,"rate":19}],"currencies":{"baseCurrency":"EUR"}})
+    };
+    let base = shop(vec![method("post", 5.0), method("bike", 3.0)], "standard");
+    let mut ai = shop(vec![method("post", 5.0), method("van", 9.0)], "standard");
+    ai["payments"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"card","name":"Card"}));
+    let merged = waiting(DocumentKind::Settings, &base, &base, &ai);
+    assert_eq!(
+        places(&merged),
+        [
+            ("/shipping/bike", Kind::Removed),
+            ("/shipping/van", Kind::Changed)
+        ]
+    );
+    assert_eq!(merged.document["shipping"], base["shipping"]);
+    // A method without a price is no term, so it arrives.
+    assert_eq!(merged.document["payments"], ai["payments"]);
+}
+
+#[test]
+fn a_whole_document_with_another_price_never_passes_because_its_parts_do_not_fit() {
+    let campaign = |start: i64, end: i64, amount: i64| json!({"name":{"en":"Spring"},"start":start,"end":end,"amount":amount});
+    let (base, ai) = (campaign(1, 9, 5), campaign(1, 4, 6));
+    let human = campaign(6, 9, 5);
+    let runs = |v: &Value| v["start"].as_i64() < v["end"].as_i64();
+    let shape = DocumentKind::Promotion.shape().with_terms_waiting();
+    let merged = merge(&shape, &base, &human, &ai, &BTreeMap::new(), runs);
+    assert_eq!(places(&merged), [("", Kind::Changed)]);
+    assert!(merged.conflicts[0].terms);
+    assert_eq!(merged.document, human);
+    // Also where the person changed nothing: the document waits with its price.
+    let needs = |v: &Value| v["end"].as_i64() == Some(9) || v["amount"].as_i64() == Some(6);
+    let merged = merge(&shape, &base, &base, &ai, &BTreeMap::new(), needs);
+    assert_eq!(places(&merged), [("", Kind::Changed)]);
+    assert_eq!(merged.document, base);
+}
+
+#[test]
+fn a_document_that_is_one_place_is_taken_or_decided_whole() {
+    let (base, ai) = (json!({"a":1,"b":1}), json!({"a":2,"b":1}));
+    let merged = plain(DocumentKind::Whole, &base, &base, &ai);
+    assert_eq!((merged.document, merged.conflicts), (ai.clone(), vec![]));
+    let human = json!({"a":1,"b":2});
+    let merged = plain(DocumentKind::Whole, &base, &human, &ai);
+    assert_eq!(places(&merged), [("", Kind::Changed)]);
+    assert_eq!(merged.document, human);
+}

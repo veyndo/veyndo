@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT f.evidence->>'reference' AS \"reference!\" FROM kernel_agreement_names m\n           JOIN kernel_attestations f ON f.tenant=$1 AND f.agreement_id=m.agreement_id AND f.attestation_type='usage.paid'\n           WHERE m.tenant=$1 AND m.name=ANY($2) AND m.rank<=1 AND f.evidence->>'reference' IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reference!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ee7713be3c357821f74fc756c384dd5e9e440c45cc559d98e66fbb33c9fdf4e7"
+}

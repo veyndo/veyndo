@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   capacitySlot,
   entitlementList,
+  momentText,
   money,
   offerBundle,
   storefrontText,
@@ -10,7 +11,6 @@ import {
 } from "../../kit/storefront";
 import { Button, Field, Notice, TextInput } from "../../kit/ui";
 import {
-  lineResource,
   offerLines,
   parseCustomTimeWindow,
   pricedBy,
@@ -27,6 +27,7 @@ import {
   useCapacity,
   useOfferModels,
   useOfferShop,
+  type BuyerEntitlement,
   type Offer,
 } from "./offer-session";
 
@@ -76,8 +77,7 @@ function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
   const product = offer.productOf(line)?.name;
   switch (line.resourceType) {
     case "capacity_window": {
-      const slot =
-        offer.model && offer.windowOf(lineResource(offer.model, line))?.slot;
+      const slot = offer.slotOf(line);
       const name = product ?? t("reserveSlot");
       return slot ? `${name} (${slot.label})` : name;
     }
@@ -94,6 +94,49 @@ function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
     default:
       return product ?? line.resourceKey ?? line.lineId;
   }
+}
+
+/** The part of an offer the shopper takes instead of the others of its group. */
+function PartChoice({
+  offer,
+  locale,
+  t,
+}: {
+  offer: Offer;
+  locale: string;
+  t: Text;
+}) {
+  const name = useId();
+  return offer.choices.map((group, i) => (
+    <fieldset key={i} className="vy-sf-flow-step">
+      <legend>{t("chooseOne")}</legend>
+      {group.map(({ part, lines, taken, take }) => {
+        const products = lines.map((line) => offer.productOf(line));
+        const known = products.filter((product) => product !== undefined);
+        const label = lines.map((line) => lineLabel(offer, line, t)).join(", ");
+        const price = money(
+          locale,
+          known[0]?.currency ?? "EUR",
+          known.reduce((sum, product) => sum + product.price, 0),
+        );
+        // A part without a product has no price, so nobody can take it.
+        const sold = known.length === products.length;
+        return (
+          <label key={part}>
+            <input
+              type="radio"
+              name={`${name}-${i}`}
+              value={part}
+              checked={taken}
+              disabled={!sold}
+              onChange={take}
+            />
+            <span>{sold ? t("partPrice", { part: label, price }) : label}</span>
+          </label>
+        );
+      })}
+    </fieldset>
+  ));
 }
 
 /** Adds an offer and reports the outcome in the buyer's language. */
@@ -167,7 +210,8 @@ export function OfferPanel({
         merchant={t("modelUnmatched", { model: offer.modelId })}
       />
     );
-  if (!lines.length) return <Notice>{t("undeclaredOffer")}</Notice>;
+  if (!lines.length && !offer.choices.length)
+    return <Notice>{t("undeclaredOffer")}</Notice>;
   const unknown = unknownCommitments(model);
   if (unknown.length)
     return (
@@ -204,8 +248,10 @@ export function OfferPanel({
     })),
   });
   const Part = offerBundle.Component;
+  const later = offer.later.map((line) => lineLabel(offer, line, t));
   return (
     <>
+      <PartChoice offer={offer} locale={locale} t={t} />
       {offer.choosesProduct && offer.products.length > 1 && (
         <label className="vy-sf-flow-picker">
           <span>{t("catalogProductSelect")}</span>
@@ -233,7 +279,7 @@ export function OfferPanel({
               : ""
           }
         />
-      ) : !props.ok ? (
+      ) : !lines.length ? null : !props.ok ? (
         <Notice>{t("offerUnavailable")}</Notice>
       ) : (
         <Part
@@ -251,6 +297,9 @@ export function OfferPanel({
           }
         />
       )}
+      {later.length > 0 && (
+        <p>{t("comesLater", { parts: later.join(", ") })}</p>
+      )}
       {notice &&
         (!notice.blocked || offer.build().blockedReason === notice.blocked) && (
           <Notice tone={notice.tone}>{notice.text}</Notice>
@@ -262,18 +311,21 @@ export function OfferPanel({
 /** The bookable times of one pool: the offer's declared windows, or a free choice of start and end. */
 export function CapacityPanel({
   resource,
+  time = resource,
   slots,
   locale,
   title,
 }: {
   resource: string;
+  /** The booked time where an offer has several of this pool. */
+  time?: string;
   slots: DeclaredSlot[];
   locale: string;
   title?: string;
 }) {
   const t = storefrontText(locale);
   const { windows, chooseWindow } = useOfferShop();
-  const capacity = useCapacity(resource);
+  const capacity = useCapacity(resource, time);
   const [notice, setNotice] = useState<PanelNotice>();
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState({ start: "", end: "" });
@@ -286,7 +338,7 @@ export function CapacityPanel({
         merchant={t("poolUnmatched", { key: resource })}
       />
     );
-  const chosen = windows.get(resource);
+  const chosen = windows.get(time);
   const heading = title || t("reserveSlot");
   const reserve = capacity.reserve;
   const hold = reserve
@@ -342,7 +394,7 @@ export function CapacityPanel({
     setCustom(next);
     // A window the shopper typed counts for the offer even before it is reserved.
     const slot = parseCustomTimeWindow(next.start, next.end, locale);
-    chooseWindow(resource, slot ? { slot } : undefined);
+    chooseWindow(time, slot ? { slot } : undefined);
   };
   const slot = parseCustomTimeWindow(custom.start, custom.end, locale);
   return (
@@ -423,6 +475,38 @@ function BuyerSection({
   );
 }
 
+/** What a buyer reads beside the state of a right: what comes first, or since when it is over. */
+function standing(
+  right: BuyerEntitlement,
+  now: number,
+  locale: string,
+  t: Text,
+): { state: "ended" | BuyerEntitlement["state"]; note?: string } {
+  const day = (seconds: number) => momentText(locale, seconds);
+  const { state, endedAt, endedWith: part, validFrom } = right;
+  if (state === "revoked" && endedAt)
+    return part
+      ? { state: "ended", note: t("endedWith", { date: day(endedAt), part }) }
+      : { state, note: t("endedOn", { date: day(endedAt) }) };
+  if (state === "active" && validFrom && validFrom > now)
+    return {
+      state: "pending",
+      note: t("startsOn", { date: day(validFrom) }),
+    };
+  const parts = (handover: boolean) =>
+    (right.waitsFor ?? []).flatMap((one) =>
+      one.handover === handover && one.title ? [one.title] : [],
+    );
+  const [received, done] = [parts(true), parts(false)];
+  const note = [
+    received.length && t("startsOnHandover", { parts: received.join(", ") }),
+    done.length && t("startsAfter", { parts: done.join(", ") }),
+  ]
+    .filter(Boolean)
+    .join(". ");
+  return { state, ...(note && { note }) };
+}
+
 /** The signed-in customer's own access rights. */
 export function EntitlementPanel({
   locale,
@@ -444,7 +528,7 @@ export function EntitlementPanel({
         entitlements={data.entitlements.slice(0, 50).map((e) => ({
           id: e.id,
           subjectLabel: e.title ?? subjectName(e.subjectId),
-          state: e.state,
+          ...standing(e, data.now ?? Date.now() / 1000, locale, t),
           usedCount: e.usedCount,
           maxUses: e.maxUses ?? undefined,
         }))}

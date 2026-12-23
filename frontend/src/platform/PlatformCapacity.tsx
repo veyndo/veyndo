@@ -2,13 +2,15 @@
 import { useState } from "react";
 import { Card, EmptyState, Field, Notice, Select } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
-import { bytes, usePlatformResource, type Capacity } from "./operations-api";
+import { usePlatformResource, type Capacity } from "./operations-api";
 import { ResourceState } from "./PlatformOperations";
 
 export default function PlatformCapacity({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
-    { number, locale } = useLocale();
+    { number, locale } = useLocale(),
+    { fileSize } = useMeasures();
   const [days, setDays] = useState(30);
   const r = usePlatformResource<Capacity>(
     token,
@@ -58,14 +60,14 @@ export default function PlatformCapacity({ token }: { token: string }) {
             </div>
             <div className="platform-stat">
               <span>{o("databaseSize")}</span>
-              <strong>{bytes(d.database.bytes)}</strong>
+              <strong>{fileSize(d.database.bytes)}</strong>
             </div>
             <div className="platform-stat">
               <span>{o("growth")}</span>
               <strong>
                 {d.database.growthBytesPerDay === null
                   ? "—"
-                  : bytes(d.database.growthBytesPerDay)}
+                  : fileSize(d.database.growthBytesPerDay)}
               </strong>
             </div>
           </div>
@@ -157,7 +159,7 @@ export default function PlatformCapacity({ token }: { token: string }) {
                       <td>
                         <code>{t.table}</code>
                       </td>
-                      <td>{bytes(t.bytes)}</td>
+                      <td>{fileSize(t.bytes)}</td>
                       <td>{number(t.estimatedRows)}</td>
                     </tr>
                   ))}

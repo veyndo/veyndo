@@ -407,6 +407,104 @@ for (const [part, size] of [
     }
   });
 
+/** The customer account of the buyer, at one of its pages. */
+async function account(page, title, address = `/?shop=${atelier.id}`) {
+  await page.addInitScript(
+    ([shop, session]) => localStorage.setItem(`rac-customer:${shop}`, session),
+    [atelier.id, atelier.buyer.session],
+  );
+  await page.goto(base + address);
+  await page
+    .getByRole("button", {
+      name: /^(Reject optional|Optionales ablehnen)/,
+    })
+    .first()
+    .click({ timeout: 8000 })
+    .catch(() => {});
+  const dialog = page.locator("dialog.customer-account");
+  if (!(await dialog.isVisible())) {
+    const menu = page.locator(".shop-menu-button");
+    if (await menu.isVisible()) await menu.click();
+    await page
+      .getByRole("button", { name: /^(My account|Mein Konto)$/ })
+      .click();
+  }
+  await dialog.locator(".account-sidebar").getByText(title).first().click();
+  return dialog;
+}
+for (const [part, options, addresses, agents] of [
+  ["desktop", {}, "Addresses", "Personal agents"],
+  ["phone", { size: PHONE }, "Addresses", "Personal agents"],
+  [
+    "phone-german",
+    { size: PHONE, stored: "de-DE" },
+    "Adressen",
+    "Persönliche Agenten",
+  ],
+]) {
+  await check(`account-addresses-${part}`, options, async (page) => {
+    const dialog = await account(page, addresses);
+    const main = dialog
+      .locator("article")
+      .filter({ has: page.locator(".customer-address-badges span") });
+    await main.nth(1).waitFor();
+    await main.first().scrollIntoViewIfNeeded();
+    for (const i of [0, 1]) {
+      const [address] = await boxes(main.nth(i).locator("address"));
+      const [hint] = await boxes(
+        main.nth(i).locator(".customer-address-badges"),
+      );
+      const gap = address.y - hint.bottom;
+      assert.ok(gap >= 8, `${gap} px between the hint and the address`);
+    }
+  });
+
+  await check(`account-agent-${part}`, options, async (page) => {
+    const asked = await page.request.get(base + atelier.buyer.ask, {
+      headers: { "x-tenant": atelier.id },
+      maxRedirects: 0,
+    });
+    const dialog = await account(page, agents, asked.headers().location);
+    const choices = dialog.locator(".agent-link-consent fieldset label");
+    await choices.nth(7).waitFor();
+    await choices.nth(5).scrollIntoViewIfNeeded();
+    const limits = dialog.locator(".agent-link-controls > label");
+    for (const limit of [0, 1, 2]) {
+      const [field] = await boxes(limits.nth(limit).locator("input, select"));
+      const start = await limits.nth(limit).evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node.firstChild);
+        return range.getBoundingClientRect().x;
+      });
+      assert.ok(
+        Math.abs(start - field.x) <= 2,
+        `The label of limit ${limit} starts ${start - field.x} px beside its field`,
+      );
+    }
+    const marks = await boxes(choices.locator("input"));
+    const texts = await choices.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node.lastChild);
+        const r = range.getBoundingClientRect();
+        return { x: r.x, y: r.y, bottom: r.bottom };
+      }),
+    );
+    assert.equal(marks.length, 8, "Five permissions and three ways to approve");
+    marks.forEach((mark, i) => {
+      assert.ok(
+        Math.abs(mark.x - marks[0].x) <= 1 &&
+          Math.abs(texts[i].x - texts[0].x) <= 1,
+        `Choice ${i} shares its columns with the first one`,
+      );
+      assert.ok(
+        texts[i].x >= mark.right && mark.width <= 24,
+        `Choice ${i} has its mark in front of its text`,
+      );
+    });
+  });
+}
+
 await check("header-name-is-read-again", {}, async (page) => {
   let asked = 0;
   await page.route("**/store-api/company", (route) =>
@@ -920,6 +1018,15 @@ await check("designer-search", {}, async (page) => {
 await check("designer-versions", {}, async (page) => {
   const { panel } = await designer(page, "Our atelier", "History");
   await panel.locator(".designer-history > summary").click();
+  const saved = await panel
+    .locator(".designer-history article > small")
+    .first()
+    .textContent();
+  assert.match(
+    saved,
+    /^\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}:\d{2} · Synthetic Owner$/,
+    "A version names its time in the language of Studio and the person",
+  );
   await panel
     .locator(".designer-history article details > summary")
     .last()

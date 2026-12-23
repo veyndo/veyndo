@@ -15,7 +15,7 @@ The list names the modules with work of their own; those that only register a ro
 - [`reviews.rs`](reviews.rs): The reviews of an App Studio build at the server: it adds what only it knows (the system index and the shop language), lets a model judge on request, opens the review page for the browser runner and turns its measurement into the interface review.
 - [`routes.rs`](routes.rs): Developer HTTP transport and coding-agent task export; explicit staging precedes live release.
 - [`run_builds.rs`](run_builds.rs): App Studio for agent runs: one build from an approved brief, the build an interrupted attempt already saved, and taking a released build back.
-- [`runner.rs`](runner.rs): App Studio work for the signed runner (`scripts/glass_qa_runner.py`): it leases hook builds and interface measurements of any shop and sends back what it measured.
+- [`runner.rs`](runner.rs): App Studio work for the signed runner (`scripts/glass_qa_runner.py`): it leases hook builds and interface measurements of any shop, reports that it still works on them and sends back what it measured.
 
 The [source inventory](../../docs/module-inventory.md) is checked in CI. [The source map](../../docs/source-map.md) names the owners, and [testing](../../docs/testing.md) describes actual coverage and limits.
 

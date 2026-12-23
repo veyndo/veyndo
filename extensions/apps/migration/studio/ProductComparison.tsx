@@ -3,6 +3,7 @@ import { Button } from "../../../../frontend/src/kit/ui";
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../frontend/src/shared/i18n/measures";
 import { inheritedText } from "../../../../frontend/src/shared/geography/geography-types";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { rowAmount, rowName, type Review, type SourceRecord } from "./model";
@@ -38,7 +39,8 @@ export default function ProductComparison(props: ComparisonProps) {
   const { review, target, tax, priceBasis, rights, scopedRequest, mainLocale } =
     props;
   const t = usePreviewText(),
-    { locale } = useLocale();
+    { locale } = useLocale(),
+    { rate } = useMeasures();
   const [selected, setSelected] = useState(review.records[0]?.sourceId ?? ""),
     [saved, setSaved] = useState<{
       scope: string;
@@ -137,7 +139,7 @@ export default function ProductComparison(props: ComparisonProps) {
         inheritedText(s.translations, locale, mainLocale, key) || t("none")
       );
     if (key === "price") return `${s.price.amount} ${s.price.currency}`;
-    if (key === "taxRate") return `${s.taxRate} %`;
+    if (key === "taxRate") return rate(s.taxRate);
     if (key === "active") return t(s.active ? "yes" : "no");
     if (key === "options")
       return (

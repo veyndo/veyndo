@@ -16,10 +16,10 @@ const words = {
     "Cada regla se registra para esta tienda al instalar la app y se retira al desactivarla. Una regla modificada necesita una versión nueva.",
   ],
   case: [
-    "{quantity} × {unit}, tax {tax} %",
-    "{quantity} × {unit}, Steuer {tax} %",
-    "{quantity} × {unit}, taxe {tax} %",
-    "{quantity} × {unit}, impuesto {tax} %",
+    "{quantity} × {unit}, tax {tax}",
+    "{quantity} × {unit}, Steuer {tax}",
+    "{quantity} × {unit}, taxe {tax}",
+    "{quantity} × {unit}, impuesto {tax}",
   ],
   answer: [
     "{total} including {tax} tax",

@@ -1,5 +1,5 @@
 //! App Studio work for the signed runner (`scripts/glass_qa_runner.py`): it leases hook builds and interface
-//! measurements of any shop and sends back what it measured. Only its signature is accepted; no API user has one.
+//! measurements of any shop, reports that it still works on them and sends back what it measured. Only its signature is accepted; no API user has one.
 use super::reviews;
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
@@ -52,6 +52,33 @@ async fn claim(State(a): State<App>, h: RequestContext, raw: Bytes) -> Result<Js
         reviews::add_page(&a, &job, &mut work)?;
     }
     Ok(Json(json!({ "work": work })))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Alive {
+    lease: String,
+    runner_id: String,
+}
+
+/// A runner reports that it still works on a job and learns how long it keeps the job without another report. The call is
+/// optional: a runner that never reports keeps its first, longer lease.
+async fn renew(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    raw: Bytes,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    runner_signature(&h, &t, &format!("/api/developer/runner/{id}/renew"), &raw)?;
+    let input: Alive = parsed(&raw)?;
+    check_runner_id(&input.runner_id)?;
+    let mut tx = a.core.db.begin().await?;
+    developer_jobs::renew(&mut tx, &t, &id, &input.lease).await?;
+    tx.commit().await?;
+    Ok(Json(
+        json!({ "leaseSeconds": developer_jobs::RENEWED_SECONDS }),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -114,6 +141,11 @@ pub(crate) fn router() -> Router<App> {
     Router::new()
         // The signature of the runner replaces a login; see `runner_signature`.
         .secure_route(CLAIM, &[("POST", "public")], post(claim))
+        .secure_route(
+            "/api/developer/runner/{id}/renew",
+            &[("POST", "public")],
+            post(renew),
+        )
         .secure_route(
             "/api/developer/runner/{id}/result",
             &[("POST", "public")],

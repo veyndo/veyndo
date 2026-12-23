@@ -44,8 +44,10 @@ bad_rows=[
  product('imp-orphan','IMP-ORPHAN','Orphan variant',1,1,'missing-parent',{'size':'L'}),
  product('imp-0-S2','IMP-0-S2','Same options',1,1,'imp-0',{'size':'S'}),
  product('imp-nocat','IMP-NOCAT','Unknown category',1,1),
+ product('imp-nochannel','IMP-NOCHANNEL','Sold nowhere',1,1),
 ]
 bad_rows[4]['catalog']['categoryIds']=['no-such-category']
+bad_rows[5]['catalog']['salesChannelIds']=['default','no-such-channel']
 rows+=bad_rows
 
 job=call('/api/merchant/catalog-imports',{'source':'chairs.csv'},h);id=job['id'];assert job['state']=='uploading'
@@ -65,6 +67,7 @@ report=call('/api/merchant/catalog-imports/'+id+'/errors',h=h)['elements'];asser
 messages={r['productId']:' '.join(r['errors']) for r in report}
 assert 'name' in messages['imp-bad-name'] and 'number' in messages['imp-dup'] and 'parent' in messages['imp-orphan']
 assert 'combination' in messages['imp-0-S2'] and 'Category' in messages['imp-nocat'],messages
+assert messages['imp-nochannel']=='Unknown product sales channel: no-such-channel',messages
 call('/api/merchant/products/imp-0',h=h,expected=404)
 print('PASS chunked upload, worker validation with the editor rules and an error report per row')
 
@@ -101,20 +104,42 @@ print('PASS compact creation version, reverse-diff versions with derived after s
 def health():return call('/api/merchant/health',h=h)
 def refused_warning():return next((w['value'] for w in health()['warnings'] if w['kind']=='importFailed'),0)
 assert refused_warning()==0 and health()['imports']['failed']==0
-astray=product('imp-astray','IMP-ASTRAY','Sold nowhere',1,1);astray['catalog']['salesChannelIds']=['no-such-channel']
+def stored(sql):
+ done=subprocess.run(psql(*target(),'-v','ON_ERROR_STOP=1','-qtA'),text=True,check=True,stdout=subprocess.PIPE,input=sql);return done.stdout.strip()
 lost=call('/api/merchant/catalog-imports',{'source':'astray.csv'},h)['id']
-call('/api/merchant/catalog-imports/'+lost+'/rows',{'offset':0,'rows':[astray]},h);call('/api/merchant/catalog-imports/'+lost+'/validate',{},h)
-wait(lost,'prepared');call('/api/merchant/catalog-imports/'+lost+'/publish',{'approve':True},h)
-job=wait(lost,'failed');assert job['error'] and job['finishedAt'] and job['rows']['published']==0,job
+call('/api/merchant/catalog-imports/'+lost+'/rows',{'offset':0,'rows':[product('imp-astray','IMP-ASTRAY','Never sold',1,1)]},h);call('/api/merchant/catalog-imports/'+lost+'/validate',{},h)
+wait(lost,'prepared')
+# Settings that cannot be read refuse every step in the same way.
+def ship(value):stored(f"UPDATE commerce_settings SET data=jsonb_set(data,'{{shipping}}',{value}) WHERE tenant='{a['workspace']}'")
+shipping=stored(f"SELECT data->'shipping' FROM commerce_settings WHERE tenant='{a['workspace']}'")
+ship("'0'")
+try:
+ stored(f"UPDATE catalog_imports SET state='publishing',approved_by=actor WHERE id='{lost}'")
+ job=wait(lost,'failed')
+finally:ship("$shipping$"+shipping+"$shipping$")
+assert job['error'] and job['finishedAt'] and job['rows']['published']==0,job
 assert refused_warning()==1 and health()['imports']=={**health()['imports'],'failed':1,'active':0},health()
 assert call('/api/merchant/health',h=oh)['imports']['failed']==0
 call('/api/merchant/products/imp-astray',h=h,expected=404)
 call('/api/merchant/catalog-imports/'+lost+'/publish',{'approve':True},h,expected=409)
 print('PASS a refused import ends as failed with its reason, publishes nothing and is counted by the health view of its shop')
 
+# A sales channel that goes away between the check and the publication refuses the products that name it, and no other.
+channel=call('/api/automation',h=h)['channels'][0]['data'];outlet={**channel,'name':{k:'Outlet' for k in channel['name']}}
+revision=call('/api/automation/channels/import_outlet',{'revision':0,'data':outlet},h,'PUT')['revision']
+parted=call('/api/merchant/catalog-imports',{'source':'parted.csv'},h)['id']
+rows=[product('imp-stays','IMP-STAYS','Sold in the shop',5,1),product('imp-outlet','IMP-OUTLET','Sold in the outlet',5,1)]
+for row,channels in zip(rows,(['default'],['import_outlet'])):row['catalog']['salesChannelIds']=channels
+call('/api/merchant/catalog-imports/'+parted+'/rows',{'offset':0,'rows':rows},h);call('/api/merchant/catalog-imports/'+parted+'/validate',{},h)
+job=wait(parted,'prepared');assert job['rows']['valid']==2,job
+call('/api/automation/channels/import_outlet',{'revision':revision},h,'DELETE')
+call('/api/merchant/catalog-imports/'+parted+'/publish',{'approve':True},h)
+job=wait(parted,'published');assert (job['rows']['published'],job['rows']['invalid'])==(1,1),job
+[row]=call('/api/merchant/catalog-imports/'+parted+'/errors',h=h)['elements'];assert (row['productId'],row['errors'])==('imp-outlet',['Unknown product sales channel: import_outlet']),row
+sold={c['id']:c['visible'] for c in call('/api/merchant/products/imp-stays',h=h)['channels']};assert sold=={'default':True},sold
+print('PASS a sales channel nobody knows is named in the check and, when it goes away later, refuses only the products that name it')
+
 # Every stage of an import counts its failures from the start: what validation had to repeat is no failure of the publication.
-def stored(sql):
- done=subprocess.run(psql(*target(),'-v','ON_ERROR_STOP=1','-qtA'),text=True,check=True,stdout=subprocess.PIPE,input=sql);return done.stdout.strip()
 again=call('/api/merchant/catalog-imports',{'source':'again.csv'},h)['id']
 call('/api/merchant/catalog-imports/'+again+'/rows',{'offset':0,'rows':[product('imp-again','IMP-AGAIN','Validated late',5,1)]},h)
 call('/api/merchant/catalog-imports/'+again+'/validate',{},h);wait(again,'prepared')

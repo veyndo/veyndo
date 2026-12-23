@@ -122,5 +122,47 @@
     "identity": {},
     "ordered": [],
     "whole": []
+  },
+  "product": {
+    "identity": {
+      "channelVisibility": ["id"],
+      "translations": ["language_id"]
+    },
+    "ordered": [],
+    "whole": ["advanced_prices", "media", "options", "reference_price"]
+  },
+  "category": {
+    "identity": {},
+    "ordered": [],
+    "whole": []
+  },
+  "settings": {
+    "identity": {
+      "countryDefinitions": ["code"],
+      "customerGroups": ["id"],
+      "payments": ["id"],
+      "shipping": ["id"]
+    },
+    "ordered": ["locales"],
+    "whole": ["aiPolicy", "b2b", "currencies", "legal", "supply"],
+    "terms": [
+      "activeBusinessModels",
+      "b2b",
+      "currencies",
+      "freeAbove",
+      "legal",
+      "netDays"
+    ]
+  },
+  "company": {
+    "identity": {},
+    "ordered": [],
+    "whole": [],
+    "terms": ["catalogIds", "paymentNetDays"]
+  },
+  "whole": {
+    "identity": {},
+    "ordered": [],
+    "whole": [""]
   }
 }

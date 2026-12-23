@@ -18,15 +18,6 @@ button.operation-row:hover {
   background: var(--vy-color-panel);
   cursor: pointer;
 }
-.operation-status {
-  display: inline-flex;
-  border-radius: 20px;
-  padding: 5px 12px;
-  background: var(--vy-color-panel);
-  color: var(--vy-color-accent);
-  font-size: 13px;
-}
-
 .permission-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -8,6 +8,7 @@ import {
   Select,
   TextArea,
 } from "../../../kit/ui";
+import { useActorName } from "../../history/actor-name";
 import { useOrderEventText } from "../../i18n/order-event-text";
 import {
   changesSomething,
@@ -227,6 +228,7 @@ export function ApprovalQueue() {
 }
 
 export function CommentThread() {
+  const actorName = useActorName();
   const { t, time } = usePatternFormat();
   const { data, busy, addComment } = usePatternView();
   const [text, setText] = useState("");
@@ -251,7 +253,8 @@ export function CommentThread() {
                     {note.data.text}
                     <br />
                     <small>
-                      {time(Date.parse(note.at) / 1000)} · {note.actor}
+                      {time(Date.parse(note.at) / 1000)} ·{" "}
+                      {actorName(note.actor, note.actorName)}
                     </small>
                   </li>
                 ))}
@@ -298,6 +301,7 @@ export function CommentThread() {
 export function AuditHistory() {
   const { t, time } = usePatternFormat();
   const eventText = useOrderEventText();
+  const actorName = useActorName();
   const { data } = usePatternView();
   return (
     <Shown
@@ -313,7 +317,8 @@ export function AuditHistory() {
             {order!.events.map((event) => (
               <li key={event.id}>
                 {time(Date.parse(event.at) / 1000)} ·{" "}
-                {eventText(event, order!.workflow)} · {event.actor}
+                {eventText(event, order!.workflow)} ·{" "}
+                {actorName(event.actor, event.actorName)}
               </li>
             ))}
           </ol>

@@ -90,13 +90,16 @@ const GROSS_RULE = "veyndo.order.valuation@";
 const NET_RULE = "eval.linear@";
 
 /** Why an offer cannot be quoted at its published price. */
-export type QuoteProblem = "noPrice" | "quoteTaxRates" | "quoteOwnRule";
+export type QuoteProblem =
+  "noPrice" | "quoteChoice" | "quoteTaxRates" | "quoteOwnRule";
 
 /** A quote at the price the shop publishes for the offer, with the tax that price contains, or why there is none. */
 export function quoteArgs(
   action: HeadlessActionEntry,
   offer: OfferSummary,
 ): { args: Json } | { problem: QuoteProblem } {
+  // The shop sells an offer with a choice through an order only; a quote would not say which part it means.
+  if (offer.choice) return { problem: "quoteChoice" };
   if (!offer.total) return { problem: "noPrice" };
   const [taxRate, ...others] = offer.taxRates;
   // One quote states one rate; the agreement would name a wrong tax for the other lines.

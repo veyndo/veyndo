@@ -1,5 +1,11 @@
 /** The business-model workspace: the records of the shop per kind, what each model promises, and composing, previewing and publishing models. */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Button,
   Card,
@@ -12,9 +18,11 @@ import {
 } from "../../../../../frontend/src/kit/ui";
 import { minorUnitDigits } from "../../../../../frontend/src/kit/api";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { useDebouncedValue } from "../../../../../frontend/src/kit/query";
 import { typedAmount } from "../../../../../frontend/src/shared/money/typed-values";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import {
   ControlledWorkspaceRenderer,
   derivePatternsFromTasks,
@@ -31,8 +39,13 @@ import {
   type DynamicModelSummary,
   type DynamicOfferLine,
 } from "./DynamicModelWorkspace";
-import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
-import RelationStates from "./RelationStates";
+import ModelRelations from "./ModelRelations";
+import { between, type ModelRelation } from "./model-relation";
+import RelationStates, {
+  ImpliedEnds,
+  relationReasons,
+  useJudgement,
+} from "./RelationStates";
 import { useRelationText } from "./relation-i18n";
 import { recordKinds, type OverviewData } from "./business-overview";
 import { usePromiseText } from "./promise-i18n";
@@ -153,11 +166,12 @@ export default function ModularCommerceManager({
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
   const { m, profileName, channelName, modelName: named } = useModularText();
-  const { t } = useRelationText();
+  const { t, refusal } = useRelationText();
   const { o } = useOfferText();
   const { r } = useRecordText();
   const { promise, lineName } = usePromiseText();
   const { number } = useLocale();
+  const { decimal } = useMeasures();
   const [profile, setProfile] = useState<string>(
     focusedModelId ?? "physical-goods",
   );
@@ -294,7 +308,29 @@ export default function ModularCommerceManager({
     relations: between(relations, selection),
     ...(Object.keys(translations).length ? { translations } : {}),
   };
+  const bookedPools = [
+    ...new Set(
+      composition.composeProfiles.flatMap(({ id, resources }) =>
+        capacityLines(id).map(
+          (line) =>
+            resources.find((one) => one.lineId === line.lineId)?.resourceKey ??
+            line.resourceKey ??
+            id,
+        ),
+      ),
+    ),
+  ];
   const compositionKey = JSON.stringify(composition);
+  // The shop is asked once the typing stops, and an answer about an earlier state is not shown beside this one.
+  const asked = useDebouncedValue(compositionKey, 400);
+  const checked = useMemo<typeof composition>(() => JSON.parse(asked), [asked]);
+  const answer = useJudgement(
+    request,
+    checked.relations,
+    checked.composeProfiles,
+  );
+  const { judgement, failure }: Partial<typeof answer> =
+    asked === compositionKey ? answer : {};
   type Review = {
     reviewedDigest: string;
     surfaces: TaskPlanView[];
@@ -314,8 +350,11 @@ export default function ModularCommerceManager({
     } catch (e) {
       const stated = planReasons(e);
       setReasons(stated);
+      const related = relationReasons(e).map((one) => refusal(one, modelName));
       // The reasons say what to do; the general sentence for a conflict would only hide them.
-      if (!stated.length) setError(e instanceof Error ? e.message : String(e));
+      if (related.length) setError([...new Set(related)].join(". "));
+      else if (!stated.length)
+        setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -721,17 +760,17 @@ export default function ModularCommerceManager({
         )}
         <ModelRelations
           parts={selection.map((id) => ({ id, label: modelName(id) }))}
-          relations={relations}
+          relations={composition.relations}
+          resources={bookedPools}
+          judgement={judgement}
           disabled={busy}
+          request={request}
           onChange={setRelations}
         />
-        {selection.length > 1 && (
-          <RelationStates
-            request={request}
-            relations={composition.relations}
-            label={modelName}
-          />
+        {failure && (
+          <Notice tone="danger">{t("unread", { reason: failure })}</Notice>
         )}
+        <ImpliedEnds implied={judgement?.implied} label={modelName} />
         {languages && selection.length > 0 && (
           <fieldset disabled={busy}>
             <legend>{o("shownToBuyers")}</legend>
@@ -1023,7 +1062,7 @@ export default function ModularCommerceManager({
                 <span>
                   <strong>{dir.label}</strong> ({dir.rhythm} ·{" "}
                   {dir.tokens.displayFont} ·{" "}
-                  {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
+                  {decimal(dir.tokens.contrastRatioBody, 1)}:1) ·{" "}
                   {m(design.audits[i]?.passed ? "statusReady" : "statusFailed")}
                 </span>
                 {design.audits[i]?.findings?.map((finding) => (

@@ -107,6 +107,29 @@ it("commits a fully typed or autofilled country name in any language and never k
   expect(change).toHaveBeenLastCalledWith(["DE"]);
   expect(input).toHaveValue("");
 });
+it("closes the open list when the focus moves on to the next field", async () => {
+  render(
+    <>
+      <CountryPicker
+        countries={world}
+        value={[]}
+        onChange={vi.fn()}
+        label="Country"
+        single
+      />
+      <input aria-label="Postal code" />
+    </>,
+    { wrapper: LocaleProvider },
+  );
+  const user = userEvent.setup(),
+    input = screen.getByRole("combobox");
+  await user.tab();
+  expect(input).toHaveFocus();
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+  await user.tab();
+  expect(screen.getByLabelText("Postal code")).toHaveFocus();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
 it("shows main-language placeholders without copying them, overrides one field and restores inheritance explicitly", async () => {
   let last: TextMap = {
     es: { name: "Entrega", description: "Descripción" },

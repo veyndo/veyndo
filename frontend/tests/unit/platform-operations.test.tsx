@@ -18,7 +18,6 @@ import PlatformPerformance from "../../src/platform/PlatformPerformance";
 import PlatformShopDetail from "../../src/platform/PlatformShopDetail";
 import PlatformShops from "../../src/platform/PlatformShops";
 import type { Shop, ShopDetail } from "../../src/platform/platform-api";
-import { bytes, duration, share } from "../../src/platform/operations-api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -99,7 +98,7 @@ it("lists shops with their light and sends window, sort and filter to the server
   const table = await screen.findByTestId("operations-table");
   expect(within(table).getByText("Objective missed")).toBeTruthy();
   expect(within(table).getByText("Too little traffic")).toBeTruthy();
-  expect(within(table).getByText("9.0 %")).toBeTruthy();
+  expect(within(table).getByText("9.0%")).toBeTruthy();
   await u.selectOptions(screen.getByLabelText("Sort by"), "errors");
   await waitFor(() =>
     expect(String(f.mock.calls.at(-1)?.[0])).toContain("sort=errors"),
@@ -298,20 +297,25 @@ it("states missing quality and cost sources instead of inventing them", async ()
 
 it("names every recorded action and its details, and says when the server keeps them", async () => {
   // Every action the server writes to the trail.
-  const silent = [
-    "operator.bootstrap",
-    "shop.created",
-    "ai.updated",
-    "shop.move_started",
-    "shop.move_packed",
-    "shop.move_cancelled",
-    "shop.moved",
-    "shop.move_deleted",
-    "shop.move_arrived",
-    "shop.move_opened",
-    "shop.move_discarded",
-  ];
+  const silent = ["operator.bootstrap"];
+  const move = "4b1c",
+    archive = "9f2e";
   const detailed = {
+    "shop.created": { seedCatalog: true },
+    "ai.updated": { defaultProvider: "anthropic", sovereign: false },
+    "shop.move_started": { move, targetKey: "77aa", retentionDays: 14 },
+    "shop.move_packed": { move, archive },
+    "shop.move_cancelled": { move },
+    "shop.moved": { move, archive, retentionDays: 14 },
+    "shop.move_deleted": {
+      shops: ["a-shop", "a-shop-trial"],
+      tables: { orders: 1200, carts: 34 },
+      rowsLeft: 0,
+      objectCopies: 2,
+    },
+    "shop.move_arrived": { move, archive },
+    "shop.move_opened": { move, archive },
+    "shop.move_discarded": { move, state: "arrived" },
     "shop.status_changed": {
       before: "active",
       after: "paused",
@@ -367,6 +371,16 @@ it("names every recorded action and its details, and says when the server keeps 
   ).toEqual(silent.map(() => "Not shown here"));
   expect(rows.slice(silent.length).map(([, , , , details]) => details)).toEqual(
     [
+      "Sample catalogue: yes",
+      "Default provider: Claude · Self-hosted models only: no",
+      "Days the locked copy is kept: 14 · Move: 4b1c · Key of the target: 77aa",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Move: 4b1c",
+      "Days the locked copy is kept: 14 · Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Deleted shops: a-shop, a-shop-trial · Deleted rows: 1,234 · Deleted files: 2 · Rows left: 0",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "State at that time: Arrived, not open yet · Move: 4b1c",
       "Active → Paused · Reason: Stocktaking",
       "Daily AI attempts: 1,500",
       "Plan: standard · Override: Store API (Shop rate /s 400, Shop burst 800) · Reason: Mailing",
@@ -489,9 +503,4 @@ it("derives throttles, expiries, outcomes and protocol queries", () => {
   expect(protocolPath("cache.", " big-shop ", 9)).toBe(
     "/api/platform/audit?limit=50&action=cache.&shop=big-shop&before=9",
   );
-  expect(duration(30)).toBe("30 s");
-  expect(duration(7200)).toBe("2.0 h");
-  expect(duration(null)).toBe("—");
-  expect(bytes(2048)).toBe("2.0 KB");
-  expect(share(0.0005)).toBe("0.05 %");
 });

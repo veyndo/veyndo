@@ -2,7 +2,7 @@
 """Stripe provider through the real core, the real Rust connector binary, PostgreSQL and a deterministic Stripe API fixture; no real Stripe account or key."""
 from testing.app_approval import consent
 from testing.database import psql
-from testing.runtime import ROOT, artifact_path, serve, stop
+from testing.runtime import ROOT, artifact_path, await_ready, serve, stop
 from testing import kernel_ledger, stripe_fixture
 import base64, hashlib, hmac, json, os, socket, subprocess, time, urllib.error, urllib.request, uuid
 
@@ -511,14 +511,8 @@ try:
     waiting = sql("UPDATE payment_provider_accounts SET ready=false WHERE tenant='workshop' AND app<>'stripe' AND ready RETURNING app||'/'||channel;").splitlines()
     waiting = [row for row in waiting if '/' in row]
     connectors = subprocess.Popen([str(ROOT / 'target/debug/connectors')], cwd=ROOT, env=connector_env, stdout=connector_log, stderr=connector_log)
-    def healthy():
-        if connectors.poll() is not None:
-            raise RuntimeError('Connector service exited; see artifacts/stripe/connectors.log')
-        try:
-            return http(conn + '/health').get('status') == 'healthy'
-        except (OSError, AssertionError):
-            return False
-    wait(healthy, 'connector service')
+    await_ready(connectors, conn, 'see artifacts/stripe/connectors.log')
+    assert http(conn + '/health')['status'] == 'healthy'
     assert sql("SELECT count(*) FROM commerce_migrations WHERE version='connectors/0004-stripe-payments';") == '1'
     assert sql("SELECT bool_and(relrowsecurity AND relforcerowsecurity) FROM pg_class WHERE relname LIKE 'connector_stripe_%' AND relkind='r';") == 't'
     call('/api/apps', {'builtIn': 'stripe'}, ah)

@@ -17,6 +17,7 @@ from testing.app_hook_live import RECORDED, SECOND, judged  # noqa: E402
 from testing.app_reviews import CLAIM, RUNNER, claimed, signed  # noqa: E402
 from testing.app_studio_server import MODEL, Model, runner, studio  # noqa: E402
 from testing.reuse_hook import rule_taken  # noqa: E402
+from testing import runner_leases  # noqa: E402
 
 PRICING = json.loads((ROOT / 'extensions/apps/snapshot-pricing/manifest.json').read_text())
 
@@ -255,6 +256,7 @@ def main():
             outcomes(api, model)
             signatures(api, shop)
         unattended(api, shop)
+        runner_leases.verify(api, database)
 
 
 if __name__ == '__main__':

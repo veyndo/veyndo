@@ -1134,16 +1134,28 @@ interface inputs {
     %digest: string,
   }
   record merchant-package-review-input {
+    %decisions: option<string>,
     %files: string,
     %id: string,
+    %inputs: option<string>,
+    %keep: option<list<string>>,
   }
   record merchant-package-import-input {
     %approve: bool,
     %approved: option<list<string>>,
+    %decisions: option<string>,
     %digest: string,
     %files: string,
     %id: string,
     %inputs: option<string>,
+    %keep: option<list<string>>,
+    %upgrade: option<string>,
+  }
+  record merchant-release-review-take-back-input {
+    %apps: option<string>,
+    %decisions: option<string>,
+    %id: string,
+    %keep: option<list<string>>,
   }
   record merchant-import-inspect-input-options {
     %acknowledged-warnings: option<list<string>>,
@@ -2063,9 +2075,21 @@ interface inputs {
     %tariffs: option<string>,
     %version: string,
   }
+  record commerce-models-compile-input-relations-item-shares-item {
+    %party-id: string,
+    %role: string,
+    %share-bps: s64,
+  }
   record commerce-models-compile-input-relations-item {
+    %compensation-policy: option<string>,
+    %condition: option<string>,
     %from: string,
     %kind: string,
+    %offset-secs: option<s64>,
+    %resource-key: option<string>,
+    %settlement-group: option<string>,
+    %shares: option<list<commerce-models-compile-input-relations-item-shares-item>>,
+    %temporal-anchor: option<string>,
     %to: string,
   }
   record commerce-models-compile-input {
@@ -2106,6 +2130,12 @@ interface inputs {
   record commerce-agreements-settle-input {
     %agreement-id: string,
     %obligation: option<string>,
+    %revision: s64,
+  }
+  record commerce-parts-end-input {
+    %order-id: string,
+    %part: string,
+    %preview: option<bool>,
     %revision: s64,
   }
   record commerce-capacity-pool-save-input {
@@ -2178,6 +2208,13 @@ interface inputs {
     %order-id: string,
     %refund-minor: s64,
     %revision: s64,
+  }
+  record commerce-usage-payment-record-input {
+    %amount-minor: s64,
+    %kind: string,
+    %order-id: string,
+    %period-key: string,
+    %receipt: string,
   }
   record commerce-records-list-input {
     %after: option<string>,
@@ -2522,6 +2559,8 @@ interface inputs {
   merchant-package-export: func(input: merchant-package-export-input) -> result<string, string>;
   merchant-package-review: func(input: merchant-package-review-input) -> result<string, string>;
   merchant-package-import: func(input: merchant-package-import-input) -> result<string, string>;
+  merchant-release-list: func(input: string) -> result<string, string>;
+  merchant-release-review-take-back: func(input: merchant-release-review-take-back-input) -> result<string, string>;
   merchant-import-inspect: func(input: merchant-import-inspect-input) -> result<string, string>;
   merchant-import-record: func(input: merchant-import-record-input) -> result<string, string>;
   merchant-customer-creation: func(input: string) -> result<string, string>;
@@ -2595,6 +2634,7 @@ interface inputs {
   commerce-authority-switch: func(input: commerce-authority-switch-input) -> result<string, string>;
   commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<string, string>;
   commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<string, string>;
+  commerce-parts-end: func(input: commerce-parts-end-input) -> result<string, string>;
   commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<string, string>;
   commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<string, string>;
   commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<string, string>;
@@ -2607,6 +2647,7 @@ interface inputs {
   commerce-splits-record: func(input: commerce-splits-record-input) -> result<string, string>;
   commerce-splits-release: func(input: commerce-splits-release-input) -> result<string, string>;
   commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<string, string>;
+  commerce-usage-payment-record: func(input: commerce-usage-payment-record-input) -> result<string, string>;
   commerce-records-list: func(input: commerce-records-list-input) -> result<string, string>;
   commerce-reconcile: func(input: commerce-reconcile-input) -> result<string, string>;
   commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<string, string>;
@@ -2632,7 +2673,7 @@ interface inputs {
 }
 
 interface typed-results {
-  use inputs.{currency-list-input, currency-select-input, merchant-currencies-refresh-input, merchant-currencies-generate-input, merchant-currencies-jobs-input, merchant-currencies-job-input, privacy-policy-input, privacy-consent-input, legal-accept-input, legal-request-input, merchant-legal-requests-input, merchant-legal-review-input, merchant-history-input, merchant-history-version-input, merchant-history-restore-input, merchant-customer-groups-input, merchant-media-list-input, merchant-commerce-dependencies-input, merchant-media-provider-input, merchant-media-create-input, merchant-media-detail-input, merchant-media-apply-input, merchant-company-input, merchant-company-save-input, merchant-commerce-read-input, merchant-commerce-save-input, merchant-translations-list-input, merchant-translations-create-input, merchant-translations-detail-input, merchant-translations-control-input, merchant-translations-apply-input, merchant-products-input, merchant-product-create-input, merchant-categories-input, merchant-category-create-input, merchant-category-save-input, automation-catalog-input, automation-list-input, automation-save-input, automation-dependencies-input, automation-delete-input, automation-preview-input, automation-import-input, merchant-workflow-input, merchant-workflow-save-input, merchant-product-content-input, merchant-product-save-input, merchant-product-assets-input, merchant-asset-publish-input, merchant-customer-addresses-input, merchant-customer-address-save-input, merchant-customer-address-delete-input, merchant-customers-input, merchant-customer-input, merchant-customer-save-input, merchant-order-input, merchant-order-transition-input, merchant-order-note-input, merchant-delivery-split-input, merchant-receipts-input, merchant-receipt-create-input, merchant-custom-types-input, merchant-custom-type-save-input, merchant-custom-values-input, merchant-custom-values-set-input, merchant-custom-search-input, developer-archive-input, developer-builds-input, developer-import-input, developer-stage-input, developer-task-input, catalog-search-input, catalog-detail-input, checkout-options-input, checkout-select-input, knowledge-graph-input, knowledge-search-input, knowledge-external-input, knowledge-product-input, knowledge-workspace-input, knowledge-preview-input, knowledge-domain-search-input, knowledge-source-detail-input, knowledge-source-create-input, knowledge-source-edit-input, knowledge-source-visibility-input, knowledge-source-archive-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, checkout-complete-input, merchant-plan-input, merchant-apply-input, merchant-orders-input, merchant-media-caption-input, merchant-run-create-input, merchant-run-status-input, merchant-run-explain-input, merchant-run-pause-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-run-develop-input, merchant-scenario-create-input, merchant-scenario-business-input, merchant-scenario-stop-input, merchant-scenario-status-input, merchant-scenario-list-input, merchant-scenario-readiness-input, merchant-scenario-stock-input, merchant-scenario-attacks-input, merchant-scenario-probe-input, merchant-scenario-year-input, merchant-scenario-year-plan-input, merchant-scenario-year-evidence-input, merchant-scenario-year-compare-input, merchant-scenario-clock-set-input, merchant-apps-search-input, merchant-apps-read-input, merchant-agents-status-input, merchant-agents-control-input, merchant-grid-plan-input, merchant-customer-lookup-input, team-roles-input, team-role-save-input, team-role-dependencies-input, team-role-delete-input, knowledge-behavior-input, knowledge-behavior-journey-input, knowledge-goals-input, knowledge-goal-create-input, knowledge-goal-close-input, knowledge-experiments-input, knowledge-experiment-create-input, knowledge-experiment-start-input, knowledge-experiment-stop-input, knowledge-experiment-finish-input, knowledge-experiment-suggest-input, knowledge-experiment-publish-input, knowledge-experiment-report-input, catalog-facts-input, knowledge-autonomy-apply-input, knowledge-autonomy-revert-input, knowledge-autonomy-status-input, knowledge-claims-input, knowledge-claim-propose-input, knowledge-claim-review-input, knowledge-extract-input, knowledge-compile-input, checkout-payment-methods-input, checkout-payment-method-revoke-input, checkout-payment-instructions-input, merchant-payment-instructions-input, merchant-payment-input, merchant-payment-details-input, merchant-payment-providers-input, merchant-payment-onboarding-input, catalog-lookup-input, checkout-continue-input, account-orders-input, account-reorder-input, account-profile-input, merchant-app-history-input, merchant-app-restore-input, merchant-site-task-input, merchant-site-propose-input, merchant-site-plan-input, merchant-site-apply-input, merchant-site-edit-input, merchant-site-commands-input, merchant-reports-read-input, studio-workspace-work-read-input, studio-workspace-read-input, studio-workspace-save-input, studio-workspace-views-input, studio-workspace-view-sources-input, studio-workspace-view-read-input, studio-workspace-view-preview-input, studio-workspace-view-save-input, studio-workspace-view-delete-input, merchant-package-preview-input, merchant-package-export-input, merchant-package-review-input, merchant-package-import-input, merchant-import-inspect-input, merchant-import-record-input, merchant-customer-creation-input, merchant-customer-create-input, merchant-order-context-input, merchant-order-review-input, merchant-order-complete-input, merchant-catalog-context-input, merchant-catalog-prepare-input, merchant-catalog-save-input, pos-customers-input, pos-customer-input, pos-discount-input, pos-receipt-input, pos-channels-input, pos-payment-input, pos-reconcile-input, pos-catalog-input, pos-context-input, pos-detail-input, pos-currency-input, pos-coupons-input, pos-create-input, pos-cart-input, pos-replace-input, pos-select-input, pos-accept-input, pos-complete-input, pos-held-input, pos-sales-input, b2b-company-create-input, b2b-settings-save-input, b2b-configuration-input, b2b-requisition-import-input, b2b-unit-orders-input, b2b-catalog-save-input, b2b-quotes-input, b2b-quote-get-input, b2b-quote-current-input, b2b-quotes-merchant-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-lists-input, b2b-list-save-input, b2b-list-delete-input, b2b-list-apply-input, b2b-quick-order-input, b2b-companies-input, b2b-company-input, b2b-company-save-input, b2b-unit-save-input, b2b-member-save-input, b2b-contexts-input, b2b-select-input, b2b-approval-request-input, b2b-approvals-input, b2b-approval-decide-input, automation-compare-history-input, automation-validate-flow-input, commerce-models-compile-input, commerce-offers-list-input, commerce-offers-revise-input, commerce-offers-withdraw-input, commerce-authority-check-input, commerce-authority-take-over-input, commerce-authority-switch-input, commerce-agreements-bind-input, commerce-agreements-settle-input, commerce-capacity-pool-save-input, commerce-capacity-reserve-input, commerce-capacity-release-input, commerce-entitlements-grant-input, commerce-entitlements-transition-input, commerce-rentals-create-input, commerce-rentals-transition-input, commerce-metering-record-input, commerce-metering-rate-input, commerce-splits-record-input, commerce-splits-release-input, commerce-splits-refund-input, commerce-records-list-input, commerce-reconcile-input, commerce-tasks-plan-input, commerce-tools-discover-input, commerce-eis-inspect-project-lock-input, commerce-eis-discover-offers-input, commerce-eis-inspect-action-space-input, commerce-eis-read-ledger-statement-input, commerce-eis-reserve-allocation-input, commerce-eis-request-quote-input, commerce-eis-commit-agreement-input, commerce-eis-propose-amendment-input, commerce-eis-accept-amendment-input, commerce-eis-submit-attestation-input, commerce-eis-record-meter-reading-input, commerce-eis-close-billing-period-input, commerce-eis-approve-mandate-action-input, commerce-eis-reconcile-effect-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input, merchant-operations-index-input};
+  use inputs.{currency-list-input, currency-select-input, merchant-currencies-refresh-input, merchant-currencies-generate-input, merchant-currencies-jobs-input, merchant-currencies-job-input, privacy-policy-input, privacy-consent-input, legal-accept-input, legal-request-input, merchant-legal-requests-input, merchant-legal-review-input, merchant-history-input, merchant-history-version-input, merchant-history-restore-input, merchant-customer-groups-input, merchant-media-list-input, merchant-commerce-dependencies-input, merchant-media-provider-input, merchant-media-create-input, merchant-media-detail-input, merchant-media-apply-input, merchant-company-input, merchant-company-save-input, merchant-commerce-read-input, merchant-commerce-save-input, merchant-translations-list-input, merchant-translations-create-input, merchant-translations-detail-input, merchant-translations-control-input, merchant-translations-apply-input, merchant-products-input, merchant-product-create-input, merchant-categories-input, merchant-category-create-input, merchant-category-save-input, automation-catalog-input, automation-list-input, automation-save-input, automation-dependencies-input, automation-delete-input, automation-preview-input, automation-import-input, merchant-workflow-input, merchant-workflow-save-input, merchant-product-content-input, merchant-product-save-input, merchant-product-assets-input, merchant-asset-publish-input, merchant-customer-addresses-input, merchant-customer-address-save-input, merchant-customer-address-delete-input, merchant-customers-input, merchant-customer-input, merchant-customer-save-input, merchant-order-input, merchant-order-transition-input, merchant-order-note-input, merchant-delivery-split-input, merchant-receipts-input, merchant-receipt-create-input, merchant-custom-types-input, merchant-custom-type-save-input, merchant-custom-values-input, merchant-custom-values-set-input, merchant-custom-search-input, developer-archive-input, developer-builds-input, developer-import-input, developer-stage-input, developer-task-input, catalog-search-input, catalog-detail-input, checkout-options-input, checkout-select-input, knowledge-graph-input, knowledge-search-input, knowledge-external-input, knowledge-product-input, knowledge-workspace-input, knowledge-preview-input, knowledge-domain-search-input, knowledge-source-detail-input, knowledge-source-create-input, knowledge-source-edit-input, knowledge-source-visibility-input, knowledge-source-archive-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, checkout-complete-input, merchant-plan-input, merchant-apply-input, merchant-orders-input, merchant-media-caption-input, merchant-run-create-input, merchant-run-status-input, merchant-run-explain-input, merchant-run-pause-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-run-develop-input, merchant-scenario-create-input, merchant-scenario-business-input, merchant-scenario-stop-input, merchant-scenario-status-input, merchant-scenario-list-input, merchant-scenario-readiness-input, merchant-scenario-stock-input, merchant-scenario-attacks-input, merchant-scenario-probe-input, merchant-scenario-year-input, merchant-scenario-year-plan-input, merchant-scenario-year-evidence-input, merchant-scenario-year-compare-input, merchant-scenario-clock-set-input, merchant-apps-search-input, merchant-apps-read-input, merchant-agents-status-input, merchant-agents-control-input, merchant-grid-plan-input, merchant-customer-lookup-input, team-roles-input, team-role-save-input, team-role-dependencies-input, team-role-delete-input, knowledge-behavior-input, knowledge-behavior-journey-input, knowledge-goals-input, knowledge-goal-create-input, knowledge-goal-close-input, knowledge-experiments-input, knowledge-experiment-create-input, knowledge-experiment-start-input, knowledge-experiment-stop-input, knowledge-experiment-finish-input, knowledge-experiment-suggest-input, knowledge-experiment-publish-input, knowledge-experiment-report-input, catalog-facts-input, knowledge-autonomy-apply-input, knowledge-autonomy-revert-input, knowledge-autonomy-status-input, knowledge-claims-input, knowledge-claim-propose-input, knowledge-claim-review-input, knowledge-extract-input, knowledge-compile-input, checkout-payment-methods-input, checkout-payment-method-revoke-input, checkout-payment-instructions-input, merchant-payment-instructions-input, merchant-payment-input, merchant-payment-details-input, merchant-payment-providers-input, merchant-payment-onboarding-input, catalog-lookup-input, checkout-continue-input, account-orders-input, account-reorder-input, account-profile-input, merchant-app-history-input, merchant-app-restore-input, merchant-site-task-input, merchant-site-propose-input, merchant-site-plan-input, merchant-site-apply-input, merchant-site-edit-input, merchant-site-commands-input, merchant-reports-read-input, studio-workspace-work-read-input, studio-workspace-read-input, studio-workspace-save-input, studio-workspace-views-input, studio-workspace-view-sources-input, studio-workspace-view-read-input, studio-workspace-view-preview-input, studio-workspace-view-save-input, studio-workspace-view-delete-input, merchant-package-preview-input, merchant-package-export-input, merchant-package-review-input, merchant-package-import-input, merchant-release-list-input, merchant-release-review-take-back-input, merchant-import-inspect-input, merchant-import-record-input, merchant-customer-creation-input, merchant-customer-create-input, merchant-order-context-input, merchant-order-review-input, merchant-order-complete-input, merchant-catalog-context-input, merchant-catalog-prepare-input, merchant-catalog-save-input, pos-customers-input, pos-customer-input, pos-discount-input, pos-receipt-input, pos-channels-input, pos-payment-input, pos-reconcile-input, pos-catalog-input, pos-context-input, pos-detail-input, pos-currency-input, pos-coupons-input, pos-create-input, pos-cart-input, pos-replace-input, pos-select-input, pos-accept-input, pos-complete-input, pos-held-input, pos-sales-input, b2b-company-create-input, b2b-settings-save-input, b2b-configuration-input, b2b-requisition-import-input, b2b-unit-orders-input, b2b-catalog-save-input, b2b-quotes-input, b2b-quote-get-input, b2b-quote-current-input, b2b-quotes-merchant-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-lists-input, b2b-list-save-input, b2b-list-delete-input, b2b-list-apply-input, b2b-quick-order-input, b2b-companies-input, b2b-company-input, b2b-company-save-input, b2b-unit-save-input, b2b-member-save-input, b2b-contexts-input, b2b-select-input, b2b-approval-request-input, b2b-approvals-input, b2b-approval-decide-input, automation-compare-history-input, automation-validate-flow-input, commerce-models-compile-input, commerce-offers-list-input, commerce-offers-revise-input, commerce-offers-withdraw-input, commerce-authority-check-input, commerce-authority-take-over-input, commerce-authority-switch-input, commerce-agreements-bind-input, commerce-agreements-settle-input, commerce-parts-end-input, commerce-capacity-pool-save-input, commerce-capacity-reserve-input, commerce-capacity-release-input, commerce-entitlements-grant-input, commerce-entitlements-transition-input, commerce-rentals-create-input, commerce-rentals-transition-input, commerce-metering-record-input, commerce-metering-rate-input, commerce-splits-record-input, commerce-splits-release-input, commerce-splits-refund-input, commerce-usage-payment-record-input, commerce-records-list-input, commerce-reconcile-input, commerce-tasks-plan-input, commerce-tools-discover-input, commerce-eis-inspect-project-lock-input, commerce-eis-discover-offers-input, commerce-eis-inspect-action-space-input, commerce-eis-read-ledger-statement-input, commerce-eis-reserve-allocation-input, commerce-eis-request-quote-input, commerce-eis-commit-agreement-input, commerce-eis-propose-amendment-input, commerce-eis-accept-amendment-input, commerce-eis-submit-attestation-input, commerce-eis-record-meter-reading-input, commerce-eis-close-billing-period-input, commerce-eis-approve-mandate-action-input, commerce-eis-reconcile-effect-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input, merchant-operations-index-input};
   record currency-list-output {
     %base: option<string>,
     %currencies: option<string>,
@@ -4366,6 +4407,20 @@ interface typed-results {
     %revision: option<s64>,
     %status: option<string>,
   }
+  record merchant-release-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-release-review-take-back-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
   record merchant-import-inspect-output {
     %id: option<string>,
     %items: option<list<string>>,
@@ -4948,6 +5003,13 @@ interface typed-results {
     %revision: option<s64>,
     %status: option<string>,
   }
+  record commerce-parts-end-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
   record commerce-capacity-pool-save-output {
     %id: option<string>,
     %items: option<list<string>>,
@@ -5026,6 +5088,13 @@ interface typed-results {
     %status: option<string>,
   }
   record commerce-splits-refund-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-usage-payment-record-output {
     %id: option<string>,
     %items: option<list<string>>,
     %ok: option<bool>,
@@ -5558,6 +5627,8 @@ interface typed-results {
   merchant-package-export: func(input: merchant-package-export-input) -> result<merchant-package-export-output, string>;
   merchant-package-review: func(input: merchant-package-review-input) -> result<merchant-package-review-output, string>;
   merchant-package-import: func(input: merchant-package-import-input) -> result<merchant-package-import-output, string>;
+  merchant-release-list: func(input: merchant-release-list-input) -> result<merchant-release-list-output, string>;
+  merchant-release-review-take-back: func(input: merchant-release-review-take-back-input) -> result<merchant-release-review-take-back-output, string>;
   merchant-import-inspect: func(input: merchant-import-inspect-input) -> result<merchant-import-inspect-output, string>;
   merchant-import-record: func(input: merchant-import-record-input) -> result<merchant-import-record-output, string>;
   merchant-customer-creation: func(input: merchant-customer-creation-input) -> result<merchant-customer-creation-output, string>;
@@ -5631,6 +5702,7 @@ interface typed-results {
   commerce-authority-switch: func(input: commerce-authority-switch-input) -> result<commerce-authority-switch-output, string>;
   commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<commerce-agreements-bind-output, string>;
   commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<commerce-agreements-settle-output, string>;
+  commerce-parts-end: func(input: commerce-parts-end-input) -> result<commerce-parts-end-output, string>;
   commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<commerce-capacity-pool-save-output, string>;
   commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<commerce-capacity-reserve-output, string>;
   commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<commerce-capacity-release-output, string>;
@@ -5643,6 +5715,7 @@ interface typed-results {
   commerce-splits-record: func(input: commerce-splits-record-input) -> result<commerce-splits-record-output, string>;
   commerce-splits-release: func(input: commerce-splits-release-input) -> result<commerce-splits-release-output, string>;
   commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<commerce-splits-refund-output, string>;
+  commerce-usage-payment-record: func(input: commerce-usage-payment-record-input) -> result<commerce-usage-payment-record-output, string>;
   commerce-records-list: func(input: commerce-records-list-input) -> result<commerce-records-list-output, string>;
   commerce-reconcile: func(input: commerce-reconcile-input) -> result<commerce-reconcile-output, string>;
   commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<commerce-tasks-plan-output, string>;

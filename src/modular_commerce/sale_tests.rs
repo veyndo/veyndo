@@ -1,12 +1,13 @@
 //! What a cart line may say about a published offer, and which price of an offer the order accepts.
 use super::{
-    AccessTerms, CURRENCY, DIFFERS, NO_TIME, OnSale, PRICE, PRODUCT, Part, SET_TIME, Sold, TIME,
-    UNPRICED, WHOLE, admit_parameters,
+    AccessTerms, CHOOSE, CURRENCY, DIFFERS, NO_TIME, ONE_OF, OnSale, PRICE, PRODUCT, Part,
+    SET_TIME, Sold, TIME, UNPRICED, WHOLE, admit_overall_price, admit_parameters,
 };
 use crate::ports::orders_kernel::price::LinePrice;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::Result;
+use veyndo_host::model_relations::OpenParts;
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::ModelLock;
@@ -41,6 +42,8 @@ fn studio(parameters: Value) -> OnSale {
                 "resourceType": "entitlement"}),
             ),
         ],
+        open: OpenParts::default(),
+        same_booking: Vec::new(),
         parameters: stated,
     }
 }
@@ -188,6 +191,60 @@ fn an_offer_is_bought_with_all_of_its_parts() {
         said(sold(studio(json!({})), &uneven).units().map(|_| ())),
         WHOLE
     );
+}
+
+#[test]
+fn one_part_of_a_choice_is_bought_with_everything_else() {
+    let promise = |id: &str| {
+        line(
+            json!({"lineId": id, "commitment": "provide_service", "charge": "once", "resourceType": "service_milestone"}),
+        )
+    };
+    let group = |parts: &[&str]| parts.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let mut offer = studio(json!({}));
+    let names = ["hire:a", "hire:b", "kit:a", "kit:b", "start:a", "check:a"];
+    offer.lines = names.map(promise).into();
+    offer.open = OpenParts {
+        choices: vec![group(&["kit", "start"])],
+        later: group(&["check"]),
+    };
+    let says = |lines: &[&str]| {
+        let refused = offer.admits_parts(&lines.iter().copied().collect::<BTreeSet<_>>());
+        refused.map_err(|refused| refused.1)
+    };
+    let hire = ["hire:a", "hire:b"];
+    let with = |more: &[&'static str]| [&hire[..], more].concat();
+    assert_eq!(says(&with(&["kit:a", "kit:b"])), Ok(()));
+    assert_eq!(says(&with(&["start:a"])), Ok(()));
+    assert_eq!(says(&hire), Err(CHOOSE.into()));
+    let both = with(&["kit:a", "kit:b", "start:a"]);
+    assert_eq!(says(&both), Err(ONE_OF.into()));
+    // Half of the chosen part, or of what everybody takes, is no whole purchase.
+    assert_eq!(says(&with(&["kit:a"])), Err(WHOLE.into()));
+    assert_eq!(says(&["hire:a", "start:a"]), Err(WHOLE.into()));
+    assert!(offer.comes_later("check:a") && !offer.comes_later("checkers:a"));
+
+    // Bought again, the offer brings the part chosen before and never the one that comes later.
+    let again = |before: &[&str]| {
+        let lines = offer.taken_again(&before.iter().copied().collect())?;
+        Some(
+            lines
+                .into_iter()
+                .map(|line| line.line_id.as_str())
+                .collect::<Vec<_>>(),
+        )
+    };
+    assert_eq!(again(&["kit:a"]), Some(with(&["kit:a", "kit:b"])));
+    assert_eq!(again(&["start:a", "check:a"]), Some(with(&["start:a"])));
+    assert_eq!(again(&hire), None);
+    assert_eq!(again(&["kit:a", "start:a"]), None);
+
+    let priced = |parameters: Value| serde_json::from_value(parameters).unwrap();
+    assert!(admit_overall_price(&offer.open, &priced(json!({"taxBps": 1900}))).is_ok());
+    let refused = admit_overall_price(&offer.open, &priced(json!({"unitMinor": 1})));
+    assert!(said(refused).starts_with("An offer with a choice has no overall price"));
+    let whole = OpenParts::default();
+    assert!(admit_overall_price(&whole, &priced(json!({"unitMinor": 1}))).is_ok());
 }
 
 #[test]

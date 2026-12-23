@@ -78,6 +78,12 @@ pub fn can_read_unit(h: &RequestContext, key: &str, current: &Value) -> Result<b
     Ok(entity_access(&m, e, h, "list").is_ok())
 }
 
+/// Whether the person may read a unit in the sandbox and in the live shop, so that a question about it may show both.
+pub fn sees_both(h: &RequestContext, key: &str, current: &Value, actual: &Value) -> Result<bool> {
+    let live = actual.get(key).is_none() || can_read_unit(h, key, actual)?;
+    Ok(live && can_read_unit(h, key, current)?)
+}
+
 /// Baseline values retain their original read boundary after schema/permission changes.
 pub fn before(h: &RequestContext, key: &str, baseline: &Value, current: &Value) -> Option<Value> {
     let value = baseline.get(key)?;

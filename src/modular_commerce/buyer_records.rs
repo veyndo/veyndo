@@ -19,6 +19,7 @@ use veyndo_core::{Error, Result, StatusCode};
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::payment_ledger::{OrderHead, order_heads, order_numbers};
 use veyndo_orders::store::{commerce_models as order_store, machine, record_lists, unit_orders};
+use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::metering;
 
@@ -97,6 +98,9 @@ struct Contract {
 struct PartnerShare {
     order_number: String,
     ordered_at: i64,
+    /// The billed period of metered use the share is of; none for a share of the price.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    period_key: Option<String>,
     order_state: Option<String>,
     role: String,
     share_minor: i64,
@@ -241,7 +245,8 @@ async fn shares(
         ..RecordFilter::default()
     };
     let page = split_list::splits(&mut *conn, tenant, &filter).await?;
-    let orders: Vec<String> = page.elements.iter().map(|r| r.order_id.clone()).collect();
+    let of = |row: &split_list::SplitRecord| order_of_split(&row.order_id).0.to_owned();
+    let orders: Vec<String> = page.elements.iter().map(of).collect();
     let heads: HashMap<String, OrderHead> = order_heads(&mut *conn, tenant, &orders)
         .await?
         .into_iter()
@@ -253,14 +258,16 @@ async fn shares(
         .iter()
         .flat_map(|row| {
             let model = active.model_name(row.model_lock.as_deref());
-            let model = names.titled(&row.order_id, model);
-            let head = heads.get(&row.order_id);
+            let (order, period) = order_of_split(&row.order_id);
+            let model = names.titled(order, model);
+            let head = heads.get(order);
             offers::shares(&|_| false, row, false)
                 .into_iter()
                 .filter(|share| share.party_id == partner)
                 .map(move |share| PartnerShare {
                     order_number: head.and_then(|h| h.number.clone()).unwrap_or_default(),
                     ordered_at: head.map_or(row.created_at, |h| h.created_at),
+                    period_key: period.map(str::to_owned),
                     order_state: head.and_then(|h| h.state.clone()),
                     role: share.role,
                     share_minor: share.share_minor,
@@ -296,7 +303,7 @@ async fn read(
     };
     let entitlements = rights(&mut tx, tenant, &owner, &filter).await?;
     let entitlements = granted(&mut tx, tenant, entitlements, |right| {
-        (&right.order_id, &right.id)
+        [&right.order_id, &right.id, &right.state]
     })
     .await?;
     let usage = usage(&mut tx, tenant, &owner).await?;
@@ -330,8 +337,9 @@ async fn read(
     let model = |order: &str, lock: &Option<String>| {
         names.titled(order, active.model_name(lock.as_deref()))
     };
-    // A rental books its time itself, so that time is no booking of its own.
+    // A rental books its time itself, so that time is no booking of its own as long as it is rented.
     let rented: BTreeSet<String> = (rentals.elements.iter())
+        .filter(|rental| !rental.withdrawn)
         .filter_map(|rental| rental.allocation_id.clone())
         .collect();
     let answer = BuyerCommerce {
@@ -346,7 +354,11 @@ async fn read(
                 id: row.id,
                 order_id: row.order_id,
                 resource_key: row.resource_key,
-                state: row.state,
+                state: if row.withdrawn {
+                    "cancelled".into()
+                } else {
+                    row.state
+                },
                 starts_at: row.starts_at,
                 due_at: row.due_at,
                 deposit_minor: row.deposit_minor,

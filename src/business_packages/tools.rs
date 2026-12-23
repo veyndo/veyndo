@@ -22,11 +22,11 @@ pub(crate) const OPERATIONS: [(&str, &str); 4] = [
     ),
     (
         REVIEW,
-        "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
+        "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
     ),
     (
         IMPORT,
-        "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release",
+        "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release",
     ),
 ];
 
@@ -75,18 +75,34 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
     });
     let id = json!({"type": "string", "minLength": 1, "maxLength": 100, "description": "The private environment."});
     let approve = json!({"type": "boolean"});
+    let inputs =
+        json!({"type": "object", "additionalProperties": {"type": "string", "maxLength": 1000}});
+    let decisions = json!({
+        "type": "object",
+        "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+        "additionalProperties": {"type": "object"}
+    });
+    let keep = json!({
+        "type": "array", "maxItems": 2000, "items": {"type": "string", "maxLength": 200},
+        "description": "Units that stay as they are in the shop."
+    });
     let (properties, required) = match name {
         PREVIEW => (json!({"business": business}), json!(["business"])),
         EXPORT => (
             json!({"business": business, "digest": digest, "approve": approve}),
             json!(["business", "digest", "approve"]),
         ),
-        REVIEW => (json!({"id": id, "files": files}), json!(["id", "files"])),
+        REVIEW => (
+            json!({"id": id, "files": files, "inputs": inputs, "decisions": decisions, "keep": keep}),
+            json!(["id", "files"]),
+        ),
         IMPORT => (
             json!({
                 "id": id, "files": files, "digest": digest, "approve": approve,
                 "approved": {"type": "array", "items": digest, "description": "The ids of the permissions, prices and addresses that were approved."},
-                "inputs": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 1000}}
+                "inputs": inputs,
+                "upgrade": {"type": "string", "minLength": 64, "maxLength": 64, "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets."},
+                "decisions": decisions, "keep": keep
             }),
             json!(["id", "files", "digest", "approve"]),
         ),

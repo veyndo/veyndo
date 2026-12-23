@@ -1,6 +1,7 @@
 """Control-plane regressions on the real HTTP/database path; disposable synthetic shops and local model wire fixtures only."""
 import json, threading, time, urllib.request, urllib.error, os, pathlib, subprocess, socket, tempfile, signal
 from testing.native_tools import response as native_response
+from testing.runtime import await_ready
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -121,6 +122,8 @@ def verify(req, sql, owner, other, seed, empty, oh, h, check, base):
         assert written['keyStored']['ollama'] and key not in json.dumps(written)
         persisted=sql('SELECT secrets::text FROM platform_ai WHERE id=true;')
         assert key not in persisted and 'ollama' in persisted
+        entry=req('/api/platform/audit?action=ai.updated&limit=1',headers=oh)['elements'][0]
+        assert entry['details']=={'defaultProvider':'ollama','sovereign':False},entry
         save({'revision':original['revision'],'settings':settings},409)
         for tenant in [seed,other['workspace']]:
             account=owner if tenant==seed else other
@@ -133,10 +136,7 @@ def verify(req, sql, owner, other, seed, empty, oh, h, check, base):
             root=pathlib.Path(__file__).resolve().parents[1]
             replica=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env={**os.environ,'BIND_ADDR':f'127.0.0.1:{replica_port}'},stdout=log,stderr=log)
             try:
-                for _ in range(100):
-                    try:
-                        urllib.request.urlopen(f'http://127.0.0.1:{replica_port}/health',timeout=1).close();break
-                    except OSError:time.sleep(.1)
+                await_ready(replica,f'http://127.0.0.1:{replica_port}')
                 r=urllib.request.Request(f'http://127.0.0.1:{replica_port}/api/agent/chat',data=json.dumps({'message':'Restarted-process inheritance fixture'}).encode(),headers={'Content-Type':'application/json',**h(owner,seed)})
                 with urllib.request.urlopen(r,timeout=20) as response:
                     assert json.load(response)['messages'][-1]['data']['preview']['inference']=='ollama'

@@ -12,6 +12,36 @@ pub struct Claim {
     attempt: i32,
 }
 
+/// What a flow did with the events since a time.
+pub struct FlowRuns {
+    pub flow: String,
+    /// Runs that ended; what they did stays done.
+    pub done: i64,
+    /// Runs that finish with the definition they started with.
+    pub waiting: i64,
+}
+
+/// The runs of these flows on events since `since`.
+pub async fn runs_since(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    flows: &[String],
+    since: &str,
+) -> Result<Vec<FlowRuns>> {
+    Ok(sqlx::query_as!(
+        FlowRuns,
+        r#"SELECT j.flow,count(*) FILTER (WHERE j.state NOT IN ('queued','running','cancelled')) AS "done!",
+             count(*) FILTER (WHERE j.state IN ('queued','running')) AS "waiting!"
+           FROM flow_jobs j JOIN outbox e ON e.id=j.event_id
+           WHERE j.tenant=$1 AND j.flow=ANY($2) AND e.created_at>=($3::text)::timestamptz GROUP BY j.flow"#,
+        tenant,
+        flows,
+        since
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 pub async fn claim(a: &State) -> Result<Option<Claim>> {
     // An expired claim can have dispatched an effect. Preserve uncertainty.
     sqlx::query!("UPDATE flow_jobs SET state='uncertain',error='Worker stopped before result confirmation' WHERE state='running' AND lease_until<now() AND public.veyndo_shop_open(tenant)").execute(&a.db).await?;

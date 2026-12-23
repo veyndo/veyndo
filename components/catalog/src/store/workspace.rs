@@ -34,7 +34,7 @@ pub async fn requested(a: &State, t: &str, ids: &[String]) -> Result<Vec<Product
 
 /// The given products, locked in ID order.
 pub async fn lock(c: &mut PgConnection, t: &str, ids: &[String]) -> Result<Vec<Product>> {
-    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE"#, t, ids)
+    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR NO KEY UPDATE"#, t, ids)
         .fetch_all(&mut *c)
         .await?
         .into_iter()

@@ -6,7 +6,7 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.6 % of the Rust source files are unproved.
+95.7 % of the Rust source files are unproved.
 
 ## In numbers
 
@@ -17,8 +17,8 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | Rule files | 8 | 0.3 % | The files that contain the proved rules |
 | Reviewed callers | 86 | 3.6 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 2263 | 95.6 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2366 | 100 % | |
+| **Unproved files** | 2279 | 95.7 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2382 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -44,12 +44,12 @@ rounding still has to be argued by tests rather than by the type.
 | --- | ---: | ---: | ---: | ---: |
 | Money primitives and discounts | 18 | 6 | 12 | 2 |
 | Cart and prices | 13 | 3 | 10 | 2 |
-| Checkout, delivery and orders | 47 | 7 | 40 | 4 |
+| Checkout, delivery and orders | 47 | 7 | 40 | 5 |
 | Promotions | 1 | 0 | 1 | 1 |
 | Payments and refunds | 54 | 3 | 51 | 2 |
 | Currencies and taxes | 16 | 1 | 15 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **154** | **21** | **133** | **15** |
+| **Money path in total** | **154** | **21** | **133** | **16** |
 
 The money path is also checked by tests that are not shown here: the
 property tests and the registered HTTP and PostgreSQL suites.

@@ -2,6 +2,36 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "b2b.company": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.company.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
   "b2b.unit.save": {
     cartRevision?: number;
     companyId?: string;
@@ -146,8 +176,23 @@ export interface Inputs20 {
     definitions: Array<JsonValue>;
     previewOnly?: boolean;
     relations?: Array<{
+      compensationPolicy?: "cascade" | "terminate" | "keep";
+      condition?: "started" | "returned" | "damaged" | "fulfilled";
       from: string;
-      kind: "depends_on" | "parallel";
+      kind:
+        | "depends_on"
+        | "parallel"
+        | "alternative"
+        | "conditional"
+        | "shared_resource"
+        | "shared_settlement"
+        | "compensates_with"
+        | "temporal_coupling";
+      offsetSecs?: number;
+      resourceKey?: string;
+      settlementGroup?: string;
+      shares?: Array<{ partyId: string; role: string; shareBps: number }>;
+      temporalAnchor?: "after_start" | "after_completion" | "before_end";
       to: string;
     }>;
     reviewedDigest?: string;
@@ -158,18 +203,4 @@ export interface Inputs20 {
     >;
     versionReq?: string;
   } & Record<string, JsonValue>;
-  "commerce.offers.list": JsonValue;
-  "commerce.offers.revise": {
-    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
-    currency?: string;
-    expectedVersion?: number;
-    offerId: string;
-    priceProducts?: Record<string, string>;
-    taxBps?: number;
-    translations?: Record<
-      string,
-      { description?: string | null; name?: string | null }
-    >;
-    unitMinor?: number;
-  };
 }

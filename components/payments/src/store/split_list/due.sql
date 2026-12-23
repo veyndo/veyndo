@@ -7,7 +7,7 @@ CROSS JOIN LATERAL (SELECT count(*) FILTER(WHERE h->>'role' IS DISTINCT FROM 'pl
     sum((h->>'shareMinor')::bigint) FILTER(WHERE h->>'role' IS DISTINCT FROM 'platform' AND NOT s.released_parties ? (h->>'partyId')) AS amount,
     coalesce(bool_or(h->>'role'='platform'),false) AS own
   FROM jsonb_array_elements(s.shares) h WHERE (h->>'shareMinor')::bigint>0) w
-LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=s.order_id AND m.rank<=1
+LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=split_part(s.order_id,':usage:',1) AND m.rank<=1
 WHERE s.tenant=$1 AND w.shares>0 AND (s.refunded_minor=0 OR (s.refunded_minor<s.gross_minor AND s.released_parties='[]'::jsonb AND NOT w.own))
   AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
 GROUP BY s.currency ORDER BY s.currency

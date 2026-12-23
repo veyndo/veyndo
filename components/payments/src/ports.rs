@@ -112,7 +112,8 @@ pub trait Gateway: MerchantRecords + Send + Sync {
 
 /// Places the order of a subscription renewal: a completed cart (owned by checkout) and the order row.
 pub trait Renewals: Send + Sync {
-    /// Inserts the renewal order with a completed copy of the signup order's cart.
+    /// Inserts the renewal order with a completed copy of the signup order's cart. The access its lines sell is promised and
+    /// starts once the period is paid.
     fn place<'a>(
         &'a self,
         tx: &'a mut sqlx::PgConnection,

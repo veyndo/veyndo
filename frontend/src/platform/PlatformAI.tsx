@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { useControlText } from "../shared/i18n/control-i18n";
+import { useLocale } from "../shared/i18n/i18n";
 import {
   usePlatformAIText,
   type PlatformAIWord,
@@ -23,6 +24,7 @@ import {
 import {
   platformRequest as request,
   PlatformError,
+  providerNames,
   type AIIssue,
   type AIProbe,
   type AIProviderId,
@@ -30,11 +32,6 @@ import {
 } from "./platform-api";
 
 const ids: AIProviderId[] = ["ollama", "openai", "anthropic"];
-const providerNames: Record<AIProviderId, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI",
-  anthropic: "Claude",
-};
 const keyVariables: Record<AIProviderId, string> = {
   ollama: "OLLAMA_URL",
   openai: "OPENAI_API_KEY",
@@ -100,7 +97,8 @@ function formOf(data: AISettings): Form {
 export default function PlatformAI({ token }: { token: string }) {
   const t = usePlatformText(),
     c = useControlText(),
-    a = usePlatformAIText();
+    a = usePlatformAIText(),
+    { number } = useLocale();
   const [data, setData] = useState<AISettings>(),
     [form, setForm] = useState<Form>(),
     [keys, setKeys] = useState<Partial<Record<AIProviderId, string>>>({}),
@@ -339,7 +337,7 @@ export default function PlatformAI({ token }: { token: string }) {
     if (result === "failed")
       return <Notice tone="danger">{a("testFailed")}</Notice>;
     const host = result.host ?? pending[id].endpoint;
-    const ms = result.latencyMs ?? 0;
+    const ms = number(result.latencyMs ?? 0);
     const [tone, text]: [Tone, string] =
       result.reason === "ok"
         ? result.modelAvailable

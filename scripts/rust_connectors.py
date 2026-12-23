@@ -5,7 +5,7 @@ import base64,concurrent.futures,json,os,signal,socket,subprocess,tempfile,threa
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from testing.mail_contracts.wire import http,SMTP
 from testing.mail_contracts.fixtures import MailFixtures
-from testing.runtime import ROOT,serve,stop
+from testing.runtime import ROOT,await_ready,serve,stop
 import importlib.util
 spec=importlib.util.spec_from_file_location("integration_contracts",ROOT/"extensions/services/connectors/tests/integrations.py");integration_contracts=importlib.util.module_from_spec(spec);spec.loader.exec_module(integration_contracts)
 binary=os.getenv('CONNECTORS_BINARY',str(ROOT/'target/debug/connectors'))
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix='veyndo-rust-connectors-') as directory:
   for p in (p1,p2):
    log=open(directory+f'/service-{p}.log','w');logs.append(log)
    process=subprocess.Popen([binary],env={**ce,'CONNECTOR_PORT':str(p)},stdout=log,stderr=log);services.append(process)
-   wait(lambda: http(f'http://127.0.0.1:{p}/health') if process.poll() is None else False)
+   await_ready(process,f'http://127.0.0.1:{p}')
   shops=[]
   for i in range(2):
    t='rust-mail-'+uuid.uuid4().hex[:10];user=http(base+'/api/auth/register',{'email':t+'@example.test','password':'Synthetic-fixture-2026!','name':'Fixture','workspaceId':t,'workspaceName':'Rust mail'})

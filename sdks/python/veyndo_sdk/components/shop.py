@@ -183,6 +183,11 @@ class ShopApi:
         """`POST /api/merchant/commerce/specs/compile`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/specs/compile", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_usage_payments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/usage/payments`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/usage/payments", {}, body=body, query=query, headers=headers)
+
     def post_platform_ai_test(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/platform/ai/test`. Permission `platform`."""

@@ -30,7 +30,8 @@ import centre (upload, validation, confirmed publication), moving a category by 
 and drop, offer sections placed from the published model in the designer, released and
 used by a shopper, the price, window, right and usage of a signed-in buyer compared with
 PostgreSQL, the same figures in the interface patterns of the Studio, an offer embedded in a
-page of another origin and bought there, a rented machine that is returned and a partner's payout that is released from
+page of another origin and bought there, an offer whose parts belong together from the sentences that state it to the end of
+its access, in German and in a shop with Spanish as its main language, a rented machine that is returned and a partner's payout that is released from
 their lists, a list described in a sentence (recorded model answer) that is saved, shared with a role and stays
 right when a right or a model is gone, a mandate that is given, used up and raised after its new limit was shown,
 a tiered usage tariff from its form to the billed periods, a flow built in the Flow Builder that reacts to an open obligation of an order and
@@ -104,7 +105,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'years', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'second', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'second', 'hire', 'alquiler', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -464,9 +465,9 @@ POWER = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 
 METERED_POWER = {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': 'shirt'}, 'tariffs': {'usage-meter': POWER}}
 
 
-def studio_offer(shop, *others):
+def studio_offer(shop, *others, name='studio-day'):
     """A published offer (a bookable room and a membership, both with price products) with its pool of three rooms."""
-    offer = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+    offer = {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
         {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'bag'}},
         {'id': 'membership-access', 'version': '1.0.0', 'products': {'member-tier-access': 'coat'}}, *others]}
     reviewed = call('/api/merchant/commerce/models/compile', {**offer, 'previewOnly': True}, merchant(shop))['reviewedDigest']
@@ -600,10 +601,13 @@ class Magazine(BaseHTTPRequestHandler):
 
 
 def embedded_offer(shop):
-    """The offer on a page of another origin; returns the address of that page."""
-    studio_offer(shop)
-    tag = call('/store-api/commerce/tasks/studio-day', headers={'x-tenant': shop['id']})['embedTag']
-    Magazine.pages['/'] = Magazine.document('Ein Tag im Studio', tag)
+    """An offer on a page of another origin, and a second page with two offers of the shop; returns the address of the first."""
+    tags = []
+    for name in ('studio-day', 'studio-week'):
+        studio_offer(shop, name=name)
+        tags.append(call(f'/store-api/commerce/tasks/{name}', headers={'x-tenant': shop['id']})['embedTag'])
+    Magazine.pages['/'] = Magazine.document('Ein Tag im Studio', tags[0])
+    Magazine.pages['/both'] = Magazine.document('Tag oder Woche im Studio', ''.join(tags))
     return f'http://localhost:{magazine.server_address[1]}/'
 
 
@@ -636,6 +640,23 @@ def course_day(shop):
     sale.publish(records.call, records.owner, 'kurstag', [sale.shared_part(book, fee), sale.part(sale.ACCESS, access)],
                  texts={'en': {'name': 'Course day'}, 'de': {'name': 'Kurstag'}})
     return {'shopper': account(shop, 'shopper')}
+
+
+# What the parts of the hire are called and cost, in the main language of the shop, and the two parts only this shop has.
+HIRE = {'en': ['Bagger', 'Betriebsanleitung', 'Einweisung am Bagger', 'Zubehörkiste', 'Begleiteter Start'],
+        'es': ['Excavadora', 'Manual de uso', 'Introducción a la excavadora', 'Caja de accesorios', 'Inicio con ayuda']}
+
+
+def machine_hire(shop, language):
+    """Everything a merchant needs to compose the hire of a machine in Studio: its products, its pool and two models of the shop; and a
+    customer who hires it. Nothing is composed or published yet."""
+    records, sale = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), published_sale
+    records.post('/capacity/pools', {'resourceKey': 'excavator', 'totalCapacity': 1, 'unit': 'device'})
+    names, texts = HIRE[language], lambda name: {language: {'name': name}}
+    products = [records.product(name, price=price, language=language) for name, price in zip(names, (150.0, 10.0, 20.0, 15.0, 15.0), strict=True)]
+    sale.one_line_model(call, records.owner, sale.GOODS, 'kit', texts(names[3]))
+    sale.one_line_model(call, records.owner, sale.SERVICE, 'guided-start', texts(names[4]))
+    return {'products': products, 'names': names, 'customer': account(shop, 'hirer')}
 
 
 def workshop_day(shop):
@@ -797,6 +818,8 @@ try:
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
     prepare('second-order', lambda: shops['second'].update(course_day(shops['second'])))
+    prepare('composed-hire', lambda: shops['hire'].update(machine_hire(shops['hire'], 'en')))
+    prepare('composed-hire-spanish', lambda: (spanish_main_language(shops['alquiler']), shops['alquiler'].update(machine_hire(shops['alquiler'], 'es'))))
     prepare('one-business', lambda: shops['portals'].update(workshop_day(shops['portals'])))
     prepare('portal-surfaces', lambda: shops['surfaces'].update(every_surface(shops['surfaces'])))
     prepare('surface-design', lambda: shops['designed'].update(designed_surfaces(shops['designed'])))
@@ -829,7 +852,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, two simulated years compared, AI sample catalogue, a capability offered, taken over by another shop and withdrawn, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, every portal designed by a person and an AI and released to a partner, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, a flow on an open obligation with a named customer group, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, every portal designed by a person and an AI and released to a partner, the hire of a machine whose parts belong together in German and Spanish, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

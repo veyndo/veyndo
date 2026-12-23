@@ -5,6 +5,7 @@ use std::task::{Context, Poll, Waker};
 use veyndo_b2b::ports::{ListCarts, Procurement, QuoteLifecycle};
 use veyndo_core::{PortFuture, RequestContext, Result, bad, conflict};
 use veyndo_pricing::domain::cart::Item as Line;
+use veyndo_shop::domain::cart_lines::EarlierLine;
 use veyndo_shop::domain::configuration_selection::Selection;
 use veyndo_shop::ports::Carts;
 use veyndo_shop::types::cart::{Item, StoredCart};
@@ -38,6 +39,21 @@ impl ListCarts for Lists {
             Ok(())
         } else {
             Err(bad("app not installed"))
+        };
+        Box::pin(async move { answer })
+    }
+    fn on_sale<'a>(&'a self, _: &'a str, lines: Vec<EarlierLine>) -> PortFuture<'a, Vec<Item>> {
+        let answer = if lines.iter().any(|line| line.offer.is_some()) {
+            Err(conflict("offer no longer sold"))
+        } else {
+            Ok(lines
+                .into_iter()
+                .map(|line| Item {
+                    id: line.id,
+                    quantity: line.quantity,
+                    offer: None,
+                })
+                .collect())
         };
         Box::pin(async move { answer })
     }

@@ -7,7 +7,7 @@ pub async fn product_custom(
     id: &str,
 ) -> veyndo_core::Result<Option<Option<serde_json::Value>>> {
     Ok(sqlx::query_scalar!(
-        "SELECT custom FROM products WHERE tenant=$1 AND id=$2 AND parent_id IS NULL FOR UPDATE",
+        "SELECT custom FROM products WHERE tenant=$1 AND id=$2 AND parent_id IS NULL FOR NO KEY UPDATE",
         tenant,
         id
     )
@@ -66,7 +66,7 @@ pub async fn variant_custom(
     tenant: &str,
     id: &str,
 ) -> veyndo_core::Result<Option<Option<serde_json::Value>>> {
-    Ok(sqlx::query_scalar!("SELECT custom FROM products WHERE tenant=$1 AND id=$2 AND parent_id IS NOT NULL FOR UPDATE", tenant, id)
+    Ok(sqlx::query_scalar!("SELECT custom FROM products WHERE tenant=$1 AND id=$2 AND parent_id IS NOT NULL FOR NO KEY UPDATE", tenant, id)
         .fetch_optional(conn)
         .await?)
 }

@@ -1,11 +1,13 @@
 """Actual source HTTP -> Rust service -> canonical records; authentication and cursor failure controls."""
 import base64,hashlib
-import json,os,subprocess,time,unittest,urllib.request,urllib.error,threading
+import json,os,subprocess,sys,unittest,urllib.request,urllib.error,threading
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
 from crm_sources import crm_shopify
 ROOT=Path(__file__).resolve().parents[4];BIN=ROOT/'target/debug/migration-assistant'
+sys.path.insert(0,str(ROOT/'scripts'))
+from testing.runtime import await_ready
 class Source(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):
@@ -82,9 +84,7 @@ class Transport(unittest.TestCase):
             connections['tenant-a'][name]={**connections['tenant-a']['shopify'],'token':name}
         env['MIGRATION_SOURCES']=json.dumps(connections)
         cls.log=open(ROOT/'artifacts/migration-transport-service.log','w');cls.p=subprocess.Popen([str(BIN),'serve'],env=env,stdout=cls.log,stderr=cls.log)
-        for _ in range(30):
-            try:urllib.request.urlopen('http://127.0.0.1:8819/health',timeout=.3);break
-            except (urllib.error.URLError,TimeoutError):time.sleep(.1)
+        await_ready(cls.p,'http://127.0.0.1:8819','see artifacts/migration-transport-service.log')
     @classmethod
     def tearDownClass(cls):
         cls.p.terminate();cls.p.wait();cls.log.close();cls.source.shutdown();cls.source.server_close()

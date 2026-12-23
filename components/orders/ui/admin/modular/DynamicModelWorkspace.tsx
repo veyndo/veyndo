@@ -5,7 +5,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
-import type { StatedRelation } from "./RelationStates";
+import type { ModelRelation } from "./model-relation";
 import { usePromiseText } from "./promise-i18n";
 import { recordHeading } from "./record-columns";
 import {
@@ -36,7 +36,7 @@ export type DynamicModelSummary = {
   latestVersion?: string;
   source?: string;
   /** What the shop published with the model; the parts of a composition can state relations. */
-  parameters?: { relations?: StatedRelation[] };
+  parameters?: { relations?: ModelRelation[] };
   offerPlan?: {
     authority?: string;
     lines?: DynamicOfferLine[];
@@ -80,7 +80,7 @@ export function DynamicModelWorkspace({
   changes,
   onOpen,
 }: {
-  /** The models whose offers are shown; their lines carry the model's name when there are several. */
+  /** The models whose offers are shown; their lines carry the name of the offer and the ID of the model when there are several. */
   models: DynamicModelSummary[];
   /** Only lines with one of these promises. */
   commitments?: string[];
@@ -124,6 +124,13 @@ export function DynamicModelWorkspace({
                   {models.length > 1 && `${modelName(model.id, model.title)}: `}
                   {lineName(line, model.offerPlan?.lines ?? [])}
                 </strong>
+                {models.length > 1 &&
+                  modelName(model.id, model.title) !== model.id && (
+                    <>
+                      {" "}
+                      <code>{model.id}</code>
+                    </>
+                  )}
                 <ul className="model-facts">
                   <li>
                     {m("workspaceCharge")}: <strong>{billing(line)}</strong>

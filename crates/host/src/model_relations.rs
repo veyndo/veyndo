@@ -50,11 +50,6 @@ impl RelationKind {
         Self::CompensatesWith,
         Self::TemporalCoupling,
     ];
-
-    /// Whether `to` waits for `from`. The waves of a schedule and the search for contradictions both ask here.
-    const fn orders(self) -> bool {
-        matches!(self, Self::DependsOn)
-    }
 }
 
 /// Effect of reversing `from` on `to` when a `CompensatesWith` relation is triggered.
@@ -73,6 +68,15 @@ pub enum TemporalAnchor {
     AfterStart,
     AfterCompletion,
     BeforeEnd,
+}
+
+/// What a partner receives of the money that was really paid for a settlement group.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GroupShare {
+    pub party_id: String,
+    pub role: String,
+    pub share_bps: u32,
 }
 
 /// One declarative relation linking two composed sub-model instances across their lifecycle.
@@ -94,6 +98,53 @@ pub struct ModelRelation {
     pub offset_secs: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporal_anchor: Option<TemporalAnchor>,
+    /// On one relation of a settlement group: who receives how much of what was paid. The shop keeps the rest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shares: Vec<GroupShare>,
+}
+
+impl ModelRelation {
+    /// A relation that states nothing but its two parts.
+    pub fn plain(kind: RelationKind, from: impl Into<String>, to: impl Into<String>) -> Self {
+        Self {
+            kind,
+            from: from.into(),
+            to: to.into(),
+            condition: None,
+            resource_key: None,
+            settlement_group: None,
+            compensation_policy: None,
+            offset_secs: None,
+            temporal_anchor: None,
+            shares: Vec::new(),
+        }
+    }
+
+    /// Whether `to` waits for `from`, for its start or for its completion. The waves of a schedule, the search for
+    /// contradictions and the edges of an agreement all ask here.
+    pub fn orders(&self) -> bool {
+        match self.kind {
+            RelationKind::DependsOn => true,
+            RelationKind::TemporalCoupling => matches!(
+                self.temporal_anchor,
+                Some(TemporalAnchor::AfterStart | TemporalAnchor::AfterCompletion)
+            ),
+            _ => false,
+        }
+    }
+
+    fn joins(&self, a: &str, b: &str) -> bool {
+        (self.from == a && self.to == b) || (self.from == b && self.to == a)
+    }
+}
+
+/// Why a statement cannot hold together with the others.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Contradiction {
+    /// The place of the relation in its list.
+    pub index: usize,
+    pub code: &'static str,
+    pub reason: String,
 }
 
 /// Planned execution schedule derived from a validated `RelationGraph`.
@@ -142,27 +193,139 @@ pub struct RelationGraph {
     pub relations: Vec<ModelRelation>,
 }
 
+/// Parts that use one booking of a pool together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedBooking {
+    pub resource_key: String,
+    pub parts: BTreeSet<String>,
+}
+
+/// The bookings a model shares between its parts. Two statements about one pool with a part in common mean one booking.
+pub fn shared_bookings(relations: &[ModelRelation]) -> Vec<SharedBooking> {
+    let mut found: Vec<SharedBooking> = Vec::new();
+    for one in relations {
+        if one.kind != RelationKind::SharedResource {
+            continue;
+        }
+        let mut joined = SharedBooking {
+            resource_key: one.resource_key.clone().unwrap_or_default(),
+            parts: BTreeSet::from([one.from.clone(), one.to.clone()]),
+        };
+        found.retain(|known| {
+            let apart =
+                known.resource_key != joined.resource_key || known.parts.is_disjoint(&joined.parts);
+            if !apart {
+                joined.parts.extend(known.parts.iter().cloned());
+            }
+            apart
+        });
+        found.push(joined);
+    }
+    found
+}
+
+/// What a model leaves open until somebody buys it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenParts {
+    /// The groups of which a buyer takes one part.
+    pub choices: Vec<Vec<String>>,
+    /// The parts a fact after the purchase adds.
+    pub later: Vec<String>,
+}
+
+impl OpenParts {
+    pub fn of(relations: &[ModelRelation]) -> Self {
+        let mut choices: Vec<BTreeSet<String>> = Vec::new();
+        let mut later = BTreeSet::new();
+        for one in relations {
+            match one.kind {
+                RelationKind::Alternative => {
+                    let mut joined = BTreeSet::from([one.from.clone(), one.to.clone()]);
+                    choices.retain(|group| {
+                        let apart = group.is_disjoint(&joined);
+                        if !apart {
+                            joined.extend(group.iter().cloned());
+                        }
+                        apart
+                    });
+                    choices.push(joined);
+                }
+                RelationKind::Conditional => {
+                    later.insert(one.to.clone());
+                }
+                _ => {}
+            }
+        }
+        choices.sort();
+        let choices = choices.into_iter().map(|group| group.into_iter().collect());
+        Self {
+            choices: choices.collect(),
+            later: later.into_iter().collect(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.choices.is_empty() && self.later.is_empty()
+    }
+}
+
 impl RelationGraph {
-    /// Rejects unknown endpoints, invalid self-loops, missing required fields, contradictory pairs, and ordering cycles.
-    pub fn validate(&self) -> Check<()> {
-        for rel in &self.relations {
-            if !self.instances.contains(&rel.from) || !self.instances.contains(&rel.to) {
-                return Err(format!(
+    /// Every statement that cannot hold: an unknown part, a part related to itself, a missing field, two statements that
+    /// exclude each other, a circle, and parts that are to run side by side while one waits for the other.
+    pub fn contradictions(&self) -> Vec<Contradiction> {
+        let mut found = Vec::new();
+        for (index, rel) in self.relations.iter().enumerate() {
+            let known = self.instances.contains(&rel.from) && self.instances.contains(&rel.to);
+            let (code, reason) = if !known {
+                let reason = format!(
                     "relation {:?} references unknown instance '{}' or '{}'",
                     rel.kind, rel.from, rel.to
-                ));
-            }
-            if rel.from == rel.to {
-                return Err(format!(
-                    "self-referential relation {:?} on '{}'",
-                    rel.kind, rel.from
-                ));
-            }
-            validate_relation_payload(rel)?;
+                );
+                ("unknown_part", reason)
+            } else if rel.from == rel.to {
+                let reason = format!("self-referential relation {:?} on '{}'", rel.kind, rel.from);
+                ("circle", reason)
+            } else if let Err(reason) = validate_relation_payload(rel) {
+                ("missing_field", reason)
+            } else {
+                continue;
+            };
+            found.push(Contradiction {
+                index,
+                code,
+                reason,
+            });
         }
-        check_contradictions(&self.relations)?;
-        let _ = topo_waves(&self.instances, &self.relations, &BTreeSet::new())?;
-        check_parallel(&self.relations)
+        // A graph over parts it does not know has no paths to search.
+        if found.is_empty() {
+            found.extend(second_policies(&self.relations));
+            found.extend(circles(&self.relations));
+            found.extend(excluded_paths(&self.relations));
+        }
+        found
+    }
+
+    /// Rejects the first statement that cannot hold.
+    pub fn validate(&self) -> Check<()> {
+        match self.contradictions().into_iter().next() {
+            Some(first) => Err(first.reason),
+            None => Ok(()),
+        }
+    }
+
+    /// The parts that wait for `first`, directly or over other parts.
+    pub fn waiting_for(&self, first: &str) -> BTreeSet<String> {
+        let follows = follows(&self.relations);
+        let mut seen = BTreeSet::new();
+        let mut open = vec![first];
+        while let Some(last) = open.pop() {
+            for &next in follows.get(last).into_iter().flatten() {
+                if seen.insert(next.to_owned()) {
+                    open.push(next);
+                }
+            }
+        }
+        seen
     }
 
     /// Compute execution waves, shared resources, combined settlement groups, and temporal offsets.
@@ -212,13 +375,22 @@ impl RelationGraph {
                         }
                     }
                 }
-                RelationKind::TemporalCoupling => {
-                    if let Some(offset) = rel.offset_secs {
-                        let base = temporal_offsets_secs.get(&rel.from).copied().unwrap_or(0);
-                        temporal_offsets_secs.insert(rel.to.clone(), base.saturating_add(offset));
-                    }
-                }
                 _ => {}
+            }
+        }
+        // An offset adds to the offset of the part before it, whatever order the list states them in.
+        let wave = |part: &String| waves.iter().position(|wave| wave.contains(part));
+        let mut coupled: Vec<&ModelRelation> = (self.relations.iter())
+            .filter(|rel| rel.kind == RelationKind::TemporalCoupling && rel.orders())
+            .filter(|rel| !skipped.contains(&rel.from) && !skipped.contains(&rel.to))
+            .collect();
+        coupled.sort_by_key(|rel| wave(&rel.from));
+        for rel in coupled {
+            if let Some(offset) = rel.offset_secs {
+                let base = temporal_offsets_secs.get(&rel.from).copied().unwrap_or(0);
+                let at = base.saturating_add(offset);
+                let latest = temporal_offsets_secs.entry(rel.to.clone()).or_insert(at);
+                *latest = at.max(*latest);
             }
         }
         Ok(LifecycleSchedule {
@@ -279,6 +451,50 @@ impl RelationGraph {
     }
 }
 
+/// What becomes of the other parts when some of an order are withdrawn, each with the part it goes with.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Withdrawal {
+    /// The parts whose money goes back, the withdrawn ones among them; those go with nothing.
+    pub withdrawn: BTreeMap<String, Option<String>>,
+    /// The parts that had started and only end.
+    pub ended: BTreeMap<String, String>,
+}
+
+impl RelationGraph {
+    /// What follows when `named` are withdrawn. A cascade takes the next part along, and so does a start that will never
+    /// come. A part that merely ends keeps its price if it had started; one that had not gave nothing and goes as well.
+    pub fn withdrawal(&self, named: &[&str], started: &BTreeSet<String>) -> Withdrawal {
+        let mut found = Withdrawal::default();
+        for &name in named {
+            found.withdrawn.insert(name.into(), None);
+        }
+        let mut open: Vec<String> = found.withdrawn.keys().cloned().collect();
+        while let Some(from) = open.pop() {
+            for one in self.relations.iter().filter(|one| one.from == from) {
+                if found.withdrawn.contains_key(&one.to) {
+                    continue;
+                }
+                let begun = started.contains(&one.to);
+                let ends = one.compensation_policy == Some(CompensationPolicy::Terminate);
+                let goes = one.compensation_policy == Some(CompensationPolicy::Cascade)
+                    || ends && !begun
+                    || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
+                        && !begun
+                        && !started.contains(&from);
+                if goes {
+                    found.ended.remove(&one.to);
+                    found.withdrawn.insert(one.to.clone(), Some(from.clone()));
+                    open.push(one.to.clone());
+                } else if ends {
+                    let because = found.ended.entry(one.to.clone());
+                    because.or_insert_with(|| from.clone());
+                }
+            }
+        }
+        found
+    }
+}
+
 fn validate_relation_payload(rel: &ModelRelation) -> Check<()> {
     match rel.kind {
         RelationKind::Conditional => {
@@ -334,55 +550,70 @@ fn validate_relation_payload(rel: &ModelRelation) -> Check<()> {
     Ok(())
 }
 
-fn check_contradictions(relations: &[ModelRelation]) -> Check<()> {
-    let pair = |a: &str, b: &str| {
-        if a <= b {
-            (a.to_string(), b.to_string())
-        } else {
-            (b.to_string(), a.to_string())
-        }
-    };
-    let mut alternatives = BTreeSet::new();
-    let mut ordered_or_parallel = BTreeSet::new();
-    let mut compensations: BTreeMap<(&str, &str), CompensationPolicy> = BTreeMap::new();
-    for rel in relations {
-        let p = pair(&rel.from, &rel.to);
-        match rel.kind {
-            // Reversing one instance has one effect on another; each direction is its own statement.
-            RelationKind::CompensatesWith => {
-                if let Some(policy) = rel.compensation_policy
-                    && let Some(earlier) =
-                        compensations.insert((rel.from.as_str(), rel.to.as_str()), policy)
-                    && earlier != policy
-                {
-                    return Err(format!(
-                        "contradictory relations on ({}, {}): compensation {earlier:?} conflicts with {policy:?}",
-                        rel.from, rel.to
-                    ));
-                }
-            }
-            RelationKind::Alternative => {
-                if ordered_or_parallel.contains(&p) {
-                    return Err(format!(
-                        "contradictory relations on ({}, {}): alternative conflicts with ordering/parallel",
-                        rel.from, rel.to
-                    ));
-                }
-                alternatives.insert(p);
-            }
-            RelationKind::DependsOn | RelationKind::Parallel => {
-                if alternatives.contains(&p) {
-                    return Err(format!(
-                        "contradictory relations on ({}, {}): ordering/parallel conflicts with alternative",
-                        rel.from, rel.to
-                    ));
-                }
-                ordered_or_parallel.insert(p);
-            }
-            _ => {}
+fn contradiction(index: usize, code: &'static str, reason: String) -> Contradiction {
+    Contradiction {
+        index,
+        code,
+        reason,
+    }
+}
+
+/// Reversing one instance has one effect on another; each direction is its own statement.
+fn second_policies(relations: &[ModelRelation]) -> Vec<Contradiction> {
+    let mut stated: BTreeMap<(&str, &str), CompensationPolicy> = BTreeMap::new();
+    let mut found = Vec::new();
+    for (index, rel) in relations.iter().enumerate() {
+        let Some(policy) =
+            (rel.compensation_policy).filter(|_| rel.kind == RelationKind::CompensatesWith)
+        else {
+            continue;
+        };
+        let earlier = *stated
+            .entry((rel.from.as_str(), rel.to.as_str()))
+            .or_insert(policy);
+        if earlier != policy {
+            let reason = format!(
+                "contradictory relations on ({}, {}): compensation {earlier:?} conflicts with {policy:?}",
+                rel.from, rel.to
+            );
+            found.push(contradiction(index, "second_policy", reason));
         }
     }
-    Ok(())
+    found
+}
+
+/// Which parts wait for which.
+fn follows(relations: &[ModelRelation]) -> BTreeMap<&str, BTreeSet<&str>> {
+    let mut follows: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for rel in relations.iter().filter(|rel| rel.orders()) {
+        follows.entry(&rel.from).or_default().insert(&rel.to);
+    }
+    follows
+}
+
+/// Every statement that is part of a circle: parts that wait for each other, or conditions that ask for each other.
+fn circles(relations: &[ModelRelation]) -> Vec<Contradiction> {
+    let waits = follows(relations);
+    let mut asks: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for rel in (relations.iter()).filter(|rel| rel.kind == RelationKind::Conditional) {
+        asks.entry(&rel.from).or_default().insert(&rel.to);
+    }
+    let mut found = Vec::new();
+    for (index, rel) in relations.iter().enumerate() {
+        let edges = if rel.orders() {
+            &waits
+        } else if rel.kind == RelationKind::Conditional {
+            &asks
+        } else {
+            continue;
+        };
+        if let Some(mut path) = waiting_path(edges, &rel.to, &rel.from) {
+            path.sort_unstable();
+            let reason = format!("ordering cycle detected among {}", path.join(", "));
+            found.push(contradiction(index, "circle", reason));
+        }
+    }
+    found
 }
 
 /// The shortest chain of dependencies that makes `then` wait for `first`, both ends included.
@@ -407,28 +638,48 @@ fn waiting_path<'a>(
     None
 }
 
-/// Parts stated as `parallel` do not wait for each other, so no dependency may order them, not even over other parts.
-fn check_parallel(relations: &[ModelRelation]) -> Check<()> {
-    let mut follows: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for rel in relations.iter().filter(|rel| rel.kind.orders()) {
-        follows.entry(&rel.from).or_default().insert(&rel.to);
-    }
-    for rel in relations {
-        if rel.kind != RelationKind::Parallel {
+/// Parts stated as `parallel` do not wait for each other, and of two alternatives only one is ever bought, so no dependency
+/// may order either pair, not even over other parts, and no pair is both.
+fn excluded_paths(relations: &[ModelRelation]) -> Vec<Contradiction> {
+    let follows = follows(relations);
+    let mut found = Vec::new();
+    for (index, rel) in relations.iter().enumerate() {
+        if !matches!(rel.kind, RelationKind::Parallel | RelationKind::Alternative) {
             continue;
         }
+        let pair = format!("contradictory relations on ({}, {})", rel.from, rel.to);
         let path = waiting_path(&follows, &rel.from, &rel.to)
             .or_else(|| waiting_path(&follows, &rel.to, &rel.from));
-        if let Some(path) = path {
-            return Err(format!(
-                "contradictory relations on ({}, {}): parallel conflicts with the dependency {}",
-                rel.from,
-                rel.to,
-                path.join(" -> ")
-            ));
-        }
+        let (code, reason) = match (rel.kind, path) {
+            (RelationKind::Parallel, Some(path)) => (
+                "parallel_waits",
+                format!(
+                    "{pair}: parallel conflicts with the dependency {}",
+                    path.join(" -> ")
+                ),
+            ),
+            (RelationKind::Alternative, Some(path)) => (
+                "choice_only",
+                format!(
+                    "{pair}: alternative conflicts with the dependency {}",
+                    path.join(" -> ")
+                ),
+            ),
+            (RelationKind::Alternative, None)
+                if relations.iter().any(|other| {
+                    other.kind == RelationKind::Parallel && other.joins(&rel.from, &rel.to)
+                }) =>
+            {
+                (
+                    "choice_only",
+                    format!("{pair}: alternative conflicts with parallel"),
+                )
+            }
+            _ => continue,
+        };
+        found.push(contradiction(index, code, reason));
     }
-    Ok(())
+    found
 }
 
 fn topo_waves(
@@ -439,7 +690,7 @@ fn topo_waves(
     let mut indegree: BTreeMap<String, usize> = nodes.iter().map(|n| (n.clone(), 0)).collect();
     let mut edges: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for rel in relations {
-        if !rel.kind.orders()
+        if !rel.orders()
             || skipped.contains(&rel.from)
             || skipped.contains(&rel.to)
             || !nodes.contains(&rel.from)
@@ -566,15 +817,8 @@ fn build_semantic_relations(
     let mut relations = Vec::new();
     for w in ordered.windows(2) {
         relations.push(ModelRelation {
-            kind: RelationKind::SharedSettlement,
-            from: w[0].clone(),
-            to: w[1].clone(),
-            condition: None,
-            resource_key: None,
             settlement_group: Some("combined-bill".into()),
-            compensation_policy: None,
-            offset_secs: None,
-            temporal_anchor: None,
+            ..ModelRelation::plain(RelationKind::SharedSettlement, &w[0], &w[1])
         });
     }
     for i in 0..subset.len() {
@@ -586,32 +830,15 @@ fn build_semantic_relations(
                 && has_capability(subset[j], "inventory.reservations")
             {
                 relations.push(ModelRelation {
-                    kind: RelationKind::SharedResource,
-                    from: from.clone(),
-                    to: to.clone(),
-                    condition: None,
                     resource_key: Some("shared:inventory.reservations".into()),
-                    settlement_group: None,
-                    compensation_policy: None,
-                    offset_secs: None,
-                    temporal_anchor: None,
+                    ..ModelRelation::plain(RelationKind::SharedResource, from, to)
                 });
             }
             if (has_capability(subset[i], "catalog.resources")
                 || has_capability(subset[i], "pricing.quote"))
                 && has_capability(subset[j], "orders.fulfilment")
             {
-                relations.push(ModelRelation {
-                    kind: RelationKind::DependsOn,
-                    from: from.clone(),
-                    to: to.clone(),
-                    condition: None,
-                    resource_key: None,
-                    settlement_group: None,
-                    compensation_policy: None,
-                    offset_secs: None,
-                    temporal_anchor: None,
-                });
+                relations.push(ModelRelation::plain(RelationKind::DependsOn, from, to));
             }
         }
     }
@@ -621,15 +848,8 @@ fn build_semantic_relations(
             .map(|p| compensation_policy_for(p))
             .unwrap_or(CompensationPolicy::Cascade);
         relations.push(ModelRelation {
-            kind: RelationKind::CompensatesWith,
-            from: w[0].clone(),
-            to: w[1].clone(),
-            condition: None,
-            resource_key: None,
-            settlement_group: None,
             compensation_policy: Some(policy),
-            offset_secs: None,
-            temporal_anchor: None,
+            ..ModelRelation::plain(RelationKind::CompensatesWith, &w[0], &w[1])
         });
     }
     relations
@@ -910,17 +1130,7 @@ mod tests {
     use super::*;
 
     fn rel(kind: RelationKind, from: &str, to: &str) -> ModelRelation {
-        ModelRelation {
-            kind,
-            from: from.into(),
-            to: to.into(),
-            condition: None,
-            resource_key: None,
-            settlement_group: None,
-            compensation_policy: None,
-            offset_secs: None,
-            temporal_anchor: None,
-        }
+        ModelRelation::plain(kind, from, to)
     }
 
     #[test]
@@ -1066,6 +1276,83 @@ mod tests {
         ];
         let schedule = graph(beside).schedule(&BTreeSet::new()).unwrap();
         assert_eq!(schedule.waves, [vec!["a", "d"], vec!["b", "c"]]);
+    }
+
+    #[test]
+    fn a_start_moment_orders_two_parts_like_a_dependency() {
+        let graph = |relations: Vec<ModelRelation>| RelationGraph {
+            instances: ["a", "b", "c", "d"].map(String::from).into(),
+            relations,
+        };
+        let couple = |from: &str, to: &str, anchor: TemporalAnchor, offset: i64| ModelRelation {
+            temporal_anchor: Some(anchor),
+            offset_secs: Some(offset),
+            ..ModelRelation::plain(RelationKind::TemporalCoupling, from, to)
+        };
+        let (starts, completes) = (TemporalAnchor::AfterStart, TemporalAnchor::AfterCompletion);
+        for anchor in [starts, completes] {
+            let circle = [
+                couple("a", "b", anchor, 0),
+                rel(RelationKind::DependsOn, "b", "c"),
+                couple("c", "a", anchor, 0),
+            ];
+            let found = graph(circle.to_vec()).contradictions();
+            let told = "ordering cycle detected among a, b, c";
+            assert!(
+                found
+                    .iter()
+                    .all(|one| (one.code, one.reason.as_str()) == ("circle", told))
+            );
+            assert_eq!(
+                found.iter().map(|one| one.index).collect::<Vec<_>>(),
+                [0, 1, 2]
+            );
+            for kind in [RelationKind::Parallel, RelationKind::Alternative] {
+                for (a, b) in [("a", "c"), ("c", "a")] {
+                    let mut over = vec![rel(kind, a, b), circle[0].clone(), circle[1].clone()];
+                    for index in [0, 2] {
+                        let [found] = &graph(over.clone()).contradictions()[..] else {
+                            panic!("{kind:?}")
+                        };
+                        assert_eq!(found.index, index);
+                        assert!(found.reason.ends_with("the dependency a -> b -> c"));
+                        over.reverse();
+                    }
+                }
+            }
+        }
+        // The end of a part orders nothing, and offsets add up along the way whatever order the list states them in.
+        let mut chain = vec![
+            couple("c", "d", TemporalAnchor::BeforeEnd, 5),
+            couple("b", "c", starts, 30),
+            couple("a", "b", completes, 60),
+            couple("d", "c", starts, 40),
+        ];
+        for _ in 0..2 {
+            let schedule = graph(chain.clone()).schedule(&BTreeSet::new()).unwrap();
+            assert_eq!(schedule.waves, [vec!["a", "d"], vec!["b"], vec!["c"]]);
+            let offsets = BTreeMap::from([("b".to_string(), 60), ("c".to_string(), 90)]);
+            assert_eq!(schedule.temporal_offsets_secs, offsets);
+            chain.reverse();
+        }
+        assert_eq!(
+            graph(chain).waiting_for("a"),
+            ["b", "c"].map(String::from).into()
+        );
+    }
+
+    #[test]
+    fn a_stored_relation_without_shares_keeps_its_digest() {
+        let stated = r#"{"kind":"shared_settlement","from":"a","to":"b","settlementGroup":"bill"}"#;
+        let relation: ModelRelation = serde_json::from_str(stated).unwrap();
+        assert_eq!(serde_json::to_string(&relation).unwrap(), stated);
+        let shared = format!(
+            "{},\"shares\":[{{\"partyId\":\"p\",\"role\":\"service\",\"shareBps\":1500}}]}}",
+            stated.trim_end_matches('}')
+        );
+        let relation: ModelRelation = serde_json::from_str(&shared).unwrap();
+        assert_eq!(relation.shares[0].share_bps, 1500);
+        assert_eq!(serde_json::to_string(&relation).unwrap(), shared);
     }
 
     #[test]

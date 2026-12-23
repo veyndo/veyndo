@@ -12,17 +12,17 @@ lines of each file say what it proves. All of them use synthetic shops and local
 
 | Area | Suites |
 | --- | --- |
-| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `testing/vendor_free_install` |
+| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `reduced_installation`, `testing/vendor_free_install` |
 | Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
 | Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
 | Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
-| Catalogue, media and languages | `catalog_management`, `catalog_import`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
+| Catalogue, media and languages | `catalog_management`, `catalog_import`, `product_locks`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
 | Cart, checkout and settings | `commerce`, `scalability`, `checkout_handoff`, `checkout_review`, `checkout_failures`, `currencies`, `international_commerce`, `settings_scopes`, `channel_management`, `company_settings`, `legal_privacy` |
 | Orders, customers and companies | `merchant_operations`, `merchant_reports`, `order_projections`, `shipment_workflows`, `shipping_contract`, `customer_accounts`, `crm_history`, `admin_creation`, `marketing_accounts`, `pos`, `b2b`, `b2b_ucp` |
 | Payments, limits and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `spending_limits`, `risk` |
-| Business models and agreements | `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `published_offers`, `agreed_terms`, `mandate_authority`, `kernel_order_lifecycle`, `due_work`, `owed_flows`, `testing/model_algebra`, `testing/kernel_invariants`, `testing/eis_contract_suite`, `testing/recovery_and_release` |
+| Business models and agreements | `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `published_offers`, `agreed_terms`, `mandate_authority`, `kernel_order_lifecycle`, `due_work`, `owed_flows`, `composed_relations`, `composed_business`, `testing/model_algebra`, `testing/kernel_invariants`, `testing/eis_contract_suite`, `testing/recovery_and_release` |
 | Rules and flows | `automation`, `automation_lifecycle` |
-| Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
+| Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `release_merge`, `release_take_back`, `business_upgrade`, `business_upgrade_screens`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
 | Move of a shop | `shop_move`, `shop_move_screens` |
 | Agents, knowledge and AI | `intelligence`, `providers`, `durable_agents`, `agent_authorities`, `agent_gateway`, `agentic_commerce`, `proposal_simulation`, `need_verdicts`, `capability_reuse`, `knowledge_workspace`, `knowledge_domains`, `managed_search`, `lexical_search`, `developer_documents`, `behavior_intelligence`, `cognitive_experiments`, `agent_evaluation`, `unknown_models_check`, `testing/agent_eval_tests` |
 | Simulated customers and businesses | `agentic_scenarios`, `business_simulator`, `simulated_year` |
@@ -50,13 +50,15 @@ release (the `main` a branch left; on `main` the commit before the newest forwar
 file; or `UPGRADE_FROM=<ref>`) in a
 temporary worktree under `target/schema-upgrade/` and keeps its binary per commit. It
 installs that release fresh in its own database, writes a shop (registration and settings),
-products, a price edit, a cart, an order and its payment through the previous release's
-HTTP API, then runs the new binary's `BOOTSTRAP_MODE=migrate`. It checks the ledger, the
+products, a price edit, a cart, an order and its payment, and a personal agent and a purchasing
+unit that buy within a limit, through the previous release's HTTP API, then runs the new binary's `BOOTSTRAP_MODE=migrate`. It checks the ledger, the
 backfilled exact prices and that the upgraded schema equals the fresh-install reference;
 the new binary must serve the same products, storefront prices and the complete merchant
-order document, and its new behaviour must work. Finally both binaries serve the migrated
+order document, and its new behaviour must work. The agent and the unit keep their limits and what they
+used of them, and a purchase above the rest is refused. Finally both binaries serve the migrated
 database at the same time for one request round (each reads what the other wrote, both
-price an order equally): the expand/contract proof. Databases of the pre-baseline
+price an order equally, and what the previous release sells and cancels counts in the limits of
+the new one): the expand/contract proof. Databases of the pre-baseline
 incremental release have no upgrade test; setup refuses them.
 
 ### Upgrade while the shop sells
@@ -69,9 +71,8 @@ new binary migrates the database, and other sessions hold transactions open on t
 suite measures every request and allows none to wait longer than six seconds. It counts as an error
 at first every answer 429, 500 or above and every broken connection; the client sends the same
 request again, an order with the same idempotency key, and the suite fails when one stays without an
-answer. Such errors also occur while no setup runs: a purchase locks the texts of its products
-before the products, a save of the same product the other way round, and PostgreSQL ends one of the
-two. An answer 409 says that something changed in between; the client looks at it again, as on any
+answer. The previous release that serves here may cause some of them itself, because a purchase of it
+locks the texts of its products before the products. An answer 409 says that something changed in between; the client looks at it again, as on any
 day, and the suite prints how many there were. It also prints the longest wait by request, the
 errors with their reason and how often the setup gave way.
 
@@ -101,6 +102,27 @@ The run shows in turn:
 
 On a second database every migration of several steps is broken off after each of its steps, without
 the index that step was building, and begun again.
+
+## Company buying added later
+
+The registered `reduced_installation` suite (`scripts/reduced_installation.py`) installs a host without
+company buying on an empty database. The migrations that change the tables of company buying are not
+applied and not recorded; the host sells, and a second setup changes nothing. Then the complete
+binary refuses to serve the database before it is migrated, a setup is broken off after the tables
+were added, and the next one applies the rest in its order. The schema must equal the fresh-install
+reference, the orders are unchanged, and a purchasing unit buys up to its budget.
+
+## Writers of the same products
+
+The registered `product_locks` suite (`scripts/product_locks.py`) lets everything that writes products
+run at once on the same few of them: purchases of several products, edits, stock counts, price runs in
+a second currency, applied translations, catalogue imports and releases of a test environment. No request may get a server
+error, PostgreSQL may not have ended a transaction for a deadlock, and orders and stock must agree with
+what each client was told. Half of the buyers pay through a provider. The suite then arranges single
+meetings: an order that a provider settles beside a price run and beside a cancellation, and an order
+of an access right whose product changes, which has to be reviewed again. The order in which the
+writers take their locks is under
+[Editing while orders arrive](product-management.md#editing-while-orders-arrive).
 
 ## An installation without our servers
 
@@ -395,7 +417,7 @@ back through the API:
 | `app-studio-author` | A person describes checkout rules in words, answered with recorded answers of `qwen3.6:35b`. A rule for Mondays is refused with its reason. A bulk discount becomes a program that the runner builds; twice the discount fails five of seven frozen examples; the original is reviewed and released. The page *System* tests the contract of a native module and shows a handed-in one as not installed | No version after the refused brief; ten pieces cost 1690.00 with the sandbox app and 1680.00 after the release, nine stay at 1521.00 |
 | `shared-capability` | One shop offers a packing station it built: it looks at every field, decides each sentence, runs the reviews and approves. The other shop finds the offer, takes it over, reviews and releases it. The first shop withdraws the offer | Same digest in both shops; the released app runs in the second one and shows the notice after the withdrawal |
 | `app-capabilities` | The system index is searched for an operation and finds Slack for a need; a combined model runs with a bound app and names the app once it is off; an installed app's action updates a draft, a workflow is refused with its reason | Module count and fingerprint equal the index; the reasons stand in the visible page |
-| `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
+| `sandbox-release` | A product change in a sandbox meets a colleague's change of the live shop, is released after a choice and taken back | Live unchanged before, the chosen name and the colleague's value after the release; the earlier name and the later price after taking it back |
 | `model-release` | A new price of a metered model, its page and its flow are reviewed in a sandbox. The review states the two agreements that keep their terms, the settings alone are refused, then everything is released and the contents of the release are read | The storefront sells version 1.0.0 at 5 cents after the refusal and version 2.0.0 at 7 cents after the release |
 | `business-simulation` | A rental business with four roles is simulated in a sandbox by fixed rules, read by role and in the books; a second run is stopped | The steps on screen equal the recorded ones; the live shop has no order |
 | `simulated-year` | A merchant states assumptions, runs an offer through two weeks of a sandbox's own time, opens a figure and compares the result with a sandbox of one machine | The figure on screen equals the number of records the API returns; more customers are refused with one machine; the live shop has no order |
@@ -413,7 +435,7 @@ back through the API:
 | `flow-on-open-obligation` | A flow built in the Flow Builder starts when an obligation is satisfied and asks whether the delivery is still open. It runs after the payment and after the parcel left, not after the delivery. A customer group in it becomes a named input | The stored definition; two completed runs; the value of the input in this shop |
 | `offer-values` | A customer signs in, reserves a room on a published page with all four offer parts, orders the offer and reads the right and the metered power it brought, before and after the month is billed | Price, free rooms, right, usage and bill on the page equal the rows in PostgreSQL; the order holds the reserved window |
 | `interface-patterns` | The merchant opens the interface patterns that this business calls for in the Studio | Offer price, free rooms on each of 14 days, bookings and billed usage equal the rows in PostgreSQL; two bookings after each other take one room of the day, not two; the requested quote is stored at the published price with the tax it contains; a pattern without records says so |
-| `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page |
+| `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout; a second page embeds two offers of the shop | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page; each embedded offer fills a cart of its own, so no offer meets the items of another one |
 | `saved-view` | The owner describes the machines that are due today and at risk in one sentence (recorded answer of `qwen3.6:35b`), checks the draft, puts the reason first, shares it with the clerks and opens it from the navigation. A clerk sees the same machine without a step and reads why; without the right to orders nothing of the list is left. The owner takes the machine back from the view and it leaves the list | Nothing is saved by the answer; the model is asked for the sentence only; rental state after the step |
 | `mandate-editor` | The owner gives a colleague a mandate of 100 EUR for billing periods and sees it checked before it is saved. One bill of 60 EUR fits, the second is refused. The owner sees what the mandate was used for and raises the limit after the old and new amount and what is left were shown. A colleague who administers mandates cannot raise their own, only lower it | The stored ceiling before and after each confirmation; the status of both bills |
 | `usage-tariff` | The owner enters a tiered tariff for the usage line of a model (base fee with included units, a price for each further unit, a highest amount), publishes the model and bills three metered months from the list | Units, amount, state and model of each period: one within the included units, one beyond them, one at the highest amount |
@@ -466,8 +488,9 @@ installation of its own with two shops: one with an offer, two currencies,
 sub-categories and five designed pages, and one that sells in Spanish, English, French
 and Italian. The checks cover the header, the categories, the footer, the colours of a
 product, a combined offer, the pages from the designer's templates, the panels of the
-designer, a click on the cart while it is recalculated and the language of a first
-visit. Pictures go to `artifacts/storefront-appearance/` or to `LOOK_ARTIFACTS`.
+designer, the person and the time of a saved version, the address book and the agent
+links of a customer account, a click on the cart while it is recalculated and the
+language of a first visit. Pictures go to `artifacts/storefront-appearance/` or to `LOOK_ARTIFACTS`.
 
 ```sh
 cargo build --workspace --bins && npm --prefix frontend run build
@@ -476,6 +499,16 @@ python3 scripts/storefront_appearance.py --only header footer
 
 `--keep fixture.json` leaves the installation running and `--with fixture.json` uses it
 again, so a changed style needs only a new frontend build.
+
+## Rows, distances and columns in Studio
+
+`studio_layout` (provider suite group) opens Studio at desk and phone width and measures
+its screens: what belongs to one row shares a line, what stands below something else
+keeps a distance, nothing is cut off, and the closed menu of a phone is out of reach of
+the Tab key. Its shop holds variants, orders, a rented machine, an import with a refused
+row, a branching flow, an app draft with a long name and a customer with addresses.
+Pictures go to `artifacts/studio-layout/`; `python3 scripts/studio_layout.py owed menu`
+runs chosen checks only.
 
 ## Component gallery
 
@@ -957,7 +990,9 @@ the packages in `frontend/` and a `TMPDIR` that Docker can mount:
 - `testing/app_hook_programs` builds programs in the locked container without network. It
   compares 72 random carts with the same program in plain JavaScript, checks refused and
   runaway programs, plays recorded answers of `qwen3.6:35b` through the server and shows that
-  the author of a program cannot change its examples.
+  the author of a program cannot change its examples. Two runners then share the queue: a slow one
+  that reports itself keeps its job, a killed one loses it after two minutes, and one that never
+  reports, or whose server does not know the report, keeps it for fifteen.
 - `testing/app_release_reviews` runs the five reviews over real builds in Chromium. It spoils a
   build in one way per role, leaves out each role in turn, changes a reviewed version, lets
   another model judge, and refuses foreign, incomplete or wrongly signed measurements.

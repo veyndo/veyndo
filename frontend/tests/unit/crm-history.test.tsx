@@ -252,7 +252,7 @@ it("disables dirty rollback and preserves a failed restoration for explicit retr
           id: 8,
           revision: 2,
           createdAt: "2026-10-05",
-          actor: "Unit",
+          actor: "customer:unit@example.test",
           source: "merchant",
           hasPrevious: true,
         },
@@ -274,7 +274,9 @@ it("disables dirty rollback and preserves a failed restoration for explicit retr
     { wrapper: LocaleProvider },
   );
   await user.click(screen.getByRole("button", { name: /Version history/ }));
-  await user.click(await screen.findByRole("button", { name: /Unit/ }));
+  await user.click(
+    await screen.findByRole("button", { name: /unit@example.test/ }),
+  );
   expect(
     screen.getByRole("button", { name: "Restore previous state" }),
   ).toBeDisabled();

@@ -4,6 +4,7 @@ from testing.native_tools import response as native_response
 from testing.app_approval import consent
 from testing.app_approval import pin
 from testing.app_reviews import reviewed
+from testing.runtime import await_ready
 from testing.app_mcp_views import verify as verify_mcp_views
 from testing.app_mcp_views import verify_cart_review, verify_read_budget, verify_shopper_stream, verify_studio_progress
 import concurrent.futures
@@ -201,13 +202,7 @@ def run():
             return p
 
         try:
-            start()
-            for _ in range(100):
-                try:
-                    call("/health")
-                    break
-                except OSError:
-                    time.sleep(.1)
+            await_ready(start(), lambda: call("/health"), "see .run/app-surfaces-test.log")
             def user():
                 return call("/api/auth/register", {"email": uuid.uuid4().hex + "@example.test", "name": "App surfaces test", "password": "Synthetic-app-surface-2026!", "workspaceId": "surface-" + uuid.uuid4().hex[:12], "workspaceName": "Synthetic app workspace"})
             u, other = user(), user()

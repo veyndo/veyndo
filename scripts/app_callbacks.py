@@ -69,6 +69,7 @@ call(prefix+'/core/product_save',{'id':'lamp','product':product},wh,expected=409
 call(prefix+'/core/product_save',{'id':foreign_product['id'],'product':foreign_product},wh,expected=404)
 assert call('/api/merchant/products/'+foreign_product['id'],h=oh)['commerce']['stock']==3
 log=call(prefix+'/activity',h=h)['calls'];assert any(c['action']=='core_product_save' and c['status']==409 for c in log)
+assert log and all(c['actor'] and c['actorName']=='App identity fixture' for c in log),log
 assert email not in json.dumps(log) and 'PII SENTINEL' not in json.dumps(log)
 passed('Product callbacks use existing revisions and tenant ownership; denied writes preserve foreign state, and metadata logs include failures without PII')
 call(prefix+'/credentials/'+k['id'],h=h,method='DELETE');call(prefix+'/core/product',{'id':'lamp'},kh,expected=401)

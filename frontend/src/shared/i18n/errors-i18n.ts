@@ -19,7 +19,7 @@ import { recordErrors } from "./record-errors-i18n";
 import { moveErrors } from "./move-errors-i18n";
 import { offerErrors } from "./offer-errors-i18n";
 import { packageError } from "./package-errors-i18n";
-import { releaseError, releaseErrors } from "./release-errors-i18n";
+import { ofWriter, releaseError, releaseErrors } from "./release-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Both sides changed the same place; a person decides which value stays": [
@@ -228,6 +228,12 @@ const messages: Record<string, readonly string[]> = {
     "La boutique est occupée. Veuillez réessayer dans un instant.",
     "La tienda está ocupada. Inténtalo de nuevo en un momento.",
   ],
+  "Another change of this shop is still being written; retry in a moment": [
+    "Another change is still being saved. Try again in a moment.",
+    "Eine andere Änderung wird noch gespeichert. Versuche es gleich noch einmal.",
+    "Une autre modification est encore en cours d’enregistrement. Réessayez dans un instant.",
+    "Otro cambio se está guardando todavía. Inténtalo de nuevo en un momento.",
+  ],
   "Customer group is assigned to customers": [
     "Assign the customers to another group before removing this group.",
     "Ordne die Kunden einer anderen Gruppe zu, bevor du diese Gruppe entfernst.",
@@ -408,7 +414,8 @@ export function responseError(
         : problem?.kind === "quota_exceeded" &&
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
-          : (releaseError(problem?.pointer, i) ??
+          : ((ofWriter(problem?.pointer) ? messages[detail]?.[i] : undefined) ??
+            releaseError(problem?.pointer, i) ??
             packageError(problem?.pointer, i) ??
             ((messages[detail] ??
               appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??

@@ -30,9 +30,9 @@ type Link = {
   id: string;
   agentName: string;
   agentBound: boolean;
-  status: string;
-  scopes: string[];
-  approvalMode: string;
+  status: "active" | "revoked";
+  scopes: (keyof typeof scopeWords)[];
+  approvalMode: keyof typeof modeWords;
   customerId?: string;
   customerEmail?: string;
   purchases: number;
@@ -48,6 +48,18 @@ type Overview = {
   agents: Agent[];
   links: Link[];
 };
+const scopeWords = {
+  catalog: "scopeCatalog",
+  cart: "scopeCart",
+  purchase: "scopePurchase",
+  orders: "scopeOrders",
+  profile: "scopeProfile",
+} as const;
+const modeWords = {
+  always: "modeAlways",
+  over_limit: "modeOverLimit",
+  never: "modeNever",
+} as const;
 const spentWords = {
   day: "spentDay",
   week: "spentWeek",
@@ -124,10 +136,18 @@ export default function PersonalAgentsRoute() {
     const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
     return format.format(minor / 10 ** digits);
   };
-  if (!data && !error) return <Spinner label={t("loading")} />;
+  if (!data && !error)
+    return (
+      <div className="studio-page">
+        <Spinner label={t("loading")} />
+      </div>
+    );
   return (
-    <Stack gap="4" className="personal-agents">
-      <p>{t("intro")}</p>
+    <Stack gap="4" className="studio-page">
+      <div className="page-intro">
+        <h1>{t("title")}</h1>
+        <p>{t("intro")}</p>
+      </div>
       {!manage && <Notice>{t("readOnly")}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
       {status && <Notice tone="positive">{status}</Notice>}
@@ -158,7 +178,7 @@ export default function PersonalAgentsRoute() {
                 </span>
                 <Stack direction="row" gap="2" wrap>
                   <Badge tone={agent.active ? "positive" : "neutral"}>
-                    {t("active")}
+                    {t(agent.active ? "active" : "inactive")}
                   </Badge>
                   <Badge tone={agent.identity ? "accent" : "warning"}>
                     {agent.identity ?? t("unbound")}
@@ -179,7 +199,7 @@ export default function PersonalAgentsRoute() {
                         })
                       }
                     >
-                      {t("save")}
+                      {t("edit", { agent: agent.name })}
                     </Button>
                   )}
                 </Stack>
@@ -257,14 +277,16 @@ export default function PersonalAgentsRoute() {
                   <Badge
                     tone={link.status === "active" ? "positive" : "neutral"}
                   >
-                    {link.status}
+                    {t(link.status)}
                   </Badge>
-                  <Badge tone={link.agentBound ? "accent" : "warning"}>
-                    {link.approvalMode}
-                  </Badge>
+                  {!link.agentBound && (
+                    <Badge tone="warning">{t("unbound")}</Badge>
+                  )}
                 </Stack>
                 <span>
-                  {t("scopes")}: {link.scopes.join(", ")}
+                  {t("scopes")}:{" "}
+                  {link.scopes.map((scope) => t(scopeWords[scope])).join(", ")}{" "}
+                  · {t(modeWords[link.approvalMode])}
                 </span>
                 <span>
                   {t("purchases", { count: link.purchases })}

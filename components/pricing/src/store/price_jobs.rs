@@ -16,7 +16,14 @@ pub async fn find(a: &State, tenant: &str, id: &str) -> Result<Option<PriceJob>>
         .await?)
 }
 
+/// How many runs of the shop are waiting. Until the transaction ends nobody else counts them, so the number holds for the run it adds.
 pub async fn queued(tx: &mut PgConnection, tenant: &str) -> Result<i64> {
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1,752))",
+        tenant
+    )
+    .execute(&mut *tx)
+    .await?;
     Ok(sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM currency_price_jobs WHERE tenant=$1 AND state='queued'"#, tenant)
     .fetch_one(tx)
     .await?)

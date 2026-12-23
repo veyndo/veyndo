@@ -133,6 +133,11 @@ class OrdersApi:
         """`POST /api/merchant/commerce/agreements`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/agreements", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_agreements_end_part(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/agreements/end-part`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/agreements/end-part", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_agreements_retire_check(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/agreements/retire-check`. Permission `settings.read`."""

@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import type { Page, PageFields, Theme } from "../model";
 import { useEditorText } from "./editor-i18n";
+import { useActorName } from "../../../../frontend/src/shared/history/actor-name";
+import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { commandTarget } from "../commands";
 import { diffPages } from "../commands-diff";
@@ -77,6 +79,8 @@ type Version = {
   revision: number;
   fields: PageFields;
   actor: string | null;
+  /** The person behind the actor; none for the system. */
+  actorName: string | null;
   source: string;
   createdAt: string;
   /** The merchant's name for this version, if any. */
@@ -134,6 +138,8 @@ export default function PageHistory({
 }) {
   const t = useEditorText(),
     w = useWysiwygText(),
+    { locale } = useLocale(),
+    actorName = useActorName(),
     [rows, setRows] = useState<Version[]>([]),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -240,7 +246,8 @@ export default function PageHistory({
         <article key={v.revision}>
           <strong>{versionLabel(v)}</strong>
           <small>
-            {v.createdAt} · {v.actor ?? v.source}
+            {new Date(v.createdAt).toLocaleString(locale)} ·{" "}
+            {actorName(v.actor, v.actorName)}
           </small>
           <button
             disabled={disabled}

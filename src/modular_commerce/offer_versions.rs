@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_catalog::store::references::known_ids;
+use veyndo_catalog::store::references::{known_ids, names as product_names};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Error, Result, bad, conflict};
 use veyndo_kernel::binding::OfferVersion;
@@ -24,7 +24,8 @@ use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_de
 use veyndo_shop::Settings;
 use veyndo_shop::store::settings;
 
-const MAX_DAYS: u32 = 36_500;
+/// The longest time access can run, and the longest one between two parts of an offer.
+pub(super) const MAX_DAYS: u32 = 36_500;
 const MAX_USES: u32 = 1_000_000;
 const MAX_TAX_BPS: u32 = 10_000;
 
@@ -155,13 +156,45 @@ pub(super) async fn on_sale_only(
         .collect())
 }
 
-/// Who reads the offers: the settings of the shop with the language of the request.
+/// Who reads the offers: the settings of the shop with the language of the request and the languages it falls back to.
 struct Shop<'a> {
     settings: &'a Settings,
     locale: &'a str,
+    chain: &'a [String],
 }
 
-fn summary(offer: &OnSale, versions: &[OfferVersion], shop: &Shop<'_>) -> Value {
+/// What the products of these offers are called for the reader, by the ID or number the offers name them with.
+async fn sold_products(
+    conn: &mut PgConnection,
+    tenant: &str,
+    chain: &[String],
+    offers: &[(OnSale, &[OfferVersion])],
+) -> Result<BTreeMap<String, String>> {
+    let named: BTreeSet<String> = offers
+        .iter()
+        .flat_map(|(offer, _)| {
+            offer
+                .lines
+                .iter()
+                .filter_map(|line| offer.price_product(line))
+        })
+        .collect();
+    let named: Vec<String> = named.into_iter().collect();
+    let known = known_ids(&mut *conn, tenant, &named).await?;
+    let ids: Vec<String> = known.values().cloned().collect();
+    let names = product_names(conn, tenant, chain, &ids).await?;
+    Ok(known
+        .into_iter()
+        .filter_map(|(name, id)| Some((name, names.get(&id)?.clone())))
+        .collect())
+}
+
+fn summary(
+    offer: &OnSale,
+    versions: &[OfferVersion],
+    shop: &Shop<'_>,
+    products: &BTreeMap<String, String>,
+) -> Value {
     let active = &shop.settings.active_business_models;
     let texts = offer_texts::shown(
         offer.parameters(),
@@ -191,14 +224,20 @@ fn summary(offer: &OnSale, versions: &[OfferVersion], shop: &Shop<'_>) -> Value 
         "currency": offer.currency(),
         "unitMinor": offer.stated_price(),
         "taxBps": offer.stated_tax(),
-        "lines": offer.lines.iter().map(|line| json!({
-            "lineId": line.line_id,
-            "commitment": line.commitment,
-            "charge": line.charge,
-            "resourceType": line.resource_type,
-            "product": offer.price_product(line),
-            "accessTerms": offer.access(line).unwrap_or_default(),
-        })).collect::<Vec<_>>(),
+        "lines": offer.lines.iter().map(|line| {
+            let product = offer.price_product(line);
+            json!({
+                "lineId": line.line_id,
+                "commitment": line.commitment,
+                "charge": line.charge,
+                "resourceType": line.resource_type,
+                "productName": product.as_ref().and_then(|id| products.get(id)),
+                "product": product,
+                "accessTerms": offer.access(line).unwrap_or_default().spelled_out(),
+                "comesLater": offer.comes_later(&line.line_id),
+            })
+        }).collect::<Vec<_>>(),
+        "choices": offer.open.choices,
         "versions": versions.iter().rev().map(|version| json!({
             "version": version.offer_version,
             "model": version.model_lock_id,
@@ -227,11 +266,7 @@ async fn newest(
 
 pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Value> {
     let (settings, _) = shop_settings(&a.core, tenant).await?;
-    let (locale, _) = language_context(a, h).await?;
-    let shop = Shop {
-        settings: &settings,
-        locale: &locale,
-    };
+    let (locale, chain) = language_context(a, h).await?;
     let active = &settings.active_business_models;
     let mut tx = a.core.db.begin().await?;
     let defs = list_model_definitions(&mut tx, tenant).await?;
@@ -239,16 +274,22 @@ pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Va
     let offers = shop_offers(&defs, &sales);
     let names: Vec<String> = offers.iter().map(|(id, _)| id.clone()).collect();
     let published = versions(&mut tx, tenant, &names).await?;
-    let mut listed = Vec::new();
+    let mut shown = Vec::new();
     for (id, _) in &offers {
         let versions = published.get(id).map_or(&[][..], Vec::as_slice);
         if let Some(offer) = newest(&mut tx, tenant, (&defs, active), id, versions).await? {
-            listed.push(summary(&offer, versions, &shop));
+            shown.push((offer, versions));
         }
     }
+    let products = sold_products(&mut tx, tenant, &chain, &shown).await?;
     tx.commit().await?;
+    let shop = Shop {
+        settings: &settings,
+        locale: &locale,
+        chain: &chain,
+    };
     Ok(json!({
-        "offers": listed,
+        "offers": shown.iter().map(|(offer, versions)| summary(offer, versions, &shop, &products)).collect::<Vec<_>>(),
         "mainLocale": settings.main_locale,
         "locales": settings.locales,
     }))
@@ -299,6 +340,11 @@ async fn bound_products(
         .map(|(line, product)| {
             let spec = (offer.lines.iter().find(|spec| spec.line_id == *line))
                 .ok_or_else(|| bad(format!("This offer has no line '{line}'")))?;
+            if offer.comes_later(line) {
+                return Err(bad(format!(
+                    "'{line}' comes later by itself and is free; it has no price"
+                )));
+            }
             if spec.resource_type == "catalog_product" && spec.resource_key.is_some() {
                 return Err(bad(format!(
                     "The model already names the product of '{line}'"
@@ -364,7 +410,7 @@ pub(super) async fn revise(
     tenant: &str,
     req: ReviseOffer,
 ) -> Result<Value> {
-    let (locale, _) = language_context(a, h).await?;
+    let (locale, chain) = language_context(a, h).await?;
     let mut tx = a.core.db.begin().await?;
     let settings = settings::shared(&mut tx, tenant).await?;
     let active = &settings.active_business_models;
@@ -384,8 +430,8 @@ pub(super) async fn revise(
     let access = req
         .access_terms
         .iter()
-        .map(|(line, terms)| (line.clone(), json!(terms)))
-        .collect();
+        .map(|(line, terms)| Ok((line.clone(), json!(offer.restated(line, *terms)?))))
+        .collect::<Result<_>>()?;
     merge(&mut parameters, "accessTerms", access);
     if let Some(minor) = req.unit_minor {
         if minor < 1 {
@@ -408,6 +454,7 @@ pub(super) async fn revise(
         let currency = &settings.currencies.selected(currency)?.code;
         parameters.insert("currency".into(), json!(currency));
     }
+    sale::admit_overall_price(&offer.open, &parameters)?;
     offer_texts::state(&mut parameters, &req.translations, settings.languages())?;
     if on_sale.is_some() && parameters == before.parameters {
         return Err(bad("The new version changes nothing"));
@@ -428,6 +475,7 @@ pub(super) async fn revise(
     let shop = Shop {
         settings: &settings,
         locale: &locale,
+        chain: &chain,
     };
     finish(tx, tenant, &defs, &shop, &offer.id).await
 }
@@ -439,7 +487,7 @@ pub(super) async fn withdraw(
     tenant: &str,
     req: WithdrawOffer,
 ) -> Result<Value> {
-    let (locale, _) = language_context(a, h).await?;
+    let (locale, chain) = language_context(a, h).await?;
     let mut tx = a.core.db.begin().await?;
     let settings = settings::shared(&mut tx, tenant).await?;
     let active = &settings.active_business_models;
@@ -451,6 +499,7 @@ pub(super) async fn withdraw(
     let shop = Shop {
         settings: &settings,
         locale: &locale,
+        chain: &chain,
     };
     finish(tx, tenant, &defs, &shop, &offer.id).await
 }
@@ -470,8 +519,11 @@ async fn finish(
     let offer = newest(&mut tx, tenant, (defs, active), id, &versions)
         .await?
         .ok_or_else(|| internal("a changed offer sells nothing"))?;
+    let shown = [(offer, versions.as_slice())];
+    let products = sold_products(&mut tx, tenant, shop.chain, &shown).await?;
     tx.commit().await?;
-    Ok(json!({"offer": summary(&offer, &versions, shop)}))
+    let [(offer, versions)] = &shown;
+    Ok(json!({"offer": summary(offer, versions, shop, &products)}))
 }
 
 pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
@@ -516,12 +568,13 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                 "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
                 "accessTerms": {
                     "type": "object",
-                    "description": "How long access of a line runs and how often it can be used.",
+                    "description": "How long access of a line runs, how often it can be used and whether it outlives its money.",
                     "additionalProperties": {
                         "type": "object",
                         "properties": {
                             "days": {"type": "integer", "minimum": 1},
-                            "maxUses": {"type": "integer", "minimum": 1}
+                            "maxUses": {"type": "integer", "minimum": 1},
+                            "afterFullRefund": {"type": "string", "enum": ["stays", "ends"], "description": "What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says."}
                         },
                         "additionalProperties": false
                     }

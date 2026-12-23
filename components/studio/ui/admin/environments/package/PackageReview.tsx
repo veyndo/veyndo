@@ -1,4 +1,5 @@
-/** What a package brings: who signed it, its parts, and every permission, price and address of others a person agrees to, group by group. */
+/** What a package brings: who signed it, what becomes of its parts, and every permission, price and address of others a person agrees to, group by group. */
+import type { ReactNode } from "react";
 import {
   Badge,
   Checkbox,
@@ -63,11 +64,14 @@ export default function PackageReview({
   approved,
   disabled,
   onApprove,
+  children,
 }: {
   review: Review;
   approved: AskKind[];
   disabled: boolean;
   onApprove: (kind: AskKind, on: boolean) => void;
+  /** What becomes of the parts in a shop that has some of them already, instead of their plain list. */
+  children?: ReactNode;
 }) {
   const { p, approval, locale, column } = usePackageText();
   const units = useUnitNames(review.mainLocale);
@@ -98,17 +102,19 @@ export default function PackageReview({
           </div>
         ))}
       </dl>
-      <details>
-        <summary>{p("brings", { count: review.units.length })}</summary>
-        <Stack as="ul" gap="2">
-          {review.units.map((unit) => (
-            <li key={unit.key}>
-              {nameOf(unit.key)}{" "}
-              {unit.state === "same" && <Badge>{p("there")}</Badge>}
-            </li>
-          ))}
-        </Stack>
-      </details>
+      {children || (
+        <details>
+          <summary>{p("brings", { count: review.units.length })}</summary>
+          <Stack as="ul" gap="2">
+            {review.units.map((unit) => (
+              <li key={unit.key}>
+                {nameOf(unit.key)}{" "}
+                {unit.state === "same" && <Badge>{p("there")}</Badge>}
+              </li>
+            ))}
+          </Stack>
+        </details>
+      )}
       {review.against.length > 0 && (
         <Notice tone="danger">
           <p>{p("against")}</p>

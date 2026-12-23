@@ -507,6 +507,56 @@ describe("payouts", () => {
     expect(screen.getAllByRole("button", { name: /^Release/ })).toHaveLength(1);
   });
 
+  it("says of the shop's own share that it stays, and only of others that they wait", async () => {
+    const [seller] = split.shares;
+    show("splits", () =>
+      page("splits", [
+        {
+          ...split,
+          state: "released",
+          shares: [
+            { ...seller, released: true, actions: [] },
+            { ...seller, partyId: "own-shop", role: "platform", actions: [] },
+          ],
+        },
+        {
+          ...split,
+          orderId: "o-2",
+          shares: [
+            { ...seller, actions: [] },
+            { ...seller, partyId: "own-shop", role: "platform", actions: [] },
+          ],
+        },
+        // Refunds after the payout took the whole amount: nothing of it stays.
+        {
+          ...split,
+          orderId: "o-3",
+          state: "released",
+          refundedMinor: split.grossMinor,
+          shares: [
+            { ...seller, released: true, actions: [] },
+            {
+              ...seller,
+              partyId: "own-shop",
+              role: "platform",
+              refundedMinor: seller.shareMinor,
+              actions: [],
+            },
+          ],
+        },
+      ]),
+    );
+    const parts = await screen.findAllByRole("listitem");
+    expect(parts.map((part) => part.textContent)).toEqual([
+      expect.stringMatching(/Released$/),
+      expect.stringMatching(/Stays with the shop$/),
+      expect.stringMatching(/Open$/),
+      expect.stringMatching(/Stays with the shop$/),
+      expect.stringMatching(/Released$/),
+      expect.stringMatching(/Refunded$/),
+    ]);
+  });
+
   it("names an agreement as its offer was called when it was sold", async () => {
     const agreement = (id: string, title?: string) => ({
       agreementId: id,
@@ -575,7 +625,7 @@ describe("the other lists", () => {
         { withheld: ["amounts"] },
       ),
     );
-    await waitFor(() => expect(screen.getAllByText("150")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByText("150 kWh")).toHaveLength(4));
     const [rated, open, unpriced, byHand] = screen.getAllByRole("row").slice(1);
     expect(rated).toHaveTextContent("Closed by the shop itself");
     expect(byHand).toHaveTextContent("Closed by a member");
@@ -620,6 +670,8 @@ describe("the other lists", () => {
     fireEvent.click(await screen.findByRole("button", { name: /10044$/ }));
     expect(onOrder).toHaveBeenCalledWith("8798cac518564c24");
     expect(screen.getByText("Workshop unit 7")).toBeInTheDocument();
+    // The unit follows its number and agrees with it.
+    expect(screen.getAllByText("31 hours")).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: /^Bill the period.*10044, 2026-12$/ }),
     ).toBeInTheDocument();
@@ -657,8 +709,8 @@ describe("the other lists", () => {
     );
     const meters = await screen.findAllByRole("listitem");
     expect(meters.map((one) => one.textContent)).toEqual([
-      "150 kWhmain",
-      "2 m³cooling",
+      "150\u00a0kWhmain",
+      "2\u00a0m³cooling",
     ]);
     const [period] = screen.getAllByRole("row").slice(1);
     expect(period).toHaveTextContent("€54.00");

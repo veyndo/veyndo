@@ -8,6 +8,7 @@ use veyndo_catalog::store::{channels, product_bulk, product_edit};
 use veyndo_catalog::types::product_edit::Edit;
 use veyndo_core::{Error, Result, State, StatusCode, bad, uid};
 use veyndo_marketing::domain::metadata::validate as validate_metadata;
+use veyndo_marketing::store::channel_ids;
 use veyndo_pricing::service::conversion::validate_prices;
 use veyndo_runtime::tenant_scope::{self, Scope};
 use veyndo_shop::Settings;
@@ -126,16 +127,38 @@ pub fn check(settings: &Settings, payload: &Value) -> Result<Checked> {
     })
 }
 
+/// A batch of rows after its checks.
+struct Judged {
+    kept: Vec<(i32, Checked)>,
+    rejected: Vec<Verdict>,
+    /// All sales channels of the shop, as soon as one row names the channels it is sold in; publication holds them.
+    channels: Vec<String>,
+}
+
+/// The sales channels a row names that the shop does not have, as the merchant reads them.
+fn channel_error(named: &[String], known: &[String]) -> Option<String> {
+    if named.len() > 100 {
+        return Some("Too many product sales channels".to_owned());
+    }
+    let unknown: Vec<&str> = named
+        .iter()
+        .filter(|id| !known.contains(id))
+        .take(5)
+        .map(String::as_str)
+        .collect();
+    (!unknown.is_empty()).then(|| format!("Unknown product sales channel: {}", unknown.join(", ")))
+}
+
 /// Rows of one batch checked against the shop: IDs, numbers, parents, option combinations,
-/// categories, cross-selling targets and 3D media. Rows `published_parents` names may use parents
-/// that are rows of this import.
+/// categories, sales channels, cross-selling targets and 3D media. Rows `published_parents` names may
+/// use parents that are rows of this import.
 async fn judge(
     tx: &mut PgConnection,
     job: &Job,
     settings: &Settings,
     rows: &[Row],
     staged_parents: bool,
-) -> Result<(Vec<(i32, Checked)>, Vec<Verdict>)> {
+) -> Result<Judged> {
     let t = &job.tenant;
     let mut ok = Vec::new();
     let mut rejected = Vec::new();
@@ -194,6 +217,14 @@ async fn judge(
         .await?
         .into_iter()
         .collect();
+    let named = ok
+        .iter()
+        .any(|(_, c)| c.product.sales_channel_ids.is_some());
+    let channels = match (named, staged_parents) {
+        (false, _) => Vec::new(),
+        (true, true) => channel_ids::ids(&mut *tx, t).await?,
+        (true, false) => channels::lock_all(tx, t).await?,
+    };
     let variants = json!(
         ok.iter()
             .filter(|(_, c)| c.product.parent_id.is_some())
@@ -232,6 +263,11 @@ async fn judge(
         {
             errors.push("Category unavailable in this shop".to_owned());
         }
+        errors.extend(
+            p.sales_channel_ids
+                .as_deref()
+                .and_then(|named| channel_error(named, &channels)),
+        );
         if c.cross_selling.iter().any(|t| !known_targets.contains(t)) {
             errors.push("Invalid cross-selling product".to_owned());
         }
@@ -251,7 +287,11 @@ async fn judge(
             });
         }
     }
-    Ok((kept, rejected))
+    Ok(Judged {
+        kept,
+        rejected,
+        channels,
+    })
 }
 
 /// The shop settings, shared-locked like the editor does for one save.
@@ -300,7 +340,11 @@ async fn validate(a: &State, job: &Job, lease: &str) -> Result<()> {
         })
         .map(|r| r.row_no)
         .collect();
-    let (kept, mut verdicts) = judge(&mut tx, job, &settings, &rows, true).await?;
+    let Judged {
+        kept,
+        rejected: mut verdicts,
+        ..
+    } = judge(&mut tx, job, &settings, &rows, true).await?;
     for (row_no, _) in kept {
         verdicts.push(Verdict {
             row_no,
@@ -350,7 +394,11 @@ async fn publish(a: &State, job: &Job, lease: &str) -> Result<()> {
     // The editor's per-shop product lock keeps numbers and option combinations unique.
     product_edit::lock_numbers(&mut tx, t).await?;
     let settings = settings(&mut tx, t).await?;
-    let (kept, mut rejected) = judge(&mut tx, job, &settings, &rows, false).await?;
+    let Judged {
+        kept,
+        mut rejected,
+        channels,
+    } = judge(&mut tx, job, &settings, &rows, false).await?;
     let mut languages = HashMap::new();
     let registries = veyndo_catalog::ports::registries()?;
     let mut products = Vec::with_capacity(kept.len());
@@ -372,20 +420,7 @@ async fn publish(a: &State, job: &Job, lease: &str) -> Result<()> {
         row_of.insert(product.id.clone(), row_no);
         products.push(product);
     }
-    let all_channels = if products.iter().any(|p| p.sales_channel_ids.is_some()) {
-        let all = channels::lock_all(&mut tx, t).await?;
-        for p in &products {
-            if let Some(ids) = &p.sales_channel_ids
-                && (ids.len() > 100 || ids.iter().any(|id| !all.contains(id)))
-            {
-                return Err(bad("Unknown product sales channel"));
-            }
-        }
-        all
-    } else {
-        Vec::new()
-    };
-    let created = product_bulk::create(&mut tx, t, &products, &all_channels).await?;
+    let created = product_bulk::create(&mut tx, t, &products, &channels).await?;
     let made: HashSet<&str> = created.iter().map(String::as_str).collect();
     let mut published = Vec::with_capacity(created.len());
     for p in &products {
@@ -514,7 +549,7 @@ pub async fn once(a: &State) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_ATTEMPTS, check, pause};
+    use super::{MAX_ATTEMPTS, channel_error, check, pause};
     use serde_json::json;
     use veyndo_core::StatusCode;
     use veyndo_shop::Settings;
@@ -532,6 +567,22 @@ mod tests {
             assert_eq!(pause(status, MAX_ATTEMPTS), None, "{passing}");
             assert_eq!(pause(status, MAX_ATTEMPTS + 1), None, "{passing}");
         }
+    }
+
+    #[test]
+    fn a_row_names_the_channels_the_shop_does_not_have() {
+        let named = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        let known = named(&["web", "outlet"]);
+        assert_eq!(channel_error(&named(&["outlet", "web"]), &known), None);
+        assert_eq!(channel_error(&[], &known), None);
+        assert_eq!(
+            channel_error(&named(&["web", "fair", "kiosk"]), &known).unwrap(),
+            "Unknown product sales channel: fair, kiosk"
+        );
+        assert_eq!(
+            channel_error(&vec!["web".to_owned(); 101], &known).unwrap(),
+            "Too many product sales channels"
+        );
     }
 
     fn settings() -> Settings {

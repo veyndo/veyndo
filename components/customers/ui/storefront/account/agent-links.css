@@ -27,6 +27,23 @@
   align-items: center;
   flex-wrap: wrap;
 }
+/* A choice keeps its mark in front and its text in one block beside it. */
+.customer-account .agent-links fieldset label {
+  flex-flow: row nowrap;
+  gap: var(--space-2, 0.5rem);
+  min-height: 2.75rem;
+  margin: 0;
+}
+.customer-account .agent-links fieldset input {
+  flex: none;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--account-accent);
+}
+/* A limit stands below its label, both at the same edge. */
+.customer-account .agent-link-controls > label {
+  align-items: stretch;
+}
 .agent-link-controls {
   display: grid;
   gap: var(--space-3, 0.75rem);

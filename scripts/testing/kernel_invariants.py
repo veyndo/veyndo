@@ -7,7 +7,6 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 import uuid
@@ -16,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402
-from testing.runtime import artifact_path  # noqa: E402
+from testing.runtime import artifact_path, await_ready  # noqa: E402
 
 EXPECTED_KERNEL_TABLES = sorted([
     "kernel_migrations",
@@ -134,15 +133,9 @@ def verify_empty_host_http_and_tables(scratch_url):
     )
     try:
         base = f"http://127.0.0.1:{port}"
-        health = None
-        for _ in range(40):
-            try:
-                status, health = http_json("GET", f"{base}/health")
-                if status == 200:
-                    break
-            except Exception:
-                time.sleep(0.1)
-        assert health and health.get("mode") == "ring0-empty-host", health
+        await_ready(proc, base)
+        _, health = http_json("GET", f"{base}/health")
+        assert health.get("mode") == "ring0-empty-host", health
         assert sorted(health.get("tables", [])) == EXPECTED_KERNEL_TABLES, health
 
         # Shop / commerce routes MUST be 404 on empty kernel host

@@ -20,7 +20,11 @@ import {
   type UniversalPatternId,
 } from "../../src/shared/glass";
 import type { HeadlessActionEntry } from "../../src/kit/api";
-import { readQuote, usageTrend } from "../../src/shared/glass/pattern-data";
+import {
+  readQuote,
+  readRecords,
+  usageTrend,
+} from "../../src/shared/glass/pattern-data";
 import { resetFallbackQueryCache } from "../../src/kit/query";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import * as fixture from "./pattern-fixture";
@@ -163,7 +167,10 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   credit_balance: ["Owed by the customer€169.00", "Owed to partner€90.00"],
   usage_meter: ["meter-1", "150 kWh", "€7.50"],
   comment_thread: ["Bring the trailer", "Ada"],
-  audit_history: ["Payment → Paid · system", "Bring the trailer · Ada"],
+  audit_history: [
+    "Payment → Paid · System / unknown author",
+    "Bring the trailer · Ada",
+  ],
 };
 
 describe("interface patterns", () => {
@@ -643,6 +650,22 @@ describe("controls of the interface patterns", () => {
       target: { value: "rentals" },
     });
     await shows("data_table", "Handed over", "€250.00");
+  });
+
+  it("names an agreement by the published version, whatever parts the buyer took", () => {
+    const bound = { modelId: "hire", modelVersion: "1.0.0+parts.1.0123abcd" };
+    const model = { id: "hire", version: "1.0.0" };
+    const elements = [
+      { agreementId: "a", ...bound, model },
+      {
+        agreementId: "b",
+        modelId: "legacy",
+        modelVersion: "2.0.0",
+        model: null,
+      },
+    ];
+    const { rows } = readRecords("agreements", { elements, total: 2 });
+    expect(rows.map((row) => row.name)).toEqual(["hire@1.0.0", "legacy@2.0.0"]);
   });
 
   it("says that nothing was carried out when the shop refuses", async () => {

@@ -2,11 +2,14 @@
 import { useDebouncedValue } from "../../../../../frontend/src/kit/query";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { Field, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
+import { optionText } from "../../../../../frontend/src/shared/content/option-labels";
 import { mediaImage } from "../../../../../frontend/src/shared/media/product-media";
 import { useState } from "react";
 import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shared/api/types";
 import type { Product } from "../../../../../frontend/src/shared/api/shop-api";
 import { useAdminCreationText } from "../../../../../frontend/src/shared/i18n/admin-creation-i18n";
+/** `product_number` holds the ID of a product without a number; `productNumber` is empty then. */
+type Listed = Product & { productNumber?: string | null };
 export default function OrderProductPicker({
   request,
   onAdd,
@@ -25,7 +28,7 @@ export default function OrderProductPicker({
   );
   const loading = query !== term || search.status === "idle" || search.fetching;
   const error = (search.error as Error | undefined)?.message ?? "";
-  const products: Product[] = search.error ? [] : (search.data?.elements ?? []);
+  const products: Listed[] = search.error ? [] : (search.data?.elements ?? []);
   return (
     <div>
       <Field label={n("productSearch")}>
@@ -50,8 +53,7 @@ export default function OrderProductPicker({
             <span>
               <strong>{p.name}</strong>
               <small>
-                {p.product_number ?? p.id}{" "}
-                {Object.values(p.options ?? {}).join(" · ")}
+                {[p.productNumber, optionText(p)].filter(Boolean).join(" · ")}
               </small>
             </span>
             {n("add")}

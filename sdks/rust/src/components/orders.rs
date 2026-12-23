@@ -316,6 +316,20 @@ impl OrdersApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/agreements/end-part` · permission `orders.write`
+    pub async fn post_merchant_commerce_agreements_end_part(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/agreements/end-part",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/agreements/retire-check` · permission `settings.read`
     pub async fn post_merchant_commerce_agreements_retire_check(
         &self,

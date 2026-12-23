@@ -1,4 +1,4 @@
-/** Takes a signed package over: files from an archive or a folder, the check against a sandbox, the approvals and values of this shop, and the import. */
+/** Takes a signed package over: files from an archive or a folder, the check against a sandbox, the choices where the shop changed something itself, the approvals and values of this shop, and the import. */
 import { useMemo, useRef, useState } from "react";
 import {
   Button,
@@ -10,12 +10,22 @@ import {
 } from "../../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import InputValues from "../../../../../apps/ui/admin/developer/sharing/InputValues";
+import {
+  decisions,
+  given,
+  type Accepted,
+} from "../../../../../../frontend/src/shared/merge/merge";
+import { useTakeBackText } from "../take-back-i18n";
 import { useUnitNames } from "../useUnitNames";
+import ArrivingParts from "./ArrivingParts";
 import PackageReview from "./PackageReview";
 import { chosenFiles, packageFiles, type Unreadable } from "./package-files";
 import {
   ASKS,
+  decided,
+  meets,
   type AskKind,
+  type Choices,
   type Imported,
   type Packages,
   type Review,
@@ -33,7 +43,14 @@ function headName(files: Record<string, string> | undefined) {
   }
 }
 
-type Found = { environment: string; review: Review };
+/** The answer for a sandbox, and the choices it was asked with. */
+type Found = { environment: string; review: Review; asked: Choices };
+const NOTHING: Choices = { decisions: {}, keep: [] };
+/** The chosen side of every place, without the revisions. */
+const sides = (choices: Choices) =>
+  JSON.stringify(
+    Object.entries(choices.decisions).map(([key, one]) => [key, one.decisions]),
+  );
 
 export default function TakeBusiness({
   request,
@@ -51,10 +68,13 @@ export default function TakeBusiness({
   onShow: (environment: string) => void;
 }) {
   const { p } = usePackageText();
+  const t = useTakeBackText();
   const [files, setFiles] = useState<Record<string, string>>(),
     [unreadable, setUnreadable] = useState<Unreadable>(),
     [environment, setEnvironment] = useState(""),
     [found, setFound] = useState<Found>(),
+    /** The places a person gives to the origin; every other one stays as the shop has it. */
+    [accepted, setAccepted] = useState<Accepted>({}),
     [approved, setApproved] = useState<AskKind[]>([]),
     [values, setValues] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
@@ -80,6 +100,7 @@ export default function TakeBusiness({
   };
   const forget = () => {
     setFound(undefined);
+    setAccepted({});
     setApproved([]);
     setValues({});
     setImported(undefined);
@@ -98,6 +119,14 @@ export default function TakeBusiness({
       if (typeof read === "string") setUnreadable(read);
       else setFiles(read);
     });
+  const look = async (place: string, asked: Choices) => {
+    const review: Review = await request(
+      `/api/environments/${place}/package/review`,
+      { files, ...asked },
+    );
+    setFound({ environment: place, review, asked });
+    return review;
+  };
   const check = () =>
     run(async () => {
       forget();
@@ -110,17 +139,41 @@ export default function TakeBusiness({
         setEnvironment(place);
         await onRefresh();
       }
-      const review: Review = await request(
-        `/api/environments/${place}/package/review`,
-        { files },
-      );
-      const suggested = review.inputs.flatMap(({ name, suggested }) =>
-        suggested ? [[name, suggested]] : [],
+      const { inputs } = await look(place, NOTHING);
+      const suggested = inputs.flatMap(({ name, suggested, settled }) =>
+        suggested && !settled ? [[name, suggested]] : [],
       );
       setValues(Object.fromEntries(suggested));
-      setFound({ environment: place, review });
+    });
+  /** The same package after other choices; what was approved stays so where nothing came to it. */
+  const again = (place: string, asked: Choices) =>
+    run(async () => {
+      const known = new Set(found?.review.asks.map(({ id }) => id));
+      const { asks } = await look(place, asked);
+      setApproved((all) =>
+        all.filter((kind) =>
+          asks.every((ask) => ask.kind !== kind || known.has(ask.id)),
+        ),
+      );
     });
   const review = found?.review;
+  const chosen: Choices = {
+    decisions: decisions(decided(review?.units ?? []), accepted),
+    keep: found?.asked.keep ?? [],
+  };
+  const waits = !!review?.units.some(({ state }) => state === "waits");
+  const undecided = !!found && sides(chosen) !== sides(found.asked);
+  const keep = (key: string, stays: boolean) => {
+    if (!found) return;
+    const { [key]: _, ...others } = found.asked.decisions;
+    const kept = found.asked.keep.filter((one) => one !== key);
+    void again(found.environment, {
+      decisions: others,
+      keep: stays ? [...kept, key] : kept,
+    });
+  };
+  const settled = review?.inputs.filter((input) => input.settled) ?? [];
+  const inputs = review?.inputs.filter((input) => !input.settled) ?? [];
   const open =
     review &&
     ASKS.some(
@@ -131,16 +184,24 @@ export default function TakeBusiness({
   const take = () =>
     run(async () => {
       if (!found) return;
-      const { asks, digest } = found.review;
-      setImported(
-        await request(`/api/environments/${found.environment}/package`, {
-          files,
-          digest,
-          approve: true,
-          approved: asks.map(({ id }) => id),
-          inputs: values,
-        }),
-      );
+      const { environment, asked, review } = found;
+      try {
+        setImported(
+          await request(`/api/environments/${environment}/package`, {
+            files,
+            digest: review.digest,
+            approve: true,
+            approved: review.asks.map(({ id }) => id),
+            inputs: values,
+            upgrade: review.upgrade.digest,
+            ...asked,
+          }),
+        );
+      } catch (e) {
+        // What was refused is shown as it stands now.
+        await look(environment, asked).catch(() => {});
+        throw e;
+      }
     });
   const titles = new Map(review?.units.map((unit) => [unit.key, unit.title]));
   return (
@@ -228,16 +289,37 @@ export default function TakeBusiness({
                     : approved.filter((other) => other !== kind),
                 )
               }
-            />
+            >
+              {meets(review) && !review.replayed && (
+                <ArrivingParts
+                  review={review}
+                  names={units}
+                  kept={found.asked.keep}
+                  accepted={accepted}
+                  disabled={busy || !!imported}
+                  onKeep={keep}
+                  onChoose={(key, pointers, origin) =>
+                    setAccepted((all) => given(all, key, pointers, origin))
+                  }
+                />
+              )}
+            </PackageReview>
             {review.replayed ? (
               <Notice tone="positive">{p("replayed")}</Notice>
             ) : (
               !imported && (
                 <>
-                  {review.inputs.length > 0 && (
+                  {settled.length > 0 && (
+                    <p>
+                      {p("settled", {
+                        names: settled.map(({ name }) => name).join(", "),
+                      })}
+                    </p>
+                  )}
+                  {inputs.length > 0 && (
                     <InputValues
                       inputs={Object.fromEntries(
-                        review.inputs.map(({ name, kind }) => [name, kind]),
+                        inputs.map(({ name, kind }) => [name, kind]),
                       )}
                       values={values}
                       request={inside}
@@ -245,13 +327,26 @@ export default function TakeBusiness({
                     />
                   )}
                   <Stack direction="row">
-                    <Button
-                      type="submit"
-                      tone="primary"
-                      disabled={busy || open || review.against.length > 0}
-                    >
-                      {p("import")}
-                    </Button>
+                    {undecided ? (
+                      <Button
+                        type="button"
+                        tone="primary"
+                        disabled={busy}
+                        onClick={() => void again(found.environment, chosen)}
+                      >
+                        {t("check")}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="submit"
+                        tone="primary"
+                        disabled={
+                          busy || waits || open || review.against.length > 0
+                        }
+                      >
+                        {p("import")}
+                      </Button>
+                    )}
                   </Stack>
                 </>
               )
@@ -275,9 +370,9 @@ export default function TakeBusiness({
           {imported.unchecked.length > 0 && (
             <p>{p("unchecked", { names: imported.unchecked.join(", ") })}</p>
           )}
-          {imported.written.some((key) => key.startsWith("product:")) && (
-            <p>{p("stock")}</p>
-          )}
+          {review?.units.some(
+            ({ key, state }) => state === "new" && key.startsWith("product:"),
+          ) && <p>{p("stock")}</p>}
           <Button type="button" onClick={() => onShow(found.environment)}>
             {p("show")}
           </Button>

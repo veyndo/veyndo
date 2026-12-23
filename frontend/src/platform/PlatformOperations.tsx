@@ -11,13 +11,13 @@ import {
   Spinner,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import {
   usePlatformOperationsText,
   type PlatformOperationsWord,
 } from "../shared/i18n/platform-operations-i18n";
 import {
   lightTone,
-  share,
   usePlatformResource,
   type Light,
   type Operations,
@@ -84,7 +84,8 @@ export default function PlatformOperations({
   onShop: (id: string) => void;
 }) {
   const o = usePlatformOperationsText(),
-    { number } = useLocale();
+    { number } = useLocale(),
+    { share, decimal, milliseconds } = useMeasures();
   const [hours, setHours] = useState(24),
     [sort, setSort] = useState("products"),
     [light, setLight] = useState<Light | "">("");
@@ -223,7 +224,7 @@ export default function PlatformOperations({
                         <td>
                           {r.health.meanMs === null
                             ? "—"
-                            : `${r.health.meanMs.toFixed(1)} / ${r.health.maxMs} ms`}
+                            : `${decimal(r.health.meanMs, 1)} / ${milliseconds(r.health.maxMs)}`}
                         </td>
                         <td>{number(r.health.throttled)}</td>
                       </tr>
@@ -238,9 +239,9 @@ export default function PlatformOperations({
               {o("objectivesHint", {
                 errorWarn: share(data.objectives.errorWarn),
                 errorBreach: share(data.objectives.errorBreach),
-                latencyWarn: data.objectives.latencyWarnMs,
-                latencyBreach: data.objectives.latencyBreachMs,
-                minCalls: data.objectives.minCalls,
+                latencyWarn: number(data.objectives.latencyWarnMs),
+                latencyBreach: number(data.objectives.latencyBreachMs),
+                minCalls: number(data.objectives.minCalls),
               })}
             </p>
             <p className="platform-muted">{o("trafficScope")}</p>

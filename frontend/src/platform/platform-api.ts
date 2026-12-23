@@ -133,6 +133,11 @@ export type Traffic = {
 };
 export type AIProvider = { model: string; endpoint: string; enabled: boolean };
 export type AIProviderId = "ollama" | "openai" | "anthropic";
+export const providerNames: Record<AIProviderId, string> = {
+  ollama: "Ollama",
+  openai: "OpenAI",
+  anthropic: "Claude",
+};
 /** Why a provider would fail before a request leaves the server. */
 export type AIIssue = "disabled" | "notConfigured" | "keyMissing" | "loopback";
 export type AIReadiness = {

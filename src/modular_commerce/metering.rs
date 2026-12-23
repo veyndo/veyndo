@@ -14,7 +14,7 @@ use veyndo_kernel::store::{
     Binding, PeriodClose, PeriodCloseReceipt, PeriodSide, PgKernelStore, RuleLookup, SHOP_WORKER,
 };
 use veyndo_kernel::traits::VersionedPortId;
-use veyndo_orders::domain::kernel_steps::BILL_USAGE;
+use veyndo_orders::domain::kernel_steps::{BILL_USAGE, USAGE_BILLED};
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, order_of};
 use veyndo_pricing::store::metering::{self as meters, StoredPeriodRating};
 
@@ -27,7 +27,7 @@ struct Reading<'a> {
 }
 
 /// The kernel's name of a period. The agreement of an order can carry several subscriptions, so it includes theirs there.
-fn kernel_period(agreement: &Agreement, subscription: &str, period: &str) -> String {
+pub(super) fn kernel_period(agreement: &Agreement, subscription: &str, period: &str) -> String {
     if order_of(agreement) == subscription {
         period.to_string()
     } else {
@@ -231,7 +231,7 @@ async fn close_in_kernel(
                     may_add: false,
                 }),
                 mode: AttestationMode::Evidence,
-                event: "usage.period_billed",
+                event: USAGE_BILLED,
                 evidence: json!({
                     "subscriptionId": subscription,
                     "periodKey": period_key,

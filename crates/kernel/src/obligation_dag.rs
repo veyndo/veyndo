@@ -184,12 +184,17 @@ impl ObligationDag {
         Ok(topo)
     }
 
-    /// Return keys of obligations whose preconditions are all Satisfied and that are not yet terminal.
+    /// Return keys of obligations that are not yet terminal and whose preconditions are all satisfied or left out.
     pub fn executable_nodes(&self) -> Vec<&ObligationNode> {
-        let satisfied: BTreeSet<&str> = self
+        let settled: BTreeSet<&str> = self
             .nodes
             .iter()
-            .filter(|n| n.state == ObligationState::Satisfied)
+            .filter(|n| {
+                matches!(
+                    n.state,
+                    ObligationState::Satisfied | ObligationState::Cancelled
+                )
+            })
             .map(|n| n.node_key.as_str())
             .collect();
         self.nodes
@@ -199,7 +204,7 @@ impl ObligationDag {
                 self.edges
                     .iter()
                     .filter(|e| e.to_node == n.node_key)
-                    .all(|e| satisfied.contains(e.from_node.as_str()))
+                    .all(|e| settled.contains(e.from_node.as_str()))
             })
             .collect()
     }

@@ -19,6 +19,9 @@ SELECT p.period_key AS "period_key!", p.subscription_id AS "subscription_id!",
        coalesce(t.units,r.total_units,0)::bigint AS "total_units!", coalesce(t.meter_unit,r.pricing_terms->>'unit') AS "meter_unit?",
        t.source AS "source?", coalesce(t.meters,'[]') AS "meters!", r.included_units AS "included_units?",
        r.overage_units AS "overage_units?", r.total_minor AS "total_minor?", r.currency AS "currency?",
+       CASE WHEN c.closed_by IS NOT NULL THEN coalesce((SELECT sum(l.balance_minor) FROM kernel_ledger_accounts l
+         WHERE l.tenant=$1 AND l.id IN ('acct:usage_cash:'||o.id||':'||p.period_key||':'||r.currency,
+           'acct:usage_cash:'||o.id||':'||p.subscription_id||':'||p.period_key||':'||r.currency)),0)::bigint END AS "paid_minor?",
        r.tariff_version AS "tariff_version?", r.pricing_terms->'bill'->'rated' AS "positions?",
        EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(
          (SELECT a.terms FROM kernel_agreement_terms a WHERE a.tenant=$1 AND a.agreement_id=o.id ORDER BY a.terms_seq DESC LIMIT 1),

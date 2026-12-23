@@ -144,6 +144,10 @@ export class ShopApi {
   postMerchantCommerceSpecsCompile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/specs/compile", {}, options);
   }
+  /** `POST /api/merchant/commerce/usage/payments` · permission `payments.manage` */
+  postMerchantCommerceUsagePayments(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/usage/payments", {}, options);
+  }
   /** `POST /api/platform/ai/test` · permission `platform` */
   postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/ai/test", {}, options);

@@ -102,6 +102,14 @@ export default function CompanyLists({
                       items: cart.lineItems.map((i) => ({
                         id: i.id,
                         quantity: i.quantity,
+                        ...(i.offer
+                          ? {
+                              offer: {
+                                lineId: i.offer.lineId,
+                                offerId: i.offer.offerId,
+                              },
+                            }
+                          : {}),
                       })),
                     },
                   });

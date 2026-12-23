@@ -1,8 +1,9 @@
 """A shop in the middle of its business, and how that business goes on after the shop has moved.
 
-`Business` owes and holds one of everything: a rental with a deposit, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
+`Business` owes and holds one of everything: a rental with a deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
 a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, a personal agent and a purchasing unit with a part of their limits used,
-an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
+an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database, and the signed package a part of the business came from is
+written there as a release records it.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -27,11 +28,14 @@ from testing.usage_agreement import publish_tariff
 PASSWORD = 'Synthetic-records-password-2026!'
 METHOD = 'example-payments-wallet'
 DAY = 86400
-DEPOSIT, UNITS = 5000, 1300
+DEPOSIT, UNITS, DUG = 5000, 1300, 5
 # What one pencil costs; the agent may spend three in a month, its unit four.
 PENCIL = 2500
 FIRST = {'unit': 'reading', 'baseMinor': 2900, 'includedUnits': 1000, 'minorPerUnit': 2}
 SECOND = {**FIRST, 'baseMinor': 9900, 'minorPerUnit': 7}
+# The parts of the hire: a day of the machine costs 20.00 with ten hours included, and 1.50 for each further one.
+HIRED = published_sale.LOAN, published_sale.ACCESS, published_sale.USAGE, published_sale.SERVICE
+HOURS = {'unit': 'reading', 'baseMinor': 2000, 'includedUnits': 10, 'minorPerUnit': 150}
 GLASS = COMMERCE + '/glass/'
 
 
@@ -90,6 +94,7 @@ class Business:
         self.connect()
         self.lend()
         self.meter()
+        self.hire()
         self.part_paid()
         self.unknown_payment()
         self.partners()
@@ -99,6 +104,7 @@ class Business:
         self.try_out()
         self.attach_file()
         self.page = self.generate_page()
+        self.origin = self.come_from_a_package()
         return self
 
     def connect(self):
@@ -135,6 +141,45 @@ class Business:
         self.host.sql(f"UPDATE kernel_billing_schedule SET period_key='{self.period}', close_at=now()+interval '1 hour', available_at=now()+interval '1 hour' WHERE tenant='{self.name}'")
         self.shop.post('/metering/record', {'subscriptionId': 'meter-7', 'externalEventId': 'reading-1', 'source': 'meter', 'meterUnit': 'reading',
                                             'quantity': UNITS, 'periodKey': self.period})
+
+    def hire(self):
+        """An offer whose parts belong together, paid and in use: access and hours began with the handover and end with the return."""
+        shop, now, (loan, access, usage, check) = self.shop, int(time.time()), HIRED
+        shop.post('/capacity/pools', {'resourceKey': 'diggers', 'totalCapacity': 1, 'unit': 'device'})
+        named = lambda kind, other, **stated: {'kind': kind, 'from': loan, 'to': other, **stated}
+        share = {'partyId': 'service-partner', 'role': 'service', 'shareBps': 1500}
+        relations = [*(named('temporal_coupling', one, temporalAnchor='after_start', offsetSecs=0) for one in (access, usage)),
+                     *(named('compensates_with', one, compensationPolicy='terminate') for one in (access, usage)), named('conditional', check, condition='damaged'),
+                     named('shared_settlement', access, settlementGroup='order', shares=[share]), named('shared_settlement', usage, settlementGroup='order')]
+        parts = [published_sale.part(loan, shop.product('Digger'), 'diggers'), published_sale.part(access, shop.product('Digger manual')),
+                 {**published_sale.part(usage, shop.product('Digger hours'), tariff=HOURS), 'billingPeriods': {'usage-meter': 'day'}}, {'id': check, 'version': '1.0.0'}]
+        sold = published_sale.publish(shop.call, self.owner, 'digger-hire', parts, relations=relations)
+        order = self.orders['hire'] = shop.rent(sold, (now + DAY, now + 6 * DAY))
+        self.transition('payment', 'paid')
+        self.lent('handover')
+        self.hired_until = self.host.sql(f"SELECT b.period_key FROM kernel_billing_schedule b JOIN kernel_agreements a ON a.tenant=b.tenant AND a.id=b.agreement_id "
+                                         f"WHERE b.tenant='{self.name}' AND a.idempotency_key='checkout:order:{order}'")
+        shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': 'hours-1', 'source': 'meter', 'meterUnit': 'reading', 'quantity': DUG, 'periodKey': self.hired_until})
+        assert self.hired() == (['active'], {'service-partner': 1125, 'merchant': 6375}), (order, self.hired())
+
+    def transition(self, kind, state, **more):
+        path = '/api/merchant/orders/' + self.orders['hire']
+        now = self.host.call(path, headers=self.owner)['revision']
+        return self.host.call(path + '/transition', {'kind': kind, 'state': state, 'revision': now, 'requestKey': uuid.uuid4().hex, **more}, self.owner)
+
+    def lent(self, action, **more):
+        """One step of the loan of the machine."""
+        [rental] = self.shop.records('rentals', order=self.orders['hire'])['elements']
+        return self.shop.post('/rentals/transition', {'id': rental['id'], 'action': action, 'revision': rental['revision'], **more})
+
+    def hired(self):
+        """The access of the hire, and what each party has of the money that was paid for it."""
+        rights = [row['state'] for row in self.shop.records('entitlements', order=self.orders['hire'])['elements']]
+        shares = {}
+        for split in self.shop.records('splits', order=self.orders['hire'])['elements']:
+            for one in split['shares']:
+                shares[one['partyId']] = shares.get(one['partyId'], 0) + one['shareMinor'] - one['refundedMinor']
+        return rights, shares
 
     def pay(self, label):
         """An order whose payment the provider has authorized."""
@@ -288,6 +333,16 @@ class Business:
         live = self.host.call(GLASS + 'promote', {'role': 'operator', 'surface': 'storefront', 'expectedActiveDigest': None, 'candidateDigest': digest}, self.owner)
         assert live['deployment']['activeDigest'] == digest
         return digest
+
+    def come_from_a_package(self):
+        """The record of the signed package the shop took a part of its business over from."""
+        head = json.dumps({'publisher': 'leihwerk-studio', 'name': 'tool-library', 'version': '1.2.0', 'units': {}}, separators=(',', ':'))
+        self.host.sql(f"""INSERT INTO business_origins(tenant,publisher,name,version,digest,head,signature,actor)
+            VALUES('{self.name}','leihwerk-studio','tool-library','1.2.0','{hashlib.sha256(head.encode()).hexdigest()}','{head}','{{"alg":"fixture"}}','merchant')""")
+        return self.origins(self.host)
+
+    def origins(self, host):
+        return host.sql(f"SELECT publisher||' '||name||' '||version||' '||digest||' '||created_at FROM business_origins WHERE tenant='{self.name}'")
 
     def live_page(self):
         """The digest of the page visitors get."""

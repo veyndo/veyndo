@@ -14,6 +14,7 @@ import {
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { useHealthText, type HealthWord } from "./health-i18n";
 import "../reports/reports.css";
 import "./health.css";
@@ -92,8 +93,6 @@ const lights: Record<
   degraded: ["lightDegraded", "warning"],
   breach: ["lightBreach", "danger"],
 };
-const pct = (v: number | null) =>
-  v === null ? "—" : `${(v * 100).toFixed(v < 0.01 ? 2 : 1)} %`;
 const mean = (w: { timedCalls: number; totalMs: number }) =>
   w.timedCalls ? w.totalMs / w.timedCalls : null;
 
@@ -152,7 +151,8 @@ const tile = { flex: "1 1 260px", minWidth: 0 } as const;
 export default function ShopHealthRoute() {
   const { request } = useStudio();
   const h = useHealthText(),
-    { number, date } = useLocale();
+    { number, date } = useLocale(),
+    { milliseconds, share } = useMeasures();
   const [hours, setHours] = useState(24);
   // The read key carries the request's shop, so switching shops reads again.
   const read = useRead<ShopHealth>(
@@ -199,15 +199,11 @@ export default function ShopHealthRoute() {
               </div>
               <div className="metric">
                 <span>{h("serverErrors")}</span>
-                <strong>{pct(data.health.errorRate)}</strong>
+                <strong>{share(data.health.errorRate)}</strong>
               </div>
               <div className="metric">
                 <span>{h("meanLatency")}</span>
-                <strong>
-                  {data.health.meanMs === null
-                    ? "—"
-                    : `${data.health.meanMs.toFixed(0)} ms`}
-                </strong>
+                <strong>{milliseconds(data.health.meanMs)}</strong>
               </div>
               <div className="metric">
                 <span>{h("throttled")}</span>
@@ -216,11 +212,11 @@ export default function ShopHealthRoute() {
             </Stack>
             <p className="muted shop-health-objectives">
               {h("objectivesHint", {
-                errorWarn: pct(data.objectives.errorWarn),
-                errorBreach: pct(data.objectives.errorBreach),
-                latencyWarn: data.objectives.latencyWarnMs,
-                latencyBreach: data.objectives.latencyBreachMs,
-                minCalls: data.objectives.minCalls,
+                errorWarn: share(data.objectives.errorWarn),
+                errorBreach: share(data.objectives.errorBreach),
+                latencyWarn: number(data.objectives.latencyWarnMs),
+                latencyBreach: number(data.objectives.latencyBreachMs),
+                minCalls: number(data.objectives.minCalls),
               })}
             </p>
           </Card>
@@ -268,7 +264,7 @@ export default function ShopHealthRoute() {
                   {summary.hours.map(([hour, calls]) => (
                     <div
                       key={hour}
-                      title={`${date(hour)}: ${calls}`}
+                      title={`${date(hour)}: ${number(calls)}`}
                       style={{
                         ...bar,
                         height: `${Math.max(2, (calls / peak) * 100)}%`,
@@ -293,12 +289,8 @@ export default function ShopHealthRoute() {
                           <th scope="row">{channel}</th>
                           <td>{number(c.calls)}</td>
                           <td>{number(c.failures)}</td>
-                          <td>
-                            {mean(c) === null
-                              ? "—"
-                              : `${mean(c)!.toFixed(0)} ms`}
-                          </td>
-                          <td>{`${c.maxMs} ms`}</td>
+                          <td>{milliseconds(mean(c))}</td>
+                          <td>{milliseconds(c.maxMs)}</td>
                         </tr>
                       ))}
                     </tbody>

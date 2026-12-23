@@ -320,6 +320,10 @@ export class AppsApi {
   postDeveloperPreview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/preview", {}, options);
   }
+  /** `POST /api/developer/runner/{id}/renew` · permission `public` */
+  postDeveloperRunnerByIdRenew(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/runner/{id}/renew", params, options);
+  }
   /** `POST /api/developer/runner/{id}/result` · permission `public` */
   postDeveloperRunnerByIdResult(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/runner/{id}/result", params, options);

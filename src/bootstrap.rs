@@ -217,6 +217,17 @@ pub(crate) async fn run() {
     println!("shutdown_complete");
 }
 
+/// `veyndo --provision`.
+fn provision() {
+    tokio::runtime::Runtime::new()
+        .unwrap()
+        // The optional operator bootstrap writes system rows that forced row security admits only in system scope.
+        .block_on(veyndo::tenant_scope::scoped(
+            veyndo::tenant_scope::Scope::System,
+            provision::command(),
+        ));
+}
+
 pub(crate) fn entry() {
     if crate::project::command() {
         return;
@@ -237,13 +248,7 @@ pub(crate) fn entry() {
         return;
     }
     if env::args().nth(1).as_deref() == Some("--provision") {
-        tokio::runtime::Runtime::new()
-            .unwrap()
-            // The optional operator bootstrap writes system rows that forced row security admits only in system scope.
-            .block_on(veyndo::tenant_scope::scoped(
-                veyndo::tenant_scope::Scope::System,
-                provision::command(),
-            ));
+        provision();
         return;
     }
     if env::args().nth(1).as_deref() == Some("--sign-app") {
@@ -273,6 +278,11 @@ pub(crate) fn entry() {
         return;
     }
     if !crate::project::start_process() {
+        return;
+    }
+    // Behind `--serve-project LOCK`: a host that installs fewer modules is provisioned as what it is.
+    if env::args().nth(3).as_deref() == Some("--provision") {
+        provision();
         return;
     }
     // Nested native operations (an MCP call driving cart, legal and checkout steps in one request) poll

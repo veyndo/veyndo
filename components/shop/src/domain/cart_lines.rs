@@ -1,5 +1,5 @@
 //! What a client may send as cart lines: at most 100 distinct products, each once, in a sane quantity, and never a price.
-use serde::{Deserialize, de::IgnoredAny};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use veyndo_core::{Result, bad, conflict};
@@ -81,6 +81,22 @@ impl ShownLine {
             quantity: self.quantity,
         })
     }
+}
+
+/// A line of an earlier order or a saved list: the product, how many, and the part of the offer it stood for. What that part
+/// says today is read from the version on sale, so everything else the line may still state is ignored.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct EarlierLine {
+    pub id: String,
+    pub quantity: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offer: Option<EarlierPart>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EarlierPart {
+    pub line_id: String,
+    pub offer_id: String,
 }
 
 /// The lines a client sent for a whole cart. A line can name the part of an offer it stands for as the cart shows it, so

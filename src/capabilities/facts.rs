@@ -1761,6 +1761,22 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::PersonalSession]),
     ),
     (
+        "merchant.release.list",
+        F::read(Audience::Merchant, &["environments.manage"]).on(&[
+            E::App,
+            E::Automation,
+            E::Product,
+            E::Site,
+        ]),
+    ),
+    (
+        "merchant.release.review_take_back",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money()
+            .requires(&["merchant.release.list"]),
+    ),
+    (
         "merchant.package.preview",
         F::read(Audience::Merchant, &["environments.manage"])
             .on(&[E::App, E::Automation, E::Product, E::Site])
@@ -2554,6 +2570,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order]),
     ),
     (
+        "commerce.parts.end",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order]),
+    ),
+    (
         "commerce.capacity.pool.save",
         F::write(
             Audience::Merchant,
@@ -2680,6 +2706,17 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order, E::Payment])
         .money()
         .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.usage.payment.record",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
     ),
     (
         "commerce.records.list",

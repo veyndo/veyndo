@@ -1,18 +1,21 @@
 //! The server side of the release port: app installation and managed record saves with the bundled rules, flow checks, settings guards and the sandbox policy cache.
 use crate::foundation::App;
 use crate::modular_commerce::release_units;
+use crate::ports::orders_kernel::capacity;
 use crate::{apps, commerce, marketing};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_app_platform::service::released_build;
+use veyndo_app_platform::store::activation;
 use veyndo_apps::sandbox::Sandbox;
 use veyndo_core::PortFuture;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
-use veyndo_studio::ports::{ReleaseHost, ReleasePath, SoldBefore};
+use veyndo_studio::ports::{ReleaseHost, ReleasePath, Sale, SoldBefore};
 use veyndo_studio::service::staging::{ORIGIN, origin_units};
 
 /// The server lends release work its app and flow owners.
@@ -41,7 +44,7 @@ impl ReleaseHost for Releases<'_> {
         current: &'a Value,
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
-            release_units::publish(&mut *conn, (shops.live, shops.stage), keys, current).await?;
+            release_units::publish(&mut *conn, (shops.live, shops.stage()), keys, current).await?;
             #[cfg(feature = "b2b")]
             if self.module_installed(shops.live, "b2b") {
                 return veyndo_b2b::store::staging::publish_configuration(
@@ -154,6 +157,56 @@ impl ReleaseHost for Releases<'_> {
     fn settings_guards(&self) -> &dyn veyndo_shop::ports::SettingsGuards {
         &commerce::Guards
     }
+    fn record_rules(&self) -> &dyn veyndo_app_platform::ports::RecordRules {
+        &apps::data::BUNDLED
+    }
+    fn next_offer(&self, offer: &Value, live: &Value) -> Result<Value> {
+        release_units::next_offer(offer, live)
+    }
+    fn sold_again(
+        &self,
+        history: (&Value, &Value),
+        own: &Value,
+        after: &Value,
+    ) -> Result<Vec<(String, String)>> {
+        release_units::sold_again(history, own, after)
+    }
+    fn sales(&self, own: &Value, after: &Value) -> Result<Vec<Sale>> {
+        release_units::sales(own, after)
+    }
+    fn sold_with<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        units: &'a Value,
+    ) -> PortFuture<'a, Vec<(String, BTreeSet<String>)>> {
+        Box::pin(async move {
+            let (sold, _) = release_units::sold(conn, tenant, units).await?;
+            Ok(sold
+                .into_iter()
+                .map(|model| (format!("{}@{}", model.id, model.version), model.needs))
+                .collect())
+        })
+    }
+    fn booked<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        pools: &'a [String],
+    ) -> PortFuture<'a, Vec<(String, i64)>> {
+        Box::pin(capacity::busiest(conn, tenant, pools))
+    }
+    fn restore_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        manifest: Manifest,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let platform = apps::service_limits::platform(self.0);
+            released_build::restore(&platform, tx, t, manifest).await
+        })
+    }
     fn install_app<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
@@ -161,6 +214,25 @@ impl ReleaseHost for Releases<'_> {
         manifest: Manifest,
     ) -> PortFuture<'a, Value> {
         Box::pin(apps::install_tx(tx, t, manifest))
+    }
+    fn admit_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        h: &'a RequestContext,
+        app: &'a str,
+        active: bool,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let platform = apps::service_limits::platform(self.0);
+            let host = activation::Host {
+                tenant: t,
+                app,
+                actor: h,
+                commerce: platform.commerce,
+            };
+            activation::admit_switched(tx, &host, active).await
+        })
     }
     fn settle_app<'a, 'c: 'a>(
         &'a self,

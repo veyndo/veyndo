@@ -471,6 +471,49 @@ proptest! {
         }
     }
 
+    /// With terms waiting, no price moves without a decision, and everything that is no term arrives as without it.
+    #[test]
+    fn a_price_of_the_other_side_waits_and_the_rest_arrives(base in price(), human in price(), ai in price()) {
+        let sides = ThreeWay { base: Some(&base), input: &base, output: &ai };
+        let shape = DocumentKind::Record.shape();
+        let quick = sides.merge(shape, &human, &BTreeSet::new(), false);
+        let shape = shape.with_terms_waiting();
+        let merged = sides.merge(&shape, &human, &BTreeSet::new(), false);
+        prop_assert_eq!(terms(&merged.document), terms(&human));
+        prop_assert_eq!(&merged.document["label"], &quick.document["label"]);
+        let open = ["unitPrice", "currency", "taxRate"]
+            .into_iter()
+            .filter(|name| ai[*name] != base[*name] && ai[*name] != human[*name])
+            .map(|name| format!("/{name}"))
+            .collect::<BTreeSet<_>>();
+        let found = merged.conflicts.iter().filter(|c| c.terms).map(|c| c.pointer.clone()).collect::<BTreeSet<_>>();
+        prop_assert_eq!(&found, &open);
+        // Given all of them, the document is what the other side wrote there.
+        let given = sides.merge(&shape, &human, &open, false);
+        for name in ["unitPrice", "currency", "taxRate"] {
+            let taken = open.contains(&format!("/{name}"));
+            prop_assert_eq!(&given.document[name], if taken { &ai[name] } else { &human[name] });
+        }
+    }
+
+    /// Whatever the documents look like, a merge in which terms wait never takes a document that holds another term.
+    #[test]
+    fn a_term_in_any_document_waits(base in document(), other in document()) {
+        for kind in [DocumentKind::Page, DocumentKind::App, DocumentKind::Record] {
+            let shape = kind.shape().with_terms_waiting();
+            let sides = ThreeWay { base: Some(&base), input: &base, output: &other };
+            let merged = sides.merge(&shape, &base, &BTreeSet::new(), false);
+            if shape.holds_term(&base) || shape.holds_term(&other) {
+                prop_assert!(merged.conflicts.iter().all(|c| c.terms));
+            } else {
+                prop_assert_eq!(&merged.document, &other);
+            }
+            if merged.conflicts.is_empty() {
+                prop_assert_eq!(&merged.document, &other);
+            }
+        }
+    }
+
     /// Whatever the documents look like: an untouched side takes the other, and merging again is stable.
     #[test]
     fn any_document_passes_through_when_one_side_changed_nothing(base in document(), other in document()) {

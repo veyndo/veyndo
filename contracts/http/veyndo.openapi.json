@@ -7996,6 +7996,60 @@
         "security": []
       }
     },
+    "/api/developer/runner/{id}/renew": {
+      "post": {
+        "operationId": "postDeveloperRunnerByIdRenew",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/developer/runner.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
     "/api/developer/runner/{id}/result": {
       "post": {
         "operationId": "postDeveloperRunnerByIdResult",
@@ -11479,6 +11533,59 @@
     "/api/merchant/commerce/agreements": {
       "post": {
         "operationId": "postMerchantCommerceAgreements",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "orders.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/agreements/end-part": {
+      "post": {
+        "operationId": "postMerchantCommerceAgreementsEndPart",
         "tags": [
           "orders"
         ],
@@ -15396,6 +15503,59 @@
         },
         "x-veyndo-source": "src/modular_commerce.rs",
         "x-veyndo-permission": "apps.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/usage/payments": {
+      "post": {
+        "operationId": "postMerchantCommerceUsagePayments",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
         "security": [
           {
             "personalSession": []
@@ -24901,6 +25061,128 @@
         },
         "x-veyndo-source": "src/staging/mod.rs",
         "x-veyndo-permission": "environments.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases/{id}/take-back": {
+      "post": {
+        "operationId": "postReleasesByIdTakeBack",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases/{id}/take-back/review": {
+      "post": {
+        "operationId": "postReleasesByIdTakeBackReview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
         "security": [
           {
             "personalSession": []
@@ -46530,6 +46812,13 @@
       "MerchantPackageReviewInput": {
         "additionalProperties": false,
         "properties": {
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "files": {
             "additionalProperties": {
               "type": "string"
@@ -46542,6 +46831,22 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
           }
         },
         "required": [
@@ -46586,6 +46891,13 @@
             },
             "type": "array"
           },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "digest": {
             "maxLength": 64,
             "minLength": 64,
@@ -46610,6 +46922,21 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "upgrade": {
+            "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
           }
         },
         "required": [
@@ -46621,6 +46948,96 @@
         "type": "object"
       },
       "MerchantPackageImportOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantReleaseListInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "MerchantReleaseListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantReleaseReviewTakeBackInput": {
+        "additionalProperties": false,
+        "properties": {
+          "apps": {
+            "additionalProperties": {
+              "enum": [
+                "back",
+                "stay"
+              ],
+              "type": "string"
+            },
+            "description": "Apps whose earlier version does not know every value: `back` deletes these values, `stay` keeps the app.",
+            "type": "object"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "For units that were changed again since: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has now, `ai` takes what it had before the release.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The release.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "keep": {
+            "description": "Units that stay as they are now.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "MerchantReleaseReviewTakeBackOutput": {
         "properties": {
           "id": {
             "type": "string"
@@ -52441,17 +52858,90 @@
             "type": "boolean"
           },
           "relations": {
-            "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+            "description": "How the parts of the composition belong together, by their ids. The preview names every statement this shop cannot carry out, with the reason. depends_on: `to` starts after everything in `from` is fulfilled. parallel: neither part waits for the other, also not over a third one. alternative: the buyer takes either `from` or `to`; state every pair of a group. conditional: `to` is no promise at the purchase and is added when `from` meets `condition`; only a free service or free access can come later. shared_resource: both parts use the same booking of `resourceKey`. shared_settlement: both parts are paid as one amount; `shares` on one relation of the group give partners a part of what was really paid. compensates_with: what happens to `to` when what `from` lent is back or `from` is withdrawn. temporal_coupling: when `to` starts or ends, counted from `from`.",
             "items": {
               "additionalProperties": false,
               "properties": {
+                "compensationPolicy": {
+                  "description": "compensates_with: terminate ends `to` with `from`; cascade also gives its money back when `from` is withdrawn; keep leaves it.",
+                  "enum": [
+                    "cascade",
+                    "terminate",
+                    "keep"
+                  ],
+                  "type": "string"
+                },
+                "condition": {
+                  "description": "conditional: the recorded fact about `from` that adds `to`.",
+                  "enum": [
+                    "started",
+                    "returned",
+                    "damaged",
+                    "fulfilled"
+                  ],
+                  "type": "string"
+                },
                 "from": {
                   "type": "string"
                 },
                 "kind": {
                   "enum": [
                     "depends_on",
-                    "parallel"
+                    "parallel",
+                    "alternative",
+                    "conditional",
+                    "shared_resource",
+                    "shared_settlement",
+                    "compensates_with",
+                    "temporal_coupling"
+                  ],
+                  "type": "string"
+                },
+                "offsetSecs": {
+                  "description": "temporal_coupling: seconds between that moment and `to`; more than 0 only for access.",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resourceKey": {
+                  "description": "shared_resource: the pool both parts book.",
+                  "type": "string"
+                },
+                "settlementGroup": {
+                  "description": "shared_settlement: the name of the amount.",
+                  "type": "string"
+                },
+                "shares": {
+                  "description": "shared_settlement: partners and their share in 1/10000 of the money paid; the shop keeps the rest.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partyId": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "shareBps": {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "partyId",
+                      "role",
+                      "shareBps"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "temporalAnchor": {
+                  "description": "temporal_coupling: the moment of `from` the time counts from.",
+                  "enum": [
+                    "after_start",
+                    "after_completion",
+                    "before_end"
                   ],
                   "type": "string"
                 },
@@ -52566,6 +53056,14 @@
             "additionalProperties": {
               "additionalProperties": false,
               "properties": {
+                "afterFullRefund": {
+                  "description": "What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says.",
+                  "enum": [
+                    "stays",
+                    "ends"
+                  ],
+                  "type": "string"
+                },
                 "days": {
                   "minimum": 1,
                   "type": "integer"
@@ -52577,7 +53075,7 @@
               },
               "type": "object"
             },
-            "description": "How long access of a line runs and how often it can be used.",
+            "description": "How long access of a line runs, how often it can be used and whether it outlives its money.",
             "type": "object"
           },
           "currency": {
@@ -52862,6 +53360,56 @@
         "type": "object"
       },
       "CommerceAgreementsSettleOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommercePartsEndInput": {
+        "additionalProperties": false,
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "part": {
+            "description": "The name of the part in the composition the order was sold as.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "preview": {
+            "description": "true changes nothing and returns the same answer: the parts that end and the money that goes back.",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "The revision of the order the merchant saw.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId",
+          "part",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "CommercePartsEndOutput": {
         "properties": {
           "id": {
             "type": "string"
@@ -53429,6 +53977,68 @@
         "type": "object"
       },
       "CommerceSplitsRefundOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceUsagePaymentRecordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "amountMinor": {
+            "description": "In minor units of the currency of the bill.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "paid",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The order, or the subscription, whose use was billed.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "description": "The billed period, such as 2026-12 or 2026-12-24.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "receipt": {
+            "description": "The name of the payment at the bank or provider. The same receipt counts once.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "periodKey",
+          "amountMinor",
+          "receipt",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CommerceUsagePaymentRecordOutput": {
         "properties": {
           "id": {
             "type": "string"
@@ -62823,7 +63433,7 @@
     },
     {
       "name": "merchant.package.review",
-      "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
+      "description": "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/MerchantPackageReviewInput"
@@ -62861,7 +63471,7 @@
     },
     {
       "name": "merchant.package.import",
-      "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release",
+      "description": "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/MerchantPackageImportInput"
@@ -62899,6 +63509,84 @@
       },
       "output": {
         "$ref": "#/components/schemas/MerchantPackageImportOutput"
+      }
+    },
+    {
+      "name": "merchant.release.list",
+      "description": "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantReleaseListInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReleaseListOutput"
+      }
+    },
+    {
+      "name": "merchant.release.review_take_back",
+      "description": "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantReleaseReviewTakeBackInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.release.list"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReleaseReviewTakeBackOutput"
       }
     },
     {
@@ -65599,6 +66287,41 @@
       }
     },
     {
+      "name": "commerce.parts.end",
+      "description": "End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommercePartsEndInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommercePartsEndOutput"
+      }
+    },
+    {
       "name": "commerce.capacity.pool.save",
       "description": "Create or update a divisible resource capacity pool in PostgreSQL",
       "readOnly": false,
@@ -66026,6 +66749,42 @@
       },
       "output": {
         "$ref": "#/components/schemas/CommerceSplitsRefundOutput"
+      }
+    },
+    {
+      "name": "commerce.usage.payment.record",
+      "description": "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceUsagePaymentRecordInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceUsagePaymentRecordOutput"
       }
     },
     {

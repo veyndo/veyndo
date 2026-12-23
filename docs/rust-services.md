@@ -178,7 +178,10 @@ app records until the foreign keys take over. Earlier partial installations keep
 their original three tables and checksums until completion.
 An existing full schema stays intact. Before serving the full profile, run the current
 full binary in `BOOTSTRAP_MODE=migrate` to complete the deferred statements and record
-the original checksums in one transaction. A full binary cannot serve the partial
+the original checksums in one transaction. The later migrations of procurement wait with its tables:
+such a database neither applies nor records them, and the setup that completes the tables applies
+them afterwards in their order. A full binary that serves a lock without procurement also provisions
+it that way: `veyndo --serve-project LOCK --provision`. A full binary cannot serve the partial
 schema. Extra migrations recorded by a newer release remain compatible with older
 binaries through expand/contract. Setup refuses a database whose ledger records the
 pre-baseline incremental release (`001`): there is no upgrade path from it. The demo data
@@ -208,7 +211,10 @@ forward migration that upgrades the live database:
   every applied migration, so it may skip numbers other components already used. `src/migrations/schema.rs` lists every file ordered by
   number, then by the global component order; `scripts/components.py` refuses another
   order, a duplicate number in a component, a badly named file and a forward migration that creates,
-  alters, drops, indexes, triggers, writes or adds a policy to another component's table.
+  alters, drops, indexes, triggers, writes or adds a policy to another component's table. A migration
+  of another component also does not name a table of `b2b`, because an installation without company buying does not
+  have it; a migration of `b2b` waits there until company buying is installed. A unit test of
+  `src/migrations/selection.rs` checks both.
 - **Ledger.** Each migration is recorded as `<component>/<file stem>` with its SHA-256.
   An applied file that changed is refused ("restore it and add a new migration"). A
   pending migration that sorts before an applied one is refused too: a database must
@@ -274,10 +280,11 @@ forward migration that upgrades the live database:
   which takes up to 30 minutes. Events and tasks stay queued, and the new release handles them.
 - **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on `main` the
   commit before the newest migration file) in a temporary worktree under `target/`, installs it
-  fresh, writes a shop, products, a cart, an order and a payment through its HTTP API, migrates with
+  fresh, writes a shop, products, a cart, an order, a payment and purchases within a limit through its HTTP API, migrates with
   the new binary, checks the data and the new behaviour, compares the upgraded schema with
   `fixtures/schema/reference.sql` and serves one request round from the old and the new binary at
-  the same time against the migrated database. `schema_upgrade_load` runs the setup beside a shop
+  the same time against the migrated database. `reduced_installation` adds company buying to an
+  installation without it and reaches the same schema. `schema_upgrade_load` runs the setup beside a shop
   that is selling, with sessions that hold locks, a setup that is killed twice and one that runs out
   of time, and measures how long requests wait ([what it
   proves](testing.md#upgrade-while-the-shop-sells)).

@@ -17,6 +17,7 @@ import {
   useAppAccessText,
   type CallbackPermission,
 } from "../../../../../frontend/src/shared/i18n/app-access-i18n";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 type Access = {
   canManage: boolean;
   digest: string;
@@ -36,6 +37,7 @@ export default function AppAccess({
   request: RequestFn;
 }) {
   const t = useAppAccessText();
+  const { locale } = useLocale();
   const path: ApiPath = `/api/apps/${app}/credentials`;
   const access = useRead<Access>(request, path);
   const setRead = useSetRead(request);
@@ -158,7 +160,7 @@ export default function AppAccess({
         <div className="app-access-key" key={key.id}>
           <code>{key.id}</code>
           <time dateTime={key.expiresAt}>
-            {new Date(key.expiresAt).toLocaleString()}
+            {new Date(key.expiresAt).toLocaleString(locale)}
           </time>
           {(key.packageDigest !== data.digest ||
             Date.parse(key.expiresAt) <= Date.now()) && (

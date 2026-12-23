@@ -8,7 +8,8 @@ use veyndo_core::economic_time;
 use veyndo_core::party::PartyRef;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::{
-    self as windows, AllocationRow, CapacityPoolRow, CartHold, NewWindow, TakenWindow,
+    self as windows, AllocationRow, CapacityPoolRow, CartHold, HeldElsewhere, NewWindow,
+    TakenWindow,
 };
 use veyndo_inventory::store::record_lists::PoolRecord;
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
@@ -135,7 +136,11 @@ async fn admit_holder(
     Ok(())
 }
 
-async fn release(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<usize> {
+pub(super) async fn release(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<usize> {
     let mut released = 0;
     for id in ids {
         PgKernelStore::release_allocation_in_conn(&mut *conn, tenant, id)
@@ -293,12 +298,40 @@ pub(crate) async fn taken(
 ) -> Result<Vec<TakenWindow>> {
     let mut taken = windows::taken_windows(&mut *conn, tenant, resource_key).await?;
     let held = kernel_only(conn, tenant, &[pool_id(resource_key)]).await?;
-    taken.extend(held.into_iter().map(|one| TakenWindow {
+    taken.extend(held.iter().map(window_of));
+    Ok(taken)
+}
+
+/// The time at which an allocation takes places; one without a window takes them always.
+fn window_of(one: &LiveAllocation) -> TakenWindow {
+    TakenWindow {
         starts_at: one.starts_at.unwrap_or(0),
         ends_at: one.ends_at.unwrap_or(NO_END),
         quantity: i32::try_from(one.quantity).unwrap_or(i32::MAX),
-    }));
-    Ok(taken)
+    }
+}
+
+/// How much of each resource is taken at its busiest moment from now on: the windows of the shop, and what only the
+/// kernel holds.
+pub(crate) async fn busiest(
+    conn: &mut PgConnection,
+    tenant: &str,
+    resources: &[String],
+) -> Result<Vec<(String, i64)>> {
+    let pools: Vec<String> = resources.iter().map(|key| pool_id(key)).collect();
+    let held = kernel_only(&mut *conn, tenant, &pools).await?;
+    let elsewhere: Vec<HeldElsewhere> = resources
+        .iter()
+        .zip(&pools)
+        .flat_map(|(key, id)| {
+            let of = held.iter().filter(move |one| &one.pool_id == id);
+            of.map(move |one| HeldElsewhere {
+                resource_key: key.clone(),
+                window: window_of(one),
+            })
+        })
+        .collect();
+    windows::busiest(conn, tenant, resources, &elsewhere).await
 }
 
 /// Add what only the kernel holds to the listed pools, which count the windows of the shop: the list says the same

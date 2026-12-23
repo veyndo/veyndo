@@ -5,6 +5,7 @@ import {
   Field,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { useWorkspaceText } from "../../../../../frontend/src/shared/i18n/workspace-i18n";
 import { useState } from "react";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
@@ -28,6 +29,7 @@ export default function TaxSettings({
   channel,
 }: InternationalProps) {
   const { w } = useWorkspaceText();
+  const { rate } = useMeasures();
   const { i, locale } = useInternationalText();
   const [selected, setSelected] = useState(config.taxes[0]?.id),
     [rule, setRule] = useState<string | null>(null);
@@ -166,7 +168,7 @@ export default function TaxSettings({
                     {r.id} · {i("priority")} {r.priority}
                   </small>
                 </span>
-                <strong>{r.rate}%</strong>
+                <strong>{rate(r.rate)}</strong>
               </button>
             ))}
           </div>

@@ -5,6 +5,7 @@ use super::{
 };
 use crate::foundation::App;
 use crate::ports::orders_kernel::capacity;
+use crate::ports::orders_kernel::parts::still_booked;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict, uid};
@@ -15,8 +16,8 @@ use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
-    GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RENTAL_HANDED_OVER, RENTAL_RETURNED,
-    RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
+    ACCESS_GRANTED, GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RENTAL_DAMAGED,
+    RENTAL_HANDED_OVER, RENTAL_RETURNED, RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
 };
 use veyndo_orders::ports::{
     OrderAttestation, OrderFact, OrderPosting, OrderRecord, kernel, order_of,
@@ -128,7 +129,7 @@ pub(super) async fn attest_access(
         let granted = Step {
             obligation: GRANT_ACCESS,
             mode: AttestationMode::Settle,
-            event: "access.granted",
+            event: ACCESS_GRANTED,
             evidence: evidence.clone(),
             key: entitlement.granted_key(),
         };
@@ -214,7 +215,8 @@ pub(super) async fn attest_rental(
         "handed_over",
     );
     proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
-    if matches!(action, "return_clean" | "close") {
+    // A damaged thing is back as well. Its window stays taken until the loan is closed.
+    if matches!(action, "return_clean" | "claim_damage" | "close") {
         let step = settle(RETURN_RENTAL, RENTAL_RETURNED, moved, "returned");
         proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
     }
@@ -232,7 +234,7 @@ pub(super) async fn attest_rental(
         let step = Step {
             obligation: SETTLE_DEPOSIT,
             mode: AttestationMode::Evidence,
-            event: "rental.damage_claimed",
+            event: RENTAL_DAMAGED,
             evidence,
             key: key("damage_claimed"),
         };
@@ -555,6 +557,7 @@ pub(super) async fn exec_transition_rental(
     let mut kernel_released = false;
     if matches!(req.action.as_str(), "return_clean" | "close")
         && let Some(allocation) = rental.allocation_id.as_deref()
+        && !still_booked(&mut tx, t, agreement.as_ref(), allocation).await?
     {
         kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, allocation)
             .await

@@ -18,7 +18,14 @@ const fields = (value: unknown): Fields =>
   isObject(value) && !Array.isArray(value) ? (value as Fields) : {};
 
 /** The fields that name an entry of a list. */
-const NAMES = ["lineId", "capability", "id", "code", "productId"] as const;
+const NAMES = [
+  "lineId",
+  "capability",
+  "id",
+  "code",
+  "productId",
+  "language_id",
+] as const;
 
 /** Lists whose entries all have a name of their own, by that name. Entries keep it when others are added or removed. */
 function named(before: unknown, after: unknown) {
@@ -41,8 +48,21 @@ function named(before: unknown, after: unknown) {
 const plain = (value: unknown) =>
   Array.isArray(value) && value.every((entry) => !isObject(entry));
 
+/** What a product repeats: exact prices beside their numbers, the texts of its main language and when it was made. */
+const REPEATED = /_decimal$|^created_at$/;
+const TEXTS = /^(name|description)$/;
+
 /** The part of a unit a person reads. The name states id and version; lock, digests and the declaration of the values follow from the rest. */
 function readable(key: string, value: unknown): unknown {
+  if (key.startsWith("product:") && isObject(value)) {
+    const { translations } = fields(value);
+    const texts = Array.isArray(translations) && translations.length > 0;
+    return Object.fromEntries(
+      Object.entries(fields(value)).filter(
+        ([name]) => !REPEATED.test(name) && !(texts && TEXTS.test(name)),
+      ),
+    );
+  }
   if (key.startsWith("offer:")) {
     const { parameters, active } = fields(value);
     return { parameters, active };

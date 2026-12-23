@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use veyndo_core::record_page::{RecordFilter, RecordPage};
 use veyndo_core::{Result, bad};
 
-/// A stored split; `open` while a share waits to be paid out, `refunded` when refunds took back all that waited.
+/// A stored split; `open` while the share of somebody else waits to be paid out, `refunded` when refunds took back all that waited.
 #[derive(Clone, Debug)]
 pub struct SplitRecord {
     pub order_id: String,
@@ -34,13 +34,36 @@ pub struct DuePayouts {
     pub amount_minor: i64,
 }
 
+/// The splits that divide money of these orders: the one of the order itself and those of its billed periods, whose
+/// payments name them.
+async fn of_orders(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: Option<&[String]>,
+) -> Result<Option<Vec<String>>> {
+    let Some(orders) = orders else {
+        return Ok(None);
+    };
+    let periods = sqlx::query_scalar!(
+        r#"SELECT DISTINCT f.evidence->>'reference' AS "reference!" FROM kernel_agreement_names m
+           JOIN kernel_attestations f ON f.tenant=$1 AND f.agreement_id=m.agreement_id AND f.attestation_type='usage.paid'
+           WHERE m.tenant=$1 AND m.name=ANY($2) AND m.rank<=1 AND f.evidence->>'reference' IS NOT NULL"#,
+        tenant,
+        orders
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(Some(orders.iter().cloned().chain(periods).collect()))
+}
+
 pub async fn count_splits(conn: &mut PgConnection, tenant: &str, f: &RecordFilter) -> Result<i64> {
+    let orders = of_orders(&mut *conn, tenant, f.orders.as_deref()).await?;
     Ok(sqlx::query_file_scalar!(
         "src/store/split_list/splits_total.sql",
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.orders.as_deref(),
+        orders.as_deref(),
         f.text.as_deref(),
         f.party.as_deref()
     )
@@ -55,13 +78,14 @@ pub async fn splits(
 ) -> Result<RecordPage<SplitRecord>> {
     let start = f.start()?;
     let total = count_splits(&mut *conn, tenant, f).await?;
+    let orders = of_orders(&mut *conn, tenant, f.orders.as_deref()).await?;
     let rows = sqlx::query_file_as!(
         SplitRecord,
         "src/store/split_list/splits.sql",
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.orders.as_deref(),
+        orders.as_deref(),
         f.text.as_deref(),
         f.party.as_deref(),
         f.sorted.sign(),
@@ -130,9 +154,10 @@ pub async fn splits_without_agreement(
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT s.order_id FROM order_settlement_splits s
+           CROSS JOIN LATERAL (SELECT split_part(s.order_id,':usage:',1) AS id) o
            WHERE s.tenant=$1 AND jsonb_array_length(s.released_parties)<jsonb_array_length(s.shares) AND NOT EXISTS(
-             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=s.order_id OR k.idempotency_key IN (
-               s.order_id, 'checkout:order:'||s.order_id, 'checkout:order:'||regexp_replace(s.order_id,'^agr_',''))))
+             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=o.id OR k.idempotency_key IN (
+               o.id, 'checkout:order:'||o.id, 'checkout:order:'||regexp_replace(o.id,'^agr_',''))))
            ORDER BY s.order_id LIMIT $2"#,
         tenant,
         limit

@@ -6,7 +6,7 @@ use crate::domain::returns::{
     Quantity, Return, Taken, Wanted, accepted_again, divide, given_back, take, wholly_withdrawn,
 };
 use crate::domain::shown_facts::shown;
-use crate::ports::{booked_total, kernel};
+use crate::ports::{EndingPart, Leaving, booked_total, kernel};
 use crate::service::access;
 use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
 use crate::service::return_steps;
@@ -42,9 +42,30 @@ impl<'a> Reviewed<'a> {
         Wanted {
             id: self.request,
             positions: self.positions,
+            parts: &[],
             goods_received: self.goods_received,
         }
     }
+}
+
+/// A part of a composed order that the merchant ends.
+#[derive(Clone, Copy, Debug)]
+pub struct Ended<'a> {
+    pub part: &'a str,
+    /// The revision of the order the merchant saw.
+    pub revision: u64,
+    pub by: &'a str,
+}
+
+/// What a withdrawal did to an order.
+#[derive(Clone, Debug)]
+pub struct Withdrawn {
+    /// The order as it was before.
+    pub before: Value,
+    pub order: Value,
+    pub entry: Return,
+    /// The parts of its offer that ended with it.
+    pub parts: Vec<EndingPart>,
 }
 
 /// Carries a review over to its order inside the caller's transaction.
@@ -82,33 +103,104 @@ pub async fn review(
         accepted_again(&order, reviewed.wanted())?;
         return Ok(linked);
     }
-    if awaits_payment(&order)? {
-        return Err(conflict(
-            "The payment of this order is still open. Collect it in full or cancel it before you accept the withdrawal",
-        ));
-    }
-    accept(tx, h, (tenant, id), order, reviewed, evidence).await?;
+    let leaving = Leaving::Articles(reviewed.positions);
+    accept(
+        tx,
+        h,
+        (tenant, id),
+        order,
+        (reviewed.wanted(), leaving),
+        evidence,
+    )
+    .await?;
     conclude(tx, h, (tenant, id)).await?;
     Ok(linked)
 }
 
-/// Takes the withdrawn goods out of the order, ends the access a whole contract gave and opens what still has to come back.
-/// An order the buyer owes nothing for any more is paid, so the access that waited for it starts.
+/// Ends one part of a composed order for the merchant, like an accepted withdrawal of everything that is left of it: what
+/// belongs to it goes along, its money goes back, and an order nothing is left of is cancelled once that is done.
+pub async fn end_part(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (tenant, id): (&str, &str),
+    ended: Ended<'_>,
+) -> Result<Withdrawn> {
+    let order = lock_data(&mut *tx, tenant, id)
+        .await?
+        .ok_or_else(|| conflict("Order not found"))?;
+    let revision = view::<OrderControl>(&order).revision.as_i64().unwrap_or(1);
+    if u64::try_from(revision).unwrap_or(0) != ended.revision {
+        return Err(conflict("Order revision changed"));
+    }
+    if shown(&order).ended {
+        return Err(conflict("The order is over already"));
+    }
+    kernel()?.ensure_agreement(&mut *tx, tenant, &order).await?;
+    let request = format!("{id}:{}", ended.part);
+    let wanted = Wanted {
+        id: &request,
+        positions: &[],
+        parts: &[],
+        goods_received: false,
+    };
+    let evidence = json!({"part": ended.part, "reviewedBy": ended.by});
+    let leaving = Leaving::Part(ended.part);
+    let done = accept(
+        tx,
+        h,
+        (tenant, id),
+        order,
+        (wanted, leaving),
+        evidence.clone(),
+    )
+    .await?;
+    let done = done.ok_or_else(|| conflict("Nothing is left of this part of the order"))?;
+    let event = "withdrawal.accepted";
+    let key = format!("{event}:{request}");
+    lifecycle::noted(&mut *tx, tenant, id, event, evidence, &key).await?;
+    conclude(tx, h, (tenant, id)).await?;
+    Ok(done)
+}
+
+/// Takes the withdrawn goods and parts out of the order, ends the access they or a whole contract gave and opens what still
+/// has to come back. An order the buyer owes nothing for any more is paid, so the access that waited for it starts.
+/// `None` when everything was withdrawn already.
 async fn accept(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (tenant, id): (&str, &str),
     mut order: Value,
-    reviewed: Reviewed<'_>,
+    (mut wanted, leaving): (Wanted<'_>, Leaving<'_>),
     evidence: Value,
-) -> Result<()> {
+) -> Result<Option<Withdrawn>> {
+    if awaits_payment(&order)? {
+        return Err(conflict(
+            "The payment of this order is still open. Collect it in full or cancel it before you accept the withdrawal",
+        ));
+    }
     let ended = shown(&order).ended;
     let owed = !unlocks(&order);
-    let Some(taken) = take(&mut order, reviewed.wanted())? else {
-        return Ok(());
+    let parts = match leaving {
+        Leaving::Articles([]) => Vec::new(),
+        some => (kernel()?.ending_parts(&mut *tx, tenant, &order, some)).await?,
     };
-    if taken.entry.whole && lifecycle::lent_out(&mut *tx, tenant, id).await? {
+    let whole_parts: Vec<String> = (parts.iter().filter(|one| one.refunded))
+        .flat_map(|one| one.articles.iter().cloned())
+        .collect();
+    wanted.parts = &whole_parts;
+    let before = order.clone();
+    let Some(taken) = take(&mut order, wanted)? else {
+        return Ok(None);
+    };
+    let whole = taken.entry.whole;
+    if whole && lifecycle::lent_out(&mut *tx, tenant, id).await?
+        || !whole && parts.iter().any(|one| one.out)
+    {
         return Err(conflict("returnFirst"));
+    }
+    if !whole {
+        // Before the money: a waived price can pay the order, and that starts the access that waits.
+        kernel()?.stop_access(&mut *tx, tenant, id, &parts).await?;
     }
     let entry = waive(tx, (tenant, id), &mut order, &taken).await?;
     if !ended && !taken.free.is_empty() {
@@ -124,11 +216,21 @@ async fn accept(
     record(tx, h, tenant, &mut order, &entry).await?;
     if !ended && !entry.whole {
         lifecycle::parcels_settled(&mut *tx, tenant, id, &order, &entry.id).await?;
+        let kept: Vec<&str> = (parts.iter().flat_map(|one| &one.kept))
+            .map(String::as_str)
+            .collect();
+        lifecycle::never_left(&mut *tx, (tenant, id), &currency, Some(&kept)).await?;
+        kernel()?.end_parts(&mut *tx, tenant, id, &parts).await?;
     }
     if owed && unlocks(&order) {
         access::unlock(&mut *tx, tenant, id).await?;
     }
-    Ok(())
+    Ok(Some(Withdrawn {
+        before,
+        order,
+        entry,
+        parts,
+    }))
 }
 
 /// Waives what the buyer has not paid of the withdrawn goods yet; what was paid goes back. A withdrawal of everything

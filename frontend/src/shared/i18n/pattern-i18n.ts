@@ -113,6 +113,12 @@ const words = {
     "Cette offre n’a pas encore de prix.",
     "Esta oferta aún no tiene precio.",
   ],
+  quoteChoice: [
+    "This offer leaves a choice between parts, so it is sold through an order and not by a quote.",
+    "Dieses Angebot lässt die Wahl zwischen Teilen; deshalb wird es über eine Bestellung verkauft und nicht über ein Preisangebot.",
+    "Cette offre laisse le choix entre des parties ; elle est donc vendue par une commande et non par un devis.",
+    "Esta oferta deja elegir entre partes, por lo que se vende mediante un pedido y no con un presupuesto.",
+  ],
   quoteTaxRates: [
     "The products of this offer do not share one tax rate, so no single quote covers it.",
     "Die Produkte dieses Angebots haben nicht denselben Steuersatz; ein einzelnes Preisangebot deckt es deshalb nicht ab.",
@@ -255,6 +261,12 @@ const words = {
     "incl. {tax} de impuestos",
   ],
   unpriced: ["No price", "Kein Preis", "Sans prix", "Sin precio"],
+  fromPrice: [
+    "from {price}",
+    "ab {price}",
+    "à partir de {price}",
+    "desde {price}",
+  ],
   byUsage: ["By usage", "Nach Verbrauch", "À l’usage", "Por consumo"],
   agreedPrice: [
     "Agreed price",
@@ -1013,6 +1025,30 @@ const events: Record<string, readonly [string, string, string, string]> = {
     "Verbrauch abgerechnet",
     "Consommation facturée",
     "Consumo facturado",
+  ],
+  "usage.paid": [
+    "Usage bill paid",
+    "Verbrauchsrechnung bezahlt",
+    "Facture de consommation payée",
+    "Factura de consumo pagada",
+  ],
+  "usage.refunded": [
+    "Usage bill refunded",
+    "Verbrauchsrechnung erstattet",
+    "Facture de consommation remboursée",
+    "Factura de consumo reembolsada",
+  ],
+  "part.ended": [
+    "Part of the offer ended",
+    "Teil des Angebots beendet",
+    "Partie de l’offre terminée",
+    "Parte de la oferta terminada",
+  ],
+  "part.withdrawn": [
+    "Part of the offer withdrawn",
+    "Teil des Angebots zurückgenommen",
+    "Partie de l’offre annulée",
+    "Parte de la oferta retirada",
   ],
 };
 

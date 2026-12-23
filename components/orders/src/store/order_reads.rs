@@ -6,6 +6,7 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::{
     Error, RequestContext, Result, State, StatusCode, bad, conflict, store::history_context,
 };
+use veyndo_identity::store::shop_reads;
 
 /// When the order was created, the email of its customer and its custom field values.
 #[derive(Serialize)]
@@ -30,6 +31,8 @@ struct Activity<'a> {
 struct ActivityEntry<'a> {
     id: i64,
     actor: &'a str,
+    /// The person behind the actor; none for a payment provider, a customer or the system.
+    actor_name: Option<&'a str>,
     kind: &'a str,
     data: &'a Value,
     created_at: &'a Option<String>,
@@ -61,6 +64,8 @@ pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
         },
     )?;
     let rows=sqlx::query!("SELECT id,actor,kind,data,created_at::text AS created FROM order_activity WHERE tenant=$1 AND order_id=$2 ORDER BY id DESC LIMIT 100", t, id).fetch_all(&a.db).await?;
+    let actors: Vec<String> = rows.iter().map(|r| r.actor.clone()).collect();
+    let names = shop_reads::actor_names(a, t, &actors).await?;
     merge(
         &mut v,
         Activity {
@@ -69,6 +74,7 @@ pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
                 .map(|r| ActivityEntry {
                     id: r.id,
                     actor: &r.actor,
+                    actor_name: names.get(&r.actor).map(String::as_str),
                     kind: &r.kind,
                     data: &r.data,
                     created_at: &r.created,
@@ -207,8 +213,7 @@ mod tests {
         let mut indexed = json!({"id":"o1"});
         indexed["createdAt"] = json!(created);
         indexed["customerEmail"] = json!(email);
-        indexed["activity"] =
-            json!([{"id":7,"actor":"m","kind":"note","data":data,"createdAt":created}]);
+        indexed["activity"] = json!([{"id":7,"actor":"m","actorName":"Mia","kind":"note","data":data,"createdAt":created}]);
         let mut typed = json!({"id":"o1"});
         merge(
             &mut typed,
@@ -225,6 +230,7 @@ mod tests {
                 activity: vec![ActivityEntry {
                     id: 7,
                     actor: "m",
+                    actor_name: Some("Mia"),
                     kind: "note",
                     data: &data,
                     created_at: &created,

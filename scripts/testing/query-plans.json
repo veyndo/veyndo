@@ -21,6 +21,13 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
+  "studio.records.rentals.attention:420282567fb6e9e3": {
+   "tables": [
+    "capacity_allocations",
+    "order_rentals"
+   ],
+   "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
+  },
   "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
    "tables": [
     "capacity_allocations",
@@ -28,9 +35,8 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.attention:fdc5017588f354cb": {
+  "studio.records.rentals.end:420282567fb6e9e3": {
    "tables": [
-    "capacity_allocations",
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
@@ -41,25 +47,19 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.end:fdc5017588f354cb": {
+  "studio.records.rentals.rare:420282567fb6e9e3": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.rare:fdc5017588f354cb": {
+  "studio.records.rentals:420282567fb6e9e3": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
   "studio.records.rentals:eeb3acc9cfa5d86c": {
-   "tables": [
-    "order_rentals"
-   ],
-   "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
-  },
-  "studio.records.rentals:fdc5017588f354cb": {
    "tables": [
     "order_rentals"
    ],
@@ -77,13 +77,13 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:0eefc8a994d39e63": {
+  "studio.records.splits:9c8728fe7ad48bf6": {
    "tables": [
     "order_settlement_splits"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:5034882be99edc8b": {
+  "studio.records.splits:f740cbd5873d83cb": {
    "tables": [
     "order_settlement_splits"
    ],
@@ -97,9 +97,9 @@
   }
  },
  "queries": {
-  "studio.records.rentals.attention:fdc5017588f354cb": {
+  "studio.records.rentals.attention:420282567fb6e9e3": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT r.id, (-?*extract(epoch FROM r.created_at))::bigint AS place FROM order_rentals r WHERE $?::boolean AND r.tenant=$? AND ($?::text[] IS NULL OR r.state=ANY($?)) AND ($?::bigint IS NULL OR (r.created_at",
-   "cost": 1863087,
+   "cost": 1863194,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -149,7 +149,10 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open",
     "Aggregate:Plain:SubPlan 7",
     "Index Only Scan:capacity_allocations:capacity_allocations_open",
-    "Index Scan:orders:orders_tenant_id_key:SubPlan 9"
+    "Index Scan:orders:orders_tenant_id_key:SubPlan 9",
+    "Nested Loop:Inner:SubPlan 11",
+    "Seq Scan:kernel_attestations",
+    "Seq Scan:kernel_attestations"
    ]
   },
   "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
@@ -175,9 +178,9 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open"
    ]
   },
-  "studio.records.splits:0eefc8a994d39e63": {
+  "studio.records.splits:f740cbd5873d83cb": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT ? FROM jsonb",
-   "cost": 8086,
+   "cost": 8085,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -186,9 +189,9 @@
     "Sort",
     "Result",
     "Hash Join:Inner",
-    "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order",
-    "Hash",
     "Seq Scan:order_settlement_splits",
+    "Hash",
+    "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order",
     "Nested Loop:Inner",
     "Limit",
     "Sort",
@@ -249,9 +252,9 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.splits:5034882be99edc8b": {
-   "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=s.order_id AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=AN",
-   "cost": 6720,
+  "studio.records.splits:9c8728fe7ad48bf6": {
+   "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=split_part(s.order_id,?,?) AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id ",
+   "cost": 6723,
    "shape": [
     "Aggregate:Plain",
     "Gather",
@@ -384,9 +387,9 @@
     "Seq Scan:semantic_products"
    ]
   },
-  "studio.records.usage:faab4b91bcb2f58a": {
+  "studio.records.usage:d27a5f05138b8c2c": {
    "query": "WITH listed AS MATERIALIZED ( SELECT p.period_key, p.subscription_id, p.rated, coalesce(m.agreement_id,i.agreement_id) AS agreement_id FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT ",
-   "cost": 2486,
+   "cost": 2543,
    "shape": [
     "Nested Loop:Left",
     "Limit:CTE listed",
@@ -411,8 +414,10 @@
     "Index Scan:usage_measurements:usage_measurements_period_page",
     "Limit",
     "Seq Scan:kernel_state_events",
-    "Function Scan:SubPlan 3",
-    "Limit:InitPlan 2",
+    "Aggregate:Plain:SubPlan 2",
+    "Seq Scan:kernel_ledger_accounts",
+    "Function Scan:SubPlan 4",
+    "Limit:InitPlan 3",
     "Sort",
     "Seq Scan:kernel_agreement_terms"
    ]
@@ -532,6 +537,16 @@
     "Aggregate:Plain:SubPlan 1",
     "Index Only Scan:products:product_variant_page",
     "Index Only Scan:product_categories:product_category_scope:SubPlan 2"
+   ]
+  },
+  "studio.records.entitlements:12002b85b32b8110": {
+   "query": "SELECT DISTINCT o.id AS \"order_id!\", l->?->>? AS \"offer_id!\", l->?->>? AS \"name!\" FROM orders o CROSS JOIN LATERAL jsonb_array_elements( CASE WHEN jsonb_typeof(o.data->?->?)=? THEN o.data->?->? ELSE ?::jsonb END) l WHERE o.tenant=$? AND o.i",
+   "cost": 609,
+   "shape": [
+    "Aggregate:Hashed",
+    "Nested Loop:Inner",
+    "Index Scan:orders:orders_tenant_id_key",
+    "Function Scan"
    ]
   },
   "store.navigation:9aa9bbe0784404e8": {
@@ -792,13 +807,6 @@
    "cost": 8,
    "shape": [
     "Index Scan:products:products_pkey"
-   ]
-  },
-  "studio.orders.search:1085d9eff416b4b6": {
-   "query": "SELECT id, data->>? AS email FROM carts WHERE tenant=$? AND id=ANY($?)",
-   "cost": 8,
-   "shape": [
-    "Index Scan:carts:carts_tenant_id_key"
    ]
   }
  }

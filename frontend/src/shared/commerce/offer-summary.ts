@@ -2,10 +2,12 @@
 import { minorUnitDigits } from "../../kit/api";
 import {
   bookableResources,
-  offerLines,
+  isIn,
+  offerChoices,
   productIsChoice,
   readSlots,
   resolveLineProduct,
+  sellableLines,
   unknownCommitments,
   type CommitmentSpec,
   type DeclaredSlot,
@@ -33,8 +35,10 @@ export type OfferSummary = {
   version: string;
   title: string;
   lines: OfferLineSummary[];
-  /** The sum of the priced lines; left out when none has a price, a product is missing or they differ in currency. */
+  /** The sum of the priced lines; left out when none has a price, a product is missing or they differ in currency. With a choice it is the smallest one. */
   total?: Amount;
+  /** The offer leaves a choice between parts, so that it can cost more than the total. */
+  choice: boolean;
   /** The tax rates the prices of the lines contain, in percent. */
   taxRates: number[];
   slots: DeclaredSlot[];
@@ -73,7 +77,8 @@ export function summarizeOffer(
 ): OfferSummary {
   const taxRates = new Set<number>();
   let incomplete = false;
-  const lines = offerLines(model).map((line): OfferLineSummary => {
+  const sold = sellableLines(model);
+  const lines = sold.map((line): OfferLineSummary => {
     const open = productIsChoice(model, line);
     const product =
       open && !chosen
@@ -93,19 +98,32 @@ export function summarizeOffer(
       ...(line.tariff ? { tariff: line.tariff } : {}),
     };
   });
+  const groups = offerChoices(model);
+  const amounts = (part: string) =>
+    sold.flatMap((line, i) => (isIn(line, part) ? (lines[i].price ?? []) : []));
+  // The smallest price anybody pays: every line outside the choices and the cheapest part of each.
+  const smallest = groups.flatMap((group) => {
+    const sums = group.flatMap((part) => sumOf(amounts(part)) ?? []);
+    const least = Math.min(...sums.map((sum) => sum.minor));
+    return sums.find((sum) => sum.minor === least) ?? [];
+  });
+  const always = sold.flatMap((line, i) =>
+    groups.flat().some((part) => isIn(line, part))
+      ? []
+      : (lines[i].price ?? []),
+  );
   return {
     id: model.id,
     version: model.version ?? "",
     title: model.title || model.id,
     lines,
-    total: incomplete
-      ? undefined
-      : sumOf(lines.flatMap((line) => line.price ?? [])),
+    total: incomplete ? undefined : sumOf([...always, ...smallest]),
+    choice: groups.length > 0,
     taxRates: [...taxRates],
     slots: readSlots(model),
     pools: bookableResources(model),
     productId: lines.find((line) => line.productId)?.productId,
-    openProduct: offerLines(model).some((line) => productIsChoice(model, line)),
+    openProduct: sold.some((line) => productIsChoice(model, line)),
     unknown: unknownCommitments(model),
   };
 }

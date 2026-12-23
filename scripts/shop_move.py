@@ -28,7 +28,7 @@ from testing.database import client
 from testing.installation import Installation, detail, until
 from testing.kernel_replay import differences, rebuild
 from testing.move_provider import Provider
-from testing.moving_business import DAY, DEPOSIT, FIRST, PENCIL, SECOND, UNITS, Business, second_factor
+from testing.moving_business import DAY, DEPOSIT, DUG, FIRST, HIRED, HOURS, PENCIL, SECOND, UNITS, Business, second_factor
 from testing.object_store import ObjectStore
 from testing.published_sale import cart_lines
 from testing.runtime import ROOT
@@ -42,13 +42,13 @@ MARK = uuid.uuid4().hex[:8]
 MOVING = f'leihwerk-{MARK}'
 OWN = [MOVING]
 OWNER_PASSWORD = 'Synthetic-target-password-2026!'
-# There is no model server here, so the queue of embeddings keeps trying in every shop. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
+# There is no model server here, so the queue of embeddings keeps trying in every shop, and at every full hour an installation writes down its own capacity. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
 SNAPSHOT = """
 CREATE TEMP TABLE found(name text, rows bigint, digest text);
 DO $$ DECLARE t record; BEGIN
   FOR t IN SELECT c.table_name AS name, max(CASE WHEN c.column_name IN ('tenant','live_tenant') THEN c.column_name WHEN c.table_name='tenants' AND c.column_name='id' THEN 'id' END) AS shop
     FROM information_schema.columns c JOIN information_schema.tables b USING(table_schema,table_name)
-    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases') GROUP BY 1 LOOP
+    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases','platform_capacity_samples') GROUP BY 1 LOOP
     EXECUTE format('INSERT INTO found SELECT %L,count(*),md5(coalesce(string_agg(t::text,chr(10) ORDER BY t::text),'''')) FROM public.%I t WHERE %s', t.name, t.name,
       CASE WHEN t.shop IS NULL THEN 'true' ELSE format('(t.%I=ANY(%L::text[])) IS NOT TRUE', t.shop, current_setting('move.shops')) END);
   END LOOP;
@@ -228,8 +228,8 @@ def leave(source, business, target_key, codes, folder):
     told(source, business.owner, 'download', path, shop=MOVING, code=6)
     header, lines = archive.opened(file, TARGET)
     assert header['shop'] == MOVING and header['move'] == ready['id']
-    [usage] = [json.loads(one['value'])['units'] for one in archive.manifest(lines)['statement'] if one['section'] == 'usage']
-    assert usage == UNITS and set(ready['owed']) == {'balance', 'booking', 'hold', 'obligation', 'payment', 'payout', 'usage'}, (usage, ready['owed'])
+    usage = {json.loads(one['value'])['units'] for one in archive.manifest(lines)['statement'] if one['section'] == 'usage'}
+    assert usage == {UNITS, DUG} and set(ready['owed']) == {'balance', 'booking', 'hold', 'obligation', 'payment', 'payout', 'usage'}, (usage, ready['owed'])
     for table, column in (('carts', 'id'), ('capacity_pools', 'resource_key')):
         there = {row[column] for _, row in archive.rows(lines, table)}
         assert len(kept[table]) > 1 and kept[table] <= there, (table, len(kept[table]), kept[table] - there)
@@ -423,6 +423,7 @@ def arrive(source, target, business, ready, path, owner, codes):
     done = told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)
     assert done['state'] == 'arrived' and done['owed'] == ready['owed'], done['error']
     assert {name: one for name, one in done['tables'].items()} == ready['tables']
+    assert business.origins(target) == business.origin != '', 'the package the business came from arrives with it'
     there = snapshot(target, ROWS_OF_SHOP)
     assert told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)['state'] == 'arrived'
     path = f"{ARRIVALS}/{MOVING}/{ready['id']}"
@@ -492,7 +493,9 @@ def goes_on(target, business):
     payments_end(target, business)
     partners_are_paid(business)
     rental_ends(target, business)
+    hire_ends(target, business)
     usage_is_billed(target, business)
+    hire_is_billed(business)
     limits_hold(target, business)
     surfaces_answer(target, business)
 
@@ -539,12 +542,41 @@ def rental_ends(target, business):
     passed(f'The rental is returned at the target and its deposit of {DEPOSIT} is released exactly once')
 
 
+def hire_ends(target, business):
+    """The relations of the offer hold for the order that moved: the damaged machine ends access and hours and brings the inspection."""
+    shop, order = business.shop, business.orders['hire']
+    assert business.hired() == (['active'], {'service-partner': 1125, 'merchant': 6375}), business.hired()
+    business.transition('payment', 'refunded', amountMinor=2500)
+    assert business.hired() == (['active'], {'service-partner': 750, 'merchant': 4250}), business.hired()
+    business.lent('claim_damage', claimMinor=0)
+    shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': 'hours-2', 'source': 'meter', 'meterUnit': 'reading', 'quantity': 20 - DUG, 'periodKey': business.hired_until})
+    business.lent('close')
+    answer, owed = shop.owed(order)
+    stands = {one['part']: one['state'] for one in answer['parts']}
+    loan, access, usage, check = HIRED
+    assert business.hired()[0] == ['revoked'] and stands == {loan: 'fulfilled', access: 'ended', usage: 'ended', check: 'waiting'}, (business.hired(), stands)
+    assert owed[f'{check}:service-milestone']['state'] == 'ready', owed
+    passed('The offer whose parts belong together goes on at the target: a refund takes its part of the share, the damaged machine ends access and hours, and the inspection comes once')
+
+
+def hire_is_billed(business):
+    """The last day of the machine is billed with its reading, no day follows, and the partner has its share of what is paid for it."""
+    shop, order = business.shop, business.orders['hire']
+    mine = lambda: [row for row in shop.records('usage', state='rated')['elements'] if row['subscriptionId'] == order]
+    [bill] = until('the last day of the machine', mine)
+    assert (bill['periodKey'], bill['totalMinor']) == (business.hired_until, 2000 + 10 * HOURS['minorPerUnit']), bill
+    shop.post('/usage/payments', {'orderId': order, 'periodKey': bill['periodKey'], 'amountMinor': 3500, 'receipt': 'bank-1', 'kind': 'paid'})
+    assert business.hired()[1] == {'service-partner': 750 + 525, 'merchant': 4250 + 2975}, business.hired()
+    passed('The last day of the machine is billed once with its reading, and the partner has 15 percent of what was paid for it')
+
+
 def usage_is_billed(target, business):
     """The shop closes the open period by itself, and the next price is sold."""
     shop = business.shop
     target.sql(f"UPDATE kernel_billing_schedule SET close_at=now()-interval '1 second',available_at=now() WHERE tenant='{MOVING}'")
     first = FIRST['baseMinor'] + (UNITS - FIRST['includedUnits']) * FIRST['minorPerUnit']
-    billed = until('the open period', lambda: shop.records('usage', state='rated')['elements'])
+    metered = lambda: [row for row in shop.records('usage', state='rated')['elements'] if row['subscriptionId'] == 'meter-7']
+    billed = until('the open period', metered)
     assert [(row['subscriptionId'], row['periodKey'], row['totalMinor'], row['closedBy']) for row in billed] == [('meter-7', business.period, first, 'shop')], billed
     second = publish_tariff(target.call, business.owner, 'readings', SECOND, version='2.0.0', product=shop.product('Readings, second price'), period='day')
     called = {one['id']: one['name'] for one in target.call('/api/merchant/commerce/offers', headers={**business.owner, 'x-commerce-locale': 'de-DE'})['offers']}
@@ -605,11 +637,21 @@ def deleted(source, business, ready, store):
     proof = done['deletion']
     assert proof['objectCopies'] == len(own) and store.keys() == [key for key in files if key not in own], (proof, store.keys())
     assert proof['rowsLeft'] == 0 and proof['shops'] == [business.trial, MOVING] and done['deletedAt'], proof
-    assert proof['tables']['sandbox_clocks'] == 1, proof['tables']
+    assert proof['tables']['sandbox_clocks'] == proof['tables']['business_origins'] == 1, proof['tables']
     assert {name: rows for name, rows in proof['tables'].items() if name in ready['tables']} == {
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
+    journal(source)
     passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
+
+
+def journal(source):
+    """The operator reads what each step of the move was about; the owner of the shop is no part of it."""
+    entries = {one['action']: one['details'] for one in source.call(f'/api/platform/audit?action=shop.&shop={MOVING}', headers=source.operator)['elements']}
+    assert {action: sorted(details) for action, details in entries.items() if action.startswith('shop.move')} == {
+        'shop.move_started': ['move', 'retentionDays', 'targetKey'], 'shop.move_cancelled': ['move'], 'shop.move_packed': ['archive', 'move'],
+        'shop.moved': ['archive', 'move', 'retentionDays'], 'shop.move_deleted': ['objectCopies', 'rowsLeft', 'shops', 'tables']}, entries
+    assert entries['shop.move_deleted']['rowsLeft'] == 0 and entries['shop.moved']['retentionDays'] == 14, entries
 
 
 def main():
@@ -641,7 +683,7 @@ def scenario(source, target, provider, store, folder):
     # A file nobody names any more, and one of the other shop.
     store.put(f'private/{MOVING}/assets/forgotten', 'a file the shop replaced')
     store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
-    passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, an agent and a purchasing unit within their limits, a file and a generated page')
+    passed('A shop is in business: a rental with its deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, an agent and a purchasing unit within their limits, a file and a generated page')
 
     reader = business.shop.key('settings.read')
     target_key = told(target, target.operator, 'key')['targetKey']

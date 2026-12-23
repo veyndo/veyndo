@@ -9,6 +9,14 @@ impl From<sqlx::Error> for Error {
                 "Database capacity busy; retry later".into(),
             );
         }
+        if let sqlx::Error::Database(ref d) = e
+            && d.code().as_deref() == Some("55P03")
+        {
+            return Error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Another change of this shop is still being written; retry in a moment".into(),
+            );
+        }
         // The shop moves to another installation: nobody writes here, and a provider that calls has to come back later.
         if let sqlx::Error::Database(ref d) = e
             && d.code().as_deref() == Some("VM001")

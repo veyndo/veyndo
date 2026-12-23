@@ -2,6 +2,23 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.offers.list": JsonValue;
+  "commerce.offers.revise": {
+    accessTerms?: Record<
+      string,
+      { afterFullRefund?: "stays" | "ends"; days?: number; maxUses?: number }
+    >;
+    currency?: string;
+    expectedVersion?: number;
+    offerId: string;
+    priceProducts?: Record<string, string>;
+    taxBps?: number;
+    translations?: Record<
+      string,
+      { description?: string | null; name?: string | null }
+    >;
+    unitMinor?: number;
+  };
   "commerce.offers.withdraw": { expectedVersion?: number; offerId: string };
   "commerce.authority.check": JsonValue;
   "commerce.authority.take_over": JsonValue;
@@ -18,6 +35,12 @@ export interface Inputs21 {
     obligation?: string;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    orderId: string;
+    part: string;
+    preview?: boolean;
+    revision: number;
+  };
   "commerce.capacity.pool.save": {
     resourceKey: string;
     totalCapacity: number;
@@ -33,25 +56,4 @@ export interface Inputs21 {
     startsAt: number;
   } & Record<string, JsonValue>;
   "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
-  "commerce.entitlements.grant": {
-    holderId: string;
-    maxUses?: number;
-    orderId: string;
-    paid?: boolean;
-    subjectId: string;
-  } & Record<string, JsonValue>;
-  "commerce.entitlements.transition": {
-    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
-    id: string;
-    newValidUntil?: number;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    endsAt?: number;
-    orderId: string;
-    resourceKey: string;
-    startsAt?: number;
-  } & Record<string, JsonValue>;
 }

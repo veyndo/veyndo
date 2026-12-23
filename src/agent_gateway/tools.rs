@@ -12,6 +12,8 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::{channel, tenant};
 use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_customers::service::agent_links as links;
+use veyndo_shop::domain::cart_lines::{self, EarlierLine, EarlierPart};
+use veyndo_shop::types::cart::StoredCart;
 
 /// The gateway's operations and their catalogue descriptions.
 pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
@@ -435,6 +437,8 @@ struct OrderLine {
     quantity: Option<u32>,
     #[serde(deserialize_with = "lenient")]
     price: OrderLinePrice,
+    #[serde(deserialize_with = "lenient")]
+    offer: Option<EarlierPart>,
 }
 
 #[derive(Deserialize, Default)]
@@ -449,7 +453,8 @@ fn past_order(o: &CustomerOrder) -> Value {
         "orderDateTime":o.order_date_time,"total":o.cart.price.total_price,
         "currency":o.cart.price.currency,
         "items":o.cart.line_items.iter().map(|l|json!({"lineItemId":l.id,"productId":l.referenced_id,
-            "name":l.label,"quantity":l.quantity,"unitPrice":l.price.unit_price})).collect::<Vec<_>>()})
+            "name":l.label,"quantity":l.quantity,"unitPrice":l.price.unit_price,
+            "offerId":l.offer.as_ref().map(|part|&part.offer_id)})).collect::<Vec<_>>()})
 }
 
 #[derive(Deserialize, Default)]
@@ -496,7 +501,28 @@ struct Reorder {
     quantity: Option<u32>,
 }
 
-/// Adds past items to the shopper's own cart at today's price and availability; the cart stays unchanged when an item is unavailable.
+/// The cart with these lines bought again, and what was added to it.
+async fn add_again(
+    a: &App,
+    h: &RequestContext,
+    tenant: &str,
+    cart: &StoredCart,
+    past: Vec<EarlierLine>,
+) -> Result<(Vec<Value>, StoredCart)> {
+    let again = crate::modular_commerce::offer_again::lines(&a.core, tenant, past).await?;
+    let added = again
+        .iter()
+        .map(|i| {
+            json!({"productId":i.id,"quantity":i.quantity,
+            "offerId":i.offer.as_ref().map(|offer|&offer.offer_id)})
+        })
+        .collect();
+    let items = cart_lines::add(&cart.data.items, again)?;
+    Ok((added, set_items(a, h, items, Some(cart.revision)).await?))
+}
+
+/// Adds past items to the shopper's own cart at today's price and availability, an offer whole and in the version on sale; the
+/// cart stays unchanged when an item is unavailable or an offer cannot be bought again without the shopper.
 async fn reorder(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
     let (t, email, customer) = shopper(a, h).await?;
     let r: Reorder = view(v);
@@ -507,7 +533,7 @@ async fn reorder(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
         .first()
         .map(view)
         .ok_or(Error(StatusCode::NOT_FOUND, "Order not found".into()))?;
-    let past: Vec<(String, u32)> = order
+    let past: Vec<EarlierLine> = order
         .cart
         .line_items
         .iter()
@@ -517,8 +543,11 @@ async fn reorder(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
                 .is_none_or(|id| l.id.as_str() == Some(id))
         })
         .filter_map(|l| {
-            let id = l.referenced_id.clone()?;
-            Some((id, r.quantity.or(l.quantity).unwrap_or(1).max(1)))
+            Some(EarlierLine {
+                id: l.referenced_id.clone()?,
+                quantity: r.quantity.or(l.quantity).unwrap_or(1).max(1),
+                offer: l.offer.clone(),
+            })
         })
         .collect();
     if past.is_empty() {
@@ -531,20 +560,10 @@ async fn reorder(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
             "link_cart_not_bound: create the cart with this link".into(),
         ));
     }
-    let mut items = c.data.items.clone();
-    for (id, quantity) in &past {
-        match items.iter_mut().find(|i| &i.id == id && i.offer.is_none()) {
-            Some(existing) => existing.quantity = existing.quantity.saturating_add(*quantity),
-            None => items.push(
-                serde_json::from_value(json!({"id":id,"quantity":quantity}))
-                    .map_err(|e| bad(e.to_string()))?,
-            ),
+    match add_again(a, h, &t, &c, past).await {
+        Ok((items, updated)) => {
+            Ok(json!({"status":"added","items":items,"cart":cart_json(a,&updated).await?}))
         }
-    }
-    match set_items(a, h, items, Some(c.revision)).await {
-        Ok(updated) => Ok(json!({"status":"added",
-            "items":past.iter().map(|(id,q)|json!({"productId":id,"quantity":q})).collect::<Vec<_>>(),
-            "cart":cart_json(a,&updated).await?})),
         // Unavailable or no longer purchasable items leave the cart as it was.
         Err(e) if !e.0.is_server_error() => Ok(json!({"status":"not_added","message":e.1})),
         Err(e) => Err(e),
@@ -649,12 +668,14 @@ mod tests {
             "out_of_stock"
         );
         let order = json!({"id":"o1","orderNumber":"1001","billingAddress":{"street":"x"},
-            "cart":{"price":{"totalPrice":10,"currency":"EUR"},"lineItems":[{"id":"l1","referencedId":"p1","label":"Lamp","quantity":2,"price":{"unitPrice":5}}]}});
+            "cart":{"price":{"totalPrice":10,"currency":"EUR"},"lineItems":[{"id":"l1","referencedId":"p1","label":"Lamp","quantity":2,"price":{"unitPrice":5}},
+                {"id":"l2","referencedId":"p2","label":"Course – Access","quantity":1,"price":{"unitPrice":0},"offer":{"lineId":"access","offerId":"offer:course","offerVersion":3}}]}});
         let past = past_order(&view(&order));
         assert_eq!(
             past["items"][0],
-            json!({"lineItemId":"l1","productId":"p1","name":"Lamp","quantity":2,"unitPrice":5})
+            json!({"lineItemId":"l1","productId":"p1","name":"Lamp","quantity":2,"unitPrice":5,"offerId":null})
         );
+        assert_eq!(past["items"][1]["offerId"], "offer:course");
         assert!(past.get("billingAddress").is_none());
         assert_eq!(
             order_id(&json!({"order":{"id":"o9"}})).as_deref(),

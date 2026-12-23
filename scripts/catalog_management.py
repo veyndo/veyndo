@@ -136,6 +136,12 @@ other={'x-tenant':w2['workspace'],'Authorization':'Bearer '+w2['token']};
 foreign_variant=copy.deepcopy(variant);foreign_variant['catalog'].update({'categoryIds':[],'productNumber':'FOREIGN-'+suffix});req('/api/merchant/products',foreign_variant,other,expected=400);
 req('/api/merchant/products/'+pid,h=other,expected=404)
 assert not req('/api/merchant/products?preparation=true&search='+draft['catalog']['productNumber'],h=other)['elements']
+# A screen that holds product IDs reads their names in groups of at most 100, whatever the search shows; variants included.
+chosen=lambda ids,h=merchant,expected=200:req('/api/merchant/products?limit=100&ids='+ids,h=h,expected=expected)
+assert {p['id']:p['productNumber'] for p in chosen(','.join([vid,pid,'missing-product']))['elements']}=={pid:draft['catalog']['productNumber'],vid:'VAR-'+suffix}
+assert not chosen(pid+','+vid,other)['elements'];chosen(pid,{},401)
+chosen(','.join(['p'+str(n) for n in range(100)]));chosen(','.join(['p'+str(n) for n in range(101)]),expected=400);chosen('x'*101,expected=400)
+check('chosen products are read by ID within the shop, at most 100 at a time')
 invalid=copy.deepcopy(draft);invalid['catalog']['productNumber']='OTHER';req('/api/merchant/products',invalid,other,expected=400);check('tenant boundary protects product reads and category assignments')
 stage=req('/api/environments',{'name':'Catalog staging'},merchant)['id'];sh={**merchant,'x-tenant':stage}
 assert any(c['id']==child for c in req('/api/merchant/categories',h=sh)['elements'])

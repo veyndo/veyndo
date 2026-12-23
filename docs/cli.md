@@ -132,15 +132,20 @@ veyndo sandbox diff <sandbox>
 veyndo sandbox release <sandbox>
 ```
 
-`diff` names each change by its kind and name. For a changed business model, offer, resource pool
-or setting it lists the values that differ, for a model or offer also how many agreements stay open
+`diff` names each change by its kind and name. For a changed business model, offer, resource pool,
+product, promotion or setting it lists the values that differ, for a model or offer also how many agreements stay open
 on the version that is replaced, and which changes can only be released together.
 
 `release` lists the changes and asks for confirmation; `--yes` approves without the prompt
-(required without a terminal). Without `--key` it releases every change that does not
-conflict with the live shop; `--key product:<id>` (repeatable) releases a selection. All
-changes go live in one release or none does, at most 2,000 at once. Each change is released with
-the digest you reviewed; a change edited after the diff is refused. `veyndo sandbox create` and
+(required without a terminal). Without `--key` it releases every change that waits for nobody;
+`--key product:<id>` (repeatable) releases a selection. All changes go live in one release or none
+does, at most 2,000 at once. Each change is released with the state of both shops you reviewed; a
+change edited after the diff is refused.
+
+What somebody changed in the live shop meanwhile stays. Where both shops changed the same place,
+the client prints it with both values and ends with exit code 7, also with `--yes`. Answer each
+place with `--mine <unit>#<pointer>` for the live shop or `--other <unit>#<pointer>` for the
+sandbox; a unit without a pointer answers all its places. `veyndo sandbox create` and
 `veyndo sandbox list` manage sandboxes; a shop has at most ten.
 
 ```bash
@@ -151,6 +156,24 @@ veyndo sandbox contents <release>
 on sale need and what was new, changed or removed. `--all` lists every part of the shop.
 `veyndo sandbox list` names the releases. `veyndo sandbox record` records the live shop without a
 release. [Release manifests](model-digests.md#release-manifests) explains the record.
+
+```bash
+veyndo sandbox take-back <release>
+```
+
+`take-back` returns the live shop to what it was before a release, in one step. It lists what
+comes back, what was changed since and stays, what is switched off because the release added it,
+and what that means for open carts, running flows, bookings and agreements. Orders, payments and
+stock stay. Nothing changes until you confirm or pass `--yes`.
+
+- A place that was changed again since the release waits: `--mine <unit>#<pointer>` leaves it as it
+  is now, `--other <unit>#<pointer>` takes what it was before the release.
+- `--keep <unit>` leaves a whole unit as it is.
+- `--app <id>=back` lets an app go back although its earlier version does not know every value, which
+  deletes these values; `--app <id>=stay` keeps the app.
+- Taking back is a release of its own, so `take-back` with its ID brings the changes back.
+
+It needs `environments.manage` and the right to write every unit that changes.
 
 ## Apps
 
@@ -236,6 +259,7 @@ veyndo package export bench-day --publisher werkstatt --name bench-day --release
 veyndo package export bench-day --prices --texts --yes
 veyndo package check bench-day --sandbox <id>
 veyndo package import bench-day --input mail=office@example.com
+veyndo package import bench-day --sandbox <id> --mine promotion:first_day
 veyndo package list
 ```
 
@@ -245,11 +269,16 @@ veyndo package list
   A folder that already holds a package keeps its publisher, name, version and card, and every
   file that is no part of the package, such as `.git` or a README.
 - Sign the folder with the server binary: `veyndo --sign-package <folder> <key id> < seed`.
-- `check` lists every permission, price and address, and every reason against the package. With a
-  reason against it the exit code is 10.
+- `check` lists every permission, price and address, what becomes of each part the shop has already,
+  and every reason against the package. With a reason against it the exit code is 10, while a place
+  waits for a choice it is 7.
 - `import` lists the same, asks for confirmation and writes into the sandbox. `--yes` approves
   exactly what is listed. Without `--sandbox` it makes a new one. A missing `--input` ends with
   exit code 2 and writes nothing. Release the sandbox to publish the business.
+- Over [an earlier version](business-package.md#a-new-version) what your shop changed stays. Answer
+  each place both sides changed, and every changed price, tax and term, with `--mine
+  <unit>#<pointer>` for your shop or `--other <unit>#<pointer>` for the publisher. `--keep <unit>`
+  leaves a whole part as it is. `--yes` answers none of them.
 
 All of them need `environments.manage`, `list` needs `environments.read`.
 
@@ -360,9 +389,9 @@ line per entry with `app logs --follow`).
 | 4 | Permission denied for this shop or operation |
 | 5 | Shop, sandbox, product, order or app not found |
 | 6 | Invalid input: file, CSV, plan, manifest or argument value refused |
-| 7 | Conflict with newer state; review again and retry |
+| 7 | Conflict with newer state, or a place both sides changed waits for an answer; review again and retry |
 | 8 | Server unreachable, busy, rate limited or over quota |
-| 10 | A check reported findings (`app validate`, `app deploy`, `ops check`, `agent eval`), or `sandbox release` found nothing free of conflicts |
+| 10 | A check reported findings (`app validate`, `app deploy`, `ops check`, `agent eval`), or `sandbox release` found no change that waits for nobody |
 
 ## Server address
 

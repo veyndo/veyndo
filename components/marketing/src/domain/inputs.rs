@@ -75,7 +75,7 @@ impl InputKind {
     }
 
     /// Whether a value of this kind can name a person. The others name a record of the shop.
-    const fn names_people(self) -> bool {
+    pub const fn names_people(self) -> bool {
         matches!(self, Self::Mail | Self::Webhook | Self::Text)
     }
 

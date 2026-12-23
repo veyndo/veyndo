@@ -204,8 +204,8 @@ class Receiver:
 
     def take(self, package, review, sandbox=None, expected=200, **stated):
         """Imports with everything approved and stated, unless `stated` says otherwise."""
-        body = {'files': package, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']],
-                'inputs': {one['name']: OWN[one['kind']] for one in review['inputs']}, **stated}
+        body = {'files': package, 'digest': review['digest'], 'upgrade': review['upgrade']['digest'], 'approve': True,
+                'approved': [ask['id'] for ask in review['asks']], 'inputs': {one['name']: OWN[one['kind']] for one in review['inputs']}, **stated}
         return self.host.call(f'/api/environments/{sandbox or self.sandbox}/package', body, self.shop.owner, expected)
 
     def release(self, sandbox):
@@ -302,7 +302,7 @@ def an_address_needs_a_yes(target, gateway, receiver, package, publisher):
 
 
 def a_shop_it_does_not_fit(target, receiver, package, publisher):
-    """Nothing arrives in a shop that lacks an app, speaks or charges otherwise, has another part of the same name or version, or that somebody else owns."""
+    """Nothing arrives in a shop that lacks an app, speaks or charges otherwise, has this version with other content, or that somebody else owns."""
     before = at_rest(target)
     for shop, place in ((receiver.shop.id, 'the live shop'), (target.call('/api/environments', headers=receiver.neighbour.shop.owner)['environments'][0]['id'], 'a sandbox of another shop')):
         for path in ('package', 'package/review'):
@@ -316,10 +316,6 @@ def a_shop_it_does_not_fit(target, receiver, package, publisher):
     sandbox = target.call('/api/environments', {'name': 'Nothing installed'}, plain.owner)['id']
     # The origin of a released business goes into every later sandbox, also when the sandbox it came in is not used any more.
     copied = receiver.neighbour.environment('Next')
-    taken = receiver.environment('A rule of its own')
-    rule = files.unit(package, 'rule:big_order')
-    rule['condition']['config']['amount'] += 1
-    target.call('/api/automation/rules/big_order', {'revision': 0, 'data': rule}, {**receiver.shop.owner, 'x-tenant': taken}, method='PUT')
     plainly = {name: text for name, text in package.items() if name != files.SIGNATURE}
     head = files.value(package[files.HEAD])
 
@@ -327,7 +323,7 @@ def a_shop_it_does_not_fit(target, receiver, package, publisher):
         return publisher.sign({**plainly, files.HEAD: files.file({**head, **other})})
 
     for shop, place, sent, why in (
-            (plain, sandbox, package, 'app'), (receiver.neighbour.shop, copied, package, 'version'), (receiver.shop, taken, package, 'exists'),
+            (plain, sandbox, package, 'app'), (receiver.neighbour.shop, copied, package, 'version'),
             (receiver.shop, receiver.sandbox, stated(currency='CHF'), 'currency'),
             (receiver.shop, receiver.sandbox, stated(languages=[head['mainLocale']]), 'language')):
         review = target.call(f'/api/environments/{place}/package/review', {'files': sent}, shop.owner)
@@ -337,7 +333,35 @@ def a_shop_it_does_not_fit(target, receiver, package, publisher):
         found = target.call(f'/api/environments/{place}/package', body, shop.owner, 409)
         assert reason(found) == review['against'][0]['reason'] == why, (why, found, review['against'])
         untouched(target, before, why)
-    passed('A shop without an app the business needs, with another version, rule, currency or language, or of somebody else takes nothing over')
+    passed('A shop without an app the business needs, with another version, currency or language, or of somebody else takes nothing over')
+
+
+def a_part_of_its_own_waits(target, receiver, package):
+    """Without an earlier version nobody knows who changed a part both sides have, so a person chooses one of the two as a whole."""
+    sandbox = receiver.environment('A rule of its own')
+    own = files.unit(package, 'rule:big_order')
+    own['condition']['config']['amount'] += 1
+    auth = {**receiver.shop.owner, 'x-tenant': sandbox}
+    target.call('/api/automation/rules/big_order', {'revision': 0, 'data': own}, auth, method='PUT')
+    review = receiver.review(package, sandbox)
+    [rule] = [unit for unit in review['units'] if unit['state'] not in ('new', 'same')]
+    assert (rule['key'], rule['state'], [place['pointer'] for place in rule['merge']['conflicts']]) == ('rule:big_order', 'waits', ['']), rule
+    assert review['against'] == [] and review['upgrade']['counts']['waits'] == 1 and review['upgrade']['from'] is None, review['upgrade']
+    before = at_rest(target)
+    refused = receiver.take(package, review, sandbox, expected=409)
+    waiting = refused['errors'][0]
+    assert (waiting['kind'], [one['key'] for one in waiting['documents']]) == ('merge_conflict', ['rule:big_order']), refused
+    untouched(target, before, 'a part both sides have')
+
+    def amount():
+        stored = target.sql(f"SELECT condition FROM commerce_rules WHERE tenant='{sandbox}' AND id='big_order'")
+        return json.loads(stored)['config']['amount']
+    decisions = {'rule:big_order': {'revision': 0, 'decisions': {'': 'mine'}}}
+    decided = target.call(f'/api/environments/{sandbox}/package/review', {'files': package, 'decisions': decisions}, receiver.shop.owner)
+    assert reason(receiver.take(package, review, sandbox, expected=409, decisions=decisions)) == 'looked'
+    done = receiver.take(package, decided, sandbox, decisions=decisions)
+    assert 'rule:big_order' not in done['written'] and amount() == own['condition']['config']['amount'], done
+    passed('A part the shop has under the same key waits for a person; the one they keep stays, and the rest of the business arrives')
 
 
 def only_what_a_shop_could_save(target, receiver, package, publisher):
@@ -617,6 +641,7 @@ def main():
             nothing_arrives(target, receiver, package, (good, other, retired, stranger))
             an_address_needs_a_yes(target, gateways[1], receiver, package, good)
             a_shop_it_does_not_fit(target, receiver, package, good)
+            a_part_of_its_own_waits(target, receiver, package)
             only_what_a_shop_could_save(target, receiver, package, good)
             only_readers_see_values(target, receiver, package)
             in_the_languages_of_the_shop(target, package)

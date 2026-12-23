@@ -24,7 +24,7 @@ pub struct PricedProduct {
 }
 
 /// The products as the shared product contract reads them, without locks: the purchase prices this
-/// snapshot and later proves under its stock locks that no content changed (`lock_stock`).
+/// snapshot and later proves under its product locks that no content changed (`lock_stock`, `lock_content`).
 pub async fn snapshot(
     tx: &mut PgConnection,
     tenant: &str,
@@ -67,7 +67,7 @@ pub async fn snapshot(
         .collect())
 }
 
-/// The stock clock of one product row-locked for its stock decrement.
+/// The clock and the stock of one product a purchase has locked.
 pub struct StockLock {
     pub id: String,
     pub active: bool,
@@ -98,6 +98,30 @@ pub async fn lock_stock(
     )
     .fetch_all(tx)
     .await;
+    in_time(locked)
+}
+
+/// The same for an order that takes no stock: the products keep their content until commit, and orders that only keep
+/// them do not wait for each other.
+pub async fn lock_content(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    channel: &str,
+) -> Result<Option<Vec<StockLock>>> {
+    let locked = sqlx::query_as!(
+        StockLock,
+        r#"SELECT p.id,p.active,p.content_revision,p.stock,EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$3 AND NOT v.visible) AS "hidden!" FROM products p WHERE p.tenant=$1 AND p.id=ANY($2) ORDER BY p.id FOR SHARE OF p"#,
+        tenant,
+        ids,
+        channel
+    )
+    .fetch_all(tx)
+    .await;
+    in_time(locked)
+}
+
+fn in_time(locked: sqlx::Result<Vec<StockLock>>) -> Result<Option<Vec<StockLock>>> {
     match locked {
         Ok(rows) => Ok(Some(rows)),
         Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("55P03") => Ok(None),

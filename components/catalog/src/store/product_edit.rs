@@ -1,4 +1,14 @@
 //! Writes of one product edit inside its transaction: allocation lock, creation, clocks, identity, content and translations.
+//!
+//! Everything that writes a product takes the locks it needs in this order: the lock for product numbers where whole products are saved, created or
+//! released, the settings of the shop, the rows of the products in ID order, and then their texts. The editor, a catalogue import, a price run, an applied
+//! translation, a release of a test environment, a cancellation and a purchase all keep it, so none of them waits for another that waits for it. A purchase
+//! locks no text at all. The projection of placed orders handles many of them in one transaction and locks no product. A text is written only under the
+//! lock of its product and together with the product's revision, which moves the content clock.
+//!
+//! A row that names a product, such as a reservation for a payment, holds the key of that product, and it is written in the order of the cart and before the
+//! purchase locks its products. Whoever locks products therefore leaves their key free (`FOR NO KEY UPDATE`). Only who can give a product another number
+//! locks the whole row (`FOR UPDATE`): the editor, which locks one product, and the release, which has the settings of the shop to itself.
 use crate::store::exact::Exact;
 use crate::store::products::ProductRow;
 use crate::types::product_edit::CatalogFields;
@@ -7,7 +17,7 @@ use sqlx::PgConnection;
 use veyndo_core::Result;
 use veyndo_pricing::catalog::Product;
 
-/// Serializes product number allocation for this shop, not globally.
+/// Serializes product number allocation for this shop, not globally. The first of the locks a product needs: the settings of the shop come after it.
 pub async fn lock_numbers(tx: &mut PgConnection, tenant: &str) -> Result<()> {
     sqlx::query!(
         r#"SELECT pg_advisory_xact_lock(hashtextextended($1,727))"#,
@@ -47,6 +57,7 @@ pub struct Clocks {
     pub parent_id: Option<String>,
 }
 
+/// Locks the whole row, because the edit may give the product another number. It is the only product this edit locks.
 pub async fn lock_clocks(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Option<Clocks>> {
     Ok(sqlx::query_as!(Clocks, r#"SELECT revision,content_revision,parent_id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#, tenant, id)
     .fetch_optional(tx)

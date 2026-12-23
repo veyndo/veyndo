@@ -21,6 +21,7 @@ import secrets
 import signal
 import subprocess
 import tempfile
+import urllib.parse
 
 from shop_move_screens import public
 from testing import published_sale as sale
@@ -86,7 +87,23 @@ def atelier(host):
     offers(shop)
     sandbox = shop.call('/api/environments', {'name': 'New look'})['id']
     shop.call('/api/apps', consent({'builtIn': 'site_builder'}), {**shop.owner, 'x-tenant': sandbox})
-    return {'id': shop.id, 'login': shop.login, 'sandbox': sandbox, 'token': shop.owner['Authorization']}
+    return {'id': shop.id, 'login': shop.login, 'sandbox': sandbox, 'token': shop.owner['Authorization'], 'buyer': buyer(shop)}
+
+
+def buyer(shop):
+    """A customer with a main address and a second one, and a personal agent that asks to act for them: the session and the address of the request."""
+    main = {'firstName': 'Ada', 'lastName': 'Winter', 'name': 'Ada Winter', 'street': 'Musterweg 3', 'postalCode': '00123', 'city': 'Musterhausen', 'country': 'DE'}
+    made = shop.call('/store-api/account/register', {
+        'name': main['name'], 'firstName': 'Ada', 'lastName': 'Winter', 'email': f'ada@{shop.id}.example.test', 'password': secrets.token_urlsafe(18),
+        'billingAddress': main, 'shippingAddress': main}, shop.public)
+    shop.call('/store-api/account/addresses', {'address': {**main, 'street': 'Marktplatz 12'}, 'defaultBilling': False, 'defaultShipping': False},
+              {**shop.public, 'x-customer-token': made['customerToken']})
+    agent = {'clientId': 'https://agent.example.test/client.json', 'redirectUris': ['https://agent.example.test/callback']}
+    shop.call('/api/personal-agents/trip-planner', {**agent, 'name': 'Trip planner', 'identity': None, 'active': True, 'revision': 0}, method='PUT')
+    shop.call('/api/personal-agents/settings', {'enabled': True, 'revision': 0}, method='PUT')
+    ask = {'response_type': 'code', 'client_id': agent['clientId'], 'redirect_uri': agent['redirectUris'][0], 'state': 'look',
+           'scope': 'catalog cart purchase orders profile', 'code_challenge': 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', 'code_challenge_method': 'S256'}
+    return {'session': made['customerToken'], 'ask': '/oauth/agent/authorize?' + urllib.parse.urlencode(ask)}
 
 
 def offers(shop):
@@ -146,8 +163,6 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         host = public('look', '61' * 32, folder)
         host.env['DEMO_CATALOG'] = 'fashion'
-        # The shops are measured on loopback, so none gets an address of its own that a page would move to.
-        host.env.pop('SHOP_DOMAIN_SUFFIX', None)
         try:
             host.install()
             # New shops start with the fashion catalogue; the marker keeps the start from filling the built-in demo shops first.

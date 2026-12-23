@@ -17,6 +17,7 @@ export function useUnitNames(mainLocale: string) {
   const name = (key: string, value: unknown) => {
     const known = unitKind(key);
     if (!known) return key;
+    if (known === "sells") return modelName(key.slice("sells:".length));
     const sold = unitModel(key, value);
     if (sold) return model(sold);
     const own = unitName(key, value, locale, mainLocale) || kindName(known);

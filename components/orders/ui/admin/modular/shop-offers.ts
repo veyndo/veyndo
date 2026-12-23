@@ -3,13 +3,22 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 
-export type AccessTerms = { days: number | null; maxUses: number | null };
+/** What becomes of access when the whole price is paid back and the order goes on. */
+export type AfterFullRefund = "stays" | "ends";
+export type AccessTerms = {
+  days: number | null;
+  maxUses: number | null;
+  /** The server always says which of the two holds. */
+  afterFullRefund: AfterFullRefund;
+};
 export type OfferLine = {
   lineId: string;
   commitment: string;
   resourceType: string;
   /** The product that prices the line; none while the buyer chooses it or nobody has named one. */
   product: string | null;
+  /** What the catalogue calls that product in the language of Studio. */
+  productName?: string | null;
   accessTerms: AccessTerms;
 };
 export type ShopOffer = {

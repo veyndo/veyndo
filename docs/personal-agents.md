@@ -18,7 +18,7 @@ Each permission is granted by the shopper on its own:
 | Search products and see your prices | Search the catalog and look up price, availability and variants for a delivery country |
 | Build a cart in your account | Create carts in the shopper's account, prefilled with saved addresses |
 | Buy with your saved details, within your limits | Complete checkout, but only within the shopper's limits and approval mode |
-| See your order history and reorder | Read past orders (without addresses or payment details) and add a past item to the cart |
+| See your order history and reorder | Read past orders (without addresses or payment details) and add a past item to the cart; an item that belonged to an offer adds the whole offer as it is on sale now |
 | See your name, email and addresses | Read the shopper's contact details |
 
 Without the last permission an assistant never sees the shopper's name, email

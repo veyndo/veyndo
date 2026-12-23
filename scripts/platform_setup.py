@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Isolated production-mode bootstrap test. Creates/drops only a uniquely named synthetic database."""
 
-import json, os, pathlib, secrets, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
+import json, os, pathlib, secrets, subprocess, urllib.error, urllib.parse, urllib.request, uuid
 from testing.database import psql
-from testing.runtime import free_port
+from testing.runtime import await_ready, free_port
 
 root = pathlib.Path(__file__).resolve().parents[1]
 name = "platform_setup_" + uuid.uuid4().hex[:12]
@@ -142,16 +142,7 @@ try:
         assert status == expected, (path, status, expected)
         return value
 
-    for _ in range(100):
-        if process.poll() is not None:
-            raise RuntimeError("Production test service exited")
-        try:
-            req("/health")
-            break
-        except OSError:
-            time.sleep(0.2)
-    else:
-        raise RuntimeError("Production test service did not become healthy")
+    await_ready(process, lambda: req("/health"))
     req("/api/auth/register", {
         "email": "closed-signup@example.test", "name": "Closed signup",
         "password": "Synthetic-closed-signup-password!", "workspaceId": "closed-signup",

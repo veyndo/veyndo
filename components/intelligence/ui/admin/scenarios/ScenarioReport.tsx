@@ -1,5 +1,6 @@
 /** Native findings stay separate from simulated customer reasoning. */
 import { Button, Notice } from "../../../../../frontend/src/kit/ui";
+import { useExperimentFormat } from "../intelligence/experiment-format";
 import { useScenarioText, type ScenarioWord } from "./scenario-i18n";
 import type { RunAction } from "../../../../../frontend/src/admin/shell/useChatTurns";
 import type { Report, Run } from "./scenario-types";
@@ -13,6 +14,7 @@ export default function ScenarioReport({
   onControl?: (run: Run, action: RunAction) => void;
 }) {
   const t = useScenarioText();
+  const { money } = useExperimentFormat();
   const state = (s: string) =>
     t(
       ([
@@ -75,7 +77,7 @@ export default function ScenarioReport({
                 <p>
                   {t("testOrder")}: <code>{finding.orderId}</code>
                   {finding.totalMinor != null &&
-                    ` · ${(finding.totalMinor / 10 ** (finding.scale ?? 2)).toFixed(finding.scale ?? 2)} ${finding.currency ?? ""}`}
+                    ` · ${money(finding.totalMinor, finding.currency ?? "", finding.scale ?? 2)}`}
                 </p>
               )}
               {onControl &&

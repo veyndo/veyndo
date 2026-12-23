@@ -135,10 +135,6 @@ body:has(.studio) {
 .studio .operation-row:hover {
   background: var(--panel);
 }
-.studio .operation-status {
-  background: var(--hover);
-  color: var(--accent);
-}
 .studio .studio-statusbar {
   border-top-color: var(--border);
 }

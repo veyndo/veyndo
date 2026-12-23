@@ -4,6 +4,7 @@ import { forApps } from "../../../../../frontend/src/shared/api/types";
 import CoreExtensions from "../../../../../frontend/src/shared/apps/CoreExtensions";
 import { useCrmText } from "../../../../../frontend/src/shared/i18n/crm-i18n";
 import EntityHistory from "../../../../../frontend/src/shared/history/EntityHistory";
+import { useActorName } from "../../../../../frontend/src/shared/history/actor-name";
 import AddressCard from "../../../../../frontend/src/shared/customer/AddressCard";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import "../../../../../frontend/src/shared/styles/customers.css";
@@ -55,6 +56,7 @@ export default function OrderDetail({
   const { o, locale } = useOperationsText();
   const { r } = useCrmText();
   const eventText = useOrderEventText();
+  const actorName = useActorName();
   const { c } = useCustomerText();
   const [order, setOrder] = useState<any>(),
     [error, setError] = useState(""),
@@ -376,7 +378,7 @@ export default function OrderDetail({
               <div>
                 <small>
                   {new Date(event.createdAt).toLocaleString(locale)} ·{" "}
-                  {event.actor}
+                  {actorName(event.actor, event.actorName)}
                 </small>
                 <p>{eventText(event, order.workflow)}</p>
                 {event.kind === "flow" && (

@@ -50,6 +50,12 @@ export type CompiledOfferPlan = {
   authority: "declared_model" | "undeclared";
   requiresCatalogProduct: boolean;
   lines: CommitmentSpec[];
+  /** The groups of parts of which a buyer takes exactly one; the lines of a part carry its name in front. */
+  choices?: string[][];
+  /** The parts the shop adds after the purchase; nobody orders their lines. */
+  later?: string[];
+  /** The lines that use one booking together. */
+  sameBooking?: string[][];
 };
 
 export type ModelSummary = {
@@ -126,7 +132,8 @@ export type OfferBuildResult = {
     | "undeclaredOffer"
     | "commitmentUnknown"
     | "slotRequiredForCart"
-    | "catalogProductRequired";
+    | "catalogProductRequired"
+    | "choiceRequired";
 };
 
 export type CatalogProductOption = {
@@ -143,6 +150,39 @@ export const offerLines = (
   model: ModelSummary | undefined,
 ): CommitmentSpec[] =>
   model?.offerPlan?.authority === "declared_model" ? model.offerPlan.lines : [];
+
+/** Whether a line belongs to a part of a composition. */
+export const isIn = (line: CommitmentSpec, part: string) =>
+  line.lineId.startsWith(`${part}:`);
+
+/** The groups of parts of which the buyer takes one. */
+export const offerChoices = (model: ModelSummary | undefined): string[][] =>
+  offerLines(model).length ? (model?.offerPlan?.choices ?? []) : [];
+
+/** The lines the shop adds by itself after the purchase. */
+export const laterLines = (model: ModelSummary | undefined) =>
+  offerLines(model).filter((line) =>
+    model?.offerPlan?.later?.some((part) => isIn(line, part)),
+  );
+
+/** Every line somebody can buy: all but those the shop adds later. */
+export const sellableLines = (model: ModelSummary | undefined) => {
+  const later = laterLines(model);
+  return offerLines(model).filter((line) => !later.includes(line));
+};
+
+/** What a purchase holds once these parts are taken: every line outside the choices and those of the taken parts. */
+export function takenLines(
+  model: ModelSummary | undefined,
+  taken: ReadonlySet<string>,
+): CommitmentSpec[] {
+  const left = offerChoices(model)
+    .flat()
+    .filter((part) => !taken.has(part));
+  return sellableLines(model).filter(
+    (line) => !left.some((part) => isIn(line, part)),
+  );
+}
 
 /** The commitments of an offer that no surface knows; such an offer is neither shown as another kind nor sold. */
 export const unknownCommitments = (model: ModelSummary | undefined) => [
@@ -249,10 +289,13 @@ const modelResource = (model: ModelSummary) =>
 export const lineResource = (model: ModelSummary, line: CommitmentSpec) =>
   line.resourceKey ?? modelResource(model);
 
-/** Every capacity pool a model books, each once. */
-export function bookableResources(model: ModelSummary | undefined): string[] {
+/** Every capacity pool these lines of a model book, each once. */
+export function bookableResources(
+  model: ModelSummary | undefined,
+  lines = offerLines(model),
+): string[] {
   if (!model) return [];
-  const keys = offerLines(model)
+  const keys = lines
     .filter(needsWindow)
     .map((line) => lineResource(model, line));
   if (keys.length) return [...new Set(keys)];
@@ -260,6 +303,38 @@ export function bookableResources(model: ModelSummary | undefined): string[] {
     model.parameters?.allocationMode === "time_window"
     ? [modelResource(model)]
     : [];
+}
+
+/** One time a purchase reserves, and the lines it stands for. */
+export type BookedTime = { key: string; resource: string; lines: string[] };
+
+/** The times these lines need: one for lines that share a booking, else one each. The first of a pool carries the name of the pool, so every place of a page that shows this pool means it. */
+export function bookedTimes(
+  model: ModelSummary | undefined,
+  lines = offerLines(model),
+): BookedTime[] {
+  const times: BookedTime[] = [];
+  const shared = model?.offerPlan?.sameBooking ?? [];
+  for (const line of model ? lines.filter(needsWindow) : []) {
+    const resource = lineResource(model!, line);
+    const group = shared.find((lines) => lines.includes(line.lineId));
+    const known = group && times.find((time) => group.includes(time.lines[0]));
+    if (known) known.lines.push(line.lineId);
+    else
+      times.push({
+        key: times.some((time) => time.resource === resource)
+          ? `${resource}#${line.lineId}`
+          : resource,
+        resource,
+        lines: [line.lineId],
+      });
+  }
+  if (times.length) return times;
+  return bookableResources(model, lines).map((resource) => ({
+    key: resource,
+    resource,
+    lines: [],
+  }));
 }
 
 export function parseCustomTimeWindow(
@@ -336,6 +411,8 @@ export function buildOfferCartItems(
   reservedAllocationId: string,
   metering: MeteringTerms | null,
   reservations?: ReadonlyMap<string, Booking>,
+  /** The parts the buyer took where the offer leaves a choice. */
+  taken: ReadonlySet<string> = new Set(),
 ): OfferBuildResult {
   const plan = model?.offerPlan;
   if (
@@ -348,15 +425,21 @@ export function buildOfferCartItems(
   }
   if (unknownCommitments(model).length)
     return { items: [], blockedReason: "commitmentUnknown" };
+  if (
+    offerChoices(model).some(
+      (group) => group.filter((part) => taken.has(part)).length !== 1,
+    )
+  )
+    return { items: [], blockedReason: "choiceRequired" };
   const items: OfferCartItemPayload[] = [];
-  for (const line of plan.lines) {
+  for (const line of takenLines(model, taken)) {
     const needsCatalog = line.resourceType === "catalog_product";
     const sku = priceProduct(model, line) ?? productOf(line);
     if ((needsCatalog || model.parameters?.composedOf) && !sku) {
       return { items: [], blockedReason: "catalogProductRequired" };
     }
     const needsTerm = needsWindow(line);
-    const reservation = reservations?.get(lineResource(model, line));
+    const reservation = reservations?.get(line.lineId);
     const activeSlot =
       reservations && needsTerm ? reservation?.slot : defaultSlot;
     if (needsTerm && !activeSlot) {

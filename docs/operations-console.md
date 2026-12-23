@@ -131,6 +131,13 @@ Each write also leaves an audit entry with the actor. The **Activity** view list
 (filters by action and shop, pages by ID). Saving the limits writes two: **Rate plan changed**
 with the reason and **Quotas changed** with the values only.
 
+The details come from a written list of fields per action
+([`operator_session.rs`](../components/shop/src/http/operator_session.rs)): what was changed, how much
+of it and why. A created shop says whether it got the sample catalogue, the AI providers name the default
+provider and whether only self-hosted models are admitted, and each step of a move names the move, the
+fingerprint of the archive and, after the deletion, how many rows and files went. A field that names a person,
+such as the owner of a created shop, stays in the database. An action without a list shows **Not shown here**.
+
 ![Activity log with the actions of operators and owners, the shop concerned and the recorded reasons](assets/screens/operator-activity.jpg)
 
 *The Activity view with moves, status changes, cache purges, quotas and a rate plan.*

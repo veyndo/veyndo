@@ -7,7 +7,17 @@ import { storefrontText } from "./storefront-i18n";
 const entitlementSchema = z.object({
   id: z.string().min(1).max(200),
   subjectLabel: z.string().min(1).max(300),
-  state: z.enum(["pending", "active", "suspended", "revoked", "expired"]),
+  /** `ended` is over as agreed, `revoked` was taken back. */
+  state: z.enum([
+    "pending",
+    "active",
+    "suspended",
+    "revoked",
+    "expired",
+    "ended",
+  ]),
+  /** One sentence beside the state: what the right waits for or since when it is over. */
+  note: z.string().min(1).max(400).optional(),
   usedCount: z.number().int().min(0).default(0),
   maxUses: z.number().int().min(1).optional(),
 });
@@ -36,6 +46,7 @@ export const entitlementList = definePart({
       if (s === "suspended") return t("suspendedState");
       if (s === "revoked") return t("revokedState");
       if (s === "expired") return t("expiredState");
+      if (s === "ended") return t("endedState");
       return t("pendingState");
     };
     return (
@@ -49,6 +60,7 @@ export const entitlementList = definePart({
             <li key={item.id} className="vy-sf-entitlement-row">
               <div>
                 <strong>{item.subjectLabel}</strong>
+                {item.note && <small>{item.note}</small>}
                 {item.maxUses !== undefined && (
                   <small>
                     {t("usesRemaining", {

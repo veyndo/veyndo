@@ -1,10 +1,13 @@
-//! Private sandboxes over the existing staging API: create, list, review the diff, release selected changes with explicit approval and read what the shop consisted of after a release.
+//! Private sandboxes over the existing staging API: create, list, review the diff, release selected changes with explicit approval, take a release back and read what the shop consisted of after one.
 use crate::Run;
 use crate::failure::{Exit, Failure, Outcome};
 use crate::output::{self, Format, column};
+use crate::places::{Places, unanswered, waiting};
 use crate::sandbox_units;
+use crate::take_back::{TakeBack, take_back};
 use clap::Subcommand;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::io::{BufRead, IsTerminal};
 use veyndo_sdk::RequestOptions;
 
@@ -26,20 +29,30 @@ pub enum SandboxCommand {
     },
     /// Publish reviewed sandbox changes to the live shop
     #[command(after_help = "\
-Without --key every non-conflicting change is released, all of them in one release or none.
-The changes are listed first and released only after you confirm, or with --yes. The release
-is bound to the digest of each change you reviewed; a change edited in between is refused
-(exit 7).")]
+Without --key every change is released that waits for nobody, all of them in one release or
+none. What the live shop changed meanwhile stays; a place both shops changed is answered with
+--mine (live shop) or --other (sandbox), and --yes never answers one. The changes are listed
+first and released only after you confirm, or with --yes. The release is bound to what you
+reviewed in both shops; a change edited in between is refused (exit 7).")]
     Release {
         /// Sandbox ID
         sandbox: String,
         /// Release only these change keys (repeatable; see `veyndo sandbox diff`)
         #[arg(long = "key", value_name = "KEY")]
         keys: Vec<String>,
+        #[command(flatten)]
+        places: Places,
         /// Approve without the interactive confirmation
         #[arg(long)]
         yes: bool,
     },
+    /// Take a release of the live shop back in one step
+    #[command(after_help = "\
+The shop returns to what it was before the release. Later changes stay, what the release added
+is switched off, and orders, payments, stock and agreements stay as they are. Everything is
+listed first. A place that was changed again since is answered with --mine (as it is now) or
+--other (before the release); --yes never answers one (exit 7).")]
+    TakeBack(TakeBack),
     /// Show what the live shop consisted of after a release
     Contents {
         /// Release ID (see `veyndo sandbox list`)
@@ -127,6 +140,8 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
                     column("RELEASE", &["/id"]),
                     column("SANDBOX", &["/environment"]),
                     column("CREATED", &["/createdAt"]),
+                    column("TAKES BACK", &["/takesBack"]),
+                    column("TAKEN BACK", &["/takenBack/at"]),
                     column("CHANGES", &["/selections"]),
                 ];
                 println!("\n{}", output::table(&releases, &columns));
@@ -151,7 +166,13 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
             }
             Ok(())
         }
-        SandboxCommand::Release { sandbox, keys, yes } => release(run, &sandbox, &keys, yes).await,
+        SandboxCommand::Release {
+            sandbox,
+            keys,
+            places,
+            yes,
+        } => release(run, &sandbox, &keys, &places, yes).await,
+        SandboxCommand::TakeBack(asked) => take_back(run, asked).await,
         SandboxCommand::Contents { release, all } => contents(run, &release, all).await,
         SandboxCommand::Record => {
             let recorded = run
@@ -170,6 +191,14 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
             Ok(())
         }
     }
+}
+
+/// What the two sides of a release are called.
+const SIDES: (&str, &str) = ("live shop", "sandbox");
+
+/// A change both shops made, with the places they both changed.
+fn merged(change: &Value) -> Option<(&str, &Value)> {
+    Some((change["key"].as_str()?, change.get("merge")?))
 }
 
 fn main_locale(answer: &Value) -> &str {
@@ -266,12 +295,25 @@ fn rows(diff: &Value) -> Vec<Value> {
     diff["changes"].as_array().cloned().unwrap_or_default()
 }
 
-/// The changes to release: the named keys (each must exist and be free of conflicts) or every clean change.
-fn selection(changes: &[Value], keys: &[String]) -> Outcome<Vec<Value>> {
+/// Whether a change waits for a person: somebody changed the same places in the live shop, or it cannot be shown whole.
+fn waits(change: &Value, decided: &BTreeMap<String, Value>) -> bool {
+    let key = change["key"].as_str().unwrap_or_default();
+    match change.get("merge") {
+        Some(merge) => !waiting(key, merge, decided.get(key), SIDES).is_empty(),
+        None => change["conflict"] == json!(true),
+    }
+}
+
+/// The changes to release: the named keys, which must exist, or every change that waits for nobody.
+fn selection(
+    changes: &[Value],
+    keys: &[String],
+    decided: &BTreeMap<String, Value>,
+) -> Outcome<Vec<Value>> {
     if keys.is_empty() {
         return Ok(changes
             .iter()
-            .filter(|c| c["conflict"] != json!(true))
+            .filter(|c| !waits(c, decided))
             .cloned()
             .collect());
     }
@@ -283,10 +325,12 @@ fn selection(changes: &[Value], keys: &[String]) -> Outcome<Vec<Value>> {
                 .ok_or_else(|| {
                     Failure::new(Exit::NotFound, format!("The sandbox has no change {key:?}"))
                 })?;
-            if change["conflict"] == json!(true) {
+            if change["conflict"] == json!(true) && change.get("merge").is_none() {
                 return Err(Failure::new(
                     Exit::Conflict,
-                    format!("{key} changed in the live shop too; resolve it in Studio"),
+                    format!(
+                        "{key} changed in the live shop too, and your role may not see both sides"
+                    ),
                 ));
             }
             Ok(change.clone())
@@ -307,13 +351,27 @@ pub fn confirm(question: &str) -> Outcome<bool> {
     Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
 }
 
-async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcome {
+async fn release(run: &Run, sandbox: &str, keys: &[String], places: &Places, yes: bool) -> Outcome {
     let diff = diff(run, sandbox).await?;
-    let chosen = selection(&rows(&diff), keys)?;
+    let changes = rows(&diff);
+    let merges = changes.iter().filter_map(merged);
+    let decided = places.decisions(merges)?;
+    let chosen = selection(&changes, keys, &decided)?;
+    let open: Vec<String> = if keys.is_empty() { &changes } else { &chosen }
+        .iter()
+        .filter_map(merged)
+        .flat_map(|(key, merge)| waiting(key, merge, decided.get(key), SIDES))
+        .collect();
+    for line in &open {
+        output::note(line);
+    }
+    if !keys.is_empty() && !open.is_empty() {
+        return Err(unanswered(&open));
+    }
     if chosen.is_empty() {
         return Err(Failure::new(
             Exit::Findings,
-            "Nothing to release: the sandbox has no change free of conflicts",
+            "Nothing to release: the sandbox has no change that waits for nobody",
         ));
     }
     let limit = diff["limit"].as_u64().unwrap_or(u64::MAX);
@@ -340,7 +398,13 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
     }
     let selections: Vec<Value> = chosen
         .iter()
-        .map(|c| json!({"key": c["key"], "digest": c["digest"]}))
+        .map(|c| {
+            let mut selected = json!({"key": c["key"], "digest": c["digest"], "live": c["live"]});
+            if let Some(decided) = c["key"].as_str().and_then(|key| decided.get(key)) {
+                selected["decisions"] = decided.clone();
+            }
+            selected
+        })
         .collect();
     let released = run
         .context
@@ -368,7 +432,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_change_both_shops_made_waits_until_every_place_is_answered() {
+        let merge =
+            json!({"revision": 0, "conflicts": [{"pointer": "/name", "human": "a", "ai": "b"}]});
+        let changes = [
+            json!({"key":"product:a","digest":"1","conflict":true,"merge":merge}),
+            json!({"key":"product:b","digest":"2","conflict":true,"merge":{"revision":0,"conflicts":[]}}),
+        ];
+        let keys = |decided: &BTreeMap<String, Value>| -> Vec<Value> {
+            let chosen = selection(&changes, &[], decided).unwrap();
+            chosen.iter().map(|c| c["key"].clone()).collect()
+        };
+        assert_eq!(keys(&BTreeMap::new()), ["product:b"]);
+        let decided = json!({"revision": 0, "decisions": {"/name": "ai"}});
+        let decided = BTreeMap::from([("product:a".to_owned(), decided)]);
+        assert_eq!(keys(&decided), ["product:a", "product:b"]);
+    }
+
+    #[test]
     fn selection_skips_conflicts_and_checks_named_keys() {
+        let selection =
+            |changes: &[Value], keys: &[String]| super::selection(changes, keys, &BTreeMap::new());
         let changes = [
             json!({"key":"product:a","digest":"1","conflict":false}),
             json!({"key":"settings","digest":"2","conflict":true}),

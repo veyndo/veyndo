@@ -9,7 +9,7 @@ import threading
 import time
 import urllib.request
 from urllib.parse import urlsplit, urlunsplit
-from testing.runtime import ROOT, stop
+from testing.runtime import ROOT, await_ready, stop
 
 url = urlsplit(os.environ['DATABASE_URL'])
 assert url.hostname in ('localhost', '127.0.0.1') and url.path.startswith('/commerce_quality_'), 'Isolated loopback database required'
@@ -69,16 +69,7 @@ with log_path.open('w') as log:
         assert 'retrying startup' in log_path.read_text(), 'Actual connection retry was not observed'
         listener.bind(('127.0.0.1', database_port)); listener.listen(); listener.settimeout(.2)
         threading.Thread(target=accept, daemon=True).start()
-        for _ in range(100):
-            assert process.poll() is None, 'Core exited before recovered readiness'
-            try:
-                with urllib.request.urlopen(f'http://127.0.0.1:{http_port}/health', timeout=1) as response:
-                    assert response.status == 200
-                break
-            except OSError:
-                time.sleep(.1)
-        else:
-            raise AssertionError('Core did not become ready after PostgreSQL recovered')
+        await_ready(process, f'http://127.0.0.1:{http_port}', 'PostgreSQL is reachable again')
         request = urllib.request.Request(f'http://127.0.0.1:{http_port}/api/merchant/products', headers={
             'Authorization': 'Bearer ' + os.environ['MERCHANT_TOKEN'], 'x-tenant': 'workshop'})
         with urllib.request.urlopen(request, timeout=5) as response:

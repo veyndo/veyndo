@@ -25,6 +25,7 @@ use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
 use veyndo_orders::store::payment_ledger::order_numbers;
 use veyndo_orders::store::record_lists as orders;
+use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::usage_periods;
@@ -204,14 +205,15 @@ impl ActiveModels {
             .map(ToString::to_string)
     }
 
-    /// The model a lock names, as the lists of the active models show it. A lock is named `<model>@<version>`, with the
-    /// shape of the order's lines after a `+`.
+    /// The model a lock names, as the lists of the active models show it. A lock is named `<model>@<version>`.
     pub(super) fn model_name(&self, lock: Option<&str>) -> Option<ModelName> {
         let (id, version) = lock?.split_once('@')?;
-        self.named(id, version.split('+').next().unwrap_or(version))
+        self.named(id, version)
     }
 
+    /// The version as it was published: after a `+` a lock names the lines or parts of one order, which no reader knows.
     pub(super) fn named(&self, id: &str, version: &str) -> Option<ModelName> {
+        let version = version.split('+').next().unwrap_or(version);
         (!self.unnamed().any(|name| name == id)).then(|| ModelName {
             id: id.into(),
             version: version.into(),
@@ -409,7 +411,12 @@ pub(super) struct Row<T> {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SplitRow {
+    /// The name of the split: its order, or the billed period of one.
+    reference: String,
     pub(super) order_id: String,
+    /// The period of metered use whose payment it divides; none for the price of the order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    period_key: Option<String>,
     pub(super) currency: String,
     currency_scale: i16,
     gross_minor: i64,
@@ -550,12 +557,16 @@ pub(super) fn split_row(
     row: split_list::SplitRecord,
     provider: bool,
 ) -> Row<SplitRow> {
+    let (order, period) = order_of_split(&row.order_id);
+    let (order_id, period_key) = (order.to_owned(), period.map(str::to_owned));
     Row {
         model: active.model_name(row.model_lock.as_deref()),
         actions: offers::split(member, &row),
         record: SplitRow {
             shares: offers::shares(member, &row, provider),
-            order_id: row.order_id,
+            reference: row.order_id,
+            order_id,
+            period_key,
             currency: row.currency,
             currency_scale: row.currency_scale,
             gross_minor: row.gross_minor,
@@ -570,6 +581,7 @@ pub(super) fn split_row(
 /// The amounts of a metered period are for members who may read payments.
 fn without_amounts(row: &mut usage_periods::PeriodRecord) {
     row.total_minor = None;
+    row.paid_minor = None;
     row.positions = None;
 }
 

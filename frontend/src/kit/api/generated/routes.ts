@@ -151,6 +151,7 @@ export const routeSources = {
   "POST /api/developer/modules/{name}/test": "src/developer/modules.rs",
   "POST /api/developer/preview": "src/developer/routes.rs",
   "GET /api/developer/review-page/{id}": "src/developer/reviews.rs",
+  "POST /api/developer/runner/{id}/renew": "src/developer/runner.rs",
   "POST /api/developer/runner/{id}/result": "src/developer/runner.rs",
   "GET /api/developer/schema": "src/developer/routes.rs",
   "POST /api/developer/task": "src/developer/routes.rs",
@@ -225,6 +226,7 @@ export const routeSources = {
   "GET /api/merchant/commerce": "src/routes.rs",
   "PUT /api/merchant/commerce": "src/routes.rs",
   "POST /api/merchant/commerce/agreements": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/agreements/end-part": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/retire-check":
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
@@ -320,6 +322,7 @@ export const routeSources = {
   "GET /api/merchant/commerce/tasks/{profile}/{channel}":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/tools/discover": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/usage/payments": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/usage/units": "src/modular_commerce.rs",
   "GET /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",
   "POST /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",
@@ -512,6 +515,8 @@ export const routeSources = {
   "POST /api/pos/{channel}/{operation}": "src/pos/mod.rs",
   "POST /api/releases": "src/staging/mod.rs",
   "GET /api/releases/{id}": "src/staging/mod.rs",
+  "POST /api/releases/{id}/take-back": "src/staging/mod.rs",
+  "POST /api/releases/{id}/take-back/review": "src/staging/mod.rs",
   "GET /api/runtime": "src/routes.rs",
   "GET /api/runtime/outbox/quarantine": "src/routes.rs",
   "POST /api/runtime/outbox/{id}/retry": "src/routes.rs",

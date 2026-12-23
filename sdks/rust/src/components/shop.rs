@@ -324,6 +324,20 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/usage/payments` · permission `payments.manage`
+    pub async fn post_merchant_commerce_usage_payments(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/usage/payments",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/platform/ai/test` · permission `platform`
     pub async fn post_platform_ai_test(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

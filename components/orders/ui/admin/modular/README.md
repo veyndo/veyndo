@@ -14,6 +14,7 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`record-view.ts`](record-view.ts): Opens a list narrowed to what a figure or an offer line stands for.
 - [`record-i18n.ts`](record-i18n.ts): The words for steps, fields, obligations, states and parties.
 - [`OrderObligationsPanel.tsx`](OrderObligationsPanel.tsx): What an order still owes, in the `admin.order` slot of the order page.
+- [`active-models.ts`](active-models.ts): The models the shop runs, with the names of their offers.
 - [`DynamicModelWorkspace.tsx`](DynamicModelWorkspace.tsx): The promises of a model's offer with the number of their records.
 - [`ActiveBusinessModels.tsx`](ActiveBusinessModels.tsx): Chooses the models the shop runs. They are `activeBusinessModels` in the revisioned commerce settings.
 - [`OffersPanel.tsx`](OffersPanel.tsx): The offers of the shop with the version on sale. A changed product or access term publishes the next version; ending a sale and selling again are the other two steps.

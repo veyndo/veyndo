@@ -37,6 +37,18 @@ type Obligation = {
   } | null;
   actions: Offer[];
 };
+/** A part of the offer the order was sold as. */
+type Part = {
+  part: string;
+  /** What the buyer read; a part a fact added later was never in the cart. */
+  title?: string;
+  lines: string[];
+  state: "waiting" | "running" | "fulfilled" | "ended" | "withdrawn";
+  since?: string;
+  /** The part it ended with. */
+  because?: string;
+  actions: Offer[];
+};
 export type OrderObligations = {
   orderId: string;
   /** Without an agreement nothing is recorded about what the order owes. */
@@ -44,6 +56,8 @@ export type OrderObligations = {
   model: { id: string; version: string; title?: string } | null;
   open: number;
   obligations: Obligation[];
+  /** Only for an offer with several parts. */
+  parts?: Part[];
   create: Offer[];
   withheld: string[];
 };
@@ -77,7 +91,7 @@ export default function OrderObligationsPanel({
   context: { orderId: string };
 }) {
   const { request } = useStudio();
-  const { r, dutyName, dutyState, partyName } = useRecordText();
+  const { r, dutyName, dutyState, partState, partyName } = useRecordText();
   const { m, stateName, modelName } = useModularText();
   const { date } = useLocale();
   const [done, setDone] = useState("");
@@ -92,10 +106,16 @@ export default function OrderObligationsPanel({
     const step = owed?.obligations.find((one) => one.nodeKey === key);
     return step ? dutyName(step.type) : key;
   };
+  const parts = owed?.parts ?? [];
+  const partName = (id: string) => {
+    const part = parts.find((one) => one.part === id);
+    return part?.title ?? modelName(id);
+  };
   const steps = (offers: Offer[], name: string) => (
     <RecordActions
       offers={offers}
       name={name}
+      partName={partName}
       request={request}
       onDone={(step) => {
         setDone(r("done", { step: `${step} (${name})` }));
@@ -110,18 +130,21 @@ export default function OrderObligationsPanel({
       <tr key={step.nodeKey} data-obligation={step.type}>
         <td>
           {dutyName(step.type)}
-          {step.record && (
+          {(step.record || parts.length > 0) && (
             <small className="grid-secondary">
               {[
-                step.record.name,
-                step.record.state && stateName(step.record.state),
+                ...parts
+                  .filter((one) => one.lines.includes(step.nodeKey))
+                  .map((one) => partName(one.part)),
+                step.record?.name,
+                step.record?.state && stateName(step.record.state),
               ]
                 .filter(Boolean)
                 .join(" · ")}
             </small>
           )}
         </td>
-        <td>
+        <td data-label={r("dutyState")}>
           <Badge tone={tone[step.state] ?? "neutral"}>
             {dutyState(step.state)}
           </Badge>
@@ -133,8 +156,8 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td>{partyName(step.debtor)}</td>
-        <td>
+        <td data-label={r("dutyParty")}>{partyName(step.debtor)}</td>
+        <td data-label={r("dutyDue")}>
           {step.dueAt
             ? date(new Date(step.dueAt * 1000).toISOString())
             : r("noDate")}
@@ -146,7 +169,7 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td>
+        <td data-label={r("actions")}>
           {step.actions.length
             ? steps(step.actions, step.record?.name ?? dutyName(step.type))
             : step.state === "ready" && onOrderPage.includes(step.type)
@@ -158,7 +181,7 @@ export default function OrderObligationsPanel({
   };
   const table = (list: Obligation[]) => (
     <div style={{ overflowX: "auto" }}>
-      <table className="vy-pat-table">
+      <table className="vy-pat-table is-cards">
         <thead>
           <tr>
             {[
@@ -177,6 +200,31 @@ export default function OrderObligationsPanel({
         <tbody>{list.map(row)}</tbody>
       </table>
     </div>
+  );
+  const partRow = (one: Part) => (
+    <tr key={one.part} data-part={one.part}>
+      <td>{partName(one.part)}</td>
+      <td>
+        <Badge tone={one.state === "running" ? "accent" : "neutral"}>
+          {partState(one.state)}
+        </Badge>
+        {one.since && (
+          <small className="grid-secondary">
+            {one.because
+              ? r("partSinceWith", {
+                  date: date(one.since),
+                  part: partName(one.because),
+                })
+              : r("partSince", { date: date(one.since) })}
+          </small>
+        )}
+      </td>
+      <td>
+        {one.actions.length
+          ? steps(one.actions, partName(one.part))
+          : r("noStep")}
+      </td>
+    </tr>
   );
   const open = (owed?.obligations.filter(isOpen) ?? []).sort(byUrgency);
   const closed = owed?.obligations.filter((step) => !isOpen(step)) ?? [];
@@ -215,6 +263,24 @@ export default function OrderObligationsPanel({
         ) : (
           <>
             {done && <Notice tone="positive">{done}</Notice>}
+            {parts.length > 0 && (
+              <div style={{ overflowX: "auto" }}>
+                <table className="vy-pat-table" aria-label={r("parts")}>
+                  <thead>
+                    <tr>
+                      {[r("part"), r("dutyState"), r("actions")].map(
+                        (label) => (
+                          <th key={label} scope="col">
+                            {label}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>{parts.map(partRow)}</tbody>
+                </table>
+              </div>
+            )}
             <p>
               {open.length
                 ? r("owedCount", {

@@ -16,7 +16,8 @@ import {
 } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
-import { usePartnerCompanies } from "./partner-companies";
+import EndPartPreview, { END_PART } from "./EndPartPreview";
+import PartnerCompanies from "./PartnerCompanies";
 import { shareRoles, useRecordText } from "./record-i18n";
 import {
   currencyOf,
@@ -29,19 +30,6 @@ import {
   type Offer,
   type OfferField,
 } from "./record-lists";
-
-/** The companies a partner can be; the portal of a company shows the shares that carry its ID. Another reference stays possible. */
-function PartnerCompanies({ id, request }: { id: string; request: RequestFn }) {
-  return (
-    <datalist id={id}>
-      {usePartnerCompanies(request).map((company) => (
-        <option key={company.id} value={company.id}>
-          {company.name}
-        </option>
-      ))}
-    </datalist>
-  );
-}
 
 function Shares({
   field,
@@ -217,6 +205,7 @@ function failureOf(error: unknown): Failure {
 function StepDialog({
   offer,
   name,
+  partName,
   request,
   onClose,
   onDone,
@@ -224,6 +213,7 @@ function StepDialog({
 }: {
   offer: Offer;
   name: string;
+  partName: (part: string) => string;
   request: RequestFn;
   onClose: () => void;
   onDone: () => void;
@@ -234,6 +224,8 @@ function StepDialog({
   const [problems, setProblems] = useState<Record<string, EntryProblem>>({});
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState(false);
+  // Ending a part can take others along, so the member reads what happens before the step can be confirmed.
+  const [known, setKnown] = useState(offer.operation !== END_PART);
   const route = offerRoute(offer);
   const confirm = async () => {
     if (!route || busy) return;
@@ -265,7 +257,7 @@ function StepDialog({
             type="button"
             tone="primary"
             busy={busy}
-            disabled={!route || failure?.stale}
+            disabled={!route || !known || failure?.stale}
             onClick={() => void confirm()}
           >
             {r(busy ? "running" : "confirm")}
@@ -288,6 +280,14 @@ function StepDialog({
         >
           {failure.message}
         </Notice>
+      )}
+      {offer.operation === END_PART && (
+        <EndPartPreview
+          offer={offer}
+          request={request}
+          label={partName}
+          onRead={setKnown}
+        />
       )}
       {offer.fields.map((field) => (
         <StepField
@@ -312,6 +312,7 @@ function StepDialog({
 export default function RecordActions({
   offers,
   name,
+  partName = (part) => part,
   request,
   onDone,
   onStale,
@@ -319,6 +320,8 @@ export default function RecordActions({
   offers: Offer[];
   /** What the steps are about, as the member knows the record. */
   name: string;
+  /** What a part of the offer is called, for a step that names several. */
+  partName?: (part: string) => string;
   request: RequestFn;
   /** A step was recorded; the record has to be read again. */
   onDone: (step: string) => void;
@@ -358,6 +361,7 @@ export default function RecordActions({
         <StepDialog
           offer={chosen}
           name={about(chosen)}
+          partName={partName}
           request={request}
           onClose={() => setChosen(undefined)}
           onDone={() => {

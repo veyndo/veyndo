@@ -256,10 +256,14 @@ assert (
     and other["user"]["email"] not in body
     and "password_hash" not in body
 )
-assert any(
-    e["action"] == "shop.created" and e["shop"] == seed
-    for e in req("/api/platform/audit", headers=oh)["elements"]
-)
+audit = req("/api/platform/audit", headers=oh)["elements"]
+# What was set up is told; who owns the shop and who the first operator is stays in the database.
+assert {
+    e["shop"]: e["details"] for e in audit if e["action"] == "shop.created"
+}.items() >= {seed: {"seedCatalog": True}, empty: {"seedCatalog": False}}.items(), audit
+assert all(
+    e["details"] is None for e in audit if e["action"] == "operator.bootstrap"
+), audit
 check(
     "aggregate APIs expose no customer credentials or private evidence; provisioning is audited"
 )

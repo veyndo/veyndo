@@ -1,6 +1,7 @@
 /** The test bench edits situations, shows what the real module answered and only claims a result for the draft it ran. */
 import { useState } from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -235,7 +236,7 @@ it("adds, completes and removes situations of a pricing rule", () => {
 });
 
 it("edits the module, inputs and situations of the furniture configurator", async () => {
-  const request = vi.fn().mockResolvedValue({
+  const answer = Promise.resolve({
     passed: false,
     examples: [
       {
@@ -249,13 +250,16 @@ it("edits the module, inputs and situations of the furniture configurator", asyn
       },
     ],
   });
+  const request = vi.fn(() => answer);
   const state = edit(furniture(), (props) => (
     <AppConnections {...props} onFlows={() => {}} request={request} />
   ));
-  const source = screen.getByRole("textbox", {
-    name: "Module source",
-    hidden: true,
-  });
+  // The page has hundreds of fields, and a query by role computes the name of each; these ask only the labels and buttons.
+  const source = screen.getByText<HTMLLabelElement>("Module source", {
+    selector: "label",
+  }).control!;
+  const press = (name: string) =>
+    fireEvent.click(screen.getByText(name, { selector: "button" }));
   fireEvent.change(source, {
     target: {
       value: furniturePackage.configuration.wasmSource.replace(
@@ -265,23 +269,14 @@ it("edits the module, inputs and situations of the furniture configurator", asyn
     },
   });
   expect(state.current.configuration!.wasmSource).toContain("i64.const 5800");
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: "Run the test situations",
-      hidden: true,
-    }),
+  press("Run the test situations");
+  // The page shows the answer as soon as it is there.
+  expect(request).toHaveBeenCalledOnce();
+  await act(() => answer);
+  expect(document.querySelector('[aria-label="Result"]')).toHaveTextContent(
+    "Expected€48.00Observed€58.00",
   );
-  await waitFor(() =>
-    expect(screen.getByLabelText("Result")).toHaveTextContent(
-      "Expected€48.00Observed€58.00",
-    ),
-  );
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: "Use the observed result as expected",
-      hidden: true,
-    }),
-  );
+  press("Use the observed result as expected");
   const { examples, ...inputs } = state.current.configuration!.inputs!;
   expect(examples![1].expectedFeeMinor).toBe(5800);
   // Nothing else of the package moves.

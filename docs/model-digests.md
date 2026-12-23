@@ -29,6 +29,7 @@ Python writes some very small and very large numbers differently. [`scripts/test
 | Model | The list `[id, version, entries, instances, exports, parameterBindings, parameterSpecs]` of the compiled model | `ModelRegistry::compile` in [`composition.rs`](../crates/host/src/composition.rs) |
 | Built-in profile | The complete profile, as `GET /store-api/commerce/models` returns it | [`plans.rs`](../src/modular_commerce/plans.rs) |
 | Resolved plan | The plan with an empty `digest` field | [`resolved_plan.rs`](../crates/host/src/resolved_plan.rs) |
+| Parts a purchase took | The definition of the lock behind that agreement: the obligations, edges and terms of the parts the buyer took, `partsTaken` and `soldAs`, the published lock. Its version is the published one with `+parts.1.` and the first 16 digits of the digest of `[digest of the published lock, parts]`. Only an offer with [a choice or a later part](modular-business-models.md#relations-between-the-parts) has such locks. | `taken` in [`relations.rs`](../src/modular_commerce/relations.rs) |
 | Offer version | The model's digest for a first version that states nothing of its own. Every other version: the list `[offer ID, model lock ID, version, parameters]`. `parameters` holds the prices, the terms and, as `translations`, the name and the description of the offer. | `publish_next_offer_in_conn` in [`offers.rs`](../crates/kernel/src/store/offers.rs) |
 | Reviewed model | The digest of the plan. With a name for the offer: the list `[plan digest, translations]`. | `reviewed` in [`offer_texts.rs`](../src/modular_commerce/offer_texts.rs) |
 | Handover bundle | The bundle without its `digest` field | `bundle_digest` in [`autonomous.rs`](../crates/host/src/autonomous.rs) |
@@ -83,6 +84,8 @@ The manifest covers the whole shop, not only what was released. The first releas
 
 *One release with the software version, the capabilities the models on sale need and what it changed: a power tariff as model and offer, and the settings of the shop.*
 
+Taking a release back is a release too. The one that takes `R` back has the ID `R~1`, the one that takes that back `R~2`, and `R~n` always takes back `R~(n-1)`, so each of them exists once. Its manifest has the state of the shop after it like every other.
+
 The content of a unit is stored once per digest, as the exact text the digest is computed from. PostgreSQL refuses a text that does not match its digest.
 
 ### Units of the business model
@@ -93,7 +96,7 @@ The content of a unit is stored once per digest, as the exact text the digest is
 | `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active`. The name and the description are in `parameters`, so a manifest covers them. |
 | `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
 | `price-rule:{name}@{version}` | A price rule the shop registered itself: `name`, `version`, `digest`, the program as text in `source`, `unitSchema`, and `active`, which says whether it takes new quotes. The rules of an app belong to the unit of the app, and those of the host to `software`. |
-| `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks; otherwise the answer is `409` with `/release/origin/{unit}`. |
+| `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks, or that the sandbox changed; otherwise the answer is `409` with `/release/origin/{unit}` or `/release/business/{unit}`. |
 
 Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A model that is priced by a price rule can be released when the live shop has the rule or the same release brings it. A version of a price rule never gets another program: such a release is refused with `409` and `/release/code/{name}@{version}`.
 
@@ -108,3 +111,5 @@ python3 scripts/release_manifest.py --shop <shop> --database-url postgresql://..
 ```
 
 [`scripts/release_manifest.py`](../scripts/release_manifest.py) reads the rows of the shop, builds every unit and computes every digest anew. It uses nothing from the server. It prints one line for each unit that differs, then a JSON report, and exits with `1` when anything differs. `--manifest <id>` checks a certain manifest, `--stored` leaves the live rows out and checks only the history and the stored content. The suite `business_release` runs it after each release and with one changed byte.
+
+`--take-back <id>` reads the manifests before and after the release, the one of the release that took it back and the one before that. It names for each unit of the release whether it is `restored`, `off`, the `next offer`, `decided` by a person or `stays`, and reports every other unit that changed as a difference. The suites `release_take_back` and `business_upgrade` run it.

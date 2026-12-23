@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT o.active AS \"active!\",\n                   coalesce(l.canonical_json #> '{definition,parameters,composedOf}' IS NOT NULL\n                     AND jsonb_path_exists(l.canonical_json #> '{definition,parameters,relations}',\n                       '$[*] ? (@.kind == \"alternative\" || @.kind == \"conditional\")'), false) AS \"open!\"\n            FROM public.kernel_offers o\n            LEFT JOIN public.kernel_model_locks l ON l.tenant = o.tenant AND l.id = o.model_lock_id\n            WHERE o.tenant = $1 AND o.id = $2 AND o.offer_version = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "fe17d1ee41bb72c760f9a062941d4f8faac56791962b85d201ddf40f0e9de282"
+}

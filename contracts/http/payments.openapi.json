@@ -3031,6 +3031,68 @@
           }
         },
         "type": "object"
+      },
+      "CommerceUsagePaymentRecordInput": {
+        "additionalProperties": false,
+        "properties": {
+          "amountMinor": {
+            "description": "In minor units of the currency of the bill.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "paid",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The order, or the subscription, whose use was billed.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "description": "The billed period, such as 2026-12 or 2026-12-24.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "receipt": {
+            "description": "The name of the payment at the bank or provider. The same receipt counts once.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "periodKey",
+          "amountMinor",
+          "receipt",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CommerceUsagePaymentRecordOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "parameters": {
@@ -3467,6 +3529,42 @@
       },
       "output": {
         "$ref": "#/components/schemas/CommerceSplitsRefundOutput"
+      }
+    },
+    {
+      "name": "commerce.usage.payment.record",
+      "description": "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceUsagePaymentRecordInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceUsagePaymentRecordOutput"
       }
     }
   ],

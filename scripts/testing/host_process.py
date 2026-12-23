@@ -9,6 +9,8 @@ import tempfile
 import urllib.error
 import urllib.request
 
+from runtime import READY_SECONDS
+
 ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / 'target/debug/veyndo-host'
 MODULES = ROOT / 'target/debug/veyndo-modules'
@@ -38,7 +40,7 @@ def probe(cwd, binary, *args):
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(child.stdout, selectors.EVENT_READ)
-                assert selector.select(15), 'server did not start'
+                assert selector.select(READY_SECONDS), 'server did not start'
                 line = child.stdout.readline().strip()
             assert line.startswith('veyndo listening on http://127.0.0.1:'), line
             url = line.split()[-1]
@@ -168,6 +170,8 @@ def check():
             probe(cwd, binary, 'dev')
             probe(cwd, binary, '--serve-project', lock)
             run(cwd, binary, '--serve-project', lock, BOOTSTRAP_MODE='migrate', error='empty project')
+            run(cwd, binary, '--serve-project', lock, '--provision', error='empty project')
+            run(cwd, binary, '--serve-project', lock, '--provisions', error='expected')
             run(cwd, binary, 'dev', VEYNDO_PROJECTS_FILE='nothing', error='empty project')
             run(cwd, binary, 'dev', PROCESS_ROLE='app-worker', error='empty project')
         check_local(cwd, spec, lock, frozen)

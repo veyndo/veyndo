@@ -670,7 +670,7 @@ impl PgKernelStore {
             "agreement.amended",
         )
         .await?;
-        // An added obligation whose preconditions were satisfied before is open right away.
+        // An added obligation whose preconditions were satisfied before is open right away, and one left out holds nothing back.
         Self::advance_obligations(&mut *conn, tenant, agreement_id).await?;
         let agreement = Self::get_agreement_in_conn(conn, tenant, agreement_id).await?;
         amendment.state = "accepted".into();

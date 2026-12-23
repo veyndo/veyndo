@@ -2,6 +2,27 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs22 {
+  "commerce.entitlements.grant": {
+    holderId: string;
+    maxUses?: number;
+    orderId: string;
+    paid?: boolean;
+    subjectId: string;
+  } & Record<string, JsonValue>;
+  "commerce.entitlements.transition": {
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
+    id: string;
+    newValidUntil?: number;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.create": {
+    allocationId?: string;
+    depositMinor: number;
+    endsAt?: number;
+    orderId: string;
+    resourceKey: string;
+    startsAt?: number;
+  } & Record<string, JsonValue>;
   "commerce.rentals.transition": {
     action: "handover" | "return_clean" | "claim_damage" | "close";
     damageMinor?: number;
@@ -35,6 +56,13 @@ export interface Inputs22 {
     refundMinor: number;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
+    amountMinor: number;
+    kind: "paid" | "refunded";
+    orderId: string;
+    periodKey: string;
+    receipt: string;
+  };
   "commerce.records.list": {
     after?: string;
     direction?: "asc" | "desc";
@@ -62,11 +90,4 @@ export interface Inputs22 {
     string,
     JsonValue
   >;
-  "commerce.tasks.plan": {
-    channel: "agent" | "storefront" | "admin" | "embed";
-    profileId: string;
-  } & Record<string, JsonValue>;
-  "commerce.tools.discover": { q?: string };
-  "commerce.eis.inspect_project_lock": JsonValue;
-  "commerce.eis.discover_offers": { modelId?: string | null };
 }

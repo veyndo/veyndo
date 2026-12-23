@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Error, Result, State, StatusCode};
+use veyndo_identity::store::shop_reads::actor_names;
 
 /// The page size of a version listing.
 const PAGE: usize = 30;
@@ -15,8 +16,11 @@ pub async fn versions(
     before: Option<i64>,
 ) -> Result<(Vec<Value>, bool)> {
     // Versions are reconstructed from compact rows (`entity_history_states`) in one statement.
-    let rows=sqlx::query!(r#"SELECT s.id AS "id!",s.actor,coalesce(u.name,s.actor) AS "actor_label?",s.source AS "source!",s.reason,s.created_at::text AS "time!",s.before_state IS NOT NULL AS "restorable!",coalesce(s.after_state->'revision',s.after_state->'record'->'revision') AS "revision?" FROM entity_history_states($1,$2,$3,$4,31,true) s LEFT JOIN merchant_users u ON u.id=s.actor ORDER BY s.id DESC"#, t, entity, id, before.unwrap_or(i64::MAX)).fetch_all(&a.db).await?;
-    let elements=rows.iter().take(PAGE).map(|r|json!({"id":r.id,"actor":r.actor,"actorLabel":r.actor_label,"source":r.source,"reason":r.reason,"createdAt":r.time,"revision":r.revision,"hasPrevious":r.restorable})).collect::<Vec<_>>();
+    let rows=sqlx::query!(r#"SELECT s.id AS "id!",s.actor,s.source AS "source!",s.reason,s.created_at::text AS "time!",s.before_state IS NOT NULL AS "restorable!",coalesce(s.after_state->'revision',s.after_state->'record'->'revision') AS "revision?" FROM entity_history_states($1,$2,$3,$4,31,true) s ORDER BY s.id DESC"#, t, entity, id, before.unwrap_or(i64::MAX)).fetch_all(&a.db).await?;
+    let actors: Vec<String> = rows.iter().filter_map(|r| r.actor.clone()).collect();
+    let names = actor_names(a, t, &actors).await?;
+    let label = |actor: &Option<String>| actor.as_ref().map(|a| names.get(a).unwrap_or(a).clone());
+    let elements=rows.iter().take(PAGE).map(|r|json!({"id":r.id,"actor":r.actor,"actorLabel":label(&r.actor),"source":r.source,"reason":r.reason,"createdAt":r.time,"revision":r.revision,"hasPrevious":r.restorable})).collect::<Vec<_>>();
     Ok((elements, rows.len() > PAGE))
 }
 

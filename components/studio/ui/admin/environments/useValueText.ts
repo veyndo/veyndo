@@ -9,6 +9,8 @@ import {
   usePromiseText,
 } from "../../../../orders/ui/admin/modular/promise-i18n";
 import { useModularText } from "../../../../orders/ui/admin/modular/modular-i18n";
+import { useMergeText } from "../../../../../frontend/src/shared/i18n/merge-i18n";
+import { documentKind } from "./release-units";
 import { useReleaseText } from "./release-units-i18n";
 import { fieldWords, valueWords } from "./release-values-i18n";
 import type { Step, ValueChange } from "./release-values";
@@ -20,7 +22,14 @@ const fields = (value: unknown): Fields => (value ?? {}) as Fields;
 /** Fields that only group others; the names inside them say what they hold. */
 const GROUPS = new Set(["values", "parameters", "commitments", "tariff"]);
 /** Amounts settings keep in the major unit. */
-const PRICES = new Set(["price", "freeAbove"]);
+const PRICES = new Set([
+  "price",
+  "list_price",
+  "regulation_price",
+  "amount",
+  "freeAbove",
+]);
+const PERCENT = new Set(["rate", "defaultRate", "tax_rate"]);
 
 /** The usage and purchase lines of a model or an offer, which name the positions of its other terms. */
 function linesOf(unit: unknown): Line[] {
@@ -35,15 +44,26 @@ function linesOf(unit: unknown): Line[] {
     : [];
 }
 
+/** What a shop calls its languages and writes its prices in, as the server states it beside its units. */
+export type ShopTerms = {
+  mainLocale?: string | null;
+  currency?: string;
+  /** The locales by the ids texts are stored under. */
+  languages?: Record<string, string>;
+};
+
 /** The words for the changes between two states of one unit. */
 export function useValueText(
+  key: string,
   before: unknown,
   after: unknown,
-  mainLocale: string,
+  shop: ShopTerms,
 ) {
+  const mainLocale = shop.mainLocale ?? "";
   const { locale, number } = useReleaseText();
   const { modelName } = useModularText();
   const { promise, lineName, term } = usePromiseText();
+  const { member } = useMergeText();
   const at = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[locale];
   const word = (
     list: Record<string, readonly [string, string, string, string]>,
@@ -82,9 +102,11 @@ export function useValueText(
     if (parent === "activeBusinessModels" || parent === "composedOf")
       return modelName(name);
     if (parent === "rates") return named("region", name);
-    if (parent === "translations") return named("language", name);
+    if (parent === "translations")
+      return named("language", shop.languages?.[name] ?? name);
     return (
       word(fieldWords, name) ??
+      member(documentKind(key), name) ??
       (ownName(entry) || (/^\d+$/.test(name) ? number(+name + 1) : name))
     );
   };
@@ -105,9 +127,13 @@ export function useValueText(
     const name = names.at(-1) ?? "";
     const parent = names.at(-2) ?? "";
     const { currencies } = fields(side === "before" ? before : after);
-    const currency = [beside.currency, fields(currencies).pricingCurrency].find(
-      (code): code is string => typeof code === "string",
-    );
+    const currency = [
+      beside.currency,
+      fields(currencies).pricingCurrency,
+      fields(fields(side === "before" ? before : after).extra).priceCurrency,
+      shop.currency,
+    ].find((code): code is string => typeof code === "string");
+    const share = name === "amount" && beside.kind === "percentage";
     const text = (one: unknown): string => {
       if (one === undefined || one === null) return valueWords.none[at];
       if (typeof one === "boolean") return valueWords[one ? "yes" : "no"][at];
@@ -116,15 +142,15 @@ export function useValueText(
       if (typeof one === "number") {
         if (currency && /Minor$|^minorPer/.test(name))
           return formatMinorUnits(one, currency, locale);
-        if (currency && PRICES.has(name))
+        if (currency && PRICES.has(name) && !share)
           return formatMinorUnits(
             Math.round(one * 10 ** minorUnitDigits(currency)),
             currency,
             locale,
           );
+        if (share) return `${number(one)} %`;
         if (/Bps$/.test(name)) return `${number(one / 100)} %`;
-        if (parent === "rates" || name === "rate" || name === "defaultRate")
-          return `${number(one)} %`;
+        if (parent === "rates" || PERCENT.has(name)) return `${number(one)} %`;
         return number(one);
       }
       if (typeof one !== "string") return JSON.stringify(one);

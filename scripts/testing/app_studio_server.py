@@ -86,17 +86,18 @@ class Studio:
 
 
 @contextmanager
-def runner(base, tenant=None):
-    """The real runner, waiting for work; it needs Docker and the browser driver."""
+def runner(base, tenant=None, **more):
+    """The real runner, waiting for work; it needs the browser driver and Docker, or another builder named in `more`."""
     command = [sys.executable, str(ROOT / 'scripts/glass_qa_runner.py'), '--base', base, '--watch', '1']
     with artifact_path('app-studio-runner.log').open('a') as log:
         process = subprocess.Popen(command + (['--tenant', tenant] if tenant else []), cwd=ROOT, stdout=log, stderr=log,
-                                   start_new_session=True)
+                                   env={**os.environ, **more}, start_new_session=True)
         try:
             yield process
         finally:
-            # The runner starts Node, which would outlive its parent.
-            os.killpg(process.pid, signal.SIGTERM)
+            # The runner starts Node, which would outlive its parent. A suite may have stopped both already.
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
             process.wait(timeout=20)
 
 

@@ -1,0 +1,94 @@
+/** What ending one part of an order would do, read from the server before anything happens: the parts that go with it and the money that goes back. */
+import { useEffect } from "react";
+import { Notice, Spinner, Stack } from "../../../../../frontend/src/kit/ui";
+import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useRecordText } from "./record-i18n";
+import { offerRoute, type Offer } from "./record-lists";
+
+export const END_PART = "commerce.parts.end";
+
+type Ending = {
+  parts: {
+    part: string;
+    effect: "withdrawn" | "ended";
+    because: string | null;
+    amountMinor: number;
+  }[];
+  /** Money the shop owes back now, and what is taken off an amount nobody has paid. */
+  refundMinor: number;
+  creditMinor: number;
+  currency: string;
+  /** Nothing is left of the order afterwards. */
+  whole: boolean;
+  /** Goods the buyer has and has to send back. */
+  coming: unknown[];
+};
+
+export default function EndPartPreview({
+  offer,
+  request,
+  label,
+  onRead,
+}: {
+  offer: Offer;
+  request: RequestFn;
+  /** What the buyer read for a part. */
+  label: (part: string) => string;
+  /** Whether the answer is there, so that the step can be confirmed. */
+  onRead: (known: boolean) => void;
+}) {
+  const { r } = useRecordText();
+  const { locale } = useLocale();
+  const read = useRead<Ending>(request, offerRoute(offer), {
+    body: { ...offer.arguments, preview: true },
+  });
+  const ending = read.status === "error" ? undefined : read.data;
+  const known = !!ending;
+  useEffect(() => onRead(known), [known, onRead]);
+  if (read.status === "error") {
+    const { diagnostic = "", message } = read.error as Error & {
+      diagnostic?: string;
+    };
+    return (
+      <Notice tone="danger" title={r("notEnded")}>
+        {diagnostic === "returnFirst"
+          ? r("partIsOut")
+          : diagnostic.startsWith("The payment of this order is still open")
+            ? r("endUnpaid")
+            : message}
+      </Notice>
+    );
+  }
+  if (!ending) return <Spinner label={r("readingEnd")} />;
+  const money = (minor: number) =>
+    formatMinorUnits(minor, ending.currency, locale);
+  return (
+    <Stack gap="3">
+      <ul>
+        {ending.parts.map(({ part, effect, because, amountMinor }) => (
+          <li key={part}>
+            {r(effect === "withdrawn" ? "partGoes" : "partStops", {
+              part: label(part),
+              amount: money(amountMinor),
+            })}
+            {because && ` ${r("partBecause", { part: label(because) })}`}
+          </li>
+        ))}
+      </ul>
+      <p>
+        <strong>
+          {ending.refundMinor > 0
+            ? r("endRefund", { amount: money(ending.refundMinor) })
+            : r("endNoRefund")}
+        </strong>
+        {ending.creditMinor > 0 &&
+          ` ${r("endCredit", { amount: money(ending.creditMinor) })}`}
+      </p>
+      {ending.coming.length > 0 && <p>{r("endComing")}</p>}
+      {ending.whole && <Notice tone="warning">{r("endWhole")}</Notice>}
+    </Stack>
+  );
+}

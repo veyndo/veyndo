@@ -2,11 +2,8 @@
 import { useState } from "react";
 import { Button, Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
-import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
-import {
-  DynamicModelWorkspace,
-  type DynamicModelSummary,
-} from "./DynamicModelWorkspace";
+import { useActiveModels } from "./active-models";
+import { DynamicModelWorkspace } from "./DynamicModelWorkspace";
 import { useModularText, type BusinessViewId } from "./modular-i18n";
 import RecordDirectory from "./RecordDirectory";
 import type { RecordKind } from "./record-lists";
@@ -43,10 +40,7 @@ export default function BusinessObjectsView({
   onOrder?: (id: string) => void;
 }) {
   const { m, viewName, viewHint } = useModularText();
-  const active = useRead<{ models: DynamicModelSummary[] }>(
-    request,
-    "/api/merchant/commerce/models/active",
-  );
+  const active = useActiveModels(request);
   // The line whose records were asked for: its list starts over with that model.
   const [asked, setAsked] = useState<{
     kind: RecordKind;
@@ -55,7 +49,7 @@ export default function BusinessObjectsView({
   }>();
   // A step in one list can move another: a slot reserved from a resource is a new reservation.
   const [changes, setChanges] = useState(0);
-  const models = active.data?.models ?? [];
+  const { models } = active;
   const promised = models.some((model) =>
     model.offerPlan?.lines?.some((line) =>
       views[view].commitments.includes(line.commitment),

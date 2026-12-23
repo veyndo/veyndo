@@ -134,7 +134,7 @@ fn differing(path: &str, old: Option<&Value>, new: Option<&Value>, found: &mut V
     }
 }
 
-/// What a changed model, offer, pool or the settings set anew, compared with what the live shop has or sells now.
+/// What a changed model, offer, pool, product, promotion or the settings set anew, compared with what the shop has or sells now.
 fn values(change: &Value, main: &str) -> Vec<String> {
     let key = change["key"].as_str().unwrap_or_default();
     let new = change["before"].is_null();
@@ -146,7 +146,7 @@ fn values(change: &Value, main: &str) -> Vec<String> {
     if old.is_null()
         || !matches!(
             key.split(':').next(),
-            Some("model" | "offer" | "pool" | "settings")
+            Some("model" | "offer" | "pool" | "product" | "promotion" | "settings")
         )
     {
         return Vec::new();
@@ -155,6 +155,14 @@ fn values(change: &Value, main: &str) -> Vec<String> {
     let part = |side: &Value| {
         if key.starts_with("offer:") {
             return json!({"parameters": side["parameters"], "active": side["active"]});
+        }
+        if key.starts_with("product:") {
+            // Exact prices repeat their numbers, and nobody sets when a product was made.
+            let mut product = side.clone();
+            if let Some(fields) = product.as_object_mut() {
+                fields.retain(|name, _| !name.ends_with("_decimal") && name != "created_at");
+            }
+            return product;
         }
         if !key.starts_with("model:") || side["definition"].is_null() {
             return side.clone();

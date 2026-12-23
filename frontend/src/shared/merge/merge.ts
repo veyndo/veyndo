@@ -2,7 +2,18 @@
 import tables from "../../../../fixtures/document-identity.json";
 /** The kinds of document the shared identity table describes. */
 export type DocumentKind =
-  "app" | "page" | "flow" | "rule" | "promotion" | "channel" | "record";
+  | "app"
+  | "page"
+  | "flow"
+  | "rule"
+  | "promotion"
+  | "channel"
+  | "record"
+  | "product"
+  | "category"
+  | "settings"
+  | "company"
+  | "whole";
 /** A place both sides changed. The person's value stays unless `accepted` gives it to the proposal. */
 export type Conflict = {
   pointer: string;
@@ -10,6 +21,8 @@ export type Conflict = {
   human: unknown;
   ai: unknown;
   accepted: boolean;
+  /** A price, a tax or an agreement: such a place is never put together from two sides. */
+  terms?: boolean;
 };
 /** One document of a proposal as it meets the version that is saved now. */
 export type Met = {
@@ -33,6 +46,16 @@ export type Decisions = Record<
 >;
 /** The places given to the proposal, by document key. */
 export type Accepted = Record<string, string[]>;
+/** The same choices with these places of one document given to the proposal, or left with the person's value. */
+export const given = (
+  accepted: Accepted,
+  key: string,
+  pointers: string[],
+  other: boolean,
+): Accepted => {
+  const others = (accepted[key] ?? []).filter((one) => !pointers.includes(one));
+  return { ...accepted, [key]: other ? [...others, ...pointers] : others };
+};
 /** The documents of a refusal that waits for a person, or undefined for every other failure. */
 export function openDocuments(error: unknown): Met[] | undefined {
   const documents = (error as { documents?: Met[] } | null)?.documents;

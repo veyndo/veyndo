@@ -5,6 +5,7 @@
 use super::metering::{bill_due_period, hold_meters};
 use super::{host_kernel_registry, kernel_store_for_app, map_kernel_err};
 use crate::foundation::App;
+use crate::ports::orders_kernel::parts::never_used;
 use std::future::Future;
 use std::pin::Pin;
 use veyndo::tenant_scope::{Scope, scoped};
@@ -137,7 +138,11 @@ async fn close_period(a: &App, shop: &str) -> Result<bool> {
                 .await
                 .map_err(map_kernel_err)?;
         // Whoever cancels or withdraws an order owes no base fee for the days it stood; usage somebody measured stays owed.
-        if claim == PeriodClaim::Last && deadlines::is_over(&mut tx, shop, &agreement.id).await? {
+        // The same holds for a metered part that was withdrawn before anything was measured.
+        if claim == PeriodClaim::Last
+            && (deadlines::is_over(&mut tx, shop, &agreement.id).await?
+                || never_used(&mut tx, shop, &agreement).await?)
+        {
             claim = PeriodClaim::Ended;
         }
         if !matches!(claim, PeriodClaim::NotYet | PeriodClaim::Ended) {

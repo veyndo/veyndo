@@ -32,7 +32,7 @@ from testing import offline  # noqa: E402
 from testing.app_approval import consent  # noqa: E402
 from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402
 from testing.mail_contracts.wire import SMTP  # noqa: E402
-from testing.runtime import artifact_path, browser_driver, require_fresh_binary, serve, stop  # noqa: E402
+from testing.runtime import artifact_path, await_ready, browser_driver, require_fresh_binary, serve, stop  # noqa: E402
 from testing.self_hosted_steps import Installation  # noqa: E402
 
 BINARY = ROOT / 'target/debug/veyndo'
@@ -119,16 +119,11 @@ def start_connectors(env, log):
         'CONNECTOR_SECRET_KEY': __import__('base64').urlsafe_b64encode(secrets.token_bytes(32)).decode(),
         # Plain SMTP to loopback is a test switch of the Email app; a real mail server needs TLS and EMAIL_SMTP_HOSTS.
         'EMAIL_TEST_SMTP': '1'})
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        assert process.poll() is None, 'The connector service stopped during its start'
-        try:
-            urllib.request.urlopen(env['CONNECTOR_SERVICE_URL'] + '/health', timeout=2).close()
-            return process
-        except OSError:
-            time.sleep(.2)
-    stop(process)
-    raise AssertionError('The connector service did not become ready')
+    try:
+        return await_ready(process, env['CONNECTOR_SERVICE_URL'], 'the connector service')
+    except BaseException:
+        stop(process)
+        raise
 
 
 class Verifier:

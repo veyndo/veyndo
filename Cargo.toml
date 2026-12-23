@@ -184,6 +184,7 @@ tower = { version = "0.5.3", features = ["util"] }
 x25519-dalek = { version = "2", default-features = false, features = ["static_secrets", "zeroize"] }
 
 [dev-dependencies]
+proptest.workspace = true
 veyndo-port-contracts = { path = "crates/port-contracts" }
 
 [profile.release]

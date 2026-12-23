@@ -177,6 +177,10 @@ pub async fn validate_settings_release(
     let previous = decode(previous.clone())?;
     currency_guard(guards, tx, t, &previous.currencies, &next.currencies).await?;
     guard(guards, tx, t, &previous, &next, None).await?;
+    let kept = |id: &str| next.customer_groups.iter().any(|group| group.id == id);
+    if !previous.customer_groups.iter().all(|group| kept(&group.id)) {
+        group_guard(tx, t, &previous, &next).await?;
+    }
     let tax_ids = next.taxes.iter().map(|v| v.id.clone()).collect::<Vec<_>>();
     if settings::tax_class_stranded(tx, t, &tax_ids).await? {
         return Err(bad("Tax class is assigned to products"));

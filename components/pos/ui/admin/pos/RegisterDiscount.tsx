@@ -3,6 +3,7 @@ import { Field, TextInput } from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { inputMinor } from "./pos-model";
 import { usePosText } from "./pos-i18n";
 import type { useRegister } from "./useRegister";
@@ -13,6 +14,7 @@ export default function RegisterDiscount({
 }) {
   const t = usePosText();
   const { locale } = useLocale();
+  const { rate } = useMeasures();
   const [kind, setKind] = useState("percent");
   const [value, setValue] = useState("");
   const [reason, setReason] = useState("");
@@ -67,7 +69,7 @@ export default function RegisterDiscount({
               onClick={() => setValue(String(n))}
               aria-pressed={value === String(n)}
             >
-              {n}%
+              {rate(n)}
             </button>
           ))}
         </div>

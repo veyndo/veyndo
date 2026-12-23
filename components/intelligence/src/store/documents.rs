@@ -32,7 +32,7 @@ struct SourceDecision {
 
 /// Rebuilds the chunks of a source from its content and translations; returns how many were written.
 pub async fn chunks(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    c: &mut sqlx::PgConnection,
     t: &str,
     id: &str,
     source: &Source,
@@ -42,13 +42,13 @@ pub async fn chunks(
         t,
         id
     )
-    .execute(&mut **tx)
+    .execute(&mut *c)
     .await?;
     let mut position = 0;
     for (locale, text) in source.texts() {
         for chunk in text.chars().collect::<Vec<_>>().chunks(1200) {
             sqlx::query!("INSERT INTO knowledge_chunks(tenant,document_id,position,text,locale) VALUES($1,$2,$3,$4,$5)",
-                t, id, position as i32, chunk.iter().collect::<String>(), locale).execute(&mut **tx).await?;
+                t, id, position as i32, chunk.iter().collect::<String>(), locale).execute(&mut *c).await?;
             position += 1;
         }
     }

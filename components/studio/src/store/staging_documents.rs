@@ -1,5 +1,6 @@
 //! Knowledge documents/chunks clone and publish with their source provenance; publication visibility is a reviewed unit.
 use crate::domain::views::Identified;
+use crate::ports::ReleasePath;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use veyndo_core::document::{lenient, view};
@@ -9,6 +10,15 @@ use veyndo_intelligence::store::staging as knowledge;
 
 /// The release transaction of a staging shop.
 pub type Tx<'a> = sqlx::Transaction<'a, sqlx::Postgres>;
+
+/// Lets a transaction wait only briefly for the locks of others. A look at a shop that is being written comes back later
+/// instead of holding up whoever waits behind it.
+pub async fn limit_waiting(tx: &mut Tx<'_>) -> Result<()> {
+    sqlx::query_scalar!("SELECT set_config('lock_timeout','3s',true)")
+        .fetch_one(&mut **tx)
+        .await?;
+    Ok(())
+}
 
 /// Copies the live knowledge sources and their chunks into a staging shop and rebuilds its relations.
 pub async fn clone_sources(tx: &mut Tx<'_>, live: &str, stage: &str) -> Result<()> {
@@ -72,7 +82,8 @@ struct StagedSource {
 }
 
 /// Publishes one reviewed source with its chunks and relations into the live shop.
-pub async fn publish(tx: &mut Tx<'_>, live: &str, stage: &str, id: &str, v: &Value) -> Result<()> {
+pub async fn publish(tx: &mut Tx<'_>, shops: ReleasePath<'_>, id: &str, v: &Value) -> Result<()> {
+    let live = shops.live;
     let source: StagedSource = view(v);
     let incomplete = || {
         Error(
@@ -84,7 +95,7 @@ pub async fn publish(tx: &mut Tx<'_>, live: &str, stage: &str, id: &str, v: &Val
     let content_hash = source.content_hash.as_deref().ok_or_else(incomplete)?;
     knowledge::publish_source(
         tx,
-        (live, stage, id),
+        (live, shops.stage(), id),
         &knowledge::PublishedSource {
             product_id: source.product_id.as_deref(),
             title,
