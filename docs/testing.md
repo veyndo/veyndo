@@ -970,7 +970,7 @@ the packages in `frontend/` and a `TMPDIR` that Docker can mount:
   runaway programs, plays recorded answers of `qwen3.6:35b` through the server and shows that
   the author of a program cannot change its examples. Two runners then share the queue: a slow one
   that reports itself keeps its job, a killed one loses it after two minutes, and one that never
-  reports keeps it for fifteen.
+  reports, or whose server does not know the report, keeps it for fifteen.
 - `testing/app_release_reviews` runs the five reviews over real builds in Chromium. It spoils a
   build in one way per role, leaves out each role in turn, changes a reviewed version, lets
   another model judge, and refuses foreign, incomplete or wrongly signed measurements.

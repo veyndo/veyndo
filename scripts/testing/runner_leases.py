@@ -1,4 +1,4 @@
-"""How long a runner of App Studio keeps a job: as long as it reports itself alive, two minutes after its last report, and fifteen minutes when it never reports. Two real runners share the queue; their builders are recorded, so no container is started."""
+"""How long a runner of App Studio keeps a job: as long as it reports itself alive, two minutes after its last report, and fifteen minutes when it never reports or the server does not know the report. Two real runners share the queue; their builders are recorded, so no container is started."""
 import json
 import os
 import signal
@@ -6,13 +6,16 @@ import socketserver
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .app_reviews import claimed, finish, signed
 from .app_studio_server import runner
 from .database import _execute as sql
 from .hook_waiting import BUILD, STOPPED
+from .runtime import artifact_path
 
 # A runner reports every quarter of the time one report holds its job.
 HELD, REPORT = 120, 30
@@ -65,6 +68,41 @@ class Builder:
         self.server.server_close()
 
 
+@contextmanager
+def without_reports(base):
+    """The server as a release without the report answers it: that call goes to an address the server does not know. Yields its address and the answers."""
+    answers = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            report = self.path.endswith('/renew')
+            request = urllib.request.Request(base + self.path + ('-unknown' if report else ''),
+                                             data=self.rfile.read(int(self.headers['Content-Length'])),
+                                             headers={k: v for k, v in self.headers.items() if k.lower() in ('content-type', 'x-tenant', 'x-glass-runner-signature')})
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    status, raw = response.status, response.read()
+            except urllib.error.HTTPError as error:
+                status, raw = error.code, error.read()
+            if report:
+                answers.append(status)
+            self.send_response(status)
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f'http://127.0.0.1:{server.server_port}', answers
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def until(what, seconds, found):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
@@ -107,6 +145,10 @@ def verify(api, database):
         found = job(tenant)
         return found if found and found['state'] == 'running' else None
 
+    def said(work):
+        lines = artifact_path('app-studio-runner.log').read_text().splitlines()
+        return [json.loads(line)['event'] for line in lines if work in line]
+
     shop = api.owner('leases')
     tenant = shop['tenant']
 
@@ -139,6 +181,20 @@ def verify(api, database):
         finish(api.base, work, STOPPED, expected=409)
         finish(api.base, again, STOPPED)
     print('PASS a runner that never reports keeps its job for fifteen minutes; a report is signed, names its lease and brings back no job that was lost')
+
+    # A server without the report: the runner asks once, keeps the job for its first lease and reports no trouble.
+    with tempfile.TemporaryDirectory() as folder, without_reports(api.base) as (older, answers):
+        builder = Builder(folder, 'older', held=True)
+        try:
+            with queued(api, shop, 'older'), runner(older, tenant, GLASS_BUILD_SOCKET=builder.socket, GLASS_QA_RUNNER_ID='newer'):
+                until('the runner at work', 60, lambda: builder.builds)
+                assert job(tenant)['left'] > 800, job(tenant)
+                builder.release.set()
+                until('its result', 20, lambda: 'hook_build' in said(job(tenant)['id']))
+        finally:
+            builder.close()
+    assert len(answers) == 1 and said(job(tenant)['id']) == ['hook_build'], (answers, said(job(tenant)['id']))
+    print('PASS a runner beside a server that does not know the report works as before and reports no trouble')
 
     # Two real runners: the first works slowly, the second asks for work all the time.
     with tempfile.TemporaryDirectory() as folder:

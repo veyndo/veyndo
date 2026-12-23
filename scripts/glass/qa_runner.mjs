@@ -225,8 +225,9 @@ async function reportAlive(work) {
     const timer = setInterval(() => renew().catch(() => {}), (leaseSeconds * 1000) / 4);
     return () => clearInterval(timer);
   } catch (error) {
-    // Without a report, as with a server that does not know the call, the job stays here for its whole first lease.
-    if (error.status !== 404) say({ event: "waiting", runId: work.id, error: String(error.message ?? error).slice(0, 400) });
+    // Without a report the job stays here for its whole first lease. A server that does not know the call refuses it with
+    // 403, as it does every address without a registered permission; a wrong key would be 401.
+    if (error.status !== 403) say({ event: "waiting", runId: work.id, error: String(error.message ?? error).slice(0, 400) });
     return () => {};
   }
 }
