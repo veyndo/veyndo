@@ -12,6 +12,9 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`PlatformMoves.tsx`](PlatformMoves.tsx): The key of this installation, shops that arrive and shops that leave.
 - [`move-api.ts`](move-api.ts): Sends the archive of a shop in pieces and starts its check.
 - [`PlatformShops.tsx`](PlatformShops.tsx): Searchable shop directory and server-validated provisioning form.
+- [`ShopStatus.tsx`](ShopStatus.tsx): The state of a shop in words, also while it moves between two installations.
+- [`PlatformProtocol.tsx`](PlatformProtocol.tsx), [`protocol-details.ts`](protocol-details.ts): The recorded operator actions and their details in words. The server passes no details on for a move, a new shop and the AI providers; the view says so.
+- [`limit-words.ts`](limit-words.ts): The words of the limits and cache scopes, shared by the controls and the protocol.
 - [`PlatformSignIn.tsx`](PlatformSignIn.tsx): Personal sign-in verifies the current operator grant before retaining a browser session.
 - [`platform-api.ts`](platform-api.ts): Tenant-independent operator API; credentials stay in the current browser session.
 

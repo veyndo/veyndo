@@ -1,12 +1,10 @@
 /** Searchable shop directory and server-validated provisioning form. */
 import { storefrontURL } from "../shared/api/shop-scope";
-import { useControlText } from "../shared/i18n/control-i18n";
 import { useState } from "react";
 import { useLocale } from "../shared/i18n/i18n";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
 import {
-  Badge,
   Button,
   Card,
   Checkbox,
@@ -14,21 +12,15 @@ import {
   Field,
   LinkButton,
   TextInput,
-  type Tone,
 } from "../kit/ui";
 import Icon from "../shared/ui/Icon";
 import type { Shop, ShopPage } from "./platform-api";
+import { ShopStatusBadge } from "./ShopStatus";
 export type NewShop = {
   id: string;
   name: string;
   ownerEmail: string;
   seedCatalog: boolean;
-};
-/** Lifecycle status tones shared by the directory and the dossier. */
-export const statusTone: Record<Shop["status"], Tone> = {
-  active: "positive",
-  paused: "warning",
-  archived: "danger",
 };
 export function CreateShop({
   busy,
@@ -120,7 +112,6 @@ export default function PlatformShops({
   const t = usePlatformText(),
     a = usePlatformAIText(),
     { number } = useLocale();
-  const c = useControlText();
   const [search, setSearch] = useState("");
   return (
     <>
@@ -159,7 +150,7 @@ export default function PlatformShops({
                   <h2>{s.name}</h2>
                   <code>{s.id}</code>
                 </div>
-                <Badge tone={statusTone[s.status]}>{c(s.status)}</Badge>
+                <ShopStatusBadge status={s.status} />
               </div>
               <dl className="platform-shop-stats">
                 {(

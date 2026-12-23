@@ -753,6 +753,96 @@ const rows = {
     "Estado de tienda cambiado",
     "État de la boutique modifié",
   ],
+  "action.shop.move_started": [
+    "Move to another installation started",
+    "Umzug zu einer anderen Installation begonnen",
+    "Traslado a otra instalación iniciado",
+    "Déménagement vers une autre installation commencé",
+  ],
+  "action.shop.move_packed": [
+    "Archive of the shop is ready",
+    "Archiv des Shops ist fertig",
+    "Archivo de la tienda preparado",
+    "Archive de la boutique prête",
+  ],
+  "action.shop.move_cancelled": [
+    "Move taken back",
+    "Umzug zurückgenommen",
+    "Traslado anulado",
+    "Déménagement annulé",
+  ],
+  "action.shop.moved": [
+    "Shop handed over to the other installation",
+    "Shop an die andere Installation übergeben",
+    "Tienda entregada a la otra instalación",
+    "Boutique remise à l’autre installation",
+  ],
+  "action.shop.move_deleted": [
+    "Copy left behind deleted",
+    "Zurückgebliebene Kopie gelöscht",
+    "Copia restante eliminada",
+    "Copie restante supprimée",
+  ],
+  "action.shop.move_arrived": [
+    "Shop arrived from another installation",
+    "Shop von einer anderen Installation angekommen",
+    "Tienda llegada desde otra instalación",
+    "Boutique arrivée d’une autre installation",
+  ],
+  "action.shop.move_opened": [
+    "Arrived shop opened",
+    "Angekommener Shop geöffnet",
+    "Tienda trasladada abierta",
+    "Boutique arrivée ouverte",
+  ],
+  "action.shop.move_discarded": [
+    "Arrival discarded",
+    "Ankunft verworfen",
+    "Llegada descartada",
+    "Arrivée abandonnée",
+  ],
+  "action.ai.updated": [
+    "AI providers changed",
+    "KI-Anbieter geändert",
+    "Proveedores de IA cambiados",
+    "Fournisseurs d’IA modifiés",
+  ],
+  "status.leaving": [
+    "Preparing to move",
+    "Bereitet den Umzug vor",
+    "Prepara el traslado",
+    "Prépare le déménagement",
+  ],
+  "status.moving": [
+    "Frozen for the move",
+    "Für den Umzug eingefroren",
+    "Congelada por el traslado",
+    "Gelée pour le déménagement",
+  ],
+  "status.moved": ["Moved away", "Umgezogen", "Trasladada", "Déménagée"],
+  "status.arriving": ["Arriving", "Kommt an", "En llegada", "En arrivée"],
+  statusMoves: [
+    "The shop is moving between two installations. Its state changes with the move; you follow it under “Moving shops”.",
+    "Der Shop zieht zwischen zwei Installationen um. Sein Status ändert sich mit dem Umzug; du verfolgst ihn unter „Umziehende Shops“.",
+    "La tienda se traslada entre dos instalaciones. Su estado cambia con el traslado; puedes seguirlo en «Tiendas en traslado».",
+    "La boutique déménage entre deux installations. Son état change avec le déménagement ; suivez-le sous « Boutiques en déménagement ».",
+  ],
+  "detail.scope": ["Emptied", "Geleert", "Vaciado", "Vidé"],
+  "detail.id": ["ID", "ID", "ID", "ID"],
+  "detail.event": ["Event", "Ereignis", "Evento", "Événement"],
+  "detail.released": [
+    "Released events",
+    "Freigegebene Ereignisse",
+    "Eventos liberados",
+    "Événements libérés",
+  ],
+  "detail.reason": ["Reason", "Begründung", "Motivo", "Motif"],
+  detailsKept: [
+    "Not shown here",
+    "Werden hier nicht gezeigt",
+    "No se muestran aquí",
+    "Non affichés ici",
+  ],
   "action.shop.quota_changed": [
     "Quotas changed",
     "Kontingente geändert",
@@ -797,15 +887,10 @@ export function usePlatformOperationsText() {
       rows[key][index],
     );
 }
+type Action<W> = W extends `action.${infer A}` ? A : never;
 /** Whether a recorded action has its own label. */
 export function isPlatformAction(
   action: string,
-): action is
-  | "shop.status_changed"
-  | "shop.quota_changed"
-  | "shop.rate_limits_changed"
-  | "cache.purged"
-  | "outbox.replayed"
-  | "outbox.replayed_shop" {
+): action is Action<PlatformOperationsWord> {
   return `action.${action}` in rows;
 }

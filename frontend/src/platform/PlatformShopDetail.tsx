@@ -10,7 +10,8 @@ import {
   type Shop,
 } from "./platform-api";
 import { TrafficTable } from "./PlatformInfrastructure";
-import { statusTone } from "./PlatformShops";
+import { movesNow, ShopStatusBadge } from "./ShopStatus";
+import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
 import {
   Badge,
@@ -32,7 +33,8 @@ export default function PlatformShopDetail({
   onChanged: () => void;
 }) {
   const { co } = useCompanyText();
-  const c = useControlText(),
+  const o = usePlatformOperationsText(),
+    c = useControlText(),
     t = usePlatformText(),
     a = usePlatformAIText(),
     { date, locale } = useLocale();
@@ -76,7 +78,7 @@ export default function PlatformShopDetail({
             <h2>{data.name}</h2>
             <code>{data.id}</code>
           </div>
-          <Badge tone={statusTone[data.status]}>{c(data.status)}</Badge>
+          <ShopStatusBadge status={data.status} />
         </div>
         <dl className="platform-shop-stats">
           <div>
@@ -112,19 +114,25 @@ export default function PlatformShopDetail({
         </div>
       </Card>
       <Card title={a("lifecycle")} level={2}>
-        <p className="platform-muted">{c("lifecycleHint")}</p>
-        <div className="platform-form-actions platform-start">
-          {data.status === "active" ? (
-            <Button onClick={() => setAction("paused")}>{c("pause")}</Button>
-          ) : (
-            <Button onClick={() => setAction("active")}>{c("restore")}</Button>
-          )}
-          {data.status !== "archived" && (
-            <Button tone="danger" onClick={() => setAction("archived")}>
-              {c("trash")}
-            </Button>
-          )}
-        </div>
+        <p className="platform-muted">
+          {movesNow(data.status) ? o("statusMoves") : c("lifecycleHint")}
+        </p>
+        {!movesNow(data.status) && (
+          <div className="platform-form-actions platform-start">
+            {data.status === "active" ? (
+              <Button onClick={() => setAction("paused")}>{c("pause")}</Button>
+            ) : (
+              <Button onClick={() => setAction("active")}>
+                {c("restore")}
+              </Button>
+            )}
+            {data.status !== "archived" && (
+              <Button tone="danger" onClick={() => setAction("archived")}>
+                {c("trash")}
+              </Button>
+            )}
+          </div>
+        )}
         {action && (
           <form
             className="platform-lifecycle"
