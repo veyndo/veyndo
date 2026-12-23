@@ -1,4 +1,6 @@
 /* Merchant workbench uses the studio's light-blue design tokens and responsive review panels. */
+@import "./studio-layout.css";
+
 .workbench .vy-card {
   margin-bottom: 22px;
   padding: 26px;
@@ -9,6 +11,10 @@
   gap: 8px;
   font-size: 13px;
   color: var(--muted);
+}
+.workbench label:where(:has(> :is([type="checkbox"], [type="radio"]))) {
+  flex-direction: row;
+  align-items: center;
 }
 .workbench input:not([type="checkbox"]),
 .workbench textarea,
@@ -153,7 +159,17 @@
   margin: 18px 0;
   padding: 18px;
 }
-.workbench :not(.customer-field-grid) > label + label {
+/* Labels below each other; those of one row start on one line. */
+.workbench
+  :not(
+    .customer-field-grid,
+    .agent-grid-filters,
+    .flow-branches,
+    .promotion-schedule,
+    .workbench-row
+  )
+  > label
+  + label {
   margin-top: 12px;
 }
 @media (max-width: 900px) {
@@ -279,7 +295,7 @@
   letter-spacing: 2px;
   color: var(--vy-color-teal);
 }
-.flow-stage h3 {
+.studio .flow-stage h3 {
   margin: 7px 0 14px;
 }
 .flow-edge {
