@@ -176,12 +176,9 @@
 .topbar-actions select {
   font-size: 12px;
   padding: 8px 10px;
-  max-width: 110px;
+  max-width: clamp(96px, 30vw, 200px);
   background: transparent;
   border: 0;
-}
-.topbar-actions .environment-switch {
-  max-width: clamp(96px, 30vw, 200px);
 }
 .connection-state {
   display: flex;
