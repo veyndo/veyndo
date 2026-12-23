@@ -13384,8 +13384,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8b8309aa5d95c89e94ccdce0981033fd7afc6295ae2aada95c8ff3b586843802",
-      "review": "Agent review of the Studio workspace changes: only the source hashes of the apps, intelligence, orders and studio contracts changed in the module catalogue; no Rust source, route, tool or policy changed"
+      "sha256": "f7ad4f48ce353b9a196ee398142135a55532cd75fb161f41410fdccc552d1275",
+      "review": "Agent review: only the source hashes of modules changed in the module catalogue, after changes to interface sources; no rule, schema or build input changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
