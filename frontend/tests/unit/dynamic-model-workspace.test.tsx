@@ -117,6 +117,11 @@ describe("DynamicModelWorkspace", () => {
       await screen.findByText(`energy-fleet: ${usage}`),
     ).toBeInTheDocument();
     expect(screen.getByText(`Second fleet: ${usage}`)).toBeInTheDocument();
+    // The name of the offer keeps the ID of its model beside it; an ID that is the name is written once.
+    expect(card(`Second fleet: ${usage}`)).toHaveTextContent("second");
+    expect(screen.getAllByText("energy-fleet", { exact: false })).toHaveLength(
+      1,
+    );
     expect(screen.queryByText(loan)).toBeNull();
   });
 

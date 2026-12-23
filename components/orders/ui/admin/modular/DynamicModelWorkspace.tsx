@@ -80,7 +80,7 @@ export function DynamicModelWorkspace({
   changes,
   onOpen,
 }: {
-  /** The models whose offers are shown; their lines carry the model's name when there are several. */
+  /** The models whose offers are shown; their lines carry the name of the offer and the ID of the model when there are several. */
   models: DynamicModelSummary[];
   /** Only lines with one of these promises. */
   commitments?: string[];
@@ -124,6 +124,13 @@ export function DynamicModelWorkspace({
                   {models.length > 1 && `${modelName(model.id, model.title)}: `}
                   {lineName(line, model.offerPlan?.lines ?? [])}
                 </strong>
+                {models.length > 1 &&
+                  modelName(model.id, model.title) !== model.id && (
+                    <>
+                      {" "}
+                      <code>{model.id}</code>
+                    </>
+                  )}
                 <ul className="model-facts">
                   <li>
                     {m("workspaceCharge")}: <strong>{billing(line)}</strong>

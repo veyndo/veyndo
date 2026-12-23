@@ -3,11 +3,10 @@ import { useState } from "react";
 import StudioSurface from "../../../../../extensions/apps/site-builder/storefront/StudioSurface";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { forApps } from "../../../../../frontend/src/shared/api/types";
-import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import type { GridCriteria } from "../../../../../frontend/src/shared/grid/types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
-import type { DynamicModelSummary } from "./DynamicModelWorkspace";
+import { useActiveModels } from "./active-models";
 import { useModularText, type ModularWord } from "./modular-i18n";
 import RecordDirectory from "./RecordDirectory";
 import type { RecordKind } from "./record-lists";
@@ -62,14 +61,11 @@ export default function StaffTasks({
 }) {
   const { m, viewName, viewHint } = useModularText();
   const { locale } = useLocale();
-  const active = useRead<{ models: DynamicModelSummary[] }>(
-    request,
-    "/api/merchant/commerce/models/active",
-  );
+  const active = useActiveModels(request);
   // A step in one list moves the record to the next one.
   const [changes, setChanges] = useState(0);
   const promised = new Set(
-    active.data?.models.flatMap(
+    active.models.flatMap(
       (model) => model.offerPlan?.lines?.map((line) => line.commitment) ?? [],
     ),
   );
@@ -97,7 +93,7 @@ export default function StaffTasks({
                   kind={task.kind}
                   heading={m(task.word)}
                   request={request}
-                  models={active.data?.models}
+                  models={active.models}
                   initial={task.waiting}
                   changes={changes}
                   onChange={() => setChanges((count) => count + 1)}

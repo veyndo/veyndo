@@ -276,6 +276,24 @@ describe("BusinessObjectsView", () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
+  it("calls the models by the names of their offers", async () => {
+    const lent = ["crane-fleet", "tool-fleet"].map((id) => {
+      const { title: _, ...rest } = model(id, "1.0.0", "loan_and_return");
+      return rest;
+    });
+    show("reservations", (path) => ({
+      models:
+        path === "/store-api/commerce/models"
+          ? [{ ...lent[0], title: "Cranes by the day" }]
+          : lent,
+    }));
+    const line = "Lend the item and take it back";
+    const offer = await screen.findByText(`Cranes by the day: ${line}`);
+    expect(offer.closest("li")).toHaveTextContent("crane-fleet");
+    // Without a name of its own an offer goes by the ID of its model.
+    expect(screen.getByText(`tool-fleet: ${line}`)).toBeInTheDocument();
+  });
+
   it("names a failure to load the models with a retry and keeps the records", async () => {
     let allowed = false;
     show("reservations", () => (allowed ? models : refused()));
