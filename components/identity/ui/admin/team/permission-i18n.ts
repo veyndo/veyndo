@@ -3,6 +3,12 @@ import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { permissionWords } from "./permission-labels";
 const words = {
   roles: ["Roles", "Rollen", "Rôles", "Roles"],
+  memberHint: [
+    "Everyone who may work in this shop. The role decides what a person sees and changes; access you revoke can be given back.",
+    "Alle, die in diesem Shop arbeiten dürfen. Die Rolle bestimmt, was eine Person sieht und ändert; entzogenen Zugriff kannst du wieder geben.",
+    "Toutes les personnes qui peuvent travailler dans cette boutique. Le rôle détermine ce qu’une personne voit et modifie ; un accès retiré peut être rendu.",
+    "Todas las personas que pueden trabajar en esta tienda. El rol decide lo que una persona ve y modifica; un acceso retirado se puede devolver.",
+  ],
   roleHint: [
     "Define reusable permissions for your team. Changes apply to existing sessions, API keys and background jobs.",
     "Definiere wiederverwendbare Team-Rechte. Änderungen gelten für bestehende Sitzungen, API-Schlüssel und Hintergrundprozesse.",

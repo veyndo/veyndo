@@ -162,15 +162,20 @@
   border-radius: 7px;
   font-size: 12px;
 }
+/* Members share the columns of their list, so names, roles and buttons stand below each other. */
+.member-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 260px) auto;
+  column-gap: 14px;
+  margin-top: 20px;
+}
 .member-row {
-  display: flex;
-  gap: 14px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   padding: 18px 0;
   border-top: 1px solid var(--border, var(--vy-color-border));
-}
-.member-row > div {
-  margin-right: auto;
 }
 .member-row strong {
   font-size: 13px;
@@ -181,23 +186,18 @@
   font-size: 11px;
   color: var(--muted, var(--vy-color-muted));
 }
-.member-row select {
-  max-width: 150px;
-}
 .member-row button {
-  flex-shrink: 0;
   font-size: 11px;
 }
 @media (max-width: 700px) {
+  .member-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .member-row {
-    flex-wrap: wrap;
+    row-gap: 14px;
   }
   .member-row > div {
-    width: 100%;
-  }
-  .member-row select {
-    max-width: none;
-    flex: 1;
+    grid-column: 1 / -1;
   }
   .account-tabs button {
     font-size: 11px;

@@ -1,10 +1,10 @@
 /* Account, shop creation and team access share a clear action and form hierarchy. */
-.users-manager,
+.commerce-manager.users-manager,
 .studio-main.is-workspace .team-access {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 24px clamp(20px, 4vw, 60px);
+  padding: 24px clamp(20px, 3vw, 44px);
   min-width: 0;
 }
 .users-manager .commerce-title {
