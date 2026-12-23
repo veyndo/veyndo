@@ -123,7 +123,8 @@ UPDATE catalog_imports SET rows_total=rows_total+(SELECT count(*) FILTER (WHERE 
     Ok(Some(added))
 }
 
-/// Moves a job from one of `from` to `to`; `false` when it is in another state.
+/// Moves a job from one of `from` to `to`; `false` when it is in another state. The new stage counts its failures from
+/// the start; only a cancelled job keeps the reason of its last one.
 pub async fn transition(
     a: &State,
     tenant: &str,
@@ -134,7 +135,7 @@ pub async fn transition(
 ) -> Result<bool> {
     let from: Vec<String> = from.iter().map(|s| (*s).to_owned()).collect();
     Ok(sqlx::query!(
-        "UPDATE catalog_imports SET state=$4,approved_by=coalesce($5,approved_by),lease=NULL,lease_until=NULL,updated_at=now(),finished_at=CASE WHEN $4 IN ('published','cancelled','failed') THEN now() END WHERE tenant=$1 AND id=$2 AND state=ANY($3) AND ($4<>'validating' OR rows_total>0)",
+        "UPDATE catalog_imports SET state=$4,approved_by=coalesce($5,approved_by),lease=NULL,lease_until=NULL,attempts=0,error=CASE WHEN $4='cancelled' THEN error END,updated_at=now(),finished_at=CASE WHEN $4 IN ('published','cancelled','failed') THEN now() END WHERE tenant=$1 AND id=$2 AND state=ANY($3) AND ($4<>'validating' OR rows_total>0)",
         tenant,
         id,
         &from,

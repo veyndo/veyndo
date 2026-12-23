@@ -112,6 +112,19 @@ call('/api/merchant/products/imp-astray',h=h,expected=404)
 call('/api/merchant/catalog-imports/'+lost+'/publish',{'approve':True},h,expected=409)
 print('PASS a refused import ends as failed with its reason, publishes nothing and is counted by the health view of its shop')
 
+# Every stage of an import counts its failures from the start: what validation had to repeat is no failure of the publication.
+def stored(sql):
+ done=subprocess.run(psql(*target(),'-v','ON_ERROR_STOP=1','-qtA'),text=True,check=True,stdout=subprocess.PIPE,input=sql);return done.stdout.strip()
+again=call('/api/merchant/catalog-imports',{'source':'again.csv'},h)['id']
+call('/api/merchant/catalog-imports/'+again+'/rows',{'offset':0,'rows':[product('imp-again','IMP-AGAIN','Validated late',5,1)]},h)
+call('/api/merchant/catalog-imports/'+again+'/validate',{},h);wait(again,'prepared')
+stored(f"UPDATE catalog_imports SET state='validating',attempts=8,error='The database did not answer' WHERE id='{again}'")
+job=wait(again,'prepared');assert job.get('error') is None,job
+assert stored(f"SELECT attempts FROM catalog_imports WHERE id='{again}'")=='0'
+call('/api/merchant/catalog-imports/'+again+'/publish',{'approve':True},h);job=wait(again,'published');assert job.get('error') is None and job['rows']['published']==1,job
+assert stored(f"SELECT attempts FROM catalog_imports WHERE id='{again}'")=='0'
+print('PASS a new stage of an import counts its failures from the start and shows no reason of the stage before')
+
 # Imports of several shops take turns: one worker step takes one import, so none of them waits for a lease nobody works on.
 shops=[(h,'turn-0')]+[(shop(f'importturn{n}')[1],f'turn-{n}') for n in (1,2,3,4)]
 turns=[]
