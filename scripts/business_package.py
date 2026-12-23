@@ -249,7 +249,7 @@ def forged(package, named, signer):
     return {**package, files.SIGNATURE: files.file({**stated, 'publisher': named.name, 'keyId': named.key_id})}
 
 
-def an_address_needs_a_yes(target, gateway, package, publisher):
+def an_address_needs_a_yes(target, gateway, receiver, package, publisher):
     """The publisher signed a flow that calls an address of his own. Without a yes to it nothing arrives and nobody is called."""
     neighbour = Receiver(target, f'neighbour-{MARK}')
     foreign = publisher.sign(files.changed(package, 'flow:ring_bell', lambda flow: flow['pipeline']['nodes'][1]['config']['arguments'].update(to=FIXED), inputs={'mail': 'mail'}))
@@ -274,7 +274,33 @@ def an_address_needs_a_yes(target, gateway, package, publisher):
     target.call('/api/automation/flows/ring_bell', {'revision': flow['revision'], 'data': {**flow['data'], 'active': True}}, neighbour.shop.owner, method='PUT')
     neighbour.shop.order([{'referencedId': sku, 'quantity': 1}], f'switched-on-{MARK}')
     until('the bell', lambda: gateway.rung() == 1 and gateway.rung(OWN['mail']) == 1)
+    receiver.neighbour = neighbour
     passed('An address the publisher signed stops the import until a person approves it, and is called only by a flow a person of the shop switched on')
+
+
+def a_shop_it_does_not_fit(target, receiver, package):
+    """Nothing arrives in a shop that lacks an app, that already changed its copy of the business, or that somebody else owns."""
+    before = at_rest(target)
+    for shop, place in ((receiver.shop.id, 'the live shop'), (target.call('/api/environments', headers=receiver.neighbour.shop.owner)['environments'][0]['id'], 'a sandbox of another shop')):
+        for path in ('package', 'package/review'):
+            status, _, raw = target.send(f'/api/environments/{shop}/{path}', {'files': package, 'digest': 'a' * 64, 'approve': True} if path == 'package' else {'files': package}, receiver.shop.owner)
+            assert status in (400, 403, 404), (place, path, status, raw[:300])
+    reader = {'x-tenant': receiver.shop.id, **receiver.shop.key('settings.read')}
+    assert target.send(f'/api/environments/{receiver.sandbox}/package/review', {'files': package}, reader)[0] == 403
+    assert at_rest(target)['business_origins'] == before['business_origins']
+
+    plain = Shop(target.call, f'plain-{MARK}')
+    sandbox = target.call('/api/environments', {'name': 'Nothing installed'}, plain.owner)['id']
+    # The origin of a released business goes into every later sandbox, also when the sandbox it came in is not used any more.
+    copied = receiver.neighbour.environment('Next')
+    for shop, place, why in ((plain, sandbox, 'app'), (receiver.neighbour.shop, copied, 'version')):
+        review = target.call(f'/api/environments/{place}/package/review', {'files': package}, shop.owner)
+        assert why in {one['reason'] for one in review['against']}, review['against']
+        before = at_rest(target)
+        body = {'files': package, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']], 'inputs': OWN}
+        found = target.call(f'/api/environments/{place}/package', body, shop.owner, 409)
+        assert reason(found) in {one['reason'] for one in review['against']} and at_rest(target) == before, found
+    passed('A shop without an app the business needs, with another version of it, or of somebody else takes nothing over')
 
 
 def imported_once(target, receiver, folder):
@@ -421,7 +447,8 @@ def main():
             receiver = Receiver(target, f'receiver-{MARK}')
             assert target.call(PACKAGES, headers=receiver.shop.owner)['businesses'] == []
             nothing_arrives(target, receiver, package, (good, other, retired, stranger))
-            an_address_needs_a_yes(target, gateways[1], package, good)
+            an_address_needs_a_yes(target, gateways[1], receiver, package, good)
+            a_shop_it_does_not_fit(target, receiver, package)
             imported_once(target, receiver, business)
             sold_at_its_price(target, receiver, package)
             its_origin_is_kept(target, receiver, package)
