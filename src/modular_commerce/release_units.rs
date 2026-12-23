@@ -1,11 +1,11 @@
-//! The business model of a shop as release units: the published models with their locks, the offers made on them and the capacity pool definitions. A release publishes them through the native writers. What was sold, booked, measured or stocked on them is never a unit. `docs/model-digests.md` names the value of each unit.
+//! The business model of a shop as release units: the published models with their locks, the offers made on them, the capacity pool definitions and the price rules the shop registered itself. A release publishes them through the native writers. What was sold, booked, measured or stocked on them is never a unit. `docs/model-digests.md` names the value of each unit.
 use super::plans::ShopCapabilities;
-use super::published::{published_definitions, registry_of};
+use super::published::{is_built_in, published_definitions, registry_of};
 use super::publishing::store_definitions;
 use super::{
     BusinessModelProfile, BusinessModelRef, Error, KernelModelLock, KernelOfferVersion,
-    PgKernelStore, RequestContext, Result, bad, build_custom_profile_version, cap_store, json,
-    map_kernel_err, order_store, published_model, sale, write_pool,
+    PgKernelStore, RequestContext, Result, bad, build_custom_profile_version, cap_store,
+    host_kernel_registry, json, map_kernel_err, order_store, published_model, sale, write_pool,
 };
 use crate::project::{self, Package};
 use serde::de::DeserializeOwned;
@@ -13,10 +13,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_app_platform::service::price_rules::{Compiled, registered_name};
+use veyndo_app_platform::service::price_rules::{Compiled, PREFIX, registered_name};
 use veyndo_core::document::view;
 use veyndo_host::composition::{ModelDefinition, ModelEntry};
+use veyndo_host::plan::digest;
 use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
+use veyndo_kernel::eis::store_wasm_evaluator_in_conn;
+use veyndo_kernel::store::StoredEvaluator;
 use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId};
 
 /// Where a refusal states its reason and the model, offer or product it concerns, so that a client can explain it in the
@@ -35,6 +38,7 @@ const OFFER: &str = "offer:";
 const POOL: &str = "pool:";
 const APP: &str = "app:";
 const PRODUCT: &str = "product:";
+const PRICE_RULE: &str = "price-rule:";
 
 /// One published version of a model: the definition as the shop stores it and the lock agreements are made on. A model
 /// that only occurs inside others has no lock; one an agent published through the kernel has no definition.
@@ -71,7 +75,31 @@ impl ModelUnit {
         self.definition.as_ref()?.get("values")?.get(name)
     }
 
-    /// The units of apps and price products this version cannot be sold without and that `shop` does not have.
+    /// The code this version is priced by, as far as it is no part of the host.
+    fn priced_by(&self) -> Result<Vec<VersionedPortId>> {
+        let pins = self
+            .lock
+            .as_ref()
+            .and_then(|lock| lock.pointer("/definition/parameters/_pinnedPorts"));
+        let Some(pins) = pins else {
+            return Ok(Vec::new());
+        };
+        let pins: BTreeMap<String, VersionedPortId> =
+            serde_json::from_value(pins.clone()).map_err(|e| bad(e.to_string()))?;
+        Ok(pins
+            .into_values()
+            .filter(|pin| pin.runtime_kind == PortRuntimeKind::WasmComponent)
+            .collect())
+    }
+
+    /// The units of the price rules the shop registered itself that this version is priced by. An app brings its own.
+    fn price_rules(&self) -> impl Iterator<Item = String> {
+        let pins = self.priced_by().unwrap_or_default().into_iter();
+        pins.filter(|pin| !pin.port_id.starts_with(PREFIX))
+            .map(|pin| rule_key(&pin.port_id, &pin.version))
+    }
+
+    /// The units of apps, price rules and price products this version cannot be sold without and that `shop` does not have.
     fn lacks(&self, shop: &Selling) -> Vec<String> {
         let apps = self.value(BOUND_APPS).map(parse_bindings);
         let apps = apps.and_then(|apps| apps.ok()).unwrap_or_default();
@@ -83,7 +111,8 @@ impl ModelUnit {
         missing
             .map(|app| format!("{APP}{}", app.app))
             .chain(products.into_values().map(|id| format!("{PRODUCT}{id}")))
-            .filter(|key| !key.starts_with(PRODUCT) || !shop.products.contains(key))
+            .chain(self.price_rules())
+            .filter(|key| !shop.has.contains(key))
             .collect()
     }
 }
@@ -120,6 +149,43 @@ impl From<KernelOfferVersion> for OfferUnit {
             active: offer.active,
         }
     }
+}
+
+/// The code of a price rule the shop registered itself. The text of one version never changes; `active` says whether it
+/// takes new quotes.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PriceRuleUnit {
+    name: String,
+    version: String,
+    digest: String,
+    source: String,
+    unit_schema: Value,
+    active: bool,
+}
+
+impl PriceRuleUnit {
+    /// `None` for a rule of the host or of an installed app.
+    fn of(stored: StoredEvaluator) -> Option<Self> {
+        #[derive(Default, Deserialize)]
+        #[serde(default, rename_all = "camelCase")]
+        struct Kept {
+            source_wat: String,
+        }
+        let own = stored.runtime_kind == "wasm" && !stored.port_id.starts_with(PREFIX);
+        own.then(|| Self {
+            source: view::<Kept>(&stored.metadata).source_wat,
+            name: stored.port_id,
+            version: stored.version,
+            digest: stored.artifact_digest,
+            unit_schema: stored.unit_schema,
+            active: stored.status == "active",
+        })
+    }
+}
+
+fn rule_key(name: &str, version: &str) -> String {
+    format!("{PRICE_RULE}{name}@{version}")
 }
 
 /// Reads the units of the shop into `result`.
@@ -167,8 +233,16 @@ pub(crate) async fn snapshot(
     for offer in live_offers(&mut *conn, t).await? {
         result.insert(format!("{OFFER}{}", offer.id), json!(offer));
     }
-    for pool in cap_store::every_pool(conn, t).await? {
+    for pool in cap_store::every_pool(&mut *conn, t).await? {
         result.insert(format!("{POOL}{}", pool.resource_key), json!(pool));
+    }
+    for stored in PgKernelStore::list_evaluators_in_conn(conn, t)
+        .await
+        .map_err(map_kernel_err)?
+    {
+        if let Some(rule) = PriceRuleUnit::of(stored) {
+            result.insert(rule_key(&rule.name, &rule.version), json!(rule));
+        }
     }
     Ok(())
 }
@@ -193,13 +267,17 @@ fn selected<T: DeserializeOwned>(keys: &[String], values: &Value, kind: &str) ->
         .collect()
 }
 
-/// Publishes the selected units of the sandbox `stage` in the live shop: models before the offers that sell them.
+/// Publishes the selected units in the shop `t`: price rules and models before the offers that sell them. The definitions
+/// are read from the sandbox `stage` they were published in; the units of a package state them themselves.
 pub(crate) async fn publish(
     conn: &mut PgConnection,
-    (t, stage): (&str, &str),
+    (t, stage): (&str, Option<&str>),
     keys: &[String],
     values: &Value,
 ) -> Result<()> {
+    for rule in selected::<PriceRuleUnit>(keys, values, PRICE_RULE)? {
+        publish_price_rule(&mut *conn, t, rule).await?;
+    }
     let models: Vec<ModelUnit> = selected(keys, values, MODEL)?;
     if !models.is_empty() {
         publish_models(&mut *conn, (t, stage), &models).await?;
@@ -214,6 +292,47 @@ pub(crate) async fn publish(
     Ok(())
 }
 
+/// Registers a price rule of the shop with the code the unit states, and lets it take quotes or not.
+async fn publish_price_rule(conn: &mut PgConnection, t: &str, rule: PriceRuleUnit) -> Result<()> {
+    crate::apps::price_rules::free_name(&rule.name)?;
+    let known = PgKernelStore::evaluator_digest_in_conn(&mut *conn, t, &rule.name, &rule.version)
+        .await
+        .map_err(map_kernel_err)?;
+    if known.is_none() {
+        store_wasm_evaluator_in_conn(
+            &mut *conn,
+            host_kernel_registry(),
+            t,
+            &rule.name,
+            &rule.version,
+            &rule.source,
+            rule.unit_schema.clone(),
+        )
+        .await
+        .map_err(map_kernel_err)?;
+    }
+    let stored = PgKernelStore::evaluator_digest_in_conn(&mut *conn, t, &rule.name, &rule.version)
+        .await
+        .map_err(map_kernel_err)?;
+    if stored.as_deref() != Some(rule.digest.as_str()) {
+        let name = format!("{}@{}", rule.name, rule.version);
+        return Err(refused(
+            "code",
+            &name,
+            format!(
+                "Price rule {name} exists with other code than this release brings; give the changed rule a new version"
+            ),
+        ));
+    }
+    let (name, version) = (&rule.name, &rule.version);
+    if rule.active {
+        PgKernelStore::reactivate_evaluator_in_conn(conn, t, name, version).await
+    } else {
+        PgKernelStore::retire_evaluator_in_conn(conn, t, name, version).await
+    }
+    .map_err(map_kernel_err)
+}
+
 /// The model versions a definition contains, in the exact version it was published with.
 fn parts(definition: &ModelDefinition) -> impl Iterator<Item = String> + '_ {
     definition.entries.iter().filter_map(|entry| match entry {
@@ -226,7 +345,7 @@ fn parts(definition: &ModelDefinition) -> impl Iterator<Item = String> + '_ {
 
 async fn publish_models(
     conn: &mut PgConnection,
-    (t, stage): (&str, &str),
+    (t, stage): (&str, Option<&str>),
     models: &[ModelUnit],
 ) -> Result<()> {
     let chosen: BTreeSet<String> = models
@@ -235,8 +354,20 @@ async fn publish_models(
         .map(ModelUnit::name)
         .collect();
     let name = |def: &ModelDefinition| format!("{}@{}", def.id, def.version);
-    let staged = order_store::list_model_definitions(&mut *conn, stage).await?;
-    let mut released = published_definitions(&staged)?;
+    let mut released = match stage {
+        Some(stage) => {
+            let staged = order_store::list_model_definitions(&mut *conn, stage).await?;
+            published_definitions(&staged)?
+        }
+        None => {
+            let stated = models.iter().filter_map(|unit| unit.definition.clone());
+            stated
+                .map(|definition| {
+                    serde_json::from_value(definition).map_err(|e| bad(e.to_string()))
+                })
+                .collect::<Result<_>>()?
+        }
+    };
     released.retain(|def| chosen.contains(&name(def)));
     let live = order_store::list_model_definitions(&mut *conn, t).await?;
     let mut known = published_definitions(&live)?;
@@ -575,17 +706,7 @@ async fn price_rules(
     unit: &ModelUnit,
     packages: &[Package],
 ) -> Result<()> {
-    let pins = unit
-        .lock
-        .as_ref()
-        .and_then(|lock| lock.pointer("/definition/parameters/_pinnedPorts"));
-    let Some(pins) = pins else { return Ok(()) };
-    let pins: BTreeMap<String, VersionedPortId> =
-        serde_json::from_value(pins.clone()).map_err(|e| bad(e.to_string()))?;
-    for pin in pins.into_values() {
-        if pin.runtime_kind != PortRuntimeKind::WasmComponent {
-            continue;
-        }
+    for pin in unit.priced_by()? {
         let known =
             PgKernelStore::evaluator_digest_in_conn(&mut *conn, t, &pin.port_id, &pin.version)
                 .await
@@ -683,8 +804,8 @@ struct Selling {
     active: Vec<BusinessModelRef>,
     /// The version of every active app.
     apps: BTreeMap<String, semver::Version>,
-    /// The keys of the products.
-    products: BTreeSet<String>,
+    /// The keys of the products and the price rules.
+    has: BTreeSet<String>,
 }
 
 /// The part of an app unit that says which version runs.
@@ -734,7 +855,10 @@ impl Selling {
                     app.active.then(|| (id.to_owned(), app.manifest.version))
                 })
                 .collect(),
-            products: of_kind(PRODUCT).into_iter().collect(),
+            has: of_kind(PRODUCT)
+                .into_iter()
+                .chain(of_kind(PRICE_RULE))
+                .collect(),
         })
     }
 
@@ -943,6 +1067,100 @@ pub(crate) async fn consequences(
             (key.clone(), found)
         })
         .collect())
+}
+
+/// A model the shop sells, with what it takes to sell it elsewhere.
+pub(crate) struct Sold {
+    pub id: String,
+    pub version: String,
+    pub digest: String,
+    /// Whether the settings of the shop name it. Otherwise only its offer sells it.
+    pub named: bool,
+    /// The unit of the definition. A built-in model has none, because every installation brings it.
+    pub unit: Option<String>,
+    /// The units this shop sells the model with: its offers, pools, price products and price rules.
+    pub needs: BTreeSet<String>,
+    pub apps: Vec<AppBinding>,
+    /// Capabilities with the version the model asks for.
+    pub capabilities: Vec<(String, String)>,
+}
+
+/// The models a shop with these units sells: those its settings name and its own ones with an offer that takes orders. The
+/// second list names models an agent published through the kernel; they have no definition another shop could check.
+pub(crate) async fn sold(
+    conn: &mut PgConnection,
+    t: &str,
+    units: &Value,
+) -> Result<(Vec<Sold>, Vec<String>)> {
+    let stored = order_store::list_model_definitions(conn, t).await?;
+    let selling = Selling::of(units)?;
+    let (mut found, mut undefined) = (Vec::new(), Vec::new());
+    for model in selling.on_sale() {
+        let key = format!("{MODEL}{}", name_of(&model));
+        let offers: Vec<String> = selling
+            .offers_of(&key)
+            .into_iter()
+            .filter(|offer| {
+                let active = units.get(offer).and_then(|offer| offer.get("active"));
+                active == Some(&Value::Bool(true))
+            })
+            .collect();
+        let named = selling.named(&model.id).is_some();
+        let built_in = is_built_in(&model.id, &model.version);
+        if !named && (built_in || offers.is_empty()) {
+            continue;
+        }
+        let unit = selling.models.get(&key).map(|(unit, _)| unit);
+        let defined = unit.filter(|unit| unit.definition.is_some());
+        let Some((_, profile)) =
+            published_model(&stored, &model).filter(|_| built_in || defined.is_some())
+        else {
+            undefined.push(key);
+            continue;
+        };
+        let mut needs = BTreeSet::new();
+        if !built_in {
+            let products = |stated: Option<&Value>| -> Vec<String> {
+                let stated: BTreeMap<String, String> = stated
+                    .and_then(|products| serde_json::from_value(products.clone()).ok())
+                    .unwrap_or_default();
+                stated
+                    .into_values()
+                    .map(|id| format!("{PRODUCT}{id}"))
+                    .collect()
+            };
+            for offer in &offers {
+                needs.extend(products(units[offer].pointer("/parameters/priceProducts")));
+            }
+            needs.extend(products(profile.parameters.get("priceProducts")));
+            needs.extend(unit.into_iter().flat_map(ModelUnit::price_rules));
+            needs.extend(offers);
+            let keys = profile
+                .commitments
+                .iter()
+                .filter_map(|line| line.resource_key.as_ref());
+            needs.extend(keys.map(|key| format!("{POOL}{key}")));
+            needs.retain(|key| units.get(key).is_some());
+        }
+        found.push(Sold {
+            digest: match defined.filter(|_| !built_in) {
+                Some(unit) => unit.digest.clone(),
+                None => digest(&profile),
+            },
+            unit: (!built_in).then_some(key),
+            named,
+            needs,
+            apps: bound_apps(&profile).map_err(bad)?,
+            capabilities: profile
+                .capabilities
+                .into_iter()
+                .map(|capability| (capability.id, capability.version))
+                .collect(),
+            id: model.id,
+            version: model.version,
+        });
+    }
+    Ok((found, undefined))
 }
 
 /// What a shop with these units has to offer so that the models on sale can run: capabilities and apps with their versions.

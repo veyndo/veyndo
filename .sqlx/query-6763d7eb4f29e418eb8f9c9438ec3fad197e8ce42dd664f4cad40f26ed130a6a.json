@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO release_unit_values(tenant,digest,value) SELECT $2,digest,value FROM release_unit_values WHERE tenant=$1 AND digest=ANY($3) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6763d7eb4f29e418eb8f9c9438ec3fad197e8ce42dd664f4cad40f26ed130a6a"
+}

@@ -1,4 +1,5 @@
-//! Selected units publish in one transaction with staged digests and live baseline conflict checks.
+//! Selected units publish in one transaction with staged digests and live baseline conflict checks. What a signed package brings into a sandbox goes through the same writers.
+use super::origins;
 use super::snapshot::{Tx, snapshot};
 use super::{Baseline, live, owned};
 use super::{final_config, manifest, products};
@@ -93,7 +94,7 @@ struct RuleUnit {
     active: Option<bool>,
 }
 /// Takes every lock of a release in the order native writers take them.
-async fn lock_units<H: ReleaseHost>(
+pub(super) async fn lock_units<H: ReleaseHost>(
     host: &H,
     tx: &mut Tx<'_>,
     t: &str,
@@ -172,22 +173,40 @@ fn admit_selections<H: ReleaseHost>(
     }
     Ok(())
 }
+/// Who writes a release.
+fn actor(h: &RequestContext) -> &str {
+    header(h, "x-rac-user").unwrap_or("unknown")
+}
 /// Publishes one selected unit through its native writer.
 async fn publish_unit<H: ReleaseHost>(
     host: &H,
     tx: &mut Tx<'_>,
     h: &RequestContext,
-    (t, id): (&str, &str),
+    shops: ReleasePath<'_>,
     (key, value): (&str, &Value),
     actual: &Value,
 ) -> Result<()> {
+    let t = shops.live;
+    // Files, documents and the company are copied from the sandbox, so a package cannot bring them.
+    let stage = || shops.stage.ok_or_else(|| bad("Unsupported release unit"));
     if let Some(channel) = key.strip_prefix("settings-channel:") {
         permit(h, "settings.write")?;
         publish_scope(host.settings_guards(), tx, t, channel, value).await?;
     } else if key == "company" || key.starts_with("company-channel:") {
-        company::publish(tx, t, id, key, value).await?;
-    } else if ["b2b-company", "b2b-unit", "model", "offer", "pool"].contains(&manifest::kind(key)) {
+        company::publish(tx, t, stage()?, key, value).await?;
+    } else if [
+        "b2b-company",
+        "b2b-unit",
+        "model",
+        "offer",
+        "pool",
+        "price-rule",
+    ]
+    .contains(&manifest::kind(key))
+    {
         // Purchasing rules and the business model publish below through their native writers.
+    } else if key.starts_with(origins::KEY) {
+        origins::publish(tx, t, stage()?, value, actor(h)).await?;
     } else if key.starts_with("category:") {
         // Category units were published above in parent-first dependency order.
     } else if key == "order-workflow" {
@@ -202,10 +221,10 @@ async fn publish_unit<H: ReleaseHost>(
         }
         crate::store::order_workflow::save(tx, t, value).await?;
     } else if let Some(asset) = key.strip_prefix("asset:") {
-        assets::publish_asset(tx, t, id, asset).await?;
+        assets::publish_asset(tx, t, stage()?, asset).await?;
     } else if let Some(media) = key.strip_prefix("sitemedia:") {
         permit(h, "channels.manage")?;
-        assets::publish_page_media(tx, t, id, media).await?;
+        assets::publish_page_media(tx, t, stage()?, media).await?;
     } else if let Some(experiment) = key.strip_prefix("experiment:") {
         permit(h, "settings.write")?;
         if value.is_null() {
@@ -220,11 +239,11 @@ async fn publish_unit<H: ReleaseHost>(
             t,
             experiment,
             &design,
-            header(h, "x-rac-user").unwrap_or("unknown"),
+            actor(h),
         )
         .await?;
     } else if let Some(document) = key.strip_prefix("document:") {
-        documents::publish(tx, t, id, document, value).await?;
+        documents::publish(tx, t, stage()?, document, value).await?;
     } else if key.starts_with("product:") {
         // Product parents and content were published above, before dependent assets.
     } else if let Some(app) = key.strip_prefix("app:") {
@@ -287,10 +306,7 @@ async fn publish_unit<H: ReleaseHost>(
         } else {
             let data = if kind == "flow" {
                 let mut flow = value.clone();
-                merge(
-                    &mut flow,
-                    json!({ "actor": header(h, "x-rac-user").unwrap_or("unknown") }),
-                )?;
+                merge(&mut flow, json!({ "actor": actor(h) }))?;
                 flow
             } else {
                 value.clone()
@@ -348,6 +364,57 @@ async fn experiment_pages(
         }
     }
     Ok(())
+}
+/// Writes the chosen units of `current` into a shop that consisted of `actual`, each through its native writer, and
+/// refuses what would leave a shop that cannot sell or run what it has.
+pub(super) async fn write<H: ReleaseHost>(
+    host: &H,
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    shops: ReleasePath<'_>,
+    keys: &[String],
+    (current, actual): (&Value, &Value),
+    base: &mut Baseline,
+) -> Result<()> {
+    let t = shops.live;
+    // Another version of an app may not stop a model the shop sells today.
+    let running = if keys.iter().any(|key| key.starts_with("app:")) {
+        host.running_models(&mut *tx, h, t, actual).await?
+    } else {
+        BTreeSet::new()
+    };
+    categories::publish(&mut *tx, t, current, keys).await?;
+    products::publish(&mut *tx, t, current, keys).await?;
+    // App records validate current native references (languages, channels, packages).
+    // Apply all selected configuration before its dependent records in this same
+    // transaction. Missing dependencies still fail and roll back the whole release.
+    let configuration = keys
+        .iter()
+        .filter(|key| !key.starts_with("appdata:") && !key.starts_with("experiment:"));
+    let records = keys.iter().filter(|key| key.starts_with("appdata:"));
+    // Page experiments last: both of their pages must be live after this release.
+    let experiments = keys.iter().filter(|key| key.starts_with("experiment:"));
+    for key in configuration.chain(records).chain(experiments) {
+        publish_unit(host, &mut *tx, h, shops, (key, &current[key]), actual).await?;
+    }
+    assets::validate_product_media(&mut *tx, t, keys).await?;
+    host.publish_configuration(&mut *tx, shops, keys, current)
+        .await?;
+    final_config::validate(host, &mut *tx, t, h, keys, (current, actual), base).await?;
+    let before = SoldBefore {
+        units: actual,
+        running: &running,
+    };
+    host.admit_configuration(&mut *tx, h, t, keys, current, before)
+        .await?;
+    validate_settings_release(
+        host.settings_guards(),
+        &mut *tx,
+        t,
+        actual.get("settings").unwrap_or(&Value::Null),
+    )
+    .await?;
+    validate_company_release(&mut *tx, t).await
 }
 /// Publishes the selected, approved sandbox units to the live shop in one transaction.
 pub async fn release<H: ReleaseHost>(
@@ -410,50 +477,22 @@ pub async fn release<H: ReleaseHost>(
         return Err(bad("POS is not installed in the target project"));
     }
     // The history of the shop starts with what this release changes, and has no gap where the shop was edited directly.
-    let actor = header(&h, "x-rac-user").unwrap_or("unknown");
+    let actor = actor(&h);
     manifest::record_live(host, &mut tx, &t, &actual, actor).await?;
-    // Another version of an app may not stop a model the shop sells today.
-    let running = if keys.iter().any(|key| key.starts_with("app:")) {
-        host.running_models(&mut tx, &h, &t, &actual).await?
-    } else {
-        BTreeSet::new()
-    };
-    categories::publish(&mut tx, &t, &current, &keys).await?;
-    products::publish(&mut tx, &t, &current, &keys).await?;
-    // App records validate current native references (languages, channels, packages).
-    // Apply all selected configuration before its dependent records in this same
-    // transaction. Missing dependencies still fail and roll back the whole release.
-    let configuration = keys
-        .iter()
-        .filter(|key| !key.starts_with("appdata:") && !key.starts_with("experiment:"));
-    let records = keys.iter().filter(|key| key.starts_with("appdata:"));
-    // Page experiments last: both of their pages must be live after this release.
-    let experiments = keys.iter().filter(|key| key.starts_with("experiment:"));
-    for key in configuration.chain(records).chain(experiments) {
-        publish_unit(host, &mut tx, &h, (&t, &id), (key, &current[key]), &actual).await?;
-    }
-    assets::validate_product_media(&mut tx, &t, &keys).await?;
     let shops = ReleasePath {
         live: &t,
-        stage: &id,
+        stage: Some(&id),
     };
-    host.publish_configuration(&mut tx, shops, &keys, &current)
-        .await?;
-    final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
-    let before = SoldBefore {
-        units: &actual,
-        running: &running,
-    };
-    host.admit_configuration(&mut tx, &h, &t, &keys, &current, before)
-        .await?;
-    validate_settings_release(
-        host.settings_guards(),
+    write(
+        host,
         &mut tx,
-        &t,
-        actual.get("settings").unwrap_or(&Value::Null),
+        &h,
+        shops,
+        &keys,
+        (&current, &actual),
+        &mut base,
     )
     .await?;
-    validate_company_release(&mut tx, &t).await?;
     // The manifest and the baseline state what the live shop holds now, not what was sent to it.
     let published = snapshot(host, &mut tx, &t).await?;
     for key in &keys {

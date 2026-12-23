@@ -1,6 +1,6 @@
 //! A published business model as another shop of this installation gets it: the root with its own parts, read from where
 //! they are published, and the publication of such a set in a private environment with the values of that shop.
-use super::plans::ShopCapabilities;
+use super::plans::{ShopCapabilities, wire};
 use super::published::{is_built_in, portable, published_definitions, registry_of};
 use super::publishing::{admit_terms, kernel_lock, publish_model, store_definitions};
 use super::{
@@ -25,6 +25,9 @@ struct Shared {
 struct Root {
     id: String,
     version: String,
+    /// Stated by a package, so that both installations sell under the same digest.
+    #[serde(default)]
+    digest: Option<String>,
 }
 
 /// The parts of a model by exact version, the root first.
@@ -105,6 +108,60 @@ fn read(document: &Value) -> Result<(Shared, CompiledModel)> {
         .compile(&shared.root.id, &format!("={}", shared.root.version))
         .map_err(bad)?;
     Ok((shared, compiled))
+}
+
+/// The units a release publishes for a model document of a package: every part, and the root with the lock agreements are
+/// made on. Refused when this installation takes another digest of it than the one that packed it.
+pub(crate) fn release_units(document: &Value) -> Result<Vec<(String, Value)>> {
+    let (shared, compiled) = read(document)?;
+    admit_terms(&shared.definitions)?;
+    let root = format!("{}@{}", shared.root.id, shared.root.version);
+    if shared.root.digest.as_ref() != Some(&compiled.digest) {
+        return Err(conflict(&format!(
+            "This installation reads business model {root} as another one than the package states"
+        )));
+    }
+    let registry = registry_of(&shared.definitions)?;
+    let lock = kernel_lock(&compiled)?;
+    shared
+        .definitions
+        .iter()
+        .map(|def| {
+            let name = format!("{}@{}", def.id, def.version);
+            let own = registry
+                .compile(&def.id, &format!("={}", def.version))
+                .map_err(bad)?;
+            let unit = json!({
+                "id": def.id,
+                "version": def.version,
+                "digest": own.digest,
+                "definition": wire(registry.pinned(def).map_err(bad)?)?,
+                "lock": (name == root).then_some(&lock),
+            });
+            Ok((format!("model:{name}"), unit))
+        })
+        .collect()
+}
+
+/// The capabilities no active provider of this shop offers in a version the model accepts.
+pub(crate) async fn lacking<'a>(
+    a: &App,
+    h: &RequestContext,
+    t: &str,
+    asked: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Result<Vec<(&'a str, &'a str)>> {
+    let shop = ShopCapabilities::load(a, h, t).await?;
+    Ok(asked
+        .filter(|(id, version)| !shop.offers(id, version))
+        .collect())
+}
+
+/// The digest of a model this software brings itself, if it has this version of it.
+pub(crate) fn built_in(id: &str, version: &str) -> Option<String> {
+    is_built_in(id, version)
+        .then(|| super::load_builtin_profile(id).ok())
+        .flatten()
+        .map(|profile| veyndo_host::plan::digest(&profile))
 }
 
 /// What the compilation of a published model says about it in this shop, for its reviews.

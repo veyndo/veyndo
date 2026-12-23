@@ -9,6 +9,7 @@ use super::{
 use crate::apps::capability_contract_bridge::{package_dependencies, package_key, package_report};
 use crate::apps::system_index::{Service, services};
 use crate::project::{self, Package};
+use semver::{Version, VersionReq};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_platform::domain::package_contract::tool_name;
@@ -16,6 +17,7 @@ use veyndo_core::{Error, process_config};
 use veyndo_host::capability_contract::{
     CapabilityDependency, CapabilityRegistry, Release, ResolutionConflict,
 };
+use veyndo_host::profile::owning_capability;
 use veyndo_host::resolved_plan::{
     Caller, InstalledApp, ResolvedPlan, Shop, explain, resolve_model,
 };
@@ -149,6 +151,18 @@ impl ShopCapabilities {
             packages,
             &bound,
         )
+    }
+
+    /// Whether an active provider offers the capability in a version the range admits.
+    pub(super) fn offers(&self, capability: &str, range: &str) -> bool {
+        let Ok(range) = VersionReq::parse(range) else {
+            return false;
+        };
+        let providers = self.registry.providers_for(owning_capability(capability));
+        providers
+            .iter()
+            .filter_map(|contract| Version::parse(&contract.version).ok())
+            .any(|version| range.matches(&version))
     }
 
     /// The installed version of an app, active or not.

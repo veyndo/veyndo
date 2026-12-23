@@ -17,7 +17,8 @@ pub fn permit(h: &RequestContext, keys: &[String]) -> Result<()> {
             "channel" | "sitemedia" => "channels.manage",
             "rule" | "promotion" | "flow" | "input" => "automation.manage",
             "company" | "company-channel" | "settings" | "settings-channel" | "experience"
-            | "order-workflow" | "experiment" | "model" | "offer" | "pool" => "settings.write",
+            | "order-workflow" | "experiment" | "model" | "offer" | "pool" | "price-rule"
+            | "business" => "settings.write",
             _ => return Err(bad("Unsupported release unit")),
         };
         require(h, scope)?;
@@ -143,7 +144,13 @@ mod tests {
         assert!(permit(&with(&["settings.write"]), &["experiment:a".into()]).is_ok());
         assert!(can_read(&with(&["channels.read"]), "sitemedia:a"));
         // What a shop sells is published and read with the rights of its settings.
-        for key in ["model:plan@1.0.0", "offer:offer:plan@1.0.0", "pool:room"] {
+        for key in [
+            "model:plan@1.0.0",
+            "offer:offer:plan@1.0.0",
+            "pool:room",
+            "price-rule:tiers@1.0.0",
+            "business:studio/fleet",
+        ] {
             assert!(permit(&h, &[key.into()]).is_err());
             assert!(permit(&with(&["settings.write"]), &[key.into()]).is_ok());
             assert!(can_read(&with(&["settings.read"]), key));

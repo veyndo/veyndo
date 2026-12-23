@@ -86,11 +86,12 @@ pub trait WorkHost: AgentHost {
     fn catalog(&self) -> veyndo_catalog::ports::Catalog;
 }
 
-/// The live shop a release publishes into and the sandbox it comes from.
+/// The shop units are published into and the sandbox they come from. Those of a signed package come from none: it states
+/// everything itself, and its target is a sandbox.
 #[derive(Clone, Copy)]
 pub struct ReleasePath<'a> {
     pub live: &'a str,
-    pub stage: &'a str,
+    pub stage: Option<&'a str>,
 }
 
 /// The live shop before a release: its units, and the names of the models it sold and could run.
