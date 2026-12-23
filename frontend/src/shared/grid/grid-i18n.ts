@@ -111,6 +111,18 @@ const words = {
     "Modifiez la recherche ou effacez les filtres.",
     "Prueba otra búsqueda o borra los filtros.",
   ],
+  emptyList: [
+    "No entries",
+    "Keine Einträge",
+    "Aucune entrée",
+    "Sin entradas",
+  ],
+  emptyListHint: [
+    "There is nothing in this list yet.",
+    "In dieser Liste steht noch nichts.",
+    "Cette liste ne contient encore rien.",
+    "Esta lista todavía no contiene nada.",
+  ],
   loading: [
     "Loading results…",
     "Ergebnisse werden geladen …",

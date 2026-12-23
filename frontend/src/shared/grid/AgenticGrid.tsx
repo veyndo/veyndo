@@ -374,9 +374,9 @@ export default function AgenticGrid<Row>({
         )}
         {!loading && !error && !rows.length && (
           <div className="agent-grid-empty">
-            <Icon name="search" size={32} />
-            <h3>{g("empty")}</h3>
-            <p>{g("emptyHint")}</p>
+            <Icon name={active.length ? "search" : "box"} size={32} />
+            <h3>{g(active.length ? "empty" : "emptyList")}</h3>
+            <p>{g(active.length ? "emptyHint" : "emptyListHint")}</p>
             {active.length > 0 && (
               <Button type="button" onClick={() => onCriteria({})}>
                 {g("clear")}
