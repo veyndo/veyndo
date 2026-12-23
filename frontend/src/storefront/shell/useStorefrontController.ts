@@ -3,6 +3,7 @@ import { useShopperAdvice } from "./useShopperAdvice";
 import { useStorefrontActions } from "./useStorefrontActions";
 import { routeProductId } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { shopScope } from "../../shared/api/shop-scope";
+import { cartKeyOf } from "../../shared/commerce/browser-carts";
 import { useCompanyIdentity } from "./useCompanyIdentity";
 import { shopBrandName } from "../../shared/content/shop-brand";
 import { mediaImage } from "../../shared/media/product-media";
@@ -55,10 +56,7 @@ export function useStorefrontController({
   const salesChannel =
     new URLSearchParams(location.search).get("channel") ?? "default";
   const company = useCompanyIdentity(shopTenant, salesChannel, locale);
-  const cartKey =
-    salesChannel === "default"
-      ? `rac-cart:${shopTenant}`
-      : `rac-cart:${shopTenant}:${salesChannel}`;
+  const cartKey = cartKeyOf(shopTenant, salesChannel);
   const transfer = useRef<{ ticket: string; promise: Promise<Cart> } | null>(
     null,
   );

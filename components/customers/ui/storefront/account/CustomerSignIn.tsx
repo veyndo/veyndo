@@ -4,6 +4,7 @@ import {
   shopApi,
   type Cart,
 } from "../../../../../frontend/src/shared/api/shop-api";
+import { signIn } from "../../../../../frontend/src/shared/commerce/browser-carts";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import { useAccountText } from "../../../../../frontend/src/shared/i18n/account-i18n";
 import { useExperienceUIText } from "../../../../../frontend/src/shared/i18n/experience-ui-i18n";
@@ -90,13 +91,7 @@ export default function CustomerSignIn({
                 cart?.status === "open"
                   ? cart
                   : await shopApi<Cart>("/store-api/checkout/cart", {});
-              const result = await shopApi<Cart & { customerToken: string }>(
-                "/store-api/account/login",
-                { email, password },
-                context.token,
-              );
-
-              onCart(result);
+              onCart(await signIn(email, password, context.token));
               setSigned(true);
             });
           }}

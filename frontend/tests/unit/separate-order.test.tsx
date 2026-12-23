@@ -2,6 +2,7 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import { signIn, signOut } from "../../src/shared/commerce/browser-carts";
 import { lineKey } from "../../src/shared/commerce/cart-offers";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import {
@@ -19,7 +20,7 @@ import { useSeparateOrder } from "../../src/storefront/shell/useSeparateOrder";
 import WaitingCarts from "../../src/storefront/shell/WaitingCarts";
 import type { Cart } from "../../src/shared/api/shop-api";
 
-const KEY = "rac-cart:unit",
+const KEY = "rac-cart:unit-shop",
   WAITING = KEY + ":waiting";
 const part = (lineId: string) => ({
   lineId,
@@ -38,6 +39,18 @@ const course: Line[] = [
 
 /** A shop that keeps carts by token and refuses an offer of several parts beside anything else. */
 let carts: Map<string, Cart>;
+/** What the shop answers instead while it cannot be asked. */
+let trouble: Error | undefined;
+const answer = (status: number, message: string) =>
+  Object.assign(new Error(message), { status });
+/** A sign-in gives every cart that is named another token; a sign-out ends them. */
+const follow = (tokens: string[], customerId?: string) =>
+  tokens.map((token) => {
+    const cart = { ...carts.get(token)!, token: `${token}+`, customerId };
+    carts.delete(token);
+    if (customerId) carts.set(cart.token, cart as Cart);
+    return cart;
+  });
 const view = (token: string, lines: Line[], status = "open") =>
   ({
     id: "id-" + token,
@@ -60,21 +73,40 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("rac-locale", "en-GB");
   carts = new Map();
+  trouble = undefined;
   answers.shopApi.mockReset();
   answers.shopApi.mockImplementation(
     async (
       path: string,
-      body?: { items?: (Line & { referencedId?: string })[] },
+      body?: {
+        items?: (Line & { referencedId?: string })[];
+        waitingCarts?: string[];
+        unitId?: string;
+        purchaseOrder?: string;
+      },
       token = "",
       method?: string,
     ) => {
+      if (trouble) throw trouble;
+      if (path.endsWith("/login") || path.endsWith("/logout")) {
+        const known = body!.waitingCarts!.filter((one) => carts.has(one));
+        const buyer = path.endsWith("/login") ? "ada" : undefined;
+        const [open, ...waiting] = follow([token, ...known], buyer);
+        return { ...open, waitingCarts: waiting.map((cart) => cart.token) };
+      }
       if (path.endsWith("/cart") && body && !method) {
         const opened = view(`cart-${carts.size + 1}`, []);
         carts.set(opened.token, opened);
         return opened;
       }
       const cart = carts.get(token);
-      if (!cart) throw new Error("Cart not found");
+      if (!cart) throw answer(404, "Cart not found");
+      if (path.endsWith("/b2b/select")) {
+        const { unitId, purchaseOrder } = body!;
+        const next = { ...cart, b2b: { unitId, purchaseOrder } } as Cart;
+        carts.set(token, next);
+        return next;
+      }
       if (!body) return cart;
       const sent = (body.items ?? []).map(({ referencedId, ...line }) => ({
         ...line,
@@ -83,7 +115,7 @@ beforeEach(() => {
       const lines: Line[] = method ? sent : [...cart.lineItems, ...sent];
       if (lines.some((l) => l.offer) && lines.some((l) => !l.offer))
         throw alone();
-      const next = view(token, lines);
+      const next = { ...cart, ...view(token, lines), b2b: cart.b2b };
       carts.set(token, next);
       return next;
     },
@@ -203,6 +235,68 @@ it("continues with the waiting cart after an order, and forgets one that is no l
   ]);
   await act(async () => void (next = await result.current.next("kept")));
   expect(next!.lineItems).toEqual([]);
+});
+
+it("keeps a waiting cart while the shop cannot be asked for it", async () => {
+  localStorage.setItem(WAITING, JSON.stringify(["kept"]));
+  carts.set("kept", view("kept", course));
+  trouble = answer(503, "Database capacity busy; retry later");
+  const { result, open } = shopper([{ id: "lamp", quantity: 1 }]);
+  await vi.waitFor(() => expect(answers.shopApi).toHaveBeenCalled());
+  await act(() => Promise.resolve());
+  expect(JSON.parse(localStorage.getItem(WAITING)!)).toEqual(["kept"]);
+  // It is still there after another cart was put away, and shows as soon as the shop answers.
+  trouble = undefined;
+  act(() => result.current.open(view("other", [])));
+  expect(open().token).toBe("other");
+  expect(JSON.parse(localStorage.getItem(WAITING)!)).toEqual(["mine", "kept"]);
+  await vi.waitFor(() =>
+    expect(result.current.waiting.map((c) => c.token)).toEqual([
+      "mine",
+      "kept",
+    ]),
+  );
+});
+
+it("lets the waiting cart follow the buyer who signs in, and forgets it with the sign-out", async () => {
+  localStorage.setItem(WAITING, JSON.stringify(["kept", "gone"]));
+  carts.set("kept", view("kept", course));
+  const { result, save } = shopper([{ id: "lamp", quantity: 1 }]);
+  await vi.waitFor(() => expect(result.current.waiting.length).toBe(1));
+  await act(async () => save(await signIn("ada@example.test", "word", "mine")));
+  await vi.waitFor(() =>
+    expect(result.current.waiting.map((c) => [c.token, c.customerId])).toEqual([
+      ["kept+", "ada"],
+    ]),
+  );
+  expect(JSON.parse(localStorage.getItem(WAITING)!)).toEqual(["kept+"]);
+
+  await act(async () => {
+    await signOut("mine+");
+    save(view("fresh", []));
+  });
+  expect(answers.shopApi).toHaveBeenLastCalledWith(
+    "/store-api/account/logout",
+    { waitingCarts: ["kept+"] },
+    "mine+",
+  );
+  expect([result.current.waiting, localStorage.getItem(WAITING)]).toEqual([
+    [],
+    null,
+  ]);
+});
+
+it("buys the second order for the same company as the first", async () => {
+  const { result, save, open } = shopper(course);
+  const company = { unitId: "berlin", purchaseOrder: "PO 7" };
+  act(() => save({ ...open(), b2b: company } as Cart));
+  await act(async () => {
+    void result.current.add(() => lamp(open()), lamp);
+    await Promise.resolve();
+  });
+  await act(() => result.current.start());
+  expect(names(open())).toEqual(["lamp"]);
+  expect(open().b2b).toEqual(company);
 });
 
 it("adds an ordinary article beside the same product of an offer, and names the line it changes", async () => {

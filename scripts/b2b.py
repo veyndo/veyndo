@@ -32,6 +32,10 @@ c=call('/store-api/checkout/cart',{},bh);bh['sw-context-token']=c['token']
 employee('select',{'unitId':'it','revision':c['revision']}, {**oh,'sw-context-token':c['token']},403)
 c=employee('select',{'unitId':'it','revision':c['revision'],'purchaseOrder':'PO-123'})
 assert c['customerGroup']=='business' and c['b2b']['costCenter']=='IT'
+# A second cart of the same browser opens without the company; the buyer's client selects the unit of the first one again.
+second=call('/store-api/checkout/cart',{},bh);assert second['customerId']==buyer and not second.get('b2b')
+second=employee('select',{'unitId':c['b2b']['unitId'],'purchaseOrder':c['b2b']['purchaseOrder'],'revision':second['revision']},{**bh,'sw-context-token':second['token']})
+assert (second['b2b']['unitId'],second['b2b']['purchaseOrder'],second['customerGroup'])==('it','PO-123','business')
 c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'lamp','quantity':1}]},bh)
 stock=call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock'];total=int(c['price']['totalMinor'])
 call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'unapproved-'+suffix},status=409)
