@@ -122,8 +122,8 @@ mandate.
    chooses another time, up to 7 days.
 3. The holder repeats the same action with `approvalDigest`.
 
-In Studio, open **Business models** and look at the mandate approval queue of the
-workspace. It shows the amount and subject of each request, and the button appears
+In Studio, open **Business models** and look at **Waiting for approval** under
+**What can be done now**. It shows the amount and subject of each request, and the button appears
 only for people who may approve it. Over MCP the refusal carries the same object,
 and `eis.inspect_action_space` lists open requests under `approvals`.
 A customer sees only their own requests there.
