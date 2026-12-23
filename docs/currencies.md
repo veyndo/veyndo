@@ -74,7 +74,7 @@ original historical creation dates cannot be reconstructed by this migration.
 ## Exchange rates and checkout review
 
 **Fetch ECB rates** calls a fixed HTTPS endpoint outside checkout. Optional automatic
-refresh runs on the flow worker, scans shops in bounded batches and revisits them
+refresh runs on the `translation-worker`, scans shops in bounded batches and revisits them
 hourly. Each process uses a 30-minute response cache; there
 is no network request in the price, cart or order path. Rates are saved with their
 publication date using a revision check, history and an outbox invalidation event.

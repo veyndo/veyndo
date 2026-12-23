@@ -210,9 +210,19 @@ and never receive HTTP traffic.
 ### Separate worker role
 
 `PROCESS_ROLE=http` serves HTTP only; background work runs in
-`memory-worker` (outbox delivery, embeddings), `app-worker` (apps and flows),
-`agent-worker`, `translation-worker`, `media-worker` and `payment-worker`. Durable
-leases coordinate several workers of one role. Autoscale only the `http` service;
+six worker roles. Every background job belongs to exactly one of them (`src/workers/jobs.rs`),
+so leaving a role out leaves its jobs undone:
+
+| Role | Jobs |
+| --- | --- |
+| `memory-worker` | Outbox delivery, embeddings and vector writes, storefront listing, product feeds, order totals, work that is due, ended holds, completed carts, moves of shops |
+| `app-worker` | App actions, webhooks and flows |
+| `translation-worker` | Translations, catalogue imports and exports, price jobs and the hourly refresh of exchange rates |
+| `agent-worker` | Agent runs and the limits of the autopilot and of experiments |
+| `media-worker` | Image renditions |
+| `payment-worker` | Payments and refunds |
+
+Durable leases coordinate several workers of one role. Autoscale only the `http` service;
 workers scale by queue length, not by storefront traffic, and each counts once in
 `DB_MAX_PROCESSES`.
 

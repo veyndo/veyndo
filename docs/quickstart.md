@@ -125,6 +125,7 @@ BOOTSTRAP_MODE=serve PROCESS_ROLE=payment-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=app-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=translation-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=media-worker target/release/veyndo
+BOOTSTRAP_MODE=serve PROCESS_ROLE=agent-worker target/release/veyndo
 ```
 
 The HTTP role does not consume the durable outbox. The memory worker creates
