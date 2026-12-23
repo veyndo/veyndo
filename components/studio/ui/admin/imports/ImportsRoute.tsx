@@ -260,7 +260,7 @@ export default function ImportsRoute() {
               <p className="muted">{m("readOnly")}</p>
             ) : (
               <form
-                className="workbench-row"
+                className="workbench-row import-upload"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void upload();

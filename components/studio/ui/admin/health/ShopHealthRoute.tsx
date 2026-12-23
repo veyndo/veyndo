@@ -308,7 +308,7 @@ export default function ShopHealthRoute() {
             ) : (
               <EmptyState title={h("noTraffic")} />
             )}
-            <p className="muted">{h("scope")}</p>
+            <p className="muted shop-health-objectives">{h("scope")}</p>
           </Card>
           <Stack direction="row" wrap gap="4">
             <Card title={h("limits")} style={tile}>

@@ -1,8 +1,12 @@
 /** Lists of the import centre: every column holds words, so headings and cells start on one line. */
-.report-table.import-table :is(thead th, td) {
+table.report-table.import-table :is(thead th, td) {
   text-align: left;
   white-space: normal;
 }
-.import-table td:last-child {
+.report-table.import-table td:last-child {
   font-weight: 400;
+}
+/* The chosen file stands apart from the sentence about the limits. */
+.studio .import-upload {
+  margin-top: 14px;
 }
