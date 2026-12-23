@@ -150,4 +150,23 @@ export const offerErrors: Record<string, readonly string[]> = {
     "L’exploitant de ce serveur exige un accord pour chaque entrée. Ce réglage ne se désactive pas par boutique.",
     "El operador de este servidor exige un acuerdo para cada registro. No se puede desactivar por tienda.",
   ],
+  "Goods are taken and given back by orders only; place or cancel an order instead":
+    [
+      "Only orders take goods out of stock and put them back. Cancel the order, or change the stock of the product.",
+      "Nur Bestellungen entnehmen Ware und geben sie zurück. Storniere die Bestellung oder ändere den Bestand des Produkts.",
+      "Seules les commandes prélèvent et rendent des articles. Annulez la commande ou modifiez le stock du produit.",
+      "Solo los pedidos retiran y devuelven existencias. Cancela el pedido o cambia las existencias del producto.",
+    ],
+  "This order holds these goods in another quantity already": [
+    "This order already holds another quantity of this product. Check the order and its returns.",
+    "Diese Bestellung hält bereits eine andere Menge dieses Produkts. Prüfe die Bestellung und ihre Retouren.",
+    "Cette commande retient déjà une autre quantité de ce produit. Vérifiez la commande et ses retours.",
+    "Este pedido ya retiene otra cantidad de este producto. Revisa el pedido y sus devoluciones.",
+  ],
+  "A time must lie between the years 1970 and 9999, given in seconds": [
+    "Choose a date between the years 1970 and 9999.",
+    "Wähle ein Datum zwischen den Jahren 1970 und 9999.",
+    "Choisissez une date entre les années 1970 et 9999.",
+    "Elige una fecha entre los años 1970 y 9999.",
+  ],
 };

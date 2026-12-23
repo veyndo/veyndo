@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            UPDATE public.kernel_allocations\n            SET state = 'released', revision = revision + 1\n            WHERE tenant = $1 AND id = $2 AND state <> 'released'\n            RETURNING id AS \"id!\", pool_id AS \"pool_id!\", holder_principal_id AS \"holder_principal_id!\",\n                      agreement_id, quantity AS \"quantity!\",\n                      EXTRACT(EPOCH FROM slot_start)::bigint AS slot_start_secs,\n                      EXTRACT(EPOCH FROM slot_end)::bigint AS slot_end_secs,\n                      idempotency_key AS \"idempotency_key!\",\n                      EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,\n                      revision AS \"revision!\"\n            ",
+  "query": "\n            UPDATE public.kernel_allocations\n            SET state = 'released', revision = revision + 1\n            WHERE tenant = $1 AND id = $2 AND state <> 'released'\n              AND NOT EXISTS (\n                  SELECT 1 FROM public.kernel_resource_pools p\n                  WHERE p.tenant = $1 AND p.id = pool_id AND p.owner = $3 AND p.kind = $4\n              )\n            RETURNING id AS \"id!\", pool_id AS \"pool_id!\", holder_principal_id AS \"holder_principal_id!\",\n                      agreement_id, quantity AS \"quantity!\",\n                      EXTRACT(EPOCH FROM slot_start)::bigint AS slot_start_secs,\n                      EXTRACT(EPOCH FROM slot_end)::bigint AS slot_end_secs,\n                      idempotency_key AS \"idempotency_key!\",\n                      EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,\n                      revision AS \"revision!\"\n            ",
   "describe": {
     "columns": [
       {
@@ -102,6 +102,8 @@
     "parameters": {
       "Left": [
         "Text",
+        "Text",
+        "Text",
         "Text"
       ]
     },
@@ -118,5 +120,5 @@
       false
     ]
   },
-  "hash": "9fa3a649a212641ba53ac195bab3a18de8dbef77aa3b5d26740de332e4ca4a14"
+  "hash": "adb3a08486b3bbe4a51ea2424ef55a5b2e676889d62bf2295d8bb1ba8005c203"
 }

@@ -24,6 +24,12 @@ use veyndo_shop::types::cart::StoredCart;
 pub(crate) async fn sent_lines(a: &App, h: &RequestContext, items: &Value) -> Result<Vec<Item>> {
     let lines = cart_lines::read(items)?;
     let cart = load_cart(a, h).await?;
+    known_lines(a, &cart, lines).await
+}
+
+/// The same for lines that are read already, also those of an agent protocol that names products and quantities only: what
+/// the cart holds as a part of an offer stays that part.
+pub(crate) async fn known_lines(a: &App, cart: &StoredCart, lines: Vec<Item>) -> Result<Vec<Item>> {
     let lines = cart_lines::keep_offers(&cart.data.items, lines);
     modular_commerce::sale::check(a, &cart.tenant, &cart.data.items, &lines).await?;
     Ok(lines)

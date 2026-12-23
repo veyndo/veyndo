@@ -17,11 +17,18 @@ HOLDS = {'money', 'rights', 'stock', 'obligations'}
 # until an agreement exists. without: carries value and has no kernel record; the entry says what is missing.
 PATHS = {'kernel', 'with', 'before', 'without'}
 # Column names that hold an amount or a quantity; a table with one is never plain.
-VALUE = re.compile(r'(_minor$|^amount|price|^stock$|quantity|balance|^revenue$|^units$|_units$|capacity|_uses$|^used_count$)')
-WRITE = r'(?i)\b(?:INSERT INTO|UPDATE(?:\s+ONLY)?|DELETE FROM(?:\s+ONLY)?)\s+(?:public\.)?"?'
-CREATE = re.compile(r'(?i)CREATE TABLE(?: IF NOT EXISTS)?\s+(?:public\.)?"?(\w+)"?\s*\(')
-ADD = re.compile(r'(?is)ALTER TABLE(?: IF EXISTS)?(?: ONLY)?\s+(?:public\.)?"?(\w+)"?\s+([^;]*?ADD COLUMN[^;]*);')
-DROP = re.compile(r'(?i)DROP TABLE(?: IF EXISTS)?\s+(?:public\.)?"?(\w+)')
+VALUE = re.compile(r'(_minor$|^amount|price|^stock$|quantity|balance|^revenue$|^units$|_units$|capacity|_uses$|^used_count$'
+                   r'|(?:^|_)(?:fees?|credits?|debits?|refund(?:s|ed)?|payouts?|deposits?|discounts?|owed|gross|net|points)(?:_|$))')
+NAME = r'(?:"?public"?\.)?"?'
+WRITE = r'(?i)\b(?:INSERT INTO|MERGE INTO|TRUNCATE(?:\s+TABLE)?|UPDATE(?:\s+ONLY)?|DELETE FROM(?:\s+ONLY)?)\s+' + NAME
+CREATE = re.compile(r'(?i)CREATE (?:UNLOGGED )?TABLE(?: IF NOT EXISTS)?\s+' + NAME + r'(\w+)"?\s*\(')
+ADD = re.compile(r'(?is)ALTER TABLE(?: IF EXISTS)?(?: ONLY)?\s+' + NAME + r'(\w+)"?\s+([^;]*?ADD COLUMN[^;]*);')
+DROP = re.compile(r'(?i)DROP TABLE(?: IF EXISTS)?\s+' + NAME + r'(\w+)')
+# The schema of a fresh installation as PostgreSQL writes it out; `schema_baseline` keeps it equal to the migrations. It names
+# a table and a column whichever way a migration spells them.
+REFERENCE = 'fixtures/schema/reference.sql'
+# The migration ledger, which the server creates itself.
+LEDGER = 'commerce_migrations'
 WORDS = {'constraint', 'primary', 'unique', 'check', 'foreign', 'exclude', 'like'}
 
 
@@ -54,6 +61,10 @@ def tables(root):
             columns |= {word.lower() for word in re.findall(r'(?i)ADD COLUMN(?: IF NOT EXISTS)?\s+"?(\w+)', body)}
         for name in DROP.findall(text):
             found.pop(name.lower(), None)
+    reference = root / REFERENCE
+    for name, columns in created(reference.read_text() if reference.is_file() else ''):
+        if name != LEDGER:
+            found.setdefault(name, set()).update(columns)
     return found
 
 

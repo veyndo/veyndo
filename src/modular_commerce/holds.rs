@@ -251,16 +251,25 @@ pub(crate) async fn cancel_cart(a: &App, t: &str, cart: &str) -> Result<u64> {
 }
 
 /// Free what was held longer than a cart may hold it, for all shops. Availability ignores such a hold already; this brings
-/// the kernel in line. Whether there may be more to free.
+/// the kernel in line. A resource that fails waits for the next round and stops no other. Whether there may be more to free.
 pub(crate) async fn release_ended_once(a: &veyndo_core::State) -> Result<bool> {
     let mut conn = a.db.begin().await?;
     let ended = windows::resources_with_ended_holds(&mut conn, RESOURCES_PER_ROUND).await?;
     conn.commit().await?;
-    let more = i64::try_from(ended.len()).is_ok_and(|found| found == RESOURCES_PER_ROUND);
+    let full = i64::try_from(ended.len()).is_ok_and(|found| found == RESOURCES_PER_ROUND);
+    let mut freed = false;
     for (tenant, resource) in ended {
-        let mut tx = a.db.begin().await?;
-        capacity::release_ended(&mut tx, &tenant, &resource).await?;
-        tx.commit().await?;
+        match release_ended_of(a, &tenant, &resource).await {
+            Ok(released) => freed |= released > 0,
+            Err(e) => eprintln!("ended holds of a resource status={}", e.0.as_u16()),
+        }
     }
-    Ok(more)
+    Ok(full && freed)
+}
+
+async fn release_ended_of(a: &veyndo_core::State, tenant: &str, resource: &str) -> Result<usize> {
+    let mut tx = a.db.begin().await?;
+    let released = capacity::release_ended(&mut tx, tenant, resource).await?;
+    tx.commit().await?;
+    Ok(released)
 }

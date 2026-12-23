@@ -96,7 +96,19 @@ pub async fn lock_levels(
     .collect())
 }
 
-/// Brings the books in line with the products after they were found to differ; the caller holds the locks.
-pub async fn recount(tx: &mut PgConnection, tenant: &str, moves: &[StockMove]) -> Result<()> {
-    stock_books()?.counted(tx, tenant, moves).await
+/// Brings the books in line with the products after they were found to differ; `levels` were read with [`lock_levels`].
+pub async fn recount(
+    tx: &mut PgConnection,
+    tenant: &str,
+    levels: &std::collections::BTreeMap<String, i32>,
+) -> Result<()> {
+    let moves: Vec<StockMove> = levels
+        .iter()
+        .map(|(product, left)| StockMove {
+            product: product.clone(),
+            quantity: 0,
+            left: *left,
+        })
+        .collect();
+    stock_books()?.recounted(tx, tenant, &moves).await
 }

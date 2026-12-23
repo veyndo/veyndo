@@ -280,7 +280,7 @@ pub(crate) async fn bind_checkout_obligations(
             (lock, None)
         }
     };
-    sold.admits_prices(items, &draft.currency, || {
+    sold.admits_prices(&draft.currency, || {
         price::line_prices(order, &draft.currency)
     })?;
     let cart = draft.cart_id.as_str();

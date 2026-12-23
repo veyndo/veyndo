@@ -2,9 +2,8 @@
 use super::{
     AcceptAmendmentArgs, ActionSpaceEntry, ActionSpaceReport, CommitAgreementArgs,
     EvaluatorSummary, InspectActionSpaceArgs, PRICE_KEYS, ProposeAmendmentArgs,
-    ReadLedgerStatementArgs, RequestQuoteArgs, ReserveAllocationArgs, SubmitAttestationArgs,
-    default_valuation_input, normalize_eis_verb_name, parse_typed_args, published_unit_minor,
-    rules, stated_amounts,
+    ReadLedgerStatementArgs, RequestQuoteArgs, SubmitAttestationArgs, default_valuation_input,
+    normalize_eis_verb_name, parse_typed_args, published_unit_minor, rules, stated_amounts,
 };
 use crate::binding::{ModelLock, OfferVersion};
 use crate::ledger::{LedgerAccount, LedgerTransaction};
@@ -13,7 +12,7 @@ use crate::principal::Mandate;
 use crate::references::impersonal;
 use crate::store::PgKernelStore;
 use crate::traits::{KernelError, KernelRegistry, RequestScope};
-use crate::validity::{PER_HOLDER, PER_VISITOR};
+use crate::validity::{HoldLimit, PER_HOLDER, PER_VISITOR};
 use crate::valuation::{SettledTaxValuation, ValuationInput};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -155,27 +154,21 @@ pub(super) async fn admit(
         "request_quote" => {
             return published_quote(store, registry, scope, evaluators, args).await;
         }
-        "reserve_allocation" => own_hold(store, scope, args.clone()).await?,
         _ => {}
     }
     Ok(args)
 }
 
-/// A storefront caller holds a limited part of the shop's capacity at a time. Visitors without an account share one
-/// principal, so the wider limit is that of all of them together.
-async fn own_hold(
-    store: &PgKernelStore,
-    scope: &RequestScope,
-    args: Value,
-) -> Result<(), KernelError> {
-    let parsed: ReserveAllocationArgs = parse_typed_args("reserve_allocation", args)?;
-    let limit = if scope.role == GUEST {
-        PER_VISITOR
-    } else {
-        PER_HOLDER
-    };
-    let (windows, units) = store.open_holds(&scope.tenant, &scope.principal_id).await?;
-    limit.admit(windows, units, parsed.quantity)
+/// How much of the shop's capacity a storefront caller may hold at a time; a merchant has no limit. Visitors without an
+/// account share one principal, so the wider limit is that of all of them together.
+pub(super) fn hold_limit(scope: &RequestScope) -> Option<HoldLimit> {
+    is_storefront(scope).then(|| {
+        if scope.role == GUEST {
+            PER_VISITOR
+        } else {
+            PER_HOLDER
+        }
+    })
 }
 
 /// The agreement, the proposed change and the quote a verb's arguments concern, read as the verb itself reads them; arguments it refuses name none.

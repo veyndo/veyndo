@@ -278,7 +278,8 @@ async fn update(
         .into());
     }
     if let Some(items) = input.items() {
-        c = cart_mutation::set_items(&a, &h, items?, Some(c.revision)).await?;
+        let items = cart_mutation::known_lines(&a, &c, items?).await?;
+        c = cart_mutation::set_items(&a, &h, items, Some(c.revision)).await?;
     }
     let c = apply(&a, &h, c, &input).await?;
     reply(StatusCode::OK, session(&a, &h, &c).await?)

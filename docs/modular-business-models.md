@@ -221,7 +221,7 @@ Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/k
 
 ### What a shop sells
 
-An offer is published with its model. It names the version on sale, the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own.
+An offer is published with its model. It names the version on sale, the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
 
 | What happens | Effect |
 | --- | --- |
@@ -232,25 +232,27 @@ An offer is published with its model. It names the version on sale, the product 
 
 A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
 
-An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that.
+An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once.
 
 ### Holding a time
 
 `POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
 
-A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own.
+A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own. The exceptions are blocks of an earlier release: those without an ID of the shop's choice, and those made while both releases serve. They cannot be told from a visitor's hold and end 24 hours after they were made. Check them after the upgrade.
+
+Times lie between the years 1970 and 9999.
 
 ### Stock in the kernel
 
-The product row still decides whether there is enough stock, under its lock and its revision. Each order that takes stock also gets an allocation in the kernel pool of the product, in the same transaction, and each count by a merchant changes the capacity of that pool. The check below compares both. The kernel does not decide on stock yet: a release that serves beside this one writes the product row alone.
+The product row still decides whether there is enough stock, under its lock and its revision. Each order that takes stock also gets an allocation in the kernel pool of the product, in the same transaction, and each count by a merchant changes the capacity of that pool. Only orders take goods and give them back: the routes for reservations, EIS and `capacity/release` refuse the pool of a product with `409`, and no list of resources shows it. The check below compares both. The kernel does not decide on stock yet: a release that serves beside this one writes the product row alone.
 
 ### Records on agreements only
 
 A new shop writes access rights, rentals, reservations, readings and payouts only with an order or an agreement behind them; anything else answers `409`. A shop from an earlier release starts without this rule and switches it on under **Business models** in Studio or over the API:
 
-1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, and the products whose stock the kernel counts differently.
+1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, orders whose goods the kernel holds differently, and the products whose stock it counts differently.
 2. `POST /api/merchant/commerce/authority/take-over` gives orders their agreements, windows and stock their allocations, and settles stock that differs. What names neither an order nor an agreement stays on the list: bind an agreement with that reference, or end the record.
-3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty.
+3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty and the stock agrees; until then it answers `409`.
 
 `VEYNDO_STRICT_KERNEL_ONLY=1` applies the rule to every shop of a server.
 

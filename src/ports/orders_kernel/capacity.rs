@@ -230,7 +230,7 @@ pub(crate) async fn book(
     booking: &Booking<'_>,
 ) -> Result<AllocationRow> {
     let window = (booking.starts_at, booking.ends_at);
-    TimeWindow::new(window.0, window.1).map_err(kernel_error)?;
+    TimeWindow::bookable(window.0, window.1).map_err(kernel_error)?;
     // The caller may choose the ID, and the kernel keeps it. What an earlier release booked stays as it is.
     reference("id", booking.id).map_err(kernel_error)?;
     if let Some(holder) = &booking.holder {

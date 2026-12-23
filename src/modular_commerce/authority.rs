@@ -12,11 +12,11 @@ use axum::extract::State;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_catalog::ports::StockMove;
+use std::collections::BTreeSet;
 use veyndo_catalog::store::stock;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Result, bad, conflict};
-use veyndo_inventory::store::allocations as windows;
+use veyndo_inventory::store::{allocations as windows, reservations};
 use veyndo_orders::store::write_authority as rule;
 use veyndo_payments::store::split_list::splits_without_agreement;
 use veyndo_payments::store::subscriptions;
@@ -113,35 +113,41 @@ async fn references(
         Kind::Resources => windows::resources_outside_kernel(conn, tenant, limit).await,
         Kind::Usage => subscriptions_without_agreement(conn, tenant, limit).await,
         Kind::Payouts => splits_without_agreement(conn, tenant, limit).await,
-        Kind::Stock => orders_with_unallocated_stock(conn, tenant, limit).await,
+        Kind::Stock => orders_with_other_stock(conn, tenant, limit).await,
         Kind::StockLevels => Ok(Vec::new()),
     }
 }
 
-/// Orders that still run and hold stock the kernel has no allocation for.
-async fn orders_with_unallocated_stock(
+/// Orders whose goods the kernel does not hold as they do: those that still run and hold stock without an allocation, and
+/// those that gave stock back and still have one.
+async fn orders_with_other_stock(
     conn: &mut PgConnection,
     tenant: &str,
     limit: i64,
 ) -> Result<Vec<String>> {
     let limit = usize::try_from(limit).map_err(internal)?;
-    let mut found: Vec<String> = Vec::new();
-    let mut after = String::new();
-    loop {
-        let orders = rule::running_orders(&mut *conn, tenant, &after, PAGE).await?;
-        let last = orders.last().cloned();
-        for line in stock_books::unallocated(&mut *conn, tenant, &orders).await? {
-            if found.last() != Some(&line.order) {
-                found.push(line.order);
-            }
-        }
-        match last {
-            Some(last) if found.len() < limit => after = last,
-            _ => break,
+    let mut found = BTreeSet::new();
+    for running in [true, false] {
+        let mut after = String::new();
+        while found.len() < limit {
+            let orders = if running {
+                rule::running_orders(&mut *conn, tenant, &after, PAGE).await?
+            } else {
+                reservations::orders_with_returns(&mut *conn, tenant, &after, PAGE).await?
+            };
+            let Some(last) = orders.last().cloned() else {
+                break;
+            };
+            let lines = if running {
+                stock_books::unallocated(&mut *conn, tenant, &orders).await?
+            } else {
+                stock_books::given_back(&mut *conn, tenant, &orders).await?
+            };
+            found.extend(lines.into_iter().map(|line| line.order));
+            after = last;
         }
     }
-    found.truncate(limit);
-    Ok(found)
+    Ok(found.into_iter().take(limit).collect())
 }
 
 /// Every product whose pool and row differ, and how many were compared. Each page is its own transaction.
@@ -195,10 +201,14 @@ pub(super) struct Switch {
 }
 
 /// Switch the rule on or off for the shop. Switching it on waits for the writes that began without it and then needs the list to
-/// be empty.
+/// be empty. Stock is compared before: a product keeps its place in line with the kernel whether the rule holds or not, and an
+/// order that waits for the switch may hold the product.
 pub(super) async fn switch(a: &App, tenant: &str, req: Switch) -> Result<Value> {
     if !req.strict && forced() {
         return Err(conflict(FORCED));
+    }
+    if req.strict && !stock_differences(a, tenant).await?.0.is_empty() {
+        return Err(conflict(INCOMPLETE));
     }
     let mut tx = a.core.db.begin().await?;
     rule::set(&mut tx, tenant, req.strict).await?;
@@ -226,10 +236,7 @@ async fn take(a: &App, tenant: &str, kind: Kind, name: &str) -> Result<bool> {
         }
         Kind::Stock => {
             let covered = known_agreement(&mut tx, tenant, name).await?.is_some();
-            if covered {
-                stock_books::adopt(&mut tx, tenant, name).await?;
-            }
-            covered
+            stock_books::adopt(&mut tx, tenant, name, covered).await? > 0
         }
         Kind::Usage => match subscriptions::lock(&mut tx, tenant, name, None).await? {
             Some(signed_up) => known_agreement(&mut tx, tenant, &signed_up.initial_order_id)
@@ -270,18 +277,10 @@ pub(super) async fn take_over(a: &App, tenant: &str) -> Result<Value> {
     let products: Vec<String> = differing.into_iter().map(|one| one.product).collect();
     if !products.is_empty() {
         let mut tx = a.core.db.begin().await?;
-        let counted: Vec<StockMove> = stock::lock_levels(&mut tx, tenant, &products)
-            .await?
-            .into_iter()
-            .map(|(product, left)| StockMove {
-                product,
-                quantity: 0,
-                left,
-            })
-            .collect();
-        stock::recount(&mut tx, tenant, &counted).await?;
+        let levels = stock::lock_levels(&mut tx, tenant, &products).await?;
+        stock::recount(&mut tx, tenant, &levels).await?;
         tx.commit().await?;
-        taken += counted.len();
+        taken += levels.len();
     }
     let mut answer = check(a, tenant).await?;
     if let Some(fields) = answer.as_object_mut() {

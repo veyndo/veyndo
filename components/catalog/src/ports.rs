@@ -37,6 +37,13 @@ pub trait StockBooks: Send + Sync {
         tenant: &'a str,
         moves: &'a [StockMove],
     ) -> PortFuture<'a, ()>;
+    /// The books differ from the products: count them again from what orders hold.
+    fn recounted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()>;
 }
 static STOCK_BOOKS: std::sync::OnceLock<Box<dyn StockBooks>> = std::sync::OnceLock::new();
 pub fn install_stock_books(books: Box<dyn StockBooks>) {

@@ -2,7 +2,7 @@
 //! Every operation runs on the caller's connection. The owner never opens a nested transaction.
 use super::orders_kernel::{MERCHANT, ensure_merchant, kernel_error};
 use sqlx::PgConnection;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_catalog::ports::{StockBooks, StockMove};
 use veyndo_catalog::store::stock;
 use veyndo_checkout::ports::Stock;
@@ -141,6 +141,49 @@ impl StockBooks for Books {
                 .map_err(kernel_error)
         })
     }
+    fn recounted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::recount_stock_in_conn(conn, tenant, &lines(moves))
+                .await
+                .map_err(kernel_error)
+        })
+    }
+}
+
+/// The lines of these orders whose kernel allocation says something else than the order: goods it holds without an allocation
+/// of the same size (`held`), or goods it gave back whose allocation is still there.
+async fn differing(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: &[String],
+    held: bool,
+) -> Result<Vec<reservations::Reserved>> {
+    let lines = reservations::of_orders(&mut *conn, tenant, orders, held).await?;
+    let ids = (lines.iter())
+        .map(|line| stock_allocation(&line.order, &line.product))
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(kernel_error)?;
+    let allocated = PgKernelStore::held_quantities_in_conn(conn, tenant, &ids)
+        .await
+        .map_err(kernel_error)?;
+    Ok(lines
+        .into_iter()
+        .zip(ids)
+        .filter(|(line, id)| {
+            let known = allocated.get(id);
+            if held {
+                known != Some(&i64::from(line.quantity))
+            } else {
+                known.is_some()
+            }
+        })
+        .map(|(line, _)| line)
+        .collect())
 }
 
 /// What orders hold of the stock without a kernel allocation of the same size.
@@ -149,42 +192,60 @@ pub(crate) async fn unallocated(
     tenant: &str,
     orders: &[String],
 ) -> Result<Vec<reservations::Reserved>> {
-    let held = reservations::held(&mut *conn, tenant, orders).await?;
-    let ids = (held.iter())
-        .map(|line| stock_allocation(&line.order, &line.product))
-        .collect::<std::result::Result<Vec<_>, _>>()
-        .map_err(kernel_error)?;
-    let allocated = PgKernelStore::held_quantities_in_conn(conn, tenant, &ids)
-        .await
-        .map_err(kernel_error)?;
-    Ok(held
-        .into_iter()
-        .zip(ids)
-        .filter(|(line, id)| allocated.get(id) != Some(&i64::from(line.quantity)))
-        .map(|(line, _)| line)
-        .collect())
+    differing(conn, tenant, orders, true).await
 }
 
-/// Allocate in the kernel what an order took before the kernel kept stock. The caller holds the order.
-pub(crate) async fn adopt(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
-    let order = [order.to_string()];
-    let held = reservations::held(&mut *conn, tenant, &order).await?;
-    let products: Vec<String> = held.into_iter().map(|line| line.product).collect();
+/// What the kernel still holds for orders that gave it back, for example when an earlier release cancelled them.
+pub(crate) async fn given_back(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: &[String],
+) -> Result<Vec<reservations::Reserved>> {
+    differing(conn, tenant, orders, false).await
+}
+
+/// Bring the kernel's allocations of an order in line with the goods it holds: take what it took before the kernel kept stock
+/// (`covered` says that it has an agreement) and free what it gave back. How many lines changed.
+pub(crate) async fn adopt(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    covered: bool,
+) -> Result<usize> {
+    let orders = [order.to_string()];
+    let mut products = BTreeSet::new();
+    for held in [true, false] {
+        let lines = reservations::of_orders(&mut *conn, tenant, &orders, held).await?;
+        products.extend(lines.into_iter().map(|line| line.product));
+    }
+    let products: Vec<String> = products.into_iter().collect();
     let left = stock::lock_levels(&mut *conn, tenant, &products).await?;
-    let [order] = &order;
-    let moves: Vec<StockMove> = unallocated(&mut *conn, tenant, std::slice::from_ref(order))
-        .await?
-        .into_iter()
-        .filter_map(|line| {
-            let left = *left.get(&line.product)?;
-            Some(StockMove {
-                product: line.product,
-                quantity: line.quantity,
-                left,
+    let moves = |lines: Vec<reservations::Reserved>| -> Vec<StockMove> {
+        lines
+            .into_iter()
+            .filter_map(|line| {
+                let left = *left.get(&line.product)?;
+                Some(StockMove {
+                    product: line.product,
+                    quantity: line.quantity,
+                    left,
+                })
             })
-        })
-        .collect();
-    Books.taken(conn, tenant, order, &moves).await
+            .collect()
+    };
+    let returned = moves(given_back(&mut *conn, tenant, &orders).await?);
+    Books.returned(&mut *conn, tenant, order, &returned).await?;
+    let taken = if covered {
+        moves(unallocated(&mut *conn, tenant, &orders).await?)
+    } else {
+        Vec::new()
+    };
+    Books.taken(&mut *conn, tenant, order, &taken).await?;
+    let changed = returned.len() + taken.len();
+    if changed > 0 {
+        stock::recount(conn, tenant, &left).await?;
+    }
+    Ok(changed)
 }
 
 /// A product whose row and whose pool in the kernel show a different stock.

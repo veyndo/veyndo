@@ -26,8 +26,33 @@ pub struct StockPool {
 }
 
 /// The owner and kind of the pools of products.
-const OWNER: &str = "catalog";
-const KIND: &str = "product";
+pub(super) const OWNER: &str = "catalog";
+pub(super) const KIND: &str = "product";
+/// What the names of their pools and allocations start with.
+const PREFIX: &str = "stock:";
+
+/// What anybody else learns who reserves or frees goods as if they were a time or a place.
+const ORDERS_ONLY: &str =
+    "Goods are taken and given back by orders only; place or cancel an order instead";
+
+const HELD_DIFFERENTLY: &str = "This order holds these goods in another quantity already";
+
+pub(super) fn orders_only() -> KernelError {
+    KernelError::conflict(ORDERS_ONLY)
+}
+
+/// Refuses a pool whose capacity follows the stock of a product to everybody but orders and counts.
+pub(super) fn not_stock(owner: &str, kind: &str) -> Result<(), KernelError> {
+    if (owner, kind) == (OWNER, KIND) {
+        return Err(orders_only());
+    }
+    Ok(())
+}
+
+/// Whether a pool somebody sets up would take the name of the pool of a product.
+pub(super) fn is_named_like_stock(pool: &str) -> bool {
+    pool.starts_with(PREFIX)
+}
 
 /// A name the kernel accepts. IDs from a merchant's own system can hold spaces or an address; those are named by digest.
 fn named(name: String) -> Result<String, KernelError> {
@@ -35,16 +60,16 @@ fn named(name: String) -> Result<String, KernelError> {
         return Ok(name);
     }
     let digest = canonical_sha256(&name).map_err(KernelError::internal)?;
-    Ok(format!("stock:{digest}"))
+    Ok(format!("{PREFIX}{digest}"))
 }
 
 fn pool_of(product: &str) -> Result<String, KernelError> {
-    named(format!("stock:{product}"))
+    named(format!("{PREFIX}{product}"))
 }
 
 /// The allocation an order holds for a product.
 pub fn stock_allocation(order: &str, product: &str) -> Result<String, KernelError> {
-    named(format!("stock:{order}:{product}"))
+    named(format!("{PREFIX}{order}:{product}"))
 }
 
 fn failed(what: &str, error: sqlx::Error) -> KernelError {
@@ -78,7 +103,8 @@ fn batch(lines: &[StockLine]) -> Result<Batch, KernelError> {
 
 impl PgKernelStore {
     /// An order took stock: its pools exist from here on and hold one allocation of the order each, committed to its
-    /// agreement. `holder` is the principal the goods are kept for.
+    /// agreement. `holder` is the principal the goods are kept for. An allocation that was released although the order still
+    /// has its goods is taken again; whoever does that recounts the pool afterwards.
     pub async fn take_stock_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
@@ -130,13 +156,20 @@ impl PgKernelStore {
             Some(_) => ("committed", "allocation.committed"),
             None => ("held", "allocation.held"),
         };
-        sqlx::query!(
+        let taken = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_allocations (
                 tenant, id, pool_id, holder_principal_id, agreement_id, state, quantity, idempotency_key
             )
             SELECT $1, line.id, line.pool, $5, $6, $7, line.quantity, line.id
             FROM unnest($2::text[], $3::text[], $4::bigint[]) AS line(id, pool, quantity)
+            ON CONFLICT (tenant, id) DO UPDATE SET
+                agreement_id = EXCLUDED.agreement_id,
+                state = EXCLUDED.state,
+                expires_at = NULL,
+                revision = public.kernel_allocations.revision + 1
+            WHERE public.kernel_allocations.state = 'released' AND public.kernel_allocations.quantity = EXCLUDED.quantity
+            RETURNING id AS "id!"
             "#,
             tenant,
             &ids,
@@ -146,10 +179,13 @@ impl PgKernelStore {
             agreement,
             state
         )
-        .execute(&mut *conn)
+        .fetch_all(&mut *conn)
         .await
         .map_err(|e| failed("allocate stock", e))?;
-        record(conn, tenant, Kind::Allocation, &ids, event).await
+        if taken.len() != ids.len() {
+            return Err(KernelError::conflict(HELD_DIFFERENTLY));
+        }
+        record(conn, tenant, Kind::Allocation, &taken, event).await
     }
 
     /// An order gave stock back. What it took before the kernel kept stock has no allocation and counts as newly found.
@@ -209,6 +245,53 @@ impl PgKernelStore {
             })
             .collect();
         Self::settle_pools(conn, tenant, &counted, "stock.counted").await
+    }
+
+    /// The books were found to differ: bring the pools of these products in line with `left` and with what their allocations
+    /// hold, whatever they counted before.
+    pub async fn recount_stock_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        lines: &[StockLine],
+    ) -> Result<(), KernelError> {
+        let batch = batch(lines)?;
+        let settled = sqlx::query_scalar!(
+            r#"
+            WITH known AS MATERIALIZED (
+                SELECT p.id, line.available
+                FROM public.kernel_resource_pools p
+                JOIN unnest($2::text[], $3::bigint[]) AS line(pool, available) ON line.pool = p.id
+                WHERE p.tenant = $1 ORDER BY p.id FOR UPDATE OF p
+            ), counted AS (
+                SELECT known.id, known.available, known.available + COALESCE(SUM(a.quantity), 0)::bigint AS capacity
+                FROM known LEFT JOIN public.kernel_allocations a
+                  ON a.tenant = $1 AND a.pool_id = known.id AND a.state <> 'released'
+                GROUP BY known.id, known.available
+            )
+            UPDATE public.kernel_resource_pools p
+            SET capacity = counted.capacity,
+                metadata = p.metadata || jsonb_build_object('available', counted.available),
+                revision = p.revision + 1
+            FROM counted
+            WHERE p.tenant = $1 AND p.id = counted.id
+              AND (p.capacity, (p.metadata->>'available')::bigint) IS DISTINCT FROM (counted.capacity, counted.available)
+            RETURNING p.id AS "id!"
+            "#,
+            tenant,
+            &batch.pools,
+            &batch.left
+        )
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(|e| failed("recount stock pools", e))?;
+        record(
+            conn,
+            tenant,
+            Kind::ResourcePool,
+            &settled,
+            "stock.recounted",
+        )
+        .await
     }
 
     /// Bring existing pools in line with their products. `quantity` came back from an order; any other difference to the
@@ -326,6 +409,16 @@ mod tests {
             assert_eq!(pool, pool_of(odd).unwrap());
         }
         assert_ne!(pool_of("a b").unwrap(), pool_of("a  b").unwrap());
+    }
+
+    #[test]
+    fn the_pool_of_a_product_is_told_from_any_other() {
+        assert_eq!(not_stock(OWNER, KIND).unwrap_err().code, "conflict");
+        for (owner, kind) in [("merchant", "capacity"), (OWNER, "room"), ("app", KIND)] {
+            assert!(not_stock(owner, kind).is_ok(), "{owner} {kind}");
+        }
+        assert!(is_named_like_stock(&pool_of("hoodie-l").unwrap()));
+        assert!(!is_named_like_stock("pool:stock-room"));
     }
 
     #[test]

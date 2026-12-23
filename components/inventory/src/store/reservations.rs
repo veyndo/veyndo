@@ -53,18 +53,38 @@ pub struct Reserved {
     pub quantity: i32,
 }
 
-/// What these orders hold, by order and product.
-pub async fn held(
+/// What these orders took, by order and product: what they still hold, or what they gave back.
+pub async fn of_orders(
     conn: &mut PgConnection,
     tenant: &str,
     orders: &[String],
+    held: bool,
 ) -> Result<Vec<Reserved>> {
     Ok(sqlx::query_as!(
         Reserved,
         r#"SELECT order_id AS "order!",product_id AS "product!",quantity AS "quantity!" FROM order_inventory_reservations
-           WHERE tenant=$1 AND order_id=ANY($2) AND released_at IS NULL ORDER BY order_id,product_id"#,
+           WHERE tenant=$1 AND order_id=ANY($2) AND (released_at IS NULL)=$3 ORDER BY order_id,product_id"#,
         tenant,
-        orders
+        orders,
+        held
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// A page of the orders that gave goods back, by ID.
+pub async fn orders_with_returns(
+    conn: &mut PgConnection,
+    tenant: &str,
+    after: &str,
+    limit: i64,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT order_id FROM order_inventory_reservations
+           WHERE tenant=$1 AND released_at IS NOT NULL AND order_id>$2 ORDER BY order_id LIMIT $3"#,
+        tenant,
+        after,
+        limit
     )
     .fetch_all(conn)
     .await?)

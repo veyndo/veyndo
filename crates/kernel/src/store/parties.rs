@@ -165,27 +165,33 @@ impl PgKernelStore {
         Ok(party)
     }
 
-    /// How many reservations a principal holds without having ordered, and how many units they take.
-    pub(crate) async fn open_holds(
-        &self,
+    /// How many windows and units a principal holds without an agreement, beside the one this request may have made before.
+    /// The count stands until the transaction ends: the next request of the same principal waits for it.
+    pub(super) async fn lock_open_holds(
+        conn: &mut PgConnection,
         tenant: &str,
         principal_id: &str,
+        idempotency_key: &str,
     ) -> Result<(i64, i64), KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
+        sqlx::query!(
+            "SELECT pg_advisory_xact_lock(hashtextextended($1, 7742))",
+            serde_json::json!([tenant, principal_id]).to_string()
+        )
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock hold count failed: {e}")))?;
         let held = sqlx::query!(
             r#"SELECT count(*) AS "windows!", COALESCE(sum(quantity), 0)::bigint AS "units!"
                FROM public.kernel_allocations
                WHERE tenant = $1 AND holder_principal_id = $2 AND state = 'held' AND agreement_id IS NULL
-                 AND (expires_at IS NULL OR expires_at > now())"#,
+                 AND (expires_at IS NULL OR expires_at > now()) AND idempotency_key <> $3"#,
             tenant,
-            principal_id
+            principal_id,
+            idempotency_key
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(conn)
         .await
         .map_err(|e| KernelError::internal(format!("count open holds failed: {e}")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit hold count failed: {e}")))?;
         Ok((held.windows, held.units))
     }
 
