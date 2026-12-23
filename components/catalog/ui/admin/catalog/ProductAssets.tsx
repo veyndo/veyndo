@@ -84,7 +84,7 @@ export default function ProductAssets({
           {o("upload")}
         </Button>
       </form>
-      <div className="product-assets-list">
+      <div className="shared-columns">
         {rows.map((r) => (
           <div className="operation-row" key={r.id}>
             <strong>{r.filename}</strong>

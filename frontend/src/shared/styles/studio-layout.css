@@ -36,6 +36,36 @@
   margin-top: 14px;
 }
 
+/* A list whose rows share its columns: a name, then two amounts or controls, each below the one of the row above. */
+.studio .shared-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, fit-content(260px));
+  column-gap: 20px;
+}
+.studio .shared-columns > * {
+  grid-column: 1 / -1;
+}
+.studio .shared-columns > div {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.studio .shared-columns > div > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  /* The controls of a row get a line of their own below the name. */
+  .studio .shared-columns:has(> div > button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .studio .shared-columns:has(> div > button) > div {
+    row-gap: 14px;
+  }
+  .studio .shared-columns:has(> div > button) > div > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* A tick box stands beside its label, also where a screen says nothing about it. */
 :where(.studio label:has(> :is([type="checkbox"], [type="radio"]))) {
   display: flex;

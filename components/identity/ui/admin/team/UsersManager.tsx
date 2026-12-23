@@ -330,7 +330,7 @@ export default function UsersManager({
               <section className="commerce-card">
                 <h2>{s("members")}</h2>
                 <p>{pt("memberHint")}</p>
-                <div className="member-list">
+                <div className="member-list shared-columns">
                   {members.map((m) => (
                     <div className="member-row" key={m.id}>
                       <div>
