@@ -2323,13 +2323,13 @@
     },
     "components/catalog/src/store/product_list.rs": {
       "status": "unproved",
-      "sha256": "728552a67a65611d01570b7537651427c7ed31d74b6e70773dc8a3517e935a2f",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "26f437972843c36e0aac42faa99d216e5fe980e4b151d1ab48ef69851793a19c",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
-      "sha256": "c7b1833b85e98bae865d4bbaa6f08c862eeb92b50b602a08764f05bf3b6c37f1",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "904d4320029bde2469ede10a3d4b5c89fc66c2785681979d3c57b3bb98d97992",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
@@ -3068,8 +3068,8 @@
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
-      "sha256": "b716d92c2f732bb0722601cca9a7d7732339c6194fe8acd55b63d42d35ba283f",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "6eb89369558597d023376a1b6d6e33cf1215a87d695490e75b4e779029e70ca2",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/core/src/store/outbox_activity.rs": {
       "status": "unproved",
@@ -3553,8 +3553,8 @@
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "62fa1fe95e447002d53945fbaf08efffa6f6f1c9c1c79a277bf67b046df6dc02",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "36db289da24300858d84c4b04f4a5fe8a3b1c0d7aed038d9baf85eb8b97fe013",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/identity/src/store/agent_budgets.rs": {
       "status": "unproved",
@@ -4288,8 +4288,8 @@
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "89c39dcb82e2527aa57eaf557f9422460f5d98293c40cd2c5183ee744f948c42",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "0d1500aee0e11cc60caa6c79f2a67e591c2bccd2d4dec27e7f814ced47d130a0",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -4333,8 +4333,8 @@
     },
     "components/intelligence/src/store/documents.rs": {
       "status": "unproved",
-      "sha256": "cb3cb05be0507d8472389687054636373b812ec1abd1c74851ccd9ee7a7286d5",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "a910b267119576ac3f54e745281e6ad9bf728c49b494a078a0dd32940eaef6b3",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
@@ -4393,8 +4393,8 @@
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
-      "sha256": "1a2a3da09c8e9e73d3f29a6b308488f6e682403712e187f98585d09db6ce74da",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b8e7716bba14f3749d87395ab32865081490854332be5e5cc35852834edde1e3",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/intelligence/src/store/outbox_retention.rs": {
       "status": "unproved",
@@ -4423,8 +4423,8 @@
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
-      "sha256": "7eed389c813109cd9390d46b484929c2740b33f37315577d6de4bffde64e30ec",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "afb74e6d6641d106aa63575870e5a86251e764c5394190787e3fa09c3ec040ea",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/intelligence/src/store/provisioning.rs": {
       "status": "unproved",
@@ -4468,8 +4468,8 @@
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
-      "sha256": "a4ca03de6f9b1495805374d446522eff8a731ca477381294e19ff9ff3c0576b6",
-      "review": "Agent review: taking a released build back, the cost of unusable answers, the claim of development runs and the limits of a verdict are orchestration around existing rules; none of them claims a proof"
+      "sha256": "0c986dd2dbee507db889a0d93611703e044ebc2bce21c111afc2108293a2711b",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components/intelligence/src/store/workspace.rs": {
       "status": "unproved",
@@ -9673,8 +9673,8 @@
     },
     "extensions/services/connector-runtime/src/queue.rs": {
       "status": "unproved",
-      "sha256": "c9e7c5451cfc7fb7c652816c189111c7f877a3211e3c83bde9cad3d28c10d01b",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "7d3eb193a929454a5dfef99c900e9d1bab57200a43460872be2aaebb19289d88",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "extensions/services/connector-runtime/src/store.rs": {
       "status": "unproved",
@@ -11378,8 +11378,8 @@
     },
     "src/migrations/locks.rs": {
       "status": "unproved",
-      "sha256": "ddb50dce18f6468e0a3b955a30319bcd00757b401f377f2aa29488d5cffc1fcb",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "80f8c8b92989dca30cb1a39767b94255ee406312f090b4ef86fd6a31ceb074c9",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
@@ -11393,8 +11393,8 @@
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "66f1b6f2a8e7e3f7e34ab456026d5431cd9ee4115ff80a24de823a81fbf87b8e",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "bf60b41961a6a27b5a01908b84291260859a02df684763a91c059e34ab72b2f9",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/modular_commerce/authority.rs": {
       "status": "unproved",
@@ -12188,8 +12188,8 @@
     },
     "src/provision.rs": {
       "status": "unproved",
-      "sha256": "bff8c0ff069d26489447f7debb72a436472a0dfca390d8513c326497d74cba15",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "4db8176cc747fcbf718a90ed2f8d581a6019f2a7e53f3bcbf3b60bc359086481",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/relocation/archive.rs": {
       "status": "unproved",
@@ -12348,8 +12348,8 @@
     },
     "src/store/move_rows.rs": {
       "status": "unproved",
-      "sha256": "35e4f394f7fc7ab22fef8a93e6d1eafc77779bea12e69e828c26d9084acc8c31",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "6e3b03f86adc34f1e02b609ab60ecff3c92a29d1b4c9c3648170a3656eeca474",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/store/platform.rs": {
       "status": "unproved",
@@ -12945,8 +12945,8 @@
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components.json": {
-      "sha256": "683abfa9ff8690e18972052bb1e77c5a8f96ad9805868bcda095cdafd1801ebf",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "d860349cd25e39bb23de63e02194302dfeb0df35c03419ece3fd86658fcf5ade",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -13389,8 +13389,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1a455578ad5b4baa4f97c2b2073e80fb1c8c3eb3086ddfe3f6afbea30f8bf84a",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "c82cb03d4142ed73f8ac815e1812235358f7872b54341a653931ba642a30e72b",
+      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
