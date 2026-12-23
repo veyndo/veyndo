@@ -63,8 +63,8 @@ pub struct CountedPurchase<'a> {
 impl PgKernelStore {
     /// A limit with what it has bound in its current period, if it stands in the kernel.
     ///
-    /// With `lock` other purchases under it wait until the transaction ends. An order that ends does not: it frees its
-    /// stock before it gives back, and a purchase takes its stock last.
+    /// With `lock` other purchases under it wait until the transaction ends. An order that ends does not: it may
+    /// already hold stock, and a purchase holds its limits while it takes stock.
     pub async fn purchase_limit_in_conn(
         conn: &mut PgConnection,
         tenant: &str,

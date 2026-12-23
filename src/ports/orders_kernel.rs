@@ -47,14 +47,16 @@ pub(crate) async fn ensure_merchant(conn: &mut PgConnection, tenant: &str) -> Re
         .map_err(kernel_error)
 }
 
-/// What an ended order counted against the limit of a personal agent and the budget of a purchasing unit, given back once.
-async fn give_back_limits(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+/// Frees what an ended order holds, once: the windows nobody uses, and what it counted against the limit of a personal
+/// agent and the budget of a purchasing unit. Returns how many windows there were.
+async fn release_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<usize> {
+    let freed = capacity::release_order(&mut *conn, tenant, order).await?;
     veyndo_customers::service::agent_links::returned(&mut *conn, tenant, order).await?;
     #[cfg(feature = "b2b")]
     if !crate::migrations::procurement_absent(&mut *conn).await? {
         veyndo_b2b::store::purchase::release_budget(conn, tenant, order).await?;
     }
-    Ok(())
+    Ok(freed)
 }
 
 /// The agreement of an order comes before one a merchant bound under the same id.
@@ -222,11 +224,7 @@ impl OrderKernel for KernelOrderAdapter {
         tenant: &'a str,
         order: &'a str,
     ) -> PortFuture<'a, usize> {
-        Box::pin(async move {
-            let freed = capacity::release_order(&mut *conn, tenant, order).await?;
-            give_back_limits(conn, tenant, order).await?;
-            Ok(freed)
-        })
+        Box::pin(release_ended(conn, tenant, order))
     }
 
     fn cancel_open_obligations<'a>(

@@ -1,7 +1,7 @@
 //! The agreement of an order from its stored document: opened when it is missing, and brought up to what the document shows.
 use super::kernel_error;
 use super::opening::{Origin, Terms, currency_code, line_kinds, open, order_lock};
-use super::{capacity, facts, money};
+use super::{facts, money, release_ended};
 use crate::store::kernel_events::announce;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -128,9 +128,8 @@ async fn catch_up(
     let booked = money::booked(&mut *conn, tenant, agreement).await?;
     let mut events = Vec::new();
     if shown.ended {
-        if facts::cancel_open(&mut *conn, tenant, agreement, key).await? > 0 {
-            capacity::release_order(&mut *conn, tenant, &view.id).await?;
-        }
+        facts::cancel_open(&mut *conn, tenant, agreement, key).await?;
+        release_ended(&mut *conn, tenant, &view.id).await?;
         events.push((OrderLedgerEvent::Cancelled, key.to_string()));
     }
     let known = booked_total(&booked, "capture") - booked_total(&booked, "void");

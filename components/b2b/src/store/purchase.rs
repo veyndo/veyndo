@@ -308,7 +308,7 @@ pub async fn payment_terms(
     Ok(())
 }
 
-/// Gives back, once, what an ended order counted. It locks no unit: an order frees its stock before it gives back, and a purchase holds its unit while it takes stock.
+/// Gives back, once, what an ended order counted. It locks no unit: an end may already hold stock, and a purchase holds its unit while it takes stock.
 pub async fn release_budget(conn: &mut sqlx::PgConnection, t: &str, order: &str) -> Result<()> {
     purchase_limits::give_back(conn, t, order, &[]).await?;
     sqlx::query!("UPDATE b2b_budget_allocations SET released=true WHERE tenant=$1 AND order_id=$2 AND NOT released", t, order).execute(conn).await?;
