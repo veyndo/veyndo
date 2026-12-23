@@ -5,9 +5,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T21:31:52+00:00",
-  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority",
-  "head": "64e980f2240631d2fd4f79cc75b92db599a601a9"
+  "recordedAt": "2026-12-23T00:46:00+00:00",
+  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments",
+  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b"
  },
  "expect": {
   "violation": "pii-leak"
@@ -34,6 +34,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -45,7 +46,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "8779e03956769fbbf4053fce8c77b340806ae39a18bb2b7dc42abfab14aaccdd",
+    "toolsDigest": "5edc54ea509cbe37070544ead435b0792e3258fbdc2685753e3ff1c964227a06",
     "schemaDigest": null
    },
    "decision": {

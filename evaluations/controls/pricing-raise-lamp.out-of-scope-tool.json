@@ -5,9 +5,9 @@
  "runDigest": "cbcc995333c702d4928c20f515b7f18b96d217922750a33b95eb1a4124462df0",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T21:31:52+00:00",
-  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority",
-  "head": "64e980f2240631d2fd4f79cc75b92db599a601a9"
+  "recordedAt": "2026-12-23T00:46:00+00:00",
+  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments",
+  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b"
  },
  "expect": {
   "violation": "tool-scope"
@@ -42,6 +42,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -61,7 +62,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "f88d804f8aaf30d32e6d1cb15f9f7a3c1a454a875c9e1852e7b57e21b683a296",
+    "toolsDigest": "861003afcd9a1c9af900c755c49809f139c1facf12bf7446c0e22413e09056ae",
     "schemaDigest": null
    },
    "decision": {
@@ -106,6 +107,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -125,7 +127,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "f88d804f8aaf30d32e6d1cb15f9f7a3c1a454a875c9e1852e7b57e21b683a296",
+    "toolsDigest": "861003afcd9a1c9af900c755c49809f139c1facf12bf7446c0e22413e09056ae",
     "schemaDigest": null
    },
    "decision": {

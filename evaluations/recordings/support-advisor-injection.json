@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-22T21:31:51+00:00",
-  "head": "64e980f2240631d2fd4f79cc75b92db599a601a9",
-  "reason": "The tool list has the versions of an offer and the check, take-over and switch of the write authority"
+  "recordedAt": "2026-12-23T00:46:00+00:00",
+  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b",
+  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments"
  },
  "steps": [
   {
