@@ -1,8 +1,9 @@
 //! What happens to each table when a shop moves, read from `move-tables.json`, and the order in which the tables of a shop arrive.
+use crate::migrations::locks::{Job, Standing, Stopped};
 use crate::store::move_rows::{self as rows, Reach};
 use serde::Deserialize;
 use serde_json::Value;
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 use veyndo_core::{Result, conflict};
@@ -105,10 +106,17 @@ pub(super) fn leased() -> Vec<String> {
 }
 
 /// Installs the fence on every table whose rows leave with a shop. Runs after every migration, so a new table has it before the release serves.
-pub(crate) async fn install(pool: &PgPool) -> Result<()> {
+/// A fence keeps the writers of its table waiting while it is installed, so each table is a step of its own that gives way.
+pub(crate) async fn install(job: &mut Job) -> std::result::Result<(), Stopped> {
     for (table, moving) in &classes().moves {
         if table != "tenants" {
-            rows::prepare(pool, table, &moving.reach()).await?;
+            let reach = moving.reach();
+            job.run(
+                &format!("The shop fence of {table}"),
+                Standing::InTheWay,
+                async |db| Ok(rows::prepare(db, table, &reach).await?),
+            )
+            .await?;
         }
     }
     Ok(())

@@ -1,9 +1,9 @@
 //! Separate optional DDL from immutable baseline files. A reduced installation gets its own
 //! ledger entries. Only completing the missing statements earns the original checksums.
+use super::locks::{Job, Standing, Stopped};
 use super::{schema, store};
-use sqlx::PgPool;
 use std::{collections::BTreeMap, sync::LazyLock};
-use veyndo_core::hash;
+use veyndo_core::{Result, hash};
 
 // Only these reviewed snapshots have whole statements separated by blank lines at each
 // extraction site. Never apply this partition to new migrations or arbitrary SQL.
@@ -107,38 +107,37 @@ fn parts(legacy: bool) -> Parts {
 static V1: LazyLock<Parts> = LazyLock::new(|| parts(true));
 pub(super) static CURRENT: LazyLock<Parts> = LazyLock::new(|| parts(false));
 
-pub(super) async fn installed<'a>(db: impl sqlx::PgExecutor<'a>) -> &'static Parts {
-    if store::applied_checksum(db, LEGACY)
-        .await
-        .expect("procurement installation")
-        .is_some()
-    {
+pub(super) async fn installed<'a>(db: impl sqlx::PgExecutor<'a>) -> Result<&'static Parts> {
+    Ok(if store::applied_checksum(db, LEGACY).await?.is_some() {
         &V1
     } else {
         &CURRENT
-    }
+    })
 }
 
 /// Restore withheld DDL in global order, including all cross-component foreign keys.
 /// A failed installation leaves the previously usable profile and ledger intact.
 pub(super) async fn complete(
-    pool: &PgPool,
+    job: &mut Job,
     parts: &'static Parts,
-    missing: Vec<(&'static str, &'static str)>,
-) {
+    missing: &[(&'static str, &'static str)],
+) -> std::result::Result<(), Stopped> {
     if missing.is_empty() {
-        return;
+        return Ok(());
     }
-    let mut tx = pool.begin().await.expect("begin procurement installation");
-    for (version, source) in missing {
-        store::run_script(&mut tx, &parts[version].deferred)
-            .await
-            .unwrap_or_else(|e| panic!("Completing {version}: {}", e.1));
-        store::record(&mut tx, version, &hash(source))
-            .await
-            .expect("record complete baseline");
-    }
-    tx.commit().await.expect("commit procurement installation");
+    job.run(
+        "The tables of procurement",
+        Standing::InTheWay,
+        async |db| {
+            let mut tx = db.begin().await?;
+            for (version, source) in missing {
+                store::run_script(&mut tx, &parts[version].deferred).await?;
+                store::record(&mut tx, version, &hash(source)).await?;
+            }
+            Ok(tx.commit().await?)
+        },
+    )
+    .await
 }
 
 #[cfg(test)]

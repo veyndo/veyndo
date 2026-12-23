@@ -215,26 +215,64 @@ forward migration that upgrades the live database:
   apply migrations in the same order as a fresh installation, so a new file needs a
   number above every migration already in production (two components may share a
   number in one release). One session-level advisory lock serializes concurrent setups.
-- **Transactions.** A migration runs in one transaction with its ledger row. A file whose
-  first line is `-- veyndo:no-transaction` runs as steps separated by `-- veyndo:step`
-  lines, each committed on its own (a batched backfill `DO` block may `COMMIT` between
-  batches; `CREATE INDEX CONCURRENTLY` needs its own step). Its ledger row is written after
-  the last step, so every step must be safe to run again after an interrupted setup
-  (`IF NOT EXISTS`, backfills that only touch unconverted rows).
-- **Expand/contract.** The release workflow migrates while the previous
-  release still serves, and both releases serve together during a rolling deploy. A
-  migration therefore only expands: add nullable or defaulted columns, new tables and
-  indexes, triggers that keep an old and a new representation in step, and backfills in
-  bounded batches. Constraints on new columns (`NOT NULL`, `CHECK`, foreign keys), dropping
-  or renaming columns, tightening types and removing compatibility triggers belong to a
-  later release, once no binary that needs the old shape serves. Never rename or retype a
-  column the previous release reads.
-- **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on
-  `main` the commit before the newest migration file) in a temporary worktree under `target/`, installs it fresh, writes a
-  shop, products, a cart, an order and a payment through its HTTP API, migrates with the
-  new binary, checks the data and the new behaviour, compares the upgraded schema with
-  `fixtures/schema/reference.sql` and serves one request round from the old and the new
-  binary at the same time against the migrated database.
+- **Transactions.** A migration runs in one transaction with its ledger row. A file whose first line
+  is `-- veyndo:no-transaction` runs as steps separated by `-- veyndo:step` lines, each committed on
+  its own (a batched backfill `DO` block may `COMMIT` between batches; `CREATE INDEX CONCURRENTLY`
+  needs its own step). Its ledger row is written after the last step, so every step must be safe to
+  run again after an interrupted setup (`IF NOT EXISTS`, backfills that only touch unconverted
+  rows). An index that an interrupted `CREATE INDEX CONCURRENTLY` left unfinished needs no statement
+  of its own in the file: the runner removes it before the first step and before every attempt to
+  build it, and does not record a migration while one is left. Writing `CREATE [UNIQUE] INDEX
+  CONCURRENTLY [IF NOT EXISTS] <name>` on one line lets it recognise the index.
+- **Waiting for locks.** The setup gives way to the release that serves. A statement waits at most
+  1.5 s for a lock and one transaction at most 2 s altogether, because every request on the table
+  queues behind it. Then it is rolled back, the queue drains, and the same migration, the same step,
+  the same shop fence or the same grants are tried again after 5, 10, 20 and then every 30 seconds.
+  Building an index concurrently keeps no writer waiting, so it may wait as long as the whole setup
+  may; it steps back at once when a session in front of it waits for the setup in turn. Only a lock
+  timeout (`55P03`) and a deadlock (`40P01`) are tried again; every other error ends the setup at
+  once. Each attempt that got nothing is one line in the log: the migration and step, the table and
+  lock mode, and the process ID, state and transaction age of the sessions in front. State and age
+  are visible for sessions of a login the setup's role is a member of, and with `pg_read_all_stats`;
+  otherwise only the process ID is named. Query text is never logged.
+- **How long altogether.** `BOOTSTRAP_LOCK_SECONDS` (default `900`, 1 to 86400) is the time one
+  setup may lose to locks: attempts that got none and the pauses after them. The work itself does
+  not count. When it is used up, the setup prints one sentence that begins with `Setup stopped.` and
+  exits with code 1. What is finished stays recorded; the next setup goes on with the migration that
+  waited. The same holds after a setup was killed: its database session ends within about a second
+  (the server checks whether its client is still there), and an open transaction leaves nothing
+  behind.
+- **Long work.** The limits bound how long the setup waits, not how long a migration works while it
+  holds its locks. A transactional migration therefore changes catalogues and small tables only; a
+  backfill, an index or a validation of a table that grows with the shops belongs into steps of its
+  own.
+- **Grants during the setup.** A migration grants its new tables, views and sequences to the runtime
+  role, the connector login and the tenant login in its own transaction, because a trigger of the
+  new schema may lead the release that still serves to them. The full grants at the end of the setup
+  set and verify everything.
+- **Expand/contract.** The release workflow migrates while the previous release still serves, and
+  both releases serve together during a rolling deploy. A migration therefore only expands: add
+  nullable or defaulted columns, new tables and indexes, triggers that keep an old and a new
+  representation in step, and backfills in bounded batches. Constraints on new columns (`NOT NULL`,
+  `CHECK`, foreign keys), dropping or renaming columns, tightening types and removing compatibility
+  triggers belong to a later release, once no binary that needs the old shape serves. Never rename
+  or retype a column the previous release reads. A prepared `SELECT *` or `RETURNING *` fails on
+  every open connection once its table gets a column ("cached plan must not change result type"),
+  until that connection is replaced, so name the columns. The event subscribers
+  (`components/core/src/store/outbox.rs`) and the task queue
+  (`components/intelligence/src/store/agent_runs.rs`, `work_tasks.rs`) still read with `*`: after a
+  migration that adds a column to `outbox` or `tasks`, the workers of the previous release stand
+  still until it is replaced or its connections are renewed, which takes up to 30 minutes. Events
+  and tasks stay queued, and the new release handles them.
+- **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on `main` the
+  commit before the newest migration file) in a temporary worktree under `target/`, installs it
+  fresh, writes a shop, products, a cart, an order and a payment through its HTTP API, migrates with
+  the new binary, checks the data and the new behaviour, compares the upgraded schema with
+  `fixtures/schema/reference.sql` and serves one request round from the old and the new binary at
+  the same time against the migrated database. `schema_upgrade_load` runs the setup beside a shop
+  that is selling, with sessions that hold locks, a setup that is killed twice and one that runs out
+  of time, and measures how long requests wait ([what it
+  proves](testing.md#upgrade-while-the-shop-sells)).
 
 ### An expand step that is still open: exact product prices
 

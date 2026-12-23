@@ -1,7 +1,7 @@
-//! Release provisioning on the migration-owner connection (`--provision`, and the grant part after every migration): grants every schema object to the existing runtime group and connector login, configures and activates database authority, verifies the result and optionally bootstraps the first operator. It never creates logins or passwords; those belong to the database manager.
+//! Release provisioning on the migration-owner connection (`--provision`, and the grant part after every migration): grants every schema object to the existing runtime group and connector login, configures and activates database authority, verifies the result and optionally bootstraps the first operator. It never creates logins or passwords; those belong to the database manager. Every change takes its locks through the setup job, which gives way to the release that is still serving.
+use crate::migrations::locks::{Job, Standing};
 use crate::store::provision::{self as store, Coverage};
-use sqlx::PgPool;
-use sqlx::postgres::PgPoolOptions;
+use sqlx::{PgConnection, PgPool};
 use std::env;
 use veyndo::scoped_pool::ScopedPool;
 use veyndo_runtime::store as authority;
@@ -10,7 +10,7 @@ type Failure = Box<dyn std::error::Error>;
 
 /// Role names from the environment. A name that was explicitly configured must exist; a default
 /// name that does not exist is skipped with a note (a development database may have no such role).
-struct Roles {
+pub(crate) struct Roles {
     runtime: (String, bool),
     connector: (String, bool),
 }
@@ -24,11 +24,16 @@ fn named(key: &str, default: &str) -> Result<(String, bool), Failure> {
 }
 
 impl Roles {
-    fn from_env() -> Result<Self, Failure> {
+    pub(crate) fn from_env() -> Result<Self, Failure> {
         Ok(Self {
             runtime: named("DB_RUNTIME_ROLE", "veyndo_runtime")?,
             connector: named("DB_CONNECTOR_LOGIN", "veyndo_connectors")?,
         })
+    }
+
+    /// Grants the new tables of a migration in its own transaction, so that the release that still serves reaches them at once.
+    pub(crate) async fn admit(&self, conn: &mut PgConnection) -> Result<(), sqlx::Error> {
+        store::grant_new(conn, &self.runtime.0, &self.connector.0).await
     }
 }
 
@@ -58,10 +63,22 @@ fn complete(what: &str, role: &str, c: &Coverage) -> Result<(), Failure> {
 
 /// Grants the runtime group and connector login on every current object and verifies them.
 /// `strict` turns a missing role into an error even when its name is the default.
-async fn grant(db: &PgPool, roles: &Roles, strict: bool) -> Result<(), Failure> {
+async fn grant(job: &mut Job, roles: &Roles, strict: bool) -> Result<(), Failure> {
+    let pool = job.pool().clone();
+    let db = &pool;
     let (runtime, explicit) = &roles.runtime;
     if store::role_exists(db, runtime).await? {
-        store::execute(db, &store::runtime_statements(db, runtime).await?).await?;
+        job.run(
+            &format!("The grants of {runtime}"),
+            Standing::InTheWay,
+            async |db| {
+                Ok(
+                    store::execute(db, &store::runtime_statements(db, runtime, false).await?)
+                        .await?,
+                )
+            },
+        )
+        .await?;
         complete(
             "Runtime role",
             runtime,
@@ -77,7 +94,18 @@ async fn grant(db: &PgPool, roles: &Roles, strict: bool) -> Result<(), Failure> 
     }
     let (connector, explicit) = &roles.connector;
     if store::role_exists(db, connector).await? {
-        store::execute(db, &store::connector_statements(db, connector).await?).await?;
+        job.run(
+            &format!("The grants of {connector}"),
+            Standing::InTheWay,
+            async |db| {
+                Ok(store::execute(
+                    db,
+                    &store::connector_statements(db, connector, false).await?,
+                )
+                .await?)
+            },
+        )
+        .await?;
         complete(
             "Connector login",
             connector,
@@ -98,15 +126,26 @@ fn text(status: &serde_json::Value, key: &str) -> Option<String> {
     status[key].as_str().map(str::to_owned)
 }
 
+/// Gives the tenant login its tables and records both logins.
+async fn configure_authority(job: &mut Job, system: &str, tenant: &str) -> Result<(), Failure> {
+    job.run(
+        &format!("The grants of {tenant}"),
+        Standing::InTheWay,
+        async |db| Ok(authority::configure_scope(db, system, tenant).await?),
+    )
+    .await?;
+    Ok(())
+}
+
 /// Re-applies an existing authority configuration so the tenant login reaches new tables. A
 /// staged configuration stays staged: only `--provision` with named logins activates.
-async fn refresh_authority(db: &PgPool) -> Result<Option<(String, String)>, Failure> {
-    let status = authority::scope_status(db).await?;
+async fn refresh_authority(job: &mut Job) -> Result<Option<(String, String)>, Failure> {
+    let status = authority::scope_status(job.pool()).await?;
     let (Some(system), Some(tenant)) = (text(&status, "systemRole"), text(&status, "tenantRole"))
     else {
         return Ok(None);
     };
-    authority::configure_scope(db, &system, &tenant).await?;
+    configure_authority(job, &system, &tenant).await?;
     Ok(Some((system, tenant)))
 }
 
@@ -133,28 +172,33 @@ async fn verify_authority(db: &PgPool, tenant: &str) -> Result<(), Failure> {
     Ok(())
 }
 
-/// The grant part of provisioning, run by every migration so new tables of a release are granted.
-pub(crate) async fn after_migrate(db: &PgPool) -> Result<(), Failure> {
-    grant(db, &Roles::from_env()?, false).await?;
-    if let Some((_, tenant)) = refresh_authority(db).await? {
-        verify_authority(db, &tenant).await?;
+/// The grant part of provisioning, run after every migration: all rights of the release, granted and verified.
+pub(crate) async fn after_migrate(job: &mut Job, roles: &Roles) -> Result<(), Failure> {
+    grant(job, roles, false).await?;
+    if let Some((_, tenant)) = refresh_authority(job).await? {
+        verify_authority(job.pool(), &tenant).await?;
     }
     Ok(())
 }
 
-async fn provision(db: &PgPool) -> Result<(), Failure> {
-    crate::migrations::ready(&ScopedPool::new(db.clone(), false)).await;
+async fn provision(job: &mut Job) -> Result<(), Failure> {
+    let pool = job.pool().clone();
+    let db = &pool;
+    crate::migrations::ready(&ScopedPool::new(pool.clone(), false)).await;
     let roles = Roles::from_env()?;
-    grant(db, &roles, true).await?;
+    grant(job, &roles, true).await?;
     let system = env::var("DB_SYSTEM_LOGIN").ok().filter(|s| !s.is_empty());
     let tenant = env::var("DB_TENANT_LOGIN").ok().filter(|s| !s.is_empty());
     let (system, tenant) = match (system, tenant) {
         (Some(system), Some(tenant)) => {
-            authority::configure_scope(db, &system, &tenant).await?;
-            authority::activate_scope(db).await?;
+            configure_authority(job, &system, &tenant).await?;
+            job.run("The database authority", Standing::InTheWay, async |db| {
+                Ok(authority::activate_scope(db).await?)
+            })
+            .await?;
             (system, tenant)
         }
-        (None, None) => match refresh_authority(db).await? {
+        (None, None) => match refresh_authority(job).await? {
             Some(roles) => roles,
             None => {
                 println!(
@@ -185,14 +229,13 @@ pub(crate) async fn command() {
         "Provisioning requires BOOTSTRAP_MODE=migrate"
     );
     let database_url = env::var("DATABASE_URL").expect("DATABASE_URL required");
-    let db = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&database_url)
-        .await
-        .expect("PostgreSQL provisioning connection");
-    let result = provision(&db).await;
-    db.close().await;
-    if let Err(error) = result {
+    let result = async {
+        let mut job = Job::open(&database_url).await?;
+        provision(&mut job).await?;
+        job.finish().await.close().await;
+        Ok::<_, Failure>(())
+    };
+    if let Err(error) = result.await {
         eprintln!("Provisioning failed: {error}");
         std::process::exit(1);
     }

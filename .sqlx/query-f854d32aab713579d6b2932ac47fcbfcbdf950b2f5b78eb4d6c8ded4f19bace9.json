@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.xact_start::text AS \"transaction?\",coalesce(a.wait_event_type='Lock',false) AS \"waits!\" FROM pg_catalog.pg_stat_activity a WHERE a.pid=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "transaction?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "waits!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "f854d32aab713579d6b2932ac47fcbfcbdf950b2f5b78eb4d6c8ded4f19bace9"
+}

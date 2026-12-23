@@ -1,5 +1,5 @@
 //! Release provisioning SQL on the migration-owner connection: role lookups, the grant statements for the runtime group and the connector login, and the privilege coverage that verifies them. Statements are generated server-side with `format('%I')`, so role and table names are always quoted identifiers.
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 /// Provisioning is an offline command: it reports the database's own error text.
 type Result<T> = std::result::Result<T, sqlx::Error>;
 
@@ -20,7 +20,7 @@ pub(crate) struct AuthorityCoverage {
     pub(crate) tenant_temporary: bool,
 }
 
-pub(crate) async fn role_exists(db: &PgPool, role: &str) -> Result<bool> {
+pub(crate) async fn role_exists<'e>(db: impl sqlx::PgExecutor<'e>, role: &str) -> Result<bool> {
     sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=$1) AS "exists!""#,
         role
@@ -30,8 +30,13 @@ pub(crate) async fn role_exists(db: &PgPool, role: &str) -> Result<bool> {
 }
 
 /// Grants for the runtime group: DML on every Core table, adding and reading on append-only ones, reads of views
-/// and sequences, and no access to connector tables, which belong to the connector service's own login.
-pub(crate) async fn runtime_statements(db: &PgPool, role: &str) -> Result<Vec<String>> {
+/// and sequences, and no access to connector tables, which belong to the connector service's own login. With `lacking`
+/// only the grants of objects the role cannot read yet.
+pub(crate) async fn runtime_statements<'e>(
+    db: impl sqlx::PgExecutor<'e>,
+    role: &str,
+    lacking: bool,
+) -> Result<Vec<String>> {
     sqlx::query_scalar!(
         r#"SELECT format(CASE WHEN c.relkind='S' THEN 'GRANT USAGE,SELECT ON SEQUENCE public.%I TO %I'
                     WHEN left(c.relname,10)='connector_' THEN 'REVOKE ALL ON public.%I FROM %I'
@@ -41,43 +46,104 @@ pub(crate) async fn runtime_statements(db: &PgPool, role: &str) -> Result<Vec<St
                 c.relname,$1::text) AS "statement!"
            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
            WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S')
+             AND CASE WHEN NOT $2 THEN true WHEN c.relkind='S' THEN NOT has_sequence_privilege($1::text,c.oid,'USAGE')
+                    ELSE left(c.relname,10)<>'connector_' AND NOT has_table_privilege($1::text,c.oid,'SELECT') END
            UNION ALL
            SELECT format('REVOKE UPDATE,DELETE ON public.%I FROM %I',c.relname,$1::text)
            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-           WHERE n.nspname='public' AND c.relkind IN ('r','p') AND public.veyndo_append_only(c.relname)"#,
-        role
+           WHERE NOT $2 AND n.nspname='public' AND c.relkind IN ('r','p') AND public.veyndo_append_only(c.relname)"#,
+        role,
+        lacking
     )
     .fetch_all(db)
     .await
 }
 
 /// Grants for the connector login: DML on connector tables, its change sequence and a read of the
-/// migration ledger (its readiness check). It never receives Core tables.
-pub(crate) async fn connector_statements(db: &PgPool, login: &str) -> Result<Vec<String>> {
+/// migration ledger (its readiness check). It never receives Core tables. With `lacking` only the grants of objects it cannot read yet.
+pub(crate) async fn connector_statements<'e>(
+    db: impl sqlx::PgExecutor<'e>,
+    login: &str,
+    lacking: bool,
+) -> Result<Vec<String>> {
     sqlx::query_scalar!(
         r#"SELECT format(CASE WHEN c.relkind='S' THEN 'GRANT USAGE,SELECT,UPDATE ON SEQUENCE public.%I TO %I'
                     ELSE 'GRANT SELECT,INSERT,UPDATE,DELETE ON public.%I TO %I' END,
                 c.relname,$1::text) AS "statement!"
            FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
            WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND left(c.relname,10)='connector_'
-           UNION ALL SELECT format('GRANT SELECT ON public.commerce_migrations TO %I',$1::text)"#,
-        login
+             AND CASE WHEN NOT $2 THEN true WHEN c.relkind='S' THEN NOT has_sequence_privilege($1::text,c.oid,'USAGE')
+                    ELSE NOT has_table_privilege($1::text,c.oid,'SELECT') END
+           UNION ALL SELECT format('GRANT SELECT ON public.commerce_migrations TO %I',$1::text) WHERE NOT $2"#,
+        login,
+        lacking
     )
     .fetch_all(db)
     .await
 }
 
+/// What the tenant login of the authority cannot read yet of the tables and sequences `veyndo_configure_scope` gives it. That function takes
+/// all its rights away and grants them again, which is for the end of a setup; this adds the new objects alone.
+async fn tenant_statements(conn: &mut PgConnection) -> Result<Vec<String>> {
+    sqlx::query_scalar!(
+        r#"SELECT format(CASE WHEN c.relkind='S' THEN 'GRANT USAGE,SELECT ON SEQUENCE public.%I TO %I'
+                    WHEN public.veyndo_append_only(c.relname) THEN 'GRANT SELECT,INSERT,REFERENCES ON public.%I TO %I'
+                    ELSE 'GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I' END,c.relname,r.rolname) AS "statement!"
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           JOIN pg_roles r ON r.rolname=(SELECT s->>'tenantRole' FROM public.veyndo_scope_status() s)
+           WHERE n.nspname='public' AND left(c.relname,10)<>'connector_'
+             AND CASE WHEN c.relkind='S' THEN NOT has_sequence_privilege(r.oid,c.oid,'USAGE')
+                    WHEN c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity THEN NOT has_table_privilege(r.oid,c.oid,'SELECT')
+                        AND EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attname='tenant' AND NOT a.attisdropped)
+                    ELSE false END"#
+    )
+    .fetch_all(conn)
+    .await
+}
+
+/// Grants the new tables, views and sequences of a migration in its own transaction: a trigger of the new schema may lead
+/// the release that still serves to a new table, and it must not wait for the end of the setup to be allowed there. A role
+/// that does not exist yet gets its grants when it is provisioned. A schema that cannot yet tell its append-only tables
+/// gets them with a later migration.
+pub(crate) async fn grant_new(
+    conn: &mut PgConnection,
+    runtime: &str,
+    connector: &str,
+) -> Result<()> {
+    if !sqlx::query_scalar!(
+        r#"SELECT to_regprocedure('public.veyndo_append_only(name)') IS NOT NULL AS "known!""#
+    )
+    .fetch_one(&mut *conn)
+    .await?
+    {
+        return Ok(());
+    }
+    let mut statements = tenant_statements(&mut *conn).await?;
+    if role_exists(&mut *conn, runtime).await? {
+        statements.extend(runtime_statements(&mut *conn, runtime, true).await?);
+    }
+    if role_exists(&mut *conn, connector).await? {
+        statements.extend(connector_statements(&mut *conn, connector, true).await?);
+    }
+    run(conn, &statements).await
+}
+
 /// Applies generated statements in one transaction, so a release never leaves half-granted objects.
 pub(crate) async fn execute(db: &PgPool, statements: &[String]) -> Result<()> {
     let mut tx = db.begin().await?;
+    run(&mut tx, statements).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn run(conn: &mut PgConnection, statements: &[String]) -> Result<()> {
     for statement in statements {
         // A GRANT is a utility statement and cannot be prepared. The text is safe: PostgreSQL
         // generated it with `format('%I')`, so every role and table name is a quoted identifier.
         sqlx::raw_sql(sqlx::AssertSqlSafe(statement.as_str()))
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await?;
     }
-    tx.commit().await?;
     Ok(())
 }
 

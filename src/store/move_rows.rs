@@ -11,13 +11,13 @@ pub(crate) struct Reach {
     pub key: Option<String>,
 }
 
-/// Installs the fence of a table and lets references that close a circle wait. `true` when something was missing.
+/// Installs the fence of a table and lets references that close a circle wait. `true` when something was missing. The setup tries a lost lock again, so it gets the database's own error.
 pub(crate) async fn prepare<'e>(
     db: impl sqlx::PgExecutor<'e>,
     table: &str,
     reach: &Reach,
-) -> Result<bool> {
-    Ok(sqlx::query_scalar!(
+) -> std::result::Result<bool, sqlx::Error> {
+    sqlx::query_scalar!(
         r#"SELECT public.veyndo_prepare_shop_move($1,$2,$3,$4) AS "changed!""#,
         table,
         reach.column.as_deref(),
@@ -25,7 +25,7 @@ pub(crate) async fn prepare<'e>(
         reach.key.as_deref()
     )
     .fetch_one(db)
-    .await?)
+    .await
 }
 
 /// Every table of this database.
