@@ -78,7 +78,7 @@ from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
-from testing.usage_agreement import bind, publish_tariff
+from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -402,9 +402,9 @@ def machines_out(shop):
     rentals = {}
     for machine, (model, product, due) in models.items():
         records.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 1, 'unit': 'device'})
-        line = records.publish(model, product, machine)
+        sold = records.publish(model, product, machine)
         records.activate(*[name for name, _, _ in models.values()][:len(rentals) + 1])
-        order = records.rent(model, line, product, machine, (now - 3 * day, due))
+        order = records.rent(sold, (now - 3 * day, due))
         rental = records.records('rentals', order=order)['elements'][0]
         records.run(rental['actions'][0])
         rentals[machine] = rental['id']
