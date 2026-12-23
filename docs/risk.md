@@ -145,7 +145,7 @@ Allowed conditions: `andContainer`, `orContainer`, `xorContainer`, `notContainer
 | `risk_agent_verified` | bool | the agent's signature was verified (Visa TAP, Web Bot Auth) |
 | `risk_credential_present` | bool | the agent pays with a delegated credential |
 | `risk_mandate_present` | bool | a verified AP2 checkout mandate binds the purchase |
-| `risk_agent_linked` | bool | a personal-agent link binds the agent to the customer (false until links exist) |
+| `risk_agent_linked` | bool | the shopper connected this personal agent to their account, and the agent buys their own cart |
 | `risk_device_present` | bool | the storefront sent a device or session reference |
 | `risk_address_mismatch` | bool | billing and shipping country differ |
 | `risk_score` | int | the highest score any source reported |
@@ -404,7 +404,6 @@ tenant foreign key to the attempt). Risk work uses the existing `payment_jobs`
   merchant capture are.
 - No dedicated fraud service (Signifyd, Riskified, Forter) is bundled; each needs its own
   provider app and that provider's account.
-- `risk_agent_linked` stays false until personal-agent links are part of the purchase.
 
 ## Verification
 

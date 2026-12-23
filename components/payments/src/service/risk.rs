@@ -86,8 +86,8 @@ fn agent_signals(h: &RequestContext) -> (AgentSignals, Option<String>) {
             mandate: p.mandates.is_some(),
             credential: p.credential.is_some(),
             credential_kind: p.credential.as_ref().map(|c| c.kind.clone()),
-            // A personal-agent link (s-agents) adds `linked` once the purchase carries it.
-            linked: false,
+            // The shopper connected this agent to their account; the gate checked that the cart is theirs.
+            linked: p.link.is_some(),
         },
         Some(p.agent_key().to_owned()),
     )
