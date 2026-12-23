@@ -22,8 +22,11 @@ export type PartEvents = {
   slot?: (
     name: "beforeTotals" | "afterTotals" | "end" | "beforeBuy",
   ) => ReactNode;
-  /** A buyer asked to add a product; hosts decide how (cart API, chat, app). */
-  onAddToCart?: (detail: { productId: string; quantity: number }) => void;
+  /** A buyer asked to add a product; hosts decide how (cart API, chat, app). The button stays busy until a returned promise settles. */
+  onAddToCart?: (detail: {
+    productId: string;
+    quantity: number;
+  }) => void | Promise<unknown>;
   /** A buyer asked to continue to checkout. */
   onCheckout?: () => void;
 };

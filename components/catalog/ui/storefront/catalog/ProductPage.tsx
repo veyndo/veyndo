@@ -27,14 +27,12 @@ import ProductQuestion from "./ProductQuestion";
 export default function ProductPage({
   id,
   cart,
-  busy,
   onAdd,
   onConfigure,
 }: {
   id: string;
   cart?: Cart;
-  busy: boolean;
-  onAdd: (id: string, q: number) => void;
+  onAdd: (id: string, q: number) => void | Promise<unknown>;
   onConfigure: import("../../../../../frontend/src/shared/apps/AppSlot").Props["onConfigure"];
 }) {
   const { s, locale } = useShopText();
@@ -213,7 +211,6 @@ export default function ProductPage({
                   quantity={quantity}
                   setQuantity={setQuantity}
                   effective={effective}
-                  busy={busy}
                   onAdd={onAdd}
                 />
               </div>

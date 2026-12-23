@@ -347,3 +347,49 @@ it("continues the original completed cart capability without exposing it to agen
   expect(request.mock.calls[1][2]).toBe("new-private-token");
   expect(JSON.stringify(result)).not.toContain("private-token");
 });
+
+it("lets a command wait for the cart that is being opened and for the commands before it", async () => {
+  let current: any;
+  let open!: (cart: any) => void;
+  const opening = new Promise<any>((done) => (open = done));
+  const cart = (revision: number, more = {}) => ({
+    id: "cart",
+    status: "open",
+    token: "private-cart",
+    revision,
+    lineItems: [],
+    price: { currency: "EUR" },
+    ...more,
+  });
+  const calls: string[] = [];
+  const request = vi.fn(async (path: string, body: any) => {
+    calls.push(`${path}@${body.revision}`);
+    return path.endsWith("currency")
+      ? cart(body.revision + 1, { price: { currency: body.currency } })
+      : cart(body.revision + 1, {
+          price: current.price,
+          lineItems: body.items.map((i: any) => ({ ...i, label: i.id })),
+        });
+  });
+  const actions = createStorefrontActions({
+    request: request as any,
+    getCart: () => current,
+    saveCart: (next) => {
+      current = next;
+    },
+    reviewCheckout: () => {},
+    opening: () => opening,
+  });
+  const currency = actions.changeCurrency("USD");
+  const added = actions.addProduct("coat", 1);
+  await Promise.resolve();
+  expect(request).not.toHaveBeenCalled();
+  open(cart(4));
+  await currency;
+  expect((await added).currency).toBe("USD");
+  expect(calls).toEqual([
+    "/store-api/checkout/currency@4",
+    "/store-api/checkout/cart@5",
+  ]);
+  expect(current.lineItems).toHaveLength(1);
+});

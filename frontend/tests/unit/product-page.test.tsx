@@ -93,7 +93,6 @@ it.each(["open", "completed"])(
           <ProductPage
             id="lamp"
             cart={current}
-            busy={false}
             onAdd={() => {}}
             onConfigure={actions.configureProduct}
           />
@@ -213,13 +212,7 @@ it("switches gallery/variants, applies normalized quantity and displays authorit
   vi.stubGlobal("fetch", fixture(data));
   const onAdd = vi.fn();
   render(
-    <ProductPage
-      id="lamp"
-      cart={cart}
-      busy={false}
-      onAdd={onAdd}
-      onConfigure={vi.fn()}
-    />,
+    <ProductPage id="lamp" cart={cart} onAdd={onAdd} onConfigure={vi.fn()} />,
     { wrapper: LocaleProvider },
   );
   await screen.findByRole("heading", { name: "Unit lamp", level: 1 });
@@ -253,7 +246,6 @@ it("submits a review using checkout identity and confirms pending moderation", a
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -289,7 +281,6 @@ it("reports a failed detail load instead of rendering purchase controls", async 
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -313,7 +304,6 @@ it("renders an honest empty gallery and merchant product number for a new produc
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -347,7 +337,6 @@ it.each([false, true])(
       <ProductPage
         id="lamp"
         cart={cart}
-        busy={false}
         onAdd={() => {}}
         onConfigure={vi.fn()}
       />,
@@ -384,13 +373,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   const view = (id: string) => (
     <LocaleProvider>
-      <ProductPage
-        id={id}
-        cart={cart}
-        busy={false}
-        onAdd={() => {}}
-        onConfigure={vi.fn()}
-      />
+      <ProductPage id={id} cart={cart} onAdd={() => {}} onConfigure={vi.fn()} />
     </LocaleProvider>
   );
   const { rerender } = render(view("lamp"));
@@ -457,7 +440,6 @@ it("renders the effective regional specification instead of a legacy English map
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,

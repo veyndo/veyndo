@@ -6,6 +6,7 @@ import {
   LocaleProvider,
   useLocale,
 } from "../../src/shared/i18n/i18n";
+import { createStorefrontActions } from "../../src/storefront/shell/storefront-actions";
 import StorefrontCurrency from "../../src/storefront/shell/StorefrontCurrency";
 import ProductCurrencyPrices from "../../../components/catalog/ui/admin/catalog/ProductCurrencyPrices";
 import { placeCheckoutOrder } from "../../../components/checkout/ui/storefront/checkout/checkout-order";
@@ -57,15 +58,21 @@ describe("currency contexts", () => {
       price: { ...fixture.price, currency: "USD" },
     });
     const save = vi.fn();
+    const cart = {
+      ...fixture,
+      availableCurrencies: ["EUR", "USD"],
+      price: { ...fixture.price, currency: "EUR" },
+    };
     shared.controller = {
-      cart: {
-        ...fixture,
-        availableCurrencies: ["EUR", "USD"],
-        price: { ...fixture.price, currency: "EUR" },
-      },
+      cart,
       busy: false,
       run: (fn: () => Promise<void>) => fn(),
-      save,
+      actions: createStorefrontActions({
+        request: shared.api,
+        getCart: () => cart as any,
+        saveCart: save,
+        reviewCheckout: () => {},
+      }),
     };
     render(
       <LocaleProvider>

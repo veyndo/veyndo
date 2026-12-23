@@ -16,6 +16,8 @@ type Owner = {
   reviewCheckout: () => void;
   session?: string;
   active?: () => boolean;
+  /** The cart the storefront is still opening; a command given meanwhile waits for it instead of starting a second one. */
+  opening?: () => Promise<Cart | undefined>;
 };
 type Items = { id: string; quantity: number }[];
 type CartReview = {
@@ -60,7 +62,8 @@ export function createStorefrontActions(owner: Owner) {
   ) {
     const execute = async () => {
       guard(signal);
-      let cart = owner.getCart();
+      let cart = owner.getCart() ?? (await owner.opening?.());
+      guard(signal);
       if (create && (!cart || cart.status !== "open")) {
         cart = await owner.request<Cart>(
           "/store-api/checkout/cart",
@@ -168,6 +171,19 @@ export function createStorefrontActions(owner: Owner) {
             items: reviewed.items,
             review: reviewed.quote.review,
           },
+          cart.token,
+          "PUT",
+        );
+        guard();
+        owner.saveCart(next);
+      });
+    },
+    /** Prices the cart again in another currency of the shop, after the commands given before it. */
+    changeCurrency(currency: string) {
+      return withCart(async (cart) => {
+        const next = await owner.request<Cart>(
+          "/store-api/checkout/currency",
+          { currency, revision: cart.revision },
           cart.token,
           "PUT",
         );

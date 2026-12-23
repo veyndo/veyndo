@@ -17,6 +17,7 @@ locale and data, and receive buyer intents as callbacks (`onAddToCart`,
 - [`storefront-i18n.ts`](storefront-i18n.ts): Part vocabulary in English, German, French and Spanish; money formatting.
 - [`ProductCard.tsx`](ProductCard.tsx): Product card.
 - [`ProductSummary.tsx`](ProductSummary.tsx): Purchase area of a product page.
+- [`swatch-colours.ts`](swatch-colours.ts): The colour of a variant's dot from its name in four languages.
 - [`CartSummary.tsx`](CartSummary.tsx): Priced cart lines with quantity controls, discounts, taxes, totals and delivery window from the server cart.
 - [`CheckoutSteps.tsx`](CheckoutSteps.tsx): Checkout progress; never implies a confirmed payment.
 - [`OfferBundle.tsx`](OfferBundle.tsx), [`CapacitySlot.tsx`](CapacitySlot.tsx), [`EntitlementList.tsx`](EntitlementList.tsx), [`UsageMeter.tsx`](UsageMeter.tsx): The four parts of a published offer; hosts pass live data from [`shared/commerce`](../../shared/commerce/README.md).

@@ -1,4 +1,4 @@
-/** i18n: Four-language locale context, UI dictionaries and translated API errors. */
+/** i18n: Four-language locale context, UI dictionaries, translated API errors and the language of a visitor who chose none. */
 import { en } from "./locales/en";
 import { de } from "./locales/de";
 import { fr } from "./locales/fr";
@@ -24,16 +24,56 @@ export const dictionaries: Record<Locale, Dictionary> = {
   "fr-FR": fr,
   "es-ES": es,
 };
-export function getLocale(): Locale {
+const spoken = (language: string | null): language is Locale =>
+  !!language && language in locales;
+/** The first language the browser asks for among these: the exact one, else the same language of another region. */
+export function askedLanguage(
+  offered: readonly string[],
+  asked: readonly string[] = navigator.languages,
+) {
+  const base = (language: string) => language.split("-")[0].toLowerCase();
+  for (const wanted of asked) {
+    const found =
+      offered.find((one) => one.toLowerCase() === wanted.toLowerCase()) ??
+      offered.find((one) => base(one) === base(wanted));
+    if (found) return found;
+  }
+}
+/** The interface language while nobody chose one: the browser's, until a shop says which languages it sells in. */
+let unchosen: Locale | undefined;
+/** The interface language a person asked for in the address or chose before. */
+export function chosenLocale(): Locale | undefined {
   const requested = new URLSearchParams(location.search).get("language");
-  if (requested && requested in locales) return requested as Locale;
+  if (spoken(requested)) return requested;
   const saved = localStorage.getItem("rac-locale");
-  return saved && saved in locales ? (saved as Locale) : "de-DE";
+  return spoken(saved) ? saved : undefined;
+}
+export function getLocale(): Locale {
+  return (
+    chosenLocale() ??
+    unchosen ??
+    (askedLanguage(Object.keys(locales)) as Locale | undefined) ??
+    "en-GB"
+  );
+}
+/** Content and interface language of a first visit to a shop that sells in these languages. */
+export function firstVisit(
+  shop: { locales: readonly string[]; mainLocale: string },
+  asked: readonly string[] = navigator.languages,
+): { content: string; locale: Locale } {
+  const content = askedLanguage(shop.locales, asked) ?? shop.mainLocale;
+  const locale = [
+    content,
+    askedLanguage(shop.locales.filter(spoken), asked) ?? null,
+    shop.mainLocale,
+  ].find(spoken);
+  return { content, locale: locale ?? "en-GB" };
 }
 const LocaleContext = createContext<{
   locale: Locale;
   setLocale: (l: Locale) => void;
-}>({ locale: "de-DE", setLocale: () => {} });
+  assumeLocale: (l: Locale) => void;
+}>({ locale: "de-DE", setLocale: () => {}, assumeLocale: () => {} });
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, set] = useState<Locale>(getLocale);
   const setLocale = (l: Locale) => {
@@ -45,11 +85,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     }
     set(l);
   };
+  const assumeLocale = (l: Locale) => {
+    unchosen = l;
+    set(getLocale());
+  };
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   return (
-    <LocaleContext.Provider value={{ locale, setLocale }}>
+    <LocaleContext.Provider value={{ locale, setLocale, assumeLocale }}>
       {children}
     </LocaleContext.Provider>
   );
@@ -64,11 +108,19 @@ export function LocaleScope({
 }) {
   const supported = locale in locales ? (locale as Locale) : "en-GB";
   return (
-    <LocaleContext.Provider value={{ locale: supported, setLocale: () => {} }}>
+    <LocaleContext.Provider
+      value={{
+        locale: supported,
+        setLocale: () => {},
+        assumeLocale: () => {},
+      }}
+    >
       {children}
     </LocaleContext.Provider>
   );
 }
+/** Sets the language of a visitor who chose none; it is not remembered as a choice. */
+export const useAssumedLocale = () => useContext(LocaleContext).assumeLocale;
 export const CurrencyContext = createContext("EUR");
 export function useLocale() {
   const currency = useContext(CurrencyContext);

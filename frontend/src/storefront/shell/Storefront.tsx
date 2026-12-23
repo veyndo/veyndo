@@ -42,6 +42,7 @@ import OfferSurfacePage, { offerRoute } from "./OfferSurfacePage";
 import StorefrontOffers from "./StorefrontOffers";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
+import VisitorLanguage from "./VisitorLanguage";
 import "../styles/storefront-polish.css";
 import "../styles/experience-polish.css";
 import ChannelPreview, { channelPreview } from "./ChannelPreview";
@@ -49,6 +50,13 @@ import { ShopBrandProvider } from "../../shared/content/shop-brand";
 import { useEffect, useRef } from "react";
 import { observeReveal, playPageEnter } from "../../kit/tokens";
 export default function Storefront(props: { onMerchant: () => void }) {
+  return (
+    <VisitorLanguage>
+      <Shop {...props} />
+    </VisitorLanguage>
+  );
+}
+function Shop(props: { onMerchant: () => void }) {
   const { locale } = useLocale();
   const c = useStorefrontController(props);
   const returnedAttempt = paymentReturnAttempt(location.hash);
@@ -190,7 +198,6 @@ export default function Storefront(props: { onMerchant: () => void }) {
                       <ProductPage
                         id={id}
                         cart={cart}
-                        busy={busy}
                         onAdd={add}
                         onConfigure={c.actions.configureProduct}
                       />
