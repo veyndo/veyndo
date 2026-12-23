@@ -661,6 +661,44 @@ await check("page-lookbook", {}, async (page) => {
   assert.equal(button.border, "0px");
 });
 
+for (const locale of ["en-GB", "de-DE"])
+  await check(
+    `page-lookbook-card-${locale}`,
+    { size: PHONE, locale, stored: locale },
+    async (page) => {
+      await storefront(page, "#page/lookbook");
+      const looks = page.locator(".cine-lookbook").first();
+      const spots = looks.locator(".cine-hotspot");
+      await spots.first().waitFor();
+      for (let at = 0; at < (await spots.count()); at += 1) {
+        const dot = spots.nth(at).locator("> button");
+        await dot.scrollIntoViewIfNeeded();
+        await dot.click();
+        const covered = await spots
+          .nth(at)
+          .locator(".cine-hotspot-card")
+          .evaluate((card) => {
+            const box = card.getBoundingClientRect();
+            const frame = card
+              .closest(".cine-lookbook")
+              .getBoundingClientRect();
+            const over = new Set();
+            for (let x = box.left + 6; x < box.right - 5; x += 4)
+              for (let y = box.top + 6; y < box.bottom - 5; y += 4) {
+                if (x <= frame.left || x >= frame.right) continue;
+                if (y <= frame.top || y >= frame.bottom) continue;
+                const top = document.elementFromPoint(x, y);
+                if (top && !card.contains(top))
+                  over.add(top.getAttribute("aria-label") ?? top.className);
+              }
+            return [...over];
+          });
+        assert.deepEqual(covered, [], "Nothing is drawn over an open card");
+        await dot.click();
+      }
+    },
+  );
+
 await check("page-brand", {}, async (page) => {
   await storefront(page, "#page/our-story");
   const title = page.locator(".cine-parallax-title").first();
@@ -777,6 +815,55 @@ for (const [part, size] of [
     assert.equal(await open(), true, "The first click opens them");
     await more.locator("> summary").click();
     assert.equal(await open(), false);
+  });
+
+/** The smallest contrast between a text and the colours its box is painted with. */
+const contrast = (box, text) =>
+  box.locator(text).evaluateAll((nodes) => {
+    const pen = Object.assign(document.createElement("canvas"), {
+      width: 1,
+      height: 1,
+    }).getContext("2d", { willReadFrequently: true });
+    const channels = (colour) => {
+      pen.fillStyle = colour;
+      pen.fillRect(0, 0, 1, 1);
+      return [...pen.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (colour) => {
+      const [r, g, b] = channels(colour).map((value) => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return Math.min(
+      ...nodes.flatMap((node) => {
+        const own = light(getComputedStyle(node).color);
+        const stops = getComputedStyle(
+          node.closest(".designer-design-references"),
+        ).backgroundImage.match(/(rgba?|color)\([^)]*\)/g);
+        if (stops.length < 2) return [0];
+        return stops.map((stop) => {
+          const under = light(stop);
+          return (Math.max(own, under) + 0.05) / (Math.min(own, under) + 0.05);
+        });
+      }),
+    );
+  });
+for (const theme of ["light", "dark"])
+  await check(`designer-alternatives-${theme}`, {}, async (page) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("rac-studio-theme-v03", value),
+      theme,
+    );
+    const { panel } = await designer(page, "Our atelier", "Agent");
+    await panel.locator(".designer-alternatives > summary").click();
+    const box = panel.locator(".designer-design-references");
+    await box.scrollIntoViewIfNeeded();
+    for (const text of ["h3", "p", ".designer-reference-url > span"]) {
+      const found = await contrast(box, text);
+      assert.ok(found >= 4.5, `${text} has a contrast of ${found}`);
+    }
   });
 
 await check("designer-layers", {}, async (page) => {

@@ -264,6 +264,9 @@
   position: absolute;
   transform: translate(-50%, -50%);
 }
+.cine-hotspot.is-open {
+  z-index: 1;
+}
 .cine-hotspot > button {
   width: 28px;
   height: 28px;
