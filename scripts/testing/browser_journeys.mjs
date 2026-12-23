@@ -440,7 +440,7 @@ await journey("non-english-main-language", "de-DE", async (page) => {
   await signIn(page, shop, "productData&entity=bag");
   await page
     .getByRole("combobox", { name: "Inhaltssprache" })
-    .selectOption({ label: "Italienisch" });
+    .selectOption({ label: "Italienisch (Italien)" });
   const name = page.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Borsa di tutti i giorni");
   await page.getByRole("button", { name: "Produkt speichern" }).click();
@@ -793,7 +793,7 @@ await journey("pos-sale", "de-DE", async (page) => {
   await page
     .getByRole("button", { name: "Produkt hinzufügen: Everyday Ledertasche" })
     .click();
-  await page.getByRole("heading", { name: "1 · Positionen" }).waitFor();
+  await page.getByRole("heading", { name: "1 Artikel", exact: true }).waitFor();
   await page.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("200");
   await page.getByRole("button", { name: "Verkauf abschließen" }).click();
   await page.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
