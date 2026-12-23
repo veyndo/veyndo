@@ -3117,24 +3117,32 @@ await journey("one-business", "de-DE", async (page) => {
   assert.equal(new Set(made.map(([, , lock]) => lock)).size, 1, "All four agree to the same version");
   assert.equal(made.filter(([, channel]) => channel === "pos").length, 1);
 
+  const [[number]] = stored(shop, `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`);
   // The merchant divides the payment of the company's order; the partner is chosen from the companies of the shop.
   await apart(async (merchant) => {
     await signIn(merchant, shop);
-    await merchant.goto(`${base}/?shop=${shop.id}&studio=modularCommerce&view=settlements#merchant`);
-    const list = merchant.getByRole("group", { name: /Händler und Auszahlungen/ }).first();
-    await list.getByRole("button").first().click();
-    const form = merchant.getByRole("dialog");
-    assert.ok((await form.locator("datalist option[value=hofladen]").count()) === 1);
-    await form.getByLabel("Bestellung").fill(companyOrder);
-    await form.getByLabel("Währung").fill("EUR");
-    await merchant.waitForTimeout(100);
-    await form.getByLabel(/^Gesamt/).fill("75,00");
-    await form.getByLabel("Partner", { exact: true }).fill("hofladen");
+    await merchant.goto(`${base}/?shop=${shop.id}&studio=modularCommerce&view=reservations#merchant`);
+    await merchant
+      .getByRole("region", { name: "Übergaben und Rückgaben", exact: true })
+      .getByRole("button", { name: `Bestellung ${number} öffnen` })
+      .click();
+    await merchant
+      .getByRole("region", { name: "Was noch offen ist" })
+      .getByRole("row")
+      .filter({ hasText: "Betrag aufteilen und auszahlen" })
+      .getByRole("button", { name: /^Betrag aufteilen:/ })
+      .click();
+    const form = merchant.getByRole("dialog", { name: /^Betrag aufteilen:/ });
+    // The companies of the shop are offered as partners, so that the share reaches a portal.
+    await form.locator("datalist option[value=hofladen]").waitFor({ state: "attached" });
+    await form.getByLabel("Partner").fill("hofladen");
     await form.getByLabel(/^Betrag/).fill("75,00");
+    await form.getByRole("button", { name: "Weiteren Anteil hinzufügen" }).click();
+    await form.getByLabel("Partner").nth(1).fill("marktplatz");
+    await form.getByLabel(/^Betrag/).nth(1).fill("25,00");
     await form.getByRole("button", { name: "Bestätigen" }).click();
     await form.waitFor({ state: "hidden" });
   });
-  const [[number]] = stored(shop, `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`);
   await apart(async (partner) => {
     const own = await openAccount(partner, shop, people.partner);
     await own.getByRole("button", { name: "Partnerportal" }).click();
@@ -3157,19 +3165,25 @@ await journey("one-business", "de-DE", async (page) => {
     const rentals = own.getByRole("region", { name: "Mieten und Rückgaben" });
     await rentals.getByText("Hier ist noch nichts.").waitFor();
     assert.equal(await rentals.getByRole("listitem").count(), 0);
-    const answers = await stranger.evaluate(
-      async ([id]) => {
-        const token = localStorage.getItem(`rac-customer:${id}`);
-        const read = async (company) => {
-          const answer = await fetch(`/store-api/account/commerce?company=${company}`, {
-            headers: { "x-tenant": id, "x-customer-token": token },
-          });
-          return [answer.status, await answer.json()];
-        };
-        return { own: await read("fremd"), other: await read("acme"), partner: await read("hofladen") };
-      },
-      [shop.id],
+    const store = async (route, data, headers = {}) => {
+      const answer = await stranger.request.fetch(base + route, {
+        method: data ? "POST" : "GET",
+        data,
+        headers: { "x-tenant": shop.id, ...headers },
+      });
+      return [answer.status(), await answer.json()];
+    };
+    const [, cart] = await store("/store-api/checkout/cart", {});
+    const [, session] = await store(
+      "/store-api/account/login",
+      { email: people.stranger.email, password: people.stranger.password },
+      { "sw-context-token": cart.token },
     );
+    const of = (company) =>
+      store(`/store-api/account/commerce?company=${company}`, undefined, {
+        "x-customer-token": session.customerToken,
+      });
+    const answers = { own: await of("fremd"), other: await of("acme"), partner: await of("hofladen") };
     assert.equal(answers.own[0], 200);
     assert.deepEqual([answers.own[1].rentals, answers.own[1].agreements, answers.own[1].shares], [[], [], []]);
     assert.deepEqual([answers.other[0], answers.partner[0]], [403, 403], JSON.stringify(answers));

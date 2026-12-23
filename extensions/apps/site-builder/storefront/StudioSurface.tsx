@@ -1,4 +1,4 @@
-/** A surface staff works with, such as the counter or the task list, in the page document the shop published for its channel. Until the pages are read, and where the page designer is not installed, the built-in controls stand alone. */
+/** A surface staff works with, such as the counter or the task list, in the page document the shop published on its main channel; a register has no pages of its own. Until the pages are read, and where the page designer is not installed, the built-in controls stand alone. */
 import type { ReactNode } from "react";
 import { useQuery } from "../../../../frontend/src/kit/query";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
@@ -7,12 +7,13 @@ import type { SiteProduct } from "../Renderer";
 import { readPublishedPages } from "./published-pages";
 import SurfaceLayout from "./SurfaceLayout";
 
+const MAIN = "default";
+
 export default function StudioSurface({
   kind,
   sections,
   request,
   workspace,
-  channel,
   language,
   products = [],
   onAdd,
@@ -21,14 +22,13 @@ export default function StudioSurface({
   sections: Record<string, ReactNode>;
   request: RequestFn;
   workspace: string;
-  channel: string;
   language: string;
   products?: SiteProduct[];
   onAdd?: (id: string, quantity?: number) => void;
 }) {
-  const options = { salesChannel: channel, locale: language };
+  const options = { salesChannel: MAIN, locale: language };
   const site = useQuery(
-    ["studio-surface", workspace, channel, language],
+    ["studio-surface", workspace, language],
     async () => {
       const shop = (await request(
         "/store-api/apps/surfaces",
@@ -53,7 +53,7 @@ export default function StudioSurface({
       host={
         site.data && {
           ...site.data,
-          channel,
+          channel: MAIN,
           products,
           request: (path, body, method, own) =>
             request(path, body, method, { ...options, ...own }),

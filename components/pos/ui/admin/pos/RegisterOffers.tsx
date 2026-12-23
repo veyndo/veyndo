@@ -8,10 +8,8 @@ import {
 import OfferDirectory from "../../../../../frontend/src/shared/commerce/OfferDirectory";
 import {
   OfferSession,
-  useOfferModels,
   type CapacityHolds,
 } from "../../../../../frontend/src/shared/commerce/offer-session";
-import { surfaceOffers } from "../../../../../frontend/src/shared/commerce/surfaces";
 import type { useRegister } from "./useRegister";
 import { usePosText } from "./pos-i18n";
 
@@ -37,11 +35,8 @@ export function CounterOffers({
   const read = useMemo<RequestFn>(
     () => (path, body, method, options) => {
       if (path !== "/store-api/product")
-        return forApps(request)(path, body, method, {
-          salesChannel: channel,
-          locale,
-          ...options,
-        });
+        // The offers belong to the shop; a register's channel answers only cashier operations.
+        return forApps(request)(path, body, method, { locale, ...options });
       // The register's own catalogue answers in the currency and customer group of the open sale.
       const wanted = (body ?? {}) as { ids?: string[]; search?: string };
       return command("catalog", {
@@ -51,7 +46,7 @@ export function CounterOffers({
           : { query: wanted.search ?? "" }),
       });
     },
-    [request, command, channel, locale, token],
+    [request, command, locale, token],
   );
   const holds = useMemo<CapacityHolds>(
     () => ({
@@ -88,13 +83,15 @@ export function CounterOffers({
   );
 }
 
-/** A shop without published offers sells only the goods of its catalogue. */
+/** A shop without published offers sells only the goods of its catalogue; offers that could not be read are reported. */
 export default function RegisterOffers({ locale }: { locale: string }) {
   const t = usePosText();
-  const { models = [] } = useOfferModels();
-  return surfaceOffers("counter", models).length ? (
-    <div className="pos-offers">
-      <OfferDirectory surface="counter" locale={locale} heading={t("offers")} />
-    </div>
-  ) : null;
+  return (
+    <OfferDirectory
+      surface="counter"
+      locale={locale}
+      heading={t("offers")}
+      optional
+    />
+  );
 }

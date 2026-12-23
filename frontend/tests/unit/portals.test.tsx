@@ -158,24 +158,35 @@ const share = {
 let models: ModelSummary[];
 let answers: BuyerCommerce;
 const calls: [string, any][] = [];
-const request = vi.fn(async (path: string, body?: any): Promise<any> => {
-  calls.push([path, body]);
-  if (path === "/store-api/commerce/models") return { models };
-  if (path.startsWith("/store-api/account/commerce")) return answers;
-  if (path.startsWith("/store-api/commerce/tasks/")) return { blocks: [] };
-  if (path === "/store-api/product") return { elements: products };
-  if (path === "/store-api/apps/surfaces") return { publicApps: [] };
-  if (path.endsWith("/capacity/reserve")) return { id: "hold-1" };
-  if (path.startsWith("/store-api/commerce/capacity/"))
-    return { pool: { totalCapacity: 3, unit: "unit" }, allocations: [] };
-  throw Error(`Unexpected ${path}`);
-});
+let offline = false;
+const request = vi.fn(
+  async (
+    path: string,
+    body?: any,
+    _method?: string,
+    _options?: { salesChannel?: string },
+  ): Promise<any> => {
+    calls.push([path, body]);
+    if (offline) throw Error("offline");
+    if (path === "/store-api/commerce/models") return { models };
+    if (path.startsWith("/store-api/account/commerce")) return answers;
+    if (path.startsWith("/store-api/commerce/tasks/")) return { blocks: [] };
+    if (path === "/store-api/product") return { elements: products };
+    if (path === "/store-api/apps/surfaces") return { publicApps: [] };
+    if (path.endsWith("/capacity/reserve")) return { id: "hold-1" };
+    if (path.startsWith("/store-api/commerce/capacity/"))
+      return { pool: { totalCapacity: 3, unit: "unit" }, allocations: [] };
+    throw Error(`Unexpected ${path}`);
+  },
+);
 const sent = (path: string) =>
   calls.filter(([p]) => p === path).map(([, body]) => body);
 
 beforeEach(() => {
   resetFallbackQueryCache();
   calls.length = 0;
+  request.mockClear();
+  offline = false;
   models = [rental, pass, shared, foreign, unused];
   answers = structuredClone(records);
 });
@@ -584,6 +595,26 @@ describe("counter", () => {
       expect(sent("/store-api/commerce/models")).toHaveLength(1),
     );
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("asks the shop's own routes outside the register's channel, which serves only cashiers", async () => {
+    models = [rental];
+    counter();
+    await screen.findByLabelText("Start");
+    const shopper = request.mock.calls.filter(([path]) =>
+      String(path).startsWith("/store-api/"),
+    );
+    expect(shopper.length).toBeGreaterThan(0);
+    for (const [, , , options] of shopper)
+      expect(options?.salesChannel).toBeUndefined();
+  });
+
+  it("says that the offers could not be read", async () => {
+    offline = true;
+    counter();
+    expect(
+      await screen.findByText("This information cannot be loaded right now."),
+    ).toBeVisible();
   });
 
   it("changes and removes the lines of an offer together", () => {

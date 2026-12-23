@@ -87,7 +87,6 @@ export default function StaffTasks({
         kind="staff"
         request={forApps(request)}
         workspace={workspace}
-        channel="default"
         language={locale}
         sections={{
           tasks: (

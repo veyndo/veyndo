@@ -182,7 +182,6 @@ export default function Register({
                   kind="counter"
                   request={forApps(props.request)}
                   workspace={props.workspace}
-                  channel={channel.id}
                   language={locale}
                   sections={{
                     offers: <RegisterOffers locale={locale} />,

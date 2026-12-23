@@ -13,6 +13,7 @@ export default function OfferDirectory({
   heading,
   chosen = "",
   onChoose,
+  optional = false,
 }: {
   surface: Surface;
   locale: string;
@@ -21,6 +22,8 @@ export default function OfferDirectory({
   /** The offer the page's address names. */
   chosen?: string;
   onChoose?: (model: string) => void;
+  /** Leaves the section out while there is nothing to offer. A failed read is reported all the same. */
+  optional?: boolean;
 }) {
   const t = storefrontText(locale);
   const { models, error } = useOfferModels();
@@ -28,6 +31,7 @@ export default function OfferDirectory({
   const offers = surfaceOffers(surface, models ?? []);
   const named = [picked, chosen].find((id) => offers.some((o) => o.id === id));
   const open = named ?? (offers.length === 1 ? offers[0].id : "");
+  if (optional && !error && !offers.length) return null;
   return (
     <section className="vy-sf-directory" aria-label={heading}>
       <div className="vy-sf-flow-head">
