@@ -54,6 +54,8 @@ export type CompiledOfferPlan = {
   choices?: string[][];
   /** The parts the shop adds after the purchase; nobody orders their lines. */
   later?: string[];
+  /** The lines that use one booking together. */
+  sameBooking?: string[][];
 };
 
 export type ModelSummary = {
@@ -303,6 +305,38 @@ export function bookableResources(
     : [];
 }
 
+/** One time a purchase reserves, and the lines it stands for. */
+export type BookedTime = { key: string; resource: string; lines: string[] };
+
+/** The times these lines need: one for lines that share a booking, else one each. The first of a pool carries the name of the pool, so every place of a page that shows this pool means it. */
+export function bookedTimes(
+  model: ModelSummary | undefined,
+  lines = offerLines(model),
+): BookedTime[] {
+  const times: BookedTime[] = [];
+  const shared = model?.offerPlan?.sameBooking ?? [];
+  for (const line of model ? lines.filter(needsWindow) : []) {
+    const resource = lineResource(model!, line);
+    const group = shared.find((lines) => lines.includes(line.lineId));
+    const known = group && times.find((time) => group.includes(time.lines[0]));
+    if (known) known.lines.push(line.lineId);
+    else
+      times.push({
+        key: times.some((time) => time.resource === resource)
+          ? `${resource}#${line.lineId}`
+          : resource,
+        resource,
+        lines: [line.lineId],
+      });
+  }
+  if (times.length) return times;
+  return bookableResources(model, lines).map((resource) => ({
+    key: resource,
+    resource,
+    lines: [],
+  }));
+}
+
 export function parseCustomTimeWindow(
   startValue: string,
   endValue: string,
@@ -405,7 +439,7 @@ export function buildOfferCartItems(
       return { items: [], blockedReason: "catalogProductRequired" };
     }
     const needsTerm = needsWindow(line);
-    const reservation = reservations?.get(lineResource(model, line));
+    const reservation = reservations?.get(line.lineId);
     const activeSlot =
       reservations && needsTerm ? reservation?.slot : defaultSlot;
     if (needsTerm && !activeSlot) {

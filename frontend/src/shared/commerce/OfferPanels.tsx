@@ -10,7 +10,6 @@ import {
 } from "../../kit/storefront";
 import { Button, Field, Notice, TextInput } from "../../kit/ui";
 import {
-  lineResource,
   offerLines,
   parseCustomTimeWindow,
   pricedBy,
@@ -76,8 +75,7 @@ function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
   const product = offer.productOf(line)?.name;
   switch (line.resourceType) {
     case "capacity_window": {
-      const slot =
-        offer.model && offer.windowOf(lineResource(offer.model, line))?.slot;
+      const slot = offer.slotOf(line);
       const name = product ?? t("reserveSlot");
       return slot ? `${name} (${slot.label})` : name;
     }
@@ -311,18 +309,21 @@ export function OfferPanel({
 /** The bookable times of one pool: the offer's declared windows, or a free choice of start and end. */
 export function CapacityPanel({
   resource,
+  time = resource,
   slots,
   locale,
   title,
 }: {
   resource: string;
+  /** The booked time where an offer has several of this pool. */
+  time?: string;
   slots: DeclaredSlot[];
   locale: string;
   title?: string;
 }) {
   const t = storefrontText(locale);
   const { windows, chooseWindow } = useOfferShop();
-  const capacity = useCapacity(resource);
+  const capacity = useCapacity(resource, time);
   const [notice, setNotice] = useState<PanelNotice>();
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState({ start: "", end: "" });
@@ -335,7 +336,7 @@ export function CapacityPanel({
         merchant={t("poolUnmatched", { key: resource })}
       />
     );
-  const chosen = windows.get(resource);
+  const chosen = windows.get(time);
   const heading = title || t("reserveSlot");
   const reserve = capacity.reserve;
   const hold = reserve
@@ -391,7 +392,7 @@ export function CapacityPanel({
     setCustom(next);
     // A window the shopper typed counts for the offer even before it is reserved.
     const slot = parseCustomTimeWindow(next.start, next.end, locale);
-    chooseWindow(resource, slot ? { slot } : undefined);
+    chooseWindow(time, slot ? { slot } : undefined);
   };
   const slot = parseCustomTimeWindow(custom.start, custom.end, locale);
   return (

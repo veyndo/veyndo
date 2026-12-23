@@ -83,6 +83,30 @@ const starter = model("starter", [
     resourceType: "service_milestone",
   },
 ]);
+/** A machine and the briefing on it, sold together; the plan says whether one booking stands for both. */
+const briefed = (id: string, together: boolean) => {
+  const lines = ["machine:loan", "briefing:hour"];
+  const made = model(
+    id,
+    lines.map((lineId, i) => ({
+      lineId,
+      commitment: i ? "reserve_window" : "loan_and_return",
+      resourceType: "capacity_window",
+      resourceKey: "digger",
+    })),
+    {
+      composedOf: { machine: {}, briefing: {} },
+      priceProducts: { [lines[0]]: "p-digger", [lines[1]]: "p-briefing" },
+      slots: [
+        { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 },
+        { id: "pm", label: "Monday 14:00", startsAt: 300, endsAt: 400 },
+      ],
+    },
+  );
+  return together
+    ? { ...made, offerPlan: { ...made.offerPlan, sameBooking: [lines] } }
+    : made;
+};
 const slot = { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 };
 const models = [
   {
@@ -137,6 +161,8 @@ const models = [
       later: ["check"],
     },
   },
+  briefed("briefed", true),
+  briefed("booked-twice", false),
   model("future", [
     {
       lineId: "swap",
@@ -449,6 +475,54 @@ describe("business-model page", () => {
         ],
       ]),
     );
+  });
+
+  it("reserves one time for parts that share a booking and one each for parts that do not", async () => {
+    shop.products = [
+      product("p-digger", "DIG", "Digger", 150),
+      product("p-briefing", "BRIEF", "Briefing", 20),
+    ];
+    shop.pools = { digger: 2 };
+    const reserved = () => sent("/store-api/commerce/capacity/reserve");
+    const windows = (add: ReturnType<typeof hub>) =>
+      add.mock.calls[0][0].map((item: any) => [
+        item.offer.lineId,
+        item.offer.subject.id,
+        item.offer.term.startEpochSecs,
+      ]);
+    const book = async (time: string) =>
+      fireEvent.click(
+        (await screen.findByText(time))
+          .closest(".vy-sf-slot-card")!
+          .querySelector("button")!,
+      );
+    const together = hub("briefed");
+    await book("Monday 14:00");
+    await screen.findByText("Monday 14:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() => expect(together).toHaveBeenCalled());
+    expect(reserved()).toHaveLength(1);
+    expect(windows(together)).toEqual([
+      ["machine:loan", "alloc:alloc-1", 300],
+      ["briefing:hour", "alloc:alloc-1", 300],
+    ]);
+    cleanup();
+
+    const apart = hub("booked-twice");
+    await book("Monday 09:00");
+    await screen.findByText("Monday 09:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Select a time window before adding this offer.");
+    expect(apart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Briefing" }));
+    await book("Monday 14:00");
+    await screen.findByText("Monday 14:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() => expect(apart).toHaveBeenCalled());
+    expect(windows(apart)).toEqual([
+      ["machine:loan", "alloc:alloc-2", 100],
+      ["briefing:hour", "alloc:alloc-3", 300],
+    ]);
   });
 
   it("offers no purchase while no product prices the booked time", async () => {

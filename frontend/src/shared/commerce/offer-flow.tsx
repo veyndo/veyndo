@@ -21,6 +21,7 @@ import {
   useCapacity,
   useOffer,
   useOfferShop,
+  type Offer,
   type OfferProduct,
 } from "./offer-session";
 
@@ -73,16 +74,16 @@ export function useOfferFlow(
     pageProducts.length ? pageProducts : (choices.data?.elements ?? []),
     productId,
   );
-  const { model, resources } = offer;
-  const resource = resources.includes(picked) ? picked : (resources[0] ?? "");
-  const capacity = useCapacity(resource);
+  const { model, times } = offer;
+  const time = times.find(({ key }) => key === picked) ?? times[0];
+  const capacity = useCapacity(time?.resource ?? "", time?.key);
   const runBuyerAction = useBuyerActions(model, locale);
 
   async function act(operation: string): Promise<PanelNotice | undefined> {
     const action = actionText(t, operation);
     if (reserves(operation)) {
-      const slot = resource ? offer.windowOf(resource)?.slot : undefined;
-      if (!resource || !capacity.pool || !capacity.reserve)
+      const slot = time && offer.windowOf(time.key)?.slot;
+      if (!time || !capacity.pool || !capacity.reserve)
         return { tone: "neutral", text: t("capacityUnavailable") };
       if (!slot) return { tone: "neutral", text: t("slotRequiredForCart") };
       try {
@@ -142,8 +143,8 @@ export function useOfferFlow(
 
   return {
     offer,
-    resource,
-    pickResource: setPicked,
+    time,
+    pickTime: setPicked,
     setProductId,
     notice,
     busy,
@@ -160,6 +161,13 @@ export function useOfferFlow(
     },
   };
 }
+
+/** What is sold with a booked time. */
+const productNames = (offer: Offer, lines: string[]) =>
+  offer.lines
+    .filter((line) => lines.includes(line.lineId))
+    .flatMap((line) => offer.productOf(line)?.name ?? [])
+    .join(", ") || undefined;
 
 /** Everything a shopper sees and does with one published offer. */
 export function OfferFlow({
@@ -179,30 +187,37 @@ export function OfferFlow({
   const steps = useOfferSteps(
     own && flow.offer.status === "ready" ? profile : "",
   );
-  const { offer, resource, notice } = flow;
+  const { offer, time, notice } = flow;
   const has = (commitment: string) =>
     offer.lines.some((line) => line.commitment === commitment);
   return (
     <div className="vy-sf-offer-flow">
       <OfferPanel offer={offer} locale={locale} onProduct={flow.setProductId} />
-      {offer.resources.length > 1 && (
+      {offer.times.length > 1 && (
         <section aria-label={t("reserveSlot")}>
-          {offer.resources.map((key) => (
+          {offer.times.map(({ key, resource, lines }) => (
             <Button
               type="button"
               key={key}
-              tone={resource === key ? "primary" : "secondary"}
-              onClick={() => flow.pickResource(key)}
+              tone={time?.key === key ? "primary" : "secondary"}
+              onClick={() => flow.pickTime(key)}
             >
-              {key} {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
+              {/* Two times of one pool are told apart by what is booked. */}
+              {offer.times.some(
+                (one) => one.key !== key && one.resource === resource,
+              )
+                ? (productNames(offer, lines) ?? resource)
+                : resource}{" "}
+              {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
             </Button>
           ))}
         </section>
       )}
-      {resource && (
+      {time && (
         <CapacityPanel
-          key={resource}
-          resource={resource}
+          key={time.key}
+          resource={time.resource}
+          time={time.key}
           slots={offer.slots}
           locale={locale}
         />
