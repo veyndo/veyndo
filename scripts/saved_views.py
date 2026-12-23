@@ -386,6 +386,31 @@ def verify_agents(world):
     check('The operations of the views answer a signed-in person and refuse a key')
 
 
+def verify_sandbox(world):
+    """A private sandbox shows the views of the person who works in it, over the records of the sandbox."""
+    owner, desk = world.owner, world.desk
+    stage = request('/api/environments', {'name': 'Try the views'}, owner.headers)['id']
+    private = Member({**owner.headers, 'x-tenant': stage}, 'owner in the sandbox')
+    assert [(view['id'], view['revision']) for view in private.views()['elements']] == [(view['id'], view['revision']) for view in owner.views()['elements']], private.views()
+    live, here = owner.open('returns'), private.open('returns')
+    assert here['view']['titles'] == live['view']['titles'] and live['total'] > 0, live
+    assert here['elements'] == [] and here['total'] == 0, 'the sandbox has records of its own'
+    # What the person saves there is their view, and both places know the same revision of it.
+    pools = {'source': 'pools', 'filter': {}, 'columns': [world.owner.sources()[0]['pools']['columns'][0]['id']], 'actions': []}
+    assert private.save('from_the_sandbox', pools)['revision'] == 1
+    assert owner.open('from_the_sandbox')['view']['own'] and 'from_the_sandbox' not in desk.names(mine=False)
+    private.save('from_the_sandbox', pools, 0, expected=409)
+    private.remove('from_the_sandbox', 1)
+    owner.open('from_the_sandbox', 404)
+    # Another member finds only their own views there, and a member of another shop does not get in.
+    buyer = Member({**world.buyer.headers, 'x-tenant': stage}, 'buyer in the sandbox')
+    assert buyer.views()['elements'] == world.buyer.views()['elements'] == [], buyer.views()
+    buyer.open('returns', 404)
+    stranger = Shop(request, f'views-stranger-{TAG}').owner
+    request('/api/studio/views', headers={**stranger, 'x-tenant': stage}, expected=403)
+    check('In a private sandbox the owner sees and changes their own views, over the records of the sandbox; nobody sees the views of another person there')
+
+
 def verify_without_ai(world):
     """The same shop served without any AI: every view opens as before, and only the sentence is lost."""
     assert world.desk.views()['lost'] == [{'part': 'sentence', 'name': 'sentence', 'reason': 'right', 'about': 'assistant.use', 'kept': False}], world.desk.views()['lost']
@@ -420,5 +445,6 @@ if __name__ == '__main__':
     verify_app(world)
     verify_role(world, morning)
     verify_agents(world)
+    verify_sandbox(world)
     verify_without_ai(world)
     print('ALL SAVED VIEW CHECKS PASSED')

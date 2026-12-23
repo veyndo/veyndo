@@ -7,12 +7,14 @@ use crate::domain::saved_view::{
 use crate::domain::view_sources::{Choices, criteria, native, object_of, zone};
 use crate::http::{customers, orders, products};
 use crate::ports::business_records;
-use crate::store::saved_views as store;
+use crate::store::saved_views::{self as store, Reader};
 use axum::extract::{Query, State as Shared};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
+use sqlx::{Postgres, Transaction};
 use std::collections::BTreeMap;
+use std::future::Future;
 use veyndo_app_model::declarations::identifier;
 use veyndo_app_platform::domain::extension_fields::named;
 use veyndo_app_platform::store::extension_projection::{readable_fields, standings};
@@ -22,6 +24,7 @@ use veyndo_catalog::store::categories;
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, economic_time};
 use veyndo_identity::{ASSISTANT, allowed};
 use veyndo_marketing::store::behavior_channels::channel_names;
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 use veyndo_shop::service::read_cache::config;
 
 /// What reading a view needs of the server.
@@ -34,13 +37,25 @@ pub struct Views<'a> {
 /// The person whose rights decide what a view shows.
 pub struct Person<'a> {
     pub h: &'a RequestContext,
+    /// The shop whose records a view shows; a private sandbox has its own.
     pub tenant: &'a str,
+    /// The shop the person is a member of. It keeps their views, so a sandbox shows the same ones over its records.
+    pub home: &'a str,
     pub user: &'a str,
 }
 
 impl Person<'_> {
     fn may(&self, right: &str) -> bool {
         allowed(self.h, right)
+    }
+
+    /// Reads what the shop of the membership keeps, under the scope of this person there.
+    async fn at_home<F: Future>(&self, read: F) -> F::Output {
+        let scope = Scope::Personal {
+            tenant: self.home.into(),
+            actor: self.user.into(),
+        };
+        scoped(scope, read).await
     }
 }
 
@@ -85,6 +100,16 @@ impl Views<'_> {
         &self.catalog.core
     }
 
+    /// Opens the views the person keeps or gets shared.
+    async fn kept(
+        &self,
+        person: &Person<'_>,
+        manages: bool,
+    ) -> Result<(Transaction<'static, Postgres>, Reader)> {
+        let begun = store::begin(self.core(), person.home, person.user, manages);
+        person.at_home(begun).await
+    }
+
     /// Answers one operation of the saved views.
     pub async fn invoke(&self, person: &Person<'_>, name: &str, v: &Value) -> Result<Value> {
         match name {
@@ -113,11 +138,10 @@ impl Views<'_> {
 
     async fn list(&self, person: &Person<'_>) -> Result<Value> {
         let manages = person.may("team.manage");
-        let (mut tx, reader) =
-            store::begin(self.core(), person.tenant, person.user, manages).await?;
-        let views = store::list(&mut tx, person.tenant, &reader).await?;
+        let (mut tx, reader) = self.kept(person, manages).await?;
+        let views = store::list(&mut tx, person.home, &reader).await?;
         tx.commit().await?;
-        let (settings, _) = config(self.core(), person.tenant).await?;
+        let (settings, _) = person.at_home(config(self.core(), person.home)).await?;
         let elements: Vec<Value> = views.iter().map(|view| summary(view, &reader)).collect();
         Ok(json!({
             "elements": elements,
@@ -140,7 +164,8 @@ impl Views<'_> {
             sources.push(offered);
         }
         let roles: Vec<Value> = if person.may("team.manage") {
-            store::roles(a, person.tenant)
+            person
+                .at_home(store::roles(a, person.home))
                 .await?
                 .into_iter()
                 .filter(|(_, data)| data.get("active") != Some(&json!(false)))
@@ -154,14 +179,13 @@ impl Views<'_> {
 
     async fn read(&self, person: &Person<'_>, wanted: &Read) -> Result<Value> {
         let manages = person.may("team.manage");
-        let (mut tx, reader) =
-            store::begin(self.core(), person.tenant, person.user, manages).await?;
-        let view = store::find(&mut tx, person.tenant, &reader, &wanted.id)
+        let (mut tx, reader) = self.kept(person, manages).await?;
+        let view = store::find(&mut tx, person.home, &reader, &wanted.id)
             .await?
             .ok_or_else(missing)?;
         let role_lost = match &view.shared_role {
             Some(role) if may_change(&view, &reader) => {
-                !store::is_role(&mut tx, person.tenant, role).await?
+                !store::is_role(&mut tx, person.home, role).await?
             }
             _ => false,
         };
@@ -272,21 +296,20 @@ impl Views<'_> {
         let titles = self.titles(person, &saved.titles).await?;
         let (resolved, _) = resolve(self.core(), person, &saved.definition).await?;
         let manages = person.may("team.manage");
-        let (mut tx, reader) =
-            store::begin(self.core(), person.tenant, person.user, manages).await?;
-        let before = store::find(&mut tx, person.tenant, &reader, &saved.id).await?;
+        let (mut tx, reader) = self.kept(person, manages).await?;
+        let before = store::find(&mut tx, person.home, &reader, &saved.id).await?;
         let role = saved.shared_role.as_deref();
         check_change(before.as_ref(), &reader, role)?;
         if let Some(role) = role {
             let kept = before.as_ref().and_then(|view| view.shared_role.as_deref()) == Some(role);
-            if !kept && !store::is_role(&mut tx, person.tenant, role).await? {
+            if !kept && !store::is_role(&mut tx, person.home, role).await? {
                 return Err(bad("Choose an active role of the shop"));
             }
         }
         refuse_invented(&resolved, before.as_ref())?;
         let revision = store::save(
             &mut tx,
-            person.tenant,
+            person.home,
             &reader,
             &store::Saving {
                 id: &saved.id,
@@ -303,15 +326,14 @@ impl Views<'_> {
 
     async fn delete(&self, person: &Person<'_>, kept: &Kept) -> Result<Value> {
         let manages = person.may("team.manage");
-        let (mut tx, reader) =
-            store::begin(self.core(), person.tenant, person.user, manages).await?;
-        let view = store::find(&mut tx, person.tenant, &reader, &kept.id)
+        let (mut tx, reader) = self.kept(person, manages).await?;
+        let view = store::find(&mut tx, person.home, &reader, &kept.id)
             .await?
             .ok_or_else(missing)?;
         if !view.own && !may_change(&view, &reader) {
             return Err(not_yours());
         }
-        store::delete(&mut tx, person.tenant, &reader, &kept.id, kept.revision).await?;
+        store::delete(&mut tx, person.home, &reader, &kept.id, kept.revision).await?;
         tx.commit().await?;
         Ok(json!({"id": kept.id, "removed": true}))
     }
@@ -322,7 +344,7 @@ impl Views<'_> {
         person: &Person<'_>,
         titles: &BTreeMap<String, String>,
     ) -> Result<BTreeMap<String, String>> {
-        let (settings, _) = config(self.core(), person.tenant).await?;
+        let (settings, _) = person.at_home(config(self.core(), person.home)).await?;
         let mut kept = BTreeMap::new();
         for (locale, title) in titles {
             let title = title.trim();
@@ -429,6 +451,7 @@ pub async fn described(a: &State, tenant: &str, h: &RequestContext) -> Result<(V
     let person = Person {
         h,
         tenant,
+        home: tenant,
         user: "",
     };
     let (settings, _) = config(a, tenant).await?;
@@ -450,6 +473,7 @@ pub async fn admit(a: &State, tenant: &str, h: &RequestContext, view: &Described
     let person = Person {
         h,
         tenant,
+        home: tenant,
         user: "",
     };
     let (resolved, _) = resolve(a, &person, &view.definition).await?;

@@ -60,6 +60,10 @@ with one role; the members of that role see it in their navigation and read it w
 their own rights. The author can take the sharing back or delete the view. Anyone else
 who changes a shared view needs `team.manage`.
 
+In a private sandbox a person has the same views as in the shop. They show the records of the
+sandbox, and a view changed there is changed in the shop too: a sandbox release has nothing to
+publish for them.
+
 A view stores no records and no names from them. Its title is free text of the person who
 saves it, so it should name the list and not a customer.
 
