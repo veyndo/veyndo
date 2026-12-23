@@ -78,6 +78,8 @@ are for one cart at one amount and end if you switch to **Never ask**.
 
 If the assistant buys for a company unit you work for, the budget of the unit
 applies as well. The lower limit decides, and your approval does not raise that budget.
+An assistant can ask a colleague to approve a purchase above the unit's threshold. Only a
+person gives that approval, never their assistant.
 
 **Approving.** A purchase that waits for you appears under **Purchases by your
 agents** with its items and total. Approve or decline it there; the assistant

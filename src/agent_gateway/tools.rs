@@ -56,12 +56,18 @@ pub(crate) fn link_scoped(name: &str) -> bool {
     !needs(name).is_empty()
 }
 
-/// Discovery and invocation admission: account operations need a link granting their scopes; a link without `purchase` hides checkout completion.
+/// What a person decides in their account and no scope of a link hands over: the purchase of a colleague above the threshold of their unit.
+const OF_A_PERSON: &str = "b2b.approval.decide";
+
+/// Discovery and invocation admission: account operations need a link granting their scopes; a link without `purchase` hides checkout completion, and no link gives an approval.
 pub(crate) fn visible(h: &RequestContext, name: &str) -> Option<bool> {
     if name == "checkout.complete"
         && let Some(link) = &h.agent_link
     {
         return Some(link.grants("purchase"));
+    }
+    if name == OF_A_PERSON && h.agent_link.is_some() {
+        return Some(false);
     }
     if !owns(name) {
         return None;

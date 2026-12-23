@@ -285,6 +285,29 @@ def approvals(limits, ada):
     passed('An approval is for one cart at one amount: it passes the limits of its link and not the budget of the unit, and ends when the customer no longer wants to be asked')
 
 
+def colleague_approves(limits, ada, bob):
+    """Above the threshold of a unit another person decides, not an assistant of that person."""
+    desk = limits.desk
+    desk.unit('gate', budgetMinor=10 * PRICE, approvalAboveMinor=PRICE)
+    desk.employ('gate', ada, bob)
+    buyer, helper = ada.link(periodLimitMinor=10 * PRICE), bob.link(periodLimitMinor=10 * PRICE)
+    cart = buyer.cart(limits.pencil, 2, 'gate')
+    refused(buyer.buy(cart), 'requires approval')
+    asked = buyer.tool('b2b.approval.request', {'revision': cart.revision}, cart.token)
+    assert isinstance(asked, dict) and asked['state'] == 'pending', asked
+    for agent in (helper, buyer):
+        answer = agent.tool('b2b.approval.decide', {'id': asked['id'], 'state': 'approved', 'revision': asked['revision']})
+        assert not isinstance(answer, dict), answer
+        offered = {tool['name'] for tool in agent.rpc('tools/list')[2]['result']['tools']}
+        assert 'b2b.approval.request' in offered and 'b2b.approval.decide' not in offered
+    refused(buyer.buy(cart), 'requires approval')
+    assert limits.bound('company-unit:gate') == 0 and limits.link(buyer)[0] == 0
+    desk.call('/store-api/b2b/approval.decide', {'id': asked['id'], 'state': 'approved', 'revision': asked['revision']}, bob.session)
+    assert not isinstance(buyer.buy(cart), Refusal)
+    assert limits.bound('company-unit:gate') == limits.link(buyer)[0] == 2 * PRICE
+    passed('A purchase above the threshold of its unit waits for a colleague; an agent asks for the approval and never gives one')
+
+
 def revoked(limits, ada):
     """A link that ended buys nothing more, not even with the purchase that is under way."""
     limit = lambda agent: 'agent-link:' + agent.link
@@ -531,6 +554,7 @@ def scenario(host, provider):
     withdrawn(limits, ada, bob)
     ended_payment(limits, ada, bob)
     approvals(limits, ada)
+    colleague_approves(limits, ada, bob)
     revoked(limits, ada)
     lowered(limits, ada)
     strangers(limits, other, ada, first)
