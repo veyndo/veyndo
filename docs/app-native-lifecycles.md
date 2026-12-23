@@ -117,7 +117,7 @@ Installation requires explicit digest-bound `commerce.lifecycle` consent,
 declared transition permission. Native order mutation also requires current
 `customers.pii`, matching its full private response. Quote transitions require
 current merchant B2B and PII authority; buyers cannot invoke merchant review steps.
-Extra scopes are checked again when an edge is offered and executed.
+An edge whose extra scope the member lacks is not offered, and executing it is refused.
 Missing action authority returns HTTP 403 for both order and quote transitions;
 state, guard and stale-revision conflicts return 409.
 

@@ -60,7 +60,8 @@ pub fn preparation(data: &Value, state: &str) -> bool {
                 && !["offered", "accepted", "ordered", "rejected"].contains(&state)
         })
 }
-/// The quote's app lifecycle as a response: its label, the available actions for a merchant and the preparation flag.
+/// The quote's app lifecycle as a response: its label, the actions this merchant may take and the preparation flag. An
+/// action with a `reason` is one the quote does not allow yet; one the member has no right to is left out.
 pub fn projection(data: &Value, state: &str, h: &RequestContext, admin: bool) -> Value {
     let Some(snapshot) = snapshot(data).ok().flatten() else {
         return Value::Null;
@@ -72,9 +73,9 @@ pub fn projection(data: &Value, state: &str, h: &RequestContext, admin: bool) ->
         .find(|s| s.id == state)
         .map(|s| &s.label);
     let actions = if admin {
-        snapshot.machine.transitions.iter().filter(|e| e.from == state).map(|e| {
+        snapshot.machine.transitions.iter().filter(|e| e.from == state).filter_map(|e| {
         let reason = reason(h, e, data);
-        json!({"id":e.id,"state":e.to,"label":e.label,"enabled":reason.is_none(),"reason":reason,"source":e.policy})
+        (reason != Some("lifecyclePermission")).then(|| json!({"id":e.id,"state":e.to,"label":e.label,"enabled":reason.is_none(),"reason":reason,"source":e.policy}))
     }).collect::<Vec<_>>()
     } else {
         vec![]
@@ -136,6 +137,13 @@ mod tests {
         assert_eq!(merchant["actions"][0]["id"], "start_review");
         assert_eq!(merchant["actions"][0]["enabled"], true);
         assert_eq!(merchant["label"]["en-GB"], "requested");
+        let mut asks = quote();
+        asks["nativeLifecycle"]["machine"]["transitions"][0]["policy"] = json!({"app":"review","version":"1.0.0","digest":"d",
+            "requiredPermissions":["payments.manage"],"guards":[]});
+        assert_eq!(
+            projection(&asks, "requested", &h, true)["actions"],
+            json!([])
+        );
         let buyer = projection(&quote(), "requested", &h, false);
         assert_eq!(buyer["actions"], json!([]));
         assert!(projection(&json!({}), "requested", &h, true).is_null());

@@ -22,6 +22,8 @@
 
 Breaking for API clients:
 
+- The workflow of an order or a quote leaves out a step of an app whose permission the member lacks. It was listed as
+  disabled with the reason `lifecyclePermission`.
 - `POST /api/merchant/commerce/eis/setup` with `settings.write` alone cannot give the caller, or the person who made the
   calling key, a mandate or widen one. A caller with `team.manage` can.
 - `POST /api/merchant/commerce/metering/record` answers `409` when the agreement has no usage line for the unit.
