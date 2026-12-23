@@ -1823,8 +1823,8 @@
     },
     "components/b2b/src/ports.rs": {
       "status": "unproved",
-      "sha256": "1f66e51fa516afbc730e31ca4bd217cde21f45b4608f38d82c3f3ab7cda30f41",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c7a86f6a98b4f177ecb82ccbc2fc4bfbe12b6660e4271fb611490dafef28370f",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/b2b/src/service/approval.rs": {
       "status": "reviewed-binding",
@@ -1838,8 +1838,8 @@
     },
     "components/b2b/src/service/lists.rs": {
       "status": "unproved",
-      "sha256": "3995ae1e264ebb2993cba99fdf84eb12dd1f82cdf13f12830b7a00e25ccf87cd",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5cc38afcd98ac2134ec62f766e633407663a3402c24ca8195dd80b6f67ef07d7",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/b2b/src/service/onboarding.rs": {
       "status": "unproved",
@@ -1953,8 +1953,8 @@
     },
     "components/b2b/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "554b450c0d2b667c5d7c1091796c207226fa29e182e348d7116d61f7b76af8d2",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "6d5acf2e4358cab42b5319b463235c0bf83d27e4af06e24d4a201b65550371f9",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/catalog/src/domain/asset_file.rs": {
       "status": "unproved",
@@ -2143,8 +2143,8 @@
     },
     "components/catalog/src/service/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "608aa8138a0e350a4c6e50d0d79cb514719297c49710eb1d875dec5321742f1f",
-      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
+      "sha256": "32f04e73e999b284670cbbc6bbc5419680e4e6bb996fffc9e7508955fea6f430",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
@@ -2313,8 +2313,8 @@
     },
     "components/catalog/src/store/product_edit.rs": {
       "status": "unproved",
-      "sha256": "1dd3346152e0a13e3ea3fee366103ee0f57b647031b3ff816793b92ff79b8f47",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "3256a367f6d33216423e3f4424be6171fdee9fd104c407315bd492349b5c892b",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/catalog/src/store/product_fields.rs": {
       "status": "unproved",
@@ -2328,8 +2328,8 @@
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
-      "sha256": "4c7abd4fd6c731795c2a84cbef68422c52b92aca6c3f9ff11be15cc6a9716618",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "ee44d3c79e0909e726dffa7d3c7c5b2e4fae8a92a7d841451b404c46234a8322",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
@@ -2338,8 +2338,8 @@
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "a8a4f2402d8633d96c95d7020b7471a4bc5c3d465500195fa4335de5d831a15c",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "087c743b3e7295c264d23b419555b2380e954f7c8c1fe730be02b9ad01f2432a",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/catalog/src/store/reviews.rs": {
       "status": "unproved",
@@ -2378,8 +2378,8 @@
     },
     "components/catalog/src/store/translations.rs": {
       "status": "unproved",
-      "sha256": "7bb4b9f3f440c496d8612088216787b417058b9383879ab0b5d22caca743ebbe",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "7c382fb23486b3d4c24ecbb07b42e636adbbdaf07825057c56971144cc814163",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/catalog/src/store/unit_scope.rs": {
       "status": "unproved",
@@ -2608,8 +2608,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "e7fd23195ce6efbfe8ffcebcc94a705fe902fe4c8880ff452333c33d15d4800b",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "2257dd305c7aa12c2c108dcebe2b95bee8d74a5d2303a66f6b45869838f91633",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2718,8 +2718,8 @@
     },
     "components/checkout/src/store/product_snapshot.rs": {
       "status": "unproved",
-      "sha256": "bf94ccefde711483aa36a2ce8c11bab926593bd8afc5a60fb7a3d5b380e5f071",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0f6ba431c11328d9b8141f8c7c171994882e6069ecf9109c1f8d640ac2ad01ee",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/checkout/src/store/purchase.rs": {
       "status": "unproved",
@@ -3923,8 +3923,8 @@
     },
     "components/intelligence/src/knowledge/relations.rs": {
       "status": "unproved",
-      "sha256": "60d9635f6552ae79f5c1362f3e343348002b09c900c907472394fa7665a9697d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a98958a5fbfde1f6b86e27aacfb1648e583aac85a1d4e814febc24a0eb26fe93",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/intelligence/src/knowledge/rerank.rs": {
       "status": "unproved",
@@ -4403,8 +4403,8 @@
     },
     "components/intelligence/src/store/observations.rs": {
       "status": "unproved",
-      "sha256": "b8e7716bba14f3749d87395ab32865081490854332be5e5cc35852834edde1e3",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "cb955132e639ef0d67b75bfb267abc6bb97e3a6d38514d513fb2904339071f5b",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/intelligence/src/store/outbox_retention.rs": {
       "status": "unproved",
@@ -4443,8 +4443,8 @@
     },
     "components/intelligence/src/store/relations.rs": {
       "status": "unproved",
-      "sha256": "f1f44d29af8b7c0906fe542e937dd0a03b7e9f03f881c120d4e12f8724cdb160",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "e3c9deac8f7c1af1eba143afed332a6deb8d1d1db8ff3c9a7ab3b2a71b6c2422",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/intelligence/src/store/scenario_reports.rs": {
       "status": "unproved",
@@ -6093,8 +6093,8 @@
     },
     "components/pricing/src/http/currencies.rs": {
       "status": "unproved",
-      "sha256": "d2f10d70867b11a9db723f8bfdd7d3422699b3229a5e89b387ed736367e41d29",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e4c2a87322408d73f96a9267a240a29fc48df4edad578efae9299338ae06ff1e",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/pricing/src/http/price_jobs.rs": {
       "status": "unproved",
@@ -6113,8 +6113,8 @@
     },
     "components/pricing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "8ec8e3242f0a938b9c8a44fd3b8679e872800872e9f65763b4d9c89ce6d2793a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "20d208df662820d0cb1172279abb6de51e10fcb9ff898a3fb74f314ad34a145a",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/pricing/src/service/conversion.rs": {
       "status": "unproved",
@@ -6133,8 +6133,8 @@
     },
     "components/pricing/src/service/price_jobs.rs": {
       "status": "unproved",
-      "sha256": "1b2d96099aab5093702772592a2a76366e6907cb5ba62f5086d98b47c7d5221a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "22331e9a77cd4cc538c157a4db154e92f811bf8d0e6bc4a3ff4590dae0623d94",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/pricing/src/service/rates.rs": {
       "status": "unproved",
@@ -6173,8 +6173,8 @@
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
-      "sha256": "7874d1cdeb95fec84744864d3d8df49b53ec9cc0c456d7d46b9e6533038e6371",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "5217d64caec2f19b39d165399a92dbba80eb953a309fdc7e903812f09830cc8a",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
@@ -6303,8 +6303,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "f808811350f41a63601b47bbe4b62aa94fb803fa6baded99be29b5271eb2f94d",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "859486a841fe3e3f46e31c3435e30b93c4891f00e0443d1ae3cfa6b317a7f03f",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -6403,8 +6403,8 @@
     },
     "components/shop/src/http/operator_session.rs": {
       "status": "unproved",
-      "sha256": "40dd421a1e1c05f5d4948c26e34e6168150e342e3002358a4aad85a98be1862a",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "f197fb6ed28e5f7c351c79d4c9c2529d0e529c5ef782eb55cf72c3b64ae6706d",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/shop/src/http/operator_shop.rs": {
       "status": "unproved",
@@ -6743,8 +6743,8 @@
     },
     "components/studio/src/http/product_editor.rs": {
       "status": "unproved",
-      "sha256": "a3ba7f8bc4cdcc2bfb73d72948f8e79961d33576c4c8c4ebc58a843d47159c91",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "962bc5286a8b8187698cbb74e652468c6ac293e49367e356848a57af3c1c6fe2",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/studio/src/http/products.rs": {
       "status": "unproved",
@@ -6803,8 +6803,8 @@
     },
     "components/studio/src/service/catalog_import.rs": {
       "status": "unproved",
-      "sha256": "2d9b7624efc424732e85eec6622c6c3d27be319cd3a283680a0fd5d7366d4b78",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "16feb2177691314d29857161cec57b26a10ecece917d9f2373f509f07f06e80a",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
@@ -7123,8 +7123,8 @@
     },
     "components/studio/src/store/work_items.rs": {
       "status": "unproved",
-      "sha256": "03d23bbd4ba7a68d796e6da340f01cdc0ad79bd909dbc2cf59ad90420e1ef811",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0a046cd4133657c9a02d441eb8af834bc6a3747db1525ad3e3ba6bc35a77a361",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "components/studio/src/store/work_runs.rs": {
       "status": "unproved",
@@ -7393,8 +7393,8 @@
     },
     "crates/host/src/glass.rs": {
       "status": "unproved",
-      "sha256": "f2e9b75db79a93769ba5c2d07bea7e1106461385540db18382e0068ae37a1123",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "8988a411c730b9c96aadbf39da255b1f5c183486557b018e9375f3275f57b4f5",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "crates/host/src/glass_operations.rs": {
       "status": "unproved",
@@ -7473,8 +7473,8 @@
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "d187e8e40677fee537c28139031af99e3332c825e60462d753d570d77715eae7",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "16c04ffedf18826441ba19647db6b247528a3d7b1945aa55956a006bea3aa1c7",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
@@ -9848,8 +9848,8 @@
     },
     "src/agent_gateway/tools.rs": {
       "status": "unproved",
-      "sha256": "25f8981f127ffde05ffe1d14a959460d0ac141fa39dfbdabcc9782b14dcbf210",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "eca26f3d8d96fc69eea5eb4145a32ae141319273510911be8b3147f818c05348",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/agent_host.rs": {
       "status": "unproved",
@@ -10443,8 +10443,8 @@
     },
     "src/b2b/gateway.rs": {
       "status": "unproved",
-      "sha256": "49080ab8c1cd9ab8683678720babad130a81f8f64181191c75bd9351045bdd76",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "412d24e4614bf6b3b9063a29391073199c1027faf966290d6e592634626b65cd",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/b2b/mod.rs": {
       "status": "unproved",
@@ -10523,8 +10523,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "478466aa635454563269e08a0c344e8393e67b9518f0d1e93ff757422a153701",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "d9536f2234ac112c0bae7c1d222148b83e64406e765d2e3da6e3d32894a6193a",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -10983,8 +10983,8 @@
     },
     "src/currencies/ports.rs": {
       "status": "unproved",
-      "sha256": "2ecadb36d21f6809731f1ad5560c7c041c685fc0b4c587a90e0c3c216d86814b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fbbbba222694401e566f89632bddf69711459f3fc53ec550ab9b50d0a07ce107",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "src/currencies/rates.rs": {
       "status": "unproved",
@@ -11193,8 +11193,8 @@
     },
     "src/glass_ops_handover.rs": {
       "status": "unproved",
-      "sha256": "4ea9cbe78fe9ed8c4f95f83ce0f13fb418f5cdaac9ade4924f0d5bc3aeaefc00",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "d50d4d30ffa7ae32ae219cc69da4012a892d61837c9576f6e465fcba2a00dd57",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/glass_ops_psp.rs": {
       "status": "unproved",
@@ -11478,13 +11478,13 @@
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
-      "sha256": "1131033f3d3c34929ed9f6a32e9ec6c7237a17b6dff3783ec95a7197fbb6db63",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "f78762b295bade77120c5122bf06b011310ddb4455bcb3e0f6d99cbc40bad915",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "bf60b41961a6a27b5a01908b84291260859a02df684763a91c059e34ab72b2f9",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "eb3e7b75998f4e488f14098833885f1219f731be1b2ff430e8104ed4f3944696",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/modular_commerce/authority.rs": {
       "status": "unproved",
@@ -11541,6 +11541,11 @@
       "sha256": "dd91aed87a12e988aecd61d8611e2a744c6a88876da9bea0b72140fff9ac0997",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
+    "src/modular_commerce/offer_again.rs": {
+      "status": "unproved",
+      "sha256": "67875301f17c28a0a31f5cc22dcc58f950aa5afb58170d072f9c6d8c48319d9d",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
+    },
     "src/modular_commerce/offer_texts.rs": {
       "status": "unproved",
       "sha256": "183164a47e0f6006153d02078579de84701770da1ad51b6173510dc02ca7e742",
@@ -11548,8 +11553,8 @@
     },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
-      "sha256": "e46593090a22d127261d0c11457cfcc21390781a5a3f8238248fbf92bb6fe6bb",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "7ae61b57af58b1966dee2f38a1f993faa704d6fcf064aa9290ed6b1c446e4580",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -11643,8 +11648,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "88a635b784a9212c375c9970c6706d89e1db64db667156194d1dbbb284af9069",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4b7f63fb3492b233653d7528359bc0061116a174548182034b6b8129d671474d",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -13519,8 +13524,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a5db86b7395878f473ace9b14b178ca176d01507bdbdf428b5a7e18dc4e214ef",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "dd6669e75f0bdef0fbd8266c416b98d47294e396eda4fae9ab2d0ab597f44f63",
+      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
