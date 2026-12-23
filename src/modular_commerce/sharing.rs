@@ -176,6 +176,8 @@ pub(crate) struct Taken {
     pub name: String,
     pub digest: String,
     pub missing: BTreeSet<String>,
+    /// Whether exactly this version was published there before.
+    pub before: bool,
 }
 
 /// Publishes the definitions of a taken model in the shop of the request. A version that exists with other content
@@ -195,6 +197,9 @@ pub(crate) async fn take_over(
         .map_err(bad)?;
     let registry = registry_of(&shared.definitions)?;
     let mut tx = a.core.db.begin().await?;
+    let before = own_models(&mut tx, t)
+        .await?
+        .contains(&(shared.root.id.clone(), shared.root.version.clone()));
     store_definitions(&mut tx, t, &registry, &shared.definitions).await?;
     publish_offer(&mut tx, t, &compiled).await?;
     tx.commit().await?;
@@ -206,5 +211,6 @@ pub(crate) async fn take_over(
             .into_iter()
             .map(str::to_owned)
             .collect(),
+        before,
     })
 }

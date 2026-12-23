@@ -101,9 +101,15 @@ pub async fn running(
     t: &str,
     kind: &str,
     digest: &str,
-) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT id FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND digest=$3 AND state='shared'",
+) -> Result<Option<Offer>> {
+    Ok(sqlx::query_as!(
+        Offer,
+        r#"
+        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,
+            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS "offered_at!",
+            withdrawn_at::text AS withdrawn_at
+        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND digest=$3 AND state='shared'
+        "#,
         t,
         kind,
         digest
@@ -189,6 +195,17 @@ pub async fn not_withdrawn(conn: &mut PgConnection, ids: &[String]) -> Result<Ve
     .await?)
 }
 
+/// Whether a shop other than `t` made one of these offers. System scope only.
+pub async fn of_others(conn: &mut PgConnection, ids: &[String], t: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM public.shared_capabilities WHERE id=ANY($1) AND tenant<>$2) AS "found!""#,
+        ids,
+        t
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Work of the vector index: an offer whose released texts it lacks, or a withdrawn one it still holds.
 pub struct Indexing {
     pub tenant: String,
@@ -268,17 +285,19 @@ pub struct Use {
     pub taken_at: String,
 }
 
-/// Keeps where a capability of this shop came from. Taken again after a person deleted it, the new one counts.
-pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<()> {
-    sqlx::query!(
+/// Keeps where a capability of this shop came from and returns the id of the one record an offer has in an environment.
+/// Taken again after a person deleted it, the record names the new copy.
+pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<String> {
+    Ok(sqlx::query_scalar!(
         r#"
         INSERT INTO public.shared_capability_uses (
             tenant, id, capability, kind, name, version, digest, publisher, license, title, environment,
             target_id, target_digest, open_inputs, taken_by
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        ON CONFLICT (tenant, capability, environment) DO UPDATE SET id=excluded.id, target_id=excluded.target_id,
+        ON CONFLICT (tenant, capability, environment) DO UPDATE SET target_id=excluded.target_id,
             target_digest=excluded.target_digest, open_inputs=excluded.open_inputs, taken_by=excluded.taken_by, taken_at=now()
+        RETURNING id
         "#,
         t,
         u.id,
@@ -296,9 +315,8 @@ pub async fn insert_use(conn: &mut PgConnection, t: &str, u: &Use) -> Result<()>
         u.open_inputs,
         u.taken_by
     )
-    .execute(conn)
-    .await?;
-    Ok(())
+    .fetch_one(conn)
+    .await?)
 }
 
 /// Ties what a shop took over to another running offer of the same version, after the first one was withdrawn.

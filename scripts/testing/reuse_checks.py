@@ -18,16 +18,39 @@ def token():
     return 'sk' + '_live_' + 'Zq7' * 8
 
 
-def values(person):
-    """The kinds of values that must not leave unseen, with the reason each is held for."""
-    return {'mailAddress': 'Fragen an anna@werkstatt.example.test', 'secret': 'Schlüssel ' + token(),
-            'person': f'Wie bei {person} besprochen', 'ownRecord': f'Zuerst für {NUMBER} gebaut'}
+def guest(shop, name):
+    """An order of somebody without an account, whom only the order knows. Returns its number."""
+    visitor = {'x-tenant': shop.id}
+    cart = shop.server.call('/store-api/checkout/cart', {}, visitor)
+    visitor['sw-context-token'] = cart['token']
+    cart = shop.server.call('/store-api/checkout/cart/line-item', {'items': [{'referencedId': 'coat', 'quantity': 1}]}, visitor)
+    address = {'name': name, 'street': 'Weg 1', 'postalCode': '48624', 'city': 'Ort', 'country': 'DE'}
+    chosen = {**cart['checkout'], 'customerEmail': 'guest@example.test', 'billingAddress': address, 'address': address,
+              'billingAddressId': None, 'shippingAddressId': None}
+    shop.server.call('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, visitor, method='PUT')
+    order = shop.server.call('/store-api/checkout/order', {}, {**visitor, 'Idempotency-Key': 'guest-of-the-reuse-suite'})
+    assert order['orderCustomer']['customerId'] is None and order['orderCustomer']['name'] == name, order['orderCustomer']
+    return order['orderNumber']
 
 
-def refused(shop, kind, id, version, pointer, reason, decisions=()):
-    """Neither the look nor the publication lets the field pass, and both name it."""
+def values(shop, person):
+    """The kinds of values that must not leave unseen: each with the reason it is held for and what may not be shown."""
+    issued = shop.call('/api/workspace/integrations', {'name': 'Import', 'expiresInDays': 1, 'permissions': ['catalog.read']})['key']
+    buyer = 'Gustav Gastbesteller'
+    order = shop.server.sql(f"SELECT data->>'orderNumber' FROM orders WHERE tenant='{shop.id}' LIMIT 1") or guest(shop, buyer)
+    first, last = person.split(' ')
+    return [('mailAddress', 'Fragen an anna@werkstatt.example.test', None), ('secret', 'Schlüssel ' + token(), token()),
+            ('secret', 'Import mit ' + issued, issued), ('phoneNumber', 'Rückfragen unter 0255512345', None),
+            ('person', f'Wie bei {person} besprochen', None), ('person', f'Wie bei {last}, {first}', None),
+            ('person', f'Wie bei {buyer} besprochen', None), ('ownRecord', f'Zuerst für {NUMBER} gebaut', None),
+            ('ownRecord', f'Zuerst für {order} gebaut', None)]
+
+
+def refused(shop, kind, id, version, pointer, reason, decisions=(), hidden=None):
+    """Neither the look nor the publication lets the field pass, and both name it. A credential is not repeated."""
     seen = shop.preview(kind, id, version, decisions=decisions)['offer']
     assert (pointer, reason) in held(seen), (pointer, reason, seen['findings'])
+    assert not hidden or hidden not in json.dumps(seen), 'The answer repeats a credential'
     said = shop.offer(kind, id, version, seen['offerDigest'], decisions=decisions, expected=409)
     assert f'{pointer} ({reason})' in said['detail'], said
     assert {'pointer': pointer, 'reason': reason} in [{k: r[k] for k in ('pointer', 'reason')} for r in said['reasons']], said
@@ -35,7 +58,7 @@ def refused(shop, kind, id, version, pointer, reason, decisions=()):
 
 
 def app_plants(shop, manifest, person, passed):
-    """Five versions of an app of the shop, each with one value or field that must not leave."""
+    """Versions of an app of the shop, each with one value or field that must not leave."""
     shop.call('/api/merchant/products', {
         'id': METER, 'revision': 0,
         'catalog': {'active': True, 'parentId': None, 'productNumber': NUMBER, 'options': {}, 'categoryIds': []},
@@ -54,16 +77,21 @@ def app_plants(shop, manifest, person, passed):
         return shop.imported(changed)
 
     clean = saved(lambda m: None)
-    for reason, text in values(person).items():
+    for reason, text, hidden in values(shop, person):
         build = saved(lambda m: m['entities'][0]['label'].update({'de-DE': text}))
         pointer = '/entities/0/label/de-DE'
-        seen = refused(shop, 'app', build['id'], build['version'], pointer, reason)
+        seen = refused(shop, 'app', build['id'], build['version'], pointer, reason, hidden=hidden)
         finding = next(f for f in seen['findings'] if (f['pointer'], f['reason']) == (pointer, reason))
         # A credential is neither repeated nor ever released; the others need the owner's word.
         assert finding['releasable'] == (reason != 'secret') and ('excerpt' in finding) == (reason != 'secret'), finding
         decision = [{'pointer': pointer, 'reason': reason, 'choice': {'as': 'release'}}]
         after = held(shop.preview('app', build['id'], build['version'], decisions=decision)['offer'])
         assert ((pointer, reason) in after) == (reason == 'secret'), after
+    # Whoever lets a web address go has not let the credential inside it go.
+    key = token()
+    build = saved(lambda m: m.update({'presentation': {**m.get('presentation', {}), 'icon': 'https://cdn.example.test/i.png?key=' + key}}))
+    release = [{'pointer': '/presentation/icon', 'reason': 'webAddress', 'choice': {'as': 'release'}}]
+    refused(shop, 'app', build['id'], build['version'], '/presentation/icon', 'secret', release, key)
     build = saved(lambda m: m.update({'runtime': 'service', 'events': ['order.placed'], 'eventDelivery': {'batchSize': 5},
                                       'permissions': sorted({*m['permissions'], 'orders.read', 'events:order.placed'})}))
     release = [{'pointer': '/eventDelivery', 'reason': 'unknownField', 'choice': {'as': 'release'}}]
@@ -72,7 +100,7 @@ def app_plants(shop, manifest, person, passed):
     card = {**CARD, 'description': {'de-DE': f'Für {person} gebaut'}, 'publisher': 'Nord nord@werkstatt.example.test'}
     seen = shop.preview('app', clean['id'], clean['version'], card)['offer']
     assert {('/card/description/de-DE', 'person'), ('/card/publisher', 'mailAddress')} <= held(seen), seen['findings']
-    passed('a mail address, a token, a customer name, a record id and an unlisted field each stop the publication of an app by name')
+    passed('a mail address, a phone number, a token, a key of this platform, the name of a customer or guest, a record id and an unlisted field each stop the publication of an app by name')
     return {'id': clean['id'], 'app': 'shelf_care', 'digest': clean['digest']}
 
 
@@ -99,8 +127,8 @@ def flow_story(north, south, server, person, indexed, passed):
     """A flow leaves with a named input in the place of the customer group and arrives switched off in the sandbox."""
     grouped(north)
     place = '/pipeline/nodes/1/config/instruction/de-DE'
-    for reason, text in values(person).items():
-        refused(north, 'flow', 'wholesale_note', north.flow('wholesale_note', notice(text)), place, reason)
+    for reason, text, hidden in values(north, person):
+        refused(north, 'flow', 'wholesale_note', north.flow('wholesale_note', notice(text)), place, reason, hidden=hidden)
     revision = north.flow('wholesale_note', notice('Bestellung prüfen', ticket='intern 7'))
     refused(north, 'flow', 'wholesale_note', revision, '/pipeline/nodes/1/config/ticket', 'unknownField')
     revision = north.flow('wholesale_note', notice('Bestellung prüfen'))
@@ -160,7 +188,7 @@ def flow_story(north, south, server, person, indexed, passed):
     said = south.offer(**again, seen=ready['offerDigest'], card={**card, 'title': {'es-ES': 'Aviso'}}, decisions=choices, expected=409)
     assert 'took this capability over' in said['detail'], said
     passed('a flow leaves with a named input instead of the customer group, arrives switched off in the sandbox and is released there')
-    return made['digest']
+    return made
 
 
 def model_story(north, south, server, indexed, passed):
@@ -192,4 +220,4 @@ def model_story(north, south, server, indexed, passed):
     assert sorted(known) == sorted([north.id, south.environment]), known
     assert published['digest'], published
     passed('a business model leaves after a decision about its price, with an input for the product it charges, and is published in the sandbox')
-    return made['digest']
+    return made

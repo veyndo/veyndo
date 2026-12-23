@@ -6,7 +6,7 @@ use crate::commerce;
 use crate::foundation::App;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
-use veyndo_core::document_release::{Lookup, Own, name_key};
+use veyndo_core::document_release::{Lookup, Own, name_keys};
 use veyndo_core::store::tenants;
 use veyndo_core::{Error, Result};
 use veyndo_shop::domain::customer_groups;
@@ -64,6 +64,9 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
         .await?
         .into_iter()
         .collect();
+    // Whoever ordered without an account, or for somebody else, is named by the order alone.
+    own.names
+        .extend(veyndo_orders::store::references::named(conn, t, &lookup.names).await?);
     let mut people: Vec<String> = team.into_iter().map(|member| member.name).collect();
     #[cfg(feature = "b2b")]
     if crate::project::module_for_shop(t, "b2b") {
@@ -78,7 +81,7 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
         .into_iter()
         .filter_map(|(name, input)| Some((name, input.value?)))
         .collect();
-    let mut names: Vec<_> = people.iter().map(|name| name_key(name)).collect();
+    let mut names: Vec<_> = people.iter().flat_map(|name| name_keys(name)).collect();
     names.retain(|name| lookup.names.contains(name));
     own.names.extend(names);
     let mut shop = vec![t.to_owned()];

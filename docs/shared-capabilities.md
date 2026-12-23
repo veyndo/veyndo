@@ -24,6 +24,9 @@ names customers it finds in a text, and the right to change what you offer. Only
 6. **Approve.** The offer is bound to a digest over the document, the card and all decisions. If anything
    changed since you looked, the offer answers `409`.
 
+A version has one running offer. The same offer again answers with it. Another card or other decisions about a version that
+is on offer answer `409`: withdraw the running offer first, then offer the version again.
+
 ### What may leave
 
 Only fields on the written list of the kind leave
@@ -37,10 +40,13 @@ listed fields are checked too:
 | a credential | no, and it is never shown | no |
 | a record that belongs to this shop, such as a product or customer group a step names | no | flow and model |
 | a mail or web address, phone, account or long random number | yes | where the field names such a value |
-| the name of a customer, company or colleague, or the number of a record | yes | no |
+| the name of a customer, company or colleague, of somebody who ordered as a guest, or the number of a record | yes | no |
 | the name or address of the shop | yes | no |
 | a sentence, a price or another term | yes | no |
 | a compiled program without its text | yes | no |
+
+Each reason at a place needs its own decision. Whoever lets a web address go has not let the credential or the name in it
+go. A credential is left out of every value the preview shows.
 
 A saved flow already has [named inputs](automation.md#values-of-one-shop-named-inputs) for such values, and they leave as
 they are. The name of an input leaves as well. A name that repeats an id, a customer or the name of the shop is held until you
@@ -73,8 +79,12 @@ Open the offer, read its complete definition, choose a private environment, fill
 A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a
 product or a customer group, has to exist in the environment. Other values are listed for you to check.
 
-Taken over again, a version you already have is not copied a second time. An app is refused if your shop uses its id for
-an app of its own.
+Taken over again, a version you already have is not copied a second time and keeps its values; the answer says `replayed`.
+That also holds for several requests at once and after an attempt that ended early. An app or a model is refused with
+`409` if your shop uses its id for work of its own or took that id over from another shop, because the next version of
+an id replaces the one before.
+
+What came from another shop stays its work. This shop cannot offer it, nor a part that came with a model.
 
 ## Withdraw
 
@@ -122,8 +132,10 @@ Neither looks at the values of the fields it carries. Read an exported file befo
 
 - The list of an app covers its definition. Whether a program does what its card says is the subject of the reviews,
   and the shop that takes it over has to run its own.
-- A name inside a sentence is found when the shop knows it as a customer, company or colleague. Other names are not
-  recognised; that is why every sentence waits for a decision.
+- A name inside a text is found when the shop knows it as a customer, company, colleague or from an order, with the last
+  word at its end or at its start. A single surname, a name written as one word and other names are not recognised, nor
+  is a record number in another spelling. That is why every sentence waits for a decision; a short label does not, so read
+  the labels in the list of fields.
 - Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
   another language may be missed.
 - There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of

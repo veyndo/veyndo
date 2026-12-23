@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\" FROM orders WHERE tenant=$1 AND id=ANY($2) UNION SELECT data->>'orderNumber' FROM orders WHERE tenant=$1 AND data->>'orderNumber'=ANY($2) UNION SELECT number FROM order_receipts WHERE tenant=$1 AND number=ANY($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "09544566b768752fe3956937f9be4dea3f471f868f3ad26de632435a5b837e1d"
+}

@@ -903,10 +903,14 @@ result depends on the model.
 
 ## Shared capabilities
 
-The suite `capability_reuse` runs two shops and a third with another main language over HTTP, PostgreSQL
+The suite `capability_reuse` runs several shops with different main languages over HTTP, PostgreSQL
 and Qdrant. Models and embeddings are fixtures that count every request by its prompt:
 
-- a mail address, a token, a customer name, a record id and an unlisted field each stop an offer and are named;
+- a mail address, a phone number, a token, a real key of this platform, the name of a customer or a guest, a record id and
+  an unlisted field each stop an offer and are named; no answer repeats the token or the key;
+- eight equal offers or take-overs at once, and a take-over whose record is lost, end with one offer, one copy and one
+  record; another card for a version on offer is refused;
+- an id belongs to one shop: a third shop's app and a model next to an own one of the same id are refused;
 - the second shop asks in Spanish, gets the verdict `reuse`, takes over the same digest and releases it after its
   own five reviews; the only request that writes code belongs to the shop that offers;
 - a flow and a model leave with named inputs, and a flow a person deleted can be taken over again;

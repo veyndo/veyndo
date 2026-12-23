@@ -2,7 +2,7 @@
 //! which names and numbers of a text belong to customers before the text leaves the shop.
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
-use veyndo_core::document_release::name_key;
+use veyndo_core::document_release::name_keys;
 use veyndo_core::{Result, State};
 
 /// Customers of all shops outside `excluded`.
@@ -42,8 +42,8 @@ pub async fn outside_groups(tx: &mut PgConnection, t: &str, groups: &[String]) -
 /// Customers one statement reads while names are compared.
 const NAMED: i64 = 5000;
 
-/// The names among `names` that a customer, a customer's address or their company has. Names are compared in the form
-/// `name_key` gives them, which no collation of the database knows, so the shop's names are read page by page.
+/// The names among `names` that a customer, a customer's address or their company has. Names are compared in the forms
+/// `name_keys` gives them, which no collation of the database knows, so the shop's names are read page by page.
 pub async fn named(
     conn: &mut PgConnection,
     t: &str,
@@ -72,8 +72,10 @@ pub async fn named(
         for row in &rows {
             let part = |text: &Option<String>| text.clone().unwrap_or_default();
             let whole = format!("{} {}", part(&row.first), part(&row.last));
-            for name in [part(&row.name), whole, part(&row.company)] {
-                found.extend(names.get(&name_key(&name)).cloned());
+            let turned = format!("{} {}", part(&row.last), part(&row.first));
+            for name in [part(&row.name), whole, turned, part(&row.company)] {
+                let known = name_keys(&name).into_iter();
+                found.extend(known.filter(|key| names.contains(key)));
             }
         }
         let Some(last) = rows.last().filter(|_| rows.len() as i64 == NAMED) else {

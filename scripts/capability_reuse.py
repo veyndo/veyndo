@@ -10,6 +10,7 @@ import os
 import urllib.request
 
 from testing.reuse_checks import app_plants, flow_story, model_story
+from testing.reuse_conflicts import one_copy, one_offer, one_owner
 from testing.reuse_models import Models
 from testing.reuse_shops import BASE, CARD, Installation, Shop, decided, held, until
 
@@ -267,9 +268,13 @@ def main():
             isolated(north, south, server, models, made, secret)
             unreadable(server, made)
             withdrawn(north, south, server, models, build, made)
+            bench = one_offer(north, build, passed)
+            one_copy(server, [(bench, {}, {}), (flow, {'group': 'business'}, {'group': 'consumer'}),
+                              (model, {'charged_product': 'coat'}, {'charged_product': 'coat'})], passed)
+            one_owner(north, server, build, bench, model, passed)
             assert models.wrote_code() == 1, models.calls
             print(json.dumps({'suite': 'capability_reuse', 'liveModel': False, 'paidCalls': 0, 'codeCalls': models.wrote_code(),
-                              'shared': [made['digest'], flow, model]}))
+                              'shared': [made['digest'], flow['digest'], model['digest']]}))
     finally:
         models.stop()
 

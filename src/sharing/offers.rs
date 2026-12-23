@@ -151,6 +151,12 @@ pub(super) async fn offer(
         .clone()
         .ok_or_else(|| bad("Name the digest of the offer you looked at"))?;
     let t = owner(&a, &h, asked.kind).await?;
+    if asked.kind == Kind::Model {
+        let known = catalogue::taken(&a.core, &t).await?;
+        if sources::parts(&a, &known).await?.contains(&asked.id) {
+            return Err(catalogue::from_outside());
+        }
+    }
     let prepared = prepared(&a, &t, asked).await?;
     prepared.admit()?;
     if prepared.offer_digest() != seen {

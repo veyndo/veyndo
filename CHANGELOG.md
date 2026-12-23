@@ -10,6 +10,9 @@
 - Taking an offer over creates a version in a private environment. Tests, reviews and the release stay with the shop
   that takes it. No model writes code.
 - An owner can withdraw an offer. Shops that use it keep it and see a notice.
+- A version has one running offer: another card for it needs the withdrawal of the first. An id of an app or a model
+  belongs to one shop: an offer that would follow the work of another shop is refused.
+- The release check and the security review know the keys and webhook secrets this platform issues.
 - The model handover and the glass handover are described as older formats. They keep working and get no new features.
 - Migration `components/apps/migrations/0034-shared-capabilities.sql` adds three tables.
 

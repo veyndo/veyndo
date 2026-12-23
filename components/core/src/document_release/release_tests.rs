@@ -1,18 +1,16 @@
 //! Which fields leave per kind of document, what every planted value is stopped by, and what a decision changes.
 use super::{
-    Choice, Decision, Kind, Lookup, Own, Reason, Release, fill, name_key, release, serves,
+    Choice, Decision, Kind, Lookup, Own, Reason, Release, fill, name_keys, release, serves,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 fn own() -> Own {
     Own {
-        names: [
-            name_key("Anna  Muster-Klein"),
-            name_key("Holzwerk Nord GmbH"),
-            name_key("Berta Lang"),
-        ]
-        .into(),
+        names: ["Anna  Muster-Klein", "Holzwerk Nord GmbH", "Berta Lang"]
+            .iter()
+            .flat_map(|name| name_keys(name))
+            .collect(),
         records: [
             ("ORD-10023".to_owned(), "order".to_owned()),
             ("b2b_gold".to_owned(), "customerGroup".to_owned()),
@@ -125,6 +123,7 @@ fn every_planted_value_stops_the_publication_at_its_place() {
         ("Ask +49 2555 928850", Reason::PhoneNumber),
         ("Uses ghp_0123456789abcdefghij0123", Reason::Secret),
         ("Made for anna muster-klein", Reason::Person),
+        ("Made for Muster-Klein, Anna", Reason::Person),
         ("Made for Holzwerk Nord GmbH", Reason::Person),
         ("Copied from ORD-10023", Reason::OwnRecord),
         ("Runs on Holzwerk-Nord", Reason::ShopName),
@@ -166,6 +165,40 @@ fn every_planted_value_stops_the_publication_at_its_place() {
         &own(),
     );
     assert_eq!(open(&still).len(), 2);
+}
+
+/// What waits for a decision about a text or an address must not show the credential in it, and the decision does not
+/// let the credential go.
+#[test]
+fn a_credential_is_shown_nowhere_and_held_inside_an_address_too() {
+    let id = "0f3a9c5e7b1d4826a0c4e8f213579bdf";
+    for key in [
+        format!("rac_{id}{id}"),
+        "sk_live_0123456789abcdef".to_owned(),
+    ] {
+        let mut document = app(&format!("Sends {key} along"));
+        document["name"]["en"] = json!(key);
+        document["presentation"] = json!({"icon": format!("https://cdn.test/i.png?key={key}")});
+        let found = release(Kind::App, &document, &[], &own());
+        let secrets = ["/actions/0/description", "/name/en", "/presentation/icon"];
+        let held: Vec<_> = found
+            .findings
+            .iter()
+            .filter(|finding| finding.reason == Reason::Secret)
+            .map(|finding| finding.pointer.as_str())
+            .collect();
+        assert_eq!(held, secrets, "{key}");
+        assert!(!json!(found).to_string().contains(&key), "{key}");
+        let decided = release(Kind::App, &document, &let_go(&found), &own());
+        assert_eq!(open(&decided), secrets.map(|at| (at, Reason::Secret)));
+    }
+    let mut document = app("Shows limits");
+    document["presentation"] =
+        json!({"icon": "https://cdn.test/anna-muster/anna_muster-klein.png"});
+    let found = release(Kind::App, &document, &[], &own());
+    let at = "/presentation/icon";
+    assert!(open(&found).contains(&(at, Reason::Person)));
+    assert!(open(&found).contains(&(at, Reason::WebAddress)));
 }
 
 #[test]
@@ -346,6 +379,20 @@ fn a_model_leaves_with_its_terms_decided_and_without_the_products_of_the_shop() 
             Reason::UnknownField
         )
     );
+}
+
+#[test]
+fn a_name_is_known_with_its_last_word_at_either_end() {
+    for (name, keys) in [
+        (
+            " Anna  Maria Muster",
+            ["anna maria muster", "muster anna maria"],
+        ),
+        ("Holzwerk", ["holzwerk", "holzwerk"]),
+        (" ", ["", ""]),
+    ] {
+        assert_eq!(name_keys(name), keys);
+    }
 }
 
 #[test]

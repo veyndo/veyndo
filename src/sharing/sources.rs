@@ -2,11 +2,14 @@
 //! that offers it and, under system scope, the shop that takes it over; nothing is copied into the catalogue.
 use crate::foundation::App;
 use crate::modular_commerce::sharing::{own_models, shared_document};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use veyndo_app_model::manifest::value_digest;
 use veyndo_app_platform::domain::sharing::Source;
+use veyndo_app_platform::service::shared_capabilities::{self as catalogue, Taken};
 use veyndo_app_platform::store::{developer_builds, shared_capabilities};
+use veyndo_core::document::view;
 use veyndo_core::document_release::Kind;
 use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_marketing::store::configuration_writes;
@@ -73,18 +76,50 @@ pub(super) async fn own(a: &App, t: &str, may: impl Fn(Kind) -> bool) -> Result<
             });
         }
     }
-    let mut taken = vec![];
-    let mut tx = a.core.db.begin().await?;
-    for used in shared_capabilities::uses(&mut tx, t).await? {
-        taken.extend([(used.kind.clone(), used.name), (used.kind, used.target_id)]);
-    }
-    tx.commit().await?;
+    let known = catalogue::taken(&a.core, t).await?;
+    let parts = parts(a, &known).await?;
     let outside = |one: &Offerable| {
-        taken
+        let of_kind = |there: &&Taken| there.used.kind == one.kind.name();
+        known
             .iter()
-            .any(|(kind, name)| kind == one.kind.name() && *name == one.name)
+            .filter(of_kind)
+            .any(|there| [&there.used.name, &there.used.target_id].contains(&&one.name))
+            || one.kind == Kind::Model && parts.contains(&one.name)
     };
     found.retain(|one| !outside(one));
+    Ok(found)
+}
+
+/// The ids of all models that came with what this shop took over. A part arrives with its model and has no record of its
+/// own, so it is read where the model was published.
+pub(super) async fn parts(a: &App, known: &[Taken]) -> Result<BTreeSet<String>> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Shared {
+        definitions: Vec<Part>,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Part {
+        id: String,
+    }
+    let mut found = BTreeSet::new();
+    let mut tx = a.core.db.begin().await?;
+    for Taken { used, .. } in known {
+        if used.kind != Kind::Model.name() {
+            continue;
+        }
+        let there = shared_document(&mut tx, &used.environment, &used.name, &used.version).await;
+        let document = match there {
+            Ok(there) => there.map(|(_, document)| document),
+            // A later release can bring a built-in model of the same name; nothing of it is offered then.
+            Err(refused) if refused.0 == StatusCode::CONFLICT => None,
+            Err(refused) => return Err(refused),
+        };
+        let shared: Shared = view(&document.unwrap_or_default());
+        found.extend(shared.definitions.into_iter().map(|part| part.id));
+    }
+    tx.commit().await?;
     Ok(found)
 }
 

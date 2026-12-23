@@ -6,17 +6,20 @@ use crate::domain::shared_review::INSTRUCTION;
 use crate::domain::sharing::{Prepared, Source};
 use crate::service::release_reviews;
 use crate::store::developer_reviews::Review;
+use crate::store::locks;
 use crate::store::shared_capabilities::{self as rows, Offer, Owned, Subject, Use};
 use serde::Serialize;
 use serde_json::json;
 use sqlx::PgConnection;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use veyndo_core::document_release::Kind;
 use veyndo_core::{Error, Result, State, StatusCode, conflict, uid};
 use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 /// Offers of the installation one search reads, the newest first.
 const CATALOGUE: i64 = 1000;
+/// Keeps the lock over the offers of one version apart from others.
+const OFFERS: i64 = 7341;
 
 /// Where one area of a version stands.
 #[derive(Clone, Serialize)]
@@ -116,14 +119,35 @@ pub async fn record(
 async fn own_work(conn: &mut PgConnection, t: &str, source: &Source) -> Result<()> {
     let name = source.name.as_deref().unwrap_or(&source.id);
     if rows::came_from_outside(conn, t, source.kind.name(), name).await? {
-        return Err(conflict(
-            "This shop took this capability over; only the shop that built it can offer it",
-        ));
+        return Err(from_outside());
     }
     Ok(())
 }
+/// The refusal to offer something this shop got from another one.
+pub fn from_outside() -> Error {
+    conflict("This shop took this capability over; only the shop that built it can offer it")
+}
 
-/// Offers a prepared version. The same version again answers with the running offer.
+/// Whether two offers of one version say and ask the same. A decision holds for its place, whatever the order.
+fn same(one: &Offer, other: &Offer) -> bool {
+    let decided = |offer: &Offer| -> BTreeSet<String> {
+        let all = offer.decisions.as_array().into_iter().flatten();
+        all.map(ToString::to_string).collect()
+    };
+    let said = |offer: &Offer| {
+        json!([
+            offer.publisher,
+            offer.license,
+            offer.title,
+            offer.description,
+            offer.inputs
+        ])
+    };
+    said(one) == said(other) && decided(one) == decided(other)
+}
+
+/// Offers a prepared version. The same offer again answers with the running one; another card or other decisions about
+/// a version that is on offer need its withdrawal first, so that nobody believes a change others do not see.
 pub async fn offer(
     conn: &mut PgConnection,
     t: &str,
@@ -136,9 +160,6 @@ pub async fn offer(
     let reviews = reviews(conn, t, source).await?;
     let states: Vec<_> = reviews.reviews.iter().map(|r| (r.role, r.state)).collect();
     release(&states)?;
-    if let Some(id) = rows::running(conn, t, source.kind.name(), &prepared.digest).await? {
-        return Ok(id);
-    }
     let offer = Offer {
         id: uid(),
         kind: source.kind.name().into(),
@@ -166,8 +187,19 @@ pub async fn offer(
         offered_at: String::new(),
         withdrawn_at: None,
     };
-    rows::insert(conn, t, &offer).await?;
-    Ok(offer.id)
+    // Two people can decide at the same time; the second finds the offer of the first.
+    let version = format!("{t}:{}:{}", offer.kind, offer.digest);
+    locks::advisory(conn, &version, OFFERS).await?;
+    match rows::running(conn, t, &offer.kind, &offer.digest).await? {
+        Some(running) if same(&running, &offer) => Ok(running.id),
+        Some(_) => Err(conflict(
+            "This version is on offer with another card or other decisions; withdraw that offer first",
+        )),
+        None => {
+            rows::insert(conn, t, &offer).await?;
+            Ok(offer.id)
+        }
+    }
 }
 
 /// Ends an offer of this shop. New shops cannot take it any more; the others keep what they have.

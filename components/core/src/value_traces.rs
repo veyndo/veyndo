@@ -18,8 +18,11 @@ static SECRETS: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
         ("access key", r"\bAKIA[0-9A-Z]{16}\b"),
         (
             "token",
-            r"\b(ghp|gho|ghs|github_pat|xox[abpr])[-_][A-Za-z0-9_-]{16,}",
+            r"\b(ghp|gho|ghs|github_pat|glpat|xox[abpr])[-_][A-Za-z0-9_-]{16,}",
         ),
+        // The keys and the webhook secrets this platform issues itself; payment providers use the second form as well.
+        ("integration key", r"\brac_[0-9a-f]{32,}"),
+        ("webhook secret", r"\bwhsec_[A-Za-z0-9+/=_-]{16,}"),
         ("bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/-]{20,}"),
         (
             "signed token",
@@ -27,7 +30,7 @@ static SECRETS: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
         ),
         (
             "password",
-            r#"(?i)\b(password|passwort|secret|api[_-]?key)\s*[:=]\s*[^\s"',;]{8,}"#,
+            r#"(?i)\b(password|passwort|pwd|secret|api[_-]?key)\s*[:=]\s*[^\s"',;]{8,}"#,
         ),
     ]
     .into_iter()
@@ -45,7 +48,7 @@ static MAIL: LazyLock<Regex> = LazyLock::new(|| {
 });
 static PHONE: LazyLock<Regex> = LazyLock::new(|| {
     pattern(
-        r"(?:^|[^\w.+-])((?:\+|00)[1-9][\d\s()/.-]{6,}\d|\(?0[1-9]\d{1,4}\)?[\s/-]{1,3}\d[\d\s-]{3,}\d)(?:$|[^\w])",
+        r"(?:^|[^\w.+-])((?:\+|00)[1-9][\d\s()/.-]{6,}\d|\(?0[1-9]\d{1,4}\)?[\s/-]{1,3}\d[\d\s-]{3,}\d|0[1-9]\d{7,10})(?:$|[^\w])",
     )
 });
 static IBAN: LazyLock<Regex> =
@@ -174,6 +177,8 @@ mod tests {
             ("Grüße an jörg@müller.test", Trace::Mail),
             ("Call +49 2555 92885-0 before noon", Trace::Phone),
             ("Tel. 02555 928850", Trace::Phone),
+            ("Tel. 0255592885 or by mail", Trace::Phone),
+            ("Mobile 015112345678", Trace::Phone),
             ("Pay to DE89 3704 0044 0532 0130 00", Trace::Account),
             ("Card 4111 1111 1111 1111", Trace::Account),
             ("See https://collect.acme.test/x", Trace::Web),
@@ -181,6 +186,8 @@ mod tests {
             ("See intranet.acme.de for details", Trace::Web),
             ("key sk_live_0123456789abcdef", Trace::Secret),
             ("ghp_0123456789abcdefghij0123", Trace::Secret),
+            ("glpat-0123456789abcdefghij", Trace::Secret),
+            ("login shop, pwd: Winter-2026!", Trace::Secret),
             ("use q7Rt91LmZx04PvKe88YwBn2s", Trace::Random),
             ("7f1c3a9e5b7d4c2f8a6e1d3b5c7f9a2e", Trace::Random),
         ] {
@@ -196,6 +203,22 @@ mod tests {
         );
     }
 
+    /// The forms `integrations`, `credentials` and `webhook_subscriptions` give what they issue.
+    #[test]
+    fn a_key_this_platform_issues_is_a_credential_in_every_place() {
+        let id = "0f3a9c5e7b1d4826a0c4e8f213579bdf";
+        for (key, kind) in [
+            (format!("rac_{id}{id}"), "integration key"),
+            (format!("whsec_{id}{id}"), "webhook secret"),
+        ] {
+            for text in [key.clone(), format!("Use {key} for the import")] {
+                assert_eq!(secrets(&text).collect::<Vec<_>>(), [kind], "{text}");
+                assert_eq!(traces(&text, true), [Trace::Secret], "{text}");
+                assert_eq!(traces(&text, false), [Trace::Secret], "{text}");
+            }
+        }
+    }
+
     #[test]
     fn ordinary_words_numbers_and_identifiers_name_nothing() {
         for text in [
@@ -206,6 +229,8 @@ mod tests {
             "DE89 3704 0044 0532 0130 02 has a wrong check number",
             "0000 0000 0000 0000",
             "2026 4815 4711 1002",
+            "Deliver from 01012027 on",
+            "rac_orders",
         ] {
             assert_eq!(traces(text, true), [], "{text}");
         }

@@ -7,7 +7,7 @@ use crate::commerce;
 use crate::developer::payment_actions;
 use crate::foundation::App;
 use crate::marketing::Configuration;
-use crate::modular_commerce::sharing::take_over as publish_model;
+use crate::modular_commerce::sharing::{own_models, take_over as publish_model};
 use crate::project;
 use crate::staging;
 use axum::Json;
@@ -116,6 +116,9 @@ struct Arrived {
     environment: String,
     /// Settings and secrets a person still enters, values nobody could look up, and capabilities this shop lacks.
     open: Vec<String>,
+    /// Whether exactly this version was here before: from an attempt that ended without its record, or from one that
+    /// runs at the same time. It keeps the values it has.
+    before: bool,
 }
 
 /// The part of the answer of a save that is kept: the definition as it was stored.
@@ -173,26 +176,67 @@ async fn arrived_before(
     Ok(kept(a, &there.used).await?.then(|| there.clone()))
 }
 
-/// Refuses an app whose id this shop uses for something else, so that no foreign definition follows its own work.
-async fn own_app(a: &App, live: &str, offer: &Offer, known: &[Taken]) -> Result<()> {
-    let taken = |found: &Taken| (&found.used.kind, &found.used.name) == (&offer.kind, &offer.name);
-    if known.iter().any(taken) {
+/// Refuses an app or a model whose id this shop uses for something else: for its own work, or for what a third shop
+/// offered. The next version of an id replaces the one before, so both have to come from the same shop.
+async fn free_id(a: &App, live: &str, asked: &Take, found: &Owned, known: &[Taken]) -> Result<()> {
+    let offer = &found.offer;
+    let earlier: Vec<String> = known
+        .iter()
+        .filter(|there| (&there.used.kind, &there.used.name) == (&offer.kind, &offer.name))
+        .map(|there| there.used.capability.clone())
+        .collect();
+    let used = match kind(offer)? {
+        // A flow is named after its digest.
+        Kind::Flow | Kind::Card => false,
+        _ if !earlier.is_empty() => {
+            scoped(Scope::System, async {
+                let mut tx = a.core.db.begin().await?;
+                let others = rows::of_others(&mut tx, &earlier, &found.tenant).await?;
+                tx.commit().await?;
+                Ok::<_, Error>(others)
+            })
+            .await?
+        }
+        Kind::App => own_app(a, live, offer).await?,
+        Kind::Model => own_model(a, &[live, &asked.environment], offer, known).await?,
+    };
+    if !used {
         return Ok(());
     }
+    Err(conflict(&format!(
+        "This shop already has an {} with the id {}",
+        if offer.kind == Kind::App.name() {
+            "app"
+        } else {
+            "own model"
+        },
+        offer.name
+    )))
+}
+async fn own_app(a: &App, live: &str, offer: &Offer) -> Result<bool> {
     let mut tx = a.core.db.begin().await?;
+    let used = developer_reviews::has_builds(&mut tx, live, &offer.name).await?;
+    // A version that arrived without its record gets the record now. It is read after the question above, so that one
+    // which arrives in between is seen as what it is.
     let written = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
-    // A version that arrived without its record gets the record now.
-    let arrived = written.is_some_and(|build| build.digest == offer.digest);
-    let used = !arrived && developer_reviews::has_builds(&mut tx, live, &offer.name).await?;
     tx.commit().await?;
+    let arrived = written.is_some_and(|build| build.digest == offer.digest);
     let installed = project::packages(a, live).await?;
-    if used || installed.iter().any(|p| p.manifest.id == offer.name) {
-        return Err(conflict(&format!(
-            "This shop already has an app with the id {}",
-            offer.name
-        )));
+    Ok(used && !arrived || installed.iter().any(|p| p.manifest.id == offer.name))
+}
+/// Whether the shop or the environment published another version of this model. The same version with other content is
+/// refused where it is published.
+async fn own_model(a: &App, places: &[&str], offer: &Offer, known: &[Taken]) -> Result<bool> {
+    let mut tx = a.core.db.begin().await?;
+    let mut used = false;
+    for place in places {
+        let versions = own_models(&mut tx, place).await?;
+        used |= versions
+            .iter()
+            .any(|(id, version)| *id == offer.name && *version != offer.version);
     }
-    Ok(())
+    tx.commit().await?;
+    Ok(used && !sources::parts(a, known).await?.contains(&offer.name))
 }
 
 /// Takes an offered version over. The same version again in the same environment answers with what is there.
@@ -227,16 +271,14 @@ pub(super) async fn take(
         }
         return Ok(Json(json!({"taken": there.used, "replayed": true})));
     }
-    if offer.kind == Kind::App.name() {
-        own_app(&a, &live, offer, &known).await?;
-    }
+    free_id(&a, &live, &asked, &found, &known).await?;
     let document = document(&a, &found).await?;
     let arrived = match kind(offer)? {
         Kind::App => app(&a, &h, &live, &asked, offer, document).await?,
         Kind::Flow => flow(&a, &h, &asked, offer, document).await?,
         Kind::Model | Kind::Card => model(&a, &h, &asked, offer, document).await?,
     };
-    let used = Use {
+    let mut used = Use {
         id: uid(),
         capability: id,
         kind: offer.kind.clone(),
@@ -254,9 +296,9 @@ pub(super) async fn take(
         taken_at: String::new(),
     };
     let mut tx = a.core.db.begin().await?;
-    rows::insert_use(&mut tx, &live, &used).await?;
+    used.id = rows::insert_use(&mut tx, &live, &used).await?;
     tx.commit().await?;
-    Ok(Json(json!({"taken": used, "replayed": false})))
+    Ok(Json(json!({"taken": used, "replayed": arrived.before})))
 }
 
 /// Stores the unchanged definition as a build of this shop. It has the digest the offering shop reviewed; the reviews
@@ -281,22 +323,14 @@ async fn app(
         .commerce_hooks
         .as_ref()
         .and_then(|c| c.program.as_ref());
-    let mut tx = a.core.db.begin().await?;
-    let there = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
-    tx.commit().await?;
-    let open = manifest
+    let open: Vec<String> = manifest
         .settings
         .iter()
         .filter(|setting| setting.required)
         .map(|setting| setting.key.clone())
         .collect();
-    if let Some(there) = there.filter(|build| build.digest == offer.digest) {
-        return Ok(Arrived {
-            target: there.id,
-            digest: there.digest,
-            environment: there.environment,
-            open,
-        });
+    if let Some(there) = stored(a, live, offer, &open).await? {
+        return Ok(there);
     }
     if let Some(program) = program {
         // The component runs here only when this shop has the measured build of the released text.
@@ -337,14 +371,35 @@ async fn app(
             ..Lineage::default()
         },
     )
-    .await?;
+    .await;
+    let saved = match saved {
+        Ok(saved) => saved,
+        // Another request can have stored this version since it was looked for.
+        Err(refused) => return stored(a, live, offer, &open).await?.ok_or(refused),
+    };
     let field = |name: &str| saved[name].as_str().unwrap_or_default().to_owned();
     Ok(Arrived {
         target: field("id"),
         digest: field("digest"),
         environment: asked.environment.clone(),
         open,
+        before: false,
     })
+}
+/// The version of an app this shop has already, if it is exactly the offered one.
+async fn stored(a: &App, live: &str, offer: &Offer, open: &[String]) -> Result<Option<Arrived>> {
+    let mut tx = a.core.db.begin().await?;
+    let there = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
+    tx.commit().await?;
+    Ok(there
+        .filter(|build| build.digest == offer.digest)
+        .map(|there| Arrived {
+            target: there.id,
+            digest: there.digest,
+            environment: there.environment,
+            open: open.to_vec(),
+            before: true,
+        }))
 }
 
 /// A localized text in the main language, or any other one it has.
@@ -430,12 +485,9 @@ async fn flow(
             }
         }
         // Its name comes from its digest, so a flow of this name is this one, left without its record.
-        let mut tx = a.core.db.begin().await?;
-        let stored = flows::definition(&mut tx, &asked.environment, "flows", &id).await?;
-        tx.commit().await?;
-        if let Some(stored) = stored {
-            document = stored.data;
-        } else {
+        let mut stored = saved_flow(a, &asked.environment, &id).await?;
+        let mut before = stored.is_some();
+        if stored.is_none() {
             // Saving gives the values of this shop names of its own; what was stored is what arrived.
             let saved = configuration_writes::save(
                 &Configuration(a),
@@ -443,17 +495,33 @@ async fn flow(
                 ("flows", &id),
                 &json!({"data": document, "revision": 0}),
             )
-            .await?;
-            document = view::<Stored>(&saved).data;
+            .await;
+            stored = Some(match saved {
+                Ok(saved) => view::<Stored>(&saved).data,
+                // Another request can have saved it since it was looked for.
+                Err(refused) => {
+                    before = true;
+                    let other = saved_flow(a, &asked.environment, &id).await?;
+                    other.ok_or(refused)?
+                }
+            });
         }
         Ok(Arrived {
             target: id.clone(),
-            digest: value_digest(&document),
+            digest: value_digest(&stored.unwrap_or_default()),
             environment: asked.environment.clone(),
             open,
+            before,
         })
     })
     .await
+}
+
+async fn saved_flow(a: &App, environment: &str, id: &str) -> Result<Option<Value>> {
+    let mut tx = a.core.db.begin().await?;
+    let stored = flows::definition(&mut tx, environment, "flows", id).await?;
+    tx.commit().await?;
+    Ok(stored.map(|stored| stored.data))
 }
 
 /// Publishes the model in the private environment, with the products and resources of this shop.
@@ -475,6 +543,7 @@ async fn model(
             digest: taken.digest,
             environment: asked.environment.clone(),
             open,
+            before: taken.before,
         })
     })
     .await

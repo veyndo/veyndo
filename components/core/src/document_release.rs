@@ -4,7 +4,7 @@
 use crate::localized::valid_locale_key;
 use crate::value_traces::{self, Trace};
 use list::{Class, LISTS, Lists, Node, Place};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 mod list;
@@ -148,7 +148,26 @@ pub struct Finding {
 pub struct Leaving {
     pub pointer: String,
     pub class: &'static str,
+    #[serde(serialize_with = "without_credentials")]
     pub value: Value,
+}
+/// A value for the eyes of its owner: a text with a credential in it is left out, wherever it stands.
+fn without_credentials<S: Serializer>(value: &Value, to: S) -> Result<S::Ok, S::Error> {
+    fn shown(value: &Value) -> Value {
+        match value {
+            Value::String(text) if credential(text) => Value::Null,
+            Value::Array(items) => items.iter().map(shown).collect(),
+            Value::Object(fields) => fields
+                .iter()
+                .map(|(key, item)| (key.clone(), shown(item)))
+                .collect(),
+            _ => value.clone(),
+        }
+    }
+    shown(value).serialize(to)
+}
+fn credential(text: &str) -> bool {
+    value_traces::secrets(text).next().is_some()
 }
 
 /// What the shop itself knows about its people, records and names. The host fills it for the words of the document.
@@ -258,9 +277,14 @@ fn runs(text: &str) -> Vec<String> {
         .filter(|run| run.chars().count() >= 4)
         .collect()
 }
-/// A name in the form the runs of a text have.
-pub fn name_key(name: &str) -> String {
-    words(name).join(" ")
+/// A name in the forms the runs of a text can have: as it is, and with the last word first as lists of people have it.
+pub fn name_keys(name: &str) -> [String; 2] {
+    let mut words = words(name);
+    let written = words.join(" ");
+    if let Some(last) = words.pop() {
+        words.insert(0, last);
+    }
+    [written, words.join(" ")]
 }
 /// The parts of a text that can be an id or a number of a record: a whole short value, or a token no word looks like.
 fn identifiers(text: &str) -> Vec<String> {
@@ -449,7 +473,8 @@ impl Walk<'_> {
             self.meaning.insert(name.clone(), value.to_owned());
             self.out.inputs.insert(name.clone(), kind.clone());
         }
-        let excerpt = if reason == Reason::Secret {
+        // Another reason at the same place must not repeat the credential either.
+        let excerpt = if reason == Reason::Secret || credential(value) {
             String::new()
         } else {
             value.chars().take(EXCERPT).collect()
@@ -612,6 +637,8 @@ impl Walk<'_> {
             }
             Class::Address if written(value) => {
                 self.hold(pointer, Reason::WebAddress, excerpt(), None);
+                // The decision about an address says nothing about a credential or a person in it.
+                self.read_all(pointer, value, false);
             }
             Class::Terms | Class::Address => {}
         }
