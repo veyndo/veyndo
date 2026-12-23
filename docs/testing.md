@@ -918,10 +918,11 @@ and Qdrant. Models and embeddings are fixtures that count every request by its p
 
 `python3 scripts/testing/reuse_live.py` asks real local models in four languages. It is no registered suite, because
 its result depends on the model, and its numbers are not evidence of the recorded suite or the other way round.
-On 23 December 2026 `qwen3.6:35b` with `qwen3-embedding:0.6b` gave the answer written down before in 9 of 10 runs. Four
-needs, one of them in a language no offer has, led to the right offer in the chat (14 to 24 s) and in App Studio (3 to
-5 s) without a request that writes code. Of two needs no offer meets, one ended without reuse. The other ended without
-an answer: the planner twice called an app active that the shop could only install, and the server refused that.
+On 23 December 2026 `qwen3.6:35b` with `qwen3-embedding:0.6b` gave the answer written down before in 9 of 10 runs, and
+in 9 of 10 again on a later build of the same day. Four needs, one of them in a language no offer has, led both times to
+the right offer in the chat (13 to 24 s) and in App Studio (3 to 5 s) without a request that writes code. Of the two
+needs no offer meets, one ended without an answer each time, first the note about an order and then the bicycle rental:
+the planner named a verdict that does not fit the state of the entries, and the server refused it.
 
 Frontend tests exercise native code-behind, action allowlists, actor draft restore,
 revision conflicts, iframe bundle rejection, controls and package consent. These
