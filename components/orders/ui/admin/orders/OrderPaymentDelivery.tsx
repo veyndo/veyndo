@@ -148,7 +148,7 @@ export default function OrderPaymentDelivery({
                     a.kind === "delivery" && a.deliveryIndex === index,
                 )
                 .map((a: OrderAction) => (
-                  <div key={a.id}>
+                  <div className="orders-delivery-step" key={a.id}>
                     {a.state === "shipped" && (
                       <>
                         <Field label={o("tracking")}>

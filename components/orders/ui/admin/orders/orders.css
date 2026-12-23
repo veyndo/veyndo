@@ -86,6 +86,15 @@
   padding-top: var(--vy-space-2);
   color: var(--vy-color-muted);
 }
+.orders-package .orders-delivery-step {
+  display: grid;
+  justify-items: start;
+  gap: var(--vy-space-3);
+  margin-top: var(--vy-space-3);
+}
+.orders-delivery-step > .vy-field {
+  width: 100%;
+}
 .orders-divider {
   height: 1px;
   margin: var(--vy-space-6) 0;
@@ -144,6 +153,30 @@
   padding: var(--vy-space-4) 0;
   border-bottom: 1px solid var(--vy-color-border);
 }
+/* The items of an order share the columns of their list, so quantities and amounts stand below each other. */
+.orders-items,
+.orders-review {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--vy-space-5);
+}
+.orders-items {
+  display: grid;
+}
+.orders-items > .operation-row,
+.orders-review > .orders-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  font-variant-numeric: tabular-nums;
+}
+.orders-items > .operation-row > :not(:first-child),
+.orders-review > .orders-line > :not(:first-child),
+.orders-review dd {
+  text-align: end;
+}
+.orders-review > :is(dl, p) {
+  grid-column: 1 / -1;
+}
 .orders-review dl {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -184,6 +217,7 @@
   gap: var(--vy-space-2);
   max-height: 260px;
   overflow: auto;
+  margin-top: var(--vy-space-3);
 }
 .orders-product-results button {
   display: flex;
