@@ -5858,6 +5858,144 @@ class MerchantScenarioProbeOutput:
 
 
 @dataclass
+class MerchantScenarioYearInputAssumptionsItemSource:
+    """Part of the `MerchantScenarioYearInputAssumptionsItemSource` tool contract."""
+    kind: Literal["example", "stated", "measured"] = field(metadata={"json": "kind"})
+    note: Optional[str] = field(default=None, metadata={"json": "note"})
+
+
+@dataclass
+class MerchantScenarioYearInputAssumptionsItem:
+    """Part of the `MerchantScenarioYearInputAssumptionsItem` tool contract."""
+    high: int = field(metadata={"json": "high"})
+    low: int = field(metadata={"json": "low"})
+    name: Literal["customers", "bookingsPerCustomer", "leadDays", "bookedDays", "usagePerDay", "leavers", "latePayers", "paymentDelay", "lateReturns", "returnDelay"] = field(metadata={"json": "name"})
+    source: MerchantScenarioYearInputAssumptionsItemSource = field(metadata={"json": "source"})
+    unit: Literal["people", "bookings", "days", "unitsPerDay", "percent"] = field(metadata={"json": "unit"})
+    value: int = field(metadata={"json": "value"})
+
+
+@dataclass
+class MerchantScenarioYearInput:
+    """Input of the `merchant.scenario.year` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year"
+    assumptions: list[MerchantScenarioYearInputAssumptionsItem] = field(metadata={"json": "assumptions"})
+    days: int = field(metadata={"json": "days"})
+    offer: str = field(metadata={"json": "offer"})
+    request_id: str = field(metadata={"json": "requestId"})
+    seed: int = field(metadata={"json": "seed"})
+    start_date: str = field(metadata={"json": "startDate"})
+    title: str = field(metadata={"json": "title"})
+
+
+@dataclass
+class MerchantScenarioYearOutput:
+    """Part of the `MerchantScenarioYearOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearPlanInput:
+    """Input of the `merchant.scenario.year.plan` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.plan"
+    pass
+
+
+@dataclass
+class MerchantScenarioYearPlanOutput:
+    """Part of the `MerchantScenarioYearPlanOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearEvidenceInput:
+    """Input of the `merchant.scenario.year.evidence` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.evidence"
+    id: str = field(metadata={"json": "id"})
+    after: Optional[int] = field(default=None, metadata={"json": "after"})
+    figure: Optional[str] = field(default=None, metadata={"json": "figure"})
+
+
+@dataclass
+class MerchantScenarioYearEvidenceOutput:
+    """Part of the `MerchantScenarioYearEvidenceOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearCompareInput:
+    """Input of the `merchant.scenario.year.compare` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.compare"
+    id: str = field(metadata={"json": "id"})
+    other_id: str = field(metadata={"json": "otherId"})
+    other_shop: str = field(metadata={"json": "otherShop"})
+
+
+@dataclass
+class MerchantScenarioYearCompareOutput:
+    """Part of the `MerchantScenarioYearCompareOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioClockSetInput:
+    """Input of the `merchant.scenario.clock.set` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.clock.set"
+    at: int = field(metadata={"json": "at"})
+
+
+@dataclass
+class MerchantScenarioClockSetOutput:
+    """Part of the `MerchantScenarioClockSetOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantAgentsStatusInput:
     """Input of the `merchant.agents.status` tool contract."""
     TOOL: ClassVar[str] = "merchant.agents.status"
@@ -8006,6 +8144,11 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.scenario.stock": {"component": "intelligence", "read_only": False, "input": MerchantScenarioStockInput, "description": "Give empty products of a private sandbox a test stock quantity"},
     "merchant.scenario.attacks": {"component": "intelligence", "read_only": True, "input": MerchantScenarioAttacksInput, "description": "Read the latest saved attack test of a private sandbox"},
     "merchant.scenario.probe": {"component": "intelligence", "read_only": False, "input": MerchantScenarioProbeInput, "description": "Run scripted cart and checkout attacks against a private sandbox"},
+    "merchant.scenario.year": {"component": "intelligence", "read_only": False, "input": MerchantScenarioYearInput, "description": "Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet"},
+    "merchant.scenario.year.plan": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearPlanInput, "description": "Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes"},
+    "merchant.scenario.year.evidence": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearEvidenceInput, "description": "Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from"},
+    "merchant.scenario.year.compare": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearCompareInput, "description": "Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure"},
+    "merchant.scenario.clock.set": {"component": "intelligence", "read_only": False, "input": MerchantScenarioClockSetInput, "description": "Set the clock of a private sandbox to a later time and do what has become due by then"},
     "merchant.agents.status": {"component": "intelligence", "read_only": True, "input": MerchantAgentsStatusInput, "description": "Read live shop agent stop state and revision"},
     "merchant.agents.control": {"component": "intelligence", "read_only": False, "input": MerchantAgentsControlInput, "description": "Explicitly stop or re-enable shop agents with current revision"},
     "knowledge.behavior": {"component": "intelligence", "read_only": True, "input": KnowledgeBehaviorInput, "description": "Read consent-bound traffic, browser, destination and product knowledge projections"},

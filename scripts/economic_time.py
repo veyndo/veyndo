@@ -78,7 +78,8 @@ FUNCTIONS = {
     'economic_now': 'the source of economic time', 'sandbox_time': 'the source of economic time',
     'order_totals_rebuild_batch': 'progress of a rebuild', 'order_totals_rebuild_start': 'progress of a rebuild',
     'storefront_listing_rebuild': 'progress of a rebuild', 'veyndo_authenticated_scope': 'the lifetime of a signed ticket',
-    'veyndo_rotate_scope_key': 'the lifetime of a key',
+    'veyndo_move_leases': 'a lease', 'veyndo_rotate_scope_key': 'the lifetime of a key',
+    'veyndo_shop_access': 'keys and mandates end in real time',
 }
 
 

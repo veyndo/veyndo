@@ -178,27 +178,19 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
-    "components/orders/src/domain/access_unlock.rs::collected": {
-      "status": "unproved",
-      "reason": "decision-outside-subset"
-    },
-    "components/orders/src/domain/access_unlock.rs::due_minor": {
-      "status": "unproved",
-      "reason": "signed-arithmetic"
-    },
     "components/orders/src/domain/access_unlock.rs::ended": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
-    "components/orders/src/domain/access_unlock.rs::is_paid": {
+    "components/orders/src/domain/access_unlock.rs::holds_the_rest": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
+    "components/orders/src/domain/access_unlock.rs::paid": {
       "status": "binds-proved-rule",
       "rules": [
         "download_admissible"
       ]
-    },
-    "components/orders/src/domain/access_unlock.rs::paid": {
-      "status": "unproved",
-      "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/access_unlock.rs::unlocks": {
       "status": "unproved",
@@ -679,10 +671,6 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
-    "components/orders/src/domain/returns.rs::goods_parcels": {
-      "status": "unproved",
-      "reason": "document-shape"
-    },
     "components/orders/src/domain/returns.rs::in_parcels": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -699,6 +687,10 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/orders/src/domain/returns.rs::never_travels": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/returns.rs::paid_for": {
       "status": "unproved",
       "reason": "money-representation"
@@ -706,6 +698,10 @@
     "components/orders/src/domain/returns.rs::price_of": {
       "status": "unproved",
       "reason": "money-representation"
+    },
+    "components/orders/src/domain/returns.rs::promised": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/returns.rs::put_back": {
       "status": "unproved",
@@ -718,6 +714,10 @@
     "components/orders/src/domain/returns.rs::receive": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::returned_minor": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
     },
     "components/orders/src/domain/returns.rs::returns": {
       "status": "unproved",
@@ -763,13 +763,25 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/returns.rs::without_goods": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/shown_facts.rs::Payment::settled": {
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/shown_facts.rs::Price::stated": {
+      "status": "unproved",
+      "reason": "money-representation"
+    },
     "components/orders/src/domain/shown_facts.rs::Shown::settles": {
       "status": "unproved",
       "reason": "document-shape"
+    },
+    "components/orders/src/domain/shown_facts.rs::over": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/shown_facts.rs::parcels": {
       "status": "unproved",

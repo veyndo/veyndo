@@ -5153,6 +5153,127 @@ export interface MerchantScenarioProbeOutput {
   [key: string]: unknown;
 }
 
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputAssumptionsItemSource {
+  "kind": "example" | "stated" | "measured";
+  "note"?: string;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputAssumptionsItem {
+  "high": number;
+  "low": number;
+  "name": "customers" | "bookingsPerCustomer" | "leadDays" | "bookedDays" | "usagePerDay" | "leavers" | "latePayers" | "paymentDelay" | "lateReturns" | "returnDelay";
+  "source": MerchantScenarioYearInputAssumptionsItemSource;
+  "unit": "people" | "bookings" | "days" | "unitsPerDay" | "percent";
+  "value": number;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInput {
+  "assumptions": Array<MerchantScenarioYearInputAssumptionsItem>;
+  "days": number;
+  "offer": string;
+  "requestId": string;
+  "seed": number;
+  "startDate": string;
+  "title": string;
+}
+
+/** Output of `merchant.scenario.year`. */
+export interface MerchantScenarioYearOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.plan`. */
+export interface MerchantScenarioYearPlanInput {
+}
+
+/** Output of `merchant.scenario.year.plan`. */
+export interface MerchantScenarioYearPlanOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.evidence`. */
+export interface MerchantScenarioYearEvidenceInput {
+  "after"?: number;
+  "figure"?: string;
+  "id": string;
+}
+
+/** Output of `merchant.scenario.year.evidence`. */
+export interface MerchantScenarioYearEvidenceOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.compare`. */
+export interface MerchantScenarioYearCompareInput {
+  "id": string;
+  "otherId": string;
+  "otherShop": string;
+}
+
+/** Output of `merchant.scenario.year.compare`. */
+export interface MerchantScenarioYearCompareOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.clock.set`. */
+export interface MerchantScenarioClockSetInput {
+  /** Seconds since 1970 */
+  "at": number;
+}
+
+/** Output of `merchant.scenario.clock.set`. */
+export interface MerchantScenarioClockSetOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.agents.status`. */
 export interface MerchantAgentsStatusInput {
 }
@@ -7065,6 +7186,11 @@ export interface ToolInputs {
   "merchant.scenario.stock": MerchantScenarioStockInput;
   "merchant.scenario.attacks": MerchantScenarioAttacksInput;
   "merchant.scenario.probe": MerchantScenarioProbeInput;
+  "merchant.scenario.year": MerchantScenarioYearInput;
+  "merchant.scenario.year.plan": MerchantScenarioYearPlanInput;
+  "merchant.scenario.year.evidence": MerchantScenarioYearEvidenceInput;
+  "merchant.scenario.year.compare": MerchantScenarioYearCompareInput;
+  "merchant.scenario.clock.set": MerchantScenarioClockSetInput;
   "merchant.agents.status": MerchantAgentsStatusInput;
   "merchant.agents.control": MerchantAgentsControlInput;
   "knowledge.behavior": KnowledgeBehaviorInput;
@@ -7352,6 +7478,11 @@ export interface ToolOutputs {
   "merchant.scenario.stock": MerchantScenarioStockOutput;
   "merchant.scenario.attacks": MerchantScenarioAttacksOutput;
   "merchant.scenario.probe": MerchantScenarioProbeOutput;
+  "merchant.scenario.year": MerchantScenarioYearOutput;
+  "merchant.scenario.year.plan": MerchantScenarioYearPlanOutput;
+  "merchant.scenario.year.evidence": MerchantScenarioYearEvidenceOutput;
+  "merchant.scenario.year.compare": MerchantScenarioYearCompareOutput;
+  "merchant.scenario.clock.set": MerchantScenarioClockSetOutput;
   "merchant.agents.status": MerchantAgentsStatusOutput;
   "merchant.agents.control": MerchantAgentsControlOutput;
   "knowledge.behavior": KnowledgeBehaviorOutput;
@@ -7641,6 +7772,11 @@ export const toolCatalog = {
   "merchant.scenario.stock": { component: "intelligence", readOnly: false, description: "Give empty products of a private sandbox a test stock quantity" },
   "merchant.scenario.attacks": { component: "intelligence", readOnly: true, description: "Read the latest saved attack test of a private sandbox" },
   "merchant.scenario.probe": { component: "intelligence", readOnly: false, description: "Run scripted cart and checkout attacks against a private sandbox" },
+  "merchant.scenario.year": { component: "intelligence", readOnly: false, description: "Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet" },
+  "merchant.scenario.year.plan": { component: "intelligence", readOnly: true, description: "Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes" },
+  "merchant.scenario.year.evidence": { component: "intelligence", readOnly: true, description: "Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from" },
+  "merchant.scenario.year.compare": { component: "intelligence", readOnly: true, description: "Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure" },
+  "merchant.scenario.clock.set": { component: "intelligence", readOnly: false, description: "Set the clock of a private sandbox to a later time and do what has become due by then" },
   "merchant.agents.status": { component: "intelligence", readOnly: true, description: "Read live shop agent stop state and revision" },
   "merchant.agents.control": { component: "intelligence", readOnly: false, description: "Explicitly stop or re-enable shop agents with current revision" },
   "knowledge.behavior": { component: "intelligence", readOnly: true, description: "Read consent-bound traffic, browser, destination and product knowledge projections" },

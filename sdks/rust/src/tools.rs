@@ -11504,6 +11504,260 @@ impl Tool for MerchantScenarioProbeInput {
     type Output = MerchantScenarioProbeOutput;
 }
 
+/// Part of the `merchant.scenario.year` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearInputAssumptionsItemSource {
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "note", default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// Part of the `merchant.scenario.year` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearInputAssumptionsItem {
+    #[serde(rename = "high")]
+    pub high: i64,
+    #[serde(rename = "low")]
+    pub low: i64,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "source")]
+    pub source: MerchantScenarioYearInputAssumptionsItemSource,
+    #[serde(rename = "unit")]
+    pub unit: String,
+    #[serde(rename = "value")]
+    pub value: i64,
+}
+
+/// Input of `merchant.scenario.year`: Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearInput {
+    #[serde(rename = "assumptions")]
+    pub assumptions: Vec<MerchantScenarioYearInputAssumptionsItem>,
+    #[serde(rename = "days")]
+    pub days: i64,
+    #[serde(rename = "offer")]
+    pub offer: String,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    #[serde(rename = "seed")]
+    pub seed: i64,
+    #[serde(rename = "startDate")]
+    pub start_date: String,
+    #[serde(rename = "title")]
+    pub title: String,
+}
+
+/// Part of the `merchant.scenario.year` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioYearInput {
+    const NAME: &'static str = "merchant.scenario.year";
+    type Output = MerchantScenarioYearOutput;
+}
+
+/// Input of `merchant.scenario.year.plan`: Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearPlanInput {}
+
+/// Part of the `merchant.scenario.year.plan` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearPlanOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioYearPlanInput {
+    const NAME: &'static str = "merchant.scenario.year.plan";
+    type Output = MerchantScenarioYearPlanOutput;
+}
+
+/// Input of `merchant.scenario.year.evidence`: Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearEvidenceInput {
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<i64>,
+    #[serde(rename = "figure", default, skip_serializing_if = "Option::is_none")]
+    pub figure: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+}
+
+/// Part of the `merchant.scenario.year.evidence` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearEvidenceOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioYearEvidenceInput {
+    const NAME: &'static str = "merchant.scenario.year.evidence";
+    type Output = MerchantScenarioYearEvidenceOutput;
+}
+
+/// Input of `merchant.scenario.year.compare`: Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearCompareInput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "otherId")]
+    pub other_id: String,
+    #[serde(rename = "otherShop")]
+    pub other_shop: String,
+}
+
+/// Part of the `merchant.scenario.year.compare` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearCompareOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioYearCompareInput {
+    const NAME: &'static str = "merchant.scenario.year.compare";
+    type Output = MerchantScenarioYearCompareOutput;
+}
+
+/// Input of `merchant.scenario.clock.set`: Set the clock of a private sandbox to a later time and do what has become due by then
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioClockSetInput {
+    /// Seconds since 1970
+    #[serde(rename = "at")]
+    pub at: i64,
+}
+
+/// Part of the `merchant.scenario.clock.set` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioClockSetOutput {
+    #[serde(rename = "elements", default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<Value>>,
+    #[serde(rename = "hasMore", default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(
+        rename = "nextCursor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_cursor: Option<String>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+    #[serde(rename = "runs", default, skip_serializing_if = "Option::is_none")]
+    pub runs: Option<Vec<Value>>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantScenarioClockSetInput {
+    const NAME: &'static str = "merchant.scenario.clock.set";
+    type Output = MerchantScenarioClockSetOutput;
+}
+
 /// Input of `merchant.agents.status`: Read live shop agent stop state and revision
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantAgentsStatusInput {}
@@ -15244,6 +15498,11 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.scenario.stock", "intelligence", false),
     ("merchant.scenario.attacks", "intelligence", true),
     ("merchant.scenario.probe", "intelligence", false),
+    ("merchant.scenario.year", "intelligence", false),
+    ("merchant.scenario.year.plan", "intelligence", true),
+    ("merchant.scenario.year.evidence", "intelligence", true),
+    ("merchant.scenario.year.compare", "intelligence", true),
+    ("merchant.scenario.clock.set", "intelligence", false),
     ("merchant.agents.status", "intelligence", true),
     ("merchant.agents.control", "intelligence", false),
     ("knowledge.behavior", "intelligence", true),

@@ -2,12 +2,28 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs16 {
+  "pos.customer": {
+    cartToken: string;
+    channelId: string;
+    customerId: string | null;
+    revision: number;
+  };
+  "pos.discount": {
+    cartToken: string;
+    channelId: string;
+    discount: JsonValue;
+    revision: number;
+  };
+  "pos.receipt": { channelId: string; orderId: string; receiptId: string };
+  "pos.channels": JsonValue;
+  "pos.payment": { cartToken: string; channelId: string };
   "pos.reconcile": { cartToken: string; channelId: string; requestKey: string };
   "pos.catalog": {
     after?: string;
     barcode?: string;
     cartToken?: string;
     channelId: string;
+    productIds?: Array<string>;
     query?: string;
   };
   "pos.context": { channelId: string };
@@ -30,83 +46,4 @@ export interface Inputs16 {
     revision: number;
   };
   "pos.create": { channelId: string };
-  "pos.cart": { cartToken: string; channelId: string };
-  "pos.replace": {
-    add?: Array<{
-      id: string;
-      offer?: {
-        charge: {
-          included?: number;
-          kind: string;
-          period?: string;
-          schedule?: string;
-          timing?: string;
-          unit?: string;
-        };
-        commitment: { code?: string; kind: string };
-        lineId: string;
-        offerId: string;
-        offerVersion: number;
-        subject: {
-          id: string;
-          resourceType: string;
-          source: string;
-          tenant: string;
-          version: string;
-        };
-        term?: { endEpochSecs: number; startEpochSecs: number };
-      };
-      quantity: number;
-    }>;
-    cartToken: string;
-    channelId: string;
-    items?: Array<{
-      id: string;
-      offer?: {
-        charge: {
-          included?: number;
-          kind: string;
-          period?: string;
-          schedule?: string;
-          timing?: string;
-          unit?: string;
-        };
-        commitment: { code?: string; kind: string };
-        lineId: string;
-        offerId: string;
-        offerVersion: number;
-        subject: {
-          id: string;
-          resourceType: string;
-          source: string;
-          tenant: string;
-          version: string;
-        };
-        term?: { endEpochSecs: number; startEpochSecs: number };
-      };
-      quantity: number;
-    }>;
-    revision: number;
-  };
-  "pos.select": {
-    cartToken: string;
-    channelId: string;
-    checkout: JsonValue;
-    revision: number;
-  };
-  "pos.accept": {
-    cartToken: string;
-    channelId: string;
-    digitalImmediate: boolean;
-    policyVersion: string;
-    terms: boolean;
-  };
-  "pos.complete": {
-    cartToken: string;
-    channelId: string;
-    requestKey: string;
-    revision: number;
-    tenderMinor?: string;
-    totalMinor: string;
-  };
 }

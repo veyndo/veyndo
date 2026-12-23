@@ -1,7 +1,7 @@
 """A shop in the middle of its business, and how that business goes on after the shop has moved.
 
 `Business` owes and holds one of everything: a rental with a deposit, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
-a payment nobody knows the outcome of, a price rule in Wasm, an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
+a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -89,6 +89,7 @@ class Business:
         self.unknown_payment()
         self.partners()
         self.price_rule()
+        self.change_terms()
         self.try_out()
         self.attach_file()
         self.page = self.generate_page()
@@ -203,6 +204,37 @@ class Business:
         value = {'selectionKey': 'mug', 'unitMinor': 500, 'quantity': 10, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR', 'timeEpochSecs': 1700000000}
         asked = {'verb': 'request_quote', 'args': {**app_price_rules.OFFER, 'valuationPortId': 'app.tenth.tenth_free@1.0.0', 'valuationInput': value}}
         return self.host.call(COMMERCE + '/eis/execute', asked, {**self.owner, 'Idempotency-Key': uuid.uuid4().hex})['result']['quote']['totalMinor']
+
+    def change_terms(self):
+        """An agreement whose tariff a change replaced that the customer accepted: the history holds the terms in force."""
+        call, public = self.host.call, {'x-tenant': self.name}
+        address = {'firstName': 'Test', 'lastName': 'Buyer', 'name': 'Test Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+        made = call('/store-api/account/register', {**{key: address[key] for key in ('name', 'firstName', 'lastName')}, 'email': f'{self.name}-buyer@example.test',
+                                                    'password': PASSWORD, 'billingAddress': address, 'shippingAddress': address}, public)
+        buyer = {**public, 'x-customer-token': made['customerToken']}
+        me = call('/store-api/commerce/eis/action-space', headers=buyer)['actor']
+        step = {'nodeKey': 'serve', 'debtorParty': 'merchant', 'creditorParty': 'buyer', 'typeUri': 'veyndo:service:serve', 'payload': {}, 'state': 'ready', 'triggerKind': 'manual'}
+        call(COMMERCE + '/eis/setup', {
+            'principals': [{'id': me, 'partyRef': me.removeprefix('principal:'), 'displayKind': 'person', 'active': True}],
+            'mandates': [{'id': 'm-buyer', 'principalId': me, 'role': 'buyer', 'allowedActions': ['request_quote', 'commit_agreement', 'accept_amendment'], 'active': True}],
+            'blueprints': [{'modelId': 'service-plan', 'version': '1.0.0', 'requiredCapabilities': ['orders.manage'], 'pinnedPorts': {}, 'parameters': {}, 'values': {},
+                            'obligations': [step], 'edges': [], 'submodels': [], 'crossEdges': [], 'exports': ['serve']}],
+            'offers': [{'id': 'offer-service', 'modelLockId': 'service-plan@1.0.0', 'offerVersion': 1, 'parameters': {'priceMinor': 10000, 'taxBps': 0, 'currency': 'EUR'}, 'active': True}]}, self.owner)
+
+        def run(who, verb, args):
+            area = '/store-api/commerce' if who is buyer else COMMERCE
+            return call(area + '/eis/execute', {'verb': verb, 'args': args}, {**who, 'Idempotency-Key': uuid.uuid4().hex})['result']
+        quote = run(buyer, 'request_quote', {'offerId': 'offer-service', 'offerVersion': 1, 'valuationInput': {
+            'selectionKey': 'offer-service', 'unitMinor': 10000, 'quantity': 1, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR'}})['quote']['id']
+        agreement = run(buyer, 'commit_agreement', {'quoteId': quote})['agreement']['id']
+        tariff = {'positions': [{'key': 'usage', 'taxBps': 1900, 'tariff': {'unit': 'call', 'minorPerUnit': 7}}]}
+        change = run(self.owner, 'propose_amendment', {'agreementId': agreement, 'reason': 'new price', 'deltaDag': {'terms': tariff}})['amendment']
+        run(buyer, 'accept_amendment', {'agreementId': agreement, 'amendmentId': change['id'], 'proposalDigest': change['digest']})
+        assert self.changed_terms() == 1
+
+    def changed_terms(self):
+        """How often the history says that a change put its terms in force."""
+        return int(self.host.sql(f"SELECT count(*) FROM kernel_state_events WHERE tenant='{self.name}' AND entity_kind='agreement_terms'"))
 
     def try_out(self):
         """A test environment that has released something into the shop; it stays when the shop goes."""

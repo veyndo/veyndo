@@ -522,8 +522,9 @@ def surfaces_answer(target, business):
     passed('The price rule in Wasm and the file answer as before; the generated page is built from its source, measured and live at the target')
 
 
-def replay_agrees(target):
+def replay_agrees(target, business):
     """The history of the kernel rebuilds the rows of the shop at the target, by the SQL that is written apart from the server."""
+    assert business.changed_terms() == 1, 'The terms a change put in force are in the history once, as at the source'
     os.environ['TEST_DATABASE'] = target.database
     found = differences(rebuild(MOVING))
     assert not found, found
@@ -577,7 +578,7 @@ def scenario(source, target, provider, store, folder):
     # A file nobody names any more, and one of the other shop.
     store.put(f'private/{MOVING}/assets/forgotten', 'a file the shop replaced')
     store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
-    passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, a file and a generated page')
+    passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, a file and a generated page')
 
     target_key = told(target, target.operator, 'key')['targetKey']
     assert target_key == archive.shown_key(TARGET) != source.call(ARRIVALS, headers=source.operator)['targetKey']
@@ -594,7 +595,7 @@ def scenario(source, target, provider, store, folder):
     business.gone = business.owner
     connect_again(target, business, owner)
     goes_on(target, business)
-    replay_agrees(target)
+    replay_agrees(target, business)
     deleted(source, business, ready, store)
     unchanged(at_source, snapshot(source), 'merchant_mfa', 'auth_attempt_buckets', 'user_sessions')
     print('PASS a running business moved with everything it owes')

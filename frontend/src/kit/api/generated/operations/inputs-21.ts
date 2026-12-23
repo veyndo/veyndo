@@ -2,6 +2,33 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
+    agreementId: string;
+    obligation?: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.pool.save": {
+    resourceKey: string;
+    totalCapacity: number;
+    unit?: string;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.reserve": {
+    cartId?: string;
+    endsAt: number;
+    id?: string;
+    orderId?: string;
+    quantity: number;
+    resourceKey: string;
+    startsAt: number;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
   "commerce.entitlements.grant": {
     holderId: string;
     maxUses?: number;
@@ -46,45 +73,4 @@ export interface Inputs21 {
     string,
     JsonValue
   >;
-  "commerce.splits.release": {
-    orderId: string;
-    partyId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.splits.refund": {
-    orderId: string;
-    refundMinor: number;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.records.list": {
-    after?: string;
-    direction?: "asc" | "desc";
-    due?: "overdue" | "today" | "tomorrow" | "week";
-    endsBefore?: number;
-    endsFrom?: number;
-    kind:
-      | "rentals"
-      | "entitlements"
-      | "reservations"
-      | "pools"
-      | "usage"
-      | "splits"
-      | "agreements";
-    limit?: number;
-    model?: string;
-    order?: string;
-    query?: string;
-    risk?: string;
-    sort?: "created" | "start" | "end";
-    state?: string;
-    zone?: string;
-  };
-  "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
-    string,
-    JsonValue
-  >;
-  "commerce.tasks.plan": {
-    channel: "agent" | "storefront" | "admin" | "embed";
-    profileId: string;
-  } & Record<string, JsonValue>;
 }

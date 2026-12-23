@@ -2,6 +2,47 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs23 {
+  "commerce.eis.commit_agreement": {
+    allocationIds?: Array<string>;
+    approvalDigest?: string | null;
+    buyerAccountId?: string | null;
+    ledgerTransaction?: JsonValue | null;
+    partyIds?: Array<string>;
+    quoteId: string;
+    sellerAccountId?: string | null;
+    skipInitialLedger?: boolean | null;
+  };
+  "commerce.eis.propose_amendment": {
+    agreementId: string;
+    amendmentId?: string | null;
+    approvalDigest?: string | null;
+    deltaDag?: JsonValue | null;
+    deltaLedger?: JsonValue | null;
+    reason: string;
+    terms?: JsonValue | null;
+  };
+  "commerce.eis.accept_amendment": {
+    agreementId: string;
+    amendmentId: string;
+    approvalDigest?: string | null;
+    proposalDigest: string;
+  };
+  "commerce.eis.submit_attestation": {
+    agreementId: string;
+    approvalDigest?: string | null;
+    attestationType: string;
+    evidence?: JsonValue;
+    obligationId: string;
+    outboxEffect?: JsonValue | null;
+    proofDigest: string;
+  };
+  "commerce.eis.record_meter_reading": {
+    agreementId: string;
+    meterKey: string;
+    periodKey: string;
+    quantity: number;
+    unit: string;
+  };
   "commerce.eis.close_billing_period": {
     agreementId: string;
     approvalDigest?: string | null;

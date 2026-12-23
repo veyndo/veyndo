@@ -307,10 +307,8 @@ fn the_steps_of_an_offer_keep_their_words_and_actions() {
 /// The same cases render in `frontend/tests/unit/kit-mcp-app.test.tsx`, so the server and the view agree on every payload.
 #[test]
 fn the_view_shows_the_payloads_the_server_sends() {
-    let cases: Vec<Value> = serde_json::from_str(include_str!(
-        "../../frontend/tests/unit/business-tool-views.json"
-    ))
-    .unwrap();
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("../../fixtures/business-tool-views.json")).unwrap();
     assert_eq!(cases.len(), 11);
     let reader = Reader {
         shop: "s",

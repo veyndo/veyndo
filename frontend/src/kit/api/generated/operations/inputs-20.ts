@@ -2,6 +2,59 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "b2b.approval.request": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.approvals": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.approval.decide": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "automation.compare_history": {
+    condition: JsonValue;
+    flowId: string;
+    limit: number;
+    revision: number;
+    ruleId: string;
+  };
+  "automation.validate_flow": { data: JsonValue; id: string; revision: number };
   "commerce.models.compile": {
     bindApps?: Array<{ app: string; version?: string }>;
     composeProfiles?: Array<
@@ -55,31 +108,4 @@ export interface Inputs20 {
   "commerce.authority.check": JsonValue;
   "commerce.authority.take_over": JsonValue;
   "commerce.authority.switch": { strict: boolean };
-  "commerce.agreements.bind": {
-    agreementId?: string;
-    compiledDigest: string;
-    modelId: string;
-    modelVersion: string;
-    openObligations: number;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.settle": {
-    agreementId: string;
-    obligation?: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.pool.save": {
-    resourceKey: string;
-    totalCapacity: number;
-    unit?: string;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.reserve": {
-    cartId?: string;
-    endsAt: number;
-    id?: string;
-    orderId?: string;
-    quantity: number;
-    resourceKey: string;
-    startsAt: number;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
 }
