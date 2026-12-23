@@ -42,7 +42,8 @@ listed fields are checked too:
 | a sentence, a price or another term | yes | no |
 | a compiled program without its text | yes | no |
 
-The name of an input leaves as well. A name that repeats an id, a customer or the name of the shop is held until you
+A saved flow already has [named inputs](automation.md#values-of-one-shop-named-inputs) for such values, and they leave as
+they are. The name of an input leaves as well. A name that repeats an id, a customer or the name of the shop is held until you
 give another one.
 
 An app leaves unchanged or not at all, because its reviews hold for its exact digest. What belongs to a shop
@@ -66,7 +67,7 @@ Open the offer, read its complete definition, choose a private environment, fill
 | Kind | In your private environment | Then |
 | --- | --- | --- |
 | App | the same definition with the same digest as a new version in App Studio, without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
-| Flow | a flow that is switched off, with your values | your test, then release |
+| Flow | a flow that is switched off, with your values as named inputs of the environment | your test, then release the flow and its inputs |
 | Model | the model with your products and resources, published there under its name | your test, then use in the live shop |
 
 A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a

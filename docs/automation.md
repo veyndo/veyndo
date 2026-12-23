@@ -48,7 +48,8 @@ name in its place, `input:<kind>:<name>`, and every shop keeps its own value und
   values, add the new names to the shop and return the stored definition in `data` and the new names in `inputs`. A
   value the shop already has a name for gets that name. A definition nobody saves stays as it is written and keeps
   running.
-- **Moving a flow.** Save the stored definition in another shop. Names unknown there are added without a value.
+- **Moving a flow.** Save the stored definition in another shop. Names unknown there are added without a value. To offer
+  a flow to the other shops of an installation, [share it](shared-capabilities.md).
 - **Without a value it does not run.** The job of an event the flow asks for fails before its first step with
   `Input without a value in this shop: <names>`. This includes inputs of rules the flow refers to.
 - **Values** are listed in `inputs` of `GET /api/automation` and written with `PUT /api/automation/inputs/{id}`
