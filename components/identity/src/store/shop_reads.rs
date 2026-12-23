@@ -1,6 +1,9 @@
-//! Account and membership reads for the shop component's operator views: user totals, member counts, a shop's roster and an operator's account.
+//! Account and membership reads: user totals, member counts, a shop's roster and an operator's account for the operator views, and the names behind the actors of a history.
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
+use veyndo_core::store::environments;
 use veyndo_core::{Result, State};
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 /// All merchant accounts.
 pub async fn user_count(conn: &mut PgConnection) -> Result<i64> {
@@ -59,4 +62,24 @@ pub async fn account(a: &State, user: &str) -> Result<AccountName> {
     )
     .fetch_one(&a.db)
     .await?)
+}
+
+/// The names of those among `actors` who are members of the shop, by account ID; the members of a sandbox are those of its live shop.
+/// A payment provider, a customer or the system has none.
+pub async fn actor_names(
+    a: &State,
+    shop: &str,
+    actors: &[String],
+) -> Result<BTreeMap<String, String>> {
+    let live = environments::parent(a, shop).await?;
+    let members = Scope::Tenant(live.unwrap_or_else(|| shop.to_owned()));
+    let names = scoped(members, async {
+        sqlx::query!(
+            "SELECT id,name FROM merchant_users WHERE id=ANY($1)",
+            actors
+        )
+        .fetch_all(&a.db)
+        .await
+    });
+    Ok(names.await?.into_iter().map(|r| (r.id, r.name)).collect())
 }

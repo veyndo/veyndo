@@ -920,6 +920,15 @@ await check("designer-search", {}, async (page) => {
 await check("designer-versions", {}, async (page) => {
   const { panel } = await designer(page, "Our atelier", "History");
   await panel.locator(".designer-history > summary").click();
+  const saved = await panel
+    .locator(".designer-history article > small")
+    .first()
+    .textContent();
+  assert.match(
+    saved,
+    /^\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}:\d{2} · Synthetic Owner$/,
+    "A version names its time in the language of Studio and the person",
+  );
   await panel
     .locator(".designer-history article details > summary")
     .last()

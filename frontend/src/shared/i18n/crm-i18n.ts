@@ -83,6 +83,12 @@ export const crmWords = {
     "L’historique des commandes est en lecture seule. Utilisez les actions de workflow pour changer les états.",
     "El historial de pedidos es de solo lectura. Usa las acciones de flujo para cambiar estados.",
   ],
+  paymentProvider: [
+    "Payment provider",
+    "Zahlungsanbieter",
+    "Prestataire de paiement",
+    "Proveedor de pago",
+  ],
   system: [
     "System / unknown author",
     "System / Autor nicht bekannt",

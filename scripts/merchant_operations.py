@@ -102,7 +102,7 @@ req('/api/merchant/orders/'+id+'/transition',{'revision':order['revision'],'kind
 order=req('/api/merchant/orders/'+id,h=h);order=req('/api/merchant/orders/'+id+'/transition',{'revision':order['revision'],'kind':'order','state':'in_progress'},sh)
 audited=req('/api/merchant/orders/'+id,h=h)
 assert audited['state']=='in_progress'
-assert len([event for event in audited['activity'] if event['kind']=='transition' and event['data']['state']=='in_progress' and event['actor']==support['user']['id']])==1
+assert len([event for event in audited['activity'] if event['kind']=='transition' and event['data']['state']=='in_progress' and event['actor']==support['user']['id'] and event['actorName']=='Support'])==1
 check('revision-bound notes/status mutations are audited and stale changes fail')
 seller_name='Synthetic Seller – „Möbel“ — l’été • 129,00 €'
 req('/api/merchant/receipts/settings',{'revision':3,'data':{'name':seller_name,'address':'Teststrasse 1, Berlin','taxId':'TEST-ONLY'}},h,'PUT')

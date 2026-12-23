@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiRequestFn as RequestFn } from "../api/types";
 import { useCrmText } from "../i18n/crm-i18n";
 import ConfirmDialog from "../ui/ConfirmDialog";
+import { useActorName } from "./actor-name";
 import { fieldChanges } from "./history-fields";
 import { useHistoryText } from "./history-i18n";
 import { proposalReason } from "./history-model";
@@ -36,6 +37,7 @@ export default function EntityHistory({
   onRestored?: () => Promise<unknown>;
 }) {
   const { r, locale } = useCrmText(),
+    actorName = useActorName(),
     { names, same, source } = useHistoryText();
   const [open, setOpen] = useState(false),
     [entries, setEntries] = useState<Entry[]>([]),
@@ -141,10 +143,10 @@ export default function EntityHistory({
                   </small>
                 </span>
                 <span>
-                  {(entry.actorLabel || entry.actor)?.replace(
-                    /^customer:/,
-                    "",
-                  ) || r("system")}
+                  {actorName(
+                    entry.actor,
+                    entry.actorLabel !== entry.actor ? entry.actorLabel : null,
+                  )}
                   <small>
                     {source(entry.source)}
                     {entry.reason

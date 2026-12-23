@@ -1539,7 +1539,6 @@
       "foreign_tables": {
         "carts": "read: the merchant report source joins each order's cart for its channel attribution in one read-snapshot statement (reports/source.sql)",
         "customers": "read: the CRM directory page merges registered customers with guest order contacts in one keyset statement with optional filters and app extension predicates (customer_directory.sql, customer_directory_default.sql)",
-        "merchant_users": "read: history listings join the acting merchant's name to each recorded version in the same statement (history.rs)",
         "orders": "read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)",
         "payment_attempts": "read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)",
         "sales_channels": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)"

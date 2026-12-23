@@ -15,6 +15,7 @@ use veyndo_app_storage::record_history as shared;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::store::history_context::context;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
+use veyndo_identity::store::shop_reads::actor_names;
 use veyndo_identity::{merchant, permit};
 
 fn entity<'a>(m: &'a Manifest, name: &str, h: &RequestContext, write: bool) -> Result<&'a Entity> {
@@ -57,14 +58,19 @@ pub async fn list(
     let recent = shared::list(&mut tx, key, &reader).await?;
     // Named versions are copies, so they stay listed after the recent history moved past them.
     let named = named_versions::list(&mut tx, key, &reader).await?;
+    let actors: Vec<String> = (recent.iter())
+        .filter_map(|r| r.get("actor"))
+        .chain(named.iter().filter_map(|n| n.actor.clone()))
+        .collect();
     tx.commit().await?;
+    let names = actor_names(&a, &t, &actors).await?;
     let shown = |revision: i64,
                  fields: &Value,
                  actor: Option<String>,
                  source: String,
                  label: Option<String>,
                  created: String| {
-        json!({"revision":revision,"fields":e.fields.iter().map(|f|(f.name.clone(),fields[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":actor,"source":source,"label":label,"createdAt":created})
+        json!({"revision":revision,"fields":e.fields.iter().map(|f|(f.name.clone(),fields[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actorName":actor.as_ref().and_then(|a|names.get(a)),"actor":actor,"source":source,"label":label,"createdAt":created})
     };
     let label = |revision: i64| {
         named

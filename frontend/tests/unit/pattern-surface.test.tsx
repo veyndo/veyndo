@@ -163,7 +163,10 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   credit_balance: ["Owed by the customer€169.00", "Owed to partner€90.00"],
   usage_meter: ["meter-1", "150 kWh", "€7.50"],
   comment_thread: ["Bring the trailer", "Ada"],
-  audit_history: ["Payment → Paid · system", "Bring the trailer · Ada"],
+  audit_history: [
+    "Payment → Paid · System / unknown author",
+    "Bring the trailer · Ada",
+  ],
 };
 
 describe("interface patterns", () => {
