@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { StudioContext } from "../../src/admin/shell/StudioContext";
+import StudioHeader from "../../src/admin/shell/StudioHeader";
 import StudioSidebar from "../../src/admin/shell/StudioSidebar";
 import {
   useStudioNavigation,
@@ -100,6 +101,33 @@ const first = (access: string[], commitments: string[]) => {
 beforeEach(() => {
   selectTab.mockClear();
   localStorage.setItem("rac-locale", "en-GB");
+});
+
+describe("StudioHeader", () => {
+  it("keeps the full name of the chosen sandbox within reach", () => {
+    const names = ["Live shop", "Home page test before Christmas"];
+    const studio = {
+      access: ["environments.read"],
+      auth: { active: true },
+      copilot: {},
+      environment: "e1",
+      environments: names.map((name, i) => ({ id: `e${i}`, name })),
+      t: String,
+      w: String,
+      x: String,
+      tabLabel: () => "Shop today",
+    } as never;
+    render(
+      <LocaleProvider>
+        <StudioContext.Provider value={studio}>
+          <StudioHeader />
+        </StudioContext.Provider>
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "environments" }),
+    ).toHaveAttribute("title", names[1]);
+  });
 });
 
 describe("StudioSidebar", () => {

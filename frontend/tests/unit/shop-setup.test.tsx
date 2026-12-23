@@ -210,6 +210,21 @@ it("saves pause, survives a remount and advances only after explicit review", as
   ).toBeVisible();
   expect((f.record().data as any).setup.reviewed).toEqual(["basics"]);
 });
+it("moves the focus to the heading of a step only when the person goes to another one", async () => {
+  view(fixture(newProgress()));
+  const first = await screen.findByRole("heading", {
+    name: "Make it your business",
+  });
+  expect(first).not.toHaveFocus();
+  fireEvent.click(
+    screen.getByRole("button", { name: "I’ve reviewed this, continue" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: "Bring your first products" }),
+    ).toHaveFocus(),
+  );
+});
 it("does not silently complete an area when its product or payment data exists", async () => {
   const f = fixture(newProgress());
   view(f);

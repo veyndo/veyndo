@@ -122,6 +122,10 @@ body:has(.studio) {
 .studio select {
   border-radius: 9px;
 }
+/* A name longer than its field ends with an ellipsis. */
+.studio select {
+  text-overflow: ellipsis;
+}
 .studio :is(input, textarea, select):focus-visible {
   box-shadow: 0 0 0 4px
     color-mix(in srgb, var(--vy-color-accent-strong) 7%, transparent);

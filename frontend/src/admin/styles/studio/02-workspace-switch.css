@@ -180,6 +180,9 @@
   background: transparent;
   border: 0;
 }
+.topbar-actions .environment-switch {
+  max-width: clamp(96px, 30vw, 200px);
+}
 .connection-state {
   display: flex;
   align-items: center;
