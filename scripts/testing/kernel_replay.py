@@ -22,10 +22,14 @@ ENTITIES = {
     "quote": "kernel_quotes",
     "agreement": "kernel_agreements",
     "amendment": "kernel_amendments",
+    "agreement_terms": "kernel_agreement_terms",
     "obligation": "kernel_obligations",
     "ledger_account": "kernel_ledger_accounts",
     "effect": "kernel_outbox_effects",
 }
+
+# The column that names a row where it is not `id`.
+NAMES = {"kernel_agreement_terms": "amendment_id"}
 
 OBLIGATIONS = """
 UPDATE rebuilt_kernel_obligations SET state = 'pending' WHERE state <> 'cancelled';
@@ -65,10 +69,11 @@ FROM kernel_meter_readings m WHERE m.tenant = :'shop';
 
 def compare(table):
     """Rows in the table, rows rebuilt, and rows that exist on one side only."""
+    name = NAMES.get(table, "id")
     return (
         f"INSERT INTO compared SELECT '{table}', (SELECT count(*) FROM {table} WHERE tenant = :'shop'), "
         f"(SELECT count(*) FROM rebuilt_{table}), "
-        f"(SELECT COALESCE(jsonb_agg(d.id), '[]') FROM (SELECT DISTINCT x.id FROM ("
+        f"(SELECT COALESCE(jsonb_agg(d.name), '[]') FROM (SELECT DISTINCT x.{name} AS name FROM ("
         f"(SELECT * FROM {table} WHERE tenant = :'shop' EXCEPT SELECT * FROM rebuilt_{table}) UNION ALL "
         f"(SELECT * FROM rebuilt_{table} EXCEPT SELECT * FROM {table} WHERE tenant = :'shop')) x) d);\n"
     )

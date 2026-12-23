@@ -19,6 +19,7 @@ pub enum EntityKind {
     Quote,
     Agreement,
     Amendment,
+    AgreementTerms,
     Obligation,
     LedgerAccount,
     Effect,
@@ -27,7 +28,7 @@ pub enum EntityKind {
 
 impl EntityKind {
     /// Every recorded kind, in the order replay reports them.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::Principal,
         Self::Mandate,
         Self::MandateSpend,
@@ -40,6 +41,7 @@ impl EntityKind {
         Self::Quote,
         Self::Agreement,
         Self::Amendment,
+        Self::AgreementTerms,
         Self::Obligation,
         Self::LedgerAccount,
         Self::Effect,
@@ -60,6 +62,7 @@ impl EntityKind {
             Self::Quote => "quote",
             Self::Agreement => "agreement",
             Self::Amendment => "amendment",
+            Self::AgreementTerms => "agreement_terms",
             Self::Obligation => "obligation",
             Self::LedgerAccount => "ledger_account",
             Self::Effect => "effect",

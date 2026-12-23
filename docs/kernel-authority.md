@@ -165,10 +165,12 @@ A customer proposes changes to obligations only. Postings and new terms come fro
 
 ## History
 
-Every reservation, approval and amendment appears in `kernel_state_events`. The
+Every reservation, approval and amendment appears in `kernel_state_events`, and so
+do the terms an accepted amendment puts in force (`terms.amended`). The
 rows name mandates, principals and agreements by ID and never by name. The replay
 (`?verify=replay` on an agreement, or `veyndo-kernel --replay TENANT`) rebuilds each
-sum from its reservations and reports a sum that does not follow from them.
+sum from its reservations and reports a sum that does not follow from them. It names
+the amendment whose stored terms differ from the ones that were accepted.
 
 Two rules are proved in Lean for the function the kernel calls: what a limited
 mandate has bound plus a new amount never exceeds the limit, and a used approval lets

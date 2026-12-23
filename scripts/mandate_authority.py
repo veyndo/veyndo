@@ -547,14 +547,33 @@ def verify_editor(shop):
     check("M31 a person may narrow and end their own mandate; another one widens it, and an ended one says why")
 
 
+def amend_terms(shop):
+    """An agreement whose tariff an accepted change replaced."""
+    agreement = shop.run(shop.customer, "commit_agreement", {"quoteId": shop.quote(shop.customer, 1)})["agreement"]["id"]
+    tariff = {"positions": [{"key": "usage", "taxBps": 1900, "tariff": {"unit": "call", "minorPerUnit": 7}}]}
+    offered = shop.run(shop.agent, "propose_amendment", {"agreementId": agreement, "reason": "new price", "deltaDag": {"terms": tariff}})["amendment"]
+    shop.run(shop.customer, "accept_amendment", {"agreementId": agreement, "amendmentId": offered["id"], "proposalDigest": offered["digest"]})
+    return agreement, offered["id"]
+
+
 def verify_history(shop, agreement):
-    """The sums follow from the history alone, which names nobody."""
+    """The sums and the terms follow from the history alone, which names nobody."""
+    termed, change = amend_terms(shop)
     report = rebuild(shop.tenant)
     assert not differences(report), differences(report)
-    for table in ("kernel_mandate_spend", "kernel_mandate_approvals", "kernel_mandates", "kernel_amendments"):
+    for table in ("kernel_mandate_spend", "kernel_mandate_approvals", "kernel_mandates", "kernel_amendments", "kernel_agreement_terms"):
         assert report[table]["stored"] > 0, (table, report[table])
     live = req(f"/api/merchant/commerce/agreements/{agreement}?verify=replay", headers=shop.owner)["replay"]
     assert live["matches"], live
+    live = req(f"/api/merchant/commerce/agreements/{termed}?verify=replay", headers=shop.owner)["replay"]
+    assert live["matches"] and live["tables"]["agreement_terms"] == {"stored": 1, "rebuilt": 1, "equal": 1}, live
+    cheaper = "UPDATE kernel_agreement_terms SET terms=jsonb_set(terms, '{positions,0,tariff,minorPerUnit}', '%s') WHERE tenant=:'shop';"
+    shop.value("SET session_replication_role=replica; " + cheaper % 1)
+    assert differences(rebuild(shop.tenant))["kernel_agreement_terms"]["different"] == [change]
+    live = req(f"/api/merchant/commerce/agreements/{termed}?verify=replay", headers=shop.owner)["replay"]
+    assert [(one["entityKind"], one["entityId"], one["field"]) for one in live["differences"]] == [("agreement_terms", change, "terms")], live
+    shop.value("SET session_replication_role=replica; " + cheaper % 7)
+    check("M32 terms an accepted change put in force are rebuilt from the history, and terms edited past the kernel are named by their change")
     shop.value("UPDATE kernel_mandates SET spent_minor=spent_minor-1 WHERE tenant=:'shop' AND id='m-agent';")
     assert differences(rebuild(shop.tenant)).keys() == {"kernel_mandates"}
     shop.value("UPDATE kernel_mandates SET spent_minor=spent_minor+1 WHERE tenant=:'shop' AND id='m-agent';")

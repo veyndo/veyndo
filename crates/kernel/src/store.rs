@@ -40,7 +40,7 @@ pub use mandates::{MandateSaving, MandateStanding, MandateUse};
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 5] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -60,6 +60,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 4] = [
         "0004-mandate-authority",
         include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0004-mandate-authority', 'mandate-authority-0004') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0005-agreement-terms-history",
+        include_str!("../../../migrations/kernel/0005-agreement-terms-history.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0005-agreement-terms-history', 'agreement-terms-history-0005') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 

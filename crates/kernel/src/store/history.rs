@@ -229,6 +229,11 @@ pub(super) async fn record(
             "'state', t.state, 'external_ref', t.external_ref, 'attempts', t.attempts, 'last_error', t.last_error, 'updated_at', t.updated_at"
         ),
         EntityKind::LedgerAccount => open_accounts(conn, tenant, ids, event).await,
+        EntityKind::AgreementTerms => {
+            return Err(KernelError::internal(
+                "amended terms are recorded by the insert of their row",
+            ));
+        }
         EntityKind::MeterPeriod => {
             return Err(KernelError::internal(
                 "a metered period is recorded by its close",

@@ -325,8 +325,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/apps/migrations/0028-release-evidence.sql"),
     ),
     (
-        "core/0036-kernel-agreement-names",
-        include_str!("../../components/core/migrations/0036-kernel-agreement-names.sql"),
+        "core/0036-agreement-names-and-terms-history",
+        include_str!("../../components/core/migrations/0036-agreement-names-and-terms-history.sql"),
     ),
     (
         "pricing/0036-usage-periods",

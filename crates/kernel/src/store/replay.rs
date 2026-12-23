@@ -86,6 +86,46 @@ async fn meter_page(
     .await
 }
 
+/// The terms accepted amendments put in force; the amendment names the row.
+async fn terms_page(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    after: &str,
+) -> Result<Vec<Pair>, sqlx::Error> {
+    sqlx::query_as!(
+        Pair,
+        r#"
+        WITH ids AS (
+            SELECT t.amendment_id AS id FROM public.kernel_agreement_terms t
+            WHERE t.tenant = $1 AND t.amendment_id > $3 AND ($2::text IS NULL OR t.agreement_id = $2)
+            UNION SELECT e.entity_id FROM public.kernel_state_events e
+            WHERE e.tenant = $1 AND e.entity_kind = 'agreement_terms' AND e.entity_id > $3
+              AND ($2::text IS NULL OR e.agreement_id = $2)
+            ORDER BY 1 LIMIT $4
+        )
+        SELECT ids.id AS "id!",
+               (SELECT to_jsonb(t) FROM public.kernel_agreement_terms t
+                WHERE t.tenant = $1 AND t.amendment_id = ids.id) AS stored,
+               (SELECT to_jsonb(jsonb_populate_record(NULL::public.kernel_agreement_terms,
+                                                      jsonb_object_agg(f.key, f.value ORDER BY e.seq)))
+                FROM public.kernel_state_events e CROSS JOIN LATERAL jsonb_each(e.payload) f
+                WHERE e.tenant = $1 AND e.entity_kind = 'agreement_terms' AND e.entity_id = ids.id
+                HAVING count(*) > 0) AS replayed,
+               false AS "settled!",
+               (SELECT count(*) FROM public.kernel_state_events e
+                WHERE e.tenant = $1 AND e.entity_kind = 'agreement_terms' AND e.entity_id = ids.id) AS "events!"
+        FROM ids ORDER BY ids.id
+        "#,
+        tenant,
+        agreement,
+        after,
+        PAGE
+    )
+    .fetch_all(conn)
+    .await
+}
+
 /// What a mandate has bound follows from its reservations alone, whatever the row says.
 async fn mandate_page(
     conn: &mut PgConnection,
@@ -290,6 +330,7 @@ async fn page(
             "false",
             ""
         ),
+        EntityKind::AgreementTerms => terms_page(conn, tenant, agreement, after).await,
         EntityKind::MeterPeriod => meter_page(conn, tenant, agreement, after).await,
     }
 }

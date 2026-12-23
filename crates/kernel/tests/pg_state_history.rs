@@ -718,6 +718,16 @@ fn both_migration_sets_carry_the_same_kernel() {
             include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
             60,
         ),
+        (
+            include_str!("../../../migrations/kernel/0005-agreement-terms-history.sql"),
+            include_str!(
+                "../../../components/core/migrations/0036-agreement-names-and-terms-history.sql"
+            )
+            .split_once("puts in force (expand).\n")
+            .unwrap()
+            .1,
+            30,
+        ),
     ] {
         let standalone = body(standalone);
         assert!(standalone.len() > lines);
