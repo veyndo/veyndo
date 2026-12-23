@@ -8,6 +8,7 @@ use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, PgExecutor, Postgres, Row, Transaction};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Error, Result, State, StatusCode, conflict};
+use veyndo_identity::store::agent_authority::SAVED;
 
 /// The lease a worker holds on one running task.
 #[derive(Clone, Copy)]
@@ -556,8 +557,8 @@ pub async fn recover(a: &State) -> Result<()> {
 /// release goes by that column alone and would plan the need again instead of building.
 pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     let mut tx = a.db.begin().await?;
-    // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END AND NOT(coalesce(r.run_request->'scenario'->>'kind','')='year' AND EXISTS(SELECT 1 FROM tasks active WHERE active.run_state='running' AND active.run_until>now() AND active.run_request->'scenario'->>'kind'='year')) AND public.veyndo_shop_open(r.tenant) ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
+    // dynamic SQL: agent_authority::headers reads the row and names the columns it needs.
+    let row=sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {SAVED},id,run_trace,conversation_id FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END AND NOT(coalesce(r.run_request->'scenario'->>'kind','')='year' AND EXISTS(SELECT 1 FROM tasks active WHERE active.run_state='running' AND active.run_until>now() AND active.run_request->'scenario'->>'kind'='year')) AND public.veyndo_shop_open(r.tenant) ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1"))).fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(None) };
     let t: String = row.get("tenant");
     let id: String = row.get("id");
@@ -650,15 +651,15 @@ pub async fn fail(a: &State, r: Lease<'_>, error: &Error) -> Result<()> {
 
 /// The running task under this lease, row-locked inside a commerce transaction; the lease must hold at statement time.
 pub async fn running_locked(tx: &mut PgConnection, r: Lease<'_>) -> Result<Option<PgRow>> {
-    // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    Ok(sqlx::query("SELECT * FROM tasks WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>statement_timestamp() FOR UPDATE")
+    // dynamic SQL: agent_authority::headers_on reads the row and names the columns it needs.
+    Ok(sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {SAVED} FROM tasks WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>statement_timestamp() FOR UPDATE")))
         .bind(r.tenant).bind(r.id).bind(r.lease).fetch_optional(tx).await?)
 }
 
 /// The running task under this lease.
 pub async fn running(a: &State, r: Lease<'_>) -> Result<Option<PgRow>> {
-    // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    Ok(sqlx::query("SELECT * FROM tasks WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()")
+    // dynamic SQL: agent_authority::headers reads the row and names the columns it needs.
+    Ok(sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {SAVED},run_pause,run_checkpoint FROM tasks WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()")))
         .bind(r.tenant).bind(r.id).bind(r.lease).fetch_optional(&a.db).await?)
 }
 

@@ -12,7 +12,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 
 | Area | Suites |
 | --- | --- |
-| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `testing/vendor_free_install` |
+| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `testing/vendor_free_install` |
 | Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
 | Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
 | Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
@@ -58,6 +58,49 @@ order document, and its new behaviour must work. Finally both binaries serve the
 database at the same time for one request round (each reads what the other wrote, both
 price an order equally): the expand/contract proof. Databases of the pre-baseline
 incremental release have no upgrade test; setup refuses them.
+
+### Upgrade while the shop sells
+
+The registered `schema_upgrade_load` suite (`scripts/schema_upgrade_load.py`, about five minutes)
+installs the previous release with restricted database logins and lets it sell the whole time: three
+buyers place orders, a visitor fills carts, a merchant edits a product, counts stock and books
+payments, each over HTTP ([`selling_shop.py`](../scripts/testing/selling_shop.py)). Meanwhile the
+new binary migrates the database, and other sessions hold transactions open on tables it needs. The
+suite measures every request and allows none to wait longer than six seconds. It counts as an error
+at first every answer 429, 500 or above and every broken connection; the client sends the same
+request again, an order with the same idempotency key, and the suite fails when one stays without an
+answer. Such errors also occur while no setup runs: a purchase locks the texts of its products
+before the products, a save of the same product the other way round, and PostgreSQL ends one of the
+two. An answer 409 says that something changed in between; the client looks at it again, as on any
+day, and the suite prints how many there were. It also prints the longest wait by request, the
+errors with their reason and how often the setup gave way.
+
+The run shows in turn:
+
+- a table lock without a limit makes a request wait longer than the six seconds (the negative
+  control of the measurement);
+- a setup killed inside a concurrent index build keeps its finished steps, and the next setup builds
+  the index anew; one killed while its transaction waits leaves nothing of it; neither leaves a
+  session;
+- a setup that builds an index steps back from a session that waits for it in turn, and builds the
+  index anew;
+- a lock that is never released ends the setup with code 1 and one sentence, and the previous
+  release sells on;
+- the setup gets through a held table, a held shop fence and a held grant, also after it lost the
+  connection it watches itself with, and a transaction that locked products first gets to write them
+  while the setup waits for that table;
+- the rights the migrations gave the three logins equal the ones the grants at the end give;
+- a setup and a provisioning started together both finish;
+- the schema equals the fresh installation, and orders, payments and stock equal what the clients
+  were told;
+- the previous release never lacks a right on a new table;
+- the new release handles the events that were left, delivers and completes every order, and the
+  books hold one payment for each;
+- the new release sells, lists products, handles events and asks for tasks while every table gets a
+  new column, as the next upgrade may add one.
+
+On a second database every migration of several steps is broken off after each of its steps, without
+the index that step was building, and begun again.
 
 ## An installation without our servers
 

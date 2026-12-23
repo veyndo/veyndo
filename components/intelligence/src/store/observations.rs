@@ -101,14 +101,8 @@ pub async fn project(
     ids.sort();
     ids.dedup();
     for id in &ids {
-        // runtime SQL: the row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-        if let Some(p) = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-            .bind(t)
-            .bind(id)
-            .fetch_optional(&mut **tx)
-            .await?
-        {
-            sync_product(&mut *tx, t, &json!(products::product(&p))).await?;
+        if let Some(p) = products::find(&mut **tx, t, id).await? {
+            sync_product(&mut *tx, t, &json!(p)).await?;
         }
     }
     for (i, left) in ids.iter().enumerate() {

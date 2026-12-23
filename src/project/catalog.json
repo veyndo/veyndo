@@ -1116,7 +1116,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "3b43f280920968dd3183787ae1bdc6f60b03631dbd3e3e1a96c82d3864409b5c",
+    "sourceHash": "149454d7687fbb068a271ef2f0eac408e6cf4b4c4336b1558183d0e7ef8f4356",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1372,7 +1372,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "c606e3d075f162a012c57d59b01fceed7fe52d00e6ae62c7a1e00972dff36583",
+    "sourceHash": "73e55fc7879ccb7c934418032bc4fb31b58fad36e7668557e499121d49097c95",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1422,7 +1422,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8b5722f199e1f2c669e44179749bb7c3a6a86221a2c7dd547ccf5c7f0d2220c7",
+    "sourceHash": "adf3c1ef7da50541beb93dd5012e71ea55c78f2e15342e37a95b30b715776fa8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2044,7 +2044,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "e5c481d3e8d90ff278c60c33063095d217d294b98d2d67c207e2ebf02b29c21d",
+    "sourceHash": "843e9ca6c411e82ca409ffec5da193d59c28680c6a3a387700458575b6214ceb",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2198,7 +2198,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "86f89535dea0a9b9606d27dfb7b5e9afd05125aacb376a3be9a3149cbc96d5ce",
+    "sourceHash": "9f160e4c53174029fca94c5b1d0e1acbef8974386129202bd12e1c0047c7b75b",
     "studio": [
       "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
@@ -3126,7 +3126,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "2c95f8914ac4ab3fef2d413cf70cfb618309204caf44aeaf8619f4cb3ef6e3f6",
+    "sourceHash": "2c200eee998652259cc304053ef1f03e3d66c62524deb643ade85bb042a53622",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",

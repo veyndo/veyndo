@@ -22,7 +22,7 @@ pub async fn page(
     let by_name = c.sort == "name";
     // dynamic SQL: filters, sort column and caller predicates (app filters) are chosen at runtime.
     let mut q = QueryBuilder::<Postgres>::new(
-        "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS category_ids FROM products p",
+        "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id,p.options,p.media,p.properties,p.delivery_days,p.extra,p.product_number,p.active, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS category_ids FROM products p",
     );
     if by_name {
         grid_name_join(&mut q, chain);

@@ -45,9 +45,9 @@ pub async fn consume(a: &State, subscriber: &str, projector: &dyn Projector) -> 
     };
     let t: String = next.get("tenant");
     let selection = format!(
-        "SELECT e.* FROM outbox e LEFT JOIN outbox_subscriber_failures f ON f.tenant=e.tenant AND f.event_id=e.id AND f.subscriber=$2 WHERE e.tenant=$1 AND (e.subscriber_mask & {bit}::smallint)=0 AND NOT e.dispatch_requires_retry AND e.dispatch_not_before<=now() AND e.delivered_at IS NULL AND e.payload_retired_at IS NULL AND f.dead_letter_at IS NULL AND coalesce(f.available_at,'-infinity'::timestamptz)<=now() ORDER BY e.id LIMIT 50"
+        "SELECT e.id,e.kind,e.data,e.trace_id FROM outbox e LEFT JOIN outbox_subscriber_failures f ON f.tenant=e.tenant AND f.event_id=e.id AND f.subscriber=$2 WHERE e.tenant=$1 AND (e.subscriber_mask & {bit}::smallint)=0 AND NOT e.dispatch_requires_retry AND e.dispatch_not_before<=now() AND e.delivered_at IS NULL AND e.payload_retired_at IS NULL AND f.dead_letter_at IS NULL AND coalesce(f.available_at,'-infinity'::timestamptz)<=now() ORDER BY e.id LIMIT 50"
     );
-    // dynamic SQL: same inlined subscriber bit (partial index); `e.*` hands the projector the full event row.
+    // dynamic SQL: same inlined subscriber bit (partial index).
     let rows = sqlx::query(sqlx::AssertSqlSafe(selection.as_str()))
         .bind(&t)
         .bind(subscriber)

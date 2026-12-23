@@ -2,6 +2,7 @@
 use serde_json::Value;
 use sqlx::postgres::PgRow;
 use veyndo_core::{Result, State};
+use veyndo_identity::store::agent_authority::SAVED;
 
 /// One reviewable task of an actor.
 pub struct Reviewable {
@@ -113,11 +114,11 @@ pub async fn release_turn(
     Ok(())
 }
 
-/// The full row of an active work task, decoded by the identity authority mapper. Only a queued or
+/// The saved authority and trace of an active work task, decoded by the identity authority mapper. Only a queued or
 /// running task may start another call; a paused one still keeps the result of a call already made.
 pub async fn work_task(a: &State, t: &str, task: &str, settling: bool) -> Result<Option<PgRow>> {
-    // dynamic SQL: the whole row is decoded by identity's shared `agent_authority::headers(&PgRow)`.
-    Ok(sqlx::query("SELECT * FROM tasks WHERE tenant=$1 AND id=$2 AND (run_state IN ('queued','running') OR ($3 AND run_state='paused')) AND run_request ? 'execution'")
+    // dynamic SQL: agent_authority::headers reads the row and names the columns it needs.
+    Ok(sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {SAVED},run_trace FROM tasks WHERE tenant=$1 AND id=$2 AND (run_state IN ('queued','running') OR ($3 AND run_state='paused')) AND run_request ? 'execution'")))
         .bind(t).bind(task).bind(settling).fetch_optional(&a.db).await?)
 }
 

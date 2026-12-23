@@ -26,6 +26,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?migration owner URL required}
       BOOTSTRAP_MODE: migrate
+      BOOTSTRAP_LOCK_SECONDS: ${BOOTSTRAP_LOCK_SECONDS:-900}
     depends_on:
       postgres: {condition: service_healthy}
     restart: "no"
@@ -47,6 +48,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?migration owner URL required}
       BOOTSTRAP_MODE: migrate
+      BOOTSTRAP_LOCK_SECONDS: ${BOOTSTRAP_LOCK_SECONDS:-900}
       DB_RUNTIME_ROLE: veyndo_runtime
       DB_CONNECTOR_LOGIN: veyndo_connectors
     depends_on:

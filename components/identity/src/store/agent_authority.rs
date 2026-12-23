@@ -16,6 +16,9 @@ struct RunRequest {
     #[serde(deserialize_with = "lenient")]
     channel: Option<String>,
 }
+/// The columns of `tasks` a row needs for [`headers`] and [`headers_on`].
+pub const SAVED: &str = "tenant,run_actor,run_personal,run_credential,run_scopes,run_request";
+
 /// Rebuilds the request context of a saved run in its own privileged transaction.
 pub async fn headers(a: &State, row: &sqlx::postgres::PgRow) -> Result<RequestContext> {
     let mut tx = a.db.begin_privileged().await?;

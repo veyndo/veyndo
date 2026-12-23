@@ -22,7 +22,7 @@ impl Store {
         .bind(a)
         .execute(&mut *tx)
         .await?;
-        let limit=sqlx::query("SELECT *,day=CURRENT_DATE AS today FROM connector_limits WHERE tenant=$1 AND app=$2 FOR UPDATE").bind(t).bind(a).fetch_one(&mut *tx).await?;
+        let limit=sqlx::query("SELECT enqueued,day=CURRENT_DATE AS today FROM connector_limits WHERE tenant=$1 AND app=$2 FOR UPDATE").bind(t).bind(a).fetch_one(&mut *tx).await?;
         let existing: Option<String> = sqlx::query_scalar(
             "SELECT fingerprint FROM connector_jobs WHERE tenant=$1 AND app=$2 AND id=$3",
         )
@@ -63,7 +63,7 @@ impl Store {
     pub async fn claim(&self, a: &str) -> Result<Option<Job>> {
         let mut tx = self.system().await?;
         // Lock a tenant limiter before any job: across processes this serializes rate/concurrency admission.
-        let limits=sqlx::query("SELECT l.*,l.minute=date_trunc('minute',now()) AS this_minute FROM connector_limits l WHERE app=$1 AND (l.minute<>date_trunc('minute',now()) OR l.dispatched<$2) AND (SELECT count(*) FROM connector_jobs r WHERE r.tenant=l.tenant AND r.app=l.app AND r.state='running')<$3 AND EXISTS(SELECT 1 FROM connector_jobs j WHERE j.tenant=l.tenant AND j.app=l.app AND state='queued' AND available<=now()) ORDER BY last_started,tenant FOR UPDATE OF l SKIP LOCKED LIMIT 16").bind(a).bind(bound("CONNECTOR_TENANT_PER_MINUTE",120)).bind(bound("CONNECTOR_TENANT_CONCURRENCY",2)).fetch_all(&mut *tx).await?;
+        let limits=sqlx::query("SELECT l.tenant,l.dispatched,l.minute=date_trunc('minute',now()) AS this_minute FROM connector_limits l WHERE app=$1 AND (l.minute<>date_trunc('minute',now()) OR l.dispatched<$2) AND (SELECT count(*) FROM connector_jobs r WHERE r.tenant=l.tenant AND r.app=l.app AND r.state='running')<$3 AND EXISTS(SELECT 1 FROM connector_jobs j WHERE j.tenant=l.tenant AND j.app=l.app AND state='queued' AND available<=now()) ORDER BY last_started,tenant FOR UPDATE OF l SKIP LOCKED LIMIT 16").bind(a).bind(bound("CONNECTOR_TENANT_PER_MINUTE",120)).bind(bound("CONNECTOR_TENANT_CONCURRENCY",2)).fetch_all(&mut *tx).await?;
         for limit in limits {
             let t: String = limit.get("tenant");
             let running:i64=sqlx::query_scalar("SELECT count(*) FROM connector_jobs WHERE tenant=$1 AND app=$2 AND state='running'").bind(&t).bind(a).fetch_one(&mut *tx).await?;
