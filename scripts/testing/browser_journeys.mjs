@@ -2415,6 +2415,106 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
   });
 });
 
+// 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
+// form of the usage line, published, agreed and billed period by period.
+await journey("usage-tariff", "de-DE", async (page) => {
+  const shop = shops["tariff"];
+  const post = (route, data) => api(page, shop, route, { method: "POST", data });
+  const model = "strom-haushalt";
+  await signIn(page, shop, "modularCommerce");
+  const compose = page.getByRole("region", {
+    name: "Geschäftsmodelle kombinieren",
+  });
+  await compose
+    .getByRole("checkbox", { name: /^Verbrauchsabrechnung/ })
+    .check();
+  const tariff = compose.getByRole("group", { name: /^Verbrauchstarif/ });
+  for (const [field, value] of [
+    ["Gemessene Einheit", "kWh"],
+    ["Grundgebühr je Zeitraum", "500"],
+    ["Enthaltene Einheiten", "100"],
+    ["Preis je weitere Einheit", "30"],
+    ["Höchstbetrag je Zeitraum (optional)", "4000"],
+  ])
+    await tariff.getByLabel(field).fill(value);
+  await compose.getByLabel("Modell-ID").fill(model);
+  await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
+  await capture(page, "usage-tariff-form");
+  const publishing = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/models/compile") &&
+      !JSON.parse(response.request().postData()).previewOnly,
+  );
+  await compose.getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" }).click();
+  const published = await (await publishing).json();
+
+  // The customer's agreement on the published version, and what the meter of the flat reports for three months.
+  await post("/api/merchant/commerce/agreements", {
+    agreementId: "Wohnung 12",
+    modelId: model,
+    modelVersion: "1.0.0",
+    compiledDigest: published.digest,
+    openObligations: 1,
+  });
+  const months = [
+    ["2026-09", 80, "5,00 €"],
+    ["2026-10", 160, "23,00 €"],
+    ["2026-11", 900, "40,00 €"],
+  ];
+  for (const [periodKey, quantity] of months)
+    await post("/api/merchant/commerce/metering/record", {
+      subscriptionId: "Wohnung 12",
+      periodKey,
+      meterUnit: "kWh",
+      externalEventId: periodKey,
+      source: "smart-meter",
+      quantity,
+    });
+
+  await openArea(page, shop, "modularCommerce&view=metering");
+  const list = page.getByRole("region", { name: "Messperioden" });
+  const row = (month) => list.getByRole("row").filter({ hasText: month });
+  for (const [month, units, amount] of months) {
+    await row(month).getByText(String(units), { exact: true }).waitFor();
+    await row(month).getByText("Noch nicht abgerechnet").waitFor();
+    await row(month)
+      .getByRole("button", { name: /^Zeitraum abrechnen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await row(month).getByText(amount, { exact: true }).waitFor();
+    assert.equal(
+      await row(month).getByRole("button", { name: /^Zeitraum/ }).count(),
+      0,
+      "A billed period is closed",
+    );
+  }
+  await capture(page, "usage-tariff-billed");
+  const { elements } = await api(
+    page,
+    shop,
+    "/api/merchant/commerce/records/usage",
+  );
+  assert.deepEqual(
+    elements
+      .map(({ periodKey, totalUnits, totalMinor, state, model: { id } }) => [
+        periodKey,
+        totalUnits,
+        totalMinor,
+        state,
+        id,
+      ])
+      .sort(),
+    [
+      ["2026-09", 80, 500, "rated", model],
+      ["2026-10", 160, 2300, "rated", model],
+      ["2026-11", 900, 4000, "rated", model],
+    ],
+  );
+});
+
 // 25. Real records: the dashboard leads to an overdue rental, the member takes it back from the list, the order
 // shows that its return is done, and one partner's payout is released while the other stays open.
 await journey("business-records", "de-DE", async (watcher) => {
