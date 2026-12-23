@@ -11,6 +11,7 @@ import { useGridPage } from "../../../../../frontend/src/shared/grid/useGridPage
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import { usePartyName } from "./partner-companies";
 import { useRecordText } from "./record-i18n";
 import RecordActions from "./RecordActions";
 import { recordView } from "./record-view";
@@ -144,6 +145,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
     />
   );
   const numberOf = (id: string) => answer?.orderNumbers[id] || id;
+  const party = usePartyName(request, kind === "splits");
   const shown = useRecordColumns({
     number: numberOf,
     order: (id) => {
@@ -162,6 +164,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
         number
       );
     },
+    party,
     steps,
     withheld: answer?.withheld ?? [],
   })[kind];

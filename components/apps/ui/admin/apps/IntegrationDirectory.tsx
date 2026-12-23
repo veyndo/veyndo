@@ -1,4 +1,4 @@
-/** Thirteen explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
+/** The explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import { documentation } from "../../../../../frontend/src/shared/api/installation";
 import type { Package } from "./app-types";
@@ -40,7 +40,7 @@ export default function IntegrationDirectory({
         <Icon name="globe" />
         {t("title")}
       </summary>
-      <p>{t("intro")}</p>
+      <p>{t("intro").replace("{count}", String(integrationRoutes.length))}</p>
       <div className="integration-directory-grid">
         {integrationRoutes.map((r) => {
           const installed = packages.some((p) => p.id === r.app);

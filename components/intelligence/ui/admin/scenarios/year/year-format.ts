@@ -33,14 +33,32 @@ export function useYearFormat() {
       }).format(amountOrCount / 1_000);
     return number(amountOrCount);
   };
+  /** An amount of the metered unit. Units every language knows are written out in its number; a word of the merchant stays as it is. */
+  const spell = (unit: string) =>
+    Intl.supportedValuesOf("unit").includes(unit)
+      ? new Intl.NumberFormat(locale, {
+          style: "unit",
+          unit,
+          unitDisplay: "long",
+        })
+      : null;
+  const units = (count: number, unit: string) =>
+    spell(unit)?.format(count) ?? `${number(count)} ${unit}`;
+  /** The unit in the plural, for what is counted per day. */
+  const unitName = (unit: string) =>
+    spell(unit)
+      ?.formatToParts(2)
+      .find((part) => part.type === "unit")?.value ?? unit;
   /** What an assumption counts. */
   const measure = (unit: string, offer?: YearOffer) => {
     if (unit === "days") return t("daysUnit");
     if (unit === "unitsPerDay")
-      return t("unitsPerDay", { unit: offer?.usage?.unit ?? t("meterUnit") });
+      return t("unitsPerDay", {
+        unit: offer?.usage ? unitName(offer.usage.unit) : t("meterUnit"),
+      });
     return word(unit);
   };
-  return { day, moment, number, amount, value, measure };
+  return { day, moment, number, amount, value, units, measure };
 }
 
 /** The first second of a day written as `2031-01-20`. */

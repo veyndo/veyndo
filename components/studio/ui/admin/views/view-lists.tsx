@@ -44,6 +44,7 @@ export const isNative = (source: string): source is Native =>
 const silent: RecordTools = {
   number: (id) => id,
   order: (id) => id,
+  party: (id) => id,
   steps: () => null,
   withheld: [],
 };

@@ -2872,7 +2872,7 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
 });
 
 // 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
-// form of the usage line, published, agreed and billed period by period.
+// currency of the shop in the form of the usage line, published, agreed and billed period by period.
 await journey("usage-tariff", "de-DE", async (page) => {
   const shop = shops["usage"];
   const post = (route, data) => api(page, shop, route, { method: "POST", data });
@@ -2887,12 +2887,24 @@ await journey("usage-tariff", "de-DE", async (page) => {
   const tariff = compose.getByRole("group", { name: /^Verbrauchstarif/ });
   for (const [field, value] of [
     ["Gemessene Einheit", "kWh"],
-    ["Grundgebühr je Zeitraum", "500"],
+    ["Grundgebühr je Zeitraum", "5"],
     ["Enthaltene Einheiten", "100"],
-    ["Preis je weitere Einheit", "30"],
-    ["Höchstbetrag je Zeitraum (optional)", "4000"],
+    ["Preis je weitere Einheit", "0,30"],
+    ["Höchstbetrag je Zeitraum (optional)", "40,00"],
   ])
     await tariff.getByLabel(field).fill(value);
+  // However long a label is, the fields of one row stand on one line, in every group of the form.
+  const common = page.viewportSize();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const groups = await compose.locator(".model-fields").evaluateAll((all) =>
+    all.map((group) => {
+      const tops = [...group.querySelectorAll("input, select")].map((e) => e.getBoundingClientRect().top);
+      return tops.filter((top) => tops.some((other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40)).length;
+    }),
+  );
+  assert.ok(groups.length > 1);
+  assert.deepEqual(groups.filter(Boolean), []);
+  await page.setViewportSize(common);
   await compose.getByLabel("Modell-ID").fill(model);
   await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
   await capture(page, "usage-tariff-form");
@@ -3268,7 +3280,9 @@ await journey("offer-sections", "de-DE", async (page) => {
   );
   await openArea(page, shop, "modularCommerce");
   const offers = page.getByRole("region", { name: "Angebote", exact: true });
-  await offers.getByText("Version 1 von 1").waitFor();
+  // With one version of price and terms there is nothing to count.
+  await offers.getByRole("listitem", { name: /^offer:studio-day@/ }).waitFor();
+  assert.equal(await offers.getByText(/Version 1 von/).count(), 0);
   await offers
     .getByRole("button", { name: /^Name, Preis oder Bedingungen ändern/ })
     .click();

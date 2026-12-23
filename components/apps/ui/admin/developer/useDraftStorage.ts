@@ -1,4 +1,5 @@
 /** Actor-private server autosaves serialize writes and preserve optimistic revisions across app switches. */
+import { requestScope } from "../../../../../frontend/src/admin/shell/requests";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -30,6 +31,9 @@ export function useDraftStorage(
     snapshots = useRef(new Map<string, string>()),
     writing = useRef<number | null>(null);
   const stored = useRead<{ drafts: Draft[] }>(request, "/api/developer/drafts");
+  // The drafts belong to a tenant. Another interface language only brings a new
+  // request function and keeps their answer, so it must not end the autosave.
+  const scope = requestScope(request);
   useEffect(() => {
     ++generation.current;
     revisions.current.clear();
@@ -39,7 +43,7 @@ export function useDraftStorage(
     return () => {
       generation.current++;
     };
-  }, [request]);
+  }, [scope]);
   // Each answer records revisions and snapshots; the newest draft is restored
   // unless the person already edited.
   useEffect(() => {
@@ -72,8 +76,12 @@ export function useDraftStorage(
   const serialized = JSON.stringify({ manifest, environment });
   useEffect(() => {
     // write-effect: debounced autosave of the edited draft (a write, not a read).
-    if (!ready || !edited || snapshots.current.get(manifest.id) === serialized)
+    if (!ready) return;
+    if (!edited || snapshots.current.get(manifest.id) === serialized) {
+      // Nothing is left to save; a save that still runs ends the state itself.
+      if (writing.current !== generation.current) setPending(false);
       return;
+    }
     setPending(true);
     const epoch = generation.current;
     const timer = setTimeout(async () => {

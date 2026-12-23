@@ -103,6 +103,7 @@ export default function StudioHeader() {
           <select
             className="environment-switch"
             aria-label={w("environments")}
+            title={environments.find((e) => e.id === environment)?.name}
             value={environment}
             disabled={connectionPending}
             onChange={(e) => {

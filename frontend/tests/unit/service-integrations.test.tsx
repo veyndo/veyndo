@@ -98,6 +98,10 @@ it("routes thirteen integrations through native app consent or the explicit Nexu
     { wrapper },
   );
   expect(integrationRoutes).toHaveLength(13);
+  // The introduction counts what stands below it.
+  expect(screen.getByText(/selected integration routes/)).toHaveTextContent(
+    `${screen.getAllByRole("article", { hidden: true }).length} selected`,
+  );
   fireEvent.click(
     screen.getAllByRole("button", { name: "Set up app", hidden: true })[0],
   );

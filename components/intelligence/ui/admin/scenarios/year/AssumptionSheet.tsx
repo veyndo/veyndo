@@ -55,6 +55,7 @@ function Cell({
     <TextInput
       type="number"
       aria-label={label}
+      style={{ minInlineSize: "5.5rem" }}
       value={typed ?? value}
       onBlur={() => setTyped(undefined)}
       onChange={(event) => {

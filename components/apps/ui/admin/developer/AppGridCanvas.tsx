@@ -1,5 +1,6 @@
 /** Drag/drop, snapping, resize and multi-selection share the published app geometry contract. */
 import AppElementActions from "./AppElementActions";
+import { Checkbox } from "../../../../../frontend/src/kit/ui";
 import { controlKinds } from "../../../../../frontend/src/shared/apps/native/types";
 import { useRef, useState } from "react";
 import type {
@@ -75,14 +76,11 @@ export default function AppGridCanvas({
   return (
     <div>
       <div className="app-grid-toolbar">
-        <label>
-          <input
-            type="checkbox"
-            checked={classic}
-            onChange={(e) => setClassic(e.target.checked)}
-          />
-          {a("classicTheme")}
-        </label>
+        <Checkbox
+          label={a("classicTheme")}
+          checked={classic}
+          onChange={(e) => setClassic(e.target.checked)}
+        />
         <button
           aria-pressed={tabMode}
           onClick={() => {

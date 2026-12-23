@@ -1,5 +1,11 @@
 /** The release review names business models, offers and pools, states the agreements that keep their terms and shows what a past release consisted of. */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,12 +13,13 @@ import { responseError } from "../../src/shared/i18n/errors-i18n";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import EnvironmentManager from "../../../components/studio/ui/admin/environments/EnvironmentManager";
 import {
-  changedValues,
   lockedModel,
   modelsOnSale,
   unitKind,
   unitName,
 } from "../../../components/studio/ui/admin/environments/release-units";
+import { changedValues } from "../../../components/studio/ui/admin/environments/release-values";
+import { useValueText } from "../../../components/studio/ui/admin/environments/useValueText";
 
 const RELEASE = "components/studio/src/service/staging/release.rs";
 const ORIGINS = "components/studio/src/service/staging/origins.rs";
@@ -20,7 +27,16 @@ const tariff = (minorPerUnit: number) => ({
   id: "fleet",
   version: minorPerUnit === 2 ? "1.0.0" : "2.0.0",
   definition: {
-    values: { lines: [{ id: "usage", tariff: { minorPerUnit } }] },
+    values: {
+      commitments: [
+        {
+          lineId: "usage",
+          commitment: "meter_usage",
+          charge: "usage",
+          tariff: { currency: "EUR", unit: "kWh", minorPerUnit },
+        },
+      ],
+    },
   },
   lock: { compiled: minorPerUnit },
 });
@@ -157,10 +173,14 @@ describe("release review of a business model", () => {
     expect(
       screen.getByRole("checkbox", { name: "bicycle (60 Stück)" }),
     ).toBeEnabled();
-    const price = screen
-      .getByText("values.lines.0.tariff.minorPerUnit")
-      .closest("div")!;
-    expect(price).toHaveTextContent("2 5");
+    const row = (field: string) => screen.getByText(field).closest("div")!;
+    expect(
+      row("Measure and bill the usage · Price per further unit"),
+    ).toHaveTextContent("€0.02 €0.05");
+    expect(row("Active business models · fleet · Version")).toHaveTextContent(
+      "1.0.0 2.0.0",
+    );
+    expect(row("Capacity")).toHaveTextContent("40 60");
     expect(
       screen.getByText("Compared with fleet, version 1.0.0:"),
     ).toBeVisible();
@@ -307,9 +327,16 @@ describe("release units", () => {
     );
   });
 
+  const read = (key: string, before: unknown, after: unknown) =>
+    changedValues(key, before, after).map((one) => [
+      one.path.map((step) => step.name).join("."),
+      one.before,
+      one.after,
+    ]);
+
   it("lists every single value that differs, of a model without its compiled lock", () => {
-    expect(changedValues(model, tariff(2), tariff(5))).toEqual([
-      { path: "values.lines.0.tariff.minorPerUnit", before: "2", after: "5" },
+    expect(read(model, tariff(2), tariff(5))).toEqual([
+      ["values.commitments.usage.tariff.minorPerUnit", 2, 5],
     ]);
     const made = (id: string, minorPerUnit: number) => ({
       id,
@@ -318,14 +345,85 @@ describe("release units", () => {
       parameters: { minorPerUnit },
       active: true,
     });
-    expect(changedValues(offer, made("a", 2), made("b", 5))).toEqual([
-      { path: "parameters.minorPerUnit", before: "2", after: "5" },
+    expect(read(offer, made("a", 2), made("b", 5))).toEqual([
+      ["parameters.minorPerUnit", 2, 5],
     ]);
-    expect(changedValues("pool:a", { a: [1] }, { a: [1, "x"], b: {} })).toEqual(
+    // A list of plain values is one value.
+    expect(read("pool:a", { a: [1] }, { a: [1, "x"], b: {} })).toEqual([
+      ["a", [1], [1, "x"]],
+      ["b", undefined, {}],
+    ]);
+  });
+
+  it("follows an entry of a list by its name and not by its place", () => {
+    const sale = (...models: [string, string][]) => ({
+      activeBusinessModels: models.map(([id, version]) => ({ id, version })),
+    });
+    // Without the first entry, the others are still themselves.
+    expect(
+      read("settings", sale(["a", "1"], ["b", "1"]), sale(["b", "2"])),
+    ).toEqual([
+      ["activeBusinessModels.a.version", "1", undefined],
+      ["activeBusinessModels.b.version", "1", "2"],
+    ]);
+    // A new order alone is a change of the list.
+    expect(
+      read(
+        "settings",
+        sale(["a", "1"], ["b", "1"]),
+        sale(["b", "1"], ["a", "1"]),
+      ),
+    ).toEqual([["activeBusinessModels", ["a", "b"], ["b", "a"]]]);
+    // An entry that holds nothing but its name is named itself.
+    expect(read("settings", { taxes: [] }, { taxes: [{ id: "low" }] })).toEqual(
+      [["taxes", undefined, "low"]],
+    );
+  });
+
+  const wording = (locale: string, before: object, after: object) => {
+    localStorage.setItem("rac-locale", locale);
+    const { result } = renderHook(() => useValueText(before, after, "de-DE"), {
+      wrapper: LocaleProvider,
+    });
+    return changedValues("settings", before, after).map((one) =>
       [
-        { path: "a.1", before: undefined, after: "x" },
-        { path: "b", before: undefined, after: "{}" },
+        result.current.field(one),
+        result.current.value(one, "before"),
+        result.current.value(one, "after"),
+      ]
+        .join(" | ")
+        .replaceAll("\u00a0", " "),
+    );
+  };
+
+  it("puts fields, amounts, countries and choices into words", () => {
+    const currencies = { pricingCurrency: "JPY" };
+    const before = {
+      currencies,
+      countries: ["DE"],
+      shipping: [{ id: "post", name: "Post", price: 500, taxType: "highest" }],
+      taxes: [{ id: "low", rates: { FR: 5.5 } }],
+      aiPolicy: { autonomy: { enabled: false, maxChangeBps: 500 } },
+    };
+    const after = {
+      currencies,
+      countries: ["DE", "FR"],
+      shipping: [
+        { id: "post", name: "Post", price: 650, taxType: "proportional" },
       ],
+      taxes: [{ id: "low", rates: { FR: 7 } }],
+      aiPolicy: { autonomy: { enabled: true, maxChangeBps: 750 } },
+    };
+    expect(wording("de-DE", before, after)).toEqual([
+      "Länder | Deutschland | Deutschland, Frankreich",
+      "Versandarten · Post · Preis | 500 ¥ | 650 ¥",
+      "Versandarten · Post · Steuer | höchster Satz der Produkte | anteilig nach den Produkten",
+      "Steuern · low · Steuersatz · Frankreich | 5,5 % | 7 %",
+      "KI-Leitplanken · Autopilot · Eingeschaltet | nein | ja",
+      "KI-Leitplanken · Autopilot · Größte Preisänderung | 5 % | 7,5 %",
+    ]);
+    expect(wording("es-ES", before, after)[0]).toBe(
+      "Países | Alemania | Alemania, Francia",
     );
   });
 });

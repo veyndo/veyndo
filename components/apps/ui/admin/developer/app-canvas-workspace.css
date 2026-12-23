@@ -196,8 +196,11 @@
 .app-scene-form {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-rows: 40px;
-  gap: 0;
+  grid-auto-rows: minmax(26px, auto);
+  margin-inline: -8px;
+}
+.app-scene-form > .app-scene-block {
+  padding-inline: 8px;
 }
 .app-scene-sample {
   display: block;

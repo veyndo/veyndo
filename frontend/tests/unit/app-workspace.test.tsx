@@ -1,11 +1,5 @@
 /** User-facing multi-placement, drag/drop, model-backed fields, settings and bounded shared flow visuals. */
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
@@ -16,7 +10,7 @@ import {
   template,
 } from "../../../components/apps/ui/admin/developer/app-model";
 import AppAssistant from "../../../components/apps/ui/admin/developer/AppAssistant";
-import AppAgentDrawer from "../../../components/apps/ui/admin/developer/AppAgentDrawer";
+import AppCanvasAgent from "../../../components/apps/ui/admin/developer/AppCanvasAgent";
 import AppCanvas from "../../../components/apps/ui/admin/developer/AppCanvas";
 import AppFormFields from "../../../components/apps/ui/admin/developer/AppFormFields";
 import {
@@ -263,19 +257,9 @@ it("offers non-expiring integration keys with explicit scopes and searchable per
   );
 });
 
-it("keeps the agent in a separate dialog and preserves an unfinished prompt when it is closed", async () => {
+it("docks the assistant with the reason of a refusal and keeps an unfinished prompt of the same draft", async () => {
   const user = userEvent.setup(),
     close = vi.fn();
-  const show = vi
-    .spyOn(HTMLDialogElement.prototype, "showModal")
-    .mockImplementation(function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    });
-  const hide = vi
-    .spyOn(HTMLDialogElement.prototype, "close")
-    .mockImplementation(function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    });
   const studio = {
     manifest: template(),
     mainLocale: "en-GB",
@@ -284,51 +268,30 @@ it("keeps the agent in a separate dialog and preserves an unfinished prompt when
     env: "stage",
     proposal: null,
   } as any;
-  const props = { onClose: close, studio, request: vi.fn() };
-  const { rerender } = render(<AppAgentDrawer {...props} open={false} />, {
-    wrapper,
-  });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  rerender(<AppAgentDrawer {...props} open />);
-  expect(show).toHaveBeenCalledOnce();
-  expect(screen.getByRole("dialog", { name: "AI assistant" })).toBeVisible();
-  const prompt = screen.getByRole("textbox", {
-    name: "What would you like to change?",
-  });
-  await user.type(prompt, "Add a welcome banner");
-  studio.error = responseError(
+  const dock = (over = {}) => (
+    <AppCanvasAgent
+      view="main"
+      selected=""
+      onClose={close}
+      studio={{ ...studio, ...over }}
+      request={vi.fn()}
+    />
+  );
+  const { rerender } = render(dock(), { wrapper });
+  const prompt = () =>
+    screen.getByRole("textbox", { name: "What would you like to change?" });
+  await user.type(prompt(), "Add a welcome banner");
+  const { message } = responseError(
     "Unsupported guard for this native lifecycle",
     400,
-  ).message;
-  rerender(<AppAgentDrawer {...props} open />);
-  expect(
-    within(screen.getByRole("dialog")).getByRole("alert"),
-  ).toHaveTextContent(studio.error);
-  expect(prompt).toHaveValue("Add a welcome banner");
-  expect(
-    within(screen.getByRole("dialog")).getByRole("alert"),
-  ).toHaveTextContent("Orders support confirmed payment");
-  await user.click(screen.getByRole("button", { name: "Close assistant" }));
-  expect(close).toHaveBeenCalled();
-  rerender(<AppAgentDrawer {...props} open={false} />);
-  expect(hide).toHaveBeenCalledOnce();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  rerender(<AppAgentDrawer {...props} open />);
-  expect(
-    screen.getByRole("textbox", { name: "What would you like to change?" }),
-  ).toHaveValue("Add a welcome banner");
-  fireEvent(screen.getByRole("dialog"), new Event("cancel"));
-  expect(close).toHaveBeenCalledTimes(2);
-  rerender(
-    <AppAgentDrawer
-      {...props}
-      open
-      studio={{ ...studio, manifest: { ...studio.manifest, id: "other_app" } }}
-    />,
   );
-  expect(
-    screen.getByRole("textbox", { name: "What would you like to change?" }),
-  ).toHaveValue("");
-  show.mockRestore();
-  hide.mockRestore();
+  rerender(dock({ error: message }));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Orders support confirmed payment",
+  );
+  expect(prompt()).toHaveValue("Add a welcome banner");
+  await user.click(screen.getByRole("button", { name: "Close panel" }));
+  expect(close).toHaveBeenCalledOnce();
+  rerender(dock({ manifest: { ...studio.manifest, id: "other_app" } }));
+  expect(prompt()).toHaveValue("");
 });

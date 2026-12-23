@@ -156,23 +156,42 @@ describe("Studio transport", () => {
     vi.useFakeTimers();
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce(Response.json({ version: "0.6.1" }))
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({ ok: false });
+      .mockResolvedValue(new Response("", { status: 503 }));
     vi.stubGlobal("fetch", fetcher);
     const { result, unmount } = renderHook(useServerHealth);
     await act(async () => {});
-    expect(result.current).toBe(true);
+    expect(result.current).toEqual({
+      serverReady: true,
+      serverVersion: "0.6.1",
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
-    expect(result.current).toBe(false);
+    // The version stays readable while the server does not answer.
+    expect(result.current).toEqual({
+      serverReady: false,
+      serverVersion: "0.6.1",
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
-    expect(result.current).toBe(false);
+    expect(result.current.serverReady).toBe(false);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it("states no version when the health answer has none", async () => {
+    for (const body of ["{}", "null", "ready"]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(body)),
+      );
+      const { result, unmount } = renderHook(useServerHealth);
+      await waitFor(() => expect(result.current.serverReady).toBe(true));
+      expect(result.current.serverVersion).toBe("");
+      unmount();
+    }
   });
   it("ignores a late health reply after unmount", async () => {
     let reply!: (v: unknown) => void;
@@ -187,7 +206,7 @@ describe("Studio transport", () => {
     );
     const { unmount } = renderHook(useServerHealth);
     unmount();
-    await act(async () => reply({ ok: true }));
+    await act(async () => reply(Response.json({ version: "0.6.1" })));
   });
   it("ignores a late failed health reply after unmount", async () => {
     let reject!: (v: unknown) => void;

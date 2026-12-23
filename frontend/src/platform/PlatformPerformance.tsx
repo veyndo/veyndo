@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
 import {
   duration,
@@ -27,6 +28,7 @@ import { ResourceState, lightWord, windows } from "./PlatformOperations";
 
 function Routes({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
+    t = usePlatformText(),
     { number } = useLocale();
   const [filter, setFilter] = useState("");
   const m = usePlatformResource<RouteMetrics>(token, "/api/platform/metrics");
@@ -57,7 +59,7 @@ function Routes({ token }: { token: string }) {
             title={o("routes")}
             actions={
               <Button size="sm" tone="ghost" onClick={m.reload}>
-                {o("retry")}
+                {t("refresh")}
               </Button>
             }
           >

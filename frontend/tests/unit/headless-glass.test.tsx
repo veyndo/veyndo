@@ -81,7 +81,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     vi.useFakeTimers();
     try {
       fireEvent.click(
-        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+        screen.getByRole("button", { name: /^(Build the page|Seite bauen)$/ }),
       );
       await act(() => vi.advanceTimersByTimeAsync(0));
       expect(request).toHaveBeenCalledWith(
@@ -104,7 +104,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
 
       state = "queued";
       fireEvent.click(
-        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+        screen.getByRole("button", { name: /^(Build the page|Seite bauen)$/ }),
       );
       await act(() => vi.advanceTimersByTimeAsync(0));
       state = "verified";
@@ -141,7 +141,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
       target: { value: "retail@1.0.0" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+      screen.getByRole("button", { name: /^(Build the page|Seite bauen)$/ }),
     );
     const status = await screen.findByTestId("glass-quality-status");
     expect(status.textContent).toContain(expected);
@@ -183,7 +183,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     vi.useFakeTimers();
     try {
       fireEvent.click(
-        screen.getByRole("button", { name: /Build Signed|Signiertes/ }),
+        screen.getByRole("button", { name: /^(Build the page|Seite bauen)$/ }),
       );
       await act(() => vi.advanceTimersByTimeAsync(0));
       await act(() => vi.advanceTimersByTimeAsync(5000));
@@ -306,17 +306,30 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
       return {};
     });
 
-    render(
+    const { container } = render(
       <LocaleProvider>
         <ControlledWorkspaceRenderer request={request} />
+        <TrustedHostShell request={request} tenant="demo" mode="merchant" />
       </LocaleProvider>,
     );
 
     await waitFor(() =>
       expect(screen.getByText("Inspect ProjectLock")).toBeTruthy(),
     );
+    // A merchant reads what happens, not the names the parts have in the code.
+    for (const word of [
+      "EIS",
+      "DAG",
+      "CAS",
+      "LLM",
+      "ActionSpace",
+      "Host Shell",
+    ])
+      expect(container).not.toHaveTextContent(new RegExp(`\\b${word}\\b`));
     fireEvent.click(
-      screen.getByRole("button", { name: /Execute Verb|Verb ausführen/i }),
+      screen.getByRole("button", {
+        name: /^(Run this action|Aktion ausführen)$/,
+      }),
     );
     await waitFor(() =>
       expect(screen.getByTestId("controlled-receipt").textContent).toContain(
@@ -422,7 +435,9 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     )) as HTMLInputElement;
     fireEvent.change(qtyInput, { target: { value: "5" } });
     fireEvent.click(
-      screen.getByRole("button", { name: /Execute Verb|Verb ausführen/i }),
+      screen.getByRole("button", {
+        name: /^(Run this action|Aktion ausführen)$/,
+      }),
     );
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
@@ -506,7 +521,7 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     );
 
     const holder = render(view());
-    const run = { name: /Execute Verb|Verb ausführen/i };
+    const run = { name: /^(Run this action|Aktion ausführen)$/ };
     fireEvent.click(await screen.findByRole("button", run));
     const queue = await screen.findByTestId("mandate-queue");
     expect(queue.textContent).toContain("40,000.00");

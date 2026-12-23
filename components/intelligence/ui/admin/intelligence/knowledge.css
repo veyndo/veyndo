@@ -99,9 +99,10 @@
     min-height: 44px;
   }
 }
+/* At most three beside each other, and never narrower than their longest word. */
 .studio .knowledge-census {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(170px, 30%), 1fr));
   gap: 14px;
   margin: 24px 0;
 }
@@ -144,7 +145,7 @@
 }
 .studio .knowledge-how > div {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(170px, 28%), 1fr));
   gap: 28px;
   margin-top: 24px;
 }

@@ -39,7 +39,7 @@ export function useStudioController({
   const { w } = useWorkbenchText();
   const { x } = useConnectedText();
   const { locale, setLocale, t, date } = useLocale();
-  const serverReady = useServerHealth();
+  const { serverReady, serverVersion } = useServerHealth();
   const [access, setAccess] = useState<string[]>([]);
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [token, setToken] = useState(browserCredential);
@@ -357,6 +357,7 @@ export function useStudioController({
     t,
     date,
     serverReady,
+    serverVersion,
     tabLabel,
     nav,
     access,

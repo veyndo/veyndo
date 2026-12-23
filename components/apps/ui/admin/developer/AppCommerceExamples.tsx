@@ -93,7 +93,7 @@ export default function AppCommerceExamples({
           >
             <Stack gap="4">
               {result && (
-                <dl aria-label={b("result")}>
+                <dl className="app-facts" aria-label={b("result")}>
                   <dt>{b("expected")}</dt>
                   <dd>{decision(result.expected)}</dd>
                   <dt>{b("observed")}</dt>
@@ -171,8 +171,13 @@ export default function AppCommerceExamples({
                   }
                 />
               </details>
-              <fieldset>
-                <legend>{b("expected")}</legend>
+              <Card
+                as="div"
+                role="group"
+                aria-label={b("expected")}
+                level={4}
+                title={b("expected")}
+              >
                 <Stack gap="4">
                   <AmountField
                     label={b("adjustment")}
@@ -204,7 +209,7 @@ export default function AppCommerceExamples({
                     />
                   </Field>
                 </Stack>
-              </fieldset>
+              </Card>
               <Stack direction="row" wrap>
                 <Button
                   type="button"
@@ -217,21 +222,23 @@ export default function AppCommerceExamples({
           </Card>
         );
       })}
-      <Button
-        type="button"
-        disabled={!hooks.length || examples.length >= maxExamples}
-        onClick={() =>
-          save([
-            ...examples,
-            newCommerceExample(
-              hooks[0],
-              examples.map((e) => e.id),
-            ),
-          ])
-        }
-      >
-        {b("addSituation")}
-      </Button>
+      <Stack direction="row">
+        <Button
+          type="button"
+          disabled={!hooks.length || examples.length >= maxExamples}
+          onClick={() =>
+            save([
+              ...examples,
+              newCommerceExample(
+                hooks[0],
+                examples.map((e) => e.id),
+              ),
+            ])
+          }
+        >
+          {b("addSituation")}
+        </Button>
+      </Stack>
     </Stack>
   );
 }

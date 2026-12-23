@@ -1,5 +1,11 @@
 /** Menu and injection sites are the existing surfaces, with explicit action allowlists and live role scopes. */
-import { Field, Select } from "../../../../../frontend/src/kit/ui";
+import {
+  Button,
+  Checkbox,
+  Field,
+  Select,
+  Stack,
+} from "../../../../../frontend/src/kit/ui";
 import type {
   Manifest,
   Surface,
@@ -26,14 +32,14 @@ export default function AppMenuEditor({
       surfaces: surfaces.map((s) => (s.id === id ? { ...s, ...p } : s)),
     });
   return (
-    <section className="app-model-card">
+    <Stack as="section" gap="4" className="app-model-card">
       <h2>{a("menuEditor")}</h2>
       <p>{a("menuHint")}</p>
       {surfaces.map((s) => (
-        <article className="app-model-card" key={s.id}>
+        <Stack as="article" gap="4" className="app-model-card" key={s.id}>
           <header>
             <code>{s.id}</code>
-            <button
+            <Button
               type="button"
               onClick={() =>
                 onChange({
@@ -43,7 +49,7 @@ export default function AppMenuEditor({
               }
             >
               {a("delete")}
-            </button>
+            </Button>
           </header>
           <LocalizedField
             label={a("title")}
@@ -96,47 +102,47 @@ export default function AppMenuEditor({
           </Field>
           <div className="app-tool-grid">
             {manifest.actions?.map((x) => (
-              <label className="app-check" key={x.name}>
-                <input
-                  type="checkbox"
-                  checked={s.actions.includes(x.name)}
-                  onChange={(e) =>
-                    patch(s.id, {
-                      actions: e.target.checked
-                        ? [...s.actions, x.name]
-                        : s.actions.filter((n) => n !== x.name),
-                    })
-                  }
-                />
-                <code>{x.name}</code>
-              </label>
+              <Checkbox
+                key={x.name}
+                label={<code>{x.name}</code>}
+                checked={s.actions.includes(x.name)}
+                onChange={(e) =>
+                  patch(s.id, {
+                    actions: e.target.checked
+                      ? [...s.actions, x.name]
+                      : s.actions.filter((n) => n !== x.name),
+                  })
+                }
+              />
             ))}
           </div>
-        </article>
+        </Stack>
       ))}
-      <button
-        type="button"
-        disabled={!manifest.views?.length || surfaces.length >= 12}
-        onClick={() => {
-          const id =
-            "surface_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
-          onChange({
-            ...manifest,
-            surfaces: [
-              ...surfaces,
-              {
-                id,
-                location: "admin.navigation",
-                label: manifest.name,
-                uiPath: "native/" + manifest.views![0].id,
-                actions: [],
-              },
-            ],
-          });
-        }}
-      >
-        {a("addMenu")}
-      </button>
-    </section>
+      <Stack direction="row">
+        <Button
+          type="button"
+          disabled={!manifest.views?.length || surfaces.length >= 12}
+          onClick={() => {
+            const id =
+              "surface_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+            onChange({
+              ...manifest,
+              surfaces: [
+                ...surfaces,
+                {
+                  id,
+                  location: "admin.navigation",
+                  label: manifest.name,
+                  uiPath: "native/" + manifest.views![0].id,
+                  actions: [],
+                },
+              ],
+            });
+          }}
+        >
+          {a("addMenu")}
+        </Button>
+      </Stack>
+    </Stack>
   );
 }

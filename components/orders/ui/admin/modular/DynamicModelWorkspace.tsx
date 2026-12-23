@@ -1,17 +1,19 @@
 /** What the published offer of a business model promises, line by line, with the number of its records in the shop and the way to them. */
-import { Button } from "../../../../../frontend/src/kit/ui";
+import { Button, Card } from "../../../../../frontend/src/kit/ui";
 import { withQuery } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
 import type { StatedRelation } from "./RelationStates";
+import { usePromiseText } from "./promise-i18n";
 import { recordHeading } from "./record-columns";
 import {
   kindOfCommitment,
   type RecordKind,
   type RecordPage,
 } from "./record-lists";
+import "./modular.css";
 
 export type DynamicOfferLine = {
   lineId: string;
@@ -40,13 +42,6 @@ export type DynamicModelSummary = {
     lines?: DynamicOfferLine[];
   } | null;
 };
-
-function chargeLabel(line: DynamicOfferLine): string {
-  const parts = [line.charge];
-  if (line.period) parts.push(line.period);
-  if (line.timing) parts.push(line.timing);
-  return parts.join(" · ");
-}
 
 /** The exact number the list of these records has, or why there is none. It is never guessed as zero. */
 function RecordTotal({
@@ -96,6 +91,7 @@ export function DynamicModelWorkspace({
   onOpen?: (kind: RecordKind, model: string) => void;
 }) {
   const { m, modelName } = useModularText();
+  const { lineName, billing, resource } = usePromiseText();
   const lines = models.flatMap((model) =>
     model.offerPlan?.authority === "declared_model"
       ? (model.offerPlan.lines ?? [])
@@ -106,13 +102,16 @@ export function DynamicModelWorkspace({
       : [],
   );
   return (
-    <section className="panel" aria-label={m("workspaceHeading")}>
-      <h2>{m("workspaceHeading")}</h2>
+    <Card
+      level={2}
+      title={m("workspaceHeading")}
+      aria-label={m("workspaceHeading")}
+    >
       <p>{m("workspaceHint")}</p>
       {lines.length === 0 ? (
         <p>{m("workspaceEmpty")}</p>
       ) : (
-        <ul className="dynamic-model-workspace-grid">
+        <ul className="model-list">
           {lines.map(({ model, line }) => {
             const kind = kindOfCommitment(line.commitment);
             return (
@@ -122,42 +121,40 @@ export function DynamicModelWorkspace({
                 data-charge={line.charge}
               >
                 <strong>
-                  {models.length > 1
-                    ? `${modelName(model.id, model.title)}: ${line.lineId}`
-                    : line.lineId}
+                  {models.length > 1 && `${modelName(model.id, model.title)}: `}
+                  {lineName(line, model.offerPlan?.lines ?? [])}
                 </strong>
-                <div>
-                  <span>{m("workspaceCommitment")}: </span>
-                  <code>{line.commitment}</code>
-                </div>
-                <div>
-                  <span>{m("workspaceCharge")}: </span>
-                  <code>{chargeLabel(line)}</code>
-                </div>
-                {line.resourceType && (
-                  <div>
-                    <span>{m("workspaceResource")}: </span>
-                    <code>
-                      {line.resourceKey
-                        ? `${line.resourceType}:${line.resourceKey}`
-                        : line.resourceType}
-                    </code>
-                  </div>
-                )}
-                {line.requiresSlot && <div>{m("workspaceSlotRequired")}</div>}
-                <div>
-                  <span>{m(recordHeading[kind])}: </span>
-                  <strong>
-                    <RecordTotal
-                      kind={kind}
-                      model={model.id}
-                      request={request}
-                      changes={changes}
-                    />
-                  </strong>
-                </div>
+                <ul className="model-facts">
+                  <li>
+                    {m("workspaceCharge")}: <strong>{billing(line)}</strong>
+                  </li>
+                  {line.resourceType && (
+                    <li>
+                      {m("workspaceResource")}:{" "}
+                      <strong>
+                        {resource(line.resourceType, line.resourceKey)}
+                      </strong>
+                    </li>
+                  )}
+                  {line.requiresSlot && <li>{m("workspaceSlotRequired")}</li>}
+                  <li>
+                    {m(recordHeading[kind])}:{" "}
+                    <strong>
+                      <RecordTotal
+                        kind={kind}
+                        model={model.id}
+                        request={request}
+                        changes={changes}
+                      />
+                    </strong>
+                  </li>
+                </ul>
                 {onOpen && (
-                  <Button type="button" onClick={() => onOpen(kind, model.id)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => onOpen(kind, model.id)}
+                  >
                     {m("workspaceOpenRecords")}
                   </Button>
                 )}
@@ -166,6 +163,6 @@ export function DynamicModelWorkspace({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

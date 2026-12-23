@@ -97,12 +97,10 @@ export default function TakeOver({
         {words(offer.description, locale) && (
           <p>{words(offer.description, locale)}</p>
         )}
-        <dl>
+        <dl className="app-facts">
           {facts.map(([label, value]) => (
             <div key={label}>
-              <dt>
-                <small>{label}</small>
-              </dt>
+              <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}

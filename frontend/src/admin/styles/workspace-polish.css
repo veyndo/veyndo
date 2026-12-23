@@ -121,6 +121,7 @@ body:has(.studio) {
 .studio input:not([type="checkbox"]),
 .studio select {
   border-radius: 9px;
+  text-overflow: ellipsis; /* What is longer than its field says so. */
 }
 .studio :is(input, textarea, select):focus-visible {
   box-shadow: 0 0 0 4px

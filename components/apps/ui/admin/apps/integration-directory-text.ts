@@ -8,10 +8,10 @@ const words = {
     "Servicios e importaciones",
   ],
   intro: [
-    "Ten selected integration routes. Connections require provider configuration; a listed route does not mean it is connected.",
-    "Zehn ausgewählte Anbindungen. Verbindungen brauchen eine Anbieterkonfiguration; ein Eintrag bedeutet noch keine aktive Verbindung.",
-    "Dix intégrations choisies. Chaque connexion nécessite sa configuration ; une entrée ne signifie pas qu’elle est connectée.",
-    "Diez integraciones elegidas. Cada conexión requiere configuración; aparecer aquí no significa estar conectado.",
+    "{count} selected integration routes. Connections require provider configuration; a listed route does not mean it is connected.",
+    "{count} ausgewählte Anbindungen. Verbindungen brauchen eine Anbieterkonfiguration; ein Eintrag bedeutet noch keine aktive Verbindung.",
+    "{count} intégrations choisies. Chaque connexion nécessite sa configuration ; une entrée ne signifie pas qu’elle est connectée.",
+    "{count} integraciones elegidas. Cada conexión requiere configuración; aparecer aquí no significa estar conectado.",
   ],
   frontend: [
     "Headless frontend and explicit deployment requests",

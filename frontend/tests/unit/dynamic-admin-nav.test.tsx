@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { StudioContext } from "../../src/admin/shell/StudioContext";
+import StudioHeader from "../../src/admin/shell/StudioHeader";
 import StudioSidebar from "../../src/admin/shell/StudioSidebar";
 import {
   useStudioNavigation,
@@ -49,6 +50,7 @@ function Sidebar(props: {
   tab?: Tab;
   view?: string;
   ready?: boolean;
+  version?: string;
 }) {
   const { tabLabel } = useStudioNavigation();
   const studio = {
@@ -64,6 +66,7 @@ function Sidebar(props: {
     t: (key: string) => (key === "studio" ? "Veyndo Studio" : key),
     workspaceName: "Shop",
     conversations: [],
+    serverVersion: props.version ?? "",
   } as never;
   return (
     <StudioContext.Provider value={studio}>
@@ -100,7 +103,51 @@ beforeEach(() => {
   localStorage.setItem("rac-locale", "en-GB");
 });
 
+describe("StudioHeader", () => {
+  it("keeps the full name of the chosen sandbox within reach", () => {
+    const names = ["Live shop", "Home page test before Christmas"];
+    const studio = {
+      access: ["environments.read"],
+      auth: { active: true },
+      copilot: {},
+      environment: "e1",
+      environments: names.map((name, i) => ({ id: `e${i}`, name })),
+      t: String,
+      w: String,
+      x: String,
+      tabLabel: () => "Shop today",
+    } as never;
+    render(
+      <LocaleProvider>
+        <StudioContext.Provider value={studio}>
+          <StudioHeader />
+        </StudioContext.Provider>
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "environments" }),
+    ).toHaveAttribute("title", names[1]);
+  });
+});
+
 describe("StudioSidebar", () => {
+  it("states the version the server runs next to its source", () => {
+    const source = (version?: string) => {
+      const view = render(
+        <LocaleProvider>
+          <Sidebar access={owner} commitments={[]} version={version} />
+        </LocaleProvider>,
+      );
+      const text = within(view.container).getByRole("link", {
+        name: /^source/,
+      }).textContent;
+      view.unmount();
+      return text;
+    };
+    expect(source("0.6.1")).toBe("sourcev0.6.1");
+    expect(source()).toBe("source");
+  });
+
   it("shows the four fixed groups and no business group while no model is active", () => {
     expect(show({ access: owner, commitments: [] })).toEqual([
       [

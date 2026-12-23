@@ -140,7 +140,7 @@ another goal is open below it.*
 | Field | Meaning |
 | --- | --- |
 | What is measured | Payments minus refunds per visitor, or the share of visitors with a paid order |
-| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. A limit is judged from 20 orders on, unless an API client sets another number. The margin needs unit costs in the price boundaries; a refund lowers the sales of an order, its costs stay |
+| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. A limit is judged from 20 orders on, unless an API client sets another number. The margin needs unit costs under **AI boundaries**; a refund lowers the sales of an order, its costs stay |
 | Budget and amount per step | The ceiling of a [kernel mandate](kernel-authority.md) that belongs to this goal. Every start and every publication reserves the amount per step |
 | Deadline | At most two years ahead; after it no step starts |
 | Watch after publishing | Days in which a broken limit brings the layout before back |

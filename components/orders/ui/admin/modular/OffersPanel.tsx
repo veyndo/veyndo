@@ -2,6 +2,8 @@
 import { useState } from "react";
 import {
   Button,
+  Card,
+  Field,
   Notice,
   Stack,
   TextInput,
@@ -13,6 +15,7 @@ import type { TextMap } from "../../../../../frontend/src/shared/geography/geogr
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
 import { useOfferText } from "./offer-i18n";
+import { usePromiseText } from "./promise-i18n";
 import {
   changedTexts,
   useShopOffers,
@@ -20,6 +23,7 @@ import {
   type OfferLine,
   type ShopOffer,
 } from "./shop-offers";
+import "./modular.css";
 
 const states = {
   on_sale: "onSale",
@@ -41,6 +45,14 @@ const entered = (line: OfferLine) => ({
   days: line.accessTerms.days?.toString() ?? "",
   maxUses: line.accessTerms.maxUses?.toString() ?? "",
 });
+/** The version of the business model an offer sells. Its name, prices and access terms are counted apart from it. */
+const modelVersion = (offer: ShopOffer) =>
+  (
+    offer.versions.find((entry) => entry.version === offer.version) ??
+    offer.versions[0]
+  )?.model
+    .split("@")
+    .at(-1);
 const count = (value: string) => (value.trim() ? Number(value) : null);
 
 /** Only what differs from the version on sale; the server keeps everything else. */
@@ -80,6 +92,7 @@ export default function OffersPanel({
 }) {
   const { o } = useOfferText();
   const { modelName } = useModularText();
+  const { lineName } = usePromiseText();
   const { locale } = useLocale();
   const read = useShopOffers(request, changed);
   const [open, setOpen] = useState<{ id: string; draft: Draft }>();
@@ -88,7 +101,10 @@ export default function OffersPanel({
     tone: "positive" | "danger";
     text: string;
   }>();
-  const name = (offer: ShopOffer) => offer.name ?? modelName(offer.modelId);
+  const model = (offer: ShopOffer) =>
+    [modelName(offer.modelId), modelVersion(offer)].filter(Boolean).join(" ");
+  /** The name buyers read; an offer without one goes by its model and the version of it. */
+  const name = (offer: ShopOffer) => offer.name ?? model(offer);
 
   async function send(
     offer: ShopOffer,
@@ -171,47 +187,46 @@ export default function OffersPanel({
         {offer.lines.map((line) => {
           const value = draft.lines[line.lineId] ?? entered(line);
           return (
-            <fieldset key={line.lineId} className="field-row" disabled={busy}>
-              <legend>{line.lineId}</legend>
-              <label>
-                {o("priceProduct")}
-                <TextInput
-                  value={value.product}
-                  onChange={(event) =>
-                    set(line, { product: event.target.value })
-                  }
-                />
-              </label>
-              {line.commitment === "grant_access" && (
-                <>
-                  <label>
-                    {o("accessDays")}
-                    <TextInput
-                      type="number"
-                      min={1}
-                      value={value.days}
-                      onChange={(event) =>
-                        set(line, { days: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    {o("accessUses")}
-                    <TextInput
-                      type="number"
-                      min={1}
-                      value={value.maxUses}
-                      onChange={(event) =>
-                        set(line, { maxUses: event.target.value })
-                      }
-                    />
-                  </label>
-                </>
-              )}
+            <fieldset key={line.lineId} disabled={busy}>
+              <legend>{lineName(line, offer.lines)}</legend>
+              <div className="model-fields">
+                <Field label={o("priceProduct")}>
+                  <TextInput
+                    value={value.product}
+                    onChange={(event) =>
+                      set(line, { product: event.target.value })
+                    }
+                  />
+                </Field>
+                {line.commitment === "grant_access" && (
+                  <>
+                    <Field label={o("accessDays")}>
+                      <TextInput
+                        type="number"
+                        min={1}
+                        value={value.days}
+                        onChange={(event) =>
+                          set(line, { days: event.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field label={o("accessUses")}>
+                      <TextInput
+                        type="number"
+                        min={1}
+                        value={value.maxUses}
+                        onChange={(event) =>
+                          set(line, { maxUses: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </>
+                )}
+              </div>
             </fieldset>
           );
         })}
-        <Stack direction="row" gap="2">
+        <Stack direction="row" gap="3" wrap>
           <Button type="submit" tone="primary" disabled={busy || nothing}>
             {o("publishVersion", {
               version: Math.max(...offer.versions.map((v) => v.version), 1) + 1,
@@ -227,8 +242,7 @@ export default function OffersPanel({
 
   const offers = read.data?.offers ?? [];
   return (
-    <section className="panel" aria-label={o("offers")}>
-      <h2>{o("offers")}</h2>
+    <Card level={2} title={o("offers")} aria-label={o("offers")}>
       <p>{o("offersHint")}</p>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {read.status === "error" && (
@@ -244,40 +258,47 @@ export default function OffersPanel({
         </Notice>
       )}
       {read.data && !offers.length && <p>{o("offersEmpty")}</p>}
-      <ul>
+      <ul className="model-list">
         {offers.map((offer) => {
           const selling = offer.state !== "withdrawn";
           const step = (key: "change" | "withdraw" | "sellAgain") => ({
             children: o(key),
-            "aria-label": o("about", { step: o(key), offer: offer.id }),
+            "aria-label": o("about", { step: o(key), offer: name(offer) }),
           });
           return (
             <li key={offer.id} aria-label={offer.id}>
-              <strong>{name(offer)}</strong> <code>{offer.id}</code>{" "}
-              <span className="agent-grid-tag">{o(states[offer.state])}</span>{" "}
-              {offer.state === "replaced" && <>{o("replacedHint")} </>}
-              <small>
-                {offer.versions.length
-                  ? o("version", {
+              <div className="model-list-row">
+                <strong>{name(offer)}</strong>
+                {offer.name && <small>{model(offer)}</small>}
+                <span className="agent-grid-tag">{o(states[offer.state])}</span>
+                {offer.unitMinor !== null && offer.currency && (
+                  <strong>
+                    {formatMinorUnits(offer.unitMinor, offer.currency, locale)}
+                  </strong>
+                )}
+                {offer.versions.length > 1 && (
+                  <small>
+                    {o("version", {
                       version: offer.version,
                       count: offer.versions.length,
-                    })
-                  : o("firstVersion")}
-                {offer.unitMinor !== null &&
-                  offer.currency &&
-                  ` · ${formatMinorUnits(offer.unitMinor, offer.currency, locale)}`}
-              </small>
+                    })}
+                  </small>
+                )}
+              </div>
               {offer.description && <p>{offer.description}</p>}
-              <ul>
+              {offer.state === "replaced" && <p>{o("replacedHint")}</p>}
+              <ul className="model-facts">
                 {offer.lines.map((line) => (
                   <li key={line.lineId}>
-                    {line.lineId}:{" "}
-                    {line.product ??
-                      o(
-                        line.resourceType === "catalog_product"
-                          ? "chosenProduct"
-                          : "noProduct",
-                      )}
+                    {lineName(line, offer.lines)}:{" "}
+                    <strong>
+                      {line.product ??
+                        o(
+                          line.resourceType === "catalog_product"
+                            ? "chosenProduct"
+                            : "noProduct",
+                        )}
+                    </strong>
                     {line.accessTerms.days !== null &&
                       ` · ${o("daysOfAccess", { days: line.accessTerms.days })}`}
                     {line.accessTerms.maxUses !== null &&
@@ -325,6 +346,6 @@ export default function OffersPanel({
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }

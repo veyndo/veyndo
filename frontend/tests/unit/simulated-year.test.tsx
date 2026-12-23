@@ -386,13 +386,73 @@ it("starts a year with the assumptions a person stated and shows how far it is u
   });
   expect(body.assumptions[1]).toEqual(assumptions[1]);
   expect(
-    await screen.findByText(
-      /day 5, 6 customers came, 4 ordered, 2 were refused/,
-    ),
+    await screen.findByText(/day 5\. Customers: 6, orders: 4, refused: 2/),
   ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Stop" }));
   expect(await screen.findByText("Stopped")).toBeVisible();
   expect(await screen.findByText(/did not run to its end/)).toBeVisible();
+});
+
+it.each([
+  [
+    "en-GB",
+    "A year",
+    "1 piece at €90.00",
+    "€5.00 a month for use with 1 hour, then €1.50 each",
+    "hours a day",
+  ],
+  [
+    "de-DE",
+    "Ein Jahr",
+    "1 Stück zu 90,00 €",
+    "5,00 € im Monat für Nutzung mit 1 Stunde, danach je 1,50 €",
+    "Stunden am Tag",
+  ],
+  [
+    "fr-FR",
+    "Une année",
+    "1 pièce à 90,00 €",
+    "5,00 € par mois pour l’usage avec 1 heure, puis 1,50 € l’unité",
+    "heures par jour",
+  ],
+  [
+    "es-ES",
+    "Un año",
+    "1 unidad a 90,00 €",
+    "5,00 € al mes por el uso con 1 hora, después 1,50 € por unidad",
+    "horas al día",
+  ],
+])(
+  "counts one piece and one hour as one in %s",
+  async (locale, tab, pieces, use, measured) => {
+    localStorage.setItem("rac-locale", locale);
+    const single = {
+      ...offer,
+      loan: { ...offer.loan, capacity: 1 },
+      usage: { ...offer.usage, includedUnits: 1 },
+    };
+    planned = { ...plan, offers: [{ ...plan.offers[0]!, offer: single }] };
+    await show(tab);
+    const shown = () => document.body.textContent!.replace(/\s/g, " ");
+    await waitFor(() => expect(shown()).toContain(pieces));
+    expect(shown()).toContain(use);
+    expect(shown()).toContain(measured);
+  },
+);
+
+it("keeps the word of the merchant for a unit no language spells out", async () => {
+  planned = {
+    ...plan,
+    offers: [
+      {
+        ...plan.offers[0]!,
+        offer: { ...offer, usage: { ...offer.usage, unit: "kWh" } },
+      },
+    ],
+  };
+  await show();
+  expect(await screen.findByText(/for use with 20 kWh, then/)).toBeVisible();
+  expect(screen.getByText(/6 pieces at €90\.00 each/)).toBeVisible();
 });
 
 it("asks for fewer bookings than a year can hold", async () => {
@@ -447,7 +507,7 @@ it("keeps calculated figures and assumptions apart, and every figure opens its r
     "Due back 31 Jan 2031, came back 3 Feb 2031",
   );
   expect(booking).toHaveTextContent("Marked as late on 1 Feb 2031");
-  expect(booking).toHaveTextContent("2031-01: 48 hour, €47.00");
+  expect(booking).toHaveTextContent("2031-01: 48 hours, €47.00");
   expect(screen.queryByText(/Insufficient capacity/)).toBeNull();
   // The settings of a run can be started again.
   await user.click(
@@ -480,7 +540,7 @@ it("lays the years of two sandboxes beside each other", async () => {
   expect(screen.getByRole("row", { name: /^Pieces 6 3/ })).toBeVisible();
   expect(
     screen.getByText(
-      "The sandboxes are set up differently. The same customers came to both. 3 bookings went differently.",
+      "The sandboxes are set up differently. The same customers came to both. Bookings that went differently: 3.",
     ),
   ).toBeVisible();
   expect(

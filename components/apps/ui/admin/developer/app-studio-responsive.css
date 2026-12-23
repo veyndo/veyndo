@@ -8,7 +8,7 @@
     grid-template-columns: 145px minmax(0, 1fr);
   }
   .app-field-row {
-    grid-template-columns: 1fr 1fr 130px;
+    grid-template-columns: 1fr 1fr 130px 32px;
   }
   .app-field-flags {
     grid-template-columns: repeat(3, auto);
@@ -85,7 +85,10 @@
     grid-template-columns: 1fr;
   }
   .app-field-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .app-field-row > :not(:first-child, .app-icon-button) {
+    grid-column: 1 / -1;
   }
   .app-field-flags {
     grid-column: auto;

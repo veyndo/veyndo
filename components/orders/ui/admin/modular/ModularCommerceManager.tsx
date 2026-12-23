@@ -1,6 +1,18 @@
 /** The business-model workspace: the records of the shop per kind, what each model promises, and composing, previewing and publishing models. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Notice,
+  Select,
+  Stack,
+  TextInput,
+} from "../../../../../frontend/src/kit/ui";
+import { minorUnitDigits } from "../../../../../frontend/src/kit/api";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { typedAmount } from "../../../../../frontend/src/shared/money/typed-values";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import {
@@ -17,11 +29,20 @@ import {
 import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
+  type DynamicOfferLine,
 } from "./DynamicModelWorkspace";
 import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
 import RelationStates from "./RelationStates";
 import { useRelationText } from "./relation-i18n";
 import { recordKinds, type OverviewData } from "./business-overview";
+import { usePromiseText } from "./promise-i18n";
+import {
+  isAmount,
+  publishedTariff,
+  TARIFF_FIELDS,
+  unusable,
+  type TariffDraft,
+} from "./tariff-draft";
 import OffersPanel from "./OffersPanel";
 import { useOfferText } from "./offer-i18n";
 import { newTexts, useShopOffers } from "./shop-offers";
@@ -38,6 +59,7 @@ import {
   planReasons,
   type PlanReason,
 } from "./PlanReasons";
+import "./modular.css";
 
 const PROFILES: ProfileOptionId[] = [
   "physical-goods",
@@ -83,7 +105,7 @@ type DesignView = {
     rhythm: string;
     tokens: { displayFont: string; contrastRatioBody: number };
   }>;
-  audits: Array<{ passed: boolean; openDecisions: string[] }>;
+  audits: Array<{ passed: boolean; findings?: string[] }>;
 };
 
 /** The records the operations of a task work with. */
@@ -98,33 +120,6 @@ const kindsOfOperations: [string, RecordKind][] = [
 ];
 const kindOfOperation = (operation: string) =>
   kindsOfOperations.find(([prefix]) => operation.startsWith(prefix))?.[1];
-
-const TARIFF_FIELDS = [
-  "tariffUnit",
-  "tariffBase",
-  "tariffIncluded",
-  "tariffPrice",
-  "tariffCap",
-] as const;
-type TariffDraft = Partial<Record<(typeof TARIFF_FIELDS)[number], string>>;
-
-/** The tariff to publish for a usage line, or nothing while no field is filled. The server checks what it states. */
-function publishedTariff(draft?: TariffDraft) {
-  const stated = (field: (typeof TARIFF_FIELDS)[number]) =>
-    draft?.[field]?.trim() || undefined;
-  if (!TARIFF_FIELDS.some(stated)) return undefined;
-  const amount = (field: (typeof TARIFF_FIELDS)[number]) => {
-    const value = stated(field);
-    return value === undefined ? undefined : Number(value);
-  };
-  return {
-    unit: stated("tariffUnit"),
-    baseMinor: amount("tariffBase"),
-    includedUnits: amount("tariffIncluded"),
-    minorPerUnit: amount("tariffPrice"),
-    capMinor: amount("tariffCap"),
-  };
-}
 
 /** How often a usage line is billed, with the word for each. Without one the merchant closes its periods. */
 const BILLING_PERIODS = [
@@ -157,10 +152,11 @@ export default function ModularCommerceManager({
   /** Opens the list of a kind of record, for one model when it is named. */
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
-  const { m, profileName, channelName } = useModularText();
+  const { m, profileName, channelName, modelName: named } = useModularText();
   const { t } = useRelationText();
   const { o } = useOfferText();
   const { r } = useRecordText();
+  const { promise, lineName } = usePromiseText();
   const { number } = useLocale();
   const [profile, setProfile] = useState<string>(
     focusedModelId ?? "physical-goods",
@@ -232,15 +228,31 @@ export default function ModularCommerceManager({
   const languages = useShopOffers(request, published, !!settings).data;
   const modelLines = (id: string) =>
     modelsList.find((m) => m.id === id)?.offerPlan?.lines ?? [];
+  const metered = selection.flatMap((id) =>
+    modelLines(id)
+      .filter((line) => line.charge === "usage")
+      .map((line) => ({ id, line })),
+  );
+  // The server prices a tariff in the currency the shop calculates in, like its products.
+  const money = useRead<{ baseCurrency?: string }>(
+    request,
+    metered.length ? "/store-api/currencies" : null,
+  );
+  const currency = money.data?.baseCurrency ?? "";
   const capacityLines = (id: string) =>
     modelsList
       .find((model) => model.id === id)
       ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
     [];
   const modelName = (id: string) =>
-    PROFILES.includes(id as ProfileOptionId)
-      ? profileName(id as ProfileOptionId)
-      : (modelsList.find((item) => item.id === id)?.title ?? id);
+    named(id, modelsList.find((item) => item.id === id)?.title);
+  /** A line of a chosen model: whose it is and what it promises. */
+  const lineLabel = (id: string, line: DynamicOfferLine) =>
+    `${modelName(id)} · ${lineName(line, modelLines(id))}`;
+  const unusableTariff = metered.some(
+    ({ id, line }) =>
+      unusable(tariffs[id + ":" + line.lineId], currency).length > 0,
+  );
   const selected = modelsList.find((item) => item.id === profile);
   const translations = newTexts(texts);
   const composition = {
@@ -261,7 +273,10 @@ export default function ModularCommerceManager({
       ),
       tariffs: Object.fromEntries(
         modelLines(id).flatMap((line) => {
-          const tariff = publishedTariff(tariffs[id + ":" + line.lineId]);
+          const tariff = publishedTariff(
+            tariffs[id + ":" + line.lineId],
+            currency,
+          );
           return tariff ? [[line.lineId, tariff]] : [];
         }),
       ),
@@ -341,18 +356,25 @@ export default function ModularCommerceManager({
       )}
 
       {overview && (
-        <section className="panel" aria-label={m("overviewHeading")}>
-          <h2>{m("overviewHeading")}</h2>
+        <Card
+          level={2}
+          title={m("overviewHeading")}
+          aria-label={m("overviewHeading")}
+        >
           <p>{m("overviewHint")}</p>
-          <ul>
+          <ul className="model-list">
             {recordKinds.map((kind) => {
               const total = overview.totals[kind];
               return (
-                <li key={kind}>
-                  {m(recordHeading[kind])}:{" "}
-                  <strong>
-                    {total === undefined ? m("recordsWithheld") : number(total)}
-                  </strong>{" "}
+                <li key={kind} className="model-list-row">
+                  <span>
+                    {m(recordHeading[kind])}:{" "}
+                    <strong>
+                      {total === undefined
+                        ? m("recordsWithheld")
+                        : number(total)}
+                    </strong>
+                  </span>
                   {total !== undefined && onOpenRecords && (
                     <Button
                       type="button"
@@ -370,16 +392,12 @@ export default function ModularCommerceManager({
               );
             })}
           </ul>
-        </section>
+        </Card>
       )}
 
       {/* The longest name of a model may not make the page wider than a phone. */}
-      <section
-        className="panel"
-        style={{ minWidth: 0 }}
-        aria-label={m("profileLabel")}
-      >
-        <div className="field-row">
+      <Card style={{ minWidth: 0 }} aria-label={m("profileLabel")}>
+        <div className="workbench-row">
           <label>
             <span>{m("profileLabel")}</span>
             <select
@@ -462,7 +480,7 @@ export default function ModularCommerceManager({
           </Button>
         </div>
 
-        <div className="field-row">
+        <div className="workbench-row">
           <label>
             <span>{m("searchQueryLabel")}</span>
             <TextInput
@@ -486,6 +504,9 @@ export default function ModularCommerceManager({
           >
             {m("discoverTools")}
           </Button>
+        </div>
+
+        <div className="workbench-row">
           <label>
             <span>{m("brandLabel")}</span>
             <TextInput
@@ -511,12 +532,11 @@ export default function ModularCommerceManager({
             {m("previewDesign")}
           </Button>
         </div>
-      </section>
+      </Card>
 
-      <section className="panel" aria-label={m("composeTitle")}>
-        <h2>{m("composeTitle")}</h2>
+      <Card level={2} title={m("composeTitle")} aria-label={m("composeTitle")}>
         <p>{m("composeHint")}</p>
-        <div className="dynamic-model-workspace-grid">
+        <ul className="model-list">
           {modelsList
             .filter(
               (item) =>
@@ -525,9 +545,23 @@ export default function ModularCommerceManager({
                 item.offerPlan.lines?.length,
             )
             .map((item) => (
-              <label key={item.id}>
-                <input
-                  type="checkbox"
+              <li key={item.id}>
+                <Checkbox
+                  className="model-choice"
+                  label={
+                    <>
+                      {modelName(item.id)} · {item.version}{" "}
+                      <small className="grid-secondary">
+                        {[
+                          ...new Set(
+                            item.offerPlan?.lines?.map((line) =>
+                              promise(line.commitment),
+                            ),
+                          ),
+                        ].join(" · ")}
+                      </small>
+                    </>
+                  }
                   checked={selection.includes(item.id)}
                   disabled={busy}
                   onChange={(e) =>
@@ -538,103 +572,145 @@ export default function ModularCommerceManager({
                     )
                   }
                 />
-                {modelName(item.id)} · {item.version}
-                <small>
-                  {item.offerPlan?.lines
-                    ?.map((line) => line.commitment)
-                    .join(" + ")}
-                </small>
-              </label>
+              </li>
             ))}
-        </div>
-        {selection.map((id) =>
-          modelLines(id).map((line) => {
-            const key = id + ":" + line.lineId;
-            return (
-              <label key={key}>
-                {m("composeProduct")} · {key}
-                <TextInput
-                  value={priceProducts[key] ?? ""}
-                  onChange={(event) =>
-                    setPriceProducts({
-                      ...priceProducts,
-                      [key]: event.target.value,
-                    })
-                  }
-                />
-              </label>
-            );
-          }),
-        )}
-        {selection.map((id) =>
-          modelLines(id)
-            .filter((line) => line.charge === "usage")
-            .map((line) => {
-              const key = id + ":" + line.lineId;
-              return (
-                <fieldset key={key} className="field-row">
-                  <legend>
-                    {m("composeTariff")} · {key}
-                  </legend>
-                  <p>{m("composeTariffHint")}</p>
-                  {TARIFF_FIELDS.map((field) => (
-                    <label key={field}>
-                      {m(field)}
+        </ul>
+        {selection.length > 0 && (
+          <fieldset>
+            <legend>{m("composeProduct")}</legend>
+            <div className="model-fields">
+              {selection.map((id) =>
+                modelLines(id).map((line) => {
+                  const key = id + ":" + line.lineId;
+                  return (
+                    <Field key={key} label={lineLabel(id, line)}>
                       <TextInput
-                        type={field === "tariffUnit" ? "text" : "number"}
-                        min={field === "tariffUnit" ? undefined : 0}
-                        value={tariffs[key]?.[field] ?? ""}
+                        value={priceProducts[key] ?? ""}
                         onChange={(event) =>
-                          setTariffs({
-                            ...tariffs,
-                            [key]: {
-                              ...tariffs[key],
-                              [field]: event.target.value,
-                            },
+                          setPriceProducts({
+                            ...priceProducts,
+                            [key]: event.target.value,
                           })
                         }
                       />
-                    </label>
-                  ))}
-                  <label>
-                    {m("billedPeriod")}
-                    <select
-                      value={billingPeriods[key] ?? ""}
+                    </Field>
+                  );
+                }),
+              )}
+            </div>
+          </fieldset>
+        )}
+        {metered.map(({ id, line }) => {
+          const key = id + ":" + line.lineId;
+          const wrong = unusable(tariffs[key], currency);
+          return (
+            <fieldset key={key} className="model-group" disabled={!currency}>
+              <legend>
+                {m("composeTariff")} · {lineLabel(id, line)}
+              </legend>
+              {money.status === "error" && (
+                <Notice
+                  tone="danger"
+                  action={
+                    <Button type="button" onClick={() => void money.refetch()}>
+                      {m("retry")}
+                    </Button>
+                  }
+                >
+                  {m("currencyUnread")}
+                </Notice>
+              )}
+              {currency && <p>{m("composeTariffHint", { currency })}</p>}
+              <div className="model-fields">
+                {TARIFF_FIELDS.map((field) => (
+                  <Field
+                    key={field}
+                    label={
+                      isAmount(field) && currency
+                        ? `${m(field)} (${currency})`
+                        : m(field)
+                    }
+                    error={
+                      wrong.includes(field) &&
+                      (isAmount(field)
+                        ? m("tariffAmountInvalid", {
+                            currency,
+                            example: typedAmount(
+                              1250,
+                              minorUnitDigits(currency),
+                            ),
+                          })
+                        : m("tariffCountInvalid"))
+                    }
+                  >
+                    <TextInput
+                      inputMode={
+                        field === "tariffUnit"
+                          ? undefined
+                          : isAmount(field)
+                            ? "decimal"
+                            : "numeric"
+                      }
+                      value={tariffs[key]?.[field] ?? ""}
                       onChange={(event) =>
-                        setBillingPeriods({
-                          ...billingPeriods,
-                          [key]: event.target.value,
+                        setTariffs({
+                          ...tariffs,
+                          [key]: {
+                            ...tariffs[key],
+                            [field]: event.target.value,
+                          },
                         })
                       }
-                    >
-                      <option value="">{m("billedByHand")}</option>
-                      {BILLING_PERIODS.map(([period, word]) => (
-                        <option key={period} value={period}>
-                          {m(word)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </fieldset>
-              );
-            }),
-        )}
-        {selection.map((id) =>
-          capacityLines(id).map((line) => {
-            const key = id + ":" + line.lineId;
-            return (
-              <label key={key}>
-                {m("composeResource")} · {key}
-                <TextInput
-                  value={bindings[key] ?? ""}
-                  placeholder={line.resourceKey ?? id}
-                  onChange={(event) =>
-                    setBindings({ ...bindings, [key]: event.target.value })
-                  }
-                />
-              </label>
-            );
-          }),
+                    />
+                  </Field>
+                ))}
+                <Field label={m("billedPeriod")}>
+                  <Select
+                    value={billingPeriods[key] ?? ""}
+                    onChange={(event) =>
+                      setBillingPeriods({
+                        ...billingPeriods,
+                        [key]: event.target.value,
+                      })
+                    }
+                  >
+                    <option value="">{m("billedByHand")}</option>
+                    {BILLING_PERIODS.map(([period, word]) => (
+                      <option key={period} value={period}>
+                        {m(word)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+            </fieldset>
+          );
+        })}
+        {selection.some((id) => capacityLines(id).length > 0) && (
+          <fieldset>
+            <legend>{m("composeResource")}</legend>
+            <div className="model-fields">
+              {selection.map((id) =>
+                capacityLines(id).map((line) => {
+                  const key = id + ":" + line.lineId;
+                  return (
+                    <Field key={key} label={lineLabel(id, line)}>
+                      <TextInput
+                        value={bindings[key] ?? ""}
+                        placeholder={line.resourceKey ?? id}
+                        onChange={(event) =>
+                          setBindings({
+                            ...bindings,
+                            [key]: event.target.value,
+                          })
+                        }
+                      />
+                    </Field>
+                  );
+                }),
+              )}
+            </div>
+          </fieldset>
         )}
         {selection.length > 0 && (
           <AppBindings
@@ -669,7 +745,7 @@ export default function ModularCommerceManager({
             />
           </fieldset>
         )}
-        <div className="field-row">
+        <div className="workbench-row">
           <label>
             {m("composeId")}
             <TextInput
@@ -689,6 +765,7 @@ export default function ModularCommerceManager({
             disabled={
               busy ||
               !selection.length ||
+              unusableTariff ||
               !/^[a-z0-9][a-z0-9_.-]*$/.test(compositionId) ||
               !compositionVersion
             }
@@ -707,7 +784,7 @@ export default function ModularCommerceManager({
           </Button>
         </div>
         {preview && (
-          <div>
+          <Stack gap="4">
             <NotOffered operations={preview.missingBindings} />
             {preview.surfaces.map((surface) => (
               <details key={surface.channel}>
@@ -751,6 +828,8 @@ export default function ModularCommerceManager({
                     setBindings({});
                     setBoundApps([]);
                     setPriceProducts({});
+                    setTariffs({});
+                    setBillingPeriods({});
                     setRelations([]);
                     setTexts({});
                     setReview(undefined);
@@ -760,27 +839,29 @@ export default function ModularCommerceManager({
             >
               {m("composeSave")}
             </Button>
-          </div>
+          </Stack>
         )}
-      </section>
+      </Card>
 
-      <section className="panel" aria-label={m("customJsonHeading")}>
-        <h2>{m("customJsonHeading")}</h2>
-        <div className="field-row">
-          <label style={{ width: "100%" }}>
+      <Card
+        level={2}
+        title={m("customJsonHeading")}
+        aria-label={m("customJsonHeading")}
+      >
+        <Stack gap="4">
+          <label>
             <span>{m("customJsonLabel")}</span>
             <textarea
               rows={8}
               value={customJson}
               onChange={(e) => setCustomJson(e.target.value)}
-              style={{ width: "100%", fontFamily: "monospace" }}
+              style={{ fontFamily: "monospace" }}
             />
           </label>
-        </div>
-        <div className="field-row">
           <Button
             type="button"
             tone="secondary"
+            style={{ alignSelf: "flex-start" }}
             disabled={busy || !customJson.trim()}
             onClick={() =>
               run(
@@ -808,8 +889,8 @@ export default function ModularCommerceManager({
           >
             {m("compileCustomBtn")}
           </Button>
-        </div>
-      </section>
+        </Stack>
+      </Card>
 
       {settings && (
         <WriteAuthorityPanel request={request} canWrite={settings.write} />
@@ -835,16 +916,25 @@ export default function ModularCommerceManager({
       )}
 
       {overview && overview.models.length > 0 && (
-        <section className="panel" aria-label={m("modelsHeading")}>
-          <h2>{m("modelsHeading")}</h2>
-          <ul>
+        <Card
+          level={2}
+          title={m("modelsHeading")}
+          aria-label={m("modelsHeading")}
+        >
+          <ul className="model-list">
             {overview.models.map((mod) => (
-              <li key={`${mod.modelId}@${mod.version}`}>
-                <strong>{modelName(mod.modelId)}</strong>
-                {modelName(mod.modelId) !== mod.modelId && ` ${mod.modelId}`}@
-                {mod.version} · <code>{mod.compiledDigest.slice(0, 12)}</code>{" "}
+              <li
+                key={`${mod.modelId}@${mod.version}`}
+                className="model-list-row"
+              >
+                <span>
+                  <strong>{modelName(mod.modelId)}</strong>
+                  {modelName(mod.modelId) !== mod.modelId && ` ${mod.modelId}`}@
+                  {mod.version} · <code>{mod.compiledDigest.slice(0, 12)}</code>
+                </span>
                 <Button
                   type="button"
+                  size="sm"
                   tone="secondary"
                   onClick={() => focusModel(mod.modelId)}
                 >
@@ -853,13 +943,16 @@ export default function ModularCommerceManager({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
 
       {tasks && (
-        <section className="panel" aria-label={m("tasksHeading")}>
-          <h2>{m("tasksHeading")}</h2>
-          <ul>
+        <Card
+          level={2}
+          title={m("tasksHeading")}
+          aria-label={m("tasksHeading")}
+        >
+          <ul className="model-list">
             {tasks.tasks.map((task) => {
               const title = task.goal ?? task.id;
               const mod = task.capability ?? task.module ?? "";
@@ -867,14 +960,16 @@ export default function ModularCommerceManager({
               const actions = task.actions ?? [];
               return (
                 <li key={task.id}>
-                  <strong>{title}</strong> · {mod} ({badge})
+                  <span>
+                    <strong>{title}</strong> · {mod} ({badge})
+                  </span>
                   {actions.length > 0 && (
-                    <span className="field-row">
+                    <span className="model-list-row">
                       {actions.map((act) => {
                         const kind = kindOfOperation(act.operation);
                         return (
-                          <span key={act.id}>
-                            <code>{act.operation}</code>{" "}
+                          <span key={act.id} className="model-list-row">
+                            <code>{act.operation}</code>
                             {kind && onOpenRecords && (
                               <Button
                                 type="button"
@@ -897,36 +992,49 @@ export default function ModularCommerceManager({
               );
             })}
           </ul>
-        </section>
+        </Card>
       )}
 
       {tools && (
-        <section className="panel" aria-label={m("toolsHeading")}>
-          <h2>{m("toolsHeading")}</h2>
-          <ul>
+        <Card
+          level={2}
+          title={m("toolsHeading")}
+          aria-label={m("toolsHeading")}
+        >
+          <ul className="model-list">
             {tools.tools.map((tool) => (
               <li key={tool.name}>
                 <code>{tool.name}</code>
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
 
       {design && (
-        <section className="panel" aria-label={m("designHeading")}>
-          <h2>{m("designHeading")}</h2>
-          <ul>
+        <Card
+          level={2}
+          title={m("designHeading")}
+          aria-label={m("designHeading")}
+        >
+          <ul className="model-list">
             {design.directions.map((dir, i) => (
               <li key={dir.id}>
-                <strong>{dir.label}</strong> ({dir.rhythm} ·{" "}
-                {dir.tokens.displayFont} ·{" "}
-                {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
-                {design.audits[i]?.passed ? m("statusReady") : m("statusBusy")}
+                <span>
+                  <strong>{dir.label}</strong> ({dir.rhythm} ·{" "}
+                  {dir.tokens.displayFont} ·{" "}
+                  {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
+                  {m(design.audits[i]?.passed ? "statusReady" : "statusFailed")}
+                </span>
+                {design.audits[i]?.findings?.map((finding) => (
+                  <small key={finding}>
+                    <code>{finding}</code>
+                  </small>
+                ))}
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
 
       <ControlledWorkspaceRenderer

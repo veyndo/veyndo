@@ -112,7 +112,7 @@ assumptions with every result:
 - Sales cannot exceed the stock, and there is no restocking.
 - Only the base gross price counts. Promotions, customer-group and quantity
   prices, shipping, fees and returns are not included.
-- Margin needs the unit cost from the product's AI price corridor. Without it,
+- Margin needs the unit cost from the product under **AI boundaries**. Without it,
   margin is shown as **Not projected**.
 
 A product without sales in the window shows **No sales recorded** and no revenue
@@ -123,7 +123,7 @@ the twin does not read them either and says so.
 
 | Rule | Checks | Effect |
 | --- | --- | --- |
-| AI price guardrails | Corridor minimum and maximum, minimum margin, maximum discount, price lock, availability, corridor currency | Blocking |
+| AI boundaries | Corridor minimum and maximum, minimum margin, maximum discount, price lock, availability, corridor currency | Blocking |
 | Current product version | The product has not changed since the agent planned | Blocking |
 | Price indication | A list price that no longer shows a reduction; a reduction shown without the lowest price of the last 30 days | Warning |
 

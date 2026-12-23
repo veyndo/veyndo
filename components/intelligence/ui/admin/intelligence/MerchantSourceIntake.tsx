@@ -26,7 +26,7 @@ export default function MerchantSourceIntake({
   return (
     <dialog
       ref={dialog}
-      className="studio app-agent-drawer"
+      className="studio"
       onCancel={onClose}
       aria-label={t(guidance ? "guidance" : "source")}
     >

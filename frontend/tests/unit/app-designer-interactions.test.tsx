@@ -173,6 +173,52 @@ it("a debug breakpoint stops before the gateway call, then Continue resumes its 
   );
 });
 
+it("numbers each step of the execution log once, with the number a breakpoint takes", async () => {
+  const m = template();
+  const literal = (value: unknown) => ({ kind: "literal" as const, value });
+  m.views![0].blocks = [
+    {
+      id: "go",
+      kind: "button",
+      title: { en: "Run callback" },
+      handlers: {
+        click: [
+          {
+            op: "if",
+            left: literal(1),
+            right: literal(1),
+            compare: "eq",
+            then: [{ op: "call", action: "save_guides", input: literal({}) }],
+          },
+        ],
+      },
+    },
+  ];
+  render(
+    <NativeAppView
+      app={m.id}
+      native={{ view: m.views![0], entities: m.entities }}
+      request={vi.fn(async () => ({ revision: 1 }))}
+      allowedActions={["save_guides"]}
+      debug
+    />,
+    { wrapper: LocaleProvider },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Run callback" }));
+  const call = await screen.findByText("call save_guides");
+  const steps = [...call.closest("ol")!.querySelectorAll("li")];
+  expect(steps.map((step) => [step.value, step.textContent!.trim()])).toEqual([
+    [1, "if"],
+    // Reading the two values of the condition counts as well.
+    [4, "call save_guides"],
+  ]);
+  expect(
+    screen
+      .getByRole("checkbox", { name: "Pause before each instruction" })
+      .closest(".vy-check"),
+  ).not.toBeNull();
+});
+
 it("finished export reads private bytes only on click and revokes its temporary download URL", async () => {
   const create = vi.fn(() => "blob:fixture"),
     revoke = vi.fn(),

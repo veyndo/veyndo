@@ -26,7 +26,15 @@ export type Overview = {
   channels: Pick<Traffic, "channel" | "calls" | "failures" | "responses">[];
 };
 export type Shop = {
-  status: "active" | "paused" | "archived";
+  /** The last four belong to a move to or from another installation. */
+  status:
+    | "active"
+    | "paused"
+    | "archived"
+    | "leaving"
+    | "moving"
+    | "moved"
+    | "arriving";
   statusRevision: number;
   urls: { storefrontUrl: string; studioUrl: string };
   id: string;

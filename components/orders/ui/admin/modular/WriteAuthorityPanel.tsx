@@ -1,10 +1,16 @@
 /** Whether the shop writes records on agreements only, the records that have none yet, taking them over and switching the rule. */
 import { useState } from "react";
-import { Button, Notice, Stack } from "../../../../../frontend/src/kit/ui";
+import {
+  Button,
+  Card,
+  Notice,
+  Stack,
+} from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useOfferText } from "./offer-i18n";
+import "./modular.css";
 
 export type WriteAuthority = {
   strict: boolean;
@@ -73,8 +79,7 @@ export default function WriteAuthorityPanel({
   }
 
   return (
-    <section className="panel" aria-label={o("rule")}>
-      <h2>{o("rule")}</h2>
+    <Card level={2} title={o("rule")} aria-label={o("rule")}>
       <p>{o("ruleHint")}</p>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {read.status === "error" && (
@@ -97,7 +102,7 @@ export default function WriteAuthorityPanel({
             {o(rule.complete ? "complete" : "missing")}
           </p>
           {rule.missing.length > 0 && (
-            <ul>
+            <ul className="model-list">
               {rule.missing.map(({ kind, count, more, examples }) => (
                 <li key={kind}>
                   {kindName(kind)}:{" "}
@@ -135,6 +140,6 @@ export default function WriteAuthorityPanel({
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

@@ -185,7 +185,6 @@ const words = {
     "Par rapport à {name} :",
     "En comparación con {name}:",
   ],
-  none: ["none", "kein Wert", "aucune", "ninguno"],
   contents: [
     "Show contents",
     "Inhalt anzeigen",

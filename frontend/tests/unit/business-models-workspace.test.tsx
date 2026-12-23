@@ -260,8 +260,10 @@ describe("BusinessObjectsView", () => {
         name: "Machines & reservations",
       }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/rental-line/)).toBeInTheDocument();
-    expect(screen.queryByText(/usage-billing-line/)).toBeNull();
+    expect(
+      await screen.findByText(/Lend the item and take it back/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Measure and bill the usage/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open the list" }));
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
@@ -285,7 +287,9 @@ describe("BusinessObjectsView", () => {
     await waitFor(() => expect(screen.getAllByText("0 of 0")).toHaveLength(3));
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText(/rental-line/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Lend the item and take it back/),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 /** Preview resolves the installed registry first; a newer staged package cannot masquerade as an older build. */
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
-import { Notice } from "../../../../../frontend/src/kit/ui";
+import { Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import { useEffect, useState } from "react";
 import SandboxContextPicker from "./SandboxContextPicker";
 import useSurfaceGateway from "../../../../../frontend/src/shared/apps/useSurfaceGateway";
@@ -65,7 +65,7 @@ export default function SandboxPreview({
       {error ? (
         <Notice tone="danger">{error}</Notice>
       ) : surface?.native ? (
-        <>
+        <Stack gap="4">
           {surface.native.view.blocks.find((b) => b.contextBinding)
             ?.contextBinding && (
             <SandboxContextPicker
@@ -92,7 +92,7 @@ export default function SandboxPreview({
             inheritContentLanguage
             public={!surface.surface.location.startsWith("admin.")}
           />
-        </>
+        </Stack>
       ) : (
         <p>{a("loading")}</p>
       )}

@@ -15,10 +15,8 @@ import {
   minorUnitDigits,
 } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
-import { useQuery } from "../../../../../frontend/src/kit/query";
-import type { Company } from "../../../../../frontend/src/shared/b2b/types";
-import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { usePartnerCompanies } from "./partner-companies";
 import { shareRoles, useRecordText } from "./record-i18n";
 import {
   currencyOf,
@@ -34,17 +32,11 @@ import {
 
 /** The companies a partner can be; the portal of a company shows the shares that carry its ID. Another reference stays possible. */
 function PartnerCompanies({ id, request }: { id: string; request: RequestFn }) {
-  const { locale } = useLocale();
-  const found = useQuery<{ companies?: Company[]; mainLocale?: string }>(
-    ["partner-companies", id],
-    () => request("/api/b2b/companies", {}),
-    { staleMs: 60_000 },
-  );
   return (
     <datalist id={id}>
-      {found.data?.companies?.map((company) => (
+      {usePartnerCompanies(request).map((company) => (
         <option key={company.id} value={company.id}>
-          {contentText(company.data.name, locale, found.data?.mainLocale ?? "")}
+          {company.name}
         </option>
       ))}
     </datalist>

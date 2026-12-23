@@ -1,8 +1,10 @@
 /** Versioned setting declarations share the native Manifest; no credential value enters a draft. */
 import {
   Button,
+  Checkbox,
   Field,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
@@ -21,7 +23,7 @@ export default function AppSettingsEditor({
     { a } = useAppStudioText(),
     fields = manifest.settings ?? [];
   return (
-    <section className="app-settings-editor">
+    <Stack as="section" gap="4" className="app-settings-editor">
       <h2>{t("settings")}</h2>
       <p>{t("hint")}</p>
       <p>{t("runtime")}</p>
@@ -78,58 +80,59 @@ export default function AppSettingsEditor({
                 )}
               </Select>
             </Field>
-            <label className="app-check">
-              <input
-                type="checkbox"
-                checked={f.required}
-                onChange={(e) =>
-                  onChange({
-                    ...manifest,
-                    settings: fields.map((v, n) =>
-                      n === i ? { ...v, required: e.target.checked } : v,
-                    ),
-                  })
-                }
-              />
-              {t("required")}
-            </label>
-            <Button
-              type="button"
-              onClick={() =>
+            <Checkbox
+              label={t("required")}
+              checked={f.required}
+              onChange={(e) =>
                 onChange({
                   ...manifest,
-                  settings: fields.filter((_, n) => n !== i),
+                  settings: fields.map((v, n) =>
+                    n === i ? { ...v, required: e.target.checked } : v,
+                  ),
                 })
               }
-            >
-              {a("delete")}
-            </Button>
+            />
+            <Stack direction="row">
+              <Button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...manifest,
+                    settings: fields.filter((_, n) => n !== i),
+                  })
+                }
+              >
+                {a("delete")}
+              </Button>
+            </Stack>
           </div>
         </article>
       ))}
-      <Button
-        type="button"
-        disabled={fields.length >= 16}
-        onClick={() =>
-          onChange({
-            ...manifest,
-            settings: [
-              ...fields,
-              {
-                key: nextId(
-                  "setting",
-                  fields.map((f) => f.key),
-                ),
-                label: {},
-                kind: "string",
-                required: false,
-              },
-            ],
-          })
-        }
-      >
-        {t("add")}
-      </Button>
-    </section>
+      <Stack direction="row">
+        <Button
+          type="button"
+          disabled={fields.length >= 16}
+          onClick={() =>
+            onChange({
+              ...manifest,
+              settings: [
+                ...fields,
+                {
+                  key: nextId(
+                    "setting",
+                    fields.map((f) => f.key),
+                  ),
+                  label: {},
+                  kind: "string",
+                  required: false,
+                },
+              ],
+            })
+          }
+        >
+          {t("add")}
+        </Button>
+      </Stack>
+    </Stack>
   );
 }

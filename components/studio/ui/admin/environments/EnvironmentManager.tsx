@@ -12,6 +12,7 @@ import {
   LinkButton,
   Notice,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -130,32 +131,34 @@ export default function EnvironmentManager({
         <p>{w("stageHint")}</p>
       </div>
       <Card>
-        <form
-          className="workbench-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              const env = await request("/api/environments", { name });
-              await onRefresh();
-              if (currentScope.current !== scope) return;
-              setId(env.id);
-              setName("");
-            });
-          }}
-        >
-          <Field label={w("stageName")}>
-            <TextInput
-              required
-              maxLength={80}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-          <Button tone="primary" type="submit" disabled={busy || !manage}>
-            {w("newStage")}
-          </Button>
-        </form>
-        <p className="muted">{w("exclusion")}</p>
+        <Stack gap="4">
+          <form
+            className="workbench-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                const env = await request("/api/environments", { name });
+                await onRefresh();
+                if (currentScope.current !== scope) return;
+                setId(env.id);
+                setName("");
+              });
+            }}
+          >
+            <Field label={w("stageName")}>
+              <TextInput
+                required
+                maxLength={80}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            <Button tone="primary" type="submit" disabled={busy || !manage}>
+              {w("newStage")}
+            </Button>
+          </form>
+          <p className="muted">{w("exclusion")}</p>
+        </Stack>
       </Card>
       {environments.length > 0 && (
         <div ref={comparison}>
@@ -199,45 +202,56 @@ export default function EnvironmentManager({
               />
             )}
             {loaded && !visibleChanges.length && <p>{w("noChanges")}</p>}
-            {visibleChanges.length > 1 && (
-              <Button
-                type="button"
-                disabled={busy || !manage}
-                onClick={() =>
-                  setSelected(
-                    visibleChanges.filter((c) => !c.conflict).map((c) => c.key),
-                  )
-                }
-              >
-                {r("selectAll")}
-              </Button>
-            )}
-            {visibleChanges.map((c) => {
-              const chosen = visibleSelected.includes(c.key);
-              const missing = chosen
-                ? (c.needs ?? []).filter(
-                    (key) => !visibleSelected.includes(key),
-                  )
-                : [];
-              return (
-                <ReleaseChange
-                  key={c.key}
-                  change={c}
-                  names={names}
-                  selected={chosen}
-                  missing={missing.map(nameOf)}
-                  disabled={busy || !manage}
-                  onSelect={(on) =>
-                    setSelected(
-                      on
-                        ? [...selected, c.key]
-                        : selected.filter((key) => key !== c.key),
-                    )
-                  }
-                  onSelectNeeds={() => setSelected([...selected, ...missing])}
-                />
-              );
-            })}
+            <Stack gap="4">
+              {visibleChanges.length > 1 && (
+                <Stack direction="row">
+                  <Button
+                    type="button"
+                    disabled={busy || !manage}
+                    onClick={() =>
+                      setSelected(
+                        visibleChanges
+                          .filter((c) => !c.conflict)
+                          .map((c) => c.key),
+                      )
+                    }
+                  >
+                    {r("selectAll")}
+                  </Button>
+                </Stack>
+              )}
+              <div>
+                {visibleChanges.map((c) => {
+                  const chosen = visibleSelected.includes(c.key);
+                  const missing = chosen
+                    ? (c.needs ?? []).filter(
+                        (key) => !visibleSelected.includes(key),
+                      )
+                    : [];
+                  return (
+                    <ReleaseChange
+                      key={c.key}
+                      change={c}
+                      names={names}
+                      mainLocale={diff.data?.mainLocale ?? ""}
+                      selected={chosen}
+                      missing={missing.map(nameOf)}
+                      disabled={busy || !manage}
+                      onSelect={(on) =>
+                        setSelected(
+                          on
+                            ? [...selected, c.key]
+                            : selected.filter((key) => key !== c.key),
+                        )
+                      }
+                      onSelectNeeds={() =>
+                        setSelected([...selected, ...missing])
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </Stack>
             {visibleSelected.length > limit && (
               <Notice tone="danger">
                 {r("limit", { limit: number(limit) })}

@@ -8,6 +8,7 @@ import { Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import RecordActions from "../../../../orders/ui/admin/modular/RecordActions";
 import { useModularText } from "../../../../orders/ui/admin/modular/modular-i18n";
+import { usePartyName } from "../../../../orders/ui/admin/modular/partner-companies";
 import { useRecordText } from "../../../../orders/ui/admin/modular/record-i18n";
 import type { Offer } from "../../../../orders/ui/admin/modular/record-lists";
 import LostParts from "./LostParts";
@@ -58,6 +59,7 @@ export default function ViewGrid({
   const { source } = page;
   const numbers = page.orderNumbers ?? {};
   const numberOf = (order: string) => numbers[order] || order;
+  const party = usePartyName(request, source === "splits");
   const lists = useViewLists({
     source,
     mainLocale,
@@ -82,6 +84,7 @@ export default function ViewGrid({
         ) : (
           numberOf(order)
         ),
+      party,
       steps: (offers: Offer[], name) => (
         <RecordActions
           offers={offers}
@@ -107,7 +110,7 @@ export default function ViewGrid({
       : (row.shares ?? []).flatMap((share: { actions?: Offer[] }) =>
           (share.actions ?? []).map((offer) => ({
             ...offer,
-            subject: String(offer.arguments.partyId ?? ""),
+            subject: party(String(offer.arguments.partyId ?? "")),
           })),
         );
   // The order is part of the view, so its headings do not sort; an app field keeps its name on a page without values.
