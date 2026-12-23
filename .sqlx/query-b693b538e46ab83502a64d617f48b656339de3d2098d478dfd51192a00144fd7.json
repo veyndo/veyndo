@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM business_origins WHERE tenant=$1 AND publisher=$2 AND name=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b693b538e46ab83502a64d617f48b656339de3d2098d478dfd51192a00144fd7"
+}

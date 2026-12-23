@@ -124,3 +124,22 @@ pub async fn reset_preview(tx: &mut sqlx::PgConnection, t: &str, app: &str) -> R
         .await?,
     )
 }
+
+/// How many records of an entity have a value in a field.
+pub async fn with_value(
+    conn: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+    entity: &str,
+    field: &str,
+) -> Result<i64> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM app_records WHERE tenant=$1 AND app=$2 AND entity=$3 AND COALESCE(fields->$4,'null')<>'null'"#,
+        t,
+        app,
+        entity,
+        field
+    )
+    .fetch_one(conn)
+    .await?)
+}

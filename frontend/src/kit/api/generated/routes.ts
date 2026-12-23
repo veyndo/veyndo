@@ -513,6 +513,8 @@ export const routeSources = {
   "POST /api/pos/{channel}/{operation}": "src/pos/mod.rs",
   "POST /api/releases": "src/staging/mod.rs",
   "GET /api/releases/{id}": "src/staging/mod.rs",
+  "POST /api/releases/{id}/take-back": "src/staging/mod.rs",
+  "POST /api/releases/{id}/take-back/review": "src/staging/mod.rs",
   "GET /api/runtime": "src/routes.rs",
   "GET /api/runtime/outbox/quarantine": "src/routes.rs",
   "POST /api/runtime/outbox/{id}/retry": "src/routes.rs",

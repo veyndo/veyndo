@@ -20,7 +20,7 @@ use veyndo_host::plan::digest;
 use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
 use veyndo_kernel::eis::store_wasm_evaluator_in_conn;
 use veyndo_kernel::store::StoredEvaluator;
-use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId};
+use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId, canonical_sha256};
 
 /// Where a refusal states its reason and the model, offer or product it concerns, so that a client can explain it in the
 /// reader's language.
@@ -149,6 +149,32 @@ impl From<KernelOfferVersion> for OfferUnit {
             active: offer.active,
         }
     }
+}
+
+/// `offer` as it follows the one a shop has. Numbers only go forward, so an earlier price that comes back, or one from a
+/// sandbox that counted less, is a new version. The end of a sale is none.
+pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
+    let read = |value: &Value| -> Result<OfferUnit> {
+        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
+    };
+    let (mut next, live) = (read(offer)?, read(live)?);
+    if (&next.model_lock_id, &next.parameters) == (&live.model_lock_id, &live.parameters)
+        && !next.active
+    {
+        return Ok(json!(OfferUnit {
+            active: false,
+            ..live
+        }));
+    }
+    next.version = live.version + 1;
+    let content = (
+        &next.id,
+        &next.model_lock_id,
+        next.version,
+        &next.parameters,
+    );
+    next.digest = canonical_sha256(&content).map_err(bad)?;
+    Ok(json!(next))
 }
 
 /// The code of a price rule the shop registered itself. The text of one version never changes; `active` says whether it
@@ -954,6 +980,106 @@ impl Selling {
                 .map(|highest| highest.to_string())
         })
     }
+}
+
+/// The models a shop with the units `after` would go on selling in the version a release brought, only because it is the
+/// highest: each with the version its offer sold before the release. Whoever chose a version since is heard.
+pub(crate) fn sold_again(
+    (before, released): (&Value, &Value),
+    own: &Value,
+    after: &Value,
+) -> Result<Vec<(String, String)>> {
+    let (then, brought) = (Selling::of(before)?, Selling::of(released)?);
+    let (now, next) = (Selling::of(own)?, Selling::of(after)?);
+    let took_orders = |model: &str, version: &str| {
+        let offers = then.offers_of(&format!("{MODEL}{model}@{version}"));
+        offers.iter().any(|offer| before[offer]["active"] == true)
+    };
+    Ok(brought
+        .on_sale()
+        .into_iter()
+        .filter_map(|model| {
+            let earlier = then.version(&model.id)?;
+            let brought = Some(model.version);
+            let only_highest = next.named(&model.id).is_none()
+                && next.offered(&model.id).is_none()
+                && now.version(&model.id) == brought
+                && next.version(&model.id) == brought;
+            (only_highest && brought.as_ref() != Some(&earlier) && took_orders(&model.id, &earlier))
+                .then_some((model.id, earlier))
+        })
+        .collect())
+}
+
+/// The models a shop sells in another version with the units `after`: name, version now and version then.
+pub(crate) fn sales(own: &Value, after: &Value) -> Result<Vec<(String, String, String)>> {
+    let (now, next) = (Selling::of(own)?, Selling::of(after)?);
+    Ok(now
+        .on_sale()
+        .into_iter()
+        .filter_map(|model| {
+            let then = next.version(&model.id)?;
+            (then != model.version).then_some((model.id, model.version, then))
+        })
+        .collect())
+}
+
+/// A model as a shop with certain units sells it. The version, its price rules and its offer only work together, so whoever
+/// compares two shops compares them as one thing.
+pub(crate) struct Choice {
+    /// The unit of the model, which a built-in one does not have.
+    pub model: String,
+    /// The price rules and the offers of this version.
+    pub sold_by: Vec<String>,
+    pub value: Value,
+}
+
+/// What a shop with these units sells as `model`; `None` when it has no version of it on sale.
+pub(crate) fn choice(units: &Value, model: &str) -> Result<Option<Choice>> {
+    let selling = Selling::of(units)?;
+    let Some(version) = selling.version(model) else {
+        return Ok(None);
+    };
+    let key = format!("{MODEL}{model}@{version}");
+    if is_built_in(model, &version) {
+        let value = json!({"model": model, "version": version});
+        let sold_by = Vec::new();
+        return Ok(Some(Choice {
+            model: key,
+            sold_by,
+            value,
+        }));
+    }
+    let Some((unit, _)) = selling.models.get(&key) else {
+        return Ok(None);
+    };
+    let offers = selling.offers_of(&key);
+    if offers.is_empty() && selling.named(model).is_none() {
+        return Ok(None);
+    }
+    let rules: Vec<String> = unit
+        .price_rules()
+        .filter(|rule| selling.has.contains(rule))
+        .collect();
+    let made: Vec<Value> = offers
+        .iter()
+        .map(|offer| {
+            let of = |name: &str| units[offer].get(name).cloned();
+            json!({"parameters": of("parameters"), "active": of("active")})
+        })
+        .collect();
+    let priced: BTreeMap<&String, Option<&Value>> = rules
+        .iter()
+        .map(|rule| (rule, units[rule].get("digest")))
+        .collect();
+    let value = json!({
+        "model": model, "version": version, "digest": unit.digest, "priceRules": priced, "offers": made,
+    });
+    Ok(Some(Choice {
+        model: key,
+        sold_by: rules.into_iter().chain(offers).collect(),
+        value,
+    }))
 }
 
 /// The models a change concerns, each with the version sold after it, and the units it needs.

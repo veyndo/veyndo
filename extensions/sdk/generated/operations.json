@@ -19248,7 +19248,7 @@
     },
     {
       "cost": "free",
-      "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
+      "description": "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -19277,6 +19277,13 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "files": {
             "additionalProperties": {
               "type": "string"
@@ -19289,6 +19296,22 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
           }
         },
         "required": [
@@ -19329,7 +19352,7 @@
     },
     {
       "cost": "standard",
-      "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release",
+      "description": "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release",
       "facts": {
         "audience": "merchant",
         "conditions": [
@@ -19374,6 +19397,13 @@
             },
             "type": "array"
           },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "digest": {
             "maxLength": 64,
             "minLength": 64,
@@ -19398,6 +19428,21 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "upgrade": {
+            "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
           }
         },
         "required": [
@@ -19433,6 +19478,172 @@
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "merchant.release.list",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.release.list"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "apps": {
+            "additionalProperties": {
+              "enum": [
+                "back",
+                "stay"
+              ],
+              "type": "string"
+            },
+            "description": "Apps whose earlier version does not know every value: `back` deletes these values, `stay` keeps the app.",
+            "type": "object"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "For units that were changed again since: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has now, `ai` takes what it had before the release.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The release.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "keep": {
+            "description": "Units that stay as they are now.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.release.review_take_back",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
         "idempotencyKey": false
       },
       "readOnly": false,

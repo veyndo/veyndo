@@ -1,6 +1,6 @@
 /** Four-language vocabulary of a business as files: packing it for another installation and taking one over. */
 import { useLocale } from "../../../../../../frontend/src/shared/i18n/i18n";
-import type { AskKind, PackedUnit, Preview } from "./package-model";
+import type { AskKind, PackedUnit, Preview, State } from "./package-model";
 
 type Words = readonly [string, string, string, string];
 const words = {
@@ -242,6 +242,48 @@ const words = {
     "Ce qu’il apporte ({count})",
     "Lo que trae ({count})",
   ],
+  upgradeTitle: [
+    "{name}: from version {from} to {to}",
+    "{name}: von Version {from} auf {to}",
+    "{name} : de la version {from} à la {to}",
+    "{name}: de la versión {from} a la {to}",
+  ],
+  upgradeCounts: [
+    "Taken over: {taken}. Your version stays: {kept}. Waiting for you: {waits}.",
+    "Übernommen: {taken}. Deine Fassung bleibt: {kept}. Wartet auf dich: {waits}.",
+    "Repris : {taken}. Votre version reste : {kept}. En attente de vous : {waits}.",
+    "Incorporado: {taken}. Se queda tu versión: {kept}. Pendiente de ti: {waits}.",
+  ],
+  noEarlier: [
+    "The shop has some of this already and never took over an earlier version. So every difference waits for you.",
+    "Der Shop hat einiges davon schon und hat noch keine frühere Version übernommen. Deshalb wartet jeder Unterschied auf dich.",
+    "La boutique en a déjà une partie et n’a jamais repris de version antérieure. Chaque différence attend donc votre choix.",
+    "La tienda ya tiene parte de esto y nunca adoptó una versión anterior. Por eso cada diferencia espera tu decisión.",
+  ],
+  sameNumber: [
+    "Both sides have a version {version} with other content. Only yours can stay; ask the publisher for a higher version.",
+    "Beide Seiten haben eine Version {version} mit anderem Inhalt. Nur deine kann bleiben; bitte den Herausgeber um eine höhere.",
+    "Les deux côtés ont une version {version} au contenu différent. Seule la vôtre peut rester ; demandez-en une supérieure à l’éditeur.",
+    "Ambas partes tienen una versión {version} con otro contenido. Solo puede quedar la tuya; pide al editor una superior.",
+  ],
+  mentions: [
+    "These arrive and speak of it: {names}",
+    "Das kommt mit und spricht davon: {names}",
+    "Ces éléments arrivent et en parlent : {names}",
+    "Esto llega y habla de ello: {names}",
+  ],
+  takeIt: [
+    "Take it over after all",
+    "Doch übernehmen",
+    "Reprendre malgré tout",
+    "Incorporarlo de todos modos",
+  ],
+  settled: [
+    "Your shop keeps the values it stated before: {names}",
+    "Dein Shop behält die Werte, die er früher angegeben hat: {names}",
+    "Votre boutique garde les valeurs indiquées auparavant : {names}",
+    "Tu tienda conserva los valores que ya indicó: {names}",
+  ],
   there: ["already there", "schon da", "déjà là", "ya está"],
   permission: [
     "I approve these permissions ({count})",
@@ -407,6 +449,53 @@ const changes: Record<NonNullable<PackedUnit["change"]>, Words> = {
   same: ["Unchanged", "Unverändert", "Inchangé", "Sin cambios"],
   changed: ["Changed", "Geändert", "Modifié", "Modificado"],
 };
+/** What becomes of a part of the package. */
+const states: Record<State, Words> = {
+  waits: [
+    "Waits for you",
+    "Wartet auf dich",
+    "En attente de vous",
+    "Pendiente de ti",
+  ],
+  refused: [
+    "Cannot arrive in this shop",
+    "Kann in diesem Shop nicht ankommen",
+    "Ne peut pas arriver dans cette boutique",
+    "No puede llegar a esta tienda",
+  ],
+  taken: ["Is taken over", "Wird übernommen", "Est repris", "Se incorpora"],
+  merged: [
+    "Is taken over, and your changes in it stay",
+    "Wird übernommen, und deine Änderungen darin bleiben",
+    "Est repris, et vos modifications y restent",
+    "Se incorpora y tus cambios en él se conservan",
+  ],
+  new: [
+    "New in your shop",
+    "Neu in deinem Shop",
+    "Nouveau dans votre boutique",
+    "Nuevo en tu tienda",
+  ],
+  kept: [
+    "Your version stays",
+    "Deine Fassung bleibt",
+    "Votre version reste",
+    "Se queda tu versión",
+  ],
+  dropped: [
+    "No longer part of the origin; stays in your shop",
+    "Gehört nicht mehr zum Ursprung; bleibt in deinem Shop",
+    "Ne fait plus partie de l’origine ; reste dans votre boutique",
+    "Ya no forma parte del origen; se queda en tu tienda",
+  ],
+  gone: [
+    "You deleted it, and it stays deleted",
+    "Von dir gelöscht und bleibt gelöscht",
+    "Vous l’avez supprimé, et il le reste",
+    "Lo eliminaste y sigue eliminado",
+  ],
+  same: ["Already there", "Schon da", "Déjà là", "Ya está"],
+};
 const staying: Record<Preview["left"][number]["reason"], Words> = {
   inactive: ["not in use", "nicht in Gebrauch", "inutilisé", "sin uso"],
   undefined: [
@@ -439,6 +528,7 @@ export function usePackageText() {
         words[key][i],
       ),
     change: (change: NonNullable<PackedUnit["change"]>) => changes[change][i],
+    becomes: (state: State) => states[state][i],
     staying: (reason: Preview["left"][number]["reason"]) =>
       staying[reason]?.[i] ?? reason,
     approval: (kind: AskKind, count: number) =>

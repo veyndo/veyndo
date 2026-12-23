@@ -21,6 +21,11 @@ import ReleaseChange from "./ReleaseChange";
 import BusinessPackages from "./package/BusinessPackages";
 import ReleaseHistory, { type PastRelease } from "./ReleaseHistory";
 import type { Change } from "./release-units";
+import {
+  decisions,
+  given,
+  type Accepted,
+} from "../../../../../frontend/src/shared/merge/merge";
 import { useReleaseText } from "./release-units-i18n";
 import { useUnitNames } from "./useUnitNames";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
@@ -60,6 +65,8 @@ export default function EnvironmentManager({
       : (environments[0]?.id ?? ""),
   );
   const [selected, setSelected] = useState<string[]>([]);
+  /** The places a change takes from the sandbox although the live shop changed them too. */
+  const [accepted, setAccepted] = useState<Accepted>({});
   const [actionError, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(false);
@@ -81,8 +88,11 @@ export default function EnvironmentManager({
   const loaded = !!diff.data;
   const visibleChanges = changes;
   const visibleSelected = selected;
-  // A new comparison clears the selection.
-  useEffect(() => setSelected([]), [diff.data]);
+  // A new comparison clears the selection and what was chosen in it.
+  useEffect(() => {
+    setSelected([]);
+    setAccepted({});
+  }, [diff.data]);
   const error =
     actionError ||
     (releases.error as Error | undefined)?.message ||
@@ -211,7 +221,10 @@ export default function EnvironmentManager({
                     onClick={() =>
                       setSelected(
                         visibleChanges
-                          .filter((c) => !c.conflict)
+                          // A place both shops changed is looked at on its own.
+                          .filter((c) =>
+                            c.merge ? !c.merge.open : !c.conflict,
+                          )
                           .map((c) => c.key),
                       )
                     }
@@ -233,9 +246,15 @@ export default function EnvironmentManager({
                       key={c.key}
                       change={c}
                       names={names}
-                      mainLocale={diff.data?.mainLocale ?? ""}
+                      shop={diff.data ?? {}}
                       selected={chosen}
                       missing={missing.map(nameOf)}
+                      accept={accepted[c.key] ?? []}
+                      onChoose={(pointers, sandbox) =>
+                        setAccepted((all) =>
+                          given(all, c.key, pointers, sandbox),
+                        )
+                      }
                       disabled={busy || !manage}
                       onSelect={(on) =>
                         setSelected(
@@ -272,7 +291,16 @@ export default function EnvironmentManager({
                     approve: true,
                     selections: visibleChanges
                       .filter((c) => visibleSelected.includes(c.key))
-                      .map((c) => ({ key: c.key, digest: c.digest })),
+                      .map((c) => ({
+                        key: c.key,
+                        digest: c.digest,
+                        live: c.live,
+                        ...(c.merge && {
+                          decisions: decisions([c.merge], accepted)[
+                            c.merge.key
+                          ],
+                        }),
+                      })),
                   });
                   await load();
                   // A released business is one the live shop took over.
@@ -298,7 +326,16 @@ export default function EnvironmentManager({
           onShow={show}
         />
       )}
-      <ReleaseHistory releases={history} request={request} manage={manage} />
+      <ReleaseHistory
+        releases={history}
+        request={request}
+        manage={manage}
+        onTakenBack={async () => {
+          // The version of a business that came with the release is the one from before again.
+          invalidate("/api/business-packages");
+          await load();
+        }}
+      />
     </div>
   );
 }

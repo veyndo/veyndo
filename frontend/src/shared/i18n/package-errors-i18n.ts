@@ -101,10 +101,22 @@ const reasons: Record<string, readonly string[]> = {
   ],
   // What the receiving shop is and has.
   version: [
-    "This shop already has another version of {name}. A new version has to be merged with it.",
-    "Dieser Shop hat schon eine andere Version von {name}. Eine neue Version muss damit zusammengeführt werden.",
-    "Cette boutique a déjà une autre version de {name}. Une nouvelle version doit être fusionnée avec elle.",
-    "Esta tienda ya tiene otra versión de {name}. Una versión nueva tiene que combinarse con ella.",
+    "The sandbox has {name} in this version already, with other content. Ask the publisher for a higher version.",
+    "Die Sandbox hat {name} in dieser Version schon, mit anderem Inhalt. Bitte den Herausgeber um eine höhere Version.",
+    "L’espace de test a déjà {name} dans cette version, avec un autre contenu. Demandez une version supérieure à l’éditeur.",
+    "El entorno de pruebas ya tiene {name} en esta versión, con otro contenido. Pide al editor una versión superior.",
+  ],
+  older: [
+    "The sandbox has a newer version of {name} already. An earlier one cannot follow it.",
+    "Die Sandbox hat schon eine neuere Version von {name}. Eine frühere kann nicht darauf folgen.",
+    "L’espace de test a déjà une version plus récente de {name}. Une version antérieure ne peut pas la suivre.",
+    "El entorno de pruebas ya tiene una versión más reciente de {name}. Una anterior no puede seguirla.",
+  ],
+  behind: [
+    "The live shop has a newer version of {name} than this sandbox. Import the package into a new sandbox.",
+    "Der Live-Shop hat eine neuere Version von {name} als diese Sandbox. Übernimm das Paket in eine neue Sandbox.",
+    "La boutique en ligne a une version de {name} plus récente que cet espace de test. Importez le paquet dans un nouvel espace de test.",
+    "La tienda en vivo tiene una versión de {name} más reciente que este entorno de pruebas. Importa el paquete en un entorno nuevo.",
   ],
   language: [
     "Not every text of the business exists in the main language {name}.",
@@ -142,17 +154,35 @@ const reasons: Record<string, readonly string[]> = {
     "Cette installation ne peut pas construire {name} à partir d’un paquet.",
     "Esta instalación no puede construir {name} a partir de un paquete.",
   ],
-  exists: [
-    "This shop already has another {name}, which the package would replace.",
-    "Dieser Shop hat schon ein anderes {name}, das vom Paket ersetzt würde.",
-    "Cette boutique a déjà un autre {name}, que le paquet remplacerait.",
-    "Esta tienda ya tiene otro {name}, que el paquete reemplazaría.",
+  sameNumber: [
+    "Your shop published {name} with other content, and a published version never changes. Keep yours, and ask the publisher for a higher version.",
+    "Dein Shop hat {name} mit anderem Inhalt veröffentlicht, und eine veröffentlichte Version ändert sich nie. Behalte deine und bitte den Herausgeber um eine höhere.",
+    "Votre boutique a publié {name} avec un autre contenu, et une version publiée ne change jamais. Gardez la vôtre et demandez-en une supérieure à l’éditeur.",
+    "Tu tienda publicó {name} con otro contenido, y una versión publicada nunca cambia. Conserva la tuya y pide al editor una superior.",
+  ],
+  waits: [
+    "{name} waits for a choice, and your role may not see it. Ask a person who may.",
+    "{name} wartet auf eine Entscheidung, und deine Rolle darf es nicht sehen. Bitte jemanden, der es darf.",
+    "{name} attend une décision, et votre rôle ne peut pas le voir. Adressez-vous à une personne qui le peut.",
+    "{name} espera una decisión y tu rol no puede verlo. Pídeselo a alguien que pueda.",
+  ],
+  looked: [
+    "The sandbox changed since you looked. Look again.",
+    "Die Sandbox hat sich geändert, seit du nachgesehen hast. Sieh noch einmal nach.",
+    "L’espace de test a changé depuis votre lecture. Vérifiez à nouveau.",
+    "El entorno de pruebas cambió desde que lo miraste. Revísalo de nuevo.",
   ],
   number: [
     "The product number {name} is already taken in this shop. Give your product another number first.",
     "Die Produktnummer {name} ist in diesem Shop schon vergeben. Gib deinem Produkt zuerst eine andere Nummer.",
     "Le numéro de produit {name} est déjà pris dans cette boutique. Donnez d’abord un autre numéro à votre produit.",
     "El número de producto {name} ya está ocupado en esta tienda. Dale antes otro número a tu producto.",
+  ],
+  slug: [
+    "The address {name} already belongs to another page of this shop. Give your page another address first.",
+    "Die Adresse {name} gehört in diesem Shop schon zu einer anderen Seite. Gib deiner Seite zuerst eine andere Adresse.",
+    "L’adresse {name} appartient déjà à une autre page de cette boutique. Donnez d’abord une autre adresse à votre page.",
+    "La dirección {name} ya pertenece a otra página de esta tienda. Dale antes otra dirección a tu página.",
   ],
   invalid: [
     "This shop could not save {name} as it is. Ask the publisher for a corrected package.",

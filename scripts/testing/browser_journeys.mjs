@@ -1427,7 +1427,8 @@ await journey("app-capabilities", "de-DE", async (page) => {
   await capture(page, "app-capabilities");
 });
 
-// 14. A change in a private sandbox is reviewed as a diff and released to the live shop.
+// 14. A change in a private sandbox meets what a colleague changed in the live shop: other parts stand together, the
+//     same one waits for a choice. The release goes back in one step and leaves what was changed after it.
 await journey("sandbox-release", "de-DE", async (page) => {
   const shop = shops.sandbox;
   await signIn(page, shop, "environments");
@@ -1460,11 +1461,35 @@ await journey("sandbox-release", "de-DE", async (page) => {
     "Everyday Leather Tote",
     "The sandbox edit stays private until released",
   );
+  /** What a colleague does in the live shop at the same time. */
+  const colleague = async (edit) => {
+    const product = await api(page, shop, "/api/merchant/products/bag");
+    delete product.commerce.stock;
+    edit(product);
+    await api(page, shop, "/api/merchant/products/bag", {
+      method: "PUT",
+      data: product,
+    });
+  };
+  await colleague((product) => {
+    product.translations.en.name = "Everyday Bag";
+    product.commerce.minPurchase = 2;
+  });
   await studioNavigation(page, "Staging & Veröffentlichungen").click();
   await page.getByRole("button", { name: "Änderungen prüfen" }).click();
   const change = page
     .locator("main article")
     .filter({ hasText: "Everyday Tote Released" });
+  const place = change.getByRole("group", { name: /Name/ });
+  await place.getByText("Everyday Bag", { exact: true }).waitFor();
+  assert.equal(
+    await place.getByRole("radio", { name: /^Live-Shop/ }).isChecked(),
+    true,
+    "The live shop keeps its version until somebody chooses",
+  );
+  await change.evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-places");
+  await place.getByRole("radio", { name: /^Sandbox/ }).check();
   await change.getByText("Genaue Änderungen ansehen").click();
   await change.getByText("product:bag").waitFor();
   await change.getByText('"name": "Everyday Tote Released"').first().waitFor();
@@ -1478,6 +1503,72 @@ await journey("sandbox-release", "de-DE", async (page) => {
     .waitFor();
   const after = await api(page, shop, "/api/merchant/products/bag");
   assert.equal(after.translations.en.name, "Everyday Tote Released");
+  assert.equal(after.commerce.minPurchase, 2, "The colleague's change stays");
+
+  // Afterwards the colleague changes the price; the release goes back and the price stays.
+  await colleague((product) => (product.commerce.price += 1));
+  const price = after.commerce.price + 1;
+  await page.getByRole("button", { name: "Zurücknehmen", exact: true }).click();
+  const back = page.getByRole("region", {
+    name: /^Veröffentlichung vom .* zurücknehmen$/,
+  });
+  await back
+    .getByRole("region", {
+      name: "Kommt zurück, zusammen mit dem, was seitdem geändert wurde",
+    })
+    .getByText("Everyday Bag")
+    .first()
+    .waitFor();
+  await back.evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-take-back");
+  await back
+    .getByRole("button", { name: "Freigeben und zurücknehmen: 1" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Die Veröffentlichung wurde zurückgenommen" })
+    .waitFor();
+  const earlier = await api(page, shop, "/api/merchant/products/bag");
+  assert.equal(earlier.translations.en.name, "Everyday Bag");
+  assert.deepEqual(
+    [earlier.commerce.price, earlier.commerce.minPurchase],
+    [price, 2],
+  );
+  await page.getByText(/^Am .* zurückgenommen$/).waitFor();
+  await page.getByText(/^Nimmt die Veröffentlichung vom .* zurück$/).waitFor();
+  // The sandbox still has the change and can release it again.
+  await page
+    .locator("main article")
+    .filter({ hasText: "Everyday Tote Released" })
+    .getByRole("checkbox")
+    .waitFor();
+
+  // The way back is a release too. The name changed again since, so taking it back waits for a choice between both names.
+  await colleague((product) => {
+    product.translations.en.name = "Everyday Shopper";
+  });
+  await page
+    .getByRole("button", { name: "Zurücknehmen", exact: true })
+    .first()
+    .click();
+  const names = back
+    .getByRole("region", { name: "Wartet auf dich" })
+    .getByRole("group", { name: /Name/ });
+  await names.getByText("Everyday Shopper", { exact: true }).waitFor();
+  await names.getByRole("radio", { name: /^Vor der Veröffentlichung/ }).check();
+  await back.getByRole("button", { name: "Mit dieser Auswahl prüfen" }).click();
+  await back
+    .getByRole("button", { name: "Freigeben und zurücknehmen: 1" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Die Veröffentlichung wurde zurückgenommen" })
+    .waitFor();
+  const again = await api(page, shop, "/api/merchant/products/bag");
+  assert.deepEqual(
+    [again.translations.en.name, again.commerce.price],
+    ["Everyday Tote Released", price],
+  );
 });
 
 // 14a. A business model in the release: the review names the new version with the agreements

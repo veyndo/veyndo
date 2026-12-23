@@ -1,5 +1,9 @@
 /** Reads release units for people: which kind a key names, what the merchant calls the unit and which values a change sets. */
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
+import type {
+  DocumentKind,
+  Met,
+} from "../../../../../frontend/src/shared/merge/merge";
 import { isUnitKind, type UnitKind } from "./release-units-i18n";
 
 /** Open agreements on the version of a model a change replaces, counted by the kernel. */
@@ -9,7 +13,14 @@ export type Change = {
   before: unknown;
   after: unknown;
   digest: string;
+  /** The live shop changed the unit since the sandbox last met it. */
   conflict: boolean;
+  /** The content of the live shop this comparison was made with. */
+  live?: string | null;
+  /** What becomes of the unit when both shops changed it; missing where the person may not see both. */
+  merge?: Met;
+  /** The product number belongs to another product of the live shop. */
+  taken?: { number: string; by: string };
   agreements?: Replaced[];
   /** Keys of the changes this one cannot be released without. */
   needs?: string[];
@@ -32,6 +43,25 @@ export function unitKind(key: string): UnitKind | undefined {
   const kind = key.split(":", 1)[0];
   return isUnitKind(kind) ? kind : undefined;
 }
+
+const DOCUMENTS: Record<string, DocumentKind> = {
+  product: "product",
+  category: "category",
+  settings: "settings",
+  "settings-channel": "settings",
+  company: "company",
+  "company-channel": "company",
+  "b2b-company": "company",
+  "b2b-unit": "company",
+  promotion: "promotion",
+  rule: "rule",
+  flow: "flow",
+  channel: "channel",
+  app: "app",
+};
+/** The kind of document whose words name the fields of a unit. */
+export const documentKind = (key: string): DocumentKind =>
+  DOCUMENTS[key.split(":", 1)[0]!] ?? "whole";
 
 /** The model and version a lock names. An order can add its own shape to the version after a plus sign. */
 export function lockedModel(lock: string): ModelRef | undefined {

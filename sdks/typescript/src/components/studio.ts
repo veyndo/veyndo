@@ -208,6 +208,14 @@ export class StudioApi {
   postReleases(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/releases", {}, options);
   }
+  /** `POST /api/releases/{id}/take-back` · permission `environments.manage` */
+  postReleasesByIdTakeBack(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases/{id}/take-back", params, options);
+  }
+  /** `POST /api/releases/{id}/take-back/review` · permission `environments.manage` */
+  postReleasesByIdTakeBackReview(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases/{id}/take-back/review", params, options);
+  }
   /** `POST /api/runtime/outbox/{id}/retry` · permission `settings.write` */
   postRuntimeOutboxByIdRetry(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/runtime/outbox/{id}/retry", params, options);

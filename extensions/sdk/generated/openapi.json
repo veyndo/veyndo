@@ -13227,6 +13227,13 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "decisions": {
+                                "additionalProperties": {
+                                  "type": "object"
+                                },
+                                "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+                                "type": "object"
+                              },
                               "files": {
                                 "additionalProperties": {
                                   "type": "string"
@@ -13239,6 +13246,22 @@
                                 "maxLength": 100,
                                 "minLength": 1,
                                 "type": "string"
+                              },
+                              "inputs": {
+                                "additionalProperties": {
+                                  "maxLength": 1000,
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "keep": {
+                                "description": "Units that stay as they are in the shop.",
+                                "items": {
+                                  "maxLength": 200,
+                                  "type": "string"
+                                },
+                                "maxItems": 2000,
+                                "type": "array"
                               }
                             },
                             "required": [
@@ -13299,6 +13322,13 @@
                                 },
                                 "type": "array"
                               },
+                              "decisions": {
+                                "additionalProperties": {
+                                  "type": "object"
+                                },
+                                "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+                                "type": "object"
+                              },
                               "digest": {
                                 "maxLength": 64,
                                 "minLength": 64,
@@ -13323,6 +13353,21 @@
                                   "type": "string"
                                 },
                                 "type": "object"
+                              },
+                              "keep": {
+                                "description": "Units that stay as they are in the shop.",
+                                "items": {
+                                  "maxLength": 200,
+                                  "type": "string"
+                                },
+                                "maxItems": 2000,
+                                "type": "array"
+                              },
+                              "upgrade": {
+                                "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -13330,6 +13375,128 @@
                               "files",
                               "digest",
                               "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.release.list"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.release.review_take_back"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "apps": {
+                                "additionalProperties": {
+                                  "enum": [
+                                    "back",
+                                    "stay"
+                                  ],
+                                  "type": "string"
+                                },
+                                "description": "Apps whose earlier version does not know every value: `back` deletes these values, `stay` keeps the app.",
+                                "type": "object"
+                              },
+                              "decisions": {
+                                "additionalProperties": {
+                                  "type": "object"
+                                },
+                                "description": "For units that were changed again since: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has now, `ai` takes what it had before the release.",
+                                "type": "object"
+                              },
+                              "id": {
+                                "description": "The release.",
+                                "maxLength": 100,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "keep": {
+                                "description": "Units that stay as they are now.",
+                                "items": {
+                                  "maxLength": 200,
+                                  "type": "string"
+                                },
+                                "maxItems": 1000,
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "id"
                             ],
                             "type": "object"
                           }
@@ -28921,6 +29088,48 @@
             "type": "object"
           },
           "merchant.package.import": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.release.list": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.release.review_take_back": {
             "properties": {
               "id": {
                 "type": "string"

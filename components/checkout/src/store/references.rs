@@ -23,6 +23,44 @@ pub async fn currency_carts(tx: &mut PgConnection, tenant: &str, codes: &[String
         .await?)
 }
 
+/// How many open carts hold each of these products.
+pub async fn product_carts(
+    tx: &mut PgConnection,
+    tenant: &str,
+    products: &[String],
+) -> Result<Vec<(String, i64)>> {
+    Ok(sqlx::query!(
+        r#"SELECT item->>'id' AS "id!",count(DISTINCT c.id) AS "count!" FROM carts c CROSS JOIN LATERAL jsonb_array_elements(c.data->'items') AS item
+           WHERE c.tenant=$1 AND c.status='open' AND item->>'id'=ANY($2) GROUP BY 1"#,
+        tenant,
+        products
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.count))
+    .collect())
+}
+
+/// How many open carts hold a line of each of these offers, by the name the line states.
+pub async fn offer_carts(
+    tx: &mut PgConnection,
+    tenant: &str,
+    offers: &[String],
+) -> Result<Vec<(String, i64)>> {
+    Ok(sqlx::query!(
+        r#"SELECT item->'offer'->>'offerId' AS "id!",count(DISTINCT c.id) AS "count!" FROM carts c CROSS JOIN LATERAL jsonb_array_elements(c.data->'items') AS item
+           WHERE c.tenant=$1 AND c.status='open' AND item->'offer'->>'offerId'=ANY($2) GROUP BY 1"#,
+        tenant,
+        offers
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.count))
+    .collect())
+}
+
 /// Locks a cart of the shop until the transaction ends; an unknown cart is an error.
 pub async fn lock(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<()> {
     sqlx::query_scalar!(

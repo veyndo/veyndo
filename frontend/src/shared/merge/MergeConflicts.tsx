@@ -10,8 +10,8 @@ const reasons: Record<Conflict["kind"], MergeKey> = {
   restored: "conflictRestored",
   order: "conflictOrder",
 };
-/** What the two sides are called: a person and the AI, or a saved version and a draft that was not saved yet. */
-export type Sides = "proposal" | "draft";
+/** What the two sides are called: a person and the AI, a saved version and an unsaved draft, the live shop and its sandbox, the shop now and before a release, or the shop and the origin of its business. */
+export type Sides = "proposal" | "draft" | "live" | "release" | "origin";
 const wording: Record<
   Sides,
   Record<"title" | "hint" | "mine" | "ai" | "allMine" | "allAi", MergeKey>
@@ -31,6 +31,30 @@ const wording: Record<
     ai: "draftSide",
     allMine: "allSaved",
     allAi: "allDraft",
+  },
+  live: {
+    title: "liveConflicts",
+    hint: "liveConflictsHint",
+    mine: "liveSide",
+    ai: "sandboxSide",
+    allMine: "allLive",
+    allAi: "allSandbox",
+  },
+  release: {
+    title: "releaseConflicts",
+    hint: "releaseConflictsHint",
+    mine: "nowSide",
+    ai: "beforeSide",
+    allMine: "allNow",
+    allAi: "allBefore",
+  },
+  origin: {
+    title: "originConflicts",
+    hint: "originConflictsHint",
+    mine: "hereSide",
+    ai: "originSide",
+    allMine: "allMine",
+    allAi: "allOrigin",
   },
 };
 export default function MergeConflicts({
@@ -87,6 +111,7 @@ export default function MergeConflicts({
             <DocumentPath kind={kind} pointer={conflict.pointer} name={name} />
           </legend>
           {sides === "proposal" && <p>{m(reasons[conflict.kind])}</p>}
+          {conflict.terms && <p>{m("termsWait")}</p>}
           {([false, true] as const).map((ai) => (
             <Stack as="label" direction="row" wrap key={String(ai)}>
               <input

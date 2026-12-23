@@ -4,6 +4,7 @@ use crate::domain::views::{CategoryUnit, Identified};
 use serde_json::{Map, Value};
 use veyndo_catalog::store::staging as catalog;
 use veyndo_core::document::view;
+use veyndo_core::document_release::child;
 use veyndo_core::{Result, bad};
 
 /// Adds every category as a release unit, locked for the comparison.
@@ -34,11 +35,14 @@ pub async fn publish(tx: &mut Tx<'_>, t: &str, current: &Value, keys: &[String])
                 }
                 let exists = catalog::category_exists(tx, t, parent).await?;
                 if !exists {
-                    return Err(bad("Publish the parent category with this release"));
+                    return Err(bad("Publish the parent category with this release")
+                        .at(&child("/release/unit", &key)));
                 }
                 let cycle = catalog::category_cycle(tx, t, parent, v.id.as_deref()).await?;
                 if cycle {
-                    return Err(bad("Category release creates a cycle"));
+                    return Err(
+                        bad("Category release creates a cycle").at(&child("/release/unit", &key))
+                    );
                 }
             }
             catalog::upsert_category(

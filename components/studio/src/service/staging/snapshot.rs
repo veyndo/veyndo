@@ -211,12 +211,14 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
                 .await?;
         }
     }
-    for tr in staged
+    let texts = staged
         .translations
         .as_ref()
-        .ok_or(bad("Translations required"))?
-    {
-        let tr: StagedTranslation = view(tr);
+        .ok_or(bad("Translations required"))?;
+    let texts: Vec<StagedTranslation> = texts.iter().map(view).collect();
+    let languages: Vec<String> = texts.iter().filter_map(|t| t.language_id.clone()).collect();
+    db::retain_translations(tx, t, id, &languages).await?;
+    for tr in texts {
         db::upsert_translation(
             tx,
             t,
@@ -238,7 +240,7 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
 }
 
 /// Local asset IDs clone unchanged; their delivery tenant changes from private staging to live.
-fn live_asset_urls(value: &mut Value, tenant: &str) {
+pub(super) fn live_asset_urls(value: &mut Value, tenant: &str) {
     match value {
         Value::String(s) if s.starts_with("/store-api/assets/") => {
             if let Ok(mut url) = reqwest::Url::parse(&format!("https://local{s}")) {

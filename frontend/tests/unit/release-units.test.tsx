@@ -21,8 +21,18 @@ import {
 import { changedValues } from "../../../components/studio/ui/admin/environments/release-values";
 import { useValueText } from "../../../components/studio/ui/admin/environments/useValueText";
 
-const RELEASE = "components/studio/src/service/staging/release.rs";
-const ORIGINS = "components/studio/src/service/staging/origins.rs";
+/** Where the server refuses a release or taking one back. */
+const REFUSING = [
+  "src/modular_commerce/release_units.rs",
+  "components/studio/src/service/staging/release.rs",
+  "components/studio/src/service/staging/origins.rs",
+  "components/studio/src/service/staging/products.rs",
+  "components/studio/src/service/staging/take_back.rs",
+  "components/studio/src/store/staging_assets.rs",
+  "components/studio/src/store/staging_categories.rs",
+];
+/** Refusals about the whole release, which name no part of it. */
+const NAMELESS = new Set(["looked", "nothing", "taken"]);
 const tariff = (minorPerUnit: number) => ({
   id: "fleet",
   version: minorPerUnit === 2 ? "1.0.0" : "2.0.0",
@@ -274,9 +284,9 @@ describe("a refused release", () => {
   });
 
   it("has a text in every language for every reason the server states", () => {
-    const server = ["src/modular_commerce/release_units.rs", RELEASE, ORIGINS]
-      .map((file) => readFileSync(resolve("..", file), "utf8"))
-      .join();
+    const server = REFUSING.map((file) =>
+      readFileSync(resolve("..", file), "utf8"),
+    ).join();
     const stated = [
       ...server.matchAll(/(?:refused|pointer)\(\s*"([a-z]+)"/g),
       ...server.matchAll(/"\/release\/([a-z]+)["/]/g),
@@ -285,14 +295,25 @@ describe("a refused release", () => {
       new Set([
         "app",
         "binding",
+        "business",
         "code",
+        "file",
+        "live",
+        "looked",
         "model",
+        "needed",
+        "nothing",
+        "number",
         "offer",
         "origin",
         "product",
         "rule",
         "sale",
         "size",
+        "takeback",
+        "taken",
+        "unit",
+        "values",
         "version",
       ]),
     );
@@ -300,7 +321,8 @@ describe("a refused release", () => {
       localStorage.setItem("rac-locale", locale);
       for (const reason of stated) {
         const text = refused(`/release/${reason}/fleet@2.0.0`);
-        expect(text, `${reason} ${locale}`).toContain("fleet@2.0.0");
+        if (NAMELESS.has(reason!)) expect(text).not.toBe(refused());
+        else expect(text, `${reason} ${locale}`).toContain("fleet@2.0.0");
       }
     }
   });
@@ -382,9 +404,10 @@ describe("release units", () => {
 
   const wording = (locale: string, before: object, after: object) => {
     localStorage.setItem("rac-locale", locale);
-    const { result } = renderHook(() => useValueText(before, after, "de-DE"), {
-      wrapper: LocaleProvider,
-    });
+    const { result } = renderHook(
+      () => useValueText("settings", before, after, { mainLocale: "de-DE" }),
+      { wrapper: LocaleProvider },
+    );
     return changedValues("settings", before, after).map((one) =>
       [
         result.current.field(one),

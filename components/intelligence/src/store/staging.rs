@@ -1,5 +1,7 @@
 //! Storefront experience, policies and knowledge documents of a sandbox shop: copying, locked snapshot reads and release writes, inside the caller's transaction.
 use crate::domain::knowledge_domain::classify_source_domain;
+use crate::domain::source_content::Source;
+use crate::store::documents::chunks;
 use serde_json::Value;
 use veyndo_catalog::store::exact::Exact;
 use veyndo_catalog::store::products::ProductRow;
@@ -106,13 +108,27 @@ pub struct PublishedSource<'a> {
     pub archived: bool,
 }
 
-/// Writes a reviewed source into the live shop and replaces its chunks with the sandbox's.
+/// Writes a reviewed source into the live shop and replaces its chunks with those of the sandbox, or cuts them anew from
+/// its texts where none has them.
 pub async fn publish_source(
     c: &mut sqlx::PgConnection,
-    (live, stage, id): (&str, &str, &str),
+    (live, stage, id): (&str, Option<&str>, &str),
     s: &PublishedSource<'_>,
 ) -> Result<()> {
     sqlx::query!("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,visibility,source_type,kind,locale,translations,archived,domain) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant,id) DO UPDATE SET product_id=EXCLUDED.product_id,title=EXCLUDED.title,content_hash=EXCLUDED.content_hash,content=EXCLUDED.content,visibility=EXCLUDED.visibility,source_type=EXCLUDED.source_type,kind=EXCLUDED.kind,locale=EXCLUDED.locale,translations=EXCLUDED.translations,archived=EXCLUDED.archived,domain=EXCLUDED.domain,updated_at=now(),revision=knowledge_documents.revision+1", live, id, s.product_id, s.title, s.content_hash, s.content, s.visibility, s.source_type, s.kind, s.locale, s.translations, s.archived, classify_source_domain(s.kind.unwrap_or("document")).as_str()).execute(&mut *c).await?;
+    let Some(stage) = stage else {
+        let source = Source {
+            title: s.title.to_owned(),
+            content: s.content.unwrap_or_default().to_owned(),
+            product_id: s.product_id.map(str::to_owned),
+            kind: s.kind.unwrap_or("document").to_owned(),
+            locale: s.locale.unwrap_or_default().to_owned(),
+            translations: s.translations.clone(),
+            digest: s.content_hash.to_owned(),
+        };
+        chunks(c, live, id, &source).await?;
+        return Ok(());
+    };
     sqlx::query!(
         "DELETE FROM knowledge_chunks WHERE tenant=$1 AND document_id=$2",
         live,

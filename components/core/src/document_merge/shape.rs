@@ -18,6 +18,15 @@ pub enum DocumentKind {
     Channel,
     /// A record of an app that declares no shape of its own: every field is one place, languages apart.
     Record,
+    /// A product with its texts, categories and visibility, as a release carries it.
+    Product,
+    Category,
+    /// The settings of a shop: methods and groups by their id, taxes and currencies as terms.
+    Settings,
+    /// The company of a shop, a channel or a buyer: one place per member.
+    Company,
+    /// A document that is one place: only its owner can put its parts together.
+    Whole,
 }
 impl DocumentKind {
     pub fn shape(self) -> &'static Shape {
@@ -29,6 +38,11 @@ impl DocumentKind {
             Self::Promotion => &SHAPES.promotion,
             Self::Channel => &SHAPES.channel,
             Self::Record => &SHAPES.record,
+            Self::Product => &SHAPES.product,
+            Self::Category => &SHAPES.category,
+            Self::Settings => &SHAPES.settings,
+            Self::Company => &SHAPES.company,
+            Self::Whole => &SHAPES.whole,
         }
     }
     /// The name the table file and the Studio use.
@@ -41,6 +55,11 @@ impl DocumentKind {
             Self::Promotion => "promotion",
             Self::Channel => "channel",
             Self::Record => "record",
+            Self::Product => "product",
+            Self::Category => "category",
+            Self::Settings => "settings",
+            Self::Company => "company",
+            Self::Whole => "whole",
         }
     }
 }
@@ -55,6 +74,9 @@ pub struct Shape {
     variant: HashMap<String, Vec<String>>,
     terms: HashSet<String>,
     coarse: HashSet<String>,
+    /// A price, a tax or an agreement that only the other side changed waits for a person too.
+    #[serde(skip)]
+    terms_wait: bool,
 }
 
 /// The table file: one shape per kind and the words that name a price, tax or agreement term.
@@ -71,6 +93,11 @@ struct Shapes {
     promotion: Shape,
     channel: Shape,
     record: Shape,
+    product: Shape,
+    category: Shape,
+    settings: Shape,
+    company: Shape,
+    whole: Shape,
 }
 static SHAPES: LazyLock<Shapes> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../../fixtures/document-identity.json"))
@@ -107,6 +134,26 @@ impl Shape {
     pub fn is_term(&self, name: &str) -> bool {
         self.terms.contains(name) || words(name).iter().any(|w| SHAPES.term_words.contains(w))
     }
+    /// The same table for a merge in which every price, tax and agreement term the other side changed waits for a person.
+    pub fn with_terms_waiting(&self) -> Shape {
+        Shape {
+            terms_wait: true,
+            ..self.clone()
+        }
+    }
+    pub(super) fn terms_wait(&self) -> bool {
+        self.terms_wait
+    }
+    /// Whether a price, a tax or an agreement term stands anywhere in a value.
+    pub(super) fn holds_term(&self, value: &Value) -> bool {
+        match value {
+            Value::Object(fields) => fields
+                .iter()
+                .any(|(name, item)| self.is_term(name) || self.holds_term(item)),
+            Value::Array(items) => items.iter().any(|item| self.holds_term(item)),
+            _ => false,
+        }
+    }
     /// Whether two versions of an element of `list` are different things, such as a text and an image section.
     pub(super) fn is_other(&self, list: &str, human: &Value, ai: &Value) -> bool {
         self.variant
@@ -121,10 +168,13 @@ impl Shape {
             shape
         })
     }
-    /// The shape of a document that is one place, for sides that only work as each of them wrote them.
-    pub(super) fn undivided() -> Shape {
+    /// The shape of a document that is one place, for sides that only work as each of them wrote them. It still knows
+    /// what a term is, so a price does not pass with the whole document.
+    pub fn undivided(&self) -> Shape {
         Shape {
             whole: HashSet::from([String::new()]),
+            terms: self.terms.clone(),
+            terms_wait: self.terms_wait,
             ..Shape::default()
         }
     }
@@ -238,6 +288,11 @@ mod tests {
             DocumentKind::Promotion,
             DocumentKind::Channel,
             DocumentKind::Record,
+            DocumentKind::Product,
+            DocumentKind::Category,
+            DocumentKind::Settings,
+            DocumentKind::Company,
+            DocumentKind::Whole,
         ] {
             let shape = kind.shape();
             for (list, names) in shape.variant.iter().chain(&shape.identity) {

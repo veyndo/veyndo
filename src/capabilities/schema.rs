@@ -72,6 +72,9 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = business_packages::schema(name) {
         return Some(schema);
     }
+    if let Some(schema) = crate::staging::tools::schema(name) {
+        return Some(schema);
+    }
     if let Some(schema) = currencies::schema(name) {
         return Some(schema);
     }

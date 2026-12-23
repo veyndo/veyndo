@@ -1761,6 +1761,22 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::PersonalSession]),
     ),
     (
+        "merchant.release.list",
+        F::read(Audience::Merchant, &["environments.manage"]).on(&[
+            E::App,
+            E::Automation,
+            E::Product,
+            E::Site,
+        ]),
+    ),
+    (
+        "merchant.release.review_take_back",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money()
+            .requires(&["merchant.release.list"]),
+    ),
+    (
         "merchant.package.preview",
         F::read(Audience::Merchant, &["environments.manage"])
             .on(&[E::App, E::Automation, E::Product, E::Site])

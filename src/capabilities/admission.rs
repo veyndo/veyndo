@@ -70,6 +70,9 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if let Some(permission) = business_packages::permission(n) {
         return merchant(h).is_ok() && auth::allowed(h, permission);
     }
+    if let Some(permission) = crate::staging::tools::permission(n) {
+        return merchant(h).is_ok() && auth::allowed(h, permission);
+    }
     if let Some(permission) = currencies::permission(n) {
         return merchant(h).is_ok() && auth::permit(h, permission).is_ok();
     }

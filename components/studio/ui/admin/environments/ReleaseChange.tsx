@@ -1,4 +1,4 @@
-/** One reviewed change of a sandbox: what it is, which agreements stay on their terms, what has to be released with it and the exact values. */
+/** One reviewed change of a sandbox: what it is, what the live shop changed meanwhile, which agreements stay on their terms, what has to be released with it and the exact values. */
 import {
   Badge,
   Button,
@@ -9,44 +9,42 @@ import {
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
 import { useReleaseText } from "./release-units-i18n";
 import { modelsOnSale, type Change } from "./release-units";
-import { changedValues } from "./release-values";
+import UnitPlaces from "./UnitPlaces";
+import UnitValues, { listedValues, UnitStates } from "./UnitValues";
 import { useUnitNames } from "./useUnitNames";
-import { useValueText } from "./useValueText";
-
-/** More single values than this are read in the full comparison. */
-const LISTED = 25;
-/** Kinds whose content is published by the business and not written as a page or product. */
-const LISTED_KINDS = /^(model|offer|pool):|^settings$/;
+import type { ShopTerms } from "./useValueText";
 
 export default function ReleaseChange({
   change,
   names,
-  mainLocale,
+  shop,
   selected,
   missing,
+  accept,
   disabled,
   onSelect,
   onSelectNeeds,
+  onChoose,
 }: {
   change: Change;
   names: ReturnType<typeof useUnitNames>;
-  /** The language the shop writes its own names in first. */
-  mainLocale: string;
+  shop: ShopTerms;
   selected: boolean;
   /** The changes this one needs that are not selected yet, by name. */
   missing: string[];
+  /** The places given to the sandbox. */
+  accept: string[];
   disabled: boolean;
   onSelect: (selected: boolean) => void;
   onSelectNeeds: () => void;
+  onChoose: (pointers: string[], sandbox: boolean) => void;
 }) {
   const { w } = useWorkbenchText();
   const { r, number } = useReleaseText();
   const before = change.before ?? change.replaces?.value;
-  const values =
-    LISTED_KINDS.test(change.key) && before
-      ? changedValues(change.key, before, change.after)
-      : [];
-  const text = useValueText(before, change.after, mainLocale);
+  const places = change.merge?.conflicts.length ?? 0;
+  // Somebody who may not see both sides cannot decide about them.
+  const hidden = change.conflict && !change.merge;
   const sold = modelsOnSale(change.after);
   const sells =
     change.key === "settings" &&
@@ -58,13 +56,32 @@ export default function ReleaseChange({
       <Stack direction="row" align="center" gap="2" wrap>
         <Checkbox
           checked={selected}
-          disabled={change.conflict || disabled}
+          disabled={hidden || disabled}
           onChange={(e) => onSelect(e.target.checked)}
           label={<strong>{name}</strong>}
         />
         {kind !== name && <Badge>{kind}</Badge>}
       </Stack>
-      {change.conflict && <Notice tone="danger">{w("conflict")}</Notice>}
+      {hidden && <Notice tone="danger">{w("conflict")}</Notice>}
+      {change.merge && places === 0 && <Notice>{r("bothStay")}</Notice>}
+      {change.merge && places > 0 && (
+        <UnitPlaces
+          met={change.merge}
+          accept={accept}
+          sides="live"
+          shop={shop}
+          disabled={disabled}
+          onChoose={onChoose}
+        />
+      )}
+      {change.taken && (
+        <Notice tone="danger">
+          {r("numberTaken", {
+            number: change.taken.number,
+            name: change.taken.by.replace(/^product:/, ""),
+          })}
+        </Notice>
+      )}
       {sells && (
         <p>
           {sold.length
@@ -92,40 +109,25 @@ export default function ReleaseChange({
           {r("needs", { names: missing.join("; ") })}
         </Notice>
       )}
-      {change.replaces && values.length > 0 && (
-        <p className="muted">
-          {r("comparedWith", {
-            name: names.name(change.replaces.key, change.replaces.value),
-          })}
-        </p>
-      )}
-      {values.length > 0 && values.length <= LISTED && (
-        <dl className="release-values" aria-label={r("values")}>
-          {values.map((one) => (
-            <div key={one.path.map((step) => step.name).join("/")}>
-              <dt>{text.field(one)}</dt>
-              <dd>
-                <del>{text.value(one, "before")}</del>{" "}
-                <ins>{text.value(one, "after")}</ins>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <details>
-        <summary>{w("details")}</summary>
-        <code>{change.key}</code>
-        <div className="diff-columns">
-          <div>
-            <b>{w("before")}</b>
-            <pre>{JSON.stringify(change.before, null, 2)}</pre>
-          </div>
-          <div>
-            <b>{w("after")}</b>
-            <pre>{JSON.stringify(change.after, null, 2)}</pre>
-          </div>
-        </div>
-      </details>
+      {change.replaces &&
+        listedValues(change.key, before, change.after).length > 0 && (
+          <p className="muted">
+            {r("comparedWith", {
+              name: names.name(change.replaces.key, change.replaces.value),
+            })}
+          </p>
+        )}
+      <UnitValues
+        unit={change.key}
+        before={before}
+        after={change.after}
+        shop={shop}
+      />
+      <UnitStates
+        unit={change.key}
+        before={change.before}
+        after={change.after}
+      />
     </Stack>
   );
 }

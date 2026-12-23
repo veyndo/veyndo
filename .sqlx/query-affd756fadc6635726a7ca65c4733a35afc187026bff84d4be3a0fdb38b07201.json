@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\"position\",origin,digest,document,created_at::text AS \"created_at!\" FROM release_manifests WHERE tenant=$1 ORDER BY \"position\" DESC LIMIT 1",
+  "query": "SELECT id,\"position\",origin,digest,document,actor,created_at::text AS \"created_at!\" FROM release_manifests WHERE tenant=$1 AND id=$2",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "actor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "release_manifests",
+            "name": "actor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "created_at!",
         "type_info": "Text",
         "origin": "Expression"
@@ -67,6 +78,7 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
@@ -76,8 +88,9 @@
       false,
       false,
       false,
+      false,
       null
     ]
   },
-  "hash": "22b12f560f687a736096aa6ba0e70d9972df2f9df84624b2e0e2b1169deb4d98"
+  "hash": "affd756fadc6635726a7ca65c4733a35afc187026bff84d4be3a0fdb38b07201"
 }

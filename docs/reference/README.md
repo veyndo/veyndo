@@ -33,7 +33,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 107 | 9 | 1 |
 | [Intelligence](intelligence.md) | 68 | 58 | 0 |
-| [Studio](studio.md) | 56 | 26 | 0 |
+| [Studio](studio.md) | 58 | 28 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 74 | 22 | 4 |
 
@@ -298,6 +298,8 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.project.resolve`](host.md#tool-merchant-project-resolve) | host | merchant | no | low | no |
 | [`merchant.receipt.create`](orders.md#tool-merchant-receipt-create) | orders | merchant | yes | medium | yes |
 | [`merchant.receipts`](orders.md#tool-merchant-receipts) | orders | merchant | no | medium | no |
+| [`merchant.release.list`](studio.md#tool-merchant-release-list) | studio | merchant | no | low | no |
+| [`merchant.release.review_take_back`](studio.md#tool-merchant-release-review_take_back) | studio | merchant | no | low | no |
 | [`merchant.reports.read`](studio.md#tool-merchant-reports-read) | studio | merchant | no | low | no |
 | [`merchant.run.cancel`](intelligence.md#tool-merchant-run-cancel) | intelligence | merchant | yes | medium | yes |
 | [`merchant.run.create`](intelligence.md#tool-merchant-run-create) | intelligence | merchant | yes | low | no |

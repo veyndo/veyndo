@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT item->>'id' AS \"id!\",count(DISTINCT c.id) AS \"count!\" FROM carts c CROSS JOIN LATERAL jsonb_array_elements(c.data->'items') AS item\n           WHERE c.tenant=$1 AND c.status='open' AND item->>'id'=ANY($2) GROUP BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "76fc55a458be92a36b43084148ce1c6f4f9ae9e5d24037ecbc4f2f9ece46c51f"
+}

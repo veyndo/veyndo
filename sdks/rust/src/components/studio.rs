@@ -509,6 +509,36 @@ impl StudioApi<'_> {
             .request(Method::POST, "/api/releases", &[], options)
             .await
     }
+    /// `POST /api/releases/{id}/take-back` · permission `environments.manage`
+    pub async fn post_releases_by_id_take_back(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/releases/{id}/take-back",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/releases/{id}/take-back/review` · permission `environments.manage`
+    pub async fn post_releases_by_id_take_back_review(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/releases/{id}/take-back/review",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/runtime/outbox/{id}/retry` · permission `settings.write`
     pub async fn post_runtime_outbox_by_id_retry(
         &self,

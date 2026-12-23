@@ -69,6 +69,7 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
     ]);
     all.extend(veyndo_studio::http::saved_views::OPERATIONS);
     all.extend(crate::business_packages::OPERATIONS);
+    all.extend(crate::staging::tools::OPERATIONS);
     all.extend(crate::operations::CREATION_CAPABILITIES.iter().copied());
     all.extend(
         crate::commerce::catalog_intake::CAPABILITIES
