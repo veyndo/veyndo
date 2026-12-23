@@ -295,7 +295,8 @@ export const answers: Record<string, unknown> = {
       {
         id: 2,
         kind: "note",
-        actor: "Ada",
+        actor: "account-ada",
+        actorName: "Ada",
         data: { text: "Bring the trailer" },
         createdAt: "2026-12-21T10:00:00Z",
       },

@@ -1,0 +1,155 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- One page of splits with the model of the order each belongs to. A split is open while the share of somebody else waits\n-- to be paid out (the marketplace's share is the shop's own money); refunded when refunds took back all that waited.\n-- `$8` reads the newest ones in their order; any other list finds its matches first and orders them.\nWITH matching AS MATERIALIZED (\n  (SELECT s.order_id, (-1000000*extract(epoch FROM s.created_at))::bigint AS place\n   FROM order_settlement_splits s\n   WHERE $8::boolean AND s.tenant=$1\n     AND ($3::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h\n       WHERE (h->>'shareMinor')::bigint>0 AND h->>'role' IS DISTINCT FROM 'platform' AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'\n       WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END)=ANY($3))\n     AND ($9::bigint IS NULL OR (s.created_at,s.order_id)<(to_timestamp(-$9::bigint/1000000.0),$10::text))\n   ORDER BY s.created_at DESC, s.order_id DESC LIMIT $11)\n  UNION ALL\n  (SELECT s.order_id, ($7::bigint*1000000*extract(epoch FROM s.created_at))::bigint\n   FROM order_settlement_splits s\n   LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=s.order_id AND m.rank<=1\n   WHERE NOT $8::boolean AND s.tenant=$1\n     AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))\n     AND ($3::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h\n       WHERE (h->>'shareMinor')::bigint>0 AND h->>'role' IS DISTINCT FROM 'platform' AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'\n       WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END)=ANY($3))\n     AND ($4::text[] IS NULL OR s.order_id=ANY($4))\n     AND ($5::text IS NULL OR strpos(lower(s.order_id||' '||coalesce(\n       (SELECT string_agg(h->>'partyId',' ') FROM jsonb_array_elements(s.shares) h),'')),lower($5))>0)\n     AND ($6::text IS NULL OR s.shares @> jsonb_build_array(jsonb_build_object('partyId',$6::text))))\n), listed AS (\n  SELECT order_id, place FROM matching\n  WHERE $9::bigint IS NULL OR place>$9 OR (place=$9 AND order_id<$10::text)\n  ORDER BY place, order_id DESC LIMIT $11\n)\nSELECT s.order_id, s.currency, s.currency_scale, s.gross_minor, s.shares, s.released_parties, s.refunded_minor, s.revision,\n       CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h\n         WHERE (h->>'shareMinor')::bigint>0 AND h->>'role' IS DISTINCT FROM 'platform' AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'\n         WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END AS \"state!\",\n       extract(epoch FROM s.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\", l.place AS \"place!\"\nFROM listed l\nJOIN order_settlement_splits s ON s.tenant=$1 AND s.order_id=l.order_id\nLEFT JOIN LATERAL (\n  SELECT a.model_lock_id FROM kernel_agreement_names m JOIN kernel_agreements a ON a.tenant=$1 AND a.id=m.agreement_id\n  WHERE m.tenant=$1 AND m.name=s.order_id AND m.rank<=1) o ON true\nORDER BY l.place, l.order_id DESC\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "currency_scale",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "currency_scale"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "gross_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "gross_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "shares",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "shares"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "released_parties",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "released_parties"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "refunded_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "refunded_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "model_lock?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "model_lock_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "place!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Int8",
+        "Bool",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "604d67e236ab4441e0006caaeac2efd20cd1b1f2984aca961f6eba50468d1451"
+}

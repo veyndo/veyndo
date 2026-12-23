@@ -413,7 +413,7 @@ back through the API:
 | `flow-on-open-obligation` | A flow built in the Flow Builder starts when an obligation is satisfied and asks whether the delivery is still open. It runs after the payment and after the parcel left, not after the delivery. A customer group in it becomes a named input | The stored definition; two completed runs; the value of the input in this shop |
 | `offer-values` | A customer signs in, reserves a room on a published page with all four offer parts, orders the offer and reads the right and the metered power it brought, before and after the month is billed | Price, free rooms, right, usage and bill on the page equal the rows in PostgreSQL; the order holds the reserved window |
 | `interface-patterns` | The merchant opens the interface patterns that this business calls for in the Studio | Offer price, free rooms on each of 14 days, bookings and billed usage equal the rows in PostgreSQL; two bookings after each other take one room of the day, not two; the requested quote is stored at the published price with the tax it contains; a pattern without records says so |
-| `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page |
+| `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout; a second page embeds two offers of the shop | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page; each embedded offer fills a cart of its own, so no offer meets the items of another one |
 | `saved-view` | The owner describes the machines that are due today and at risk in one sentence (recorded answer of `qwen3.6:35b`), checks the draft, puts the reason first, shares it with the clerks and opens it from the navigation. A clerk sees the same machine without a step and reads why; without the right to orders nothing of the list is left. The owner takes the machine back from the view and it leaves the list | Nothing is saved by the answer; the model is asked for the sentence only; rental state after the step |
 | `mandate-editor` | The owner gives a colleague a mandate of 100 EUR for billing periods and sees it checked before it is saved. One bill of 60 EUR fits, the second is refused. The owner sees what the mandate was used for and raises the limit after the old and new amount and what is left were shown. A colleague who administers mandates cannot raise their own, only lower it | The stored ceiling before and after each confirmation; the status of both bills |
 | `usage-tariff` | The owner enters a tiered tariff for the usage line of a model (base fee with included units, a price for each further unit, a highest amount), publishes the model and bills three metered months from the list | Units, amount, state and model of each period: one within the included units, one beyond them, one at the highest amount |
@@ -466,8 +466,9 @@ installation of its own with two shops: one with an offer, two currencies,
 sub-categories and five designed pages, and one that sells in Spanish, English, French
 and Italian. The checks cover the header, the categories, the footer, the colours of a
 product, a combined offer, the pages from the designer's templates, the panels of the
-designer, a click on the cart while it is recalculated and the language of a first
-visit. Pictures go to `artifacts/storefront-appearance/` or to `LOOK_ARTIFACTS`.
+designer, the person and the time of a saved version, the address book and the agent
+links of a customer account, a click on the cart while it is recalculated and the
+language of a first visit. Pictures go to `artifacts/storefront-appearance/` or to `LOOK_ARTIFACTS`.
 
 ```sh
 cargo build --workspace --bins && npm --prefix frontend run build
@@ -476,6 +477,16 @@ python3 scripts/storefront_appearance.py --only header footer
 
 `--keep fixture.json` leaves the installation running and `--with fixture.json` uses it
 again, so a changed style needs only a new frontend build.
+
+## Rows, distances and columns in Studio
+
+`studio_layout` (provider suite group) opens Studio at desk and phone width and measures
+its screens: what belongs to one row shares a line, what stands below something else
+keeps a distance, nothing is cut off, and the closed menu of a phone is out of reach of
+the Tab key. Its shop holds variants, orders, a rented machine, an import with a refused
+row, a branching flow, an app draft with a long name and a customer with addresses.
+Pictures go to `artifacts/studio-layout/`; `python3 scripts/studio_layout.py owed menu`
+runs chosen checks only.
 
 ## Component gallery
 

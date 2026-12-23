@@ -2,7 +2,8 @@
 """Studio at desk and phone width in the browser: what belongs to one row shares a line, what stands below something else keeps a distance, and nothing is cut off.
 
 One installation of its own (`testing/installation.py`) holds a shop with variants, an order, an import with a refused row, a branching
-flow, a campaign, supplier links, two channels, a register, the Email app and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
+flow, a campaign, supplier links, two channels, a register, the Email app, an app draft with a long name, a rented machine, a customer
+with addresses and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
 measures them. Pictures stay in `artifacts/studio-layout/`.
 """
 import base64
@@ -49,7 +50,8 @@ def catalogue(shop):
             'active': True, 'visible': True, 'type': 'page', 'translations': {'en': {'name': title}}}}, headers=shop.owner)['id']
     coat = product(shop, 'LAY-1', 'Wool coat', [shelf])
     camel, _ = (product(shop, f'LAY-1-{value}', f'Wool coat {value}', [shelf], parentId=coat, options={'color': value}) for value in ('camel', 'night'))
-    return {'shelf': shelf, 'coat': coat, 'camel': camel, 'scarf': product(shop, 'LAY-2', 'Wool scarf', [shelf])}
+    return {'shelf': shelf, 'coat': coat, 'camel': camel, 'scarf': product(shop, 'LAY-2', 'Wool scarf', [shelf]),
+            'lift': product(shop, 'LAY-3', 'Scissor lift', [shelf])}
 
 
 def refused_import(shop, shelf):
@@ -123,6 +125,33 @@ def mails(host, shop):
     until('the Email app answers', lambda: host.send('/api/apps/email/actions/status', {}, shop.owner)[0] == 200)
 
 
+def app_draft(shop):
+    """A draft in App Studio whose name is longer than the toolbar can show beside its buttons. Its id."""
+    stage = shop.req('/api/environments', {'name': 'App workshop'}, headers=shop.owner)['id']
+    app = json.loads((ROOT / 'extensions/apps/product-advisor/manifest.json').read_text())
+    app['name'] = {'en': 'Personal recommendations for regular customers', 'de': 'Persönliche Empfehlungen für unsere Stammkundinnen und Stammkunden'}
+    return shop.req('/api/developer/import', {'environment': stage, 'prompt': 'Recommendations', 'summary': app['name'], 'manifest': app},
+                    headers=shop.owner)['id']
+
+
+def rented(shop, lift):
+    """An order that still owes the handover, the return and the deposit of a rented machine."""
+    now, day = int(time.time()), 86400
+    shop.post('/capacity/pools', {'resourceKey': 'Scherenbühne 4', 'totalCapacity': 2, 'unit': 'device'})
+    return shop.rent(shop.publish(f'machine-hire-{MARK}', lift, 'Scherenbühne 4'), (now + day, now + 3 * day))
+
+
+def buyer(shop):
+    """A customer whose address book holds a main address and a second one. The customer's email."""
+    email = f'buyer-{MARK}@example.test'
+    home = {'firstName': 'Ada', 'lastName': 'Winter', 'name': 'Ada Winter', 'street': 'Musterweg 3', 'postalCode': '00123', 'city': 'Musterhausen', 'country': 'DE'}
+    made = shop.req('/store-api/account/register', {'name': home['name'], 'firstName': 'Ada', 'lastName': 'Winter', 'email': email,
+                                                    'password': secrets.token_urlsafe(18), 'billingAddress': home, 'shippingAddress': home}, headers=shop.public)
+    shop.req('/store-api/account/addresses', {'address': {**home, 'street': 'Marktplatz 12'}, 'defaultBilling': False, 'defaultShipping': False},
+             headers={**shop.public, 'x-customer-token': made['customerToken']})
+    return email
+
+
 def colleague(shop, password):
     invited = shop.req('/api/workspace/invitations', {'email': f'colleague-{MARK}@example.test', 'role': 'viewer'}, headers=shop.owner)
     shop.req('/api/auth/accept', {'name': 'Second Person', 'password': password, 'invitationToken': invited['token']})
@@ -139,10 +168,11 @@ def measure(host, front, folder):
     supplier_link(shop, goods['scarf'])
     mails(host, shop)
     colleague(shop, password)
+    made = {'app': app_draft(shop), 'rental': rented(shop, goods['lift']), 'buyer': buyer(shop)}
     node, module = browser_driver()
     fixture = f'{folder}/fixture.json'
     with open(os.open(fixture, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as handle:
-        json.dump({'base': front.origin, 'shop': shop.id, 'email': email, 'password': password, 'order': order, **goods}, handle)
+        json.dump({'base': front.origin, 'shop': shop.id, 'email': email, 'password': password, 'order': order, **goods, **made}, handle)
     subprocess.run([node, str(ROOT / 'scripts/testing/studio_layout.mjs'), *sys.argv[1:]], cwd=ROOT, check=True, timeout=600,
                    env={**os.environ, 'BROWSER_MODULE': module, 'LAYOUT_FIXTURE': fixture,
                         'LAYOUT_ARTIFACTS': str(artifact_path('studio-layout/.keep').parent)})

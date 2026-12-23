@@ -41,20 +41,30 @@
 }
 .app-studio-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 20px 24px;
 }
+/* A button keeps its words on one line; the name of the app gives way, then the row breaks. */
+.app-studio-toolbar .vy-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .app-current {
+  flex: 1 1 160px;
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.app-current strong {
-  font-size: 15px;
-  display: block;
+/* A long name stays in two lines; pointing at it shows all of it. */
+.app-current h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .app-current small {
   display: block;
@@ -75,6 +85,7 @@
 }
 .app-toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 12px;
 }

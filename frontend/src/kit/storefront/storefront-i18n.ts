@@ -891,6 +891,12 @@ export const actionText = (t: StorefrontText, operation: string) =>
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+/** A discount in percent, formatted for `locale`. */
+export const percentText = (locale: string, percent: number) =>
+  new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  }).format(percent / 100);
 /** A moment in seconds since 1970, in the reader's language and time. */
 export const momentText = (locale: string, seconds: number) =>
   new Intl.DateTimeFormat(locale, {

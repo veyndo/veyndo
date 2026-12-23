@@ -29,9 +29,6 @@
   .app-inspector-divider {
     grid-column: 1/-1;
   }
-  .app-studio-toolbar {
-    flex-wrap: wrap;
-  }
   .app-language-toolbar .intl-language-switcher small {
     display: none;
   }
@@ -74,7 +71,6 @@
     padding: 14px;
   }
   .app-toolbar-actions {
-    flex-wrap: wrap;
     width: 100%;
   }
   .app-language-toolbar {

@@ -5,6 +5,8 @@ import { useControlText } from "../shared/i18n/control-i18n";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
 import { Badge, Button, Card, EmptyState, Notice, Spinner } from "../kit/ui";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
+import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import {
   platformRequest as request,
   type Infrastructure,
@@ -12,7 +14,9 @@ import {
 } from "./platform-api";
 export function TrafficTable({ rows }: { rows: Traffic[] }) {
   const c = useControlText(),
-    t = usePlatformText();
+    t = usePlatformText(),
+    { number } = useLocale(),
+    { decimal } = useMeasures();
   return (
     <div className="platform-table-scroll">
       <table className="platform-table">
@@ -28,13 +32,13 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
           {rows.map((r) => (
             <tr key={r.channel}>
               <td>{r.channel}</td>
-              <td>{r.calls.toLocaleString()}</td>
+              <td>{number(r.calls)}</td>
               <td>
                 <HTTPResponses traffic={r} />
               </td>
               <td>
                 {r.timedCalls
-                  ? `${(r.totalMs / r.timedCalls).toFixed(1)} / ${r.maxMs} ms`
+                  ? `${decimal(r.totalMs / r.timedCalls, 1)} / ${number(r.maxMs)} ms`
                   : "—"}
               </td>
             </tr>
@@ -44,12 +48,11 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
     </div>
   );
 }
-const megabytes = (bytes: number | null) =>
-  bytes === null ? "—" : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 export default function PlatformInfrastructure({ token }: { token: string }) {
   const c = useControlText(),
     a = usePlatformAIText(),
-    t = usePlatformText();
+    t = usePlatformText(),
+    { share, fileSize } = useMeasures();
   const [data, setData] = useState<Infrastructure>(),
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0);
@@ -108,7 +111,7 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
                 </div>
                 <div>
                   <dt>{c("size")}</dt>
-                  <dd>{megabytes(data.database.bytes)}</dd>
+                  <dd>{fileSize(data.database.bytes)}</dd>
                 </div>
                 <div>
                   <dt>{c("connections")}</dt>
@@ -142,21 +145,23 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
                 <div>
                   <dt>{c("cpu")}</dt>
                   <dd>
-                    {data.resources.containerCpuPercent === null
-                      ? "—"
-                      : `${data.resources.containerCpuPercent.toFixed(1)} %`}
+                    {share(
+                      data.resources.containerCpuPercent === null
+                        ? null
+                        : data.resources.containerCpuPercent / 100,
+                    )}
                   </dd>
                 </div>
                 <div>
                   <dt>{c("memory")}</dt>
                   <dd>
-                    {megabytes(data.resources.containerMemoryBytes)} /{" "}
-                    {megabytes(data.resources.containerMemoryLimitBytes)}
+                    {fileSize(data.resources.containerMemoryBytes)} /{" "}
+                    {fileSize(data.resources.containerMemoryLimitBytes)}
                   </dd>
                 </div>
                 <div>
                   <dt>{c("processMemory")}</dt>
-                  <dd>{megabytes(data.resources.processResidentBytes)}</dd>
+                  <dd>{fileSize(data.resources.processResidentBytes)}</dd>
                 </div>
                 <div>
                   <dt>{t("events")}</dt>

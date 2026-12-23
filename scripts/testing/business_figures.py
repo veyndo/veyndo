@@ -98,6 +98,12 @@ def verify(call, sql):
     kept = [{'partyId': party, 'role': role, 'obligationId': party, 'shareMinor': minor}
             for party, role, minor in (('farm', 'executor', 700), ('carrier', 'service', 200), ('market', 'platform', 100))]
     own = shop.post('/splits', {'orderId': 'split-own', 'split': {'currency': 'CHF', 'currencyScale': 2, 'grossMinor': 1000, 'shares': kept}})
+
+    def listed(state):
+        """Whether the list of one state shows the split: among the newest and in another order, each with its total."""
+        pages = [shop.records('splits', state=state, limit=100, **order) for order in ({}, {'direction': 'asc'})]
+        assert all(page['total'] == len(page['elements']) and all(row['state'] == state for row in page['elements']) for page in pages), pages
+        return {any(row['orderId'] == 'split-own' for row in page['elements']) for page in pages}
     francs = lambda: next(((row['shares'], row['amountMinor']) for row in figures()['duePayouts']['amounts'] if row['currency'] == 'CHF'), None)
     assert francs() == (2, 900), figures()['duePayouts']
     own = shop.post('/splits/refund', {'orderId': 'split-own', 'refundMinor': 500, 'revision': own['revision']})
@@ -105,6 +111,8 @@ def verify(call, sql):
     for party, left in (('farm', (1, 100)), ('carrier', None)):
         own = shop.post('/splits/release', {'orderId': 'split-own', 'partyId': party, 'revision': shop.records('splits', order='split-own')['elements'][0]['revision']})
         assert francs() == left, figures()['duePayouts']
+        # A split is open while somebody else waits for a share, not while the shop's own share is left.
+        assert (listed('open'), listed('released')) == ({bool(left)}, {not left}), (party, left)
     shop.post('/splits/release', {'orderId': 'split-own', 'partyId': 'market', 'revision': shop.records('splits', order='split-own')['elements'][0]['revision']})
     # Each figure is the total of the list a click on it opens.
     assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']

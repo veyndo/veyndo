@@ -42,6 +42,7 @@ const studio: ShopOffer = {
       commitment: "grant_access",
       resourceType: "entitlement",
       product: "PASS-1",
+      productName: "Open bench, one month",
       accessTerms: { days: 30, maxUses: 5 },
     },
   ],
@@ -102,8 +103,10 @@ describe("offers of the shop", () => {
       "studio-day 1.0.0On sale€42.02Name, price and terms: version 2 of 2",
     );
     expect(entry).toHaveTextContent(
-      "Grant access: PASS-1 · 30 days of access · 5 uses",
+      "Grant access: Open bench, one month PASS-1 · 30 days of access · 5 uses",
     );
+    // A product the catalogue does not name keeps its number alone.
+    expect(entry).toHaveTextContent(/: ROOM-1(?! ROOM)/);
     expect(entry).not.toHaveTextContent(/course:access|offer:/);
     fireEvent.click(
       within(entry).getByRole("button", {
@@ -113,9 +116,10 @@ describe("offers of the shop", () => {
     const publish = screen.getByRole("button", { name: "Publish version 3" });
     expect(publish).toBeDisabled();
     const access = screen.getByRole("group", { name: "Grant access" });
-    fireEvent.change(within(access).getByLabelText(/^Product that sets/), {
-      target: { value: "PASS-2" },
-    });
+    const pass = within(access).getByLabelText(/^Product that sets/);
+    expect(pass).toHaveAccessibleDescription("Open bench, one month");
+    fireEvent.change(pass, { target: { value: "PASS-2" } });
+    expect(pass).not.toHaveAccessibleDescription();
     fireEvent.change(within(access).getByLabelText(/^Number of uses/), {
       target: { value: "" },
     });

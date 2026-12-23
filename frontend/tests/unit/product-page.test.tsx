@@ -1,5 +1,6 @@
 /** Rendered product page preserves gallery, variant, tier-price, rich content and review workflows. */
 import {
+  configure,
   render,
   screen,
   waitFor,
@@ -14,6 +15,13 @@ import ProductPage from "../../../components/catalog/ui/storefront/catalog/Produ
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { cart, detail, product } from "./fixtures";
 import type { Detail } from "../../src/shared/api/shop-api";
+// Each wait below ends with the state it names. The limits only end the wait for a page that never gets there.
+configure({ asyncUtilTimeout: 30_000 });
+vi.setConfig({ testTimeout: 60_000 });
+/** The page names itself after it is drawn. */
+const titled = (title: string) =>
+  waitFor(() => expect(document.title).toBe(title));
+
 it.each(["open", "completed"])(
   "keeps a saved configuration visible when repricing a %s cart",
   async (status) => {
@@ -218,7 +226,7 @@ it("switches gallery/variants, applies normalized quantity and displays authorit
   await screen.findByRole("heading", { name: "Unit lamp", level: 1 });
   // SEO is applied by a post-render effect; heading presence alone is not a
   // synchronization point on slower CI runners.
-  await waitFor(() => expect(document.title).toBe("Fixture SEO title"));
+  await titled("Fixture SEO title");
   expect(screen.getByText("15 W")).toBeInTheDocument();
   expect(await screen.findByText("Fixture recommendation")).toBeInTheDocument();
   const user = userEvent.setup();
@@ -378,7 +386,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   const { rerender } = render(view("lamp"));
   await screen.findByRole("heading", { name: "Unit lamp", level: 1 });
-  expect(document.title).toBe("First SEO title");
+  await titled("First SEO title");
   vi.stubGlobal(
     "fetch",
     fixture({
@@ -394,7 +402,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   rerender(view("second"));
   await screen.findByRole("heading", { name: "Second product", level: 1 });
-  expect(document.title).toBe("Second product");
+  await titled("Second product");
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
     "Second description",
@@ -413,7 +421,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   rerender(view("third"));
   await screen.findByRole("heading", { name: "Third product", level: 1 });
-  expect(document.title).toBe("");
+  await titled("");
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
     "",

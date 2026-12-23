@@ -386,6 +386,7 @@ try:
     # 14. Named versions: a label keeps a version, is bounded and shows in the history.
     history = '/api/apps/site_builder/entities/pages/home/history'
     versions = call(history, h=private)['versions']
+    assert {(v['actor'], v['actorName']) for v in versions} == {(owner['user']['id'], 'site-commands')}, versions[0]
     revision = versions[-1]['revision']
     call(f'{history}/{revision}/label', {'label': 'Spring launch'}, private, method='PUT')
     call(f'{history}/{revision}/label', {'label': 'x' * 81}, private, 400, method='PUT')

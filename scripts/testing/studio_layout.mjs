@@ -178,6 +178,23 @@ async function listTools(page, size) {
     await inSight(last, menu.getByText(last, { exact: true }));
 }
 
+/** German has the longer words. */
+const inGerman = (page) =>
+  page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Language" })
+    .selectOption("de-DE");
+/** The page keeps a distance from the frame of Studio, on its left and above its heading. */
+async function pageMargin(page, name) {
+  const heading = main(page).getByRole("heading", { level: 1, name });
+  const words = await place(heading);
+  const frame = await place(main(page));
+  assert.ok(
+    words.left - frame.left >= 16 && words.top - frame.top >= 16,
+    `${name} stands ${words.left - frame.left}px from the left and ${words.top - frame.top}px from the top`,
+  );
+}
+
 /** What is measured: the area of Studio, more of its address, the steps on it and the measurement itself. */
 const checks = {
   orders: {
@@ -224,6 +241,149 @@ const checks = {
         [],
         "A field reached with the keyboard stands behind the save bar",
       );
+    },
+  },
+  menu: {
+    area: "orders",
+    run: async (page, size) => {
+      const menu = page.locator(".studio-sidebar");
+      const reached = async (stops) => {
+        let inside = 0;
+        for (let stop = 0; stop < stops; stop++) {
+          await page.keyboard.press("Tab");
+          inside += await menu.evaluate((e) =>
+            Number(e.contains(document.activeElement)),
+          );
+        }
+        return inside;
+      };
+      if (size === SIZES.desk)
+        return assert.ok(await reached(8), "The menu is reached with Tab");
+      assert.equal(
+        await reached(12),
+        0,
+        "The closed menu is reached with the Tab key",
+      );
+      const open = page.locator(".mobile-menu");
+      assert.equal(await open.getAttribute("aria-expanded"), "false");
+      await open.click();
+      assert.equal(await open.getAttribute("aria-expanded"), "true");
+      await inSight(
+        "The first entry of the open menu",
+        menu.getByRole("button", { name: "New conversation" }),
+      );
+      await open.focus();
+      assert.ok(await reached(40), "The open menu is reached with Tab");
+    },
+  },
+  owed: {
+    area: "orders",
+    more: `&entity=${fixture.rental}`,
+    run: async (page) => {
+      await page.locator("[data-obligation]").first().waitFor();
+      await inGerman(page);
+      const card = page.getByRole("region", { name: "Was noch offen ist" });
+      const table = card.locator("table").first();
+      await table.scrollIntoViewIfNeeded();
+      const beyond = await table.evaluate((e) => ({
+        scrolls: e.parentElement.scrollWidth - e.parentElement.clientWidth,
+        outside: Math.max(
+          ...[...e.querySelectorAll("td, button")].map(
+            (part) =>
+              part.getBoundingClientRect().right -
+              e.parentElement.getBoundingClientRect().right,
+          ),
+        ),
+      }));
+      assert.ok(
+        beyond.scrolls <= 0 && beyond.outside <= 0,
+        `What is still owed is wider than its card: ${JSON.stringify(beyond)}`,
+      );
+      assert.deepEqual(await brokenWords(table.locator("button, td")), []);
+    },
+  },
+  addresses: {
+    area: "customers",
+    more: `&entity=${encodeURIComponent(fixture.buyer)}`,
+    run: async (page) => {
+      const book = page.locator(".customer-address-book");
+      const cards = book.locator("article");
+      await cards.nth(2).waitFor();
+      apart(
+        "The heading and the first card of the address book",
+        await place(book.locator(".section-heading")),
+        await place(cards),
+      );
+      const marked = cards.filter({
+        has: page.locator(".customer-address-badges span"),
+      });
+      assert.equal(await marked.count(), 2, "Two addresses are a default");
+      for (const card of await marked.all())
+        apart(
+          "The hint about the default address and the address",
+          await place(card.locator(".customer-address-badges")),
+          await place(card.locator("address")),
+        );
+    },
+  },
+  agentpayments: {
+    area: "agentPayments",
+    run: (page) => pageMargin(page, "Agent payments"),
+  },
+  personalagents: {
+    area: "personalAgents",
+    run: (page) => pageMargin(page, "Personal agents"),
+  },
+  composer: {
+    area: "assistant",
+    run: async (page) => {
+      const field = page.locator("#studio-message");
+      const frame = await place(page.locator(".studio-composer").first());
+      const [text, padding] = [
+        await place(field),
+        await field.evaluate((e) => {
+          const look = getComputedStyle(e);
+          return [look.paddingLeft, look.paddingTop].map(parseFloat);
+        }),
+      ];
+      assert.ok(
+        padding[0] >= 8 && padding[1] >= 6,
+        `The message touches the frame of its field: ${padding}`,
+      );
+      assert.ok(
+        text.left - frame.left >= 4 && text.top - frame.top >= 4,
+        "The field of the message touches the frame of the composer",
+      );
+    },
+  },
+  appstudio: {
+    area: "developers",
+    more: `&build=${fixture.app}`,
+    run: async (page) => {
+      const bar = page.locator(".app-studio-toolbar");
+      await bar.waitFor();
+      await inGerman(page);
+      await bar.getByText("Persönliche Empfehlungen").first().waitFor();
+      const buttons = bar.locator(".vy-button");
+      assert.ok((await buttons.count()) >= 3, "The buttons of App Studio");
+      const broken = await buttons.evaluateAll((all) =>
+        all.flatMap((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 1);
+          const apart =
+            Math.max(...lines.map((r) => r.bottom)) -
+            Math.min(...lines.map((r) => r.top));
+          return apart > 26 ? [`${node.textContent.trim()}: ${apart}px`] : [];
+        }),
+      );
+      assert.deepEqual(broken, [], "A button of App Studio takes two lines");
+      const frame = await place(bar);
+      for (const button of await places(buttons))
+        assert.ok(
+          button.left >= frame.left && button.right <= frame.right + 1,
+          `${button.text} leaves the toolbar of App Studio`,
+        );
     },
   },
   order: {
@@ -339,11 +499,7 @@ const checks = {
         .click();
       const fields = page.locator(".history-comparison tbody th");
       await fields.first().waitFor();
-      // German has the longer words.
-      await page
-        .getByRole("banner")
-        .getByRole("combobox", { name: "Language" })
-        .selectOption("de-DE");
+      await inGerman(page);
       await fields.filter({ hasText: "Beschreibung" }).first().waitFor();
       assert.deepEqual(
         await brokenWords(fields),

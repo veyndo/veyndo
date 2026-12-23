@@ -104,6 +104,12 @@ Entity names are `role`, `product`, `category`, `customer`, `order`, `settings`,
 Shared settings/company IDs are `base`; customer IDs are URL-encoded emails.
 A history version must match the exact entity and owning tenant.
 
+A list of versions names the person behind each step (`actorLabel`; `actorName` for the
+records of an app and the activity of an order). The names are those of the members of
+the shop, and a sandbox has the members of its live shop. Studio shows a customer by
+email, an erased one as "Erased customer", a payment provider by its name and everything
+else as "System / unknown author", never the number of an account.
+
 MCP tools `merchant.history`, `merchant.history.version`,
 `merchant.history.restore` and `merchant.customer.groups` share these operations.
 Group discovery is `GET /api/merchant/customer-groups`; group writes use the

@@ -118,7 +118,7 @@ it("shows the shop's measured health, limits and warnings", async () => {
   expect(await screen.findByText("Degraded")).toBeTruthy();
   expect(request).toHaveBeenCalledWith("/api/merchant/health?hours=24");
   expect(screen.getByText("AI attempts: 450 of 500 used today.")).toBeTruthy();
-  expect(screen.getByText("0.20 %")).toBeTruthy();
+  expect(screen.getByText("0.20%")).toBeTruthy();
   expect(screen.getByText(/Temporary limits until/)).toBeTruthy();
   const warnings = screen.getByTestId("shop-health-warnings");
   expect(within(warnings).getAllByRole("listitem")).toHaveLength(3);

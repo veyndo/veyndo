@@ -73,12 +73,28 @@ function api() {
         elements: [
           {
             id: "tee",
+            // Without a number of its own, `product_number` holds the ID.
+            product_number: "tee",
+            productNumber: null,
             name: "Test tee",
             stock: 5,
             min_purchase: 1,
             purchase_steps: 1,
             media: [],
-            options: { size: "M" },
+            options: { size: "one-size" },
+            extra: { optionLabels: { size: "One size" } },
+          },
+          {
+            id: "oak-stool",
+            product_number: "NA-9100",
+            productNumber: "NA-9100",
+            name: "Stool",
+            stock: 5,
+            min_purchase: 1,
+            purchase_steps: 1,
+            media: [],
+            options: { wood: "oak" },
+            extra: { optionLabels: { wood: "Oak" } },
           },
         ],
       };
@@ -162,7 +178,13 @@ it("reviews native prices before an explicitly approved exact-total order comman
       address.street,
     ),
   );
-  await user.click(await screen.findByRole("button", { name: /Test tee/ }));
+  // A product is offered by its number and the names of its options, never by a key.
+  const [tee, stool] = await Promise.all(
+    [/Test tee/, /Stool/].map((name) => screen.findByRole("button", { name })),
+  );
+  expect(tee.querySelector("small")).toHaveTextContent(/^One size$/);
+  expect(stool.querySelector("small")).toHaveTextContent(/^NA-9100 · Oak$/);
+  await user.click(tee);
   expect(
     screen.queryByRole("option", { name: "Live provider" }),
   ).not.toBeInTheDocument();

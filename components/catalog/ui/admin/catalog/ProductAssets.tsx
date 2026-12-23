@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import LocalizedField from "../../../../../frontend/src/shared/i18n/LocalizedField";
 import type { LocalizedText } from "../../../../../frontend/src/shared/i18n/content-language";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 export default function ProductAssets({
@@ -20,6 +21,7 @@ export default function ProductAssets({
   request: RequestFn;
 }) {
   const { o } = useOperationsText();
+  const { fileSize } = useMeasures();
   const [title, setTitle] = useState<LocalizedText>({});
   const [rows, setRows] = useState<any[]>([]),
     [error, setError] = useState(""),
@@ -89,7 +91,7 @@ export default function ProductAssets({
           <div className="operation-row" key={r.id}>
             <strong>{r.filename}</strong>
             <span>
-              {o(r.kind)} · {(r.bytes / 1024).toFixed(1)} KB
+              {o(r.kind)} · {fileSize(r.bytes)}
             </span>
             <Button
               type="submit"

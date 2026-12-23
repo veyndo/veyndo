@@ -645,6 +645,13 @@ const words = {
     "{units} : {amount}",
     "{units}: {amount}",
   ],
+  /** The shop's own part of a divided amount; nobody waits for it. */
+  ownShare: [
+    "Stays with the shop",
+    "Bleibt beim Shop",
+    "Reste à la boutique",
+    "Se queda en la tienda",
+  ],
   filterRisk: ["At risk", "Gefährdet", "À risque", "En riesgo"],
   noDeposit: ["None", "Keine", "Aucune", "Ninguna"],
   noDate: ["No date", "Kein Termin", "Sans date", "Sin fecha"],

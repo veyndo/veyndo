@@ -1188,8 +1188,8 @@
     },
     "components/apps/src/http/record_history.rs": {
       "status": "unproved",
-      "sha256": "649845b89308d09c32facba03954f8101f065b441b9f0240eb9fcaa75f8374cc",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "9c706ba4fed5142a117a70a635d10ffeda296d195d02865b605545085b4ef406",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components/apps/src/http/sandbox.rs": {
       "status": "unproved",
@@ -3663,8 +3663,8 @@
     },
     "components/identity/src/store/shop_reads.rs": {
       "status": "unproved",
-      "sha256": "36ea40f53e1c8296c02b6ce13155e8222fb1170673b5cdf07128da1a061b5dc1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "01ed88661c327c95e28704c377375ed48d4a2bc85a4fbaeae99d84ab77687b9d",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components/identity/src/store/simulated_members.rs": {
       "status": "unproved",
@@ -5328,8 +5328,8 @@
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "899ebce93fd98ae56366a77da5216805f0652b86a357e649dadb46b53427ee8d",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "72b647734340e1710939323be35bcc55d1a5920035fbf6b6731b77e541fab69a",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components/orders/src/store/order_totals.rs": {
       "status": "unproved",
@@ -5843,8 +5843,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "5ca9d05bd13a8ec911ef7c3acaa951a8bfeb06d71caa10f71605b86fddbc79d1",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "8bdefe575ae54a24713a6db7cde197612529d1aa3fe9f656a5cdd87a38ff53bf",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -7023,8 +7023,8 @@
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "982a76409a0e7b1dda87b5134903325f5a0045ea25d24c03b644d1a3e5b2ed1b",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "5a8f68d10f552974b1af78a8b426edbca7b72d3279a13db52684a71138868fd6",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -13075,8 +13075,8 @@
       "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components.json": {
-      "sha256": "d56bf9bc720b54ecf848a0ebf09cbc1adacbcd2fd8dbb05368fab765d2795830",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "790a26aab4b87166e8337aae189fb90339e077387af0229bfffe1f438cee01d9",
+      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -13519,8 +13519,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a5db86b7395878f473ace9b14b178ca176d01507bdbdf428b5a7e18dc4e214ef",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "72f92b9c85252169cbcfabbc5148e186d0f0ad51144e34e1da023d85171c5514",
+      "review": "Agent review: only the source hash of the orders component moved in the module catalogue, because its product picker shows the stored product number and its split list calls a fully refunded own share refunded; both are display rules of Studio with unit tests, and no proved rule, statement or schema changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

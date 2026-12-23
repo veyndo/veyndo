@@ -129,7 +129,13 @@ export type Statement = {
 export type OrderHistory = {
   id: string;
   revision: number;
-  events: (OrderEvent & { id: number; actor: string; at: string })[];
+  events: (OrderEvent & {
+    id: number;
+    actor: string;
+    /** The person behind the actor; none for a payment provider or the system. */
+    actorName: string | null;
+    at: string;
+  })[];
   /** The states the merchant gave this kind of order. */
   workflow: OrderStates;
 };
@@ -426,6 +432,7 @@ export const readOrder = (order: Json): OrderHistory => ({
     id: event.id,
     kind: event.kind,
     actor: event.actor,
+    actorName: event.actorName ?? null,
     data: event.data ?? {},
     at: event.createdAt,
   })),

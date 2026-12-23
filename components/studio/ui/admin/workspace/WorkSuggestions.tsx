@@ -11,11 +11,13 @@ type Item = {
   id: string;
   kind: "stock" | "run" | "translation" | "app";
   entity?: string;
+  /** What the catalogue calls the product, in the language of the reader. */
+  productName?: string | null;
   runId?: string;
   translationJob?: string;
   app?: string;
 };
-/** The list of open work names a product by its ID; its name comes from the catalog. */
+/** A product the list of open work does not name is read from the catalog. */
 function ProductName({ id }: { id: string }) {
   const { request } = useStudio(),
     { locale } = useLocale();
@@ -79,7 +81,12 @@ export default function WorkSuggestions() {
           {items.map((item) => (
             <Button type="button" key={item.id} onClick={() => void open(item)}>
               <Icon name={item.kind === "stock" ? "box" : "pulse"} />
-              {t(item.kind)} {item.entity && <ProductName id={item.entity} />}
+              {t(item.kind)}{" "}
+              {item.productName ? (
+                <small>{item.productName}</small>
+              ) : (
+                item.entity && <ProductName id={item.entity} />
+              )}
             </Button>
           ))}
         </div>

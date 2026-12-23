@@ -121,7 +121,7 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td>
+        <td data-label={r("dutyState")}>
           <Badge tone={tone[step.state] ?? "neutral"}>
             {dutyState(step.state)}
           </Badge>
@@ -133,8 +133,8 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td>{partyName(step.debtor)}</td>
-        <td>
+        <td data-label={r("dutyParty")}>{partyName(step.debtor)}</td>
+        <td data-label={r("dutyDue")}>
           {step.dueAt
             ? date(new Date(step.dueAt * 1000).toISOString())
             : r("noDate")}
@@ -146,7 +146,7 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td>
+        <td data-label={r("actions")}>
           {step.actions.length
             ? steps(step.actions, step.record?.name ?? dutyName(step.type))
             : step.state === "ready" && onOrderPage.includes(step.type)
@@ -158,7 +158,7 @@ export default function OrderObligationsPanel({
   };
   const table = (list: Obligation[]) => (
     <div style={{ overflowX: "auto" }}>
-      <table className="vy-pat-table">
+      <table className="vy-pat-table is-cards">
         <thead>
           <tr>
             {[

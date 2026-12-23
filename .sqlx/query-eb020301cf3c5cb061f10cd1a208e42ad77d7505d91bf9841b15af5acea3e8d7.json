@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id AS \"id!\",s.actor,coalesce(u.name,s.actor) AS \"actor_label?\",s.source AS \"source!\",s.reason,s.created_at::text AS \"time!\",s.before_state IS NOT NULL AS \"restorable!\",coalesce(s.after_state->'revision',s.after_state->'record'->'revision') AS \"revision?\" FROM entity_history_states($1,$2,$3,$4,31,true) s LEFT JOIN merchant_users u ON u.id=s.actor ORDER BY s.id DESC",
+  "query": "SELECT s.id AS \"id!\",s.actor,s.source AS \"source!\",s.reason,s.created_at::text AS \"time!\",s.before_state IS NOT NULL AS \"restorable!\",coalesce(s.after_state->'revision',s.after_state->'record'->'revision') AS \"revision?\" FROM entity_history_states($1,$2,$3,$4,31,true) s ORDER BY s.id DESC",
   "describe": {
     "columns": [
       {
@@ -17,36 +17,30 @@
       },
       {
         "ordinal": 2,
-        "name": "actor_label?",
-        "type_info": "Text",
-        "origin": "Expression"
-      },
-      {
-        "ordinal": 3,
         "name": "source!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 4,
+        "ordinal": 3,
         "name": "reason",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 5,
+        "ordinal": 4,
         "name": "time!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 6,
+        "ordinal": 5,
         "name": "restorable!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 6,
         "name": "revision?",
         "type_info": "Jsonb",
         "origin": "Expression"
@@ -67,9 +61,8 @@
       null,
       null,
       null,
-      null,
       null
     ]
   },
-  "hash": "1a6dd6d1564384a66bb2f5de6f160f56bf4e9f7a6a66f67ed4bcecdc6d03a60d"
+  "hash": "eb020301cf3c5cb061f10cd1a208e42ad77d7505d91bf9841b15af5acea3e8d7"
 }
