@@ -5058,8 +5058,8 @@
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
-      "sha256": "4d67a234a15489f31a90c0cd03ceab774216824dbc9ff29f45ec1debc162bb87",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "0d55b9514639ed97275b748ad28b64661e718c1e51f63db92c1a51b7818a8719",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
@@ -5118,8 +5118,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "c43cf06c46b7489ec0697b4b1b09ddfa9867d5c00e4320aef22b632d5c8b4c2b",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "7bfc20cacb38918129197b0712cf647d1b71ac7f31f69c8e74b07edb6650a967",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -11203,8 +11203,8 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "60b08f692bdaf4f52391b3700164bf85e58c915f9914bb08dba0c1f5f4d48a95",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0f9fcb6a02faeabcaa4a8ff53e71385f2c159ffb4e015a1d76f146d3f1b17e81",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11308,8 +11308,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "d0c1ed44d1ea78e4a2a4ccb55b21147feab66d0885472f5b9f4a6cb991b31421",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "5dd96a3351b3d3effed0d8f4972bc30d11117a4f6b50ada2fca06fba8ad90fea",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11808,8 +11808,8 @@
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "c403b15bbaccdc6c8ff3aed64a1666f79f635db9e29bbd646ff76cf0ade631dd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "95ad0916eb74f79603fe79f50a8a1006cd17ce168b9220af60f6a7bc8502fe77",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -12988,8 +12988,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "49a014ba227747536f5b7569252585e70c9c553c87fea68d7a89b6a52e16b03f",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "3f071e8273290634fc62b4affc8238803c936da5fde92598f381c2277de418ed",
+      "review": "Agent review: an access right starts by itself once its order is paid and its step is ready; the store query names one right instead of an order, no admission predicate changes"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

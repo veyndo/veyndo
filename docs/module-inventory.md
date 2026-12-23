@@ -2169,7 +2169,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/lib.rs](../components/orders/src/lib.rs) | Orders component: the order state machine, derived fields, audited mutations and receipts. |
 | [components/orders/src/ports/accounts.rs](../components/orders/src/ports/accounts.rs) | Account facts needed by this component. Only requests with account context need an installed directory. |
 | [components/orders/src/ports.rs](../components/orders/src/ports.rs) | What the orders component needs from the server. |
-| [components/orders/src/service/access.rs](../components/orders/src/service/access.rs) | Access rights that waited for the payment of their order: they become usable in the transaction that books it. |
+| [components/orders/src/service/access.rs](../components/orders/src/service/access.rs) | Access rights that waited for the payment of their order or for an earlier part of its model: each becomes usable in the |
 | [components/orders/src/service/kernel_lifecycle.rs](../components/orders/src/service/kernel_lifecycle.rs) | What happens to an order, recorded on its kernel agreement in the caller's transaction: money by receipt, parcels, returns, the end of the order and what is still open. |
 | [components/orders/src/service/order_stage.rs](../components/orders/src/service/order_stage.rs) | Where an order is in its life, for records that promise something more or hand something over. |
 | [components/orders/src/service/order_totals.rs](../components/orders/src/service/order_totals.rs) | Keeps the overview's order totals incremental: folds pending deltas and advances per-shop rebuilds in bounded batches. |
