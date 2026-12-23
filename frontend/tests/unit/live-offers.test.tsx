@@ -536,6 +536,42 @@ describe("business-model page", () => {
     ).toEqual([undefined, "q-1", undefined, "q-2"]);
   });
 
+  it("asks once more for the person who signed in and keeps a quote through a failure", async () => {
+    shop.space = [entry("request_quote"), entry("commit_agreement")];
+    let asked = 0;
+    const refusals = [404, 500];
+    shop.execute = ({ verb }) => {
+      if (verb === "request_quote")
+        return {
+          events: [],
+          affectedIds: [],
+          result: { quote: { ...quote, id: `q-${++asked}` } },
+        };
+      const status = refusals.shift();
+      if (status) throw Object.assign(Error("Not now"), { status });
+      return {
+        events: ["agreement.committed"],
+        affectedIds: ["agr-7"],
+        result: {},
+      };
+    };
+    hub("retail", "commerce.eis.commit_agreement");
+    await runAction();
+    await screen.findByText(/Your quote is €169\.00/);
+    await runAction();
+    await waitFor(() => expect(asked).toBe(2));
+    await screen.findByText(/Your quote is €169\.00/);
+    await runAction();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not now");
+    await runAction();
+    await screen.findByText(/Receipt: agreement\.committed · agr-7/);
+    expect(
+      sent("/store-api/commerce/eis/execute").map(
+        (call) => (call as { args: { quoteId?: string } }).args.quoteId,
+      ),
+    ).toEqual([undefined, "q-1", undefined, "q-2", "q-2"]);
+  });
+
   it("shows why the shop refused an action", async () => {
     shop.space = [
       entry("request_quote", { executable: false, denialReason: "No price" }),

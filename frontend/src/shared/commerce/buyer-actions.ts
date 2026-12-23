@@ -97,9 +97,11 @@ export function useBuyerActions(
         total: quote?.id ? total(quote) : undefined,
       };
     } catch (error) {
-      if (accepted && (error as { status?: number }).status === 409) {
-        // Whether a quote still holds is the server's answer: a shop can live on a clock of its own. A quote that ran out
-        // is asked for again once; a second refusal has another reason, and the buyer reads it.
+      const status = (error as { status?: number }).status;
+      if (accepted && (status === 409 || status === 404)) {
+        // Whether a quote still holds is the server's answer: a shop can live on a clock of its own. A quote that ran out,
+        // or that was made for the visitor before the sign-in, is asked for again once; a second refusal has another
+        // reason, and the buyer reads it. After any other failure the quote stays: accepting it twice is one agreement.
         hold();
         if (!accepted.renewed) {
           const again = await run(operation, undefined);

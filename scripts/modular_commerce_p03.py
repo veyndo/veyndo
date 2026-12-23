@@ -1263,6 +1263,7 @@ def main():
     req("/store-api/account/commerce", headers={**first, "x-tenant": other_ws["workspace"]}, expected=401)
     abroad = register(f"first-{suffix}@example.test", foreign_public)
     nothing = req("/store-api/account/commerce", headers=abroad)
+    assert abs(nothing.pop("now") - time.time()) < 300, nothing
     assert nothing == {"entitlements": [], "usage": [], "rentals": [], "reservations": [], "agreements": [], "orderNumbers": {}, "more": []}, nothing
     check("Signed-in customers read only their own entitlements and usage across customers, guests and shops")
 

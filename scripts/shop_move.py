@@ -21,6 +21,7 @@ from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 
+from security import authenticated_scope
 from testing import move_archive as archive
 from testing.business_records import Shop
 from testing.database import client
@@ -387,17 +388,36 @@ def admin_url(host):
     return client(urllib.parse.urlunsplit(base._replace(path='/' + host.database)))[-1]
 
 
+def keeps_its_history(host):
+    """The database login of the shop deletes nothing of an arrived shop, also when it calls itself the system."""
+    key = json.loads(host.sql("SELECT json_build_object('id',id,'secret',encode(secret,'hex')) FROM veyndo_authority.keys WHERE active"))
+    login = [*client(host.url('tenant')), '-XqAt', '-v', 'ON_ERROR_STOP=1']
+
+    def say(statement):
+        scope = authenticated_scope.signed(key, host.roles['tenant'], MOVING)
+        return subprocess.run(login, capture_output=True, text=True, input=(
+            f"BEGIN; SET LOCAL rac.system='on'; SET LOCAL rac.tenant='{MOVING}'; SET LOCAL veyndo.scope_ticket='{scope}'; {statement}; ROLLBACK;"))
+    history = 'SELECT count(*) FROM kernel_state_events'
+    seen = say(history)
+    assert seen.returncode == 0 and int(seen.stdout.split()[-1]) > 0, (seen.stdout, seen.stderr)
+    for statement in (f"SELECT public.veyndo_move_clear('{MOVING}','kernel_state_events','tenant',NULL,NULL)",
+                      f"DELETE FROM kernel_state_events WHERE tenant='{MOVING}'"):
+        tried = say(statement)
+        assert tried.returncode and any(word in tried.stderr for word in ('system scope', 'append-only', 'permission denied')), (statement, tried.stdout, tried.stderr)
+
+
 def arrive(source, target, business, ready, path, owner, codes):
     """The unchanged archive arrives once, however often it is sent, and the shop waits for the source."""
     file = path.read_bytes()
     assert 'DIFFERENT' in books(source, target, 1)
     first = bring(target, file, ready['digest'], owner)
     assert first['state'] == 'arrived', first['error']
+    keeps_its_history(target)
     waiting = f"{ARRIVALS}/{MOVING}/{ready['id']}/discard"
     target.call(waiting, {}, target.operator, 400)
     target.call(waiting, {'confirmShopId': MOVING}, target.operator)
-    assert set(rows_of_shop(target)) == {'shop_moves'}, rows_of_shop(target)
-    passed('The operator deletes an arrived shop that was not opened, with its history, and nothing of it stays')
+    assert set(rows_of_shop(target)) == {'shop_moves', 'platform_audit'}, rows_of_shop(target)
+    passed('Only the operator deletes an arrived shop that was not opened, with its history; the record of the move and the journal of the operator stay')
     done = told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)
     assert done['state'] == 'arrived' and done['owed'] == ready['owed'], done['error']
     assert {name: one for name, one in done['tables'].items()} == ready['tables']

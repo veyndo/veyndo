@@ -111,16 +111,17 @@ CREATE FUNCTION public.veyndo_shop_open(p_shop text) RETURNS boolean
 $$;
 
 -- Whether a copy of a shop here is being deleted: the last one, its test environments included, because the shop has
--- arrived elsewhere, or one that arrived here and never opened.
+-- arrived elsewhere, or one that arrived here and never opened. Only the signed system scope deletes one.
 CREATE FUNCTION public.veyndo_shop_leaving(p_shop text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
- SELECT current_setting('rac.system',true)='on' AND CASE (SELECT t.status FROM public.tenants t WHERE t.id=p_shop)
+ SELECT coalesce(current_setting('rac.system',true)='on' AND (public.veyndo_scope_guard()->>'system')::boolean
+  AND CASE (SELECT t.status FROM public.tenants t WHERE t.id=p_shop)
   WHEN 'moved' THEN EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.direction='out' AND m.state='deleting'
    AND (m.tenant=p_shop OR m.report->'access' @> jsonb_build_array(jsonb_build_object('kind','sandbox','ref',p_shop))))
   WHEN 'arriving' THEN EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.tenant=p_shop AND m.direction='in' AND m.state='arrived')
-  ELSE false END
+  ELSE false END,false)
 $$;
 
 -- The row trigger of every table that leaves with a shop. The transaction takes its number before it reads the status:

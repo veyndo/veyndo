@@ -261,7 +261,7 @@ def main():
         print("PASS pg_agreement_terms: terms fixed at commit, changed only by an accepted amendment for later periods")
         print("PASS pg_deadlines: one worker per billing period, nothing lost by a stop, retries, last period, overdue marks")
         tenants = verify_replay_of_every_tenant(scratch_url)
-        print(f"PASS replay: {tenants} tenants rebuilt from their history; only the two edited ones differ")
+        print(f"PASS replay: {tenants} tenants rebuilt from their history; only the ones edited by hand differ")
     finally:
         drop_temp_db(psql_bin, admin_url, db_name)
 
