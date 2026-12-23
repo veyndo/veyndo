@@ -61,6 +61,14 @@ class Limits:
         """What an employee reads about the budget of a unit."""
         return shopper.cart(self.pencil, unit=unit).company['spentMinor']
 
+    def withdraw(self, shopper, order, state='completed', **more):
+        """The shopper declares a withdrawal and the shop answers it."""
+        buyer = shopper.cart(self.pencil).headers
+        assert self.desk.call('/store-api/legal', headers=buyer)['policyVersion']
+        filed = self.desk.call('/store-api/legal/requests', {'kind': 'withdrawal', 'name': 'Grace Hopper', 'email': shopper.email, 'reference': order,
+                                                             'message': 'I withdraw', 'requestKey': uuid.uuid4().hex}, buyer)['id']
+        self.desk.call(f'/api/merchant/legal/requests/{filed}', {'revision': 1, 'state': state, 'note': 'Checked', 'orderReference': order, **more}, method='PUT')
+
     def history(self, limit):
         """The events of a mandate, oldest first."""
         return json.loads(self.host.sql(f"SELECT coalesce(jsonb_agg(jsonb_build_object('type',event_type,'actor',actor,'terms',payload) ORDER BY seq),'[]') "
@@ -137,6 +145,9 @@ def one_limit(limits):
     free = ada.link(orderLimitMinor=PRICE)
     assert not isinstance(free.buy(free.cart(limits.pencil)), Refusal)
     assert limits.link(free) == (PRICE, None, 1), ('a link without a limit per period names nothing that is left', limits.link(free))
+    open_ended = ada.link(currency=None)
+    assert not isinstance(open_ended.buy(open_ended.cart(limits.pencil)), Refusal)
+    assert limits.link(open_ended) == (None, None, 1), ('a link without a currency names no sum', limits.link(open_ended))
     rows = limits.host.sql(f"SELECT spent_minor FROM kernel_mandates WHERE tenant='{limits.shop.id}' AND id='{limit}'")
     assert rows == '0', 'there is no second sum beside the purchases'
     passed('Linking an agent gives a mandate with the limits of the customer, a change is in its history, and the account, Studio and the purchase itself read one count')
@@ -213,15 +224,9 @@ def withdrawn(limits, ada, bob):
     agent = ada.link(periodLimitMinor=10 * PRICE)
     before = limits.unit(bob, 'south')
 
-    def withdraw(order, **more):
-        buyer = ada.cart(limits.pencil).headers
-        assert limits.desk.call('/store-api/legal', headers=buyer)['policyVersion']
-        filed = limits.desk.call('/store-api/legal/requests', {'kind': 'withdrawal', 'name': 'Grace Hopper', 'email': ada.email, 'reference': order,
-                                                               'message': 'I withdraw', 'requestKey': uuid.uuid4().hex}, buyer)['id']
-        limits.desk.call(f'/api/merchant/legal/requests/{filed}', {'revision': 1, 'state': 'completed', 'note': 'Checked', 'orderReference': order, **more}, method='PUT')
     cart = agent.cart(limits.pencil, 3, 'south')
     order = agent.buy(cart)
-    withdraw(order, positions=[{'id': limits.pencil, 'quantity': 1}])
+    limits.withdraw(ada, order, positions=[{'id': limits.pencil, 'quantity': 1}])
     found = limits.desk.order(order)
     paid = {'revision': found['revision'], 'kind': 'payment', 'state': 'paid', 'requestKey': 'paid-' + order}
     limits.desk.call(f'/api/merchant/orders/{order}/transition', paid)
@@ -229,7 +234,7 @@ def withdrawn(limits, ada, bob):
     assert kept == (cart.total, cart.total), ('a part that goes back stays spent', kept)
     whole = agent.buy(agent.cart(limits.pencil, unit='south'))
     assert limits.link(agent)[0] == cart.total + PRICE
-    withdraw(whole)
+    limits.withdraw(ada, whole)
     assert limits.desk.order(whole)['state'] == 'cancelled'
     assert (limits.link(agent)[0], limits.unit(bob, 'south') - before) == kept
     passed('A purchase the customer withdraws as a whole gives back to both limits; a part of it that goes back stays spent')
@@ -334,13 +339,19 @@ def revoked(limits, ada):
     staff = limits.history(limit(stopped))[-1]
     assert staff['type'] == 'mandate.revoked' and staff['actor'].startswith('principal:') and staff['actor'] != 'principal:' + ada.id, staff
 
+    handed_in = ada.link(periodLimitMinor=10 * PRICE)
+    limits.desk.call('/oauth/agent/revoke', {'token': handed_in.refresh}, limits.desk.public, form=True)
+    refused(Refusal(handed_in.tool('cart.create')), 'agent_link_invalid')
+    ended = limits.history(limit(handed_in))[-1]
+    assert (ended['type'], ended['actor']) == ('mandate.revoked', limit(handed_in)), ('the agent gave it back, not the customer', ended)
+
     gone = ada.link(periodLimitMinor=10 * PRICE)
     order = gone.buy(gone.cart(limits.pencil))
     ada.forget(gone)
     assert limits.history(limit(gone))[-1]['type'] == 'mandate.revoked' and gone.link not in ada.links()
     limits.desk.cancel(order)
     assert limits.bound(limit(gone)) == 0, 'an order gives back although its link was deleted'
-    passed('Revoked by the customer, by the shop or with its profile, a link buys nothing from that moment, also when a purchase was under way; the history names who ended it by reference')
+    passed('Revoked by the customer, by the shop, by its agent or with its profile, a link buys nothing from that moment, also when a purchase was under way; the history names who ended it by reference')
 
 
 def lowered(limits, ada):
@@ -379,6 +390,9 @@ def strangers(limits, other, ada, agent):
         wide = {'mandates': [{'id': limit, 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}]}
         assert 'change it there' in detail(shop.desk.call(eis, wide, expected=409))
         assert 'change it there' in detail(shop.desk.call(eis, {'revokeMandates': ['company-unit:north']}, expected=409))
+        for party in (limit, 'company-unit:later'):
+            person = {'id': 'principal:somebody', 'partyRef': party, 'displayKind': 'person', 'active': True}
+            assert 'change it there' in detail(shop.desk.call(eis, {'principals': [person]}, expected=409))
         listed = shop.desk.call('/api/merchant/commerce/mandates')
         assert limit not in json.dumps(listed) and 'company-unit:' not in json.dumps(listed), listed
     passed('Another customer and another shop read and change nothing; the setup and the list of mandates leave the limits of agents and units to their owners')
@@ -511,11 +525,30 @@ def old_data(host, limits, other):
 
     # A shop that moved while the limits were taken over gets them with its first purchase.
     previous_release(host)
+    assert limits.link(agent)[:2] == (None, None), 'nobody reads a sum that is not counted yet'
     assert not isinstance(agent.buy(agent.cart(limits.pencil, unit='east')), Refusal)
     assert limits.link(agent)[0] == 4 * PRICE and limits.unit(bob, 'east') == spent + PRICE
     take_over(host)
     assert other.link(elsewhere) == before[2]
     passed('A link or unit without its mandate gets it with what it used by its first purchase')
+
+
+def ended_before(limits):
+    """An order that ended before its agreement knew gives back when the agreement learns it."""
+    ada = Shopper(limits.desk, 'ada')
+    limits.desk.unit('late', budgetMinor=10 * PRICE)
+    limits.desk.employ('late', ada)
+    agent = ada.link(periodLimitMinor=10 * PRICE)
+    order = agent.buy(agent.cart(limits.pencil, unit='late'))
+    limits.host.sql(f"""SET session_replication_role=replica;
+      UPDATE orders SET data=jsonb_set(data,'{{state}}','"cancelled"') WHERE tenant='{limits.shop.id}' AND id='{order}'""")
+    assert limits.link(agent)[0] == limits.unit(ada, 'late') == PRICE
+    for _ in range(2):
+        limits.withdraw(ada, order, 'declined')
+        assert limits.link(agent)[:2] == (0, 10 * PRICE) and limits.unit(ada, 'late') == 0, (limits.link(agent), limits.unit(ada, 'late'))
+    returned = limits.host.sql(f"SELECT count(*) FROM kernel_mandate_spend WHERE tenant='{limits.shop.id}' AND subject='order:{order}' AND returns_id IS NOT NULL")
+    assert returned == '2', returned
+    passed('An order that ended before its agreement knew gives back to both limits once, when the agreement learns it')
 
 
 def erased(limits):
@@ -566,6 +599,7 @@ def scenario(host, provider):
 
     old, neighbour = Limits(host, 'limits-old'), Limits(host, 'limits-neighbour')
     old_data(host, old, neighbour)
+    ended_before(old)
 
 
 def main():
