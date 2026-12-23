@@ -2290,12 +2290,13 @@ const machines = {
   list: "Reservierungen",
   record: "Bagger 7",
 };
+const staff = "Aufgaben im Team";
 await businessNavigation(
   "nav-rental",
   {
-    owner: [machines.entry, "Bestellungen", "Kunden"],
-    viewer: [machines.entry],
-    clerk: [machines.entry, "Bestellungen", "Kunden"],
+    owner: [machines.entry, staff, "Bestellungen", "Kunden"],
+    viewer: [machines.entry, staff],
+    clerk: [machines.entry, staff, "Bestellungen", "Kunden"],
   },
   machines,
 );
@@ -2360,6 +2361,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Bestellungen",
       "Kunden",
       "Zahlungen",
@@ -2370,6 +2372,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Zahlungen",
       "Importcenter",
       "Verkaufskanäle",
@@ -2378,6 +2381,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Bestellungen",
       "Kunden",
       "Importcenter",

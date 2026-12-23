@@ -478,8 +478,8 @@ def used_studio(shop):
     for start, end in ((noon - 14400, noon - 7200), (noon, noon + 86400)):
         call(path + 'capacity/reserve', {'resourceKey': 'studio-room', 'startsAt': start, 'endsAt': end, 'quantity': 1}, owner)
     period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12'}
-    call(path + 'metering/record', {**period, 'meterUnit': 'kWh', 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
     usage_agreement(call, owner, period['subscriptionId'], POWER)
+    call(path + 'metering/record', {**period, 'meterUnit': 'kWh', 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
     call(path + 'metering/rate', period, owner)
     # The owner may quote; without a mandate the kernel offers no action.
     person = call(path + 'eis/action-space', headers=owner)['actor']

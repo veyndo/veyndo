@@ -19,10 +19,10 @@ The Studio sidebar then starts with the entries of your business and names the o
 | Commitment in an active model | Entries at the top of Studio |
 | --- | --- |
 | Goods are delivered | Products, orders, customers, import centre, sales channels |
-| A device is lent or a time slot is reserved | Machines and reservations, orders, customers |
+| A device is lent or a time slot is reserved | Machines and reservations, staff tasks, orders, customers |
 | Usage is metered | Meters and usage, customers, payments |
-| Access is granted | Access and memberships, customers, payments |
-| A service or an individual contract | Contracts and services, orders, customers |
+| Access is granted | Access and memberships, staff tasks, customers, payments |
+| A service or an individual contract | Contracts and services, staff tasks (a service), orders, customers |
 | Several parties share a payment | Traders and payouts, orders, payments |
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
