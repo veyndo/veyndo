@@ -460,6 +460,11 @@
       "status": "unproved",
       "reason": "signed-arithmetic"
     },
+    "components/orders/src/domain/order_transitions.rs::take_along": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Payment and delivery state strings of a register sale; the parcels that wait become delivered."
+    },
     "components/orders/src/domain/order_workflow.rs::WorkflowDelivery::settled": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -503,6 +508,11 @@
       "status": "unproved",
       "reason": "decision-outside-subset",
       "note": "Reads two rights of the request; the workspace_roles and modular_commerce_p03 suites fail without it."
+    },
+    "components/orders/src/domain/order_workflow.rs::open_way": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Shortest way over the steps of the lifecycle; admitted_edge (order_transition_admissible) admits each step, and the change itself asks again."
     },
     "components/orders/src/domain/order_workflow.rs::paid_back": {
       "status": "unproved",
@@ -1034,6 +1044,11 @@
     "components/payments/src/domain/payouts.rs::Balance::validate": {
       "status": "unproved",
       "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/payouts.rs::BeneficiaryShare::is_shops_own": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "String comparison of the role of a share."
     },
     "components/payments/src/domain/payouts.rs::Payout::validate": {
       "status": "unproved",
