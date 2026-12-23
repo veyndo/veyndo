@@ -15,7 +15,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from testing.runtime import ROOT, serve, stop
+from testing.runtime import ROOT, await_ready, serve, stop
 
 env = dict(os.environ)
 env['PROCESS_ROLE'] = 'http'
@@ -53,17 +53,11 @@ def start(label, extra=None, binary=None):
     log = path.open('w')
     if binary:
         server = subprocess.Popen([binary], cwd=ROOT, env=current, stdout=log, stderr=log)
-        for _ in range(100):
-            if server.poll() is not None:
-                raise RuntimeError('Baseline server stopped')
-            try:
-                call(current['BASE_URL'], '/health')
-                break
-            except OSError:
-                time.sleep(.1)
-        else:
+        try:
+            await_ready(server, current['BASE_URL'], 'the baseline')
+        except BaseException:
             stop(server)
-            raise RuntimeError('Baseline server did not become ready')
+            raise
     else:
         server = serve(current, current['BASE_URL'], log)
     return server, log, current['BASE_URL'], path

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Actual independent export app receives leased events, reads scoped products, uploads a private artifact and completes durable jobs."""
 import copy,json,os,pathlib,socket,subprocess,time,urllib.request,urllib.error,uuid,sys,hashlib,hmac
-from testing.runtime import ROOT,serve,stop
+from testing.runtime import ROOT,await_ready,serve,stop
 from testing.app_approval import consent,pin
 sys.path.insert(0,str(ROOT/'extensions/sdk'))
 from events import envelopes,verify_signature
@@ -22,10 +22,7 @@ try:
  call('/api/apps',{'manifest':m},headers);prefix='/api/apps/'+m['id'];digest=next(p for p in call('/api/apps',h=headers)['packages'] if p['id']==m['id'])['digest']
  key=call(prefix+'/credentials',{'digest':digest,'approve':True,'permissions':['jobs.write','products.read','assets.read','assets.write'],'expiresInDays':1},headers)
  with open(ROOT/'.run/app-export-worker.log','wb') as log:worker=subprocess.Popen([sys.executable,str(ROOT/'extensions/apps/catalog-export/server.py')],env={**os.environ,'APP_TENANT':tenant,'APP_CALLBACK_KEY':key['key'],'APP_TOKEN':token,'COMMERCE_URL':base,'APP_PORT':str(service)},stdout=log,stderr=log)
- for _ in range(100):
-  try:
-   with socket.create_connection(('127.0.0.1',service),timeout=.1):break
-  except OSError:time.sleep(.05)
+ await_ready(worker,lambda:socket.create_connection(('127.0.0.1',service),timeout=1).close(),'see .run/app-export-worker.log')
  job=call(prefix+'/actions/export',{'ids':['mug','chair'],'productId':'mug'},{**headers,'Idempotency-Key':'real-example-export'})['jobId']
  for _ in range(100):
   entries=call(prefix+'/jobs',h=headers)['jobs'];entry=next(e for e in entries if e['id']==job)

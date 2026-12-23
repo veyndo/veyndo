@@ -6,7 +6,7 @@ Synthetic keys and tokens only; the fixture provider moves no money."""
 from testing.app_approval import consent
 from testing.database import psql
 from testing import delegated_provider
-from testing.runtime import free_port
+from testing.runtime import await_ready, free_port
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 import base64, hashlib, json, os, pathlib, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
@@ -172,14 +172,7 @@ log = open(ROOT / 'artifacts/agent-payments.log', 'w') if (ROOT / 'artifacts').e
 p = None
 try:
     p = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
-    for _ in range(150):
-        if p.poll() is not None:
-            raise RuntimeError('See artifacts/agent-payments.log')
-        try:
-            call('/health')
-            break
-        except OSError:
-            time.sleep(.2)
+    await_ready(p, lambda: call('/health'), 'see artifacts/agent-payments.log')
     m = json.loads((ROOT / 'extensions/apps/payment-provider/manifest.json').read_text())
     m['id'] = APP
     for action in m.get('actions', []):

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real PostgreSQL/Qdrant synchronization; synthetic embeddings test transport, not AI quality."""
 from testing.database import psql
+from testing.runtime import await_ready
 import hashlib, json, os, pathlib, socket, subprocess, uuid, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, urlunsplit
@@ -100,10 +101,7 @@ try:
     qdrant('/collections/aliases',{'actions':[{'delete_alias':{'alias_name':canonical_collection}},{'create_alias':{'alias_name':canonical_collection,'collection_name':old_collection}}]})
     print('PASS real migration job preserves existing Qdrant point IDs, reuses physical collections, retries idempotently and rejects alias collisions without changing data')
     process=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env=env,stdout=log,stderr=log)
-    for _ in range(100):
-        if process.poll() is not None: raise RuntimeError('Managed search app failed; see .run/managed-search.log')
-        try: call('/health');break
-        except OSError: time.sleep(.1)
+    await_ready(process,lambda:call('/health'),'see .run/managed-search.log')
     assert sql("SELECT count(*) FROM pg_extension WHERE extname IN ('age','vector')")=='0'
     assert sql("SELECT udt_name FROM information_schema.columns WHERE table_name='semantic_products' AND column_name='embedding'")=='_float4'
     print('PASS ordinary PostgreSQL has no AGE/vector dependency')

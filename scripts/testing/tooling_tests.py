@@ -4,6 +4,7 @@ import json
 import tempfile
 import copy
 import importlib.util
+import re
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
@@ -62,6 +63,49 @@ class OwnedRuntime(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'already occupied'):
                     runtime.serve({},f'http://127.0.0.1:{listener.getsockname()[1]}',None)
                 spawn.assert_not_called()
+
+    def test_a_started_server_gets_the_common_time_and_a_stopped_one_none(self):
+        class Child:
+            def __init__(self, *states):
+                self.states = list(states)
+
+            def poll(self):
+                return self.states.pop(0) if len(self.states) > 1 else self.states[0]
+
+        clock = [0.0]
+        def wait(seconds):
+            clock[0] += seconds
+        def answers_after(seconds):
+            def ask():
+                if clock[0] < seconds:
+                    raise ConnectionRefusedError
+            return ask
+        with patch.object(runtime.time, 'monotonic', lambda: clock[0]), patch.object(runtime.time, 'sleep', wait):
+            slow = Child(None)
+            self.assertIs(runtime.await_ready(slow, answers_after(runtime.READY_SECONDS - 1)), slow)
+            clock[0] = 0.0
+            with self.assertRaisesRegex(RuntimeError, 'stopped during startup; see its log'):
+                runtime.await_ready(Child(1), answers_after(5), 'see its log')
+            self.assertEqual(clock[0], 0.0)
+            with self.assertRaisesRegex(RuntimeError, 'exited before readiness'):
+                runtime.await_ready(Child(None, 1), answers_after(0))
+            with self.assertRaisesRegex(RuntimeError, 'did not become ready within'):
+                runtime.await_ready(Child(None), answers_after(10 * runtime.READY_SECONDS))
+
+    def test_no_registered_suite_has_a_start_limit_of_its_own(self):
+        root = Path(__file__).resolve().parents[2]
+        # A loop that counts its attempts to reach a health or readiness address is a start limit.
+        counted = re.compile(r'for \w+ in range\((?:(?!\n[ \t]*\n|await_ready)[^#]){0,400}?/(?:health|ready)[\'"]')
+        self.assertTrue(counted.search("for _ in range(60):\n  try:call('/health');break"))
+        self.assertFalse(counted.search("await_ready(process,lambda:call('/health'))"))
+        shared = [*(root / 'scripts').rglob('*.py'), *(root / 'extensions/apps').glob('*/tests/*.py')]
+        # Two local tools and a check of a built image start no server of a registered suite.
+        tools = {'connectors.py', 'product_lab.py', 'hosting_container.py'}
+        # The marketplaces app is a pinned copy of its own repository and changes there.
+        pinned = root / 'extensions/apps/marketplaces'
+        own = [path.name for path in shared if path.name not in tools and pinned not in path.parents and path != Path(__file__).resolve()
+               and counted.search(path.read_text())]
+        self.assertEqual(own, [])
 
 
 class ComponentCoverageFloors(unittest.TestCase):

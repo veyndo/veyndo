@@ -91,6 +91,33 @@ def stop(process):
 READY_SECONDS = 60
 
 
+def await_ready(process, probe, hint=''):
+    """Waits for a server the caller started and returns its process.
+
+    `probe` is the address of the server, whose `/health` is opened, or a call that raises `OSError` until the server
+    answers. A process that stopped fails at once. A living one may still migrate and seed an empty database, which takes
+    more than ten seconds on a busy machine; every suite gives it the same time.
+    """
+    def opened():
+        urllib.request.urlopen(probe + "/health", timeout=1).close()
+
+    ask = probe if callable(probe) else opened
+    note = f"; {hint}" if hint else ""
+    deadline = time.monotonic() + READY_SECONDS
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Synthetic verification server stopped during startup{note}")
+        try:
+            ask()
+        except OSError:
+            time.sleep(0.1)
+            continue
+        if process.poll() is not None:
+            raise RuntimeError(f"Synthetic verification server exited before readiness{note}")
+        return process
+    raise RuntimeError(f"Synthetic verification server did not become ready within {READY_SECONDS} s{note}")
+
+
 def serve(env, url, log, *, project_lock=None, binary=None):
     target=urlsplit(url)
     try:
@@ -108,20 +135,7 @@ def serve(env, url, log, *, project_lock=None, binary=None):
         stderr=log,
     )
     try:
-        # A stopped process fails at once. A living one may still migrate and seed an empty database,
-        # which takes more than ten seconds on a busy machine.
-        deadline = time.monotonic() + READY_SECONDS
-        while time.monotonic() < deadline:
-            if process.poll() is not None:
-                raise RuntimeError("Synthetic verification server stopped during startup")
-            try:
-                with urllib.request.urlopen(url + "/health", timeout=1):
-                    if process.poll() is not None:
-                        raise RuntimeError("Synthetic verification server exited before readiness")
-                    return process
-            except OSError:
-                time.sleep(0.1)
-        raise RuntimeError(f"Synthetic verification server did not become ready within {READY_SECONDS} s")
+        return await_ready(process, url)
     except BaseException:
         stop(process)
         raise

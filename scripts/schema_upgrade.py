@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from schema_baseline import REFERENCE, _pg_dump_cmd, _psql_cmd, normalize_schema  # noqa: E402
-from testing.runtime import ROOT, artifact_path, stop  # noqa: E402
+from testing.runtime import ROOT, artifact_path, await_ready, stop  # noqa: E402
 
 FOLDERS = ['components/*/migrations', 'extensions/services/connectors/migrations']
 WORK = ROOT / 'target/schema-upgrade'
@@ -115,15 +115,8 @@ class Server:
         log = artifact_path(f'schema-upgrade/{self.name}-serve.log').open('a')
         self.process = subprocess.Popen([str(self.binary)], cwd=ROOT, env={**self.env, 'BOOTSTRAP_MODE': 'serve'},
                                         stdout=log, stderr=log)
-        for _ in range(300):
-            if self.process.poll() is not None:
-                raise RuntimeError(f'{self.name} server stopped during startup; see artifacts/schema-upgrade/{self.name}-serve.log')
-            try:
-                with urllib.request.urlopen(self.base + '/health', timeout=1):
-                    return self
-            except OSError:
-                time.sleep(0.1)
-        raise RuntimeError(f'{self.name} server did not become ready')
+        await_ready(self.process, self.base, f'see artifacts/schema-upgrade/{self.name}-serve.log')
+        return self
 
     def stop(self):
         if self.process:
@@ -319,6 +312,9 @@ def main():
             [refund] = [action for action in actions if action['id'] == 'record_refund']
             assert refund['amountMinor'] == after['order']['money']['minor'], refund
             actions.remove(refund)
+        if not any('actorName' in step for step in before['order']['activity']):
+            # And it calls the person behind each step by name.
+            assert {step.pop('actorName') for step in after['order']['activity'] if step.get('actorName')} == {'Upgrade owner'}, after['order']['activity']
         assert after == before, 'see artifacts/schema-upgrade/order-before.json and order-after.json'
         check('The new release serves the same products, storefront prices and the complete merchant order document, '
               'including its payment')

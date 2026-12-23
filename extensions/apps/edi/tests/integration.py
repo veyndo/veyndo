@@ -1,9 +1,9 @@
 """Real installed-package -> Rust EDI gateway -> consent-bound callbacks -> buyer-owned requisition -> native checkout; no external network."""
-import concurrent.futures,json,os,socket,subprocess,sys,time,urllib.error,urllib.request,uuid
+import concurrent.futures,json,os,socket,subprocess,sys,urllib.error,urllib.request,uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT/'scripts'))
 from testing.app_approval import pin,consent
-from testing.runtime import serve,stop
+from testing.runtime import await_ready,serve,stop
 suffix=uuid.uuid4().hex[:8];env=dict(os.environ);package=json.loads((ROOT/'extensions/apps/edi/manifest.json').read_text());gateway='synthetic-edi-gateway-'+suffix+'x'*30
 
 def port():
@@ -35,11 +35,7 @@ try:
  app_env={**env,'APP_TOKEN':gateway,'APP_EDI_TENANTS':json.dumps(tenants),'APP_BIND_ADDR':adapter_url.removeprefix('http://')}
  def start():
   p=subprocess.Popen([str(ROOT/'target/debug/edi-gateway')],env=app_env,stdout=log,stderr=log)
-  for _ in range(100):
-   if p.poll()is not None:raise AssertionError('EDI startup failed; see local log')
-   try:call(adapter_url,'/health');return p
-   except OSError:time.sleep(.05)
-  raise AssertionError('EDI health unavailable')
+  return await_ready(p,lambda:call(adapter_url,'/health'),'see the local log of EDI')
  adapter=start();h=owners['edi'];t=h['x-tenant'];bid,bh=buyers['edi'];foreign=owners['edi-foreign']
  sku=call(core_url,'/store-api/product/lamp',h={'x-tenant':t})['product']['product_number'];documents={}
  for fmt,ext in [('edifact','edi'),('ubl','xml'),('cxml','cxml')]:

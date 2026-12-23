@@ -9,6 +9,7 @@ from testing.app_approval import consent
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
 from testing.risk_fixture import RiskFixture
+from testing.runtime import await_ready
 from testing import delegated_provider
 import base64, copy, hashlib, hmac, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
 
@@ -492,14 +493,7 @@ log = open(ROOT / 'artifacts/risk.log', 'w')
 server = None
 try:
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
-    for _ in range(150):
-        if server.poll() is not None:
-            raise RuntimeError('See artifacts/risk.log')
-        try:
-            call('/health')
-            break
-        except OSError:
-            time.sleep(0.2)
+    await_ready(server, lambda: call('/health'), 'see artifacts/risk.log')
     pay, shield_app, broken_app = manifests()
     for m in (pay, shield_app, broken_app):
         call('/api/apps', {'manifest': m}, AH)

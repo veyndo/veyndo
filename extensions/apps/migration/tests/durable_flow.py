@@ -53,12 +53,7 @@ assert len(call('/api/apps/migration/actions/list_batches',{'filter':{'run_id':w
 # Restart the real independent Rust service: all continuity comes from Core, not process memory.
 process.terminate();process.wait(timeout=10)
 process=subprocess.Popen([str(ROOT/'target/debug/migration-assistant'),'serve'],env=env,stdout=log,stderr=log)
-for _ in range(100):
-    try:
-        with urllib.request.urlopen(service+'/health',timeout=1) as ready:assert ready.status==200
-        break
-    except (OSError,urllib.error.URLError):time.sleep(.05)
-else:raise AssertionError('Restarted migration service is not ready')
+await_ready(process,service,'the restarted migration service')
 print('PASS connected eight-domain native plan: ordered page review/replay/comparison, durable CAS evidence survives actual job archival, private/foreign bounds')
 # A new read-only job reports a manual target edit; it never repairs or overwrites it.
 product_receipt,command=next(pair for pair in whole_batches if pair[0]['kind']=='products')

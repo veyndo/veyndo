@@ -4,7 +4,7 @@ from testing.app_approval import consent
 from testing.database import psql
 import json, copy, os, pathlib, subprocess, threading, time, urllib.request, urllib.error, uuid, concurrent.futures
 from testing.native_tools import response as native_response
-from testing.runtime import free_port
+from testing.runtime import await_ready,free_port
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -86,10 +86,7 @@ def call(path,body=None,headers=None,expected=200,method=None):
     return value
 def passed(name): checks.append(name); print('PASS',name)
 try:
-    for _ in range(60):
-        if process.poll() is not None: raise RuntimeError('Contract app failed: inspect .run/provider-contract.log')
-        try: call('/health'); break
-        except OSError: time.sleep(.25)
+    await_ready(process,lambda:call('/health'),'see .run/provider-contract.log')
     call('/api/agent/providers',headers={},expected=401); passed('Provider configuration requires merchant authentication')
     config=call('/api/agent/providers'); assert all(p['configured'] for p in config['providers']); assert 'contract-openai' not in json.dumps(config); passed('Credentials never returned to frontend')
     graph_app=json.loads((root/'extensions/apps/ontology-care/manifest.json').read_text());graph_app['id']='planner_ontology';graph_app['views']=[];graph_app['surfaces']=[];graph_app['apiRoutes']=[]
@@ -390,9 +387,7 @@ try:
     process.terminate();process.wait(timeout=15)
     env.update(OPENAI_PROTOCOL='chat',INFERENCE_MODEL_PLANNER_OPENAI='self-hosted-planner',INFERENCE_PROMPT_CACHE='true')
     process=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env=env,stdout=log,stderr=log)
-    for _ in range(60):
-        try:call('/health');break
-        except OSError:time.sleep(.1)
+    await_ready(process,lambda:call('/health'),'see .run/provider-contract.log')
     streamed=call('/api/agent/chat',{'message':'Use routed self-hosted planner','inference':{'provider':'openai'}})
     path,_,body=next(c for c in reversed(captured) if c[0] != '/api/embed');assert path=='/v1/chat/completions' and body['model']=='self-hosted-planner' and body['response_format']['json_schema']['strict']
     assert not streamed['messages'][-1]['data'].get('error')

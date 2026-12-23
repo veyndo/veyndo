@@ -22,7 +22,7 @@ from testing.composed_cart import ALONE, CART, contents, held
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT
-from testing.runtime import ROOT, artifact_path, serve, stop
+from testing.runtime import ROOT, artifact_path, await_ready, serve, stop
 
 SUFFIX = uuid.uuid4().hex[:10]
 SHOP, OTHER = 'published-' + SUFFIX, 'published-other-' + SUFFIX
@@ -884,14 +884,8 @@ def kernel_server():
             error.close()
             return error.code
     try:
-        status = None
-        for _ in range(150):
-            assert process.poll() is None, process.communicate()
-            try:
-                status = asked({})
-                break
-            except OSError:
-                time.sleep(.1)
+        await_ready(process, lambda: asked({}))
+        status = asked({})
         assert status == 401 and asked({'Authorization': 'Bearer other'}) == 401, status
         assert asked({'Authorization': 'Bearer ' + TOKEN}) != 401
     finally:

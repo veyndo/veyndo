@@ -4,7 +4,8 @@ Restores the previously active tenant extension, including on failure.
 Use only with synthetic demo inventory; no payment provider is contacted.
 """
 from testing.database import psql
-import hashlib,json,os,uuid,pathlib,urllib.request,urllib.error,subprocess,time,socket
+from testing.runtime import await_ready
+import hashlib,json,os,uuid,pathlib,urllib.request,urllib.error,subprocess,socket
 BASE=os.getenv('BASE_URL','http://127.0.0.1:8787'); tenant=os.getenv('TEST_TENANT','workshop')
 assert tenant.isascii() and all(c.isalnum() or c=='-' for c in tenant), 'Invalid test tenant'
 root=pathlib.Path(__file__).resolve().parents[1];checks=[]
@@ -32,11 +33,7 @@ with socket.socket() as sock:
 replica_url=f'http://127.0.0.1:{replica_port}'
 replica=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env={**os.environ,'BIND_ADDR':f'127.0.0.1:{replica_port}'},stdout=log,stderr=log)
 try:
-    for _ in range(80):
-        if replica.poll() is not None:raise RuntimeError('Test replica failed; inspect private .run/extension-replica.log')
-        try:req('/health',backend=replica_url);break
-        except OSError:time.sleep(.25)
-    else:raise RuntimeError('Test replica did not start')
+    await_ready(replica,lambda:req('/health',backend=replica_url),'see .run/extension-replica.log')
     for file,blocked,allowed in [('minimum-order.wat',('mug',1),('lamp',1)),('single-order-cap.wat',('desk',1),('mug',1)),('budget-reserve.wat',('chair',6),('mug',1))]:
         activation=req('/api/extensions/activate',{'wat':(root/'extensions'/file).read_text()},admin)
         assert activation['activated'] and not activation['hostImports']

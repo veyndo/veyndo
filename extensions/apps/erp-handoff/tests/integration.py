@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/'scripts'))
 from testing.app_approval import pin,consent
 from testing.database import psql
-from testing.runtime import serve,stop
+from testing.runtime import await_ready,serve,stop
 env=dict(os.environ);suffix=uuid.uuid4().hex[:10];tenant='erp-'+suffix;foreign='erp-other-'+suffix
 role='erp_fixture_'+suffix; role_password='synthetic-erp-db-'+suffix; gateway='synthetic-erp-gateway-'+suffix;exports={};attempts=[];mode='accepted'
 def port():
@@ -53,11 +53,7 @@ try:
  app_env={**env,'APP_DATABASE_URL':app_dsn,'APP_TOKEN':gateway,'APP_ID':'erp_handoff','APP_BIND_ADDR':erp_url.removeprefix('http://'),'APP_CORE_URL':core_url,'APP_TENANTS':json.dumps(configs),'ALLOW_LOOPBACK_FIXTURES':'true'}
  def start_adapter():
   p=subprocess.Popen([str(ROOT/'target/debug/erp-handoff')],env=app_env,stdout=log,stderr=log)
-  for _ in range(100):
-   if p.poll() is not None:raise AssertionError('ERP adapter failed startup; see its local log')
-   try:call(erp_url,'/health');return p
-   except OSError:time.sleep(.05)
-  raise AssertionError('ERP adapter was not ready')
+  return await_ready(p,lambda:call(erp_url,'/health'),'see the local log of the ERP adapter')
  adapter=start_adapter()
  def order(t):
   h={'x-tenant':t};c=call(core_url,'/store-api/checkout/cart',{'session':'erp-'+uuid.uuid4().hex},h);h['sw-context-token']=c['token']

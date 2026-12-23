@@ -2,7 +2,7 @@
 """Webhook subscriptions without an app, end to end on real processes: an order custom field set over the API travels outbox → apps lane → Rust connector → PostgreSQL delivery queue → a signed loopback receiver, with test delivery, retry, delivery log, replay and secret rotation. No external services."""
 import base64,hashlib,hmac,json,os,socket,sys,subprocess,tempfile,threading,time,urllib.error,urllib.parse,urllib.request,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-from testing.runtime import ROOT,serve,stop
+from testing.runtime import ROOT,await_ready,serve,stop
 binary=os.getenv('CONNECTORS_BINARY',str(ROOT/'target/debug/connectors'));checks=[]
 
 def port():
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='veyndo-webhooks-') as directory:
   ce={**env,'CONNECTOR_GATEWAY_TOKEN':gateway,'CONNECTOR_SECRET_KEY':base64.urlsafe_b64encode(bytes([7])*32).decode(),'CONNECTOR_DATABASE_URL':env['DATABASE_URL'],'CONNECTOR_PORT':str(cport),'CONNECTOR_PUBLIC_URL':f'http://127.0.0.1:{cport}','CONNECTOR_WEBHOOK_TEST_ORIGINS':origin}
   log=open(directory+'/connector.log','w');logs.append(log)
   connector=subprocess.Popen([binary],env=ce,stdout=log,stderr=log)
-  wait(lambda: http(f'http://127.0.0.1:{cport}/health') if connector.poll() is None else None)
+  await_ready(connector,f'http://127.0.0.1:{cport}')
   log=open(directory+'/core.log','w');logs.append(log);core=serve(env,base,log)
   uid=uuid.uuid4().hex[:12]
   user=http(base+'/api/auth/register',{'name':'Webhook fixture','email':uid+'@example.test','password':'Synthetic-webhooks-2026!','workspaceId':'wh-'+uid,'workspaceName':'Webhooks'})
