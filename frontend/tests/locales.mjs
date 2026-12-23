@@ -12,7 +12,10 @@ function module(path) {
   const exports = {};
   vm.runInNewContext(source, {
     exports,
-    require: () => ({ getLocale: () => locale, useLocale: () => ({ locale }) }),
+    require: (name) =>
+      name === "./app-studio-errors-i18n"
+        ? module("../src/shared/i18n/app-studio-errors-i18n.ts")
+        : { getLocale: () => locale, useLocale: () => ({ locale }) },
   });
   return exports;
 }

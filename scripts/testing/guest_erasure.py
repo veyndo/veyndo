@@ -142,7 +142,8 @@ def by_the_shop(call, tenant, public, merchant, foreign):
     assert left <= BUSINESS_RECORDS, left
     assert standing(call, merchant, order)[0] == before
     assert sql(f"SELECT state||':'||(visitor IS NULL) FROM capacity_allocations WHERE tenant='{tenant}' AND id='{held}'") == "released:true", "their other cart ended with its holds"
-    assert "value" not in next(row for row in call("/api/automation", h=merchant)["inputs"] if row["id"] == "guest_mail")["data"], "a flow still names the guest"
+    emptied = next(row for row in call("/api/automation", h=merchant)["inputs"] if row["id"] == "guest_mail")["data"]
+    assert emptied["kind"] == "mail" and emptied.get("value") is None, "a flow still names the guest"
     print("PASS the shop erases a guest by their address, and their orders keep what they owe", flush=True)
 
 
