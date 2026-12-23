@@ -3587,6 +3587,20 @@ await journey("embedded-offer", "de-DE", async (page) => {
     [[order, String(window.start), String(window.end)]],
     "The order claims the window reserved on the other website",
   );
+  // Each embedded offer keeps a cart of its own, so an offer that is ordered on its own never meets the items of another one.
+  await page.goto(`${shop.page}both`);
+  const offers = page.locator("veyndo-commerce-flow");
+  for (const [i, day] of ["05", "06"].entries()) await takeOffer(page, offers.nth(i), day);
+  for (const i of [0, 1]) await offers.nth(i).getByRole("button", { name: /Zur Kasse/ }).waitFor();
+  assert.equal(await page.getByText("wird einzeln bestellt").count(), 0);
+  assert.deepEqual(
+    stored(
+      shop,
+      "SELECT jsonb_agg(DISTINCT split_part(l->'offer'->>'offerId','@',1)) FROM carts c, jsonb_array_elements(c.data->'items') l WHERE c.tenant=:'shop' AND l ? 'offer' GROUP BY c.token ORDER BY 1;",
+    ).flat(),
+    ['["offer:studio-day"]', '["offer:studio-day"]', '["offer:studio-week"]'],
+    "The ordered cart and the two open ones hold one offer each",
+  );
   assert.deepEqual(refused, []);
 });
 

@@ -464,9 +464,9 @@ POWER = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 
 METERED_POWER = {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': 'shirt'}, 'tariffs': {'usage-meter': POWER}}
 
 
-def studio_offer(shop, *others):
+def studio_offer(shop, *others, name='studio-day'):
     """A published offer (a bookable room and a membership, both with price products) with its pool of three rooms."""
-    offer = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+    offer = {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
         {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'bag'}},
         {'id': 'membership-access', 'version': '1.0.0', 'products': {'member-tier-access': 'coat'}}, *others]}
     reviewed = call('/api/merchant/commerce/models/compile', {**offer, 'previewOnly': True}, merchant(shop))['reviewedDigest']
@@ -600,10 +600,13 @@ class Magazine(BaseHTTPRequestHandler):
 
 
 def embedded_offer(shop):
-    """The offer on a page of another origin; returns the address of that page."""
-    studio_offer(shop)
-    tag = call('/store-api/commerce/tasks/studio-day', headers={'x-tenant': shop['id']})['embedTag']
-    Magazine.pages['/'] = Magazine.document('Ein Tag im Studio', tag)
+    """An offer on a page of another origin, and a second page with two offers of the shop; returns the address of the first."""
+    tags = []
+    for name in ('studio-day', 'studio-week'):
+        studio_offer(shop, name=name)
+        tags.append(call(f'/store-api/commerce/tasks/{name}', headers={'x-tenant': shop['id']})['embedTag'])
+    Magazine.pages['/'] = Magazine.document('Ein Tag im Studio', tags[0])
+    Magazine.pages['/both'] = Magazine.document('Tag oder Woche im Studio', ''.join(tags))
     return f'http://localhost:{magazine.server_address[1]}/'
 
 
