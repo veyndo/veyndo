@@ -53,10 +53,10 @@ const words = {
     "Permitir trabajo nuevo",
   ],
   stopHint: [
-    "Stops agent access and cancels queued and running merchant tasks across this shop and its sandboxes. Already admitted provider requests may finish. Normal shopping remains available.",
-    "Sperrt Agentenzugänge und beendet wartende und laufende Händleraufgaben in diesem Shop und seinen Sandboxes. Bereits zugelassene Anbieteranfragen können noch enden. Der normale Einkauf bleibt verfügbar.",
-    "Bloque les accès agents et annule les tâches en attente et en cours dans la boutique et ses sandboxes. Les requêtes déjà admises peuvent encore se terminer. Les achats restent disponibles.",
-    "Bloquea accesos de agentes y cancela tareas pendientes y activas en la tienda y sus sandboxes. Las solicitudes ya admitidas pueden terminar. Las compras siguen disponibles.",
+    "Stops agent access and cancels every unfinished merchant task across this shop and its sandboxes: queued, running, paused and uncertain ones. Already admitted provider requests may finish. Normal shopping remains available.",
+    "Sperrt Agentenzugänge und bricht jede unfertige Händleraufgabe in diesem Shop und seinen Sandboxes ab: wartende, laufende, pausierte und solche mit unklarem Ausgang. Bereits zugelassene Anbieteranfragen können noch enden. Der normale Einkauf bleibt verfügbar.",
+    "Bloque les accès agents et annule toutes les tâches inachevées de la boutique et de ses sandboxes : en attente, en cours, en pause ou à l’issue incertaine. Les requêtes déjà admises peuvent encore se terminer. Les achats restent disponibles.",
+    "Bloquea los accesos de agentes y cancela todas las tareas sin terminar de la tienda y sus sandboxes: pendientes, activas, en pausa y de resultado incierto. Las solicitudes ya admitidas pueden terminar. Las compras siguen disponibles.",
   ],
   resumeHint: [
     "Allows new work. Cancelled runs do not restart automatically.",

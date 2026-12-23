@@ -151,7 +151,7 @@ export const fr: Dictionary = {
   setupRequired: "Configuration du compte requise",
   notLinked: "Aucun compte connecté",
   remoteHint:
-    "ChatGPT et Claude hébergés nécessitent un endpoint sécurisé accessible et une autorisation. Aucun compte externe n’est connecté à cette démo.",
+    "ChatGPT et Claude hébergés utilisent l’adresse HTTPS publique de la boutique se terminant par /mcp ; ils n’atteignent pas une boutique qui ne tourne que sur cet ordinateur. Les agents que les clients peuvent relier à leur compte s’enregistrent sous « Agents personnels ».",
   setupGuide: "Ouvrir le guide de connexion",
   copyConfig: "Copier la configuration MCP locale",
   copied: "Configuration copiée",
