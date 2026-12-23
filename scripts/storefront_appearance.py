@@ -146,6 +146,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         host = public('look', '61' * 32, folder)
         host.env['DEMO_CATALOG'] = 'fashion'
+        # The shops are measured on loopback, so none gets an address of its own that a page would move to.
+        host.env.pop('SHOP_DOMAIN_SUFFIX', None)
         try:
             host.install()
             # New shops start with the fashion catalogue; the marker keeps the start from filling the built-in demo shops first.
