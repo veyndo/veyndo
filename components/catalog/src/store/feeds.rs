@@ -159,8 +159,8 @@ pub async fn next_dirty(a: &State) -> Result<Option<String>> {
 /// Takes up to `limit` queued roots of a shop.
 pub async fn take_dirty(tx: &mut PgConnection, tenant: &str, limit: i64) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
-        "DELETE FROM product_feed_dirty d USING (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED) x
-         WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
+        "WITH x AS MATERIALIZED (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED)
+         DELETE FROM product_feed_dirty d USING x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
         tenant, limit
     )
     .fetch_all(tx)

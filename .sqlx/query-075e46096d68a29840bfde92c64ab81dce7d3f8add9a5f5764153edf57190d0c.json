@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM product_feed_dirty d USING (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED) x\n         WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
+  "query": "WITH x AS MATERIALIZED (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED)\n         DELETE FROM product_feed_dirty d USING x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "0b31f072c82c1c18fb6a9c50ebd4eed23c6f83f76bbc9ea58e65a2b741ab3204"
+  "hash": "075e46096d68a29840bfde92c64ab81dce7d3f8add9a5f5764153edf57190d0c"
 }

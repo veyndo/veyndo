@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE public.glass_build_runs run\n        SET state = 'running', lease_owner = $1, lease_until = now() + interval '10 minutes',\n            attempts = run.attempts + 1, updated_at = now()\n        FROM (\n            SELECT tenant, id\n            FROM public.glass_build_runs\n            WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa')\n              AND (state = 'queued' OR (state = 'running' AND lease_until <= now()))\n              AND ($2::text IS NULL OR tenant = $2) AND public.veyndo_shop_open(tenant)\n            ORDER BY created_at, id\n            LIMIT 1\n            FOR UPDATE SKIP LOCKED\n        ) next\n        WHERE run.tenant = next.tenant AND run.id = next.id\n        RETURNING\n            run.tenant, run.id, run.role, run.state, run.step_cursor, run.lease_owner,\n            run.lease_until::text AS lease_until,\n            run.model_lock_id, run.model_lock_digest, run.project_lock_digest, run.contract_digest,\n            run.direction_id, run.surface, run.sandbox_driver, run.checks, run.candidate_digest, run.error,\n            run.created_at::text AS \"created_at!\",\n            run.updated_at::text AS \"updated_at!\"\n        ",
+  "query": "\n        WITH next AS MATERIALIZED (\n            SELECT tenant, id\n            FROM public.glass_build_runs\n            WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa')\n              AND (state = 'queued' OR (state = 'running' AND lease_until <= now()))\n              AND ($2::text IS NULL OR tenant = $2) AND public.veyndo_shop_open(tenant)\n            ORDER BY created_at, id\n            LIMIT 1\n            FOR UPDATE SKIP LOCKED\n        )\n        UPDATE public.glass_build_runs run\n        SET state = 'running', lease_owner = $1, lease_until = now() + interval '10 minutes',\n            attempts = run.attempts + 1, updated_at = now()\n        FROM next\n        WHERE run.tenant = next.tenant AND run.id = next.id\n        RETURNING\n            run.tenant, run.id, run.role, run.state, run.step_cursor, run.lease_owner,\n            run.lease_until::text AS lease_until,\n            run.model_lock_id, run.model_lock_digest, run.project_lock_digest, run.contract_digest,\n            run.direction_id, run.surface, run.sandbox_driver, run.checks, run.candidate_digest, run.error,\n            run.created_at::text AS \"created_at!\",\n            run.updated_at::text AS \"updated_at!\"\n        ",
   "describe": {
     "columns": [
       {
@@ -226,5 +226,5 @@
       null
     ]
   },
-  "hash": "6825f3ef7750aa766f43c48b95172a7950fdaf68a679ad06dde37641d6a04ca5"
+  "hash": "c04ff03090e1ad79b4e1723144a523ad230cc189b440e4abbbcbd41ee003163d"
 }

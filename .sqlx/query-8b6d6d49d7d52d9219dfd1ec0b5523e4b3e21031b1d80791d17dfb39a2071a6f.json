@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_imports SET lease=NULL,lease_until=NULL,attempts=0,error=NULL WHERE tenant=$1 AND id=$2 AND lease=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b6d6d49d7d52d9219dfd1ec0b5523e4b3e21031b1d80791d17dfb39a2071a6f"
+}

@@ -120,10 +120,7 @@ pub async fn claim(
     Ok(sqlx::query_as!(
         Job,
         r#"
-        UPDATE public.developer_jobs job
-        SET state = 'running', lease_owner = $1, lease_until = now() + interval '15 minutes',
-            attempts = job.attempts + 1, updated_at = now()
-        FROM (
+        WITH next AS MATERIALIZED (
             SELECT tenant, id
             FROM public.developer_jobs
             WHERE (state = 'queued' OR (state = 'running' AND lease_until <= now()))
@@ -131,7 +128,11 @@ pub async fn claim(
             ORDER BY created_at, id
             LIMIT 1
             FOR UPDATE SKIP LOCKED
-        ) next
+        )
+        UPDATE public.developer_jobs job
+        SET state = 'running', lease_owner = $1, lease_until = now() + interval '15 minutes',
+            attempts = job.attempts + 1, updated_at = now()
+        FROM next
         WHERE job.tenant = next.tenant AND job.id = next.id
         RETURNING job.tenant, job.id, job.kind, job.subject, job.request, job.state, job.attempts,
                   job.lease_owner, job.result, job.error, job.runner_id, job.created_by
@@ -140,6 +141,15 @@ pub async fn claim(
         tenant
     )
     .fetch_optional(conn)
+    .await?)
+}
+
+/// Whether a runner holds a job of any shop right now.
+pub async fn in_hand(conn: &mut PgConnection) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM public.developer_jobs WHERE state = 'running' AND lease_until > now()) AS "held!""#
+    )
+    .fetch_one(conn)
     .await?)
 }
 

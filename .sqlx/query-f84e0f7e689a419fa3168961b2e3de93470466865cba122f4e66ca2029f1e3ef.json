@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE bulk_exports j SET state='running',lease=$1,lease_until=now()+interval '2 minutes' FROM (SELECT e.tenant,e.id FROM bulk_exports e WHERE e.tenant=ANY($2) AND e.state IN ('queued','running') AND (e.lease_until IS NULL OR e.lease_until<now()) ORDER BY e.updated_at LIMIT 1 FOR UPDATE OF e SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id\nRETURNING j.tenant,j.id,j.resource,j.format,j.state,j.actor,j.filter,j.cursor,j.rows_written,j.chunks,j.bytes,j.error,j.created_at::text AS \"created_at!\",j.updated_at::text AS \"updated_at!\",j.finished_at::text AS finished_at,j.expires_at::text AS \"expires_at!\"",
+  "query": "WITH next AS MATERIALIZED (SELECT tenant,id FROM catalog_imports WHERE state IN ('validating','publishing') AND (lease_until IS NULL OR lease_until<now()) AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)\nUPDATE catalog_imports j SET lease=$1,lease_until=now()+interval '5 minutes',attempts=j.attempts+1,updated_at=now() FROM next WHERE j.tenant=next.tenant AND j.id=next.id\nRETURNING j.tenant,j.id,j.state,j.source,j.actor,j.approved_by,j.rows_total,j.rows_valid,j.rows_invalid,j.rows_published,j.reported_percent,j.error,j.created_at::text AS \"created_at!\",j.updated_at::text AS \"updated_at!\",j.finished_at::text AS finished_at,j.attempts",
   "describe": {
     "columns": [
       {
@@ -9,7 +9,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
+            "table": "catalog_imports",
             "name": "tenant"
           }
         }
@@ -20,107 +20,107 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
+            "table": "catalog_imports",
             "name": "id"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "resource",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "bulk_exports",
-            "name": "resource"
-          }
-        }
-      },
-      {
-        "ordinal": 3,
-        "name": "format",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "bulk_exports",
-            "name": "format"
-          }
-        }
-      },
-      {
-        "ordinal": 4,
         "name": "state",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
+            "table": "catalog_imports",
             "name": "state"
           }
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 3,
+        "name": "source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "actor",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
+            "table": "catalog_imports",
             "name": "actor"
           }
         }
       },
       {
-        "ordinal": 6,
-        "name": "filter",
-        "type_info": "Jsonb",
+        "ordinal": 5,
+        "name": "approved_by",
+        "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
-            "name": "filter"
+            "table": "catalog_imports",
+            "name": "approved_by"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "rows_total",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_total"
           }
         }
       },
       {
         "ordinal": 7,
-        "name": "cursor",
-        "type_info": "Text",
+        "name": "rows_valid",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
-            "name": "cursor"
+            "table": "catalog_imports",
+            "name": "rows_valid"
           }
         }
       },
       {
         "ordinal": 8,
-        "name": "rows_written",
-        "type_info": "Int8",
+        "name": "rows_invalid",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
-            "name": "rows_written"
+            "table": "catalog_imports",
+            "name": "rows_invalid"
           }
         }
       },
       {
         "ordinal": 9,
-        "name": "chunks",
+        "name": "rows_published",
         "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
-            "name": "chunks"
+            "table": "catalog_imports",
+            "name": "rows_published"
           }
         }
       },
       {
         "ordinal": 10,
-        "name": "bytes",
-        "type_info": "Int8",
+        "name": "reported_percent",
+        "type_info": "Int4",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
-            "name": "bytes"
+            "table": "catalog_imports",
+            "name": "reported_percent"
           }
         }
       },
@@ -130,7 +130,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bulk_exports",
+            "table": "catalog_imports",
             "name": "error"
           }
         }
@@ -155,35 +155,39 @@
       },
       {
         "ordinal": 15,
-        "name": "expires_at!",
-        "type_info": "Text",
-        "origin": "Expression"
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "attempts"
+          }
+        }
       }
     ],
     "parameters": {
       "Left": [
-        "Text",
-        "TextArray"
+        "Text"
       ]
     },
     "nullable": [
       false,
       false,
       false,
+      true,
+      true,
+      true,
+      false,
       false,
       false,
       false,
       false,
       true,
-      false,
-      false,
-      false,
-      true,
       null,
       null,
       null,
-      null
+      false
     ]
   },
-  "hash": "85b4f6fb1bcb985d320feb93335ba445e85307ff439e9188dabb5d0b007cd95e"
+  "hash": "f84e0f7e689a419fa3168961b2e3de93470466865cba122f4e66ca2029f1e3ef"
 }

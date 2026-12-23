@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_imports SET state='failed',error=$4,lease=NULL,lease_until=NULL,updated_at=now(),finished_at=now() WHERE tenant=$1 AND id=$2 AND lease=$3 AND state IN ('validating','publishing')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "19cfd58d1f30f60393ef33bfc30bb432ffe564bce5ef46f8a7deb39cba7edf68"
+}

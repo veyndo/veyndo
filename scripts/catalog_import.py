@@ -3,7 +3,8 @@
 report, explicit approval, set-based publication of products with variants, exact prices, translations,
 categories and stock, one compact history version per imported product with restore, the embedding
 queue and its status counter, and isolation from a foreign shop."""
-import json,os,time,uuid,urllib.request,urllib.error
+import concurrent.futures,json,os,subprocess,time,uuid,urllib.request,urllib.error
+from testing.database import psql,target
 BASE=os.getenv('BASE_URL','http://127.0.0.1:8787');suffix=uuid.uuid4().hex[:10];password='Synthetic-import-2026!'
 def call(path,body=None,h=None,method=None,expected=200):
  req=urllib.request.Request(BASE+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(h or {})},method=method or ('GET' if body is None else 'POST'))
@@ -16,10 +17,10 @@ def shop(prefix):
  a=call('/api/auth/register',{'workspaceId':prefix+'-'+suffix,'workspaceName':'Catalogue import fixture','name':'Import Owner','email':prefix+suffix+'@example.test','password':password})
  return a,{'Authorization':'Bearer '+a['token'],'x-tenant':a['workspace']}
 a,h=shop('import');other,oh=shop('importother')
-def wait(id,state,seconds=120):
+def wait(id,state,seconds=120,headers=None):
  deadline=time.time()+seconds
  while time.time()<deadline:
-  job=call('/api/merchant/catalog-imports/'+id,h=h)
+  job=call('/api/merchant/catalog-imports/'+id,h=headers or h)
   if job['state']==state:return job
   assert job['state'] not in ('failed','cancelled'),job
   time.sleep(0.3)
@@ -95,6 +96,42 @@ call(f"/api/history/product/imp-3/{hist[1]['id']}/restore",{'approve':True,'revi
 restored=call('/api/merchant/products/imp-3',h=h);assert restored['commerce']['price']==19.99 and restored['revision']>current['revision'],restored['commerce']
 assert call(f"/api/history/product/imp-3/{hist[0]['id']}",h=h)['after']['record']['price']==26
 print('PASS compact creation version, reverse-diff versions with derived after states and restore')
+
+# An import that is refused for good ends as failed, says why, and the shop's own health view counts it.
+def health():return call('/api/merchant/health',h=h)
+def refused_warning():return next((w['value'] for w in health()['warnings'] if w['kind']=='importFailed'),0)
+assert refused_warning()==0 and health()['imports']['failed']==0
+astray=product('imp-astray','IMP-ASTRAY','Sold nowhere',1,1);astray['catalog']['salesChannelIds']=['no-such-channel']
+lost=call('/api/merchant/catalog-imports',{'source':'astray.csv'},h)['id']
+call('/api/merchant/catalog-imports/'+lost+'/rows',{'offset':0,'rows':[astray]},h);call('/api/merchant/catalog-imports/'+lost+'/validate',{},h)
+wait(lost,'prepared');call('/api/merchant/catalog-imports/'+lost+'/publish',{'approve':True},h)
+job=wait(lost,'failed');assert job['error'] and job['finishedAt'] and job['rows']['published']==0,job
+assert refused_warning()==1 and health()['imports']=={**health()['imports'],'failed':1,'active':0},health()
+assert call('/api/merchant/health',h=oh)['imports']['failed']==0
+call('/api/merchant/products/imp-astray',h=h,expected=404)
+call('/api/merchant/catalog-imports/'+lost+'/publish',{'approve':True},h,expected=409)
+print('PASS a refused import ends as failed with its reason, publishes nothing and is counted by the health view of its shop')
+
+# Imports of several shops take turns: one worker step takes one import, so none of them waits for a lease nobody works on.
+shops=[(h,'turn-0')]+[(shop(f'importturn{n}')[1],f'turn-{n}') for n in (1,2,3,4)]
+turns=[]
+for headers,name in shops:
+ made=call('/api/merchant/catalog-imports',{'source':name},headers)['id'];turns.append((headers,made))
+ rows=[product(f'{name}-{n}',f'{name}-{n}',f'Turn {n}',5,1) for n in range(20)]
+ for row in rows:row['catalog']['categoryIds']=[]
+ call('/api/merchant/catalog-imports/'+made+'/rows',{'offset':0,'rows':rows},headers)
+# The planner sees the queue as it was measured on a quiet day: with one import in it.
+subprocess.run(psql(*target(),'-v','ON_ERROR_STOP=1'),text=True,check=True,stdout=subprocess.DEVNULL,
+ input="UPDATE pg_class SET reltuples=1,relpages=greatest(1,pg_relation_size(oid)/8192) WHERE oid='public.catalog_imports'::regclass;")
+def together(step,body):
+ with concurrent.futures.ThreadPoolExecutor(len(turns)) as pool:list(pool.map(lambda turn:call('/api/merchant/catalog-imports/'+turn[1]+step,body,turn[0]),turns))
+started=time.time();together('/validate',{})
+for headers,made in turns:
+ job=wait(made,'prepared',60,headers);assert job['rows']['valid']==20,job
+together('/publish',{'approve':True})
+for headers,made in turns:
+ job=wait(made,'published',60,headers);assert job['rows']['published']==20,job
+print(f'PASS imports of {len(turns)} shops ran side by side and finished in {time.time()-started:.1f}s')
 
 # The import queued embeddings for every published product and the status counts them exactly.
 status=call('/api/knowledge/status',h=h);assert status['pending']+status['indexedProducts']>=good,status

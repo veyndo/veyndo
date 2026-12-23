@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM public.glass_build_runs WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa') AND state = 'running' AND lease_until > now()) AS \"held!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "6d4e26d1e3c1e81206a06a9d803d0c6999216a96019f6e6a7dc3bf727dbc5b5f"
+}

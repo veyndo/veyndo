@@ -14,6 +14,7 @@ per shop without blocking other shops or the shop's own reads.
 | Review | `GET /api/merchant/catalog-imports/{id}` and `…/errors?after=` | `prepared` |
 | Publish | `POST /api/merchant/catalog-imports/{id}/publish` `{"approve":true}` | `publishing` → `published` |
 | Stop | `POST /api/merchant/catalog-imports/{id}/cancel` | `cancelled` |
+| A step that cannot succeed | none, the worker ends the job | `failed`, with the reason in `error` |
 
 Reading needs `catalog.read`, every other step `catalog.write`. A row is the document the product
 editor creates a product from (`POST /api/merchant/products`): `id`, `translations` per content
@@ -60,6 +61,11 @@ import never blocks another shop.
   channel visibility. The same transaction emits `product.created` per product, records one
   compact history version per product with `batch_id` = the import, and deletes the published
   rows. A crash loses at most the open batch, which the next lease repeats.
+- **Failure**: a step that is refused for a reason that stays (400, 403, 404, 413, 422) ends the import at
+  once. After any other failure the worker tries the step again after 30 seconds and doubles the pause up to
+  an hour; the tenth failure in a row ends the import. A failed import keeps what it already published and
+  the reason in `error`, emits `catalog.import.progressed` with the state `failed`, and is counted by the
+  shop health of its merchant (`importFailed`). Start a new import for the remaining rows.
 - **Progress**: `catalog.import.progressed` when validation finishes and for every further five
   percent of published rows, `catalog.import.completed` at the end.
 - **Search and AI**: product inserts queue embedding jobs per statement

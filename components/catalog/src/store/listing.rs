@@ -133,7 +133,7 @@ pub async fn take_dirty(
     tenant: &str,
     limit: i64,
 ) -> Result<Option<Vec<String>>> {
-    let ids = sqlx::query_scalar!("DELETE FROM storefront_listing_dirty d USING (SELECT tenant,product_id FROM storefront_listing_dirty WHERE tenant=$1 FOR UPDATE SKIP LOCKED LIMIT $2) x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id", tenant, limit)
+    let ids = sqlx::query_scalar!("WITH x AS MATERIALIZED (SELECT tenant,product_id FROM storefront_listing_dirty WHERE tenant=$1 FOR UPDATE SKIP LOCKED LIMIT $2) DELETE FROM storefront_listing_dirty d USING x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id", tenant, limit)
         .fetch_all(&mut *tx)
         .await?;
     Ok((!ids.is_empty()).then_some(ids))

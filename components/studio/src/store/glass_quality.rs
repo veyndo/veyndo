@@ -133,6 +133,15 @@ pub async fn unanswered_since(conn: &mut PgConnection) -> Result<Option<String>>
     .await?)
 }
 
+/// Whether a runner builds or measures a page of any shop right now.
+pub async fn page_check_in_hand(conn: &mut PgConnection) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM public.glass_build_runs WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa') AND state = 'running' AND lease_until > now()) AS "held!""#
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Leases the oldest waiting run for the quality runner. Runs that were claimed too often fail instead.
 pub async fn claim_quality_run(
     conn: &mut PgConnection,
@@ -154,10 +163,7 @@ pub async fn claim_quality_run(
     Ok(sqlx::query_as!(
         GlassBuildRun,
         r#"
-        UPDATE public.glass_build_runs run
-        SET state = 'running', lease_owner = $1, lease_until = now() + interval '10 minutes',
-            attempts = run.attempts + 1, updated_at = now()
-        FROM (
+        WITH next AS MATERIALIZED (
             SELECT tenant, id
             FROM public.glass_build_runs
             WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa')
@@ -166,7 +172,11 @@ pub async fn claim_quality_run(
             ORDER BY created_at, id
             LIMIT 1
             FOR UPDATE SKIP LOCKED
-        ) next
+        )
+        UPDATE public.glass_build_runs run
+        SET state = 'running', lease_owner = $1, lease_until = now() + interval '10 minutes',
+            attempts = run.attempts + 1, updated_at = now()
+        FROM next
         WHERE run.tenant = next.tenant AND run.id = next.id
         RETURNING
             run.tenant, run.id, run.role, run.state, run.step_cursor, run.lease_owner,
