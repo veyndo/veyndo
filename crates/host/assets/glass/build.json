@@ -9,7 +9,7 @@
       "name": "@veyndo/headless",
       "version": "1.0.0",
       "license": "Apache-2.0",
-      "integrity": "sha256-29b910edfd3d1d59533664b370b66c98059c5f4e06bba98ce17d448588833dc4"
+      "integrity": "sha256-45c9d0f5323946dbea50980ccbc21085dfa2b561527f5efb2dc32c53e892ba02"
     },
     {
       "name": "react",
