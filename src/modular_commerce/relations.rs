@@ -1,24 +1,40 @@
-//! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts. The one place that says which relations this server carries out.
+//! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts. The one place that says which relations this server carries out, and why not.
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use veyndo_core::{Result, bad};
+use std::collections::{BTreeMap, BTreeSet};
+use veyndo_core::{Error, Result, bad};
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
-use veyndo_host::model_relations::{ModelRelation, RelationGraph, RelationKind};
+use veyndo_host::model_relations::{
+    CompensationPolicy, ModelRelation, RelationGraph, RelationKind, TemporalAnchor,
+};
+use veyndo_host::profile::CommitmentSpec;
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
+use veyndo_orders::domain::kernel_steps::LineKind;
 
 /// The value of a composed definition that holds its relations.
 const RELATIONS: &str = "relations";
 /// The value of a composed definition that names its parts.
 const PARTS: &str = "composedOf";
 const MAX_RELATIONS: usize = 256;
+/// The facts a condition can ask for.
+pub(crate) const CONDITIONS: [&str; 4] = ["started", "returned", "damaged", "fulfilled"];
 
-/// Keep what a composition states about the order of its parts in its definition.
-pub(super) fn state(definition: &mut ModelDefinition, relations: &[ModelRelation]) -> Result<()> {
+/// The kinds beside the order of the parts. A model that states one of them follows rules a renewal does not know.
+fn is_more(kind: RelationKind) -> bool {
+    !matches!(kind, RelationKind::DependsOn | RelationKind::Parallel)
+}
+
+/// Keep what a composition states about its parts in its definition.
+pub(super) fn state(
+    definition: &mut ModelDefinition,
+    relations: &[ModelRelation],
+    renewing: &BTreeSet<String>,
+) -> Result<Judgement> {
+    let judged = judge(&Parts::of(&definition.values)?, relations, renewing);
+    judged.admit()?;
     if relations.is_empty() {
-        return Ok(());
+        return Ok(judged);
     }
-    checked(definition.values.get(PARTS), relations.to_vec())?;
     definition.parameters.insert(
         RELATIONS.into(),
         ParameterSpec {
@@ -29,26 +45,32 @@ pub(super) fn state(definition: &mut ModelDefinition, relations: &[ModelRelation
         },
     );
     definition.values.insert(RELATIONS.into(), json!(relations));
-    Ok(())
+    Ok(judged)
+}
+
+/// The relations a definition or a published lock states. They are read as they stand: what was published before a rule was
+/// added keeps working.
+pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
+    value.map_or_else(
+        || Ok(Vec::new()),
+        |stated| serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string())),
+    )
 }
 
 /// Which part waits for which, as the beginnings of the names of their lines. A part can be a composition itself; its own
 /// order holds inside of it.
 fn order(
     parts: Option<&Value>,
-    stated: Option<&Value>,
+    relations: Option<&Value>,
     within: &str,
     found: &mut Vec<(String, String)>,
 ) -> Result<()> {
-    if let Some(stated) = stated {
-        let relations = serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))?;
-        let graph = checked(parts, relations)?;
-        let ordered = (graph.relations.iter()).filter(|one| one.kind == RelationKind::DependsOn);
-        found.extend(ordered.map(|one| {
-            let lines = |part: &str| format!("{within}{part}:");
-            (lines(&one.from), lines(&one.to))
-        }));
-    }
+    let relations = stated(relations)?;
+    let ordered = (relations.iter()).filter(|one| one.kind == RelationKind::DependsOn);
+    found.extend(ordered.map(|one| {
+        let lines = |part: &str| format!("{within}{part}:");
+        (lines(&one.from), lines(&one.to))
+    }));
     for (name, part) in parts.and_then(Value::as_object).into_iter().flatten() {
         let own = |value: &str| part.get("parameters")?.get(value);
         if own(PARTS).is_some() {
@@ -65,8 +87,12 @@ pub(super) fn edges(
     obligations: &[ObligationNode],
 ) -> Result<Vec<ObligationEdge>> {
     let mut ordered = Vec::new();
-    let (parts, stated) = (parameters.get(PARTS), parameters.get(RELATIONS));
-    order(parts, stated, "", &mut ordered)?;
+    order(
+        parameters.get(PARTS),
+        parameters.get(RELATIONS),
+        "",
+        &mut ordered,
+    )?;
     let lines = |of: &str| {
         let of = of.to_owned();
         obligations
@@ -92,346 +118,1044 @@ pub(super) fn edges(
     Ok(edges.into_values().collect())
 }
 
-/// Why this server does not carry a relation out; nothing when it does. `depends_on` orders two parts and `parallel` states
-/// that they do not wait for each other. Whatever publishes a model and whatever tells a merchant about a relation asks here.
-fn not_carried_out(relation: &ModelRelation) -> Option<String> {
-    let plain = ModelRelation {
-        condition: None,
-        resource_key: None,
-        settlement_group: None,
-        compensation_policy: None,
-        offset_secs: None,
-        temporal_anchor: None,
-        ..relation.clone()
-    };
-    let known = matches!(
-        relation.kind,
-        RelationKind::DependsOn | RelationKind::Parallel
-    );
-    (!known || *relation != plain).then(|| {
-        format!(
-            "relation {} between '{}' and '{}' is not carried out; state depends_on or parallel",
-            json!(relation.kind),
-            relation.from,
-            relation.to
-        )
-    })
+/// One line of a part, as far as the relations of the part depend on it.
+#[derive(Clone, Debug)]
+struct Line {
+    kind: LineKind,
+    /// The pool a booked time or a loan counts in.
+    pool: Option<String>,
+    /// The product whose price it is sold for.
+    product: Option<String>,
+    paid: bool,
 }
 
-/// Refuse relations a model cannot be published with.
-fn admit(graph: &RelationGraph) -> Result<()> {
-    if graph.relations.len() > MAX_RELATIONS {
-        return Err(bad(format!("at most {MAX_RELATIONS} relations")));
-    }
-    if let Some(reason) = graph.relations.iter().find_map(not_carried_out) {
-        return Err(bad(reason));
-    }
-    graph.validate().map_err(bad)
+/// What one part of a composition promises.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Part {
+    lines: Vec<Line>,
+    /// A composition that states a relation of its own beside the order of its parts.
+    own_rules: bool,
 }
 
-/// The relations as a graph over the parts, if a model can be published with them.
-fn checked(parts: Option<&Value>, relations: Vec<ModelRelation>) -> Result<RelationGraph> {
-    let graph = RelationGraph {
-        instances: parts
+impl Part {
+    fn new<'a>(
+        lines: impl IntoIterator<Item = &'a CommitmentSpec>,
+        product: impl Fn(&CommitmentSpec) -> Option<String>,
+        own: Option<&Value>,
+    ) -> Result<Self> {
+        let lines = lines
+            .into_iter()
+            .map(|line| {
+                let kind = LineKind::of_commitment(&line.commitment);
+                let product = product(line);
+                Line {
+                    kind,
+                    pool: (line.resource_type == "capacity_window")
+                        .then(|| line.resource_key.clone())
+                        .flatten(),
+                    paid: product.is_some() || line.tariff.is_some() || kind == LineKind::Delivery,
+                    product,
+                }
+            })
+            .collect();
+        let own_rules = stated(own)?.iter().any(|one| is_more(one.kind));
+        Ok(Self { lines, own_rules })
+    }
+
+    /// A model of the shop or a built-in one, before anybody chose its products.
+    pub(crate) fn of_profile(profile: &veyndo_host::profile::BusinessModelProfile) -> Result<Self> {
+        let pool = |line: &CommitmentSpec| {
+            let stated = profile
+                .parameters
+                .get("resourceKey")
+                .and_then(Value::as_str);
+            (line.resource_key.clone()).or_else(|| stated.map(str::to_owned))
+        };
+        let lines: Vec<CommitmentSpec> = (profile.commitments.iter())
+            .map(|line| CommitmentSpec {
+                resource_key: pool(line).or_else(|| Some(profile.id.clone())),
+                ..line.clone()
+            })
+            .collect();
+        Self::new(&lines, |_| None, profile.parameters.get(RELATIONS))
+    }
+
+    fn has(&self, kind: LineKind) -> bool {
+        self.lines.iter().any(|line| line.kind == kind)
+    }
+
+    fn only(&self, kinds: &[LineKind]) -> bool {
+        self.lines.iter().all(|line| kinds.contains(&line.kind))
+    }
+
+    fn paid(&self) -> bool {
+        self.lines.iter().any(|line| line.paid)
+    }
+}
+
+/// The parts of a composition by name; nothing for a name the shop does not know.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Parts(BTreeMap<String, Option<Part>>);
+
+impl Parts {
+    /// The parts a composed definition or a published lock names, with the lines the composition gave them.
+    pub(crate) fn of(values: &BTreeMap<String, Value>) -> Result<Self> {
+        let lines: Vec<CommitmentSpec> = values
+            .get("commitments")
+            .map_or_else(
+                || Ok(Vec::new()),
+                |lines| serde_json::from_value(lines.clone()),
+            )
+            .map_err(|e| bad(e.to_string()))?;
+        let product = |line: &CommitmentSpec| {
+            let product = values.get("priceProducts")?.get(&line.line_id)?;
+            Some(product.as_str()?.to_owned())
+        };
+        let mut parts = BTreeMap::new();
+        for (name, part) in values
+            .get(PARTS)
             .and_then(Value::as_object)
             .into_iter()
-            .flat_map(|parts| parts.keys().cloned())
-            .collect(),
-        relations,
-    };
-    admit(&graph)?;
-    Ok(graph)
-}
+            .flatten()
+        {
+            let own = part.pointer("/parameters/relations");
+            let first = format!("{name}:");
+            let lines = lines.iter().filter(|line| line.line_id.starts_with(&first));
+            parts.insert(name.clone(), Some(Part::new(lines, product, own)?));
+        }
+        Ok(Self(parts))
+    }
 
-/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
-pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
-    let value = |name: &str| {
-        let default = || definition.parameters.get(name)?.default.as_ref();
-        definition.values.get(name).or_else(default)
-    };
-    match value(PARTS) {
-        Some(parts) => order(Some(parts), value(RELATIONS), "", &mut Vec::new()),
-        None => Ok(()),
+    pub(crate) fn named(parts: impl IntoIterator<Item = (String, Option<Part>)>) -> Self {
+        Self(parts.into_iter().collect())
+    }
+
+    /// The products the parts are sold for.
+    pub(crate) fn products(&self) -> Vec<String> {
+        let lines = self.0.values().flatten().flat_map(|part| &part.lines);
+        lines.filter_map(|line| line.product.clone()).collect()
     }
 }
 
-/// What this server does with a relation.
-#[derive(Serialize)]
+/// Why a model cannot be published with what it states.
+#[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Judged<'a> {
+pub(crate) struct Refusal {
+    /// The place of the relation in its list; a model can also be refused for its parts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub index: Option<usize>,
+    pub code: &'static str,
+    pub from: String,
+    pub to: String,
+    pub reason: String,
+}
+
+/// What this server does with a relation. `carriedOut` is null for a part the shop does not know.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Judged {
+    index: usize,
     kind: RelationKind,
-    from: &'a str,
-    to: &'a str,
-    carried_out: bool,
+    from: String,
+    to: String,
+    carried_out: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<String>,
 }
 
-#[derive(Serialize)]
+/// What follows from the relations without being stated.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Implied {
+    part: String,
+    effect: &'static str,
+    when: String,
+}
+
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct JudgedKind {
     kind: RelationKind,
     carried_out: bool,
 }
 
-/// What a merchant learns about relations before publishing: whether a model can be published with them, and for each one
-/// and for every kind whether this server carries it out.
-pub(crate) struct Judgement<'a> {
-    pub publishable: bool,
-    pub relations: Vec<Judged<'a>>,
-    pub kinds: Vec<JudgedKind>,
+/// What a merchant learns about relations before publishing, and what publishing goes by.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Judgement {
+    /// Null when the answer depends on a part the shop does not know.
+    pub publishable: Option<bool>,
+    pub relations: Vec<Judged>,
+    pub implied: Vec<Implied>,
+    /// The groups of which a buyer takes one part.
+    pub choices: Vec<Vec<String>>,
+    /// The parts a fact after the purchase adds.
+    pub later: Vec<String>,
+    #[serde(skip)]
+    pub refusals: Vec<Refusal>,
+    /// Whether the statements fit together at all, whatever this release makes of them.
+    #[serde(skip)]
+    pub fits: bool,
 }
 
-/// Whether this server carries a kind out when a relation states nothing but its two parts.
-fn judged_kind(kind: RelationKind) -> JudgedKind {
-    let relation = ModelRelation {
-        kind,
-        from: String::new(),
-        to: String::new(),
-        condition: None,
-        resource_key: None,
-        settlement_group: None,
-        compensation_policy: None,
-        offset_secs: None,
-        temporal_anchor: None,
-    };
-    JudgedKind {
-        kind,
-        carried_out: not_carried_out(&relation).is_none(),
+impl Judgement {
+    /// Refuse what cannot be published, with every reason.
+    pub(crate) fn admit(&self) -> Result<()> {
+        if self.refusals.is_empty() {
+            return Ok(());
+        }
+        let mut sentences: Vec<&str> = Vec::new();
+        for refusal in &self.refusals {
+            if !sentences.contains(&refusal.reason.as_str()) {
+                sentences.push(&refusal.reason);
+            }
+        }
+        Err(Error::invalid_because(sentences.join("; "), &self.refusals))
     }
+}
+
+/// The parts of a model that belong to one choice, and those a fact adds later.
+pub(crate) fn open_parts(relations: &[ModelRelation]) -> (Vec<Vec<String>>, Vec<String>) {
+    let mut choices: Vec<BTreeSet<String>> = Vec::new();
+    let mut later = BTreeSet::new();
+    for one in relations {
+        match one.kind {
+            RelationKind::Alternative => {
+                let mut joined = BTreeSet::from([one.from.clone(), one.to.clone()]);
+                choices.retain(|group| {
+                    let apart = group.is_disjoint(&joined);
+                    if !apart {
+                        joined.extend(group.iter().cloned());
+                    }
+                    apart
+                });
+                choices.push(joined);
+            }
+            RelationKind::Conditional => {
+                later.insert(one.to.clone());
+            }
+            _ => {}
+        }
+    }
+    choices.sort();
+    let choices = choices
+        .into_iter()
+        .map(|group| group.into_iter().collect())
+        .collect();
+    (choices, later.into_iter().collect())
+}
+
+/// The fields a kind reads beside its two parts.
+fn foreign_field(one: &ModelRelation) -> Option<&'static str> {
+    let kind = one.kind;
+    [
+        (
+            "condition",
+            one.condition.is_some(),
+            RelationKind::Conditional,
+        ),
+        (
+            "resourceKey",
+            one.resource_key.is_some(),
+            RelationKind::SharedResource,
+        ),
+        (
+            "settlementGroup",
+            one.settlement_group.is_some(),
+            RelationKind::SharedSettlement,
+        ),
+        (
+            "shares",
+            !one.shares.is_empty(),
+            RelationKind::SharedSettlement,
+        ),
+        (
+            "compensationPolicy",
+            one.compensation_policy.is_some(),
+            RelationKind::CompensatesWith,
+        ),
+        (
+            "offsetSecs",
+            one.offset_secs.is_some(),
+            RelationKind::TemporalCoupling,
+        ),
+        (
+            "temporalAnchor",
+            one.temporal_anchor.is_some(),
+            RelationKind::TemporalCoupling,
+        ),
+    ]
+    .into_iter()
+    .find(|(_, stated, owner)| *stated && *owner != kind)
+    .map(|(name, _, _)| name)
+}
+
+/// Whether this release carries a statement out.
+fn carries_out(one: &ModelRelation) -> bool {
+    !is_more(one.kind)
+}
+
+/// Every kind there is, and whether this release carries it out in some form.
+pub(crate) fn kinds() -> Vec<JudgedKind> {
+    let judged = |kind| JudgedKind {
+        kind,
+        carried_out: carries_out(&ModelRelation::plain(kind, "", "")),
+    };
+    RelationKind::ALL.map(judged).into()
 }
 
 /// The kinds a tool may offer, because publishing accepts them.
 pub(super) fn offered_kinds() -> Vec<RelationKind> {
-    let kinds = RelationKind::ALL.map(judged_kind).into_iter();
-    kinds
-        .filter(|judged| judged.carried_out)
-        .map(|judged| judged.kind)
-        .collect()
+    let offered = kinds().into_iter().filter(|judged| judged.carried_out);
+    offered.map(|judged| judged.kind).collect()
 }
 
-pub(crate) fn judge(graph: &RelationGraph) -> Judgement<'_> {
-    Judgement {
-        publishable: admit(graph).is_ok(),
-        relations: (graph.relations.iter())
-            .map(|relation| {
-                let reason = not_carried_out(relation);
-                Judged {
-                    kind: relation.kind,
-                    from: &relation.from,
-                    to: &relation.to,
-                    carried_out: reason.is_none(),
-                    reason,
-                }
-            })
-            .collect(),
-        kinds: RelationKind::ALL.map(judged_kind).into(),
+/// The search for reasons against a model, over all of its relations.
+struct Search<'a> {
+    parts: &'a BTreeMap<String, Option<Part>>,
+    graph: &'a RelationGraph,
+    choices: &'a [Vec<String>],
+    later: &'a [String],
+    found: Vec<Refusal>,
+}
+
+impl<'a> Search<'a> {
+    /// What a part promises; a part nobody knows promises nothing that could be refused.
+    fn part(&self, name: &str) -> Option<&'a Part> {
+        self.parts.get(name).and_then(Option::as_ref)
     }
+
+    fn of(&self, kind: RelationKind) -> impl Iterator<Item = (usize, &'a ModelRelation)> + use<'a> {
+        let relations = &self.graph.relations;
+        (relations.iter().enumerate()).filter(move |(_, one)| one.kind == kind)
+    }
+
+    fn refuse(&mut self, index: usize, code: &'static str, reason: String) {
+        let one = &self.graph.relations[index];
+        self.found.push(Refusal {
+            index: Some(index),
+            code,
+            from: one.from.clone(),
+            to: one.to.clone(),
+            reason,
+        });
+    }
+
+    fn members(&self, a: &str, b: &str) -> bool {
+        let holds = |group: &&Vec<String>, name: &str| group.iter().any(|member| member == name);
+        a != b && (self.choices.iter()).any(|group| holds(&group, a) && holds(&group, b))
+    }
+
+    fn fields(&mut self, carries_out: fn(&ModelRelation) -> bool) {
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            let (kind, from, to) = (json!(one.kind), &one.from, &one.to);
+            let kind = kind.as_str().unwrap_or_default();
+            if !carries_out(one) {
+                self.refuse(
+                    index,
+                    "not_carried_out",
+                    format!("relation {kind} between '{from}' and '{to}' is not carried out by this release"),
+                );
+            } else if let Some(field) = foreign_field(one) {
+                self.refuse(
+                    index,
+                    "foreign_field",
+                    format!("'{field}' does not belong to the relation {kind} between '{from}' and '{to}'"),
+                );
+            }
+        }
+    }
+
+    fn choice(&mut self) {
+        let pairs: Vec<(usize, &ModelRelation)> = self.of(RelationKind::Alternative).collect();
+        for group in self.choices {
+            let Some((index, _)) = pairs.iter().find(|(_, one)| group.contains(&one.from)) else {
+                continue;
+            };
+            for (at, a) in group.iter().enumerate() {
+                for b in &group[at + 1..] {
+                    let paired = |(_, one): &(usize, &ModelRelation)| {
+                        [(&one.from, &one.to), (&one.to, &one.from)].contains(&(a, b))
+                    };
+                    if !pairs.iter().any(paired) {
+                        self.refuse(
+                            *index,
+                            "choice_incomplete",
+                            format!("'{a}' and '{b}' belong to one choice; state them as alternatives as well"),
+                        );
+                    }
+                }
+            }
+        }
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            if one.kind != RelationKind::Alternative
+                && !one.orders()
+                && one.kind != RelationKind::Parallel
+                && self.members(&one.from, &one.to)
+            {
+                self.refuse(
+                    index,
+                    "choice_only",
+                    format!(
+                        "the buyer takes either '{}' or '{}', so nothing else can join them",
+                        one.from, one.to
+                    ),
+                );
+            }
+        }
+    }
+
+    fn conditions(&mut self) {
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            if one.kind == RelationKind::Conditional {
+                continue;
+            }
+            let later = [&one.from, &one.to]
+                .into_iter()
+                .find(|part| self.later.contains(part));
+            let Some(later) = later else { continue };
+            let (code, reason) = if one.kind == RelationKind::Alternative {
+                (
+                    "choice_only",
+                    format!("'{later}' comes later by itself, so a buyer cannot choose it"),
+                )
+            } else {
+                (
+                    "later_only",
+                    format!(
+                        "'{later}' comes later by itself, so only a further condition can name it"
+                    ),
+                )
+            };
+            self.refuse(index, code, reason);
+        }
+        for (index, one) in self.of(RelationKind::Conditional) {
+            let condition = one.condition.as_deref().unwrap_or_default();
+            if !CONDITIONS.contains(&condition) {
+                self.refuse(
+                    index,
+                    "unknown_condition",
+                    format!(
+                        "'{condition}' is no condition; state {}",
+                        CONDITIONS.join(", ")
+                    ),
+                );
+                continue;
+            }
+            if let Some(from) = self.part(&one.from) {
+                let (lends, opens) = (from.has(LineKind::Rental), from.has(LineKind::Access));
+                let records = match condition {
+                    "started" => lends || opens,
+                    "returned" | "damaged" => lends,
+                    _ => true,
+                };
+                if !records {
+                    self.refuse(
+                        index,
+                        "no_such_fact",
+                        format!("'{}' never records that it is {condition}", one.from),
+                    );
+                }
+            }
+            let Some(to) = self.part(&one.to) else {
+                continue;
+            };
+            if !to.only(&[LineKind::Access, LineKind::Service, LineKind::Extension]) {
+                self.refuse(
+                    index,
+                    "later_kind",
+                    format!("'{}' cannot come later: goods, loans, times and use are chosen with the order", one.to),
+                );
+            } else if to.paid() {
+                self.refuse(
+                    index,
+                    "later_priced",
+                    format!("'{}' cannot come later: it has a price, and an order is paid as it was placed", one.to),
+                );
+            }
+        }
+    }
+
+    /// The parts one booking of a pool is shared by, with the relation that names the pool first.
+    fn bookings(&self) -> Vec<(usize, &'a str, BTreeSet<&'a str>)> {
+        let mut found: Vec<(usize, &str, BTreeSet<&str>)> = Vec::new();
+        for (index, one) in self.of(RelationKind::SharedResource) {
+            let pool = one.resource_key.as_deref().unwrap_or_default();
+            let mut joined = (
+                index,
+                pool,
+                BTreeSet::from([one.from.as_str(), one.to.as_str()]),
+            );
+            found.retain(|(first, known, group)| {
+                let apart = *known != pool || group.is_disjoint(&joined.2);
+                if !apart {
+                    joined.0 = joined.0.min(*first);
+                    joined.2.extend(group);
+                }
+                apart
+            });
+            found.push(joined);
+        }
+        found
+    }
+
+    fn resources(&mut self) {
+        for (index, one) in self.of(RelationKind::SharedResource) {
+            let pool = one.resource_key.as_deref().unwrap_or_default();
+            for name in [&one.from, &one.to] {
+                let books = |part: &Part| {
+                    part.lines
+                        .iter()
+                        .any(|line| line.pool.as_deref() == Some(pool))
+                };
+                if self.part(name).is_some_and(|part| !books(part)) {
+                    self.refuse(
+                        index,
+                        "not_booked",
+                        format!("'{name}' books no time of '{pool}'"),
+                    );
+                }
+            }
+        }
+        for (index, pool, group) in self.bookings() {
+            let mut lent: Vec<&str> = Vec::new();
+            for name in group {
+                let lines = self
+                    .part(name)
+                    .map(|part| part.lines.as_slice())
+                    .unwrap_or_default();
+                let lends = |line: &&Line| {
+                    line.kind == LineKind::Rental && line.pool.as_deref() == Some(pool)
+                };
+                lent.extend(lines.iter().filter(lends).map(|_| name));
+            }
+            let twice = lent.iter().enumerate().find_map(|(at, a)| {
+                let b = (lent[at + 1..].iter()).find(|b| !self.members(a, b))?;
+                Some((*a, *b))
+            });
+            if let Some((a, b)) = twice {
+                self.refuse(
+                    index,
+                    "one_loan",
+                    format!("'{a}' and '{b}' both lend '{pool}', and one booking holds one loan"),
+                );
+            }
+        }
+    }
+
+    fn settlement(&mut self) {
+        let mut first: Option<&str> = None;
+        for (index, one) in self.of(RelationKind::SharedSettlement) {
+            let group = one.settlement_group.as_deref().unwrap_or_default();
+            if *first.get_or_insert(group) != group {
+                self.refuse(
+                    index,
+                    "second_group",
+                    format!(
+                        "an order is paid as one amount, so '{group}' cannot stand beside '{}'",
+                        first.unwrap_or_default()
+                    ),
+                );
+            }
+        }
+        let shared: Vec<(usize, &ModelRelation)> = self
+            .of(RelationKind::SharedSettlement)
+            .filter(|(_, one)| !one.shares.is_empty())
+            .collect();
+        let Some((index, one)) = shared.first().copied() else {
+            return;
+        };
+        if let Some((second, _)) = shared.get(1) {
+            self.refuse(
+                *second,
+                "second_group",
+                "the shares of a group are stated on one of its relations".into(),
+            );
+        }
+        let parties: BTreeSet<&str> = one
+            .shares
+            .iter()
+            .map(|share| share.party_id.trim())
+            .collect();
+        let total: u64 = one
+            .shares
+            .iter()
+            .map(|share| u64::from(share.share_bps))
+            .sum();
+        if parties.len() != one.shares.len()
+            || parties
+                .iter()
+                .any(|party| party.is_empty() || *party == "merchant")
+            || one.shares.iter().any(|share| {
+                share.share_bps == 0 || share.role.trim().is_empty() || share.role == "platform"
+            })
+            || total > 10_000
+        {
+            self.refuse(
+                index,
+                "invalid_shares",
+                "each share names another partner with a role and at least 1 of 10000, and all of them are 10000 at most; the shop keeps the rest".into(),
+            );
+        }
+        let within: BTreeSet<&str> = self
+            .of(RelationKind::SharedSettlement)
+            .flat_map(|(_, one)| [one.from.as_str(), one.to.as_str()])
+            .collect();
+        for (name, part) in self.parts {
+            let Some(part) = part else { continue };
+            if part.has(LineKind::Settlement) {
+                self.refuse(
+                    index,
+                    "split_twice",
+                    format!("'{name}' already divides the money of the order"),
+                );
+            } else if part.has(LineKind::Usage) {
+                self.refuse(
+                    index,
+                    "use_not_paid_here",
+                    format!("'{name}' is billed by use, and those bills are not shared"),
+                );
+            } else if part.paid() && !within.contains(name.as_str()) {
+                self.refuse(
+                    index,
+                    "outside_group",
+                    format!("'{name}' is paid but stands outside the group whose money is shared"),
+                );
+            }
+        }
+    }
+
+    fn endings(&mut self) {
+        const ENDS: [LineKind; 2] = [LineKind::Access, LineKind::Usage];
+        for (index, one) in self.of(RelationKind::CompensatesWith) {
+            let ends = one.compensation_policy == Some(CompensationPolicy::Terminate);
+            if ends && self.part(&one.to).is_some_and(|part| !part.only(&ENDS)) {
+                self.refuse(
+                    index,
+                    "needs_cascade",
+                    format!(
+                        "'{}' is delivered once and cannot end without its money; state cascade",
+                        one.to
+                    ),
+                );
+            }
+            let starts_with = self.of(RelationKind::TemporalCoupling).any(|(_, coupled)| {
+                coupled.temporal_anchor == Some(TemporalAnchor::AfterStart)
+                    && (&coupled.from, &coupled.to) == (&one.from, &one.to)
+            });
+            if one.compensation_policy == Some(CompensationPolicy::Keep) && starts_with {
+                self.refuse(
+                    index,
+                    "cannot_keep",
+                    format!("'{}' starts with '{}', so it cannot stay when '{1}' never starts; state terminate or cascade", one.to, one.from),
+                );
+            }
+        }
+        for name in &self.graph.instances {
+            let Ok(plan) = self.graph.reversal_plan(name) else {
+                continue;
+            };
+            let ended = |part: &String| {
+                plan.cascade_reverse.contains(part) || plan.terminate.contains(part)
+            };
+            let policies: Vec<_> = self.of(RelationKind::CompensatesWith).collect();
+            for (index, one) in &policies {
+                let stated = policies
+                    .iter()
+                    .any(|(_, other)| other.from == *name && other.to == one.to);
+                if plan.terminate.contains(&one.from)
+                    && one.compensation_policy != Some(CompensationPolicy::Keep)
+                    && !ended(&one.to)
+                    && !stated
+                {
+                    self.refuse(
+                        *index,
+                        "chain_open",
+                        format!("'{name}' ends '{}', and '{0}' ends '{}'; state what happens to '{1}' when '{name}' ends", one.from, one.to),
+                    );
+                }
+            }
+            if !self
+                .part(name)
+                .is_some_and(|part| part.has(LineKind::Rental))
+            {
+                continue;
+            }
+            // What waits for the return of the thing that also ends it would never start.
+            for (index, one) in self.graph.relations.iter().enumerate() {
+                if one.from != *name
+                    || !one.orders()
+                    || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
+                {
+                    continue;
+                }
+                let mut behind = self.graph.waiting_for(&one.to);
+                behind.insert(one.to.clone());
+                if let Some(never) = behind.iter().find(|part| ended(part)) {
+                    self.refuse(
+                        index,
+                        "ends_before_start",
+                        format!("'{never}' waits until '{name}' is back and ends with it, so it would never start"),
+                    );
+                }
+            }
+        }
+    }
+
+    fn moments(&mut self) {
+        for (index, one) in self.of(RelationKind::TemporalCoupling) {
+            let (Some(anchor), Some(offset)) = (one.temporal_anchor, one.offset_secs) else {
+                continue;
+            };
+            let from = self.part(&one.from);
+            if anchor == TemporalAnchor::AfterStart
+                && from
+                    .is_some_and(|part| !part.has(LineKind::Rental) && !part.has(LineKind::Access))
+            {
+                self.refuse(
+                    index,
+                    "no_start",
+                    format!(
+                        "'{}' records no start; only a loan and an access right do",
+                        one.from
+                    ),
+                );
+            }
+            if anchor == TemporalAnchor::BeforeEnd
+                && from.is_some_and(|part| !part.has(LineKind::Rental))
+            {
+                self.refuse(
+                    index,
+                    "no_agreed_end",
+                    format!("'{}' has no agreed end; only a loan has one", one.from),
+                );
+            }
+            if offset < 0 {
+                self.refuse(
+                    index,
+                    "offset_negative",
+                    format!(
+                        "the time between '{}' and '{}' cannot be negative",
+                        one.from, one.to
+                    ),
+                );
+                continue;
+            }
+            let ends = anchor == TemporalAnchor::BeforeEnd;
+            if !ends && offset == 0 {
+                continue;
+            }
+            if self
+                .part(&one.to)
+                .is_some_and(|part| !part.only(&[LineKind::Access]))
+            {
+                self.refuse(
+                    index,
+                    "offset_access_only",
+                    format!(
+                        "only access can start or end at a distance from another part, not '{}'",
+                        one.to
+                    ),
+                );
+            }
+            let twice =
+                self.of(RelationKind::TemporalCoupling)
+                    .take(index + 1)
+                    .any(|(earlier, other)| {
+                        earlier < index
+                            && other.to == one.to
+                            && (other.temporal_anchor == Some(TemporalAnchor::BeforeEnd)) == ends
+                            && (ends || other.offset_secs.is_some_and(|offset| offset > 0))
+                    });
+            if twice {
+                self.refuse(
+                    index,
+                    "second_moment",
+                    format!("'{}' has two such times; keep one of them", one.to),
+                );
+            }
+            let shared = self.of(RelationKind::SharedResource).any(|(_, other)| {
+                [(&other.from, &other.to), (&other.to, &other.from)].contains(&(&one.from, &one.to))
+            });
+            if shared {
+                self.refuse(
+                    index,
+                    "one_window",
+                    format!(
+                        "'{}' and '{}' use one booking, so they start and end together",
+                        one.from, one.to
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Whether a withdrawal has to tell the parts apart by the products they are sold as.
+    fn products(&mut self) {
+        let tells_apart = |one: &ModelRelation| {
+            matches!(
+                one.compensation_policy,
+                Some(CompensationPolicy::Cascade | CompensationPolicy::Terminate)
+            ) || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
+        };
+        let Some(index) = self.graph.relations.iter().position(tells_apart) else {
+            return;
+        };
+        let mut sold: BTreeMap<&str, &str> = BTreeMap::new();
+        for (name, part) in self.parts {
+            for product in part
+                .iter()
+                .flat_map(|part| &part.lines)
+                .filter_map(|line| line.product.as_deref())
+            {
+                let first = *sold.entry(product).or_insert(name);
+                if first != name && !self.members(first, name) {
+                    self.refuse(
+                        index,
+                        "same_product",
+                        format!(
+                            "'{first}' and '{name}' are sold as the same product; give each its own"
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    fn renewals(&mut self, renewing: &BTreeSet<String>) {
+        let Some(index) = self
+            .graph
+            .relations
+            .iter()
+            .position(|one| is_more(one.kind))
+        else {
+            return;
+        };
+        for (name, part) in self.parts {
+            let renews = |line: &Line| {
+                line.product
+                    .as_ref()
+                    .is_some_and(|product| renewing.contains(product))
+            };
+            if part
+                .as_ref()
+                .is_some_and(|part| part.lines.iter().any(renews))
+            {
+                self.found.push(Refusal {
+                    index: Some(index),
+                    code: "renews",
+                    from: self.graph.relations[index].from.clone(),
+                    to: name.clone(),
+                    reason: format!("'{name}' renews by subscription and would charge every part again; bill it by use"),
+                });
+            }
+        }
+    }
+
+    /// The rules of a composition that is a part itself hold for its own purchase, which nobody makes here.
+    fn nested(&mut self) {
+        for (name, part) in self.parts {
+            if part.as_ref().is_some_and(|part| part.own_rules) {
+                self.found.push(Refusal {
+                    index: None,
+                    code: "nested",
+                    from: name.clone(),
+                    to: name.clone(),
+                    reason: format!("'{name}' states relations that hold only where it is sold by itself; compose its parts instead"),
+                });
+            }
+        }
+    }
+}
+
+/// What nobody stated but follows from the start and the end of the parts.
+fn implied(parts: &Parts, graph: &RelationGraph) -> Vec<Implied> {
+    let mut found = Vec::new();
+    for one in &graph.relations {
+        let (from, to) = (&one.from, &one.to);
+        if one.temporal_anchor == Some(TemporalAnchor::AfterStart) {
+            found.push(Implied {
+                part: to.clone(),
+                effect: "withdrawn",
+                when: format!("'{from}' is withdrawn before it starts"),
+            });
+        }
+        let lends = |name| {
+            parts
+                .0
+                .get(name)
+                .and_then(Option::as_ref)
+                .is_some_and(|part| part.has(LineKind::Rental))
+        };
+        if matches!(
+            one.compensation_policy,
+            Some(CompensationPolicy::Cascade | CompensationPolicy::Terminate)
+        ) && !lends(from)
+        {
+            found.push(Implied {
+                part: to.clone(),
+                effect: "stays",
+                when: format!("the time of '{from}' runs out or its access is taken back by hand"),
+            });
+        }
+    }
+    found
+}
+
+/// Whether a model can be published with these relations, and what they do. `renewing` holds the products with a
+/// subscription plan. Whatever publishes a model and whatever tells a merchant about a relation asks here.
+pub(crate) fn judge(
+    parts: &Parts,
+    relations: &[ModelRelation],
+    renewing: &BTreeSet<String>,
+) -> Judgement {
+    judge_by(parts, relations, renewing, carries_out)
+}
+
+fn judge_by(
+    parts: &Parts,
+    relations: &[ModelRelation],
+    renewing: &BTreeSet<String>,
+    carries_out: fn(&ModelRelation) -> bool,
+) -> Judgement {
+    let graph = RelationGraph {
+        instances: parts.0.keys().cloned().collect(),
+        relations: relations.to_vec(),
+    };
+    let (choices, later) = open_parts(relations);
+    let mut refusals: Vec<Refusal> = graph
+        .contradictions()
+        .into_iter()
+        .map(|found| Refusal {
+            index: Some(found.index),
+            code: found.code,
+            from: relations[found.index].from.clone(),
+            to: relations[found.index].to.clone(),
+            reason: found.reason,
+        })
+        .collect();
+    let fits = refusals.is_empty();
+    let mut search = Search {
+        parts: &parts.0,
+        graph: &graph,
+        choices: &choices,
+        later: &later,
+        found: Vec::new(),
+    };
+    if relations.len() > MAX_RELATIONS {
+        search.found.push(Refusal {
+            index: None,
+            code: "too_many",
+            from: String::new(),
+            to: String::new(),
+            reason: format!("at most {MAX_RELATIONS} relations"),
+        });
+    }
+    search.fields(carries_out);
+    search.nested();
+    // The rules below read statements that fit together and that this release carries out.
+    if fits && search.found.is_empty() {
+        search.choice();
+        search.conditions();
+        search.resources();
+        search.settlement();
+        search.endings();
+        search.moments();
+        search.products();
+        search.renewals(renewing);
+    }
+    refusals.extend(search.found);
+    let known = |name: &String| parts.0.get(name).is_some_and(Option::is_some);
+    let judged: Vec<Judged> = relations
+        .iter()
+        .enumerate()
+        .map(|(index, one)| {
+            let refused = refusals.iter().find(|refusal| refusal.index == Some(index));
+            let missing = [&one.from, &one.to].into_iter().find(|name| !known(name));
+            let (carried_out, code, reason) = match (refused, missing) {
+                (Some(refused), _) => (
+                    Some(false),
+                    Some(refused.code),
+                    Some(refused.reason.clone()),
+                ),
+                (None, Some(name)) => (
+                    None,
+                    Some("unknown_part"),
+                    Some(format!(
+                        "the shop sells no model '{name}' that could say what it promises"
+                    )),
+                ),
+                (None, None) => (Some(true), None, None),
+            };
+            Judged {
+                index,
+                kind: one.kind,
+                from: one.from.clone(),
+                to: one.to.clone(),
+                carried_out,
+                code,
+                reason,
+            }
+        })
+        .collect();
+    let open = judged.iter().any(|one| one.carried_out.is_none());
+    Judgement {
+        publishable: if refusals.is_empty() && open {
+            None
+        } else {
+            Some(refusals.is_empty())
+        },
+        relations: judged,
+        implied: implied(parts, &graph),
+        choices,
+        later,
+        refusals,
+        fits,
+    }
+}
+
+/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
+pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
+    let mut values = definition.values.clone();
+    for (name, spec) in &definition.parameters {
+        if let Some(default) = &spec.default {
+            values
+                .entry(name.clone())
+                .or_insert_with(|| default.clone());
+        }
+    }
+    if !values.contains_key(PARTS) {
+        return Ok(());
+    }
+    let relations = stated(values.get(RELATIONS))?;
+    judge(&Parts::of(&values)?, &relations, &BTreeSet::new()).admit()?;
+    admit_parts(values.get(PARTS))
+}
+
+/// The same for a composition that is a part itself. Its lines were judged with it, so only what excludes itself is left.
+fn admit_parts(parts: Option<&Value>) -> Result<()> {
+    for part in parts
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|parts| parts.values())
+    {
+        let own = |value: &str| part.get("parameters")?.get(value);
+        if let Some(inner) = own(PARTS) {
+            let graph = RelationGraph {
+                instances: (inner.as_object().into_iter())
+                    .flat_map(|parts| parts.keys().cloned())
+                    .collect(),
+                relations: stated(own(RELATIONS))?,
+            };
+            graph.validate().map_err(bad)?;
+            admit_parts(Some(inner))?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use veyndo_kernel::obligation_dag::ObligationState;
-
-    fn relations(stated: Value) -> Vec<ModelRelation> {
-        serde_json::from_value(stated).unwrap()
-    }
-
-    fn definition() -> ModelDefinition {
-        ModelDefinition {
-            id: "day".into(),
-            version: "1.0.0".into(),
-            parameters: BTreeMap::new(),
-            values: BTreeMap::from([(
-                PARTS.into(),
-                json!({"goods": {}, "lesson": {}, "usage": {}}),
-            )]),
-            entries: Vec::new(),
-            exports: Vec::new(),
-        }
-    }
-
-    fn node(key: &str) -> ObligationNode {
-        ObligationNode {
-            node_key: key.into(),
-            debtor_party: "merchant".into(),
-            creditor_party: "buyer".into(),
-            type_uri: "veyndo:commitment:deliver".into(),
-            payload: json!({}),
-            state: ObligationState::Ready,
-            trigger_kind: "manual".into(),
-        }
-    }
-
-    #[test]
-    fn a_part_waits_for_every_line_of_the_part_it_depends_on() {
-        let mut model = definition();
-        state(
-            &mut model,
-            &relations(json!([
-                {"kind": "depends_on", "from": "goods", "to": "lesson"},
-                {"kind": "depends_on", "from": "goods", "to": "lesson"},
-                {"kind": "parallel", "from": "goods", "to": "usage"},
-            ])),
-        )
-        .unwrap();
-        let nodes = [
-            "goods:a",
-            "goods:b",
-            "goodsplus:x",
-            "lesson:one",
-            "usage:meter",
-        ]
-        .map(node);
-        let found: Vec<(String, String)> = edges(&model.values, &nodes)
-            .unwrap()
-            .into_iter()
-            .map(|edge| (edge.from_node, edge.to_node))
-            .collect();
-        assert_eq!(
-            found,
-            [
-                ("goods:a".into(), "lesson:one".into()),
-                ("goods:b".into(), "lesson:one".into())
-            ]
-        );
-    }
-
-    #[test]
-    fn the_order_of_a_composition_holds_where_it_is_a_part_of_another_one() {
-        let mut inner = definition();
-        let stated = |kind: &str| json!({"kind": kind, "from": "goods", "to": "lesson"});
-        state(&mut inner, &relations(json!([stated("depends_on")]))).unwrap();
-        let mut outer = definition();
-        let part = |inner: &ModelDefinition| json!({"day": {"version": "1.0.0", "parameters": inner.values}, "usage": {}});
-        outer.values.insert(PARTS.into(), part(&inner));
-        let nodes = ["day:goods:a", "day:lesson:one", "usage:meter", "goods:a"].map(node);
-        let order = |outer: &ModelDefinition| -> Vec<(String, String)> {
-            let edges = edges(&outer.values, &nodes).unwrap().into_iter();
-            edges.map(|edge| (edge.from_node, edge.to_node)).collect()
-        };
-        let own = ("day:goods:a".to_string(), "day:lesson:one".to_string());
-        assert_eq!(order(&outer), std::slice::from_ref(&own));
-        // The order of the parts applies to every line of the composition beside its own order.
-        let after = json!([{"kind": "depends_on", "from": "day", "to": "usage"}]);
-        state(&mut outer, &relations(after)).unwrap();
-        let usage = |first: &str| (first.to_string(), "usage:meter".to_string());
-        assert_eq!(
-            order(&outer),
-            [own, usage("day:goods:a"), usage("day:lesson:one")]
-        );
-        // A part with a contradiction from an earlier release cannot be used in a new model.
-        let both = json!([stated("depends_on"), stated("parallel")]);
-        inner.values.insert(RELATIONS.into(), both);
-        outer.values.insert(PARTS.into(), part(&inner));
-        let refused = admit_definition(&outer).unwrap_err().1;
-        assert!(refused.contains("(goods, lesson)"), "{refused}");
-        assert!(edges(&outer.values, &nodes).is_err());
-    }
-
-    #[test]
-    fn a_model_without_relations_stays_as_it_was() {
-        let mut model = definition();
-        state(&mut model, &[]).unwrap();
-        assert_eq!(model, definition());
-        assert!(edges(&model.values, &[node("goods:a")]).unwrap().is_empty());
-    }
-
-    #[test]
-    fn a_relation_the_server_does_not_carry_out_is_refused() {
-        for (stated, expected) in [
-            (
-                json!([{"kind": "alternative", "from": "goods", "to": "lesson"}]),
-                "not carried out",
-            ),
-            (
-                json!([{"kind": "depends_on", "from": "goods", "to": "lesson", "offsetSecs": 60}]),
-                "not carried out",
-            ),
-            (
-                json!([{"kind": "depends_on", "from": "goods", "to": "rental"}]),
-                "unknown instance",
-            ),
-            (
-                json!([{"kind": "depends_on", "from": "goods", "to": "goods"}]),
-                "self-referential",
-            ),
-            (
-                json!([{"kind": "depends_on", "from": "goods", "to": "lesson"}, {"kind": "depends_on", "from": "lesson", "to": "goods"}]),
-                "cycle",
-            ),
-            (
-                json!([{"kind": "parallel", "from": "goods", "to": "lesson"}, {"kind": "depends_on", "from": "lesson", "to": "goods"}]),
-                "contradictory relations on (goods, lesson): parallel conflicts with the dependency lesson -> goods",
-            ),
-            (
-                json!([
-                    {"kind": "depends_on", "from": "goods", "to": "lesson"},
-                    {"kind": "depends_on", "from": "lesson", "to": "usage"},
-                    {"kind": "parallel", "from": "usage", "to": "goods"},
-                ]),
-                "contradictory relations on (usage, goods): parallel conflicts with the dependency goods -> lesson -> usage",
-            ),
-        ] {
-            let mut model = definition();
-            let refused = state(&mut model, &relations(stated.clone())).unwrap_err();
-            assert!(refused.1.contains(expected), "{}", refused.1);
-            // An imported definition states its relations itself and is checked the same way.
-            model.values.insert(RELATIONS.into(), stated);
-            assert!(edges(&model.values, &[]).is_err());
-            assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
-            // A value can come from the default of its parameter as well.
-            let stated = model.values.remove(RELATIONS);
-            assert!(admit_definition(&model).is_ok());
-            let default = ParameterSpec {
-                value_type: "array".into(),
-                required: false,
-                unit: None,
-                default: stated,
-            };
-            model.parameters.insert(RELATIONS.into(), default);
-            assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
-        }
-    }
-
-    #[test]
-    fn the_judgement_of_a_relation_is_the_one_publishing_uses() {
-        let detail = |kind: RelationKind| match kind {
-            RelationKind::Conditional => json!({"condition": "approved"}),
-            RelationKind::SharedResource => json!({"resourceKey": "device"}),
-            RelationKind::SharedSettlement => json!({"settlementGroup": "invoice"}),
-            RelationKind::CompensatesWith => json!({"compensationPolicy": "terminate"}),
-            RelationKind::TemporalCoupling => {
-                json!({"offsetSecs": 900, "temporalAnchor": "after_completion"})
-            }
-            _ => json!({}),
-        };
-        let tool = super::super::schema_core("commerce.models.compile").unwrap();
-        let offered = "/properties/relations/items/properties/kind/enum";
-        let offered = tool.pointer(offered).and_then(Value::as_array).unwrap();
-        for kind in RelationKind::ALL {
-            let mut stated = json!({"kind": kind, "from": "goods", "to": "lesson"});
-            stated
-                .as_object_mut()
-                .unwrap()
-                .extend(detail(kind).as_object().unwrap().clone());
-            let graph = RelationGraph {
-                instances: ["goods".to_string(), "lesson".to_string()].into(),
-                relations: relations(json!([stated])),
-            };
-            assert!(graph.validate().is_ok());
-            let published = state(&mut definition(), &graph.relations);
-            let judged = judge(&graph);
-            assert_eq!(judged.publishable, published.is_ok(), "{kind:?}");
-            assert_eq!(judged.relations[0].carried_out, published.is_ok());
-            let of_kind = judged.kinds.iter().find(|one| one.kind == kind).unwrap();
-            assert_eq!(of_kind.carried_out, published.is_ok());
-            assert_eq!(offered.contains(&json!(kind)), published.is_ok());
-            assert_eq!(
-                judged.relations[0].reason,
-                published.err().map(|refused| refused.1)
-            );
-        }
-    }
-}
+#[path = "relations_tests.rs"]
+mod tests;

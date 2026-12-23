@@ -137,8 +137,8 @@ struct ResourceBinding {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct ProfileReference {
-    id: String,
+pub(crate) struct ProfileReference {
+    pub(crate) id: String,
     version: String,
     #[serde(default)]
     resources: Vec<ResourceBinding>,
@@ -511,28 +511,21 @@ fn bind_billing_periods(
     Ok(())
 }
 
-async fn expand_composition(
+const MAX_PARTS: usize = 64;
+
+/// Freeze the referenced models with their products, resources and tariffs into one definition, and name the apps they
+/// bring along.
+async fn composed(
     a: &App,
     t: &str,
-    req: &mut CompileModelReq,
-    shop: &ShopCapabilities,
-) -> Result<()> {
-    if req.compose_profiles.is_empty() {
-        if !req.relations.is_empty() {
-            return Err(bad("relations require composeProfiles"));
-        }
-        return Ok(());
+    references: &[ProfileReference],
+    (root, version): (&str, &str),
+) -> Result<(ModelDefinition, Vec<veyndo_host::resolved_plan::AppBinding>)> {
+    if references.len() > MAX_PARTS {
+        return Err(bad(format!(
+            "composeProfiles takes at most {MAX_PARTS} references"
+        )));
     }
-    if !req.definitions.is_empty() || req.compose_profiles.len() > 64 {
-        return Err(bad(
-            "composeProfiles requires an empty definitions array and at most 64 references",
-        ));
-    }
-    let version = req
-        .version_req
-        .strip_prefix('=')
-        .ok_or_else(|| bad("composition requires an exact =x.y.z version"))?;
-    semver::Version::parse(version).map_err(|e| bad(e.to_string()))?;
     let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
     let defs = order_store::list_model_definitions(&mut tx, t).await?;
@@ -541,7 +534,7 @@ async fn expand_composition(
     tx.commit().await?;
     let mut profiles = Vec::new();
     let mut products = BTreeMap::new();
-    for reference in &req.compose_profiles {
+    for reference in references {
         let mut profile = match sales.profile(&defs, &reference.id)? {
             Some(p) => p,
             None => load_builtin_profile(&reference.id)?,
@@ -582,7 +575,7 @@ async fn expand_composition(
         profiles.push(profile);
     }
     let inherited = inherited_apps(&profiles)?;
-    let mut def = compose_definition(&req.root_id, version, profiles)?;
+    let mut def = compose_definition(root, version, profiles)?;
     if !products.is_empty() {
         def.parameters.insert(
             "priceProducts".into(),
@@ -595,10 +588,79 @@ async fn expand_composition(
         );
         def.values.insert("priceProducts".into(), json!(products));
     }
+    Ok((def, inherited))
+}
+
+/// The definition a composition publishes, with what this server says about its relations.
+async fn expand_composition(
+    a: &App,
+    t: &str,
+    req: &mut CompileModelReq,
+    shop: &ShopCapabilities,
+) -> Result<Option<relations::Judgement>> {
+    if req.compose_profiles.is_empty() {
+        if !req.relations.is_empty() {
+            return Err(bad("relations require composeProfiles"));
+        }
+        return Ok(None);
+    }
+    if !req.definitions.is_empty() {
+        return Err(bad("composeProfiles requires an empty definitions array"));
+    }
+    let version = req
+        .version_req
+        .strip_prefix('=')
+        .ok_or_else(|| bad("composition requires an exact =x.y.z version"))?;
+    semver::Version::parse(version).map_err(|e| bad(e.to_string()))?;
+    let root = (req.root_id.as_str(), version);
+    let (mut def, inherited) = composed(a, t, &req.compose_profiles, root).await?;
     bind_apps(&mut def, inherited, &req.bind_apps, shop)?;
-    relations::state(&mut def, &req.relations)?;
+    let parts = relations::Parts::of(&def.values)?;
+    let renewing = renewing(a, t, &parts.products()).await?;
+    let judged = relations::state(&mut def, &req.relations, &renewing)?;
     req.definitions.push(def);
-    Ok(())
+    Ok(Some(judged))
+}
+
+/// The products among these that carry a subscription plan, by the ID or number they are named by.
+async fn renewing(a: &App, t: &str, products: &[String]) -> Result<BTreeSet<String>> {
+    let mut tx = a.core.db.begin().await?;
+    let found = sale::renewing(&mut tx, t, products).await?;
+    tx.commit().await?;
+    Ok(found)
+}
+
+/// What the shop says about relations nobody published yet: between the parts of a composition a caller describes, or
+/// between the models it sells and the built-in ones.
+pub(crate) async fn judged_parts(
+    a: &App,
+    t: &str,
+    references: &[ProfileReference],
+    graph: &veyndo_host::model_relations::RelationGraph,
+) -> Result<relations::Judgement> {
+    let parts = if references.is_empty() {
+        let (settings, _) = shop_settings(&a.core, t).await?;
+        let mut tx = a.core.db.begin().await?;
+        let defs = order_store::list_model_definitions(&mut tx, t).await?;
+        let sales = Sales::read(&mut tx, t, &defs, &settings.active_business_models).await?;
+        tx.commit().await?;
+        let mut known = Vec::new();
+        for name in &graph.instances {
+            let sold = match sales.profile(&defs, name)? {
+                Some(profile) => Some(profile),
+                None => load_builtin_profile(name).ok(),
+            };
+            let part = sold.map(|profile| relations::Part::of_profile(&profile));
+            known.push((name.clone(), part.transpose()?));
+        }
+        relations::Parts::named(known)
+    } else {
+        // The name and the version are never published.
+        let (def, _) = composed(a, t, references, ("relations-to-check", "0.0.0")).await?;
+        relations::Parts::of(&def.values)?
+    };
+    let renewing = renewing(a, t, &parts.products()).await?;
+    Ok(relations::judge(&parts, &graph.relations, &renewing))
 }
 
 fn composition_obligations(value: &Value) -> Result<Vec<KernelObligationNode>> {

@@ -35,6 +35,8 @@ darüber an Flows und Apps, und eine Form, in der ein Flow ohne Adressen und Ken
 
 ### 3. Beziehungen zwischen Teilen sind Kanten
 
+Ersetzt durch [ADR-005](0005-relations-between-parts.md). Bis dahin galt:
+
 - Der Server nimmt nur Beziehungen an, die er ausführt: `depends_on` wird zu Kanten zwischen den Verpflichtungen,
   `parallel` ist eine geprüfte Aussage. Jede andere Art wird mit Namen abgelehnt.
 - Sie liegen im Modell, und der geprüfte Digest deckt sie ab.

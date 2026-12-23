@@ -1,6 +1,6 @@
 //! HTTP endpoints for checking capability contracts, scheduling the eight lifecycle relations, summarizing the combination matrix and compiling a project specification.
 use crate::foundation::{App, merchant};
-use crate::modular_commerce::relations;
+use crate::modular_commerce::{ProfileReference, judged_parts, relations};
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
@@ -24,6 +24,10 @@ struct ValidateRelationsReq {
     active_conditions: BTreeSet<String>,
     /// The instance a customer cancels or returns; the answer then lists what happens to every other one.
     cancelled: Option<String>,
+    /// The parts as a composition would take them, with their products and resources. Without them a name stands for the
+    /// model the shop sells under it.
+    #[serde(default)]
+    compose_profiles: Vec<ProfileReference>,
 }
 
 fn cached_matrix_summary() -> &'static Value {
@@ -55,22 +59,31 @@ async fn validate_relations_http(
     h: RequestContext,
     Json(req): Json<ValidateRelationsReq>,
 ) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    req.graph.validate().map_err(bad)?;
-    let schedule = req.graph.schedule(&req.active_conditions).map_err(bad)?;
+    let t = merchant(&a, &h)?;
+    let judged = judged_parts(&a, &t, &req.compose_profiles, &req.graph).await?;
+    if !judged.fits {
+        judged.admit()?;
+    }
+    let mut graph = req.graph;
+    graph
+        .instances
+        .extend(req.compose_profiles.into_iter().map(|part| part.id));
+    let schedule = graph.schedule(&req.active_conditions).map_err(bad)?;
     let reversal = req
         .cancelled
         .as_deref()
-        .map(|instance| req.graph.reversal_plan(instance))
+        .map(|instance| graph.reversal_plan(instance))
         .transpose()
         .map_err(bad)?;
     // Valid says that the relations fit together; whether this server carries them out is a statement of its own.
-    let judged = relations::judge(&req.graph);
     Ok(Json(json!({
         "valid": true,
         "publishable": judged.publishable,
         "relations": judged.relations,
-        "kinds": judged.kinds,
+        "implied": judged.implied,
+        "choices": judged.choices,
+        "later": judged.later,
+        "kinds": relations::kinds(),
         "schedule": schedule,
         "reversal": reversal,
     })))

@@ -540,6 +540,25 @@ pub(super) struct Sold {
     parts: Vec<Part>,
 }
 
+/// The products among the named ones, by ID or number, that a subscription charges again every period.
+pub(super) async fn renewing(
+    conn: &mut PgConnection,
+    tenant: &str,
+    products: &[String],
+) -> Result<BTreeSet<String>> {
+    if products.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let known = veyndo_catalog::store::references::known_ids(&mut *conn, tenant, products).await?;
+    let ids: Vec<String> = known.values().cloned().collect();
+    let plans = veyndo_payments::store::subscriptions::plans_of(conn, tenant, &ids).await?;
+    Ok(known
+        .into_iter()
+        .filter(|(_, id)| plans.iter().any(|plan| plan.product_id == *id))
+        .map(|(name, _)| name)
+        .collect())
+}
+
 /// Read what the lines of an order buy. The settings stay locked, so a release waits for the order or the order sees what the
 /// release put on sale.
 pub(super) async fn order(conn: &mut PgConnection, tenant: &str, items: &[Item]) -> Result<Sold> {

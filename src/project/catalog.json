@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "47b4b31301a75953d8f6a8fc377cc736507fd56a9545d2813aefe07f8bb20809",
+    "sourceHash": "9c2b7ff2f93861f9e776aa577ca898090c94d22371e355ba0ff6191119faf298",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "63c6b055ec419ee4beff1d12b2daa1361fe27db2d8f50a102262818001b559f6",
+    "sourceHash": "ce8728a26fe82084cbcbb9d5b05cdfe6dcb3d53e120470b9ce1f8a943e3dfb15",
     "studio": [],
     "surfaces": [],
     "tables": [

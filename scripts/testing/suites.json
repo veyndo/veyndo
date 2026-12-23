@@ -122,6 +122,7 @@
     "agreed_terms",
     "due_work",
     "owed_flows",
+    "composed_relations",
     "identity_broker",
     "production_foundations",
     "signed_runtime",

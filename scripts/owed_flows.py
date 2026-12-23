@@ -110,7 +110,7 @@ def relations(shop):
 
 PARALLEL, STARTS_AFTER = 'parallel', 'depends_on'
 # What each other kind of relation has to state beside its two parts.
-DETAILS = {'conditional': {'condition': 'approved'}, 'shared_resource': {'resourceKey': 'device'}, 'shared_settlement': {'settlementGroup': 'invoice'},
+DETAILS = {'conditional': {'condition': 'fulfilled'}, 'shared_resource': {'resourceKey': 'device'}, 'shared_settlement': {'settlementGroup': 'invoice'},
            'compensates_with': {'compensationPolicy': 'terminate'}, 'temporal_coupling': {'offsetSecs': 900, 'temporalAnchor': 'after_completion'}}
 
 
