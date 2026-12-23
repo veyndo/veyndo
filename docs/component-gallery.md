@@ -1244,6 +1244,34 @@ a.vy-button {
   align-items: center;
   gap: 0.5rem;
 }
+.vy-sf-bundle-line {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+.vy-sf-bundle-line > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+.vy-sf-bundle-line > strong {
+  flex: none;
+}
+.vy-sf-bundle-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+}
+.vy-sf-bundle-head > * {
+  grid-column: 1;
+  margin: 0;
+}
+.vy-sf-bundle-head > strong {
+  grid-row: 2;
+  grid-column: 2;
+}
 .vy-sf-entitlement-row > div {
   display: flex;
   flex-direction: column;
@@ -2669,7 +2697,7 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 
 ### OfferBundle: combined offer
 
-<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor kit + portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Combined offer</span><h3>Sensor kit + portal</h3><strong>€129.00</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor kit + portal</button><span class="vy-sf-badge">Physical · One-time</span><strong>€99.00</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics Pro Pass</button><span class="vy-sf-badge">Digital · Recurring</span><strong>€30.00</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">Add to cart</button></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor-Paket + Portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Kombiniertes Angebot</span><h3>Sensor-Paket + Portal</h3><strong>129,00 €</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor-Paket + Portal</button><span class="vy-sf-badge">Physisch · Einmalig</span><strong>99,00 €</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics-Pro-Zugang</button><span class="vy-sf-badge">Digital · Wiederkehrend</span><strong>30,00 €</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">In den Warenkorb</button></section></div></div></div></div>
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor kit + portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Combined offer</span><h3>Sensor kit + portal</h3><strong>€129.00</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Sensor kit + portal</button><span class="vy-sf-badge">Physical · One-time</span></div><strong>€99.00</strong></li><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Analytics Pro Pass</button><span class="vy-sf-badge">Digital · Recurring</span></div><strong>€30.00</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">Add to cart</button></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor-Paket + Portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Kombiniertes Angebot</span><h3>Sensor-Paket + Portal</h3><strong>129,00 €</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Sensor-Paket + Portal</button><span class="vy-sf-badge">Physisch · Einmalig</span></div><strong>99,00 €</strong></li><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Analytics-Pro-Zugang</button><span class="vy-sf-badge">Digital · Wiederkehrend</span></div><strong>30,00 €</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">In den Warenkorb</button></section></div></div></div></div>
 
 <details><summary>Document</summary>
 
