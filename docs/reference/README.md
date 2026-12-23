@@ -19,15 +19,15 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 42 | 4 | 0 |
-| [Shop](shop.md) | 51 | 9 | 2 |
+| [Shop](shop.md) | 52 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
 | [Pricing](pricing.md) | 9 | 9 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
 | [Customers](customers.md) | 34 | 12 | 0 |
-| [Orders](orders.md) | 46 | 28 | 0 |
-| [Payments](payments.md) | 44 | 11 | 0 |
+| [Orders](orders.md) | 47 | 29 | 0 |
+| [Payments](payments.md) | 44 | 12 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
@@ -166,6 +166,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.offers.list`](orders.md#tool-commerce-offers-list) | orders | merchant | no | low | no |
 | [`commerce.offers.revise`](orders.md#tool-commerce-offers-revise) | orders | merchant | yes | medium | no |
 | [`commerce.offers.withdraw`](orders.md#tool-commerce-offers-withdraw) | orders | merchant | yes | medium | no |
+| [`commerce.parts.end`](orders.md#tool-commerce-parts-end) | orders | merchant | yes | high | yes |
 | [`commerce.reconcile`](orders.md#tool-commerce-reconcile) | orders | merchant | no | low | no |
 | [`commerce.records.list`](orders.md#tool-commerce-records-list) | orders | merchant | no | low | no |
 | [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |
@@ -175,6 +176,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.splits.release`](payments.md#tool-commerce-splits-release) | payments | merchant | yes | high | yes |
 | [`commerce.tasks.plan`](host.md#tool-commerce-tasks-plan) | host | merchant | no | low | no |
 | [`commerce.tools.discover`](host.md#tool-commerce-tools-discover) | host | merchant | no | low | no |
+| [`commerce.usage.payment.record`](payments.md#tool-commerce-usage-payment-record) | payments | merchant | yes | high | yes |
 | [`currency.list`](pricing.md#tool-currency-list) | pricing | shopper | no | low | no |
 | [`currency.select`](pricing.md#tool-currency-select) | pricing | shopper | yes | low | no |
 | [`developer.archive`](apps.md#tool-developer-archive) | apps | merchant | yes | low | no |

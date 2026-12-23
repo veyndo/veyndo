@@ -1948,9 +1948,30 @@ export interface CommerceModelsCompileInputComposeProfilesItem {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputRelationsItemSharesItem {
+  "partyId": string;
+  "role": string;
+  "shareBps": number;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputRelationsItem {
+  /** compensates_with: terminate ends `to` with `from`; cascade also gives its money back when `from` is withdrawn; keep leaves it. */
+  "compensationPolicy"?: "cascade" | "terminate" | "keep";
+  /** conditional: the recorded fact about `from` that adds `to`. */
+  "condition"?: "started" | "returned" | "damaged" | "fulfilled";
   "from": string;
-  "kind": "depends_on" | "parallel";
+  "kind": "depends_on" | "parallel" | "alternative" | "conditional" | "shared_resource" | "shared_settlement" | "compensates_with" | "temporal_coupling";
+  /** temporal_coupling: seconds between that moment and `to`; more than 0 only for access. */
+  "offsetSecs"?: number;
+  /** shared_resource: the pool both parts book. */
+  "resourceKey"?: string;
+  /** shared_settlement: the name of the amount. */
+  "settlementGroup"?: string;
+  /** shared_settlement: partners and their share in 1/10000 of the money paid; the shop keeps the rest. */
+  "shares"?: Array<CommerceModelsCompileInputRelationsItemSharesItem>;
+  /** temporal_coupling: the moment of `from` the time counts from. */
+  "temporalAnchor"?: "after_start" | "after_completion" | "before_end";
   "to": string;
 }
 
@@ -1968,7 +1989,7 @@ export interface CommerceModelsCompileInput {
   "definitions": Array<JsonValue>;
   /** Preview a composition and its four generated task plans without publishing. */
   "previewOnly"?: boolean;
-  /** How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other. */
+  /** How the parts of the composition belong together, by their ids. The preview names every statement this shop cannot carry out, with the reason. depends_on: `to` starts after everything in `from` is fulfilled. parallel: neither part waits for the other, also not over a third one. alternative: the buyer takes either `from` or `to`; state every pair of a group. conditional: `to` is no promise at the purchase and is added when `from` meets `condition`; only a free service or free access can come later. shared_resource: both parts use the same booking of `resourceKey`. shared_settlement: both parts are paid as one amount; `shares` on one relation of the group give partners a part of what was really paid. compensates_with: what happens to `to` when what `from` lent is back or `from` is withdrawn. temporal_coupling: when `to` starts or ends, counted from `from`. */
   "relations"?: Array<CommerceModelsCompileInputRelationsItem>;
   /** Bind publication to the reviewed preview. */
   "reviewedDigest"?: string;
@@ -2005,6 +2026,8 @@ export interface CommerceOffersListOutput {
 
 /** Input of `commerce.offers.revise`. */
 export interface CommerceOffersReviseInputAccessTermsValue {
+  /** What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says. */
+  "afterFullRefund"?: "stays" | "ends";
   "days"?: number;
   "maxUses"?: number;
 }
@@ -2017,7 +2040,7 @@ export interface CommerceOffersReviseInputTranslationsValue {
 
 /** Input of `commerce.offers.revise`. */
 export interface CommerceOffersReviseInput {
-  /** How long access of a line runs and how often it can be used. */
+  /** How long access of a line runs, how often it can be used and whether it outlives its money. */
   "accessTerms"?: { [key: string]: CommerceOffersReviseInputAccessTermsValue };
   "currency"?: string;
   /** The version commerce.offers.list shows on sale; left out for a withdrawn offer. */
@@ -2135,6 +2158,27 @@ export interface CommerceAgreementsSettleInput {
 
 /** Output of `commerce.agreements.settle`. */
 export interface CommerceAgreementsSettleOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.parts.end`. */
+export interface CommercePartsEndInput {
+  "orderId": string;
+  /** The name of the part in the composition the order was sold as. */
+  "part": string;
+  /** true changes nothing and returns the same answer: the parts that end and the money that goes back. */
+  "preview"?: boolean;
+  /** The revision of the order the merchant saw. */
+  "revision": number;
+}
+
+/** Output of `commerce.parts.end`. */
+export interface CommercePartsEndOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -2488,6 +2532,29 @@ export interface CommerceSplitsRefundInput {
 
 /** Output of `commerce.splits.refund`. */
 export interface CommerceSplitsRefundOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.usage.payment.record`. */
+export interface CommerceUsagePaymentRecordInput {
+  /** In minor units of the currency of the bill. */
+  "amountMinor": number;
+  "kind": "paid" | "refunded";
+  /** The order, or the subscription, whose use was billed. */
+  "orderId": string;
+  /** The billed period, such as 2026-12 or 2026-12-24. */
+  "periodKey": string;
+  /** The name of the payment at the bank or provider. The same receipt counts once. */
+  "receipt": string;
+}
+
+/** Output of `commerce.usage.payment.record`. */
+export interface CommerceUsagePaymentRecordOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -7198,6 +7265,7 @@ export interface ToolInputs {
   "commerce.authority.switch": CommerceAuthoritySwitchInput;
   "commerce.agreements.bind": CommerceAgreementsBindInput;
   "commerce.agreements.settle": CommerceAgreementsSettleInput;
+  "commerce.parts.end": CommercePartsEndInput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantInput;
   "commerce.entitlements.transition": CommerceEntitlementsTransitionInput;
   "commerce.rentals.create": CommerceRentalsCreateInput;
@@ -7215,6 +7283,7 @@ export interface ToolInputs {
   "commerce.splits.record": CommerceSplitsRecordInput;
   "commerce.splits.release": CommerceSplitsReleaseInput;
   "commerce.splits.refund": CommerceSplitsRefundInput;
+  "commerce.usage.payment.record": CommerceUsagePaymentRecordInput;
   "automation.catalog": AutomationCatalogInput;
   "automation.list": AutomationListInput;
   "automation.save": AutomationSaveInput;
@@ -7494,6 +7563,7 @@ export interface ToolOutputs {
   "commerce.authority.switch": CommerceAuthoritySwitchOutput;
   "commerce.agreements.bind": CommerceAgreementsBindOutput;
   "commerce.agreements.settle": CommerceAgreementsSettleOutput;
+  "commerce.parts.end": CommercePartsEndOutput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantOutput;
   "commerce.entitlements.transition": CommerceEntitlementsTransitionOutput;
   "commerce.rentals.create": CommerceRentalsCreateOutput;
@@ -7511,6 +7581,7 @@ export interface ToolOutputs {
   "commerce.splits.record": CommerceSplitsRecordOutput;
   "commerce.splits.release": CommerceSplitsReleaseOutput;
   "commerce.splits.refund": CommerceSplitsRefundOutput;
+  "commerce.usage.payment.record": CommerceUsagePaymentRecordOutput;
   "automation.catalog": AutomationCatalogOutput;
   "automation.list": AutomationListOutput;
   "automation.save": AutomationSaveOutput;
@@ -7792,6 +7863,7 @@ export const toolCatalog = {
   "commerce.authority.switch": { component: "orders", readOnly: false, description: "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off" },
   "commerce.agreements.bind": { component: "orders", readOnly: false, description: "Bind an immutable version-pinned commercial agreement in PostgreSQL" },
   "commerce.agreements.settle": { component: "orders", readOnly: false, description: "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS" },
+  "commerce.parts.end": { component: "orders", readOnly: false, description: "End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything" },
   "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },
   "commerce.entitlements.transition": { component: "orders", readOnly: false, description: "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS" },
   "commerce.rentals.create": { component: "orders", readOnly: false, description: "Create a rental handover record linked to an optional capacity allocation and deposit" },
@@ -7809,6 +7881,7 @@ export const toolCatalog = {
   "commerce.splits.record": { component: "payments", readOnly: false, description: "Record a multi-party settlement split ledger entry in PostgreSQL" },
   "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
+  "commerce.usage.payment.record": { component: "payments", readOnly: false, description: "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
   "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs" },
   "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only" },

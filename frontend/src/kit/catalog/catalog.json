@@ -2383,9 +2383,11 @@
                     "active",
                     "suspended",
                     "revoked",
-                    "expired"
+                    "expired",
+                    "ended"
                   ]
                 },
+                "note": { "type": "string", "minLength": 1, "maxLength": 400 },
                 "usedCount": {
                   "default": 0,
                   "type": "integer",

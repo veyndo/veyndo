@@ -104,6 +104,10 @@ export class OrdersApi {
   postMerchantCommerceAgreements(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/agreements", {}, options);
   }
+  /** `POST /api/merchant/commerce/agreements/end-part` · permission `orders.write` */
+  postMerchantCommerceAgreementsEndPart(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/agreements/end-part", {}, options);
+  }
   /** `POST /api/merchant/commerce/agreements/retire-check` · permission `settings.read` */
   postMerchantCommerceAgreementsRetireCheck(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/agreements/retire-check", {}, options);

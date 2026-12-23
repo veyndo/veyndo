@@ -4299,11 +4299,63 @@ pub struct CommerceModelsCompileInputComposeProfilesItem {
 
 /// Part of the `commerce.models.compile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputRelationsItemSharesItem {
+    #[serde(rename = "partyId")]
+    pub party_id: String,
+    #[serde(rename = "role")]
+    pub role: String,
+    #[serde(rename = "shareBps")]
+    pub share_bps: i64,
+}
+
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInputRelationsItem {
+    /// compensates_with: terminate ends 'to' with 'from'; cascade also gives its money back when 'from' is withdrawn; keep leaves it.
+    #[serde(
+        rename = "compensationPolicy",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub compensation_policy: Option<String>,
+    /// conditional: the recorded fact about 'from' that adds 'to'.
+    #[serde(rename = "condition", default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
     #[serde(rename = "from")]
     pub from_: String,
     #[serde(rename = "kind")]
     pub kind: String,
+    /// temporal_coupling: seconds between that moment and 'to'; more than 0 only for access.
+    #[serde(
+        rename = "offsetSecs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub offset_secs: Option<i64>,
+    /// shared_resource: the pool both parts book.
+    #[serde(
+        rename = "resourceKey",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub resource_key: Option<String>,
+    /// shared_settlement: the name of the amount.
+    #[serde(
+        rename = "settlementGroup",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub settlement_group: Option<String>,
+    /// shared_settlement: partners and their share in 1/10000 of the money paid; the shop keeps the rest.
+    #[serde(rename = "shares", default, skip_serializing_if = "Option::is_none")]
+    pub shares: Option<Vec<CommerceModelsCompileInputRelationsItemSharesItem>>,
+    /// temporal_coupling: the moment of 'from' the time counts from.
+    #[serde(
+        rename = "temporalAnchor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub temporal_anchor: Option<String>,
     #[serde(rename = "to")]
     pub to: String,
 }
@@ -4342,7 +4394,7 @@ pub struct CommerceModelsCompileInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub preview_only: Option<bool>,
-    /// How the parts of the composition follow each other, by their ids. With depends_on the obligations of 'to' become ready once every obligation of 'from' is satisfied; parallel states that they do not wait for each other.
+    /// How the parts of the composition belong together, by their ids. The preview names every statement this shop cannot carry out, with the reason. depends_on: 'to' starts after everything in 'from' is fulfilled. parallel: neither part waits for the other, also not over a third one. alternative: the buyer takes either 'from' or 'to'; state every pair of a group. conditional: 'to' is no promise at the purchase and is added when 'from' meets 'condition'; only a free service or free access can come later. shared_resource: both parts use the same booking of 'resourceKey'. shared_settlement: both parts are paid as one amount; 'shares' on one relation of the group give partners a part of what was really paid. compensates_with: what happens to 'to' when what 'from' lent is back or 'from' is withdrawn. temporal_coupling: when 'to' starts or ends, counted from 'from'.
     #[serde(rename = "relations", default, skip_serializing_if = "Option::is_none")]
     pub relations: Option<Vec<CommerceModelsCompileInputRelationsItem>>,
     /// Bind publication to the reviewed preview.
@@ -4425,6 +4477,13 @@ impl Tool for CommerceOffersListInput {
 /// Part of the `commerce.offers.revise` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceOffersReviseInputAccessTermsValue {
+    /// What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says.
+    #[serde(
+        rename = "afterFullRefund",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub after_full_refund: Option<String>,
     #[serde(rename = "days", default, skip_serializing_if = "Option::is_none")]
     pub days: Option<i64>,
     #[serde(rename = "maxUses", default, skip_serializing_if = "Option::is_none")]
@@ -4447,7 +4506,7 @@ pub struct CommerceOffersReviseInputTranslationsValue {
 /// Input of `commerce.offers.revise`: Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceOffersReviseInput {
-    /// How long access of a line runs and how often it can be used.
+    /// How long access of a line runs, how often it can be used and whether it outlives its money.
     #[serde(
         rename = "accessTerms",
         default,
@@ -4717,6 +4776,45 @@ pub struct CommerceAgreementsSettleOutput {
 impl Tool for CommerceAgreementsSettleInput {
     const NAME: &'static str = "commerce.agreements.settle";
     type Output = CommerceAgreementsSettleOutput;
+}
+
+/// Input of `commerce.parts.end`: End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommercePartsEndInput {
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    /// The name of the part in the composition the order was sold as.
+    #[serde(rename = "part")]
+    pub part: String,
+    /// true changes nothing and returns the same answer: the parts that end and the money that goes back.
+    #[serde(rename = "preview", default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+    /// The revision of the order the merchant saw.
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+/// Part of the `commerce.parts.end` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommercePartsEndOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommercePartsEndInput {
+    const NAME: &'static str = "commerce.parts.end";
+    type Output = CommercePartsEndOutput;
 }
 
 /// Input of `commerce.entitlements.grant`: Grant a time- or quota-bounded digital entitlement bound to an order and holder
@@ -5517,6 +5615,48 @@ pub struct CommerceSplitsRefundOutput {
 impl Tool for CommerceSplitsRefundInput {
     const NAME: &'static str = "commerce.splits.refund";
     type Output = CommerceSplitsRefundOutput;
+}
+
+/// Input of `commerce.usage.payment.record`: Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceUsagePaymentRecordInput {
+    /// In minor units of the currency of the bill.
+    #[serde(rename = "amountMinor")]
+    pub amount_minor: i64,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    /// The order, or the subscription, whose use was billed.
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    /// The billed period, such as 2026-12 or 2026-12-24.
+    #[serde(rename = "periodKey")]
+    pub period_key: String,
+    /// The name of the payment at the bank or provider. The same receipt counts once.
+    #[serde(rename = "receipt")]
+    pub receipt: String,
+}
+
+/// Part of the `commerce.usage.payment.record` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceUsagePaymentRecordOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceUsagePaymentRecordInput {
+    const NAME: &'static str = "commerce.usage.payment.record";
+    type Output = CommerceUsagePaymentRecordOutput;
 }
 
 /// Input of `automation.catalog`: Read original rule scopes and executable native action contracts
@@ -15636,6 +15776,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("commerce.authority.switch", "orders", false),
     ("commerce.agreements.bind", "orders", false),
     ("commerce.agreements.settle", "orders", false),
+    ("commerce.parts.end", "orders", false),
     ("commerce.entitlements.grant", "orders", false),
     ("commerce.entitlements.transition", "orders", false),
     ("commerce.rentals.create", "orders", false),
@@ -15653,6 +15794,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("commerce.splits.record", "payments", false),
     ("commerce.splits.release", "payments", false),
     ("commerce.splits.refund", "payments", false),
+    ("commerce.usage.payment.record", "payments", false),
     ("automation.catalog", "marketing", true),
     ("automation.list", "marketing", true),
     ("automation.save", "marketing", false),

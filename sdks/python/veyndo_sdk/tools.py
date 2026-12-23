@@ -2223,11 +2223,26 @@ class CommerceModelsCompileInputComposeProfilesItem:
 
 
 @dataclass
+class CommerceModelsCompileInputRelationsItemSharesItem:
+    """Part of the `CommerceModelsCompileInputRelationsItemSharesItem` tool contract."""
+    party_id: str = field(metadata={"json": "partyId"})
+    role: str = field(metadata={"json": "role"})
+    share_bps: int = field(metadata={"json": "shareBps"})
+
+
+@dataclass
 class CommerceModelsCompileInputRelationsItem:
     """Part of the `CommerceModelsCompileInputRelationsItem` tool contract."""
     from_: str = field(metadata={"json": "from"})
-    kind: Literal["depends_on", "parallel"] = field(metadata={"json": "kind"})
+    kind: Literal["depends_on", "parallel", "alternative", "conditional", "shared_resource", "shared_settlement", "compensates_with", "temporal_coupling"] = field(metadata={"json": "kind"})
     to: str = field(metadata={"json": "to"})
+    compensation_policy: Optional[Literal["cascade", "terminate", "keep"]] = field(default=None, metadata={"json": "compensationPolicy"})
+    condition: Optional[Literal["started", "returned", "damaged", "fulfilled"]] = field(default=None, metadata={"json": "condition"})
+    offset_secs: Optional[int] = field(default=None, metadata={"json": "offsetSecs"})
+    resource_key: Optional[str] = field(default=None, metadata={"json": "resourceKey"})
+    settlement_group: Optional[str] = field(default=None, metadata={"json": "settlementGroup"})
+    shares: Optional[list[CommerceModelsCompileInputRelationsItemSharesItem]] = field(default=None, metadata={"json": "shares"})
+    temporal_anchor: Optional[Literal["after_start", "after_completion", "before_end"]] = field(default=None, metadata={"json": "temporalAnchor"})
 
 
 @dataclass
@@ -2285,6 +2300,7 @@ class CommerceOffersListOutput:
 @dataclass
 class CommerceOffersReviseInputAccessTermsValue:
     """Part of the `CommerceOffersReviseInputAccessTermsValue` tool contract."""
+    after_full_refund: Optional[Literal["stays", "ends"]] = field(default=None, metadata={"json": "afterFullRefund"})
     days: Optional[int] = field(default=None, metadata={"json": "days"})
     max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
 
@@ -2430,6 +2446,27 @@ class CommerceAgreementsSettleInput:
 @dataclass
 class CommerceAgreementsSettleOutput:
     """Part of the `CommerceAgreementsSettleOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommercePartsEndInput:
+    """Input of the `commerce.parts.end` tool contract."""
+    TOOL: ClassVar[str] = "commerce.parts.end"
+    order_id: str = field(metadata={"json": "orderId"})
+    part: str = field(metadata={"json": "part"})
+    revision: int = field(metadata={"json": "revision"})
+    preview: Optional[bool] = field(default=None, metadata={"json": "preview"})
+
+
+@dataclass
+class CommercePartsEndOutput:
+    """Part of the `CommercePartsEndOutput` tool contract."""
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
@@ -2824,6 +2861,28 @@ class CommerceSplitsRefundInput:
 @dataclass
 class CommerceSplitsRefundOutput:
     """Part of the `CommerceSplitsRefundOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceUsagePaymentRecordInput:
+    """Input of the `commerce.usage.payment.record` tool contract."""
+    TOOL: ClassVar[str] = "commerce.usage.payment.record"
+    amount_minor: int = field(metadata={"json": "amountMinor"})
+    kind: Literal["paid", "refunded"] = field(metadata={"json": "kind"})
+    order_id: str = field(metadata={"json": "orderId"})
+    period_key: str = field(metadata={"json": "periodKey"})
+    receipt: str = field(metadata={"json": "receipt"})
+
+
+@dataclass
+class CommerceUsagePaymentRecordOutput:
+    """Part of the `CommerceUsagePaymentRecordOutput` tool contract."""
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
@@ -8165,6 +8224,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.authority.switch": {"component": "orders", "read_only": False, "input": CommerceAuthoritySwitchInput, "description": "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off"},
     "commerce.agreements.bind": {"component": "orders", "read_only": False, "input": CommerceAgreementsBindInput, "description": "Bind an immutable version-pinned commercial agreement in PostgreSQL"},
     "commerce.agreements.settle": {"component": "orders", "read_only": False, "input": CommerceAgreementsSettleInput, "description": "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS"},
+    "commerce.parts.end": {"component": "orders", "read_only": False, "input": CommercePartsEndInput, "description": "End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything"},
     "commerce.entitlements.grant": {"component": "orders", "read_only": False, "input": CommerceEntitlementsGrantInput, "description": "Grant a time- or quota-bounded digital entitlement bound to an order and holder"},
     "commerce.entitlements.transition": {"component": "orders", "read_only": False, "input": CommerceEntitlementsTransitionInput, "description": "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS"},
     "commerce.rentals.create": {"component": "orders", "read_only": False, "input": CommerceRentalsCreateInput, "description": "Create a rental handover record linked to an optional capacity allocation and deposit"},
@@ -8182,6 +8242,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.splits.record": {"component": "payments", "read_only": False, "input": CommerceSplitsRecordInput, "description": "Record a multi-party settlement split ledger entry in PostgreSQL"},
     "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected"},
     "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
+    "commerce.usage.payment.record": {"component": "payments", "read_only": False, "input": CommerceUsagePaymentRecordInput, "description": "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},
     "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs"},
     "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only"},

@@ -383,7 +383,8 @@ export type EntitlementListDocumentProps = {
   entitlements: {
     id: string;
     subjectLabel: string;
-    state: "pending" | "active" | "suspended" | "revoked" | "expired";
+    state: "pending" | "active" | "suspended" | "revoked" | "expired" | "ended";
+    note?: string;
     usedCount?: number;
     maxUses?: number;
   }[];
