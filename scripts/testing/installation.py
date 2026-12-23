@@ -43,10 +43,10 @@ class Refused(AssertionError):
 
 
 class Installation:
-    """One host: `name` marks its database and its log, `key` is its platform key."""
+    """One host: `name` marks its database and its log, `key` is its platform key, `binary` the release it runs."""
 
-    def __init__(self, name, key, **settings):
-        self.name, mark = name, uuid.uuid4().hex[:10]
+    def __init__(self, name, key, binary=BINARY, **settings):
+        self.name, self.binary, mark = name, binary, uuid.uuid4().hex[:10]
         self.database = f'{name}_{mark}'
         self.roles = {part: f'{name}_{part}_{mark}' for part in ('admin', 'owner', 'runtime', 'system', 'tenant', 'connector')}
         self.passwords = {part: secrets.token_hex(24) for part in ('owner', 'system', 'tenant', 'connector')}
@@ -98,10 +98,13 @@ class Installation:
         self.operator = {'Authorization': 'Bearer ' + session['token']}
         return self
 
+    def job_env(self, **extra):
+        """The environment of a setup job, which alone gets the login that owns the tables."""
+        return {**self.env, 'BOOTSTRAP_MODE': 'migrate', 'DATABASE_URL': self.url('owner'), 'DB_RUNTIME_ROLE': self.roles['runtime'],
+                'DB_CONNECTOR_LOGIN': self.roles['connector'], **extra}
+
     def job(self, *arguments, **extra):
-        env = {**self.env, 'BOOTSTRAP_MODE': 'migrate', 'DATABASE_URL': self.url('owner'), 'DB_RUNTIME_ROLE': self.roles['runtime'],
-               'DB_CONNECTOR_LOGIN': self.roles['connector'], **extra}
-        run = subprocess.run([BINARY, *arguments], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+        run = subprocess.run([str(self.binary), *arguments], cwd=ROOT, env=self.job_env(**extra), capture_output=True, text=True, timeout=300)
         output = run.stdout + run.stderr
         assert not any(secret in output for secret in self.passwords.values()), 'A password reached the job output'
         assert run.returncode == 0, (arguments, output[-3000:])
@@ -111,7 +114,7 @@ class Installation:
         self.log = self.log or artifact_path(f'{self.name}-server.log').open('w')
         env = {**self.env, 'BOOTSTRAP_MODE': 'serve', 'DATABASE_URL': self.url('system'), 'DATABASE_RUNTIME_URL': self.url('system'),
                'DATABASE_TENANT_URL': self.url('tenant'), 'DB_RLS_REQUIRED': 'true', 'DB_SCOPE_REQUIRED': 'true', **extra}
-        self.server = serve(env, self.base, self.log)
+        self.server = serve(env, self.base, self.log, binary=self.binary)
 
     def stop(self):
         if self.server:
