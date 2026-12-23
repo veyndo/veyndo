@@ -3142,7 +3142,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "854f52ac67f6d9027b789e4d7bfac41110c3b89d3f1e4e031dc0fdbde80d4424",
+    "sourceHash": "3b178e9aea76259759af18d2f2c5a07fcb5bb31bde8795d89734556f739ed102",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4059,7 +4059,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "c343fb0e3f70e0da09319065e5d07cfa2537ce25a2f2fd314b45fa416fd84752",
+    "sourceHash": "6811f7c16e55db3b0cab7e6c5ce36db46a21cf254a14b0fdaab5fa9d85ccfb9a",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],

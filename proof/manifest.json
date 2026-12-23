@@ -4423,8 +4423,8 @@
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
-      "sha256": "4d93b5ad5684b0c92c0844dd0f7fbe2809296218f355710a4361bc4fba280767",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1484077d43309fa66bc90f52df4d8eb4e3a13914f1ef528c45bd7de4030db807",
+      "review": "Agent review: lines of one article share the reservation of a payment attempt"
     },
     "components/inventory/src/store/record_lists.rs": {
       "status": "unproved",
@@ -5663,8 +5663,8 @@
     },
     "components/payments/src/store/provider_registry.rs": {
       "status": "unproved",
-      "sha256": "c96a42a2bfa774a9e9b90be78107d814bdc05f3fc73e6cf3593d60bac79db34b",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "c2859557459826416cb4d05760b28c447e808dd842391416312d714c8ff9c0a9",
+      "review": "Agent review: lines of one article share the reservation of a payment attempt"
     },
     "components/payments/src/store/receipt_claims.rs": {
       "status": "unproved",
@@ -12951,8 +12951,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0e323f4db627ce75af8153a9e75cbfdac0a5b36579a341da5d3cd6c2add19a11",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "cbc76e2e9d187a604750d6d3a22898bcdf720bc688093ef04f1a262ab29a42ce",
+      "review": "Agent review: lines of one article share the reservation of a payment attempt"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
