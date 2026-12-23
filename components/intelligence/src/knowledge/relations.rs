@@ -20,7 +20,7 @@ pub async fn sync_product(
     product: &Value,
 ) -> Result<(), sqlx::Error> {
     let input: SyncProductInput = view(product);
-    // Preserve canonical-product locking used by order observation transactions.
+    // Whoever writes the product or its knowledge at the same time waits for this transaction.
     store::lock_product(conn, tenant, input.id.as_deref()).await
 }
 pub async fn seed_relations(db: &PgPool, tenant: &str) -> Result<(), sqlx::Error> {

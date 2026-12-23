@@ -16,7 +16,7 @@ pub async fn edge(
     Ok(())
 }
 
-/// Locks the canonical product row, as order observation transactions do.
+/// Locks the product a transaction has changed or whose knowledge it writes.
 pub async fn lock_product(
     conn: &mut PgConnection,
     tenant: &str,

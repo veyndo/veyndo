@@ -117,7 +117,9 @@ whole products are saved, created or released, the settings of the shop, the pro
 their IDs, and then their texts. The editor, a catalogue import, a price run, an applied translation, the release
 of a sandbox and a purchase keep it, so they wait for each other in line and none has to be broken off.
 A purchase reads the texts of its products without a lock of their own: every change of a text also
-advances the content clock of its product, which the purchase has locked. The rule is written where the
+advances the content clock of its product, which the purchase has locked. The projection of orders into
+observed pairs works through many orders in one transaction and locks no product. A new price run holds
+the settings as a purchase does, so it does not wait for the purchases that are under way. The rule is written where the
 locks are taken ([`product_edit.rs`](../components/catalog/src/store/product_edit.rs)), and the
 `product_locks` suite runs all these writers at once.
 
