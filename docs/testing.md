@@ -457,6 +457,25 @@ order, payment, refund, POS sale, release, installation and other merchant write
 a run against production cannot create orders or payments. The cart a run leaves
 behind is an ordinary abandoned guest cart.
 
+## Appearance of the storefront and the shop designer
+
+`storefront_appearance` (provider suite group) measures the real storefront and the
+shop designer in Chromium at desktop, laptop, tablet and phone width. It starts an
+installation of its own with two shops: one with an offer, two currencies,
+sub-categories and five designed pages, and one that sells in Spanish, English, French
+and Italian. The checks cover the header, the categories, the footer, the colours of a
+product, a combined offer, the pages from the designer's templates, the panels of the
+designer, a click on the cart while it is recalculated and the language of a first
+visit. Pictures go to `artifacts/storefront-appearance/` or to `LOOK_ARTIFACTS`.
+
+```sh
+cargo build --workspace --bins && npm --prefix frontend run build
+python3 scripts/storefront_appearance.py --only header footer
+```
+
+`--keep fixture.json` leaves the installation running and `--with fixture.json` uses it
+again, so a changed style needs only a new frontend build.
+
 ## Component gallery
 
 `component_gallery` (tooling suite group) renders the standalone component gallery

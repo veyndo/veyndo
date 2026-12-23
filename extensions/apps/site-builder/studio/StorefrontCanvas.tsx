@@ -17,6 +17,12 @@ import NativeHomePreview, {
   PreviewFooter,
 } from "./NativeHomePreview";
 import { useDesignText } from "./design-i18n";
+import {
+  frameSource,
+  prepareFrame,
+  screens,
+  screenStyle,
+} from "./preview-frame";
 import { ShopBrandProvider } from "../../../../frontend/src/shared/content/shop-brand";
 import { AppSurfaceProvider } from "../../../../frontend/src/shared/apps/AppSurfaces";
 import { MediaScope, useMediaScope } from "../site-media";
@@ -80,7 +86,7 @@ export default function StorefrontCanvas({
     const canvas = host.current?.closest<HTMLElement>(".designer-canvas");
     if (canvas) canvas.scrollTop = 0;
   }, [pageKey, workspace, channel]);
-  const width = device === "mobile" ? 390 : device === "tablet" ? 768 : 1280;
+  const { width } = screens[device];
   const keyListener = useRef(onKey);
   keyListener.current = onKey;
   const snapshotListener = useRef(onSnapshot);
@@ -118,19 +124,12 @@ export default function StorefrontCanvas({
     return () => observer.disconnect();
   }, [width]);
   const loaded = () => {
-    const doc = frame.current?.contentDocument;
-    if (!doc) return;
-    // Only static owned styles enter the frame. No scripts, source HTML, secrets or preview cookies.
-    doc.head.replaceChildren();
-    for (const source of document.head.querySelectorAll(
-      'link[rel="stylesheet"],style',
-    ))
-      doc.head.append(source.cloneNode(true));
-    const style = doc.createElement("style");
-    style.textContent = `html,body{overflow:hidden}body{margin:0;background:#fff}.shop{min-height:700px}.designer-native-region{cursor:pointer;outline:2px solid transparent;outline-offset:-2px}.designer-native-region:hover,.designer-native-region:focus-visible{outline-color:#189eff}.shop-nav button:disabled{opacity:.85}.shop-content{min-height:300px}`;
-    doc.head.append(style);
-    doc.documentElement.lang = language;
-    setMount(doc.body);
+    const body = prepareFrame(
+      frame.current,
+      language,
+      `.shop{min-height:700px}.designer-native-region{cursor:pointer;outline:2px solid transparent;outline-offset:-2px}.designer-native-region:hover,.designer-native-region:focus-visible{outline-color:#189eff}.shop-nav button:disabled{opacity:.85}.shop-content{min-height:300px}`,
+    );
+    if (body) setMount(body);
   };
   useEffect(() => {
     if (!mount) return;
@@ -227,7 +226,7 @@ export default function StorefrontCanvas({
           className={previewOnly ? "is-overview-preview" : undefined}
           title={t("preview")}
           sandbox="allow-same-origin"
-          srcDoc="<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head><body></body></html>"
+          srcDoc={frameSource}
           onLoad={loaded}
           style={{ width, height, transform: `scale(${scale})` }}
         />
@@ -246,7 +245,10 @@ export default function StorefrontCanvas({
                     className="shop"
                     data-designed={appearance ? "true" : undefined}
                     data-motion={appearance?.motion ?? undefined}
-                    style={appearance ? themeStyle(appearance) : undefined}
+                    style={{
+                      ...(appearance ? themeStyle(appearance) : undefined),
+                      ...screenStyle(device),
+                    }}
                     onClickCapture={(event) => {
                       const el = event.target as Element;
                       if (

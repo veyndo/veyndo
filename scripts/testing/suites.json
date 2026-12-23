@@ -155,6 +155,7 @@
     "shop_move",
     "shop_move_screens",
     "spending_limits",
+    "storefront_appearance",
     "query_plans",
     "store_isolation",
     "kernel_order_lifecycle",

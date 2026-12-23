@@ -61,6 +61,17 @@ export function useStorefrontController({
     null,
   );
   const [cart, setCart] = useState<Cart>();
+  // The answer of the newest cart request, before the page has drawn it.
+  const latest = useRef<Cart | undefined>(undefined);
+  // The cart that is being opened; it starts anew when the language changes.
+  const opening = useRef<Promise<Cart | undefined>>(Promise.resolve(undefined));
+  const opened = async () => {
+    for (;;) {
+      const current = opening.current;
+      const found = await current;
+      if (current === opening.current) return found;
+    }
+  };
   const money = (n: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
@@ -119,6 +130,7 @@ export function useStorefrontController({
     list,
   } = usePersonalization(products, cart, id, shopTenant);
   const save = (c: Cart) => {
+    latest.current = c;
     setCart(c);
     localStorage.setItem(cartKey, c.token);
     if (c.price.currency)
@@ -134,6 +146,7 @@ export function useStorefrontController({
     cartKey,
     session,
     locale,
+    opened,
   );
   const separate = useSeparateOrder({ cart, save, cartKey, session, locale });
   useStorefrontNavigation(productId, setId, setAppPath);
@@ -149,7 +162,7 @@ export function useStorefrontController({
   }, [appPath]);
   useEffect(() => {
     let active = true;
-    (async () => {
+    const open = async (): Promise<Cart | undefined> => {
       try {
         const token = localStorage.getItem(cartKey);
         let c: Cart;
@@ -217,9 +230,18 @@ export function useStorefrontController({
             c = await newStorefrontCart(session);
           }
         if (!active) return;
+        // A command that ran while this request was on its way left a newer revision of the same cart.
+        const known = latest.current;
+        if (known?.id === c.id && known.revision > c.revision) return known;
         if (receipt) setCart(c);
         else save(c);
-        if (channelPreview()) return;
+        return c;
+      } catch (e) {
+        if (active) setError((e as Error).message);
+      }
+    };
+    const experiment = async (c: Cart) => {
+      try {
         const exp = await shopApi<{
           variant: string;
           headline?: string;
@@ -229,13 +251,20 @@ export function useStorefrontController({
       } catch (e) {
         if (active) setError((e as Error).message);
       }
-    })();
+    };
+    opening.current = open();
+    void opening.current.then((c) => {
+      if (c && active && !channelPreview()) void experiment(c);
+    });
     return () => {
       active = false;
     };
   }, [locale]);
   useConsentedExperience(cart, adaptation, session, setExperience);
+  // Commands may overlap; the page is busy until the last one is done.
+  const running = useRef(0);
   const run = async (fn: () => Promise<void>) => {
+    running.current += 1;
     setBusy(true);
     setError("");
     try {
@@ -243,7 +272,8 @@ export function useStorefrontController({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      running.current -= 1;
+      if (!running.current) setBusy(false);
     }
   };
   const openBag = () =>
@@ -256,23 +286,24 @@ export function useStorefrontController({
     });
   const add = (pid: string, q: number) =>
     run(async () => {
-      if (!cart) return;
       await separate.add(
         () => actions.addProduct(pid, q),
         (other) => addToCart(other, [{ referencedId: pid, quantity: q }]),
       );
       const item = products.find((p) => p.id === pid);
-      const actual = cart.lineItems.find((i) => i.id === pid);
+      // Name, price and currency come from the cart the product now is in.
+      const priced = latest.current;
+      const actual = priced?.lineItems.find((i) => i.id === pid);
       commerceEvent("add_to_cart", {
-        currency: cart.price.currency ?? "EUR",
+        currency: priced?.price.currency ?? "EUR",
         items: [
           {
             item_id: pid,
             item_name: item?.name ?? actual?.label ?? pid,
             price:
+              actual?.price.unitPrice ??
               item?.calculated_price?.unitPrice ??
               item?.price ??
-              actual?.price.unitPrice ??
               0,
             quantity: q,
           },

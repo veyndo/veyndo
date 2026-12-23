@@ -109,27 +109,32 @@ export const offerBundle = definePart({
         <ul className="vy-sf-bundle-lines">
           {lines.map((line) => (
             <li key={line.id} className="vy-sf-bundle-line">
-              {onOpen ? (
-                <button
-                  type="button"
-                  className="vy-sf-line-link"
-                  onClick={() => onOpen({ kind: "line", id: line.id })}
-                >
-                  {line.label}
-                </button>
-              ) : (
-                <span>{line.label}</span>
-              )}
-              {(line.commitment || line.charge) && (
-                <span className="vy-sf-badge">
-                  {[
-                    line.commitment && commitmentText(t, line.commitment),
-                    line.charge && chargeText(t, line.charge),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              )}
+              <div>
+                {onOpen ? (
+                  <button
+                    type="button"
+                    className="vy-sf-line-link"
+                    onClick={() => onOpen({ kind: "line", id: line.id })}
+                  >
+                    {line.label}
+                  </button>
+                ) : (
+                  <span>{line.label}</span>
+                )}
+                {(line.commitment || line.charge) && (
+                  <span className="vy-sf-badge">
+                    {/* What is promised and how it is charged; one word when both say the same. */}
+                    {[
+                      ...new Set(
+                        [
+                          line.commitment && commitmentText(t, line.commitment),
+                          line.charge && chargeText(t, line.charge),
+                        ].filter(Boolean),
+                      ),
+                    ].join(" · ")}
+                  </span>
+                )}
+              </div>
               {line.price !== undefined && line.currency && (
                 <strong>{money(language, line.currency, line.price)}</strong>
               )}

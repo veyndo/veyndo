@@ -60,9 +60,10 @@
 .shop-footer {
   padding: 28px 5%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px 24px;
   border-top: 1px solid var(--line);
   background: var(--vy-color-bg);
   font-size: 12px;
@@ -75,6 +76,19 @@
 }
 .shop-footer p {
   max-width: 550px;
+}
+.shop-footer a,
+.shop-footer button {
+  white-space: nowrap;
+}
+.shop-footer button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .shop-error {
   padding: 16px 5%;
@@ -240,18 +254,6 @@
   height: 14px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--vy-color-text) 13%, transparent);
-}
-.vy-sf-swatch[data-swatch="terracotta"] {
-  background: var(--vy-color-rose);
-}
-.vy-sf-swatch[data-swatch="sage"] {
-  background: var(--vy-color-muted);
-}
-.vy-sf-swatch[data-swatch="natural"] {
-  background: var(--vy-color-border);
-}
-.vy-sf-swatch[data-swatch="dark"] {
-  background: var(--vy-color-muted);
 }
 .pdp-purchase .vy-sf-availability {
   display: flex;

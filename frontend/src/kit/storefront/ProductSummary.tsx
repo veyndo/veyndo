@@ -11,6 +11,7 @@ import {
   url,
 } from "./contract";
 import { money, storefrontText } from "./storefront-i18n";
+import { swatchColour } from "./swatch-colours";
 
 const label = z.string().max(200);
 const count = z.number().int().min(1).max(100000);
@@ -62,6 +63,7 @@ export const productSummary = definePart({
                 label,
                 available: z.boolean(),
                 selected: z.boolean(),
+                /** A colour's name or hexadecimal value; the dot appears when the colour is known. */
                 swatch: z.string().max(60).optional(),
               }),
             )
@@ -111,6 +113,17 @@ export const productSummary = definePart({
     const m = (value: number) => money(language, p.currency, value);
     const [own, setOwn] = useState(p.minPurchase);
     const quantity = props.quantity ?? own;
+    const [adding, setAdding] = useState(false);
+    const add = async () => {
+      const added = onAddToCart?.({ productId: p.id, quantity });
+      if (!added) return;
+      setAdding(true);
+      try {
+        await added;
+      } finally {
+        setAdding(false);
+      }
+    };
     const setQuantity = (value: number, settled = false) => {
       const next = Math.max(1, Math.min(100000, value || 1));
       if (props.quantity === undefined) setOwn(next);
@@ -165,23 +178,32 @@ export const productSummary = definePart({
                 {group.label} <span>{group.selected}</span>
               </legend>
               <div>
-                {group.options.map((option) => (
-                  <button
-                    type="button"
-                    key={option.value}
-                    aria-pressed={option.selected}
-                    title={option.available ? undefined : t("invalidOption")}
-                    disabled={props.disabled || !option.available || !onSelect}
-                    onClick={() =>
-                      onSelect?.({ group: group.id, value: option.value })
-                    }
-                  >
-                    {option.swatch && (
-                      <i className="vy-sf-swatch" data-swatch={option.swatch} />
-                    )}{" "}
-                    {option.label}
-                  </button>
-                ))}
+                {group.options.map((option) => {
+                  const colour =
+                    option.swatch && swatchColour(option.swatch, option.label);
+                  return (
+                    <button
+                      type="button"
+                      key={option.value}
+                      aria-pressed={option.selected}
+                      title={option.available ? undefined : t("invalidOption")}
+                      disabled={
+                        props.disabled || !option.available || !onSelect
+                      }
+                      onClick={() =>
+                        onSelect?.({ group: group.id, value: option.value })
+                      }
+                    >
+                      {colour && (
+                        <i
+                          className="vy-sf-swatch"
+                          style={{ background: colour }}
+                        />
+                      )}{" "}
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
           ))}
@@ -215,7 +237,7 @@ export const productSummary = definePart({
             className="vy-sf-buy"
             onSubmit={(event) => {
               event.preventDefault();
-              onAddToCart?.({ productId: p.id, quantity });
+              void add();
             }}
           >
             <label>
@@ -223,7 +245,7 @@ export const productSummary = definePart({
               <input
                 type="number"
                 min={p.minPurchase}
-                max={p.maxPurchase ?? 100000}
+                max={Math.min(p.maxPurchase ?? 100000, p.stock || 100000)}
                 step={p.purchaseSteps}
                 value={quantity}
                 disabled={props.disabled}
@@ -234,7 +256,8 @@ export const productSummary = definePart({
             <Button
               type="submit"
               tone="primary"
-              disabled={props.disabled || !p.stock}
+              disabled={props.disabled || p.stock < p.minPurchase}
+              busy={adding}
             >
               {t("addToCart")}
             </Button>

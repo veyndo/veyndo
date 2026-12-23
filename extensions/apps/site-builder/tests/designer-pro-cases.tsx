@@ -146,6 +146,7 @@ it("finds accessibility, search and performance issues and fixes them with comma
     "en-GB",
     "en-GB",
     1,
+    (block) => block.kind,
   );
   expect(issues.map((i) => i.word)).toEqual(
     expect.arrayContaining(["contrastLow", "altMissing", "descriptionMissing"]),
@@ -390,7 +391,7 @@ it("resumes stored agent edits after a reload and creates a new page with the ag
   fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Resume 1 agent changes from before",
+      name: "Resume one agent change from before",
     }),
   );
   expect(
@@ -493,7 +494,7 @@ it("merges agent changes made for an earlier version through the server and trac
   fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Merge 1 agent changes made for an earlier version",
+      name: "Merge one agent change made for an earlier version",
     }),
   );
   // Nothing replaces the person's heading before they decide.

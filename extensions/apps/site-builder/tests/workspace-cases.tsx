@@ -48,6 +48,20 @@ it("inserts graphical built-in and app elements with stable app references", () 
   });
   expect(screen.queryByRole("button", { name: /Hero/ })).toBeNull();
 });
+it("keeps only the groups with a matching element while searching and says when nothing matches", () => {
+  render(<BlockPalette elements={[app]} disabled={false} onAdd={vi.fn()} />);
+  const headings = () => screen.queryAllByRole("heading", { level: 3 });
+  expect(headings().length).toBeGreaterThan(2);
+  const field = screen.getByRole("searchbox");
+  fireEvent.change(field, { target: { value: "Pflege" } });
+  expect(headings()).toHaveLength(1);
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.change(field, { target: { value: "zzz" } });
+  expect(headings()).toHaveLength(0);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "No element matches your search.",
+  );
+});
 it("disables insertion for a read-only caller", () => {
   render(<BlockPalette elements={[app]} disabled onAdd={vi.fn()} />);
   expect(screen.getByRole("button", { name: /Pflegewissen/ })).toBeDisabled();
@@ -97,6 +111,38 @@ it("keeps the prompt while switching between elements and agent modes", async ()
   expect(
     screen.queryByRole("textbox", { name: "What would you like to change?" }),
   ).toBeNull();
+});
+it("opens the design alternatives with the first click and keeps them open while somebody works in them", async () => {
+  const request = vi.fn(async (path: string) =>
+    path.includes("/context") ? context : { elements: [home] },
+  );
+  render(
+    <ShopDesigner
+      request={request}
+      workspace="one"
+      rights={["channels.read", "channels.manage", "assistant.use"]}
+      sandbox
+      onEnvironments={() => {}}
+    />,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Open editor: Home" }),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Properties" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  const summary = screen.getByText("Design alternatives"),
+    details = summary.closest("details")!;
+  expect(details).not.toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(details).toHaveAttribute("open");
+  fireEvent.focus(
+    screen.getByRole("textbox", { name: "Reference URLs (one per line)" }),
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  expect(details).toHaveAttribute("open");
+  fireEvent.click(summary);
+  expect(details).not.toHaveAttribute("open");
 });
 it("saves the native baseline before exporting a coding-agent task without applying it", async () => {
   const prepare = vi.fn(async () => home),

@@ -6,6 +6,10 @@
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
+/* A section that grows or moves while the page scrolls never makes the page scroll sideways. */
+.site-document:not(.is-design-preview) {
+  overflow-x: clip;
+}
 .site-navigation {
   padding: 20px clamp(16px, 4%, 64px);
   display: flex;

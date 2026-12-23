@@ -14,11 +14,13 @@ export function useStorefrontActions(
   key: string,
   session: string,
   locale: string,
+  opening: () => Promise<Cart | undefined> = async () => undefined,
 ) {
-  const scope = useMemo(() => ({ cart, save, review }), [key]);
+  const scope = useMemo(() => ({ cart, save, review, opening }), [key]);
   scope.cart = cart;
   scope.save = save;
   scope.review = review;
+  scope.opening = opening;
   const currentScope = useRef(scope),
     mounted = useRef(true);
   currentScope.current = scope;
@@ -33,6 +35,7 @@ export function useStorefrontActions(
         },
         reviewCheckout: () => scope.review(),
         session,
+        opening: () => scope.opening(),
         active: () => mounted.current && currentScope.current === scope,
       }),
     [scope],

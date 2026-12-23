@@ -359,7 +359,7 @@ it("shows agent commands as tracked changes, accepts some, rejects others throug
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(
-    "1 proposed changes were refused because they failed validation.",
+    "One proposed change was refused because it failed validation.",
   );
   const sent = request.mock.calls.find(
     ([p]) => p === "/api/merchant/site/edit",
@@ -525,7 +525,7 @@ it("autosaves the private draft and takes over the server's merge with a page sa
     merge: (body, stored) => mergedDraft(stored, body.fields),
   });
   const dialog = await editElsewhere(s.request);
-  expect(dialog).toHaveTextContent("1 unsaved changes");
+  expect(dialog).toHaveTextContent("one unsaved change.");
   expect(within(dialog).queryByRole("radio")).toBeNull();
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Merge both versions" }),

@@ -6,6 +6,7 @@ import {
   PartForm,
   usageMeter,
   accountOverview,
+  offerBundle,
   addToCartEvent,
   cartSummary,
   checkoutEvent,
@@ -195,6 +196,69 @@ describe("part components", () => {
     expect(screen.getByText("2–4 Kalendertage · Standard")).toBeInTheDocument();
     expect(screen.getByText("slot beforeBuy")).toBeInTheDocument();
     expect(screen.getByText("SKU C-1")).toBeInTheDocument();
+  });
+
+  it("shows a dot only for a colour it knows", () => {
+    const option = (value: string, label: string) => ({
+      value,
+      label,
+      swatch: value,
+      available: true,
+      selected: false,
+    });
+    const parsed = productSummary.parse({
+      product,
+      groups: [
+        {
+          id: "color",
+          label: "Colour",
+          selected: "Oak",
+          options: [option("oak", "Oak"), option("nebula", "Nebula")],
+        },
+      ],
+    });
+    if (!parsed.ok) throw new Error(parsed.issues.join("\n"));
+    render(<productSummary.Component {...parsed.props} />);
+    const dot = (name: string) =>
+      screen
+        .getByRole("button", { name })
+        .querySelector<HTMLElement>(".vy-sf-swatch");
+    expect(dot("Oak")!.style.background).not.toBe("");
+    expect(dot("Nebula")).toBeNull();
+  });
+
+  it("names a booked time as a booking and says the same word once", () => {
+    const line = (
+      id: string,
+      commitment: "reserve_window" | "loan_and_return" | "meter_usage",
+      charge: "once" | "metered",
+    ) => ({ id, label: id, commitment, charge, price: 1, currency: "EUR" });
+    const lines = [
+      line("room", "reserve_window", "once"),
+      line("lift", "loan_and_return", "once"),
+      line("power", "meter_usage", "metered"),
+    ];
+    for (const [locale, badges] of [
+      ["en-GB", ["Booking · One-time", "Rental · One-time", "Metered usage"]],
+      ["de-DE", ["Buchung · Einmalig", "Miete · Einmalig", "Nach Verbrauch"]],
+      ["fr-FR", ["Réservation · Unique", "Location · Unique", "À l’usage"]],
+      ["es-ES", ["Reserva · Único", "Alquiler · Único", "Por consumo"]],
+    ] as const) {
+      const { container, unmount } = render(
+        <offerBundle.Component
+          locale={locale}
+          bundleId="day"
+          title="Workshop day"
+          lines={lines}
+        />,
+      );
+      expect(
+        [...container.querySelectorAll(".vy-sf-badge")].map(
+          (badge) => badge.textContent,
+        ),
+      ).toEqual(badges);
+      unmount();
+    }
   });
 
   it("disables buying when sold out", () => {

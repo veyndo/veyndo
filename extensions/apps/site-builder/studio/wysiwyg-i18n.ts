@@ -343,6 +343,12 @@ const words = {
     "{count} modifications de l’agent à vérifier · enregistrement en attente",
     "{count} cambios del agente por revisar · el guardado espera",
   ],
+  waitingReviewOne: [
+    "One agent change to review · autosave waits",
+    "Eine Agenten-Änderung prüfen · Autospeichern wartet",
+    "1 modification de l’agent à vérifier · enregistrement en attente",
+    "1 cambio del agente por revisar · el guardado espera",
+  ],
   notLive: [
     "Customers see it only after review and publishing",
     "Kunden sehen es erst nach Prüfung und Veröffentlichung",
@@ -366,6 +372,12 @@ const words = {
     "Dein Entwurf begann mit Revision {revision} und hat {count} ungespeicherte Änderungen. Beide Fassungen werden zusammengeführt. Wo beide dieselbe Stelle geändert haben, wählst du. Sonst bleibt die neueste Fassung ohne deine Änderungen geöffnet.",
     "Votre brouillon est parti de la révision {revision} et contient {count} modifications non enregistrées. Les deux versions sont fusionnées. Là où elles ont modifié le même endroit, vous choisissez ; sinon, la dernière version reste ouverte sans vos modifications.",
     "Tu borrador partió de la revisión {revision} y tiene {count} cambios sin guardar. Ambas versiones se combinan. Donde cambiaron el mismo lugar, eliges tú; si no, queda abierta la versión más reciente sin tus cambios.",
+  ],
+  conflictHintOne: [
+    "Your draft started from revision {revision} and has one unsaved change. Both versions are merged. Where they changed the same place, you choose; otherwise the newest version stays open without your change.",
+    "Dein Entwurf begann mit Revision {revision} und hat eine ungespeicherte Änderung. Beide Fassungen werden zusammengeführt. Wo beide dieselbe Stelle geändert haben, wählst du. Sonst bleibt die neueste Fassung ohne deine Änderung geöffnet.",
+    "Votre brouillon est parti de la révision {revision} et contient une modification non enregistrée. Les deux versions sont fusionnées. Là où elles ont modifié le même endroit, vous choisissez ; sinon, la dernière version reste ouverte sans votre modification.",
+    "Tu borrador partió de la revisión {revision} y tiene un cambio sin guardar. Ambas versiones se combinan. Donde cambiaron el mismo lugar, eliges tú; si no, queda abierta la versión más reciente sin tu cambio.",
   ],
   conflictUnknown: [
     "The version your draft started from is not known, so it cannot be merged. The newest version can be opened without your changes.",
@@ -458,6 +470,7 @@ const words = {
     "{count} sections",
     "{count} secciones",
   ],
+  sectionsCountOne: ["One section", "Ein Abschnitt", "1 section", "1 sección"],
   motionArea: [
     "Motion and media",
     "Bewegung und Medien",
@@ -604,6 +617,12 @@ const words = {
     "{count} modifications proposées ont été refusées car invalides.",
     "{count} cambios propuestos se rechazaron por no superar la validación.",
   ],
+  refusedOne: [
+    "One proposed change was refused because it failed validation.",
+    "Eine vorgeschlagene Änderung wurde abgelehnt, weil sie die Prüfung nicht bestand.",
+    "1 modification proposée a été refusée car invalide.",
+    "1 cambio propuesto se rechazó por no superar la validación.",
+  ],
   changedSince: [
     "This field changed after the agent's edit. Undo or edit it yourself.",
     "Dieses Feld wurde nach der Agenten-Änderung geändert. Mach es rückgängig oder ändere es selbst.",
@@ -621,6 +640,12 @@ const words = {
     "{count} Agenten-Änderungen in der Vorschau",
     "{count} modifications de l’agent dans l’aperçu",
     "{count} cambios del agente en la vista previa",
+  ],
+  changesAddedOne: [
+    "One agent change shown in the preview",
+    "Eine Agenten-Änderung in der Vorschau",
+    "1 modification de l’agent dans l’aperçu",
+    "1 cambio del agente en la vista previa",
   ],
   opInsertSection: [
     "Add section",
@@ -935,11 +960,23 @@ const words = {
     "{count} sections copiées",
     "{count} secciones copiadas",
   ],
+  copiedOne: [
+    "One section copied",
+    "Ein Abschnitt kopiert",
+    "1 section copiée",
+    "1 sección copiada",
+  ],
   pasted: [
     "{count} sections pasted",
     "{count} Abschnitte eingefügt",
     "{count} sections collées",
     "{count} secciones pegadas",
+  ],
+  pastedOne: [
+    "One section pasted",
+    "Ein Abschnitt eingefügt",
+    "1 section collée",
+    "1 sección pegada",
   ],
   undone: ["Undone", "Rückgängig gemacht", "Annulé", "Deshecho"],
   redone: ["Redone", "Wiederholt", "Rétabli", "Rehecho"],
@@ -1109,6 +1146,12 @@ const words = {
     "Style appliqué à {pages} pages en brouillon privé.",
     "Estilo aplicado a {pages} páginas como borradores privados.",
   ],
+  noMatchingElements: [
+    "No element matches your search.",
+    "Kein Element passt zu deiner Suche.",
+    "Aucun élément ne correspond à votre recherche.",
+    "Ningún elemento coincide con tu búsqueda.",
+  ],
   noMatchingSections: [
     "No other page has a section of this kind.",
     "Keine andere Seite hat einen Abschnitt dieser Art.",
@@ -1121,11 +1164,23 @@ const words = {
     "Reprendre {count} modifications de l’agent",
     "Retomar {count} cambios anteriores del agente",
   ],
+  resumeOne: [
+    "Resume one agent change from before",
+    "Eine frühere Agenten-Änderung fortsetzen",
+    "Reprendre 1 modification de l’agent",
+    "Retomar 1 cambio anterior del agente",
+  ],
   resumeStale: [
     "Merge {count} agent changes made for an earlier version",
     "{count} Agenten-Änderungen für eine frühere Fassung zusammenführen",
     "Fusionner {count} modifications de l’agent faites pour une version antérieure",
     "Combinar {count} cambios del agente hechos para una versión anterior",
+  ],
+  resumeStaleOne: [
+    "Merge one agent change made for an earlier version",
+    "Eine Agenten-Änderung für eine frühere Fassung zusammenführen",
+    "Fusionner 1 modification de l’agent faite pour une version antérieure",
+    "Combinar 1 cambio del agente hecho para una versión anterior",
   ],
   quality: ["Quality", "Qualität", "Qualité", "Calidad"],
   a11y: ["Accessibility", "Barrierefreiheit", "Accessibilité", "Accesibilidad"],
@@ -1253,6 +1308,12 @@ const words = {
     "{count} geänderte Abschnitte",
     "{count} sections modifiées",
     "{count} secciones cambiadas",
+  ],
+  changedSectionsOne: [
+    "One changed section",
+    "Ein geänderter Abschnitt",
+    "1 section modifiée",
+    "1 sección cambiada",
   ],
   before: ["Before", "Vorher", "Avant", "Antes"],
   after: ["Now", "Jetzt", "Maintenant", "Ahora"],
@@ -1459,6 +1520,12 @@ const words = {
     "{arm} : {count} clients",
     "{arm}: {count} clientes",
   ],
+  abArmOne: [
+    "{arm}: one shopper",
+    "{arm}: ein Kunde",
+    "{arm} : 1 client",
+    "{arm}: 1 cliente",
+  ],
   abControl: [
     "Current page",
     "Aktuelle Seite",
@@ -1574,6 +1641,12 @@ const words = {
     "{count} Produkte hier sind nicht kaufbar",
     "{count} produits ici ne peuvent pas être achetés",
     "{count} productos aquí no se pueden comprar",
+  ],
+  findingProductsUnavailableOne: [
+    "One product here cannot be bought",
+    "Ein Produkt hier ist nicht kaufbar",
+    "1 produit ici ne peut pas être acheté",
+    "1 producto aquí no se puede comprar",
   ],
   findingAttackReview: [
     "Attack probe needs review: {detail}",
@@ -1770,6 +1843,9 @@ const words = {
   ],
 } as const;
 export type WysiwygWord = keyof typeof words;
+/** A text about a number of things has a form of its own for exactly one: the same key ending in `One`. */
+const countedWord = (key: WysiwygWord, count?: string | number) =>
+  count === 1 && `${key}One` in words ? (`${key}One` as WysiwygWord) : key;
 export function useWysiwygText() {
   const { locale } = useLocale();
   const index =
@@ -1777,7 +1853,8 @@ export function useWysiwygText() {
       locale.slice(0, 2)
     ] ?? 0;
   return (key: WysiwygWord, values: Record<string, string | number> = {}) =>
-    (words[key][index] as string).replace(/\{(\w+)\}/g, (match, name) =>
-      name in values ? String(values[name]) : match,
+    (words[countedWord(key, values.count)][index] as string).replace(
+      /\{(\w+)\}/g,
+      (match, name) => (name in values ? String(values[name]) : match),
     );
 }

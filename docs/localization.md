@@ -21,6 +21,17 @@ flowchart LR
   SDK --> Page
 ```
 
+## The language of a first visit
+
+A shopper who chose no language sees the shop in the first language the browser asks
+for among the languages the shop has enabled; another region of the same language counts
+(`en-US` opens `en-GB`). When none matches, the shop opens in its main language. An
+enabled language without an interface of its own shows its content with the interface of
+the next language the browser asks for, else of the main language, else in English. The
+guess is not stored: a language chosen in the shop's
+menu or named with `?language=` wins, now and on later visits. Studio and the platform
+console open in the browser's language if it is one of the four, else in English.
+
 ## Translate interface text without editing components
 
 The TypeScript vocabulary modules are the source of truth. Do not

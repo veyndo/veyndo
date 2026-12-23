@@ -1,18 +1,22 @@
-/* References are a first-class design starting point in the existing agent rail. */
+/* References are a first-class design starting point in the existing agent rail. The box takes its colours from the theme of the Studio, light and dark. */
 .designer-design-references {
   display: grid;
   gap: 10px;
   margin: 0 0 20px;
   padding: 14px;
-  border: 1px solid #c8dff2;
+  border: 1px solid var(--vy-color-accent-border);
   border-radius: 12px;
-  background: linear-gradient(155deg, #edf7ff, var(--studio-card, #fff) 70%);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--vy-color-accent-soft) 60%, var(--studio-card)),
+    var(--studio-card) 70%
+  );
 }
 .designer-reference-heading {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #0b66b4;
+  color: var(--vy-color-accent);
 }
 .designer-reference-heading h3 {
   margin: 0;
@@ -48,17 +52,17 @@
   text-align: center;
   gap: 8px;
   padding: 18px 10px;
-  border: 1px dashed #9ec6e8;
+  border: 1px dashed var(--vy-color-accent-border);
   border-radius: 9px;
-  color: #1265ae;
-  background: #ffffff99;
+  color: var(--vy-color-accent);
+  background: color-mix(in srgb, var(--studio-card, #fff) 60%, transparent);
 }
 .designer-reference-drop.is-over {
   outline: 3px solid #0877df;
-  background: #e2f3ff;
+  background: var(--vy-color-accent-soft);
 }
 .designer-reference-drop > span {
-  color: #60768d;
+  color: var(--studio-muted, #60768d);
   font-size: 11px;
 }
 .designer-reference-drop button,
@@ -100,7 +104,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #0869bd;
-  background: #e4f2ff;
-  border-color: #b9d7f1;
+  color: var(--vy-color-accent);
+  background: var(--vy-color-accent-soft);
+  border-color: var(--vy-color-accent-border);
 }

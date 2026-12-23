@@ -93,6 +93,12 @@ intensity (its motion tokens): **off** shows every scene in its final still stat
 (templates start expressive). Shoppers who prefer reduced motion always see the final state;
 marquees and autoplay stop, videos do not autoplay.
 
+A section that fills the screen measures itself by the screen (`vh`). The frame of the
+designer's preview is as tall as its page, so it names the height of the screen it stands
+for in `--site-vh` (one hundredth of it): 800 px for desktop, 1024 px for tablet and 844 px
+for mobile. This frame does not scroll; it draws each section as it looks in the middle of
+the screen. Scrubbing and **play preview** show the movement.
+
 ![Scene and timeline of a hero with the animation Blur in, previewed at 25 percent of the scroll](assets/screens/cinematic-timeline.jpg)
 
 *The scene runs from 0 to 40 % of the scroll. The preview stands at 25 %, so the hero is still partly blurred.*

@@ -1,8 +1,6 @@
 /** Outline of the open page synced with the canvas: header, sections and footer; select, multi-select, reorder by drag or keyboard, with override, visibility, protection and tracked-change markers. */
 import { useRef, useState, type KeyboardEvent } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
-import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import type { Block } from "../model";
 import {
   effectiveStyle,
@@ -12,11 +10,9 @@ import {
   type Parent,
 } from "../commands";
 import ProtectionToggle from "./ProtectionToggle";
-import { useDesignText } from "./design-i18n";
-import { blockWord } from "../site-parts";
 import { useCanvas } from "./canvas-context";
 import { useBlocks } from "./useBlockEditing";
-import { useCinematicLabel } from "../cinematic/cinematic-i18n";
+import { useSectionName } from "./section-name";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
 type Row = {
@@ -31,10 +27,8 @@ type Row = {
 export default function LayersPanel() {
   const canvas = useCanvas(),
     editing = useBlocks(),
-    w = useWysiwygText(),
-    t = useDesignText(),
-    { language, mainLocale } = useContentLanguage();
-  const cine = useCinematicLabel();
+    w = useWysiwygText();
+  const named = useSectionName();
   const list = useRef<HTMLUListElement>(null);
   const [dragged, setDragged] = useState<string>();
   if (!canvas?.d.draft) return null;
@@ -49,10 +43,7 @@ export default function LayersPanel() {
         ]
       : []),
     ...flatten(page).map(({ block, parent, index }) => {
-      const name =
-        cine(block.part, (m) => contentText(m, language, mainLocale)) ||
-        contentText(block.text, language, mainLocale) ||
-        (block.kind === "columns" ? w("columnsKind") : t(blockWord(block)));
+      const name = named(block);
       const column = parent
         ? page.content.blocks
             .find((b) => b.id === parent.section)!

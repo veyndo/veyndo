@@ -1,10 +1,34 @@
-/** Shared native shop header markup; callers supply authorized commands or a read-only preview. Narrow screens get one compact row and a menu drawer. */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+/** Shared native shop header markup; callers supply authorized commands or a read-only preview. Narrow screens get one compact row and a menu drawer; on wider ones the navigation has a row of its own when one row cannot hold every entry. */
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { collectionURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import Icon from "../../shared/ui/Icon";
 import { useShopText } from "../../shared/i18n/shop-i18n";
 import { useWorkbenchText } from "../../shared/i18n/workbench-i18n";
 import "../styles/mobile-header.css";
+/** Up to this width of the window the navigation always has its own row. */
+const ONE_ROW = 1200;
+/** Tries the header as one row and gives the navigation its own row when the last entry would stand outside. */
+function arrange(header: HTMLElement) {
+  delete header.dataset.stacked;
+  const view = header.ownerDocument.defaultView;
+  const last = header.querySelector(".shop-bag-button");
+  if (!view || !last) return;
+  const edge =
+    header.getBoundingClientRect().right -
+    parseFloat(view.getComputedStyle(header).paddingRight || "0");
+  if (
+    view.innerWidth <= ONE_ROW ||
+    last.getBoundingClientRect().right > edge + 1
+  )
+    header.dataset.stacked = "true";
+}
 export default function StorefrontHeaderView({
   displayName,
   collectionLayout = false,
@@ -48,7 +72,21 @@ export default function StorefrontHeaderView({
     [search, setSearch] = useState(false),
     menuId = useId(),
     searchId = useId(),
-    menuButton = useRef<HTMLButtonElement>(null);
+    menuButton = useRef<HTMLButtonElement>(null),
+    header = useRef<HTMLElement>(null);
+  // After every change of an entry, and again when the window, a font or a late entry changes a width.
+  useLayoutEffect(() => {
+    if (header.current) arrange(header.current);
+  });
+  useEffect(() => {
+    const shown = header.current;
+    if (!shown) return;
+    const observer = new ResizeObserver(() => arrange(shown));
+    observer.observe(shown);
+    for (const part of shown.querySelectorAll("nav > *, select, .shop-brand"))
+      observer.observe(part);
+    return () => observer.disconnect();
+  }, [navigation, children, displayName]);
   const close = () => {
     setMenu(false);
     menuButton.current?.focus();
@@ -67,7 +105,11 @@ export default function StorefrontHeaderView({
     action?.();
   };
   return (
-    <header className="shop-nav" data-menu={menu ? "open" : undefined}>
+    <header
+      ref={header}
+      className="shop-nav"
+      data-menu={menu ? "open" : undefined}
+    >
       <button
         ref={menuButton}
         type="button"
@@ -88,7 +130,7 @@ export default function StorefrontHeaderView({
           />
         )}
         {displayName}
-        <span> / </span>
+        <span>{"\u00a0/"}</span>
       </a>
       <div
         id={menuId}

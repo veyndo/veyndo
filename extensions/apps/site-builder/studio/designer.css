@@ -37,7 +37,8 @@
   font-weight: 600;
 }
 .shop-designer select,
-.shop-designer input:not([type="checkbox"], [type="color"], [type="range"]),
+.shop-designer
+  input:not([type="checkbox"], [type="color"], [type="range"], [type="radio"]),
 .shop-designer textarea {
   width: 100%;
   min-height: 44px;
