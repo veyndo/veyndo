@@ -49,6 +49,7 @@ function Sidebar(props: {
   tab?: Tab;
   view?: string;
   ready?: boolean;
+  version?: string;
 }) {
   const { tabLabel } = useStudioNavigation();
   const studio = {
@@ -64,6 +65,7 @@ function Sidebar(props: {
     t: (key: string) => (key === "studio" ? "Veyndo Studio" : key),
     workspaceName: "Shop",
     conversations: [],
+    serverVersion: props.version ?? "",
   } as never;
   return (
     <StudioContext.Provider value={studio}>
@@ -101,6 +103,23 @@ beforeEach(() => {
 });
 
 describe("StudioSidebar", () => {
+  it("states the version the server runs next to its source", () => {
+    const source = (version?: string) => {
+      const view = render(
+        <LocaleProvider>
+          <Sidebar access={owner} commitments={[]} version={version} />
+        </LocaleProvider>,
+      );
+      const text = within(view.container).getByRole("link", {
+        name: /^source/,
+      }).textContent;
+      view.unmount();
+      return text;
+    };
+    expect(source("0.6.1")).toBe("sourcev0.6.1");
+    expect(source()).toBe("source");
+  });
+
   it("shows the four fixed groups and no business group while no model is active", () => {
     expect(show({ access: owner, commitments: [] })).toEqual([
       [

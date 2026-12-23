@@ -42,6 +42,7 @@ export default function StudioSidebar() {
     run,
     load,
     onExit,
+    serverVersion,
   } = useStudio();
   const { u } = useStudioText(),
     n = useCommerceNavText();
@@ -216,7 +217,7 @@ export default function StudioSidebar() {
         </button>
         <a href={BRAND.repository} target="_blank" rel="noreferrer">
           {t("source")}
-          <span>v0.5</span>
+          {serverVersion && <span>v{serverVersion}</span>}
         </a>
       </div>
     </aside>

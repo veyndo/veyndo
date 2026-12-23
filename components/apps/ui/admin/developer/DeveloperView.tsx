@@ -30,7 +30,7 @@ import AppDataEditor from "./AppDataEditor";
 import AppEditorNavigation from "./AppEditorNavigation";
 import AppPayments from "./AppPayments";
 import AppConnections from "./AppConnections";
-import { useAppAgentEntry } from "./AppAgentDrawer";
+import { useAppAgentEntry } from "./useAppAgentEntry";
 import { useAppWorkspaceText } from "../../../../../frontend/src/shared/i18n/app-workspace-i18n";
 import AppVersions from "./AppVersions";
 import AppLibrary from "./AppLibrary";
@@ -47,7 +47,6 @@ import "./app-studio-panels.css";
 import "./app-studio-responsive.css";
 import "./app-studio-preview.css";
 import "./app-workspace.css";
-import "./app-agent-drawer.css";
 export default function DeveloperView({
   request,
   environments,
@@ -162,7 +161,7 @@ export default function DeveloperView({
             mainLocale={studio.mainLocale}
           >
             <AppDraftEntry
-              key={agent.drawer.key}
+              key={agent.dock.key}
               studio={studio}
               show={agent.show}
               onClose={() => setAssistant(false)}
@@ -228,7 +227,7 @@ export default function DeveloperView({
                 <Button
                   type="button"
                   className="app-agent-toggle"
-                  aria-expanded={agent.drawer.open}
+                  aria-expanded={agent.dock.open}
                   onClick={() => {
                     setSection("design");
                     agent.show();
@@ -351,17 +350,17 @@ export default function DeveloperView({
                   }
                   onEditFields={() => setSection("data")}
                   onSettings={() => setSection("settings")}
-                  agentOpen={agent.drawer.open}
+                  agentOpen={agent.dock.open}
                   onAgent={() => agent.show()}
-                  onAgentClose={agent.drawer.onClose}
+                  onAgentClose={agent.dock.onClose}
                   comparison={comparison}
                   onComparison={setComparison}
                   agent={
                     <AppCanvasAgent
-                      {...agent.drawer}
+                      {...agent.dock}
                       view={view?.id ?? ""}
                       selected={selected}
-                      onClose={agent.drawer.onClose}
+                      onClose={agent.dock.onClose}
                       comparing={comparison}
                       onPreview={setComparison}
                     />

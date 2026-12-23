@@ -9,7 +9,7 @@ import {
 import { expect, it, vi } from "vitest";
 import AppAssistant from "../../../components/apps/ui/admin/developer/AppAssistant";
 import AppAgentPanel from "../../../components/apps/ui/admin/developer/AppAgentPanel";
-import { useAppAgentEntry } from "../../../components/apps/ui/admin/developer/AppAgentDrawer";
+import { useAppAgentEntry } from "../../../components/apps/ui/admin/developer/useAppAgentEntry";
 import { ContentLanguage } from "../../src/shared/i18n/ContentLanguage";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 it("starts from a merchant brief without inserting unrelated template fields or public authority", () => {
@@ -69,7 +69,7 @@ it("carries a new app brief into complete-app mode and immediately fences a chan
       mode: "compose",
     }),
   );
-  const seed = hook.result.current.drawer.requestSeed;
+  const seed = hook.result.current.dock.requestSeed;
   render(
     <LocaleProvider>
       <AppAgentPanel studio={studio} request={first} requestSeed={seed} />
@@ -82,8 +82,8 @@ it("carries a new app brief into complete-app mode and immediately fences a chan
     screen.getByRole("combobox", { name: "What should change?" }),
   ).toHaveValue("compose");
   hook.rerender({ request: second });
-  expect(hook.result.current.drawer.open).toBe(false);
-  expect(hook.result.current.drawer.requestSeed).toBeUndefined();
+  expect(hook.result.current.dock.open).toBe(false);
+  expect(hook.result.current.dock.requestSeed).toBeUndefined();
 });
 it("creates a first private sandbox before opening a new merchant brief", async () => {
   const { startDescribedApp } =
@@ -144,13 +144,13 @@ it("keeps an explicitly created sandbox brief open but fences a later environmen
     }),
   );
   hook.rerender({ env: "created_stage" });
-  expect(hook.result.current.drawer.open).toBe(true);
-  expect(hook.result.current.drawer.requestSeed?.environment).toBe(
+  expect(hook.result.current.dock.open).toBe(true);
+  expect(hook.result.current.dock.requestSeed?.environment).toBe(
     "created_stage",
   );
   hook.rerender({ env: "other_stage" });
-  expect(hook.result.current.drawer.open).toBe(false);
-  expect(hook.result.current.drawer.requestSeed).toBeUndefined();
+  expect(hook.result.current.dock.open).toBe(false);
+  expect(hook.result.current.dock.requestSeed).toBeUndefined();
 });
 it.each(["Beratungsanfragen", "設計相談".repeat(30)])(
   "uses a bounded localized sandbox label independently of the selected app translation: %s",

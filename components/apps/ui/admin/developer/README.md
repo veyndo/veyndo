@@ -40,7 +40,7 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 
 `AppSettingsEditor` edits setting declarations only. Installed values use `admin/apps/AppSettings` and the existing encrypted app-secret owner. Settings do not enter templates, agent task exports or public native payloads. Their revisions/audit metadata describe credential rotation; they are live-only and are not configuration rollback/release units.
 
-`AppLogicTopology` projects the existing bounded UI AST into the shared Flow Builder topology. It never persists or executes a second flow. `AppFlowNavigation` opens the native Flow Builder; native app saves already produce its `app.record.changed` event. `AppAgentDrawer` opens the shared `AppAgentPanel` on demand from every editing section. The native modal handles focus/Escape and keeps an unfinished prompt mounted while closed. The canvas stays in place; full task/import/provider controls use the same Manifest. The toolbox uses small illustrated rows (default 180 px; adjustable 148–280 px).
+`AppLogicTopology` projects the existing bounded UI AST into the shared Flow Builder topology. It never persists or executes a second flow. `AppFlowNavigation` opens the native Flow Builder; native app saves already produce its `app.record.changed` event. `useAppAgentEntry` opens the assistant for one draft, also with a request handed over from another place; `AppCanvasAgent` docks the shared `AppAgentPanel` beside the canvas and keeps an unfinished prompt mounted while it is closed. The canvas stays in place; full task/import/provider controls use the same Manifest. The toolbox uses small illustrated rows (default 180 px; adjustable 148–280 px).
 
 [Illustrated workbench and exact runtime/security boundaries](../../../../../docs/app-studio-workspace.md).
 
@@ -83,7 +83,6 @@ Handwritten area styles moved from `admin/styles` (unchanged rules; rebuilding o
 - [`app-assistant.css`](app-assistant.css): Guided extension workspace: restrained colour, clear choices and responsive setup.
 - [`app-studio-inspector.css`](app-studio-inspector.css): App Studio binding indicators, empty canvas and properties inspector.
 - [`app-studio-responsive.css`](app-studio-responsive.css): Responsive App Studio layouts and reduced-motion settings.
-- [`app-agent-drawer.css`](app-agent-drawer.css): Contextual AI dialog presentation; native dialog owns modal focus and the editing canvas remains mounted.
 - [`app-building.css`](app-building.css): Modern recipe cards and structural AI review reuse Studio colors and responsive interaction rules.
 - [`app-canvas-responsive.css`](app-canvas-responsive.css): Shared app canvas keeps its native controls reachable at narrow and short viewport sizes.
 - [`app-brief.css`](app-brief.css): Description-led entry keeps one clear request above the optional visual app patterns.

@@ -317,3 +317,9 @@
   line-height: 1.7;
   padding-inline-start: 22px;
 }
+.app-agent-advanced > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 12px 0;
+}
