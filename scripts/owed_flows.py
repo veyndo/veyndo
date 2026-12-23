@@ -10,7 +10,8 @@ import agreed_terms as base
 from agreed_terms import READING, SUFFIX, check, request, sql
 from testing.app_approval import consent
 from testing.late_service import late_service
-from testing.usage_agreement import COMMERCE, bind, publish_tariff
+from testing.published_sale import ACCESS, COMMERCE, GOODS, cart_lines, part
+from testing.usage_agreement import bind, publish_tariff
 
 LANGUAGES = ('en', 'de', 'es', 'fr')
 AUTOMATION = '/api/automation/'
@@ -28,26 +29,18 @@ def compose(shop, model, parts, relations, expected=200, **more):
 
 def publish(shop, model, parts, relations):
     preview = compose(shop, model, parts, relations, previewOnly=True)
-    return compose(shop, model, parts, relations, reviewedDigest=preview['reviewedDigest'])
+    compose(shop, model, parts, relations, reviewedDigest=preview['reviewedDigest'])
+    return {'id': f'offer:{model}@1.0.0', 'modelId': model, 'offerPlan': preview['offerPlan'], 'parts': parts}
 
 
 def course_with_goods(shop):
     """Parts that send goods and give access, each at the price of a product."""
-    goods, course = shop.product(25.0), shop.product(40.0)
-    return goods, course, [
-        {'id': 'physical-goods', 'version': '1.0.0', 'products': {'goods-delivery': goods}},
-        {'id': 'digital-access', 'version': '1.0.0', 'products': {'digital-unlock': course}}]
+    return [part(GOODS, shop.product(25.0)), part(ACCESS, shop.product(40.0))]
 
 
-def items(shop, model, goods, course):
-    offer = {'offerId': f'offer:{model}@1.0.0', 'offerVersion': 1, 'charge': {'kind': 'once'}}
-    return [
-        {'referencedId': goods, 'quantity': 1, 'offer': {
-            **offer, 'lineId': 'physical-goods:goods-delivery', 'commitment': {'kind': 'deliver'},
-            'subject': {'tenant': shop.tenant, 'source': 'catalog', 'resourceType': 'catalog_product', 'id': goods, 'version': '1'}}},
-        {'referencedId': course, 'quantity': 1, 'offer': {
-            **offer, 'lineId': 'digital-access:digital-unlock', 'commitment': {'kind': 'grant_access'},
-            'subject': {'tenant': shop.tenant, 'source': 'entitlement', 'resourceType': 'entitlement', 'id': 'course', 'version': '1'}}}]
+def items(shop, sold):
+    """The cart lines that buy a published composition without a time."""
+    return cart_lines(request, shop.public, shop.tenant, sold)
 
 
 def owed(shop, order):
@@ -63,7 +56,7 @@ def move(shop, order, kind, state, expected=200, **more):
 
 def relations(shop):
     """A part that starts after another waits for it in every order, and the reviewed digest covers that."""
-    goods, course, parts = course_with_goods(shop)
+    parts = course_with_goods(shop)
     first = {'kind': 'depends_on', 'from': 'physical-goods', 'to': 'digital-access'}
     plain = compose(shop, 'school', parts, [], previewOnly=True)
     ordered = compose(shop, 'school', parts, [first], previewOnly=True)
@@ -72,13 +65,12 @@ def relations(shop):
     for refused in ([first, {**first, 'from': 'digital-access', 'to': 'physical-goods'}], [{**first, 'to': 'rental'}],
                     [{**first, 'kind': 'alternative'}], [{**first, 'offsetSecs': 60}]):
         compose(shop, 'school', parts, refused, 400, previewOnly=True)
-    publish(shop, 'school', parts, [first])
-    publish(shop, 'bundle', parts, [])
+    school, bundle = publish(shop, 'school', parts, [first]), publish(shop, 'bundle', parts, [])
     check('The reviewed digest covers the relations of a model; a circle, an unknown part and a relation nothing carries out are refused')
 
-    at_once = shop.buy(items(shop, 'bundle', goods, course), 'bundle')['id']
+    at_once = shop.buy(items(shop, bundle), 'bundle')['id']
     assert owed(shop, at_once) == {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'satisfied'}
-    order = shop.buy(items(shop, 'school', goods, course), 'school')['id']
+    order = shop.buy(items(shop, school), 'school')['id']
     assert owed(shop, order) == {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'pending'}
     rights = {row['orderId']: row for row in request(COMMERCE + 'records/entitlements', headers=shop.auth)['elements']}
     assert rights[at_once]['state'] == 'active' and rights[order]['state'] == 'pending', rights

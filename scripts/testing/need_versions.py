@@ -49,8 +49,13 @@ def verify_versions(tools):
         listed = call('/api/merchant/commerce/eis/evaluators', session=owner)['evaluators']
         return {e['version']: e['status'] for e in listed if e['portId'] == f'app.{app}.tenth_free'}
 
+    def field(name, *labels):
+        return {'name': name, 'kind': 'string', 'label': dict(zip(('en', 'de', 'fr', 'es'), labels, strict=True))}
+
+    ribbon = field('ribbon', 'Ribbon', 'Schleife', 'Ruban', 'Cinta')
+
     def color(entities):
-        entities[0]['fields'].append({'name': 'color', 'kind': 'string', 'label': {'en': 'Color', 'de': 'Farbe', 'fr': 'Couleur', 'es': 'Color'}})
+        entities[0]['fields'].append(field('color', 'Color', 'Farbe', 'Couleur', 'Color'))
 
     def photo(entities):
         entities.append({**copy.deepcopy(entities[0]), 'name': 'photo'})
@@ -82,11 +87,14 @@ def verify_versions(tools):
         assert take_back(latest)['skipped'] == [{'app': 'gift_photos', 'reason': 'records_need_it'}], take_back(latest)
         assert live('gift_photos') == (number, True), live('gift_photos')
 
-        # A price rule comes and goes with the version that brings it, also when the shop returns to that version. The
-        # checklist of the run keeps a color too: the very list of another app would be refused as a duplicate.
-        priced = {**package('tenth_prices'), 'id': 'tenth_prices'}
+        # A price rule comes and goes with the version that brings it, also when the shop returns to that version. Both
+        # versions keep the same list, with a field of its own: the very list of another app is refused as a duplicate.
+        kept = next(p for p in call('/api/apps', session=owner)['packages'] if p['id'] == 'gift_desk')['manifest']
+        rules = package('tenth_prices')
+        priced = {**copy.deepcopy(kept), **{k: rules[k] for k in ('id', 'version', 'name', 'priceRules')}, 'permissions': sorted({*kept['permissions'], *rules['permissions']})}
+        priced['entities'][0]['fields'].append(ribbon)
         written = call('/api/developer/import', {'environment': workspace, 'prompt': 'Every tenth piece is free', 'summary': priced['name'], 'manifest': priced}, owner)
-        listed = version('tenth_prices', 2, color)
+        listed = version('tenth_prices', 2, lambda entities: (entities[0]['fields'].append(ribbon), color(entities)))
         assert price_rules('tenth_prices') == {}, price_rules('tenth_prices')
         release((None, {'app': 'tenth_prices', 'buildId': written['id'], 'digest': written['digest'], 'version': priced['version']}))
         assert price_rules('tenth_prices') == {'1.0.0': 'active'}, price_rules('tenth_prices')
