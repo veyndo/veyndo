@@ -17,7 +17,9 @@ export function languageName(
   locale: string,
 ) {
   const named = contentLocale(code, regions ?? []);
-  return new Intl.DisplayNames([locale], { type: "language" }).of(named) ?? named;
+  return (
+    new Intl.DisplayNames([locale], { type: "language" }).of(named) ?? named
+  );
 }
 const ContentLanguageContext = createContext<Scope | null>(null);
 export function ContentLanguage({
