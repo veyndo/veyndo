@@ -6,6 +6,7 @@ use crate::domain::tax_lines::tax_products;
 use crate::http::buyer_identity::browser_checkout_transport;
 use crate::ports::Quotes;
 use crate::service::delivery::{dates_conn, enrich};
+use crate::store::payment_terms::agreed;
 use crate::store::tax_conditions::tax_settings_for_cart;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -66,7 +67,7 @@ pub async fn project(
     }
     let (config, revision) = settings(a, &c.tenant, &c.data.sales_channel).await?;
     let code = config.currencies.selected(&c.data.currency)?.code.clone();
-    let (config, paypal_environment) = ports
+    let (mut config, paypal_environment) = ports
         .methods(
             &c.tenant,
             &c.data.sales_channel,
@@ -74,6 +75,7 @@ pub async fn project(
             config.as_ref().clone(),
         )
         .await?;
+    agreed(&mut *a.db.begin().await?, c, None, &mut config.payments).await?;
     let original = selection(&c.data);
     let selected = resolve_selection(original.clone(), &c.data.group, &config);
     let changed = json!(original) != json!(selected);

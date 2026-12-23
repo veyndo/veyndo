@@ -145,6 +145,7 @@ describe("StudioSidebar", () => {
           "Staging & releases",
           "Shop health",
           "Team & access",
+          "Mandates & budgets",
           "Settings",
         ],
       ],

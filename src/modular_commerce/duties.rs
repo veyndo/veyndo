@@ -53,6 +53,7 @@ struct Duty {
     creditor: String,
     /// The open obligations that come first.
     waits_for: Vec<String>,
+    /// When an open step is due: by its record, such as the end of a rental, else by the date the agreement states.
     due_at: Option<i64>,
     record: Option<RecordName>,
     actions: Vec<Offer>,
@@ -273,6 +274,7 @@ impl Steps<'_> {
 fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>) -> Vec<Duty> {
     let claimed = claimed_records(&projection.attestations);
     let nodes = &projection.obligations;
+    let agreed_dates = &projection.agreed.due_dates;
     let record_of = |id: &str, node: &ObligationNode| {
         claimed.get(id).or_else(|| {
             let line = line_of(node)?;
@@ -305,9 +307,13 @@ fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>
                 debtor: node.debtor_party.clone(),
                 creditor: node.creditor_party.clone(),
                 waits_for,
-                due_at: record
-                    .filter(|_| is_open(node.state))
-                    .and_then(|record| records.due(&node.type_uri, record)),
+                due_at: is_open(node.state)
+                    .then(|| {
+                        record
+                            .and_then(|record| records.due(&node.type_uri, record))
+                            .or_else(|| agreed_dates.get(&node.node_key).copied())
+                    })
+                    .flatten(),
                 record: kind
                     .zip(record)
                     .and_then(|(kind, record)| records.name(kind, record)),

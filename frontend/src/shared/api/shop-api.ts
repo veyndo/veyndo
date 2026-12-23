@@ -113,6 +113,8 @@ export type Payment = {
   provider?: string;
   providerMethod?: string;
   captureMode?: "capture" | "authorize";
+  /** Days after the order in which its price is due; without them it is due with the order. */
+  netDays?: number;
   id: string;
   name: string;
   translations?: import("../geography/geography-types").TextMap;
@@ -226,6 +228,8 @@ export type Cart = {
   availableShippingMethods: Shipping[];
   availablePaymentMethods: Payment[];
   deliveries: { deliveryDate: { earliest: string; latest: string } }[];
+  /** The payment term of the chosen method and the last day to pay. */
+  paymentTerms?: { netDays: number; dueDate: string };
   price: {
     currency?: string;
     currencyScale?: number;

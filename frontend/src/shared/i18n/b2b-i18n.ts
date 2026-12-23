@@ -197,6 +197,18 @@ export const b2bWords = {
     "Modifications enregistrées",
     "Cambios guardados",
   ],
+  netDays: [
+    "Payment term in days",
+    "Zahlungsziel in Tagen",
+    "Délai de paiement en jours",
+    "Plazo de pago en días",
+  ],
+  netDaysHint: [
+    "Replaces the term of payment methods that have one. 0 means: due with the order. Empty means: the term of the shop.",
+    "Ersetzt das Ziel von Zahlungsarten, die eines haben. 0 heißt: sofort fällig. Leer heißt: das Ziel des Shops.",
+    "Remplace le délai des modes de paiement qui en ont un. 0 : dû à la commande. Vide : le délai de la boutique.",
+    "Sustituye el plazo de los métodos de pago que tienen uno. 0: se paga con el pedido. Vacío: el plazo de la tienda.",
+  ],
   vat: [
     "VAT identifier",
     "Umsatzsteuerkennung",

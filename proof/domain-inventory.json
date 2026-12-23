@@ -497,6 +497,14 @@
       "status": "unproved",
       "reason": "rendering"
     },
+    "components/orders/src/domain/receipt_terms.rs::line": {
+      "status": "unproved",
+      "reason": "rendering"
+    },
+    "components/orders/src/domain/receipt_terms.rs::written": {
+      "status": "unproved",
+      "reason": "text-and-locale"
+    },
     "components/orders/src/domain/receipt_text.rs::lines": {
       "status": "unproved",
       "reason": "rendering"

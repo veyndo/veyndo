@@ -10,6 +10,7 @@ use crate::ports::{Pricing, without_promotions};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::admin_order::admit_products;
 use crate::store::legal_snapshot::snapshot as legal_snapshot;
+use crate::store::payment_terms::agreed;
 use crate::store::product_snapshot::snapshot as product_snapshot;
 use crate::store::selected_customer::check as check_customer;
 use crate::store::tax_conditions::tax_settings_for_cart;
@@ -126,6 +127,8 @@ pub(super) async fn run<'a, P: Purchase>(
             local
         }
     };
+    let mut config = config;
+    agreed(tx, c, Some(h), &mut config.payments).await?;
     if h.pos.is_some() {
         port.register_locked(tx, h, c).await?;
     }

@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
+use veyndo_shop::types::settings::MAX_NET_DAYS;
 /// The shop's companies by id as list rows (at most 100).
 pub async fn list(a: &State, t: &str) -> Result<Vec<Value>> {
     let companies=sqlx::query!("SELECT id,data,revision,created_at::text AS created FROM b2b_companies WHERE tenant=$1 ORDER BY id LIMIT 100", t).fetch_all(&a.db).await?;
@@ -123,6 +124,12 @@ pub async fn save_tx(conn: &mut sqlx::PgConnection, t: &str, op: &str, v: &Value
         name(&company.name, &settings)?;
         if company.vat_id.len() > 100 || company.external_id.len() > 100 {
             return Err(bad("Company identifiers are too long"));
+        }
+        if company
+            .payment_net_days
+            .is_some_and(|days| days > MAX_NET_DAYS)
+        {
+            return Err(bad("The payment term of a company is 0 to 365 days"));
         }
         json!(company)
     } else {
