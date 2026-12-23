@@ -10,6 +10,8 @@ export type OfferLine = {
   resourceType: string;
   /** The product that prices the line; none while the buyer chooses it or nobody has named one. */
   product: string | null;
+  /** What the catalogue calls that product in the language of Studio. */
+  productName?: string | null;
   accessTerms: AccessTerms;
 };
 export type ShopOffer = {

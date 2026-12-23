@@ -190,7 +190,12 @@ export default function OffersPanel({
             <fieldset key={line.lineId} disabled={busy}>
               <legend>{lineName(line, offer.lines)}</legend>
               <div className="model-fields">
-                <Field label={o("priceProduct")}>
+                <Field
+                  label={o("priceProduct")}
+                  hint={
+                    value.product.trim() === line.product && line.productName
+                  }
+                >
                   <TextInput
                     value={value.product}
                     onChange={(event) =>
@@ -292,13 +297,15 @@ export default function OffersPanel({
                   <li key={line.lineId}>
                     {lineName(line, offer.lines)}:{" "}
                     <strong>
-                      {line.product ??
+                      {line.productName ??
+                        line.product ??
                         o(
                           line.resourceType === "catalog_product"
                             ? "chosenProduct"
                             : "noProduct",
                         )}
                     </strong>
+                    {line.productName && ` ${line.product}`}
                     {line.accessTerms.days !== null &&
                       ` · ${o("daysOfAccess", { days: line.accessTerms.days })}`}
                     {line.accessTerms.maxUses !== null &&
