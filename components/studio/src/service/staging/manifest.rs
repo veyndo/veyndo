@@ -284,6 +284,10 @@ pub async fn contents(
     }
     let taken_back = super::take_back::taken(&mut tx, &t, &id).await?;
     tx.commit().await?;
+    let taken_back = match &taken_back {
+        Some(by) => Some(super::take_back::taken_by(&a, &t, by).await?),
+        None => None,
+    };
     // The register of releases is a system table; this shop's manifest above names the row.
     let release = scoped(Scope::System, async {
         let mut tx = a.db.begin().await?;

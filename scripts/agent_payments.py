@@ -268,7 +268,7 @@ try:
         rev = policy('*', rev, blockedCategories=[category])
         s9, _ = acp_session()
         assert acp_complete(s9, 'spt_ok_' + uuid.uuid4().hex, expected=403)['code'] == 'agent_category_blocked'
-        rev = policy('*', rev)
+    rev = policy('*', rev)
     tap_rev = policy('visa_tap:tap-agent-1', maxDayMinor=1)
     s10, _ = acp_session()
     assert acp_complete(s10, 'spt_ok_' + uuid.uuid4().hex, expected=403)['code'] == 'agent_daily_limit_exceeded'

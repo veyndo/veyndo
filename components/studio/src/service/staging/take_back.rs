@@ -20,6 +20,7 @@ use veyndo_core::document_release::child;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash};
 use veyndo_identity::permit;
+use veyndo_identity::store::shop_reads::actor_names;
 use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 mod apps;
@@ -548,16 +549,20 @@ async fn move_baseline<H: ReleaseHost>(
     clone::set_baseline(tx, stage, &json!(base)).await
 }
 
-/// Who took a release back, and when.
-pub(super) async fn taken(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Option<Value>> {
-    let next = next_link(id);
-    let Some(by) = records::manifest(tx, t, &next).await? else {
-        return Ok(None);
-    };
-    let person = records::person(tx, &by.actor).await?;
-    Ok(Some(
-        json!({"id": by.id, "at": by.created_at, "by": person}),
-    ))
+/// The release that took this one back.
+pub(super) async fn taken(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Option<records::Stored>> {
+    records::manifest(tx, t, &next_link(id)).await
+}
+
+/// Who took a release back, and when. Somebody who is no member of the shop keeps the ID.
+pub(super) async fn taken_by(
+    a: &veyndo_core::State,
+    t: &str,
+    by: &records::Stored,
+) -> Result<Value> {
+    let names = actor_names(a, t, std::slice::from_ref(&by.actor)).await?;
+    let person = names.get(&by.actor).unwrap_or(&by.actor);
+    Ok(json!({"id": by.id, "at": by.created_at, "by": person}))
 }
 
 fn missing() -> Error {
@@ -643,6 +648,8 @@ async fn look<H: ReleaseHost>(
     context(&mut tx, h, "staging.takeback").await?;
     limit_waiting(&mut tx).await?;
     if let Some(by) = taken(&mut tx, t, id).await? {
+        tx.commit().await?;
+        let by = taken_by(host.core(), t, &by).await?;
         return Ok(json!({"release": id, "state": "taken", "takenBack": by, "units": []}));
     }
     let Some(past) = past(&mut tx, t, id).await? else {

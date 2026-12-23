@@ -10,6 +10,7 @@ use veyndo_core::document::{merge, view};
 use veyndo_core::store::environments::{owned_stage as owned_on, parent};
 use veyndo_core::{RequestContext, Result, State, bad, hash};
 use veyndo_identity::merchant;
+use veyndo_identity::store::shop_reads::actor_names;
 use veyndo_orders::store::company::lock as lock_company;
 use veyndo_shop::store::languages;
 mod clone;
@@ -100,11 +101,18 @@ pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Va
 /// The recent releases of the live shop. One that was taken back says by whom, and the one that did it says of which.
 pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
     let releases = db::releases(a, t).await?;
+    let actors: Vec<String> = releases
+        .iter()
+        .map(|release| release.actor.clone())
+        .collect();
+    let names = actor_names(a, t, &actors).await?;
     let taken = |id: &str| {
         // The release that takes one back is younger, so it is among the recent ones too.
         let next = take_back::next_link(id);
         let by = releases.iter().find(|release| release.id == next)?;
-        Some(json!({"id": by.id, "at": by.created_at, "by": by.person}))
+        Some(
+            json!({"id": by.id, "at": by.created_at, "by": names.get(&by.actor).unwrap_or(&by.actor)}),
+        )
     };
     Ok(releases
         .iter()

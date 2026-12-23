@@ -23,13 +23,6 @@ pub async fn manifest(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Option<Store
     Ok(sqlx::query_as!(Stored, r#"SELECT id,"position",origin,digest,document,actor,created_at::text AS "created_at!" FROM release_manifests WHERE tenant=$1 AND id=$2"#, t, id).fetch_optional(&mut **tx).await?)
 }
 
-/// The name of the person behind an actor; the actor itself where it is no person.
-pub async fn person(tx: &mut Tx<'_>, actor: &str) -> Result<String> {
-    let name = sqlx::query_scalar!("SELECT name FROM merchant_users WHERE id=$1", actor);
-    let name = name.fetch_optional(&mut **tx).await?;
-    Ok(name.unwrap_or_else(|| actor.to_owned()))
-}
-
 /// The sandbox and the reviewed units of a release; a recorded live state has neither.
 pub async fn release(
     tx: &mut Tx<'_>,
