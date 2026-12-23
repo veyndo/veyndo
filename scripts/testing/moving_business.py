@@ -237,11 +237,12 @@ class Business:
         return int(self.host.sql(f"SELECT count(*) FROM kernel_state_events WHERE tenant='{self.name}' AND entity_kind='agreement_terms'"))
 
     def try_out(self):
-        """A test environment that has released something into the shop; it stays when the shop goes."""
+        """A test environment with a clock of its own that has released something into the shop; it stays when the shop goes."""
         self.trial = self.host.call('/api/environments', {'name': 'Try-out'}, self.owner)['id']
         self.host.call(COMMERCE + '/capacity/pools', {'resourceKey': 'tried-out', 'totalCapacity': 2, 'unit': 'device'}, {**self.owner, 'x-tenant': self.trial})
         [change] = self.host.call(f'/api/environments/{self.trial}/diff', headers=self.owner)['changes']
         self.host.call(f'/api/environments/{self.trial}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, self.owner)
+        self.host.call('/api/agent/scenario-clock', {'at': int(time.time()) + DAY}, {**self.owner, 'x-tenant': self.trial})
 
     def attach_file(self):
         self.content = b'%PDF-1.4\n% synthetic instructions ' + uuid.uuid4().hex.encode() + b'\n%%EOF\n'

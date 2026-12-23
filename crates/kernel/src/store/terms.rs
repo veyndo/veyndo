@@ -176,7 +176,9 @@ impl PgKernelStore {
             Some(begin) => begin.saturating_mul(1_000_000),
             None => sqlx::query_scalar!(
                 r#"
-                SELECT (EXTRACT(EPOCH FROM COALESCE(MIN(recorded_at), public.economic_now())) * 1000000)::bigint AS "begin!"
+                SELECT (EXTRACT(EPOCH FROM COALESCE(MIN(recorded_at), GREATEST(public.economic_now(), (
+                    SELECT MAX(effective_from) FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $2
+                )))) * 1000000)::bigint AS "begin!"
                 FROM public.kernel_meter_readings
                 WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
                 "#,

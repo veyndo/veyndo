@@ -170,8 +170,18 @@ def verify_empty_host_http_and_tables(scratch_url):
     return tables
 
 
+# What tests change in the tables behind the kernel's back. The shop `replay` belongs to the test that checks its differences itself.
+EDITED_BY_HAND = {
+    "due-left-out": [("agreement_terms", "effective_from"), ("agreement_terms", "terms")],
+    "standing": [("principal", "active")],
+    "terms-amend": [("agreement_terms", "missing_row")],
+    "terms-none": [("agreement", "terms")],
+    "terms-still": [("agreement_terms", "effective_from")],
+}
+
+
 def verify_replay_of_every_tenant(scratch_url):
-    """The operator command rebuilds every tenant the suites wrote; the two that tests edited by hand must fail."""
+    """The operator command rebuilds every tenant the suites wrote; the ones that tests edited by hand must fail, by that edit and nothing else."""
     binary = ROOT / "target/debug/veyndo-kernel"
     env = {**os.environ, "DATABASE_URL": scratch_url}
     query = "SELECT DISTINCT tenant FROM kernel_principals ORDER BY tenant"
@@ -184,9 +194,9 @@ def verify_replay_of_every_tenant(scratch_url):
         assert (run.returncode == 0) == report["matches"], (tenant, run.returncode, report)
         if not report["matches"]:
             differing[tenant[:-len("-00000000-0000-0000-0000-000000000000")]] = report["differences"]
-    assert set(differing) == {"replay", "terms-none"}, differing
-    # One test takes the terms of an agreement away; nothing else of that tenant may differ.
-    assert [(row["entityKind"], row["field"]) for row in differing["terms-none"]] == [("agreement", "terms")], differing["terms-none"]
+    found = {name: [(row["entityKind"], row.get("field") or row["reason"]) for row in rows] for name, rows in differing.items()}
+    found.pop("replay", None)
+    assert "replay" in differing and found == EDITED_BY_HAND, differing
     absent = run_cmd([str(binary), "--replay", "no-such-tenant"], env=env, capture=True, check=False)
     assert absent.returncode == 1, "a replay that saw no row must not count as a match"
     return len(tenants)

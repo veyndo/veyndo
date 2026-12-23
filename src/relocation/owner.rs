@@ -30,9 +30,15 @@ async fn owner(a: &App, h: &RequestContext) -> Result<(String, String)> {
     Ok((shop, user))
 }
 
+/// What people see only with the right that shows them the team, its keys and its mandates.
+const OF_THE_TEAM: [&str; 4] = ["person", "key", "client", "mandate"];
+
 /// A leaving shop as its people see it; the owner also gets the code for the target.
-fn leaving(m: &Move, owns: bool) -> Result<Shown> {
+fn leaving(m: &Move, owns: bool, team: bool) -> Result<Shown> {
     let mut row = shown(m);
+    if let Some(access) = row.access.as_mut().filter(|_| !team) {
+        access.retain(|one| !OF_THE_TEAM.contains(&one.kind.as_str()));
+    }
     if owns {
         row.opening_code = leave::opening_code(m)?;
     }
@@ -43,24 +49,26 @@ fn leaving(m: &Move, owns: bool) -> Result<Shown> {
 pub(super) async fn list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let shop = tenant(&h)?;
     let owns = h.principal.role.as_deref() == Some("owner");
+    let team = crate::auth::allowed(&h, "team.manage");
     let mut tx = a.db.begin().await?;
     let out = moves::of_shop(&mut tx, &shop, OUT).await?;
     let arrived = moves::of_shop(&mut tx, &shop, IN)
         .await?
         .into_iter()
         .find(|m| m.state == "open");
-    let steps = if arrived.is_some() {
+    let mut steps = if arrived.is_some() {
         rows::steps(&mut tx, &shop).await?
     } else {
         Vec::new()
     };
+    steps.retain(|step| team || !OF_THE_TEAM.contains(&step.kind.as_str()));
     let pages = moves::pages(&mut tx, &shop).await?.is_some();
     let status = veyndo_core::store::tenants::status(&mut *tx, &shop).await?;
     tx.commit().await?;
     Ok(Json(json!({
         "status": status,
         "owner": owns,
-        "moves": out.iter().map(|m| leaving(m, owns)).collect::<Result<Vec<_>>>()?,
+        "moves": out.iter().map(|m| leaving(m, owns, team)).collect::<Result<Vec<_>>>()?,
         "arrival": arrived.map(|m| json!({
             "id": m.id, "openedAt": m.opened_at, "steps": steps, "pages": pages,
         })),
@@ -159,7 +167,7 @@ pub(super) async fn confirm(
         .find(|m| m.id == id)
         .ok_or_else(|| conflict("Move not found"))?;
     tx.commit().await?;
-    Ok(Json(leaving(&m, true)?))
+    Ok(Json(leaving(&m, true, true)?))
 }
 
 /// The sealed file, piece by piece out of the database.

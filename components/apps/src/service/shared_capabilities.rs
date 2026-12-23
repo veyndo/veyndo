@@ -11,7 +11,7 @@ use crate::store::shared_capabilities::{self as rows, Offer, Owned, Subject, Use
 use serde::Serialize;
 use serde_json::json;
 use sqlx::PgConnection;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use veyndo_core::document_release::Kind;
 use veyndo_core::{Error, Result, State, StatusCode, conflict, uid};
 use veyndo_runtime::tenant_scope::{Scope, scoped};
@@ -255,6 +255,9 @@ pub struct Taken {
     pub used: Use,
     /// The shop that offered it withdrew this version. What was taken keeps working.
     pub withdrawn: bool,
+    /// Whether its offer is open to other shops. An offer of another installation is neither running nor withdrawn here.
+    #[serde(skip)]
+    pub running: bool,
 }
 
 /// Everything a shop took over.
@@ -263,9 +266,9 @@ pub async fn taken(a: &State, live: &str) -> Result<Vec<Taken>> {
     let uses = rows::uses(&mut tx, live).await?;
     tx.commit().await?;
     let ids: Vec<_> = uses.iter().map(|used| used.capability.clone()).collect();
-    let running: HashSet<String> = scoped(Scope::System, async {
+    let known: HashMap<String, bool> = scoped(Scope::System, async {
         let mut tx = a.db.begin().await?;
-        let found = rows::not_withdrawn(&mut tx, &ids).await?;
+        let found = rows::offer_states(&mut tx, &ids).await?;
         tx.commit().await?;
         Ok::<_, Error>(found)
     })
@@ -275,7 +278,8 @@ pub async fn taken(a: &State, live: &str) -> Result<Vec<Taken>> {
     Ok(uses
         .into_iter()
         .map(|used| Taken {
-            withdrawn: !running.contains(&used.capability),
+            withdrawn: known.get(&used.capability) == Some(&false),
+            running: known.get(&used.capability) == Some(&true),
             used,
         })
         .collect())

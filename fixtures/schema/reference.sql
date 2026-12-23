@@ -3622,8 +3622,8 @@ CREATE FUNCTION public.guard_sandbox_clock() RETURNS trigger
     AS $$
 BEGIN
  IF TG_OP = 'DELETE' THEN
-  -- A clock goes with its shop and never alone.
-  IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant) THEN
+  -- A clock goes with its shop and never alone; the last copy of a shop that moved away goes table by table.
+  IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant) AND NOT public.veyndo_shop_leaving(OLD.tenant) THEN
    RAISE EXCEPTION 'The clock of a sandbox cannot be taken away' USING ERRCODE = 'check_violation';
   END IF;
   RETURN OLD;
@@ -3802,7 +3802,8 @@ END;
 $$;
 
 CREATE FUNCTION public.kernel_keep_agreement_names() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  INSERT INTO public.kernel_agreement_names AS k(tenant, name, agreement_id, model_id, rank)
@@ -4071,7 +4072,8 @@ BEGIN
 END $$;
 
 CREATE FUNCTION public.pricing_keep_usage_period() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  IF TG_TABLE_NAME = 'usage_period_ratings' THEN
@@ -4348,7 +4350,8 @@ BEGIN
 END $$;
 
 CREATE FUNCTION public.sandbox_time(shop text) RETURNS timestamp with time zone
-    LANGUAGE plpgsql STABLE
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  RETURN COALESCE((SELECT c.stands_at FROM public.sandbox_clocks c WHERE c.tenant = shop), now());
@@ -4736,6 +4739,14 @@ BEGIN
   WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY(p_tables) ORDER BY 1 LOOP
   RETURN QUERY EXECUTE format('SELECT %L::text,count(*) FROM public.%I WHERE tenant=$1 AND lease_until>clock_timestamp() HAVING count(*)>0',t,t) USING p_shop;
  END LOOP;
+ -- Two kinds of work say in their own words that a worker holds them: a run of an agent, and a picture in the making,
+ -- which counts as interrupted after five minutes (`media_jobs::fail_interrupted`).
+ IF 'tasks'=ANY(p_tables) AND to_regclass('public.tasks') IS NOT NULL THEN
+  RETURN QUERY EXECUTE 'SELECT ''tasks''::text,count(*) FROM public.tasks WHERE tenant=$1 AND run_state=''running'' AND run_until>clock_timestamp() HAVING count(*)>0' USING p_shop;
+ END IF;
+ IF 'media_jobs'=ANY(p_tables) AND to_regclass('public.media_jobs') IS NOT NULL THEN
+  RETURN QUERY EXECUTE 'SELECT ''media_jobs''::text,count(*) FROM public.media_jobs WHERE tenant=$1 AND state=''processing'' AND started_at>clock_timestamp()-interval ''5 minutes'' HAVING count(*)>0' USING p_shop;
+ END IF;
 END $_$;
 
 CREATE FUNCTION public.veyndo_move_numbers(p_table text, p_column text, p_count integer, p_after bigint) RETURNS bigint[]
@@ -4975,9 +4986,11 @@ CREATE FUNCTION public.veyndo_shop_leaving(p_shop text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
- SELECT current_setting('rac.system',true)='on' AND EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_shop AND t.status='moved')
-  AND EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.direction='out' AND m.state='deleting'
+ SELECT current_setting('rac.system',true)='on' AND CASE (SELECT t.status FROM public.tenants t WHERE t.id=p_shop)
+  WHEN 'moved' THEN EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.direction='out' AND m.state='deleting'
    AND (m.tenant=p_shop OR m.report->'access' @> jsonb_build_array(jsonb_build_object('kind','sandbox','ref',p_shop))))
+  WHEN 'arriving' THEN EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.tenant=p_shop AND m.direction='in' AND m.state='arrived')
+  ELSE false END
 $$;
 
 CREATE FUNCTION public.veyndo_shop_of(p_table text, p_key text, p_value text) RETURNS text

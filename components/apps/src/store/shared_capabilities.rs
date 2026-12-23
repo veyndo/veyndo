@@ -182,23 +182,27 @@ pub async fn everywhere(
     .collect())
 }
 
-/// Which of these offers are still open to other shops. System scope only.
-pub async fn not_withdrawn(conn: &mut PgConnection, ids: &[String]) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
+/// The offers this installation knows among `ids`, each with whether it is still open to other shops. System scope only.
+pub async fn offer_states(conn: &mut PgConnection, ids: &[String]) -> Result<Vec<(String, bool)>> {
+    Ok(sqlx::query!(
         r#"
-        SELECT s.id FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant AND t.status='active'
-        WHERE s.id=ANY($1) AND s.state='shared'
+        SELECT s.id, s.state='shared' AND t.status='active' AS "running!"
+        FROM public.shared_capabilities s JOIN public.tenants t ON t.id=s.tenant WHERE s.id=ANY($1)
         "#,
         ids
     )
     .fetch_all(conn)
-    .await?)
+    .await?
+    .into_iter()
+    .map(|offer| (offer.id, offer.running))
+    .collect())
 }
 
-/// Whether a shop other than `t` made one of these offers. System scope only.
+/// Whether `t` cannot be the shop behind all of these offers: another one made one of them, or none of them is known
+/// here, as after a move to another installation. System scope only.
 pub async fn of_others(conn: &mut PgConnection, ids: &[String], t: &str) -> Result<bool> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM public.shared_capabilities WHERE id=ANY($1) AND tenant<>$2) AS "found!""#,
+        r#"SELECT COALESCE(bool_or(tenant<>$2),true) AS "found!" FROM public.shared_capabilities WHERE id=ANY($1)"#,
         ids,
         t
     )

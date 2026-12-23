@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT (EXTRACT(EPOCH FROM COALESCE(MIN(recorded_at), GREATEST(public.economic_now(), (\n                    SELECT MAX(effective_from) FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $2\n                )))) * 1000000)::bigint AS \"begin!\"\n                FROM public.kernel_meter_readings\n                WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "begin!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f35b7c4e06e704b279263beecace3aa5eb5888c2e915008febfb766dec951512"
+}

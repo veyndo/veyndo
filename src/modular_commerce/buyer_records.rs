@@ -118,6 +118,8 @@ pub(super) struct BuyerCommerce {
     /// Only with a company, and only for an employee who may see its payouts.
     #[serde(skip_serializing_if = "Option::is_none")]
     shares: Option<Vec<PartnerShare>>,
+    /// The time of the shop in seconds; it decides what is overdue.
+    now: i64,
     /// The number of each order the records name.
     order_numbers: HashMap<String, Option<String>>,
     /// What the shop calls the states of an order, by language.
@@ -322,6 +324,7 @@ async fn read(
         .filter_map(|rental| rental.allocation_id.clone())
         .collect();
     let answer = BuyerCommerce {
+        now: veyndo_core::economic_time::seconds(&mut *tx, tenant).await?,
         entitlements,
         usage,
         rentals: rentals

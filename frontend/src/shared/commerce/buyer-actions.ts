@@ -28,7 +28,8 @@ type Quote = {
   id: string;
   currency: string;
   totalMinor: number;
-  expiresAtEpochSecs: number;
+  /** Took the place of one the shop refused. */
+  renewed?: boolean;
 };
 export type ActionOutcome =
   | { kind: "done"; receipt: HeadlessOperationReceipt; total?: string }
@@ -48,16 +49,20 @@ export function useBuyerActions(
   const total = (quote: Quote) =>
     formatMinorUnits(quote.totalMinor, quote.currency, locale);
 
-  return async (operation: string): Promise<ActionOutcome> => {
+  const run = async (
+    operation: string,
+    held: Quote | undefined,
+  ): Promise<ActionOutcome> => {
     const wanted = buyerVerb(operation);
     if (!wanted || !model) return { kind: "unavailable" };
-    const held = quotes.get(model.id);
-    const accepted =
-      wanted === "commit_agreement" &&
-      held &&
-      held.expiresAtEpochSecs * 1000 > Date.now()
-        ? held
-        : undefined;
+    const hold = (quote?: Quote) =>
+      setQuotes((before) => {
+        const next = new Map(before);
+        if (quote) next.set(model.id, quote);
+        else next.delete(model.id);
+        return next;
+      });
+    const accepted = wanted === "commit_agreement" ? held : undefined;
     const verb =
       wanted === "commit_agreement" && !accepted ? "request_quote" : wanted;
     try {
@@ -80,12 +85,8 @@ export function useBuyerActions(
         accepted ? { idempotencyKey: `accept:${accepted.id}` } : undefined,
       );
       const quote = receipt.result?.quote as Quote | undefined;
-      setQuotes((before) => {
-        const next = new Map(before);
-        if (accepted) next.delete(model.id);
-        else if (quote?.id) next.set(model.id, quote);
-        return next;
-      });
+      if (accepted) hold();
+      else if (quote?.id) hold(quote);
       if (verb !== wanted)
         return quote?.id
           ? { kind: "quoted", total: total(quote) }
@@ -96,10 +97,27 @@ export function useBuyerActions(
         total: quote?.id ? total(quote) : undefined,
       };
     } catch (error) {
+      if (accepted && (error as { status?: number }).status === 409) {
+        // Whether a quote still holds is the server's answer: a shop can live on a clock of its own. A quote that ran out
+        // is asked for again once; a second refusal has another reason, and the buyer reads it.
+        hold();
+        if (!accepted.renewed) {
+          const again = await run(operation, undefined);
+          if (again.kind === "quoted")
+            setQuotes((before) => {
+              const quote = before.get(model.id);
+              return quote
+                ? new Map(before).set(model.id, { ...quote, renewed: true })
+                : before;
+            });
+          return again;
+        }
+      }
       return {
         kind: "refused",
         reason: error instanceof Error ? error.message : String(error),
       };
     }
   };
+  return (operation: string) => run(operation, model && quotes.get(model.id));
 }

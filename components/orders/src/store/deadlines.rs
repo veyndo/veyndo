@@ -132,14 +132,14 @@ pub async fn backlog(conn: &mut PgConnection, tenant: Option<&str>) -> Result<Ba
                   count(*) FILTER (WHERE attempts >= 3) AS "failing!",
                   (array_agg(last_error ORDER BY close_at) FILTER (WHERE last_error IS NOT NULL))[1] AS "error?"
            FROM kernel_billing_schedule WHERE close_at <= economic_now()
-             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) ELSE tenant = $1 END"#,
+             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) AND public.veyndo_shop_open(tenant) ELSE tenant = $1 END"#,
         tenant
     )
     .fetch_one(&mut *conn)
     .await?;
     let marks = late!(
         query,
-        "CASE WHEN $2::text IS NULL THEN NOT keeps_own_time(o.tenant) ELSE o.tenant = $2 END",
+        "CASE WHEN $2::text IS NULL THEN NOT keeps_own_time(o.tenant) AND public.veyndo_shop_open(o.tenant) ELSE o.tenant = $2 END",
         "SELECT count(*) AS \"due!\", extract(epoch FROM economic_now() - min(since))::bigint AS \"oldest?\" FROM late",
         CAPTURE_PAYMENT,
         tenant

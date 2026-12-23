@@ -8,7 +8,9 @@
 -- * The trigger is what refuses the clock of a live shop, whoever writes the row. A clock never goes back and is
 --   never taken away: records of a later time would otherwise lie in the future of the shop.
 -- * `keeps_own_time()` tells the shared workers which shops they leave alone; a run does the work of those itself.
--- * New table, functions and defaults only. The previous release keeps `now()`, reads none of this and sets no clock.
+-- * New table, functions and defaults only. The previous release keeps `now()` and sets no clock. The new defaults ask
+--   for a clock when it writes in a sandbox, so `sandbox_time()` reads with the rights of its owner: that release has
+--   none on the table until the migrations are through.
 CREATE TABLE IF NOT EXISTS public.sandbox_clocks (
     tenant text NOT NULL,
     stands_at timestamp with time zone NOT NULL,
@@ -30,7 +32,8 @@ CREATE POLICY core_tenant_scope ON public.sandbox_clocks USING (((current_settin
 
 -- What the clock of a sandbox shows; the system time while it has none.
 CREATE OR REPLACE FUNCTION public.sandbox_time(shop text) RETURNS timestamp with time zone
-    LANGUAGE plpgsql STABLE
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  RETURN COALESCE((SELECT c.stands_at FROM public.sandbox_clocks c WHERE c.tenant = shop), now());
@@ -57,8 +60,8 @@ CREATE OR REPLACE FUNCTION public.guard_sandbox_clock() RETURNS trigger
     AS $$
 BEGIN
  IF TG_OP = 'DELETE' THEN
-  -- A clock goes with its shop and never alone.
-  IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant) THEN
+  -- A clock goes with its shop and never alone; the last copy of a shop that moved away goes table by table.
+  IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant) AND NOT public.veyndo_shop_leaving(OLD.tenant) THEN
    RAISE EXCEPTION 'The clock of a sandbox cannot be taken away' USING ERRCODE = 'check_violation';
   END IF;
   RETURN OLD;

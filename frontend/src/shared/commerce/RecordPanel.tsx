@@ -38,13 +38,13 @@ const amountOf = (
       ]
     : [];
 
-/** The rows of one kind as the part shows them. `now` decides whether a rented thing is overdue. */
+/** The rows of one kind as the part shows them. The time of the shop decides whether a rented thing is overdue. */
 export function recordRows(
   kind: RecordListKind,
   data: BuyerCommerce,
   models: ModelSummary[],
   locale: string,
-  now = Date.now() / 1000,
+  now = data.now ?? Date.now() / 1000,
 ): RecordListRow[] {
   const version = (model: RecordModel) =>
     model

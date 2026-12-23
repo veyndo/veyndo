@@ -23,7 +23,8 @@ ECONOMIC = ['crates/kernel/src', 'components/orders/src', 'components/inventory/
             'components/marketing/src/store/promotions.rs', 'components/marketing/src/store/facts.rs',
             'components/customers/src/store/rule_customers.rs', 'components/intelligence/src/service/scenarios',
             'src/modular_commerce.rs', 'src/modular_commerce', 'src/commerce', 'src/ports', 'src/payments/subscriptions.rs',
-            'src/catalog_routes.rs', 'components/studio/src/store/reports.rs', 'components/intelligence/src/store/signals.rs']
+            'src/catalog_routes.rs', 'components/studio/src/store/reports.rs', 'components/intelligence/src/store/signals.rs',
+            'components/intelligence/src/store/overview.sql']
 CHANGED = 'when the row was written, for a person who looks at the record'
 # File, number of direct calls, and why these stay on the system clock.
 REAL = {

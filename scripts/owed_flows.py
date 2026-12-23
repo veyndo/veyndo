@@ -182,10 +182,11 @@ def over(shop):
         asked = {'id': rental['id'], 'action': 'handover', 'revision': rental['revision']}
         assert 'terminalOrder' in json.dumps(request(COMMERCE + 'rentals/transition', asked, shop.auth, 409))
     right = listed('entitlements', cancelled)
-    assert right['state'] == 'active' and steps('entitlements', cancelled) == ['renew', 'suspend', 'revoke'], right
-    request(COMMERCE + 'entitlements/transition', {'id': right['id'], 'action': 'redeem', 'revision': right['revision']}, shop.auth, 409)
+    assert right['state'] == 'revoked' and steps('entitlements', cancelled) == [], right
+    for action in ('redeem', 'renew'):
+        request(COMMERCE + 'entitlements/transition', {'id': right['id'], 'action': action, 'revision': right['revision']}, shop.auth, 409)
     assert steps('rentals', running) == ['handover']
-    check('The lists offer neither a handover nor the use of access for an order that was cancelled or withdrawn')
+    check('The lists offer no handover for an order that was cancelled or withdrawn, and its access has ended')
 
 
 def deposits(shop, order):

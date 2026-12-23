@@ -3,7 +3,7 @@
 -- shop whose totals are being rebuilt is aggregated live. Days are UTC days.
 WITH proj AS (
  SELECT EXISTS(SELECT 1 FROM order_projection_state WHERE tenant=$1 AND status='rebuilding') AS rebuilding,
- (now() AT TIME ZONE 'UTC')::date AS today
+ (economic_now() AT TIME ZONE 'UTC')::date AS today
 ), pending AS (
  SELECT day,currency,orders,revenue FROM order_total_deltas WHERE tenant=$1 AND NOT (SELECT rebuilding FROM proj)
 ), by_currency AS (

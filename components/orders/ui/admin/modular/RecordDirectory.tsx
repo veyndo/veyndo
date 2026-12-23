@@ -30,11 +30,16 @@ function useFilters(
   kind: RecordKind,
   models: { id: string; title?: string }[],
   criteria: GridCriteria,
+  shopTime: number | undefined,
 ): GridFilter[] {
   const { stateName, modelName } = useModularText();
   const { r, riskName } = useRecordText();
   const { date } = useLocale();
-  const [now] = useState(() => Math.floor(Date.now() / 1000));
+  const [opened] = useState(() => Math.floor(Date.now() / 1000));
+  // The choices keep the moment of the first page, so that a chosen one stays the same while the list is read again.
+  const [first, setFirst] = useState(shopTime);
+  if (first === undefined && shopTime !== undefined) setFirst(shopTime);
+  const now = first ?? opened;
   const filters: GridFilter[] = [];
   if (kind !== "pools")
     filters.push({
@@ -160,7 +165,7 @@ export default function RecordDirectory<Kind extends RecordKind>({
     steps,
     withheld: answer?.withheld ?? [],
   })[kind];
-  const filters = useFilters(kind, models, page.criteria);
+  const filters = useFilters(kind, models, page.criteria, answer?.now);
   const heading = named ?? m(recordHeading[kind]);
   return (
     <Stack gap="3">

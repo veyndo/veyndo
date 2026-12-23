@@ -109,6 +109,8 @@ export type BuyerCommerce = {
   agreements: BuyerAgreement[];
   /** Only for an employee who may see what the shop pays the company. */
   shares?: PartnerShare[];
+  /** The time of the shop in seconds; a guest's rights come without it. */
+  now?: number;
   /** The number of each order the records name. */
   orderNumbers: Record<string, string | null>;
   /** What the shop calls the states of an order, by state and language. */
@@ -123,6 +125,7 @@ const records = (answer: Partial<BuyerCommerce> | null): BuyerCommerce => ({
   reservations: answer?.reservations ?? [],
   agreements: answer?.agreements ?? [],
   shares: answer?.shares,
+  now: answer?.now,
   orderNumbers: answer?.orderNumbers ?? {},
   orderStateLabels: answer?.orderStateLabels ?? {},
   more: answer?.more ?? [],

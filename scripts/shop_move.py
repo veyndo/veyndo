@@ -391,6 +391,13 @@ def arrive(source, target, business, ready, path, owner, codes):
     """The unchanged archive arrives once, however often it is sent, and the shop waits for the source."""
     file = path.read_bytes()
     assert 'DIFFERENT' in books(source, target, 1)
+    first = bring(target, file, ready['digest'], owner)
+    assert first['state'] == 'arrived', first['error']
+    waiting = f"{ARRIVALS}/{MOVING}/{ready['id']}/discard"
+    target.call(waiting, {}, target.operator, 400)
+    target.call(waiting, {'confirmShopId': MOVING}, target.operator)
+    assert set(rows_of_shop(target)) == {'shop_moves'}, rows_of_shop(target)
+    passed('The operator deletes an arrived shop that was not opened, with its history, and nothing of it stays')
     done = told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)
     assert done['state'] == 'arrived' and done['owed'] == ready['owed'], done['error']
     assert {name: one for name, one in done['tables'].items()} == ready['tables']
@@ -425,6 +432,16 @@ def arrive(source, target, business, ready, path, owner, codes):
     passed('The target opens only with the code the source gives when it lets go; from then on the source refuses every write and answers webhooks so that the provider tries again')
 
 
+def told_to_a_reader(host, key):
+    """What the page about a move says to somebody who reads settings and does not run the team."""
+    answer = host.call(MOVES, headers=key)
+    assert '@' not in json.dumps(answer), answer
+    listed = [one for move in answer['moves'] for one in move['access'] or []] + ((answer['arrival'] or {}).get('steps') or [])
+    kinds = {one['kind'] for one in listed}
+    assert kinds and not kinds & {'person', 'key', 'client', 'mandate'}, kinds
+    return kinds
+
+
 def connect_again(target, business, owner):
     """The owner signs in at the target, sees what is still to be connected, and connects the provider."""
     session = target.call('/api/auth/login', {'email': owner, 'password': OWNER_PASSWORD})
@@ -444,7 +461,8 @@ def connect_again(target, business, owner):
     business.authorize('m-here', revokeMandates=['m-op'])
     after = steps()
     assert after[account] is True and after['mandate', 'm-op'] is True, after
-    passed('The target lists the provider account, the page, the key, the mandate and the colleague as steps, asks the provider nothing before the account is connected again, and pays nobody')
+    told_to_a_reader(target, business.shop.key('settings.read'))
+    passed('The target lists the provider account, the page, the key, the mandate and the colleague as steps, asks the provider nothing before the account is connected again, and pays nobody; who does not run the team reads none of its people, keys and mandates')
 
 
 def goes_on(target, business):
@@ -543,6 +561,7 @@ def deleted(source, business, ready, store):
     proof = done['deletion']
     assert proof['objectCopies'] == len(own) and store.keys() == [key for key in files if key not in own], (proof, store.keys())
     assert proof['rowsLeft'] == 0 and proof['shops'] == [business.trial, MOVING] and done['deletedAt'], proof
+    assert proof['tables']['sandbox_clocks'] == 1, proof['tables']
     assert {name: rows for name, rows in proof['tables'].items() if name in ready['tables']} == {
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
@@ -580,12 +599,14 @@ def scenario(source, target, provider, store, folder):
     store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
     passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, a file and a generated page')
 
+    reader = business.shop.key('settings.read')
     target_key = told(target, target.operator, 'key')['targetKey']
     assert target_key == archive.shown_key(TARGET) != source.call(ARRIVALS, headers=source.operator)['targetKey']
     refusals_at_the_start(source, business, target_key, codes)
     at_source, at_target = quiet(source), quiet(target)
     taken_back(source, business, target_key, codes)
     ready, path, header, lines = leave(source, business, target_key, codes, folder)
+    told_to_a_reader(source, reader)
     changed_archives(target, business, ready, path.read_bytes(), header, lines, owner, resident)
     unchanged(at_target, snapshot(target))
     arrive(source, target, business, ready, path, owner, codes)

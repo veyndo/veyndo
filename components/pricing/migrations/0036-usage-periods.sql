@@ -21,8 +21,10 @@ ALTER TABLE public.usage_periods ENABLE ROW LEVEL SECURITY;
 CREATE POLICY authenticated_scope ON public.usage_periods AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 CREATE POLICY core_tenant_scope ON public.usage_periods USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+-- It writes with the rights of its owner: the release that still serves during the migrations has none on this table yet.
 CREATE OR REPLACE FUNCTION public.pricing_keep_usage_period() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  IF TG_TABLE_NAME = 'usage_period_ratings' THEN

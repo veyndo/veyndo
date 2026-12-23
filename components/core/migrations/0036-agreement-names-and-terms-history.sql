@@ -42,8 +42,10 @@ CREATE OR REPLACE FUNCTION public.kernel_names_of_agreement(p_id text, p_key tex
  ) n WHERE n.name <> '' ORDER BY n.name, n.rank
 $$;
 
+-- It writes with the rights of its owner: the release that still serves during the migrations has none on this table yet.
 CREATE OR REPLACE FUNCTION public.kernel_keep_agreement_names() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 BEGIN
  INSERT INTO public.kernel_agreement_names AS k(tenant, name, agreement_id, model_id, rank)

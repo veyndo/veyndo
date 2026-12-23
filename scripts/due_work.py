@@ -338,6 +338,13 @@ def verify_turns_and_backlog(busy, other, operator):
     assert backlogs['due']['billingPeriods']['due'] == 30, backlogs['due']
     metrics = request('/api/platform/outbox?format=prometheus', headers=operator)['text'].splitlines()
     assert 'veyndo_due_work_pending{step="billing_periods"} 30' in metrics, [line for line in metrics if 'due_work' in line]
+    # No worker takes work of a shop on its way to another installation, so it is no backlog of this one.
+    sql(f"UPDATE tenants SET status='leaving' WHERE id='{busy.tenant}'")
+    try:
+        left = request('/api/platform/backlogs', headers=operator)['due']['billingPeriods']['due']
+    finally:
+        sql(f"UPDATE tenants SET status='active' WHERE id='{busy.tenant}'")
+    assert left == 0, left
     check('The stopped step shows its backlog, its age and the reason in the health of that shop only, in the operator backlogs and in the metrics')
 
     held.release()

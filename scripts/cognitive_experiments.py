@@ -151,6 +151,17 @@ def private_graph(shop):
     shop.confirmed_live()
     paid = int(shop.sql("SELECT amount_minor FROM payment_attempts WHERE tenant=:'shop' AND order_id=:'placed';", placed=second.order))
     assert shop.report(measured)['netCollectedMinor'] == str(paid - 500)
+    # The orders of a sandbox carry the dates of its own clock, the experiment those of the real one. Its orders count by their cart.
+    known = shop.sql("SELECT pg_get_functiondef('keeps_own_time(text)'::regprocedure);")
+    move = "UPDATE orders SET created_at=created_at{}interval '3 years' WHERE tenant=:'shop' AND id=:'placed';"
+    shop.sql(move.format('+'), placed=second.order)
+    assert shop.report(measured)['netCollectedMinor'] == '0'
+    shop.sql('CREATE OR REPLACE FUNCTION public.keeps_own_time(shop text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;')
+    try:
+        assert shop.report(measured)['netCollectedMinor'] == str(paid - 500)
+    finally:
+        shop.sql(known + ';')
+        shop.sql(move.format('-'), placed=second.order)
     passed('the assignment is random, kept and shown by the storefront; only a confirmed live capture minus its refund counts')
 
     first.choose({})

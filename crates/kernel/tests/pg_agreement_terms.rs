@@ -556,6 +556,30 @@ async fn an_accepted_amendment_changes_later_periods_only() {
     assert_eq!(found.differences[0].reason, "missing_row");
 }
 
+/// While the clock of a sandbox stands still, a change is in force a moment later than that clock shows. What begins after
+/// the change still counts by its terms, and what began before it does not.
+#[tokio::test]
+async fn a_period_begun_after_a_change_has_its_terms_while_the_clock_stands_still() {
+    let shop = Shop::open("terms-still").await;
+    let rule = ReferenceLinearValuation::new("eval.linear", "1.0.0");
+    shop.publish(1, tariff(7)).await;
+    let agreement = shop.commit(1, &rule).await;
+    shop.meter(&agreement, "trip-1", 100).await;
+    let amendment = shop.propose(&agreement).await;
+    assert_eq!(
+        shop.amend(&agreement, &amendment, new_price(5), true).await,
+        Ok(1)
+    );
+    shop.tamper(
+        "UPDATE kernel_agreement_terms SET effective_from = now() + interval '1 hour' WHERE tenant = $1 AND amendment_id = $2",
+        &amendment,
+    )
+    .await;
+    shop.meter(&agreement, "trip-2", 100).await;
+    assert_eq!(shop.close(&agreement, "trip-1").await, Ok(700));
+    assert_eq!(shop.close(&agreement, "trip-2").await, Ok(500));
+}
+
 /// An agreement from before terms existed stays readable; its periods close after one amendment fixed the tariff.
 #[tokio::test]
 async fn an_agreement_without_terms_needs_an_amendment_to_close() {

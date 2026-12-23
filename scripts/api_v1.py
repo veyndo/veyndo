@@ -9,11 +9,14 @@ import gzip
 import json
 import os
 import pathlib
+import subprocess
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+
+from testing.database import psql
 
 BASE = os.environ['BASE_URL']
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -262,6 +265,11 @@ again, again_headers = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'},
 assert again == cart and again_headers.get('Idempotent-Replayed') == 'true' and not cart_headers.get('Idempotent-Replayed')
 value, _ = v1('POST', '/v1/storefront/carts', {'session': 'other'}, new, 422, key)
 assert value['pointer'] == '/headers/Idempotency-Key', value
+# An answer that another platform key sealed, as after a move to another installation, is not repeated and nothing runs again.
+subprocess.run(psql(os.environ['DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1', '-qc',
+                    f"UPDATE api_idempotency_keys SET response='sealed-elsewhere' WHERE key='{key}' AND status IS NOT NULL"), check=True)
+value, _ = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'}, new, 502, key)
+assert value['errors'][0]['retryable'] is False and 'read the resource' in value['detail'], value
 status, _, raw = http('/v1/storefront/carts', {'session': 'x'}, new)
 assert status == 400 and json.loads(raw)['pointer'] == '/headers/Idempotency-Key'
 other_caller, _ = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'}, {**new, 'Authorization': 'Bearer ' + token_one}, 201, key)

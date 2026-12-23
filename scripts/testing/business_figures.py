@@ -89,7 +89,7 @@ def verify(call, sql):
     seen = figures()
     due = seen['returnsDue']
     assert (due['out'], due['due'], due['overdue'], due['elsewhere']) == (3, 2, 1, 0), due
-    assert seen['openUsage'] == {'periods': 3, 'units': [{'meterUnit': 'kWh', 'units': 50}, {'meterUnit': 'm3', 'units': 7}], 'elsewhere': 0}, seen['openUsage']
+    assert seen['openUsage'] == {'periods': 3, 'units': [{'meterUnit': 'kWh', 'units': 50}, {'meterUnit': 'm3', 'units': 7}], 'moreUnits': False, 'elsewhere': 0}, seen['openUsage']
     assert seen['activeAccess'] == {'count': 2, 'elsewhere': 0}, seen['activeAccess']
     assert seen['duePayouts'] == {'shares': 3, 'elsewhere': 0, 'payoutProvider': True, 'amounts': [
         {'currency': 'EUR', 'currencyScale': 2, 'shares': 2, 'amountMinor': 7500}, {'currency': 'JPY', 'currencyScale': 0, 'shares': 1, 'amountMinor': 900}]}, seen['duePayouts']

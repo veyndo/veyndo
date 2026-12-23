@@ -63,7 +63,11 @@ pub async fn invoke(
         permit(h, "customers.pii")?;
         let one = view::<QuoteInput>(v).id;
         let rows = quotes::latest(&mut tx, &t, one.as_deref()).await?;
-        return Ok(json!({"elements":rows.iter().map(|r| wire(r, h, admin)).collect::<Vec<_>>()}));
+        // The time of the shop decides how long an offer can last.
+        let now = economic_time::now(&mut *tx, &t).await?.to_rfc3339();
+        return Ok(
+            json!({"now":now,"elements":rows.iter().map(|r| wire(r, h, admin)).collect::<Vec<_>>()}),
+        );
     }
     if op == "quotes" {
         let unit = view::<QuoteInput>(v).unit_id.ok_or(bad("Unit required"))?;

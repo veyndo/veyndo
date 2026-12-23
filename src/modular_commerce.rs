@@ -3174,7 +3174,8 @@ async fn eis_setup_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
-    let by = mandates::setup_by(&h, &caller_principal);
+    // The rule about one's own mandate binds the person who is signed in, whoever else the request names.
+    let by = mandates::setup_by(&h, eis_access::own(&h));
     for ev in &req.evaluators {
         crate::apps::price_rules::free_name(&ev.port_id)?;
     }

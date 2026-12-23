@@ -171,6 +171,8 @@ export type RecordPage<Row = Listed> = {
   nextCursor: string | null;
   /** The number of each order of the shop the page names. */
   orderNumbers: Record<string, string | null>;
+  /** The time of the shop in seconds. */
+  now: number;
   create: Offer[];
   withheld: string[];
   payoutProvider?: boolean;

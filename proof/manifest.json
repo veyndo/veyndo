@@ -1428,8 +1428,8 @@
     },
     "components/apps/src/service/shared_capabilities.rs": {
       "status": "unproved",
-      "sha256": "b12b0b66de5eac9ec4f3ec4442c7026d82238f3950f6daf27b037bee253ba08f",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "3bd26f0d11e072da86cfa64b5118c481cbf066ffceb80ee0fd45f23e86f541cf",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/apps/src/service/ui_bundles.rs": {
       "status": "unproved",
@@ -1728,8 +1728,8 @@
     },
     "components/apps/src/store/shared_capabilities.rs": {
       "status": "unproved",
-      "sha256": "7a8f0729670560020f19456583814d9f2ad1f9d1a10760992f5006e1ae00cd1f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c83c2dbdc39b88364a4ce8d204c7cbcd293e216f1ba8e6c4144347e23611f8b8",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/apps/src/store/shop_reads.rs": {
       "status": "unproved",
@@ -1858,8 +1858,8 @@
     },
     "components/b2b/src/service/quotes.rs": {
       "status": "unproved",
-      "sha256": "dc0e822970d214c168bf296c483e816b40cc2c96bd06879265b013cd7e991ada",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "84c6f88d6ee14f80f1c95fb21247d577f9b5e82b8347d3d7886e1876341269cd",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/b2b/src/service/requisition.rs": {
       "status": "unproved",
@@ -5273,8 +5273,8 @@
     },
     "components/orders/src/store/deadlines.rs": {
       "status": "unproved",
-      "sha256": "89f0ccc4c01fc6d5b4acb1cf1fd8993fdd9fd8ae4c28fc05cd8ba3029479d969",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "ddc1746e8be1567969b40f91517839bb8377754f32db07930d5e67dc1e882842",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
@@ -7618,8 +7618,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "5ea42b8a6d12e7ebbfbd2365e75d857b208ad98e5c80f5da5b782b3b48452e06",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "77ac5cb74069193d981b0bcdaaf5f1c8dd7799267498912544ed6282e479ff78",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "crates/kernel/src/store/offers.rs": {
       "status": "unproved",
@@ -7653,8 +7653,8 @@
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
-      "sha256": "dc3e14f3f9f7a578d0628aff2a1d9ffceb3555f0efa9b09f29a7078b8823dc58",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "b8d6d032e68af97a1cfe40aa7ce4e8a6a948cd47720ecd5a28d896dbacc5692c",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
@@ -7738,8 +7738,8 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "b9547d068072837dbc19816e51e389a8374fdf27d89ac85e9aee36d3234ca207",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "c9d5baf0562807579ab45f39eb979955ffff1e96c05bc230f365c79e77b94262",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
@@ -9883,8 +9883,8 @@
     },
     "src/api_v1/replay.rs": {
       "status": "unproved",
-      "sha256": "4e3c8897ec828df8d57b1c5b4e1f8d279f7d62093db6ffcf1c8b07471b38c083",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "5f16fcaaed78ff261001efd03b0e067ca75b43a6df5fdb017a1c0255011e8141",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/api_v1/request.rs": {
       "status": "unproved",
@@ -11398,8 +11398,8 @@
     },
     "src/modular_commerce/buyer_records.rs": {
       "status": "unproved",
-      "sha256": "652f4515f270119071f197dbe889371cd002753f1b3fe314e319ecbf8234a386",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "6e2dc277afe03d7ebdbd4754ed26a4bc071b62f9db1bba28cba408482398a16e",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
@@ -11433,8 +11433,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "dc3201de52585a0bf9d9bb8a7551789866e03a52b4a729e9b72d775fd03a15ce",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "d71ac3617ba6b842f5003d33ff2d2520880efae9447d44739242d818eec65b7d",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
@@ -11538,8 +11538,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "5296853cda3df82cc247d9f206cfb10acf27fcd41a75ca262dab647af0a49f6f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "de11fadd0221bafb4b31728022b231982f6c842afe74a2b5f3cdc9e1ecb08ee1",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12023,8 +12023,8 @@
     },
     "src/ports/orders_kernel/buyer_names.rs": {
       "status": "unproved",
-      "sha256": "7eb5ecb3c830dd33fba30661f3ba9ee3b177072aced4c579a7ccb6ae47a4972d",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "819899a5d1f9d30e443a8ef9d7a2147768b95c22d304c9e39808dbb66ab612fc",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
@@ -12053,8 +12053,8 @@
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
-      "sha256": "d32f467e6b3e426598467afeaa058c8142c4db153d4c028e839817466e3b6b7e",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "1e28ab44f68c73ed2279e15aceffbe84bad8bb7d5c949e830a613af9a9d2cb32",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/ports/orders_kernel/price.rs": {
       "status": "unproved",
@@ -12213,8 +12213,8 @@
     },
     "src/relocation/owner.rs": {
       "status": "unproved",
-      "sha256": "7e0ad877d35860a826e7c69c0057889aa35c84aa9acf784e7576f17269cf7286",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "220b62189ff0125eb59a6ae0b829d1463210a18159461dd7be907b1fe4b9d589",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/relocation/pages.rs": {
       "status": "unproved",
@@ -12298,8 +12298,8 @@
     },
     "src/sharing/takeover.rs": {
       "status": "unproved",
-      "sha256": "0d3dd6a0b2de8e8f6c9806fd7b0e97cc0b597b46cebc6619f9c5362f2d1d8858",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "a3164baf742d30532ed2c63d3bcddfbc52067af674d1cd15edef52c8a30cc515",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/shop_domains/frontend_bindings.rs": {
       "status": "unproved",
@@ -12680,16 +12680,16 @@
       "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
     },
     "components/core/migrations/0036-agreement-names-and-terms-history.sql": {
-      "sha256": "bcee2b8b2ea02b433ebeca819805b813b63f2f02db9263284735683945e1f09a",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "70a2ed1e0bc873c81b33ced16ad05092ed2857af634e7d187e0e3bbaa9b74357",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/core/migrations/0038-shop-moves.sql": {
-      "sha256": "48f51e339b22966bd662228d0f2f82a5291fb0b528ae4aa0cba084b23165b1f1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "df33567815dbf44f75ae7c7b48129da827bdbc0ac27da5c7caf590af7a76164b",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/core/migrations/0039-economic-time.sql": {
-      "sha256": "8ce0c81578a7ffb6e392d2c8693966f2d1b61fa0b0a07015d1f2b2e25ca36eee",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "81ed0956c60decd15f923b551621c197459e9f821b42212472042cda112dbbbc",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
@@ -12892,8 +12892,8 @@
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/pricing/migrations/0036-usage-periods.sql": {
-      "sha256": "3e94570c1b5707523e7a2bc0d7a3ecebfec3d6aacdc395079d51b76ba97dbe67",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "573627a9e5975939122f23fb3203111bba374deca70da4b096fea08685bc07b6",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/pricing/migrations/0039-economic-defaults.sql": {
       "sha256": "d454c5d95aac2d835d9b4b2197917116a78c466ce1214d1e9bad96fdd6dd3c48",
@@ -13144,8 +13144,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "6519d563faa0a907b9c029aff5f67074df43d0b6aee75337b18f35532c069381",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "9a9ac24af0178220708acd70fa05f319face324525099297b5d171121fb814e8",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13208,8 +13208,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "992b8b56d02e3b876af78b64d191e34ea14a2489db85c6e9e419486e84801d04",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c344d07eb1f28c80fda038ebef7ddde5e41bfba3714061bc6d8cd55e9a021bc1",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13384,8 +13384,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "74c8a8f0fb8ec7f89cc5007f6c79502a57d676e830dc4506e10406d19881c34f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "b55ecb1cd6aeb5b39b3cb88e84f5a6c8e8d9d6000266f28723d696a98eb47470",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

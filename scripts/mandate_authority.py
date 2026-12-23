@@ -529,9 +529,12 @@ def verify_editor(shop):
     # The setup route follows the same rule for everybody who does not run the team.
     for body in ({"mandates": [shop.mandate("m-editor", "editor", **{**own, "budgetCeilingMinor": 20001})]}, {"mandates": [shop.mandate("m-second", "editor")]}):
         req(f"{EIS}/setup", body, headers=editor, expected=403)
+        # Also when the request names somebody else as the one who acts.
+        req(f"{EIS}/setup", body, headers={**editor, "x-principal-id": shop.id["chief"]}, expected=403)
     shop.setup(principals=[{**person, "active": False}])
     assert standing("m-editor")["ended"] == "holder"
     req(f"{EIS}/setup", {"principals": [{"id": "@self", "partyRef": "@self", "displayKind": "person", "active": True}]}, headers=editor, expected=403)
+    req(f"{EIS}/setup", {"principals": [person]}, headers={**editor, "x-principal-id": shop.id["chief"]}, expected=403)
     shop.setup(principals=[person])
     check("M30 nobody widens their own mandate or one it rests on, in the editor or through the setup")
 

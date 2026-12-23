@@ -137,12 +137,15 @@ impl PgKernelStore {
         ] {
             impersonal(field, value)?;
         }
+        // The meter is locked, so terms that are stored were agreed before this reading, also while the clock of a
+        // sandbox stands still.
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_meter_readings (
-                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed
+                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed, recorded_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false)
+            SELECT $1, $2, $3, $4, $5, $6, $7, $8, false, GREATEST(public.economic_now(), MAX(effective_from))
+            FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $3
             "#,
             reading.tenant,
             reading.id,

@@ -9,7 +9,7 @@
   "agent_payment_policies": {},
   "agent_payments": {},
   "ai_price_budget": {},
-  "api_idempotency_keys": {},
+  "api_idempotency_keys": {"why": "A kept answer is sealed with the key of the source. The target cannot open it, so it says that the request ran and refuses to run it again."},
   "app_action_log": {"numbers": {"id": "app_action_log"}, "why": "The number comes from a counter all shops share; the target gives a new one in the same order."},
   "app_deliveries": {"numbers": {"event_id": "outbox"}, "why": "It names an event of the outbox, whose number changes."},
   "app_evidence": {},

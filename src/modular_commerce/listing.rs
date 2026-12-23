@@ -472,6 +472,8 @@ pub(super) struct RecordListing {
     next_cursor: Option<String>,
     /// The number of each order of the shop that the page names. A record can also carry a reference from outside.
     order_numbers: HashMap<String, Option<String>>,
+    /// The time of the shop in seconds, for filters and labels that depend on it.
+    now: i64,
     /// What the member can add next to the list.
     create: Vec<Offer>,
     /// Values of the records that the member's rights leave out.
@@ -553,6 +555,7 @@ async fn read(
     let may = member(h);
     let may: offers::Member<'_> = &may;
     let (mut withheld, mut payout_provider, mut create) = (Vec::new(), None, Vec::new());
+    let now = economic_time::seconds(&mut *conn, tenant).await?;
     let (elements, total, next_cursor) = match kind {
         Kind::Rentals => {
             let page = orders::rentals(&mut *conn, tenant, filter).await?;
@@ -562,7 +565,6 @@ async fn read(
         }
         Kind::Entitlements => {
             let page = orders::entitlements(&mut *conn, tenant, filter).await?;
-            let now = economic_time::seconds(&mut *conn, tenant).await?;
             let model = |r: &orders::EntitlementRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r, now));
             (Elements::Entitlements(list), total, next)
@@ -615,6 +617,7 @@ async fn read(
         total,
         elements,
         next_cursor,
+        now,
         create,
         withheld,
         payout_provider,

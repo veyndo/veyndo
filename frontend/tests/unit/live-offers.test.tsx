@@ -262,7 +262,6 @@ const quote = {
   id: "q-1",
   currency: "EUR",
   totalMinor: 16900,
-  expiresAtEpochSecs: Date.now() / 1000 + 600,
 };
 const entry = (verb: string, more: Record<string, unknown> = {}) => ({
   actionId: `${verb}:retail`,
@@ -503,6 +502,38 @@ describe("business-model page", () => {
         idempotencyKey: "accept:q-1",
       },
     ]);
+  });
+
+  it("lets the shop decide whether a quote still holds and asks for a new one once", async () => {
+    shop.space = [entry("request_quote"), entry("commit_agreement")];
+    let asked = 0;
+    shop.execute = ({ verb }) => {
+      if (verb === "request_quote")
+        return {
+          events: [],
+          affectedIds: [],
+          // By the clock of this browser every one of them ran out long ago.
+          result: {
+            quote: { ...quote, id: `q-${++asked}`, expiresAtEpochSecs: 1 },
+          },
+        };
+      throw Object.assign(Error("The data has changed."), { status: 409 });
+    };
+    hub("retail", "commerce.eis.commit_agreement");
+    await runAction();
+    await screen.findByText(/Your quote is €169\.00/);
+    await runAction();
+    await waitFor(() => expect(asked).toBe(2));
+    await screen.findByText(/Your quote is €169\.00/);
+    await runAction();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "“Accept the agreement” was not carried out: The data has changed.",
+    );
+    expect(
+      sent("/store-api/commerce/eis/execute").map(
+        (call) => (call as { args: { quoteId?: string } }).args.quoteId,
+      ),
+    ).toEqual([undefined, "q-1", undefined, "q-2"]);
   });
 
   it("shows why the shop refused an action", async () => {

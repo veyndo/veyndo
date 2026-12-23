@@ -292,9 +292,14 @@ describe("records", () => {
       amounts: [{ kind: "deposit", amount: 250, currency: "EUR" }],
     });
     expect(row!.startsAt).toBeUndefined();
-    expect(recordRows("rentals", records, models, "en-GB", 150)[0]!.late).toBe(
-      false,
-    );
+    // The shop says what time it is; a sandbox can live in another year than this browser.
+    for (const [now, late] of [
+      [150, false],
+      [300, true],
+    ] as const)
+      expect(
+        recordRows("rentals", { ...records, now }, models, "en-GB")[0]!.late,
+      ).toBe(late);
   });
 
   it("states a share with what refunds took back and what the shop calls the order", () => {

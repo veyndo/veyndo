@@ -262,8 +262,8 @@ pub(super) async fn take(
     }
     let known = catalogue::taken(&a.core, &live).await?;
     if let Some(mut there) = arrived_before(&a, offer, &asked, &known).await? {
-        if there.withdrawn && there.used.capability != id {
-            // The same version is offered again, so nothing about it is withdrawn any more.
+        if !there.running && there.used.capability != id {
+            // The same version is offered again, so the record follows the offer that runs.
             let mut tx = a.core.db.begin().await?;
             rows::follow_offer(&mut tx, &live, &there.used.id, &id).await?;
             tx.commit().await?;
