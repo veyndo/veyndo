@@ -72,8 +72,12 @@ export function useDraftStorage(
   const serialized = JSON.stringify({ manifest, environment });
   useEffect(() => {
     // write-effect: debounced autosave of the edited draft (a write, not a read).
-    if (!ready || !edited || snapshots.current.get(manifest.id) === serialized)
+    if (!ready) return;
+    if (!edited || snapshots.current.get(manifest.id) === serialized) {
+      // Nothing is left to save; a save that still runs ends the state itself.
+      if (writing.current !== generation.current) setPending(false);
       return;
+    }
     setPending(true);
     const epoch = generation.current;
     const timer = setTimeout(async () => {
