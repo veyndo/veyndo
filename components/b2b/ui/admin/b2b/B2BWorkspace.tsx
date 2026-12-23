@@ -333,6 +333,26 @@ export default function B2BWorkspace({
                       }
                     />
                   </Field>
+                  <Field label={t("netDays")} hint={t("netDaysHint")}>
+                    <TextInput
+                      type="number"
+                      min={0}
+                      max={365}
+                      value={draft.data.paymentNetDays ?? ""}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          data: {
+                            ...draft.data,
+                            paymentNetDays:
+                              e.target.value === ""
+                                ? undefined
+                                : Number(e.target.value),
+                          },
+                        })
+                      }
+                    />
+                  </Field>
                   <label className="b2b-toggle">
                     <input
                       type="checkbox"

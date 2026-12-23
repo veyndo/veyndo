@@ -1,7 +1,7 @@
 # Independent standard-app runtime uses Rust and PostgreSQL; no Python interpreter in the image.
 FROM rust:1.96-bookworm AS build
 WORKDIR /build
-COPY Cargo.toml Cargo.lock LICENSE ./
+COPY Cargo.toml Cargo.lock LICENSE move-tables.json ./
 # Checked query macros compile from the committed query cache, offline.
 COPY .cargo/ .cargo/
 COPY .sqlx/ .sqlx/

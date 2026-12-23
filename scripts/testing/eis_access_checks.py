@@ -135,10 +135,12 @@ def provision(shop, one, two, wat):
     pin = {"portId": "access.flat", "version": "1.0.0", "runtimeKind": "wasmComponent", "digest": made["evaluator"]["artifactDigest"]}
     people = [(one["principal"], one["id"]), (two["principal"], two["id"]), ("buyer", "guest")]
     verbs = ["reserve_allocation", "request_quote", "commit_agreement", "propose_amendment", "accept_amendment", "submit_attestation"]
+    own = {"id": "m-self", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "active": True}
+    shop.refused("a key without the right to manage the team gives its person a mandate", 403, lambda: shop.http(shop.base, f"{MERCHANT}/setup", {"mandates": [own]}, headers=shop.admin))
     _, setup = shop.http(shop.base, f"{MERCHANT}/setup", {
         "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}]
         + [{"id": pid, "partyRef": party, "displayKind": "customer", "active": True} for pid, party in people],
-        "mandates": [{"id": "m-self", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "active": True}]
+        "mandates": [own]
         + [{"id": f"m-{party}", "principalId": pid, "role": "buyer", "allowedActions": verbs, "active": True} for pid, party in people],
         "pools": [{"id": "pool-access", "owner": "access", "kind": "unit", "resourceId": "seat", "rev": 1, "capacity": 100, "unit": "unit"}],
         "blueprints": [blueprint("access-plan"), blueprint("access-pinned", {"valuation": pin})],
@@ -147,7 +149,7 @@ def provision(shop, one, two, wat):
             {"id": "offer-pinned", "modelLockId": "access-pinned@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1500, "currency": "USD"}, "active": True},
             {"id": "offer-unpriced", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {}, "active": True},
             {"id": "offer-draft", "modelLockId": "access-plan@1.0.0", "offerVersion": 1, "parameters": {"priceMinor": 1700, "currency": "USD"}, "active": False}],
-    }, headers=shop.admin, expected=200)
+    }, headers={"Authorization": f"Bearer {shop.owner}", **shop.public}, expected=200)
     return setup["callerPrincipalId"]
 
 

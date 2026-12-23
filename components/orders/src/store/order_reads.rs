@@ -150,6 +150,18 @@ pub async fn data(a: &State, t: &str, id: &str) -> Result<Value> {
     )
 }
 
+/// Waits for whoever changes the order, before the caller locks something that belongs to it.
+pub async fn hold(tx: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
+    sqlx::query_scalar!(
+        "SELECT id FROM orders WHERE tenant=$1 AND id=$2 FOR KEY SHARE",
+        t,
+        id
+    )
+    .fetch_optional(tx)
+    .await?;
+    Ok(())
+}
+
 /// Appends a flow note to the order activity inside the caller's transaction.
 pub async fn flow_note(
     tx: &mut sqlx::PgConnection,

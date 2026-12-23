@@ -10,7 +10,7 @@ import agreed_terms as base
 from agreed_terms import READING, SUFFIX, check, request, sql
 from testing.app_approval import consent
 from testing.late_service import late_service
-from testing.published_sale import ACCESS, COMMERCE, GOODS, SERVICE, cart_lines, part
+from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, cart_lines, part
 from testing.usage_agreement import bind, publish_tariff
 
 LANGUAGES = ('en', 'de', 'es', 'fr')
@@ -54,6 +54,17 @@ def move(shop, order, kind, state, expected=200, **more):
         'kind': kind, 'state': state, 'revision': revision, 'requestKey': str(uuid.uuid4()), **more}, shop.auth, expected)
 
 
+def withdraw(shop, order, *articles, expected=200):
+    """A buyer withdraws the order, or one piece of each of these articles, and the shop accepts it."""
+    cart = request('/store-api/checkout/cart', {}, shop.public)
+    asked = request('/store-api/legal/requests', {
+        'kind': 'withdrawal', 'name': 'Terms Buyer', 'email': f'buyer-{SUFFIX}@example.test', 'reference': 'as claimed', 'message': 'I withdraw',
+        'requestKey': uuid.uuid4().hex}, {**shop.public, 'sw-context-token': cart['token']})
+    part = {'positions': [{'id': article, 'quantity': 1} for article in articles]} if articles else {}
+    return request(f"/api/merchant/legal/requests/{asked['id']}", {
+        'revision': 1, 'state': 'completed', 'note': 'Checked', 'orderReference': order, **part}, shop.auth, expected, method='PUT')
+
+
 def relations(shop):
     """A part that starts after another waits for it in every order, and the reviewed digest covers that."""
     parts = course_with_goods(shop)
@@ -92,6 +103,126 @@ def relations(shop):
     assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
     check('Goods that arrive before the payment give no access; the payment does')
     in_a_row(shop, parts[1])
+
+
+def withdrawn(shop):
+    """What a buyer keeps of an order after a withdrawal does not wait for what the buyer gave back."""
+    parts = course_with_goods(shop)
+    goods, course = parts[0]['products']['goods-delivery'], parts[1]['products']['digital-unlock']
+    after = [{'kind': 'depends_on', 'from': GOODS, 'to': ACCESS}]
+    seminar = publish(shop, 'seminar', parts, after)
+    read = lambda order: request(f'/api/merchant/orders/{order}', headers=shop.auth)
+    parcels = lambda order: [parcel['state'] for parcel in read(order)['deliveries']]
+    done = lambda order: move(shop, order, 'order', 'in_progress') and move(shop, order, 'order', 'completed')['state']
+
+    # The goods stay in the shop. The parcel still lists the access, and nothing waits for it.
+    order = shop.buy(items(shop, seminar), 'kept-goods', paymentMethodId='bank-transfer')['id']
+    withdraw(shop, order, goods)
+    assert owed(shop, order) == {'physical-goods:goods-delivery': 'satisfied', 'digital-access:digital-unlock': 'ready'}, owed(shop, order)
+    assert right_of(shop, order)['state'] == 'pending' and parcels(order) == ['open', 'withdrawn'], parcels(order)
+    move(shop, order, 'payment', 'paid')
+    assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
+    assert done(order) == 'completed'
+    check('Access that waits for goods starts with the payment once the goods were withdrawn, and the order completes')
+
+    # The goods left: only they come back, and their parcel is over although it lists the access.
+    order = shop.buy(items(shop, seminar), 'goods-back', paymentMethodId='bank-transfer')['id']
+    move(shop, order, 'payment', 'paid')
+    for state in ('shipped', 'delivered'):
+        move(shop, order, 'delivery', state)
+    withdraw(shop, order, goods)
+    move(shop, order, 'return', 'received', returnId=read(order)['returns'][0]['id'])
+    assert parcels(order) == ['returned'], parcels(order)
+    withdraw(shop, order)
+    entry = read(order)['returns'][1]
+    assert (entry['whole'], entry['state'], entry['coming']) == (True, 'received', []) and [row['id'] for row in entry['positions']] == [course], entry
+    order = shop.buy(items(shop, seminar), 'all-back', paymentMethodId='bank-transfer')['id']
+    move(shop, order, 'delivery', 'shipped')
+    withdraw(shop, order)
+    [entry] = read(order)['returns']
+    assert [row['id'] for row in entry['coming']] == [goods], entry
+    check('Only goods come back to the shop; access that was in the same parcel does not')
+
+    # What is left of the order costs nothing, so there is no payment to wait for.
+    gift = [parts[0], part(ACCESS, shop.product(0.0))]
+    order = shop.buy(items(shop, publish(shop, 'gift', gift, after)), 'gift', paymentMethodId='bank-transfer')['id']
+    withdraw(shop, order, goods)
+    assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active', owed(shop, order)
+    assert shop.projection(order)['ledgerAccounts'] and done(order) == 'completed'
+    check('Free access starts when the goods it came with are withdrawn before anybody paid them')
+
+    order = shop.buy(items(shop, publish(shop, 'lesson', parts[1:], [])), 'lesson', paymentMethodId='bank-transfer')['id']
+    move(shop, order, 'payment', 'paid')
+    assert done(order) == 'completed' and parcels(order) == ['open'], parcels(order)
+    check('An order that only gives access completes without a parcel')
+
+
+def over(shop):
+    """The lists of the shop offer no step that an order that is over refuses."""
+    request(COMMERCE + 'capacity/pools', {'resourceKey': 'tent', 'totalCapacity': 3, 'unit': 'slot'}, shop.auth)
+    listed = lambda kind, order: request(f'{COMMERCE}records/{kind}?order={order}', headers=shop.auth)['elements'][0]
+    steps = lambda kind, order: [action['id'] for action in listed(kind, order)['actions']]
+    sku = shop.product(30.0)
+
+    def lend(label):
+        order = shop.buy([{'referencedId': sku, 'quantity': 1}], label, paymentMethodId='bank-transfer')['id']
+        move(shop, order, 'payment', 'paid')
+        request(COMMERCE + 'rentals', {'orderId': order, 'resourceKey': 'tent', 'depositMinor': 0}, shop.auth)
+        request(COMMERCE + 'entitlements', {'orderId': order, 'subjectId': 'camp', 'holderId': order, 'paid': True}, shop.auth)
+        assert steps('rentals', order) == ['handover'] and steps('entitlements', order) == ['redeem', 'renew', 'suspend', 'revoke']
+        return order
+
+    running, cancelled, given_back = (lend(label) for label in ('running', 'cancelled', 'given-back'))
+    move(shop, cancelled, 'payment', 'refunded', amountMinor=request(f'/api/merchant/orders/{cancelled}', headers=shop.auth)['totalMinor'])
+    move(shop, cancelled, 'order', 'cancelled')
+    withdraw(shop, given_back)
+    for order in (cancelled, given_back):
+        rental = listed('rentals', order)
+        assert rental['state'] == 'reserved' and rental['actions'] == [], rental
+        asked = {'id': rental['id'], 'action': 'handover', 'revision': rental['revision']}
+        assert 'terminalOrder' in json.dumps(request(COMMERCE + 'rentals/transition', asked, shop.auth, 409))
+    right = listed('entitlements', cancelled)
+    assert right['state'] == 'revoked' and steps('entitlements', cancelled) == [], right
+    for action in ('redeem', 'renew'):
+        request(COMMERCE + 'entitlements/transition', {'id': right['id'], 'action': action, 'revision': right['revision']}, shop.auth, 409)
+    assert steps('rentals', running) == ['handover']
+    check('The lists offer no handover for an order that was cancelled or withdrawn, and its access has ended')
+
+
+def deposits(shop, order):
+    """What the books of the shop say about the deposits of an order."""
+    return json.loads(sql(f"""SELECT jsonb_object_agg(kind,balance) FROM (SELECT c.account_kind AS kind,sum(e.debit_minor-e.credit_minor) AS balance
+        FROM kernel_ledger_entries e JOIN kernel_ledger_accounts c ON c.tenant=e.tenant AND c.id=e.account_id
+        WHERE e.tenant='{shop.tenant}' AND c.id LIKE 'acct:deposit_%:{order}:%' GROUP BY c.account_kind) books"""))
+
+
+def lent_out(shop):
+    """An order of a composed model ends only after what it lent is back."""
+    request(COMMERCE + 'capacity/pools', {'resourceKey': 'canoe', 'totalCapacity': 2, 'unit': 'slot'}, shop.auth)
+    trip = publish(shop, 'trip', [part(GOODS, shop.product(25.0)), part(LOAN, shop.product(30.0), 'canoe')], [])
+    window = (int(time.time()) + 86400, int(time.time()) + 2 * 86400)
+    booked = lambda buyer: cart_lines(request, buyer, shop.tenant, trip, window)
+    rental = lambda order: request(f'{COMMERCE}records/rentals?order={order}', headers=shop.auth)['elements'][0]
+    step = lambda order, action: request(COMMERCE + 'rentals/transition', {'id': rental(order)['id'], 'action': action, 'revision': rental(order)['revision']}, shop.auth)
+    for label, end in (('trip-cancelled', lambda order, expected: move(shop, order, 'order', 'cancelled', expected)),
+                       ('trip-withdrawn', lambda order, expected: withdraw(shop, order, expected=expected))):
+        order = shop.buy(booked, label, paymentMethodId='bank-transfer')['id']
+        step(order, 'handover')
+        before = owed(shop, order)
+        assert 'returnFirst' in json.dumps(end(order, 409)) and owed(shop, order) == before, before
+        assert before['rental:asset-loan'] == 'ready' and rental(order)['state'] == 'handed_over'
+        step(order, 'return_clean')
+        end(order, 200)
+        assert set(owed(shop, order).values()) == {'cancelled'} and request(f'/api/merchant/orders/{order}', headers=shop.auth)['state'] == 'cancelled'
+    check('An order of a composed model is neither cancelled nor withdrawn while the buyer has what it lent')
+    goods = [{'referencedId': shop.product(25.0), 'quantity': 1}]
+    for label, end in (('deposit-cancelled', lambda order: move(shop, order, 'order', 'cancelled')), ('deposit-withdrawn', lambda order: withdraw(shop, order))):
+        order = shop.buy(goods, label, paymentMethodId='bank-transfer')['id']
+        request(COMMERCE + 'rentals', {'orderId': order, 'resourceKey': 'canoe', 'depositMinor': 5000}, shop.auth)
+        assert deposits(shop, order) == {'deposit_held': 5000, 'deposit_owed': -5000}
+        end(order)
+        assert deposits(shop, order) == {'deposit_held': 0, 'deposit_owed': 0}, deposits(shop, order)
+    check('The deposit of a rental that never left is given back with the end of its order')
 
 
 def right_of(shop, order, subject=''):
@@ -415,6 +546,9 @@ def main():
     try:
         shop = base.Shop('owed')
         relations(shop)
+        withdrawn(shop)
+        over(shop)
+        lent_out(shop)
         open_steps(shop)
         lent_goods(shop)
         used_and_late(shop)

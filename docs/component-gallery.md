@@ -527,6 +527,7 @@ a.vy-button {
 .vy-stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .vy-stack[data-direction="row"] {
   flex-direction: row;
@@ -1104,6 +1105,10 @@ a.vy-button {
   color: var(--vy-color-text);
   font-weight: var(--vy-font-weight-medium);
 }
+.vy-sf-badge-late {
+  border-color: var(--vy-color-danger);
+  color: var(--vy-color-danger);
+}
 .vy-sf-orders-empty {
   padding: var(--vy-space-10) var(--vy-space-5);
   border: 1px dashed var(--vy-color-border);
@@ -1262,6 +1267,13 @@ a.vy-button {
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
 }
+.vy-sf-surface {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vy-space-6);
+}
+.vy-sf-directory,
 .vy-sf-offer-flow {
   display: grid;
   gap: var(--vy-space-4);
@@ -2775,6 +2787,76 @@ Customer access passes, quota counters and current entitlement lifecycle states.
 
 </details>
 
+## RecordList
+
+What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts.
+
+**Kind** pattern · **Source** `kit/storefront#record-list` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `kind` | "rentals" \| "bookings" \| "agreements" \| "payouts" | yes |  |
+| `heading` | string | no |  |
+| `records` (host data) | object[] | yes |  |
+| `more` (host data) | boolean | no |  |
+
+- Event `open`: The reader opened the order of a record.
+- Accessibility: role `region`; Each kind is its own named region; a long list grows with a button that states how many records there are.
+
+### RecordList: a rental that is overdue with its deposit
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Rentals and returns" data-records="rentals"><div class="vy-sf-entitlements-head"><h3>Rentals and returns</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="handed_over"><div><strong>Studio desk A</strong><small>Due back 1 Aug 2026, 18:00 · Order 10042</small><small>Deposit: €50.00</small></div><span class="vy-sf-badge vy-sf-badge-late">Overdue</span></li></ul></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Mieten und Rückgaben" data-records="rentals"><div class="vy-sf-entitlements-head"><h3>Mieten und Rückgaben</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="handed_over"><div><strong>Studio-Arbeitsplatz A</strong><small>Zurück bis 01.08.2026, 18:00 · Bestellung 10042</small><small>Kaution: 50,00 €</small></div><span class="vy-sf-badge vy-sf-badge-late">Überfällig</span></li></ul></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "RecordList",
+    "props": {
+      "kind": "rentals",
+      "records": {
+        "path": "/rentals/records"
+      },
+      "more": {
+        "path": "/rentals/more"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+### RecordList: a partner share that is still to be paid out
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Payouts" data-records="payouts"><div class="vy-sf-entitlements-head"><h3>Payouts</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="open"><div><strong>ACME GmbH</strong><small>Sells or delivers · Since 1 Aug 2026, 18:00 · Order 10042</small><small>Your share: €72.50</small></div><span class="vy-sf-badge">Not paid out yet</span></li></ul><p>Older entries are not shown here.</p></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Auszahlungen" data-records="payouts"><div class="vy-sf-entitlements-head"><h3>Auszahlungen</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="open"><div><strong>ACME GmbH</strong><small>Verkauft oder liefert · Seit 01.08.2026, 18:00 · Bestellung 10042</small><small>Dein Anteil: 72,50 €</small></div><span class="vy-sf-badge">Noch nicht ausgezahlt</span></li></ul><p>Ältere Einträge stehen hier nicht.</p></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "RecordList",
+    "props": {
+      "kind": "payouts",
+      "records": {
+        "path": "/payouts/records"
+      },
+      "more": {
+        "path": "/payouts/more"
+      }
+    }
+  }
+}
+```
+
+</details>
+
 ## UsageMeter
 
 Verified metered consumption readout with free quota allowance and rated charge.
@@ -2796,7 +2878,7 @@ Verified metered consumption readout with free quota allowance and rated charge.
 
 ### UsageMeter: rated period
 
-<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Smart meter telemetry"><span class="vy-sf-kicker">Metered consumption · Period: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Smart meter telemetry</h3><small>Included allowance: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>€24.50</span></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Messdienst-Telemetrie"><span class="vy-sf-kicker">Verbrauchsabrechnung · Zeitraum: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Messdienst-Telemetrie</h3><small>Freikontingent: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>24,50 €</span></div></div></section></div></div></div></div>
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Metered consumption: Smart meter telemetry"><span class="vy-sf-kicker">Metered consumption · Period: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Smart meter telemetry</h3><small>Included allowance: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>€24.50</span></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Verbrauchsabrechnung: Messdienst-Telemetrie"><span class="vy-sf-kicker">Verbrauchsabrechnung · Zeitraum: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Messdienst-Telemetrie</h3><small>Freikontingent: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>24,50 €</span></div></div></section></div></div></div></div>
 
 <details><summary>Document</summary>
 

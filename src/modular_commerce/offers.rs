@@ -1,6 +1,6 @@
 //! What the signed-in member can do with a record right now: the operation, the arguments the record fixes and the values left to ask for.
 //! An offer exists only when the record's state allows the step and the member holds the operation's right.
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use veyndo_core::uid;
@@ -134,6 +134,16 @@ impl<'a> Offers<'a> {
         self
     }
 
+    /// Names what the step just added is about. Without the right for it there is no step to name.
+    fn about(mut self, subject: Option<String>) -> Self {
+        if let Some(last) = self.list.last_mut()
+            && subject.is_some()
+        {
+            last.subject = subject;
+        }
+        self
+    }
+
     pub(super) fn list(self) -> Vec<Offer> {
         self.list
     }
@@ -142,7 +152,7 @@ impl<'a> Offers<'a> {
 pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
     let mut offers = Offers::new(member);
     for step in RENTAL_STEPS {
-        if rental_after(&row.state, step).is_none() {
+        if rental_after(&row.state, step).is_none() || (step == "handover" && row.is_over()) {
             continue;
         }
         let fields = match step {
@@ -165,14 +175,19 @@ pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
     offers.list()
 }
 
-pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Offer> {
+/// `now` is the time of the shop: an access right that is over cannot be used.
+pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord, now: i64) -> Vec<Offer> {
     let mut offers = Offers::new(member);
-    let now = chrono::Utc::now().timestamp();
     for step in ACCESS_STEPS {
         let usable = has_use_left(row.used_count, row.max_uses)
             && is_valid_at(row.valid_from, row.valid_until, now);
         let locked = matches!(step, "activate" | "renew") && !row.unlocked();
-        if access_after(&row.state, step).is_none() || locked || (step == "redeem" && !usable) {
+        let ended = matches!(step, "activate" | "redeem") && row.is_over();
+        if access_after(&row.state, step).is_none()
+            || locked
+            || ended
+            || (step == "redeem" && !usable)
+        {
             continue;
         }
         let fields = if step == "renew" {
@@ -291,20 +306,38 @@ pub(super) fn settle(
         .list()
 }
 
-/// `event` names the reading of this offer, so sending it twice counts once. The agreement states what a period costs,
-/// so closing one asks for nothing, and a period no agreement prices only takes readings.
+/// What one source counted in one unit of a period.
+#[derive(Deserialize)]
+struct Meter {
+    source: String,
+    unit: String,
+}
+
+/// `event` names the reading of an offer, so sending it twice counts once. A period with several meters takes a reading
+/// for each. The agreement states what a period costs, so closing one asks for nothing, and a period no agreement prices
+/// only takes readings.
 pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec<Offer> {
-    let offers = Offers::new(member);
-    let Some(unit) = row.meter_unit.as_deref().filter(|_| row.state == "open") else {
+    let mut offers = Offers::new(member);
+    let meters: Vec<Meter> = serde_json::from_value(row.meters.clone()).unwrap_or_default();
+    if row.state != "open" || meters.is_empty() {
         return offers.list();
-    };
-    let source = row.source.as_deref().unwrap_or(STUDIO);
-    let offers = offers.add(
-        "read",
-        "commerce.metering.record",
-        &json!({"subscriptionId": row.subscription_id, "periodKey": row.period_key, "meterUnit": unit, "externalEventId": event, "source": source}),
-        vec![Field::new("quantity", Entry::Count).from(0)],
-    );
+    }
+    let several = meters.len() > 1;
+    for (number, meter) in meters.iter().enumerate() {
+        let event = if several {
+            format!("{event}-{number}")
+        } else {
+            event.to_string()
+        };
+        offers = offers
+            .add(
+                "read",
+                "commerce.metering.record",
+                &json!({"subscriptionId": row.subscription_id, "periodKey": row.period_key, "meterUnit": meter.unit, "externalEventId": event, "source": meter.source}),
+                vec![Field::new("quantity", Entry::Count).from(0)],
+            )
+            .about(several.then(|| format!("{} · {}", meter.unit, meter.source)));
+    }
     if !row.priced {
         return offers.list();
     }
@@ -323,11 +356,11 @@ pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec
 #[serde(rename_all = "camelCase")]
 pub(super) struct Share {
     pub(super) party_id: String,
-    role: String,
-    share_minor: i64,
+    pub(super) role: String,
+    pub(super) share_minor: i64,
     /// What refunds took back from this share.
-    refunded_minor: i64,
-    released: bool,
+    pub(super) refunded_minor: i64,
+    pub(super) released: bool,
     pub(super) actions: Vec<Offer>,
 }
 

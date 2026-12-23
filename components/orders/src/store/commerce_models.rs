@@ -1,11 +1,12 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
-use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, rental_after};
+use crate::domain::record_steps::{
+    access_after, has_use_left, is_valid_at, rental_after, time_from_start,
+};
 use crate::types::events::{EntitlementChanged, ModelCompiled, RentalMoved};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict, economic_time};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -356,14 +357,21 @@ pub async fn lock_entitlement_state(
     .ok_or_else(|| bad("Unknown entitlement"))
 }
 
+/// An access right that has not started, with the revision a change of it names.
+pub struct WaitingAccess {
+    pub id: String,
+    pub revision: i64,
+}
+
 /// The access rights of an order that have not started, locked for the step that follows.
 pub async fn lock_waiting_access(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
-) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT id FROM order_entitlements WHERE tenant=$1 AND order_id=$2 AND state='pending' ORDER BY id FOR UPDATE",
+) -> Result<Vec<WaitingAccess>> {
+    Ok(sqlx::query_as!(
+        WaitingAccess,
+        "SELECT id, revision FROM order_entitlements WHERE tenant=$1 AND order_id=$2 AND state='pending' ORDER BY id FOR UPDATE",
         tenant,
         order_id
     )
@@ -371,26 +379,15 @@ pub async fn lock_waiting_access(
     .await?)
 }
 
-/// Start an access right that waited. A right for a number of days starts with its activation.
-pub async fn activate_waiting(
-    tx: &mut PgConnection,
-    tenant: &str,
-    id: &str,
-) -> Result<StoredEntitlement> {
-    Ok(sqlx::query_as!(
-        StoredEntitlement,
-        r#"UPDATE order_entitlements
-           SET state='active', revision=revision+1,
-               valid_until = valid_until + greatest(0, $3::bigint - valid_from),
-               valid_from = greatest(valid_from, $3::bigint)
-           WHERE tenant=$1 AND id=$2 AND state='pending'
-           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
-        tenant,
-        id,
-        Utc::now().timestamp()
-    )
-    .fetch_one(tx)
-    .await?)
+/// What a step does to the time of an access right.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessTime {
+    /// The dates stay as they are.
+    Stays,
+    /// The right lasts as long as agreed, from now on.
+    FromNow,
+    /// A renewal states the new end; without one the end stays.
+    Until(Option<i64>),
 }
 
 /// Transition entitlement state (`activate`, `redeem`, `suspend`, `revoke`, `renew`) with optimistic revision CAS.
@@ -400,7 +397,7 @@ pub async fn transition_entitlement(
     id: &str,
     action: &str,
     revision: i64,
-    new_valid_until: Option<i64>,
+    time: AccessTime,
 ) -> Result<StoredEntitlement> {
     let cur = sqlx::query_as!(
         StoredEntitlement,
@@ -418,23 +415,28 @@ pub async fn transition_entitlement(
     }
     let next_state = access_after(&cur.state, action)
         .ok_or_else(|| conflict("Invalid entitlement state transition"))?;
-    let (mut next_uses, mut next_until) = (cur.used_count, cur.valid_until);
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
+    let mut next_uses = cur.used_count;
     match action {
-        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, Utc::now().timestamp()) => {
+        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, now) => {
             return Err(conflict("Entitlement is not active at this time"));
         }
         "redeem" if !has_use_left(cur.used_count, cur.max_uses) => {
             return Err(conflict("Entitlement redemption quota exhausted"));
         }
         "redeem" => next_uses += 1,
-        "renew" => next_until = new_valid_until.or(cur.valid_until),
         _ => {}
     }
+    let (from, until) = match time {
+        AccessTime::Stays => (cur.valid_from, cur.valid_until),
+        AccessTime::FromNow => time_from_start(cur.valid_from, cur.valid_until, now),
+        AccessTime::Until(end) => (cur.valid_from, end.or(cur.valid_until)),
+    };
 
     let changed = sqlx::query_as!(
         StoredEntitlement,
         r#"UPDATE order_entitlements
-           SET state=$4, used_count=$5, valid_until=$6, revision=revision+1
+           SET state=$4, used_count=$5, valid_from=$6, valid_until=$7, revision=revision+1
            WHERE tenant=$1 AND id=$2 AND revision=$3
            RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
         tenant,
@@ -442,7 +444,8 @@ pub async fn transition_entitlement(
         revision,
         next_state,
         next_uses,
-        next_until
+        from,
+        until
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -450,13 +453,13 @@ pub async fn transition_entitlement(
     Ok(changed)
 }
 
-/// Takes back every access right of an order whose contract was withdrawn; the ones it changed.
+/// Takes back every access right of an order that is over; the ones it changed.
 pub async fn revoke_entitlements_of_order(
     tx: &mut PgConnection,
     tenant: &str,
     order: &str,
 ) -> Result<Vec<StoredEntitlement>> {
-    Ok(sqlx::query_as!(
+    let revoked = sqlx::query_as!(
         StoredEntitlement,
         r#"UPDATE order_entitlements SET state='revoked', revision=revision+1
            WHERE tenant=$1 AND order_id=$2 AND state<>'revoked'
@@ -464,8 +467,12 @@ pub async fn revoke_entitlements_of_order(
         tenant,
         order
     )
-    .fetch_all(tx)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?;
+    for right in &revoked {
+        entitlement_changed(&mut *tx, tenant, right, "revoke").await?;
+    }
+    Ok(revoked)
 }
 
 pub async fn list_entitlements_for_holder(
@@ -511,7 +518,7 @@ pub async fn list_entitlements_for_customer(
     Ok(sqlx::query_as!(
         OwnedEntitlement,
         r#"SELECT e.id, e.order_id, e.subject_id,
-                  CASE WHEN e.state='active' AND e.valid_until <= extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS "state!",
+                  CASE WHEN e.state='active' AND e.valid_until <= extract(epoch FROM economic_now())::bigint THEN 'expired' ELSE e.state END AS "state!",
                   e.valid_from, e.valid_until, e.max_uses, e.used_count
            FROM order_entitlements e
            WHERE e.tenant=$1 AND (
@@ -629,6 +636,21 @@ pub async fn create_rental(
         deposit_captured_minor: 0,
         revision: 1,
     })
+}
+
+/// The order a rental belongs to.
+pub async fn order_of_rental(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT order_id FROM order_rentals WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?)
 }
 
 /// Advance rental lifecycle (`handover`, `return_clean`, `claim_damage`, `close`) with revision CAS.

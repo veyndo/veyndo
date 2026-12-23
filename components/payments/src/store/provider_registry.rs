@@ -158,6 +158,7 @@ pub async fn install_methods(
             provider: Some(m.id.clone()),
             provider_method: Some(method.id.clone()),
             capture_mode: None,
+            net_days: None,
         });
     }
     validate(&s, &conditions)?;

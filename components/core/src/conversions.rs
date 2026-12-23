@@ -9,6 +9,15 @@ impl From<sqlx::Error> for Error {
                 "Database capacity busy; retry later".into(),
             );
         }
+        // The shop moves to another installation: nobody writes here, and a provider that calls has to come back later.
+        if let sqlx::Error::Database(ref d) = e
+            && d.code().as_deref() == Some("VM001")
+        {
+            return Error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "This shop is moving to another installation; nothing was changed".into(),
+            );
+        }
         if let sqlx::Error::Database(ref d) = e
             && d.constraint()
                 .is_some_and(|c| c.starts_with("app_storage_usage_") && c.ends_with("_check"))

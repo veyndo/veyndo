@@ -1146,6 +1146,61 @@ export interface OperationOutputs {
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.scenario.year": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.plan": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.evidence": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.compare": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.clock.set": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.apps.search": {
     id?: string;
     items?: Array<JsonValue>;
@@ -1653,6 +1708,48 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "studio.workspace.save": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.views": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.sources": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.preview": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.save": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.delete": {
     document?: JsonValue;
     id?: string;
     items?: Array<JsonValue>;

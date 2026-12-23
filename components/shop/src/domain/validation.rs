@@ -3,7 +3,7 @@ use crate::domain::customer_groups::validate_groups;
 use crate::domain::geography;
 use crate::domain::tax_rules;
 use crate::types::legal;
-use crate::types::settings::{BusinessModelRef, Settings};
+use crate::types::settings::{BusinessModelRef, MAX_NET_DAYS, Settings};
 use serde_json::Value;
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::localized::{valid_locale_key, validate_texts};
@@ -159,6 +159,14 @@ pub fn validate(s: &Settings, conditions: Conditions<'_>) -> Result<()> {
         {
             return Err(bad("Unsupported payment mode"));
         }
+        // Whoever pays now, or through a provider that sets its own date, has no payment term of the shop.
+        if v.net_days
+            .is_some_and(|days| v.mode != "manual" || !(1..=MAX_NET_DAYS).contains(&days))
+        {
+            return Err(bad(
+                "A payment term is 1 to 365 days and belongs to a payment method the shop confirms itself",
+            ));
+        }
     }
     Ok(())
 }
@@ -200,6 +208,21 @@ mod tests {
         assert!(!s.payments[0].available_in("ES"));
         s.payments[0].countries.clear();
         assert!(s.payments[0].available_in("ES"));
+    }
+    #[test]
+    fn a_payment_term_belongs_to_a_method_the_shop_confirms_itself() {
+        let with = |mode: &str, days: Option<u16>| {
+            let mut s = template();
+            let method = s.payments.iter_mut().find(|p| p.mode != "app").unwrap();
+            (method.mode, method.net_days) = (mode.into(), days);
+            validate_config(&s)
+        };
+        for days in [None, Some(1), Some(30), Some(365)] {
+            assert!(with("manual", days).is_ok(), "{days:?}");
+        }
+        assert!(with("manual", Some(0)).is_err());
+        assert!(with("manual", Some(366)).is_err());
+        assert!(with("simulated", Some(30)).is_err());
     }
     #[test]
     fn active_business_models_are_distinct_bounded_references() {

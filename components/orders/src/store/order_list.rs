@@ -137,15 +137,20 @@ pub async fn rows(
     if !c.delivery_state.is_empty() {
         q.push(" AND EXISTS(SELECT 1 FROM jsonb_array_elements(o.data->'deliveries') d WHERE d->>'state'=").push_bind(c.delivery_state.clone()).push(")");
     }
+    let zone = if c.zone.is_empty() { "UTC" } else { &c.zone };
     if let Some(from) = &c.from {
-        q.push(" AND o.created_at>=")
-            .push_bind(format!("{from}T00:00:00Z"))
-            .push("::timestamptz");
+        q.push(" AND o.created_at>=(")
+            .push_bind(from.clone())
+            .push("::timestamp AT TIME ZONE ")
+            .push_bind(zone.to_owned())
+            .push(")");
     }
     if let Some(to) = &c.to {
-        q.push(" AND o.created_at<(")
-            .push_bind(format!("{to}T00:00:00Z"))
-            .push("::timestamptz+interval '1 day')");
+        q.push(" AND o.created_at<((")
+            .push_bind(to.clone())
+            .push("::timestamp+interval '1 day') AT TIME ZONE ")
+            .push_bind(zone.to_owned())
+            .push(")");
     }
     extensions(&mut q);
     q.push(format!(

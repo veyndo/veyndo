@@ -20,6 +20,7 @@ locale and data, and receive buyer intents as callbacks (`onAddToCart`,
 - [`CartSummary.tsx`](CartSummary.tsx): Priced cart lines with quantity controls, discounts, taxes, totals and delivery window from the server cart.
 - [`CheckoutSteps.tsx`](CheckoutSteps.tsx): Checkout progress; never implies a confirmed payment.
 - [`OfferBundle.tsx`](OfferBundle.tsx), [`CapacitySlot.tsx`](CapacitySlot.tsx), [`EntitlementList.tsx`](EntitlementList.tsx), [`UsageMeter.tsx`](UsageMeter.tsx): The four parts of a published offer; hosts pass live data from [`shared/commerce`](../../shared/commerce/README.md).
+- [`RecordList.tsx`](RecordList.tsx): Rentals, bookings, contracts or payouts with their state, time and amounts; accounts, portals and agents show the same rows.
 - [`AccountOverview.tsx`](AccountOverview.tsx): The account home (greeting, counts, recent orders) and the order list part.
 - [`elements.tsx`](elements.tsx): `registerPartElements` defines `<veyndo-<id>>` web elements that validate their `props` attribute, upgrade server-rendered fallback markup (islands) and emit `veyndo:add-to-cart`, `veyndo:checkout`, `veyndo:quantity` and `veyndo:open` events.
 - [`PartForm.tsx`](PartForm.tsx): The Visual Builder form of a part's configuration, generated from its configuration JSON Schema; hosts supply localized labels and pickers for special formats such as `product-id`.
@@ -40,7 +41,7 @@ Prices, stock and totals always come from the server; parts only show them.
   translate shop data and keep navigation, app slots and cart rules; the storefront
   theme styles the kit classes. The chat purchase review (`ConversationPurchase`)
   stays its own explicit confirm flow, and B2B quote lines belong to the B2B owner.
-- **Site builder.** Pages place the product card, the buy box and the four offer parts as
+- **Site builder.** Pages place the product card, the buy box , the four offer parts and the record list as
   `kind: "part"` blocks (see `extensions/apps/site-builder/README.md`); the inspector is
   `PartForm`, and Rust validates the stored configuration against the schema
   generated from these contracts.
@@ -79,13 +80,13 @@ Prices, stock and totals always come from the server; parts only show them.
   | `capacity-slot`    | `commerce.capacity.reserve`, `eis.reserve_allocation`, `commerce.records.list` of pools and reservations                       | Booked windows per resource, or how much of a pool is free now                                                      |
   | `entitlement-list` | `commerce.entitlements.grant`, `commerce.entitlements.transition`, `commerce.records.list` of entitlements                     | Rights per holder with their state and use                                                                          |
   | `usage-meter`      | `commerce.metering.record`, `commerce.metering.rate`, `eis.close_billing_period`, `commerce.records.list` of usage             | Counted units, the included quota and the charge once the period is rated                                           |
+  | `record-list`      | `commerce.records.list` of rentals, agreements and splits                                                                      | Rentals with due date and deposit, contracts with open promises, and each partner's share with its payout           |
   | `commerce-flow`    | `commerce.tasks.plan`                                                                                                          | The steps of an offer with the names of their actions                                                               |
 
   A number the answer does not state is left out, so an offer whose price a product
   decides shows no price here. A control appears only when the shop has a page for
-  it: published offers open their page in the shop. Splits, rentals, the ledger and
-  attestations have no kit part and are not linked; a list of rentals, splits or
-  agreements says that it cannot be shown. `frontend/tests/unit/business-tool-views.json`
+  it: published offers open their page in the shop. The ledger and attestations have no
+  kit part and are not linked. `frontend/tests/unit/business-tool-views.json`
   holds one case per tool for the server test and the view test.
 
 ## Verification

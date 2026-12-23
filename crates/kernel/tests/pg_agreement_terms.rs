@@ -12,6 +12,7 @@ use veyndo_kernel::eis::{
 };
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::principal::Principal;
+use veyndo_kernel::replay::EntityKind;
 use veyndo_kernel::store::{Acceptance, PeriodClose, PeriodSide, PgKernelStore};
 use veyndo_kernel::terms::{PositionPrice, TermsChange};
 use veyndo_kernel::traits::{
@@ -326,6 +327,22 @@ impl Shop {
         tx.commit().await.map_err(|e| e.to_string())
     }
 
+    /// Change a row past the guards of the database, which only its owner can.
+    async fn tamper(&self, sql: &'static str, key: &str) {
+        let mut tx = self.begin().await;
+        sqlx::query("SET LOCAL session_replication_role = replica")
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        sqlx::query(sql)
+            .bind(&self.tenant)
+            .bind(key)
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    }
+
     /// Turn an agreement into one an earlier release committed, which stored no terms.
     async fn forget_terms(&self, agreement: &str) {
         let mut tx = self.begin().await;
@@ -500,8 +517,67 @@ async fn an_accepted_amendment_changes_later_periods_only() {
         .await
         .is_err()
     );
-    let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
-    assert!(report.matches, "{:?}", report.differences);
+    // Both changes are in the history, for the shop and for the agreement alone.
+    let mut tx = shop.begin().await;
+    let scoped = PgKernelStore::replay_in_conn(&mut tx, &shop.tenant, Some(&agreement))
+        .await
+        .unwrap();
+    drop(tx);
+    let whole = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    for report in [&scoped, &whole] {
+        assert!(report.matches, "{:?}", report.differences);
+        let terms = report.tables[&EntityKind::AgreementTerms];
+        assert_eq!((terms.stored, terms.rebuilt, terms.equal), (2, 2, 2));
+    }
+    // Terms changed or removed behind the kernel are named by their amendment.
+    shop.tamper(
+        "UPDATE kernel_agreement_terms SET terms = terms || '{\"taxBasis\":\"none\"}' WHERE tenant = $1 AND amendment_id = $2",
+        &next,
+    )
+    .await;
+    let found = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    let [changed] = found.differences.as_slice() else {
+        panic!("{:?}", found.differences)
+    };
+    assert_eq!(
+        (
+            changed.entity_kind,
+            changed.entity_id.as_str(),
+            changed.field.as_deref()
+        ),
+        (EntityKind::AgreementTerms, next.as_str(), Some("terms"))
+    );
+    shop.tamper(
+        "DELETE FROM kernel_agreement_terms WHERE tenant = $1 AND amendment_id = $2",
+        &next,
+    )
+    .await;
+    let found = shop.store.replay_tenant(&shop.tenant).await.unwrap();
+    assert_eq!(found.differences[0].reason, "missing_row");
+}
+
+/// While the clock of a sandbox stands still, a change is in force a moment later than that clock shows. What begins after
+/// the change still counts by its terms, and what began before it does not.
+#[tokio::test]
+async fn a_period_begun_after_a_change_has_its_terms_while_the_clock_stands_still() {
+    let shop = Shop::open("terms-still").await;
+    let rule = ReferenceLinearValuation::new("eval.linear", "1.0.0");
+    shop.publish(1, tariff(7)).await;
+    let agreement = shop.commit(1, &rule).await;
+    shop.meter(&agreement, "trip-1", 100).await;
+    let amendment = shop.propose(&agreement).await;
+    assert_eq!(
+        shop.amend(&agreement, &amendment, new_price(5), true).await,
+        Ok(1)
+    );
+    shop.tamper(
+        "UPDATE kernel_agreement_terms SET effective_from = now() + interval '1 hour' WHERE tenant = $1 AND amendment_id = $2",
+        &amendment,
+    )
+    .await;
+    shop.meter(&agreement, "trip-2", 100).await;
+    assert_eq!(shop.close(&agreement, "trip-1").await, Ok(700));
+    assert_eq!(shop.close(&agreement, "trip-2").await, Ok(500));
 }
 
 /// An agreement from before terms existed stays readable; its periods close after one amendment fixed the tariff.

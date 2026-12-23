@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"due!\", extract(epoch FROM economic_now() - min(close_at))::bigint AS \"oldest?\",\n                  count(*) FILTER (WHERE attempts >= 3) AS \"failing!\",\n                  (array_agg(last_error ORDER BY close_at) FILTER (WHERE last_error IS NOT NULL))[1] AS \"error?\"\n           FROM kernel_billing_schedule WHERE close_at <= economic_now()\n             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) AND public.veyndo_shop_open(tenant) ELSE tenant = $1 END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "oldest?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "failing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "error?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b41c94e139bbd730f7436618a18d62342fce3af839cf868ecca121dd8fbd6cf7"
+}

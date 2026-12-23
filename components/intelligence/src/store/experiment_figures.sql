@@ -1,7 +1,7 @@
 -- What the orders of an experiment's groups show, or of every order of a channel since a publication ($3 with $4).
 -- One order per cart and one payment per order; amounts are minor units of the goal's currency ($5). $6 reads a private sandbox.
 WITH placed AS (
- SELECT x.arm,o.id,o.data FROM intelligence_assignments x JOIN orders o ON o.tenant=x.tenant AND o.cart_id=x.cart_id AND o.created_at>=x.created_at
+ SELECT x.arm,o.id,o.data FROM intelligence_assignments x JOIN orders o ON o.tenant=x.tenant AND o.cart_id=x.cart_id AND (keeps_own_time(o.tenant) OR o.created_at>=x.created_at)
  WHERE x.tenant=$1 AND x.experiment_id=$2
  UNION ALL
  SELECT 1,o.id,o.data FROM orders o

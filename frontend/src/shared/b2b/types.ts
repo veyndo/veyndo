@@ -8,6 +8,8 @@ export type Company = {
     active: boolean;
     vatId: string;
     externalId?: string;
+    /** The payment term agreed with the company, in days after the order; 0 means with the order. */
+    paymentNetDays?: number;
   };
 };
 export type Unit = {
@@ -34,6 +36,7 @@ export const memberPermissions = [
   "lists",
   "quotes",
   "companyOrders",
+  "payouts",
 ] as const;
 export type Member = {
   unitId: string;

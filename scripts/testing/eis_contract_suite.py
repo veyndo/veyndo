@@ -294,6 +294,11 @@ def register_tenant_and_key(base, name_prefix, permissions=None):
     return tenant, token, api_key, hdrs
 
 
+def owner(tenant, token):
+    """The headers of the person who runs the shop. Only they give their own access, and the keys that act as them, a mandate."""
+    return {"Authorization": f"Bearer {token}", "x-tenant": tenant}
+
+
 def register_buyer(base, tenant, admin):
     """A signed-in customer with a buyer mandate: their session headers and kernel principal."""
     address = {"firstName": "Contract", "lastName": "Buyer", "name": "Contract Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
@@ -351,7 +356,7 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
     assert len(k_mcp["result"]["tools"]) >= 14
 
     # 2. Tenant setup + restricted key test
-    tenant, _, api_key, hdrs = register_tenant_and_key(base, "g3zero")
+    tenant, token, api_key, hdrs = register_tenant_and_key(base, "g3zero")
     _, _, _, ro_cat_hdrs = register_tenant_and_key(base, "g3ro", permissions=["catalog.read"])
     ro_cat_hdrs = {**ro_cat_hdrs, "x-tenant": tenant}
 
@@ -423,7 +428,7 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
             {"id": "offer-g3", "modelLockId": "g3-dag-check@1.0.0", "offerVersion": 1, "parameters": {"baseMinor": 1500}, "active": True}
         ],
     }
-    http_req(base, "/api/merchant/commerce/eis/setup", setup_body, headers=hdrs, expected=200)
+    http_req(base, "/api/merchant/commerce/eis/setup", setup_body, headers=owner(tenant, token), expected=200)
 
     # RBAC check: catalog-only key rejected before any DB write
     http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reserve_allocation", "args": {"poolId": "pool-g3", "quantity": 1, "ttlSeconds": 60}}, headers={**ro_cat_hdrs, "Idempotency-Key": "ro-deny"}, expected=403)
@@ -577,8 +582,8 @@ def check_cross_channel_receipt_equivalence(base):
 
     channels = {}
     for idx, ch_name in enumerate(["http", "ts_sdk", "cli", "mcp", "python_sdk"]):
-        tenant, _, api_key, hdrs = register_tenant_and_key(base, f"eq{ch_name}")
-        http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=hdrs, expected=200)
+        tenant, token, api_key, hdrs = register_tenant_and_key(base, f"eq{ch_name}")
+        http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=owner(tenant, token), expected=200)
         channels[ch_name] = {"tenant": tenant, "api_key": api_key, "hdrs": hdrs}
 
     proof = hashlib.sha256(b"eq-proof").hexdigest()
@@ -702,7 +707,7 @@ console.log(JSON.stringify([r1, r2, r3, r4, r5]));
 
 
 def check_unknown_wasm_auto_discoverable(base, kernel_base):
-    tenant, _, api_key, hdrs = register_tenant_and_key(base, "wasmplug")
+    tenant, token, api_key, hdrs = register_tenant_and_key(base, "wasmplug")
     bp = {
         "modelId": "unseen-wasm-host-check",
         "version": "1.0.0",
@@ -725,7 +730,7 @@ def check_unknown_wasm_auto_discoverable(base, kernel_base):
             "blueprints": [bp],
             "offers": [{"id": "offer-wasm", "modelLockId": "unseen-wasm-host-check@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2000}, "active": True}],
         },
-        headers=hdrs,
+        headers=owner(tenant, token),
         expected=200,
     )
 
@@ -1043,7 +1048,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         return out
 
     # Composition 1: dtc-retail via EIS only
-    tenant1, _, _, h1 = register_tenant_and_key(base, "comp1dtc")
+    tenant1, token1, _, h1 = register_tenant_and_key(base, "comp1dtc")
     _, s1 = http_req(
         base,
         "/api/merchant/commerce/eis/setup",
@@ -1054,7 +1059,7 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [DTC_BLUEPRINT],
             "offers": [{"id": "offer-dtc", "modelLockId": f"{DTC_BLUEPRINT['modelId']}@{DTC_BLUEPRINT['version']}", "offerVersion": 1, "parameters": {"unitMinor": 4000}, "active": True}],
         },
-        headers=h1,
+        headers=owner(tenant1, token1),
         expected=200,
     )
     buyer1, party1 = register_buyer(base, tenant1, h1)
@@ -1093,7 +1098,7 @@ def check_four_orthogonal_compositions_via_eis(base):
     assert led1["result"]["conservedNetByUnit"].get("EUR") == 0, led1
 
     # Composition 2: External Equipment Fleet (0 catalog/customer!)
-    tenant2, _, _, h2 = register_tenant_and_key(base, "comp2fleet")
+    tenant2, token2, _, h2 = register_tenant_and_key(base, "comp2fleet")
     fleet_bp = {
         "modelId": "external-fleet-eis",
         "version": "1.0.0",
@@ -1120,7 +1125,7 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [fleet_bp],
             "offers": [{"id": "offer-fleet", "modelLockId": "external-fleet-eis@1.0.0", "offerVersion": 1, "parameters": {"depositMinor": 50000}, "active": True}],
         },
-        headers=h2,
+        headers=owner(tenant2, token2),
         expected=200,
     )
     buyer2, party2 = register_buyer(base, tenant2, h2)
@@ -1160,7 +1165,7 @@ def check_four_orthogonal_compositions_via_eis(base):
     assert led2["result"]["conservedNetByUnit"].get("EUR") == 0, led2
 
     # Composition 3: B2B RFQ with Mandate Approval Threshold + Close-Once Period
-    tenant3, _, _, h3 = register_tenant_and_key(base, "comp3b2b")
+    tenant3, token3, _, h3 = register_tenant_and_key(base, "comp3b2b")
     approver3 = {"Authorization": f"Bearer {BOOTSTRAP}", "x-tenant": tenant3}
     _, second = http_req(base, "/api/merchant/commerce/eis/action-space", headers=approver3, expected=200)
     b2b_bp = {
@@ -1188,7 +1193,7 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [b2b_bp],
             "offers": [{"id": "offer-rfq", "modelLockId": "b2b-rfq-eis@1.0.0", "offerVersion": 1, "parameters": {"seatQuota": 10}, "active": True}],
         },
-        headers=h3,
+        headers=owner(tenant3, token3),
         expected=200,
     )
     q3 = eis_exec(h3, "request_quote", {"offerId": "offer-rfq", "offerVersion": 1, "valuationInput": {"selectionKey": "b2b-sku", "unitMinor": 25000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "USD", "timeEpochSecs": 1700000000}}, "c3-q")
@@ -1212,7 +1217,7 @@ def check_four_orthogonal_compositions_via_eis(base):
     assert led3["result"]["conservedNetByUnit"].get("USD") == 0, led3
 
     # Composition 4: Holdout Marketplace Escrow + Dynamic Foreign Wasm Plugin + Outbox Reconcile
-    _, _, _, h4 = register_tenant_and_key(base, "comp4hold")
+    tenant4, token4, _, h4 = register_tenant_and_key(base, "comp4hold")
     holdout_bp = {
         "modelId": "holdout-escrow-wasm",
         "version": "1.0.0",
@@ -1239,7 +1244,7 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [holdout_bp],
             "offers": [{"id": "offer-hold", "modelLockId": "holdout-escrow-wasm@1.0.0", "offerVersion": 1, "parameters": {}, "active": True}],
         },
-        headers=h4,
+        headers=owner(tenant4, token4),
         expected=200,
     )
     # Quote using holdout foreign Wasm: unit 3000 * qty 2 + usage 5 * 120 + 500 = 7100
@@ -1331,7 +1336,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
 
     proc, base, log_path, log_handle = start_veyndo(scratch_url)
     try:
-        tenant, _, api_key, hdrs = register_tenant_and_key(base, "extagent")
+        tenant, token, api_key, hdrs = register_tenant_and_key(base, "extagent")
         # Brand-new unseen foreign business model: Acoustic Calibration Lab + Wasm Pricing + Metered Period
         cal_wat = make_wit_component_wat(
             "(i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.const 880))"
@@ -1363,7 +1368,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
                 "blueprints": [foreign_bp],
                 "offers": [{"id": "offer-acoustic-lab", "modelLockId": "acoustic-calibration-service@1.0.0", "offerVersion": 1, "parameters": {"calibrationFeeMinor": 4500}, "active": True}],
             },
-            headers=hdrs,
+            headers=owner(tenant, token),
             expected=200,
         )
         ext_pid = ext_setup["callerPrincipalId"]

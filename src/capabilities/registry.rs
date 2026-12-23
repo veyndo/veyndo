@@ -145,6 +145,9 @@ fn assemble(
                 || name == "merchant.scenario.list"
                 || name == "merchant.scenario.readiness"
                 || name == "merchant.scenario.attacks"
+                || name == "merchant.scenario.year.plan"
+                || name == "merchant.scenario.year.evidence"
+                || name == "merchant.scenario.year.compare"
                 || name == "knowledge.autonomy.status"
                 || name == "merchant.agents.status"
                 || [

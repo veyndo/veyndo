@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_checkout::domain::draft_selection::DraftSelection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Result, bad, conflict, economic_time};
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::AttestationMode;
@@ -128,9 +128,8 @@ async fn waiting_lines(
         .collect())
 }
 
-/// The time and uses the published terms give an access right that starts now.
-fn access_span(terms: AccessTerms) -> (Option<i64>, Option<i64>, Option<i64>) {
-    let from = chrono::Utc::now().timestamp();
+/// The time and uses the published terms give an access right that starts at `from`.
+fn access_span(terms: AccessTerms, from: i64) -> (Option<i64>, Option<i64>, Option<i64>) {
     let until = terms.days.map(|days| from + i64::from(days) * 86_400);
     (until.map(|_| from), until, terms.max_uses.map(i64::from))
 }
@@ -154,6 +153,7 @@ async fn attach_fulfilment_records(
 ) -> Result<Vec<AttachedRecord>> {
     let order_id = order_of(agreement);
     let waiting = waiting_lines(&mut *tx, tenant, agreement).await?;
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
     let mut records = Vec::new();
     for ob in obligations {
         let line = Some(ob.line_id.as_str());
@@ -163,7 +163,7 @@ async fn attach_fulfilment_records(
                     "{}:{}:{}",
                     ob.subject.source, ob.subject.resource_type, ob.subject.id
                 );
-                let (from, until, uses) = access_span(start.sold.access(&ob.line_id)?);
+                let (from, until, uses) = access_span(start.sold.access(&ob.line_id)?, now);
                 let ent = order_store::grant_entitlement(
                     &mut *tx,
                     tenant,

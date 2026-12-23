@@ -20,6 +20,7 @@
     "account_security",
     "browser_sessions",
     "workspace_roles",
+    "saved_views",
     "apps",
     "checkout_handoff",
     "checkout_review",
@@ -91,6 +92,7 @@
     "services",
     "agentic_scenarios",
     "business_simulator",
+    "simulated_year",
     "providers",
     "webhook_delivery",
     "app_surfaces",
@@ -98,6 +100,7 @@
     "durable_agents",
     "need_verdicts",
     "capability_reuse",
+    "saved_view_sentences",
     "agent_authorities",
     "proposal_simulation",
     "agent_evaluation",
@@ -145,6 +148,8 @@
     "schema_baseline",
     "managed_install",
     "schema_upgrade",
+    "shop_move",
+    "shop_move_screens",
     "query_plans",
     "store_isolation",
     "kernel_order_lifecycle",
@@ -187,6 +192,7 @@
     "testing/glass_proposal_suite"
   ],
   "manual": [
-    "unknown_models"
+    "unknown_models",
+    "simulated_year_full"
   ]
 }

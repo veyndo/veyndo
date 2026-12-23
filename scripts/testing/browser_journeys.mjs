@@ -1653,6 +1653,83 @@ await journey("business-simulation", "de-DE", async (page) => {
   );
 });
 
+// 14c. Simulated year: a merchant states assumptions, runs an offer through two weeks of the
+//      sandbox's own time, opens a figure and compares the result with a sandbox of one machine.
+await journey("simulated-year", "de-DE", async (page) => {
+  const shop = shops.years;
+  await signIn(page, shop, "environments");
+  await page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Staging & Veröffentlichungen" })
+    .selectOption({ label: "Sechs Maschinen" });
+  const sandbox = await sandboxId(page, shop, "Sechs Maschinen");
+  await studioNavigation(page, "Shopwissen").click();
+  await page.getByRole("button", { name: "Kundensimulator" }).click();
+  await page.getByRole("tab", { name: "Ein Jahr" }).click();
+  await page.getByLabel("Titel").fill("Zwei Wochen");
+  await page.getByLabel("Erster Tag").fill("2031-01-06");
+  await page.getByLabel("Tage", { exact: true }).fill("14");
+  await page.getByLabel("Startwert").fill("7");
+  for (const [name, value] of [
+    ["Kunden", 6],
+    ["Buchungen je Kunde", 2],
+    ["Dauer einer Buchung im Mittel", 7],
+    ["Vorlauf der Buchung im Mittel", 4],
+  ])
+    for (const column of ["Niedrig", "Wert"])
+      await page
+        .getByLabel(`${name}: ${column}`, { exact: true })
+        .fill(String(value));
+  await capture(page, "simulated-year-assumptions");
+  await page.getByRole("button", { name: "Jahr starten" }).click();
+  await page
+    .getByText("Berechnet aus den Aufzeichnungen des Shops")
+    .waitFor({ timeout: 300000 });
+  await page.getByText("Startwert 7, Variante").waitFor();
+  const [run] = (await api(page, shop, "/api/agent/scenarios", {}, sandbox))
+    .scenarios;
+  assert.equal(run.kind, "year");
+  const behind = await api(
+    page,
+    shop,
+    `/api/agent/scenario-years/${run.id}/evidence?figure=ordered`,
+    {},
+    sandbox,
+  );
+  const ordered = page.getByRole("row", { name: /^Bestellungen / });
+  assert.equal(
+    await ordered.getByRole("cell").first().innerText(),
+    String(behind.total),
+  );
+  // The figure opens exactly the bookings it was counted from.
+  await ordered.getByRole("button").click();
+  const records = page
+    .getByRole("heading", { name: "Aufzeichnungen hinter „Bestellungen“" })
+    .locator("xpath=ancestor::section[1]")
+    .locator("ol > li");
+  await records.first().waitFor();
+  assert.equal(await records.count(), behind.total);
+  await capture(page, "simulated-year-records");
+  // The same customers came to the sandbox with one machine; there the shop had to refuse more of them.
+  await page
+    .getByLabel("Frühere Jahre")
+    .last()
+    .selectOption({ label: "Eine Maschine · Ein Monat" });
+  await page.getByText(/In beide kamen dieselben Kunden\./).waitFor();
+  const refused = page
+    .getByRole("row", { name: /^Abgelehnt, weil nichts frei war/ })
+    .last();
+  assert.match(await refused.getByRole("cell").last().innerText(), /^\+\d+$/);
+  await refused.scrollIntoViewIfNeeded();
+  await capture(page, "simulated-year-comparison");
+  const orders = await api(page, shop, "/api/merchant/orders");
+  assert.equal(
+    orders.total ?? orders.elements.length,
+    0,
+    "The live shop has no order",
+  );
+});
+
 // 15. Onboarding: the AI proposes a fictional sample catalogue (local model fixture),
 //     the merchant reviews it and creates it in a private sandbox, never live.
 await journey("ai-sample-catalogue", "de-DE", async (page) => {
@@ -2212,6 +2289,7 @@ const defaultNavigation = {
         "Staging & Veröffentlichungen",
         "Shop-Zustand",
         "Team & Zugang",
+        "Mandate & Budgets",
         "Einstellungen",
       ],
     ],
@@ -2294,14 +2372,17 @@ const withBusiness = (role, business) => [
     ])
     .filter(([, entries]) => entries.length),
 ];
-async function expectNavigation(page, expected, message) {
+async function expectNavigation(page, areas, message) {
+  // The member's own views stand after the first area; these members have saved none.
+  const [first, ...others] = areas;
+  const expected = [first, ["Meine Ansichten", ["Alle Ansichten"]], ...others];
   const label = (text) => text.toLocaleLowerCase("de");
   const plain = (areas) =>
     areas.map(([area, entries]) => [label(area), entries]);
   const shown = await eventually(
     page,
     () => readNavigation(page),
-    (areas) => areas.length > 0,
+    (shown) => shown.length > 0 && shown.some(([area]) => label(area) === "meine ansichten"),
     `${message}: no navigation`,
   );
   assert.deepEqual(plain(shown), plain(expected), message);
@@ -2456,12 +2537,13 @@ const machines = {
   list: "Reservierungen",
   record: "Bagger 7",
 };
+const staff = "Aufgaben im Team";
 await businessNavigation(
   "nav-rental",
   {
-    owner: [machines.entry, "Bestellungen", "Kunden"],
-    viewer: [machines.entry],
-    clerk: [machines.entry, "Bestellungen", "Kunden"],
+    owner: [machines.entry, staff, "Bestellungen", "Kunden"],
+    viewer: [machines.entry, staff],
+    clerk: [machines.entry, staff, "Bestellungen", "Kunden"],
   },
   machines,
 );
@@ -2526,6 +2608,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Bestellungen",
       "Kunden",
       "Zahlungen",
@@ -2536,6 +2619,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Zahlungen",
       "Importcenter",
       "Verkaufskanäle",
@@ -2544,6 +2628,7 @@ await businessNavigation(
       "Produkte",
       machines.entry,
       meters.entry,
+      staff,
       "Bestellungen",
       "Kunden",
       "Importcenter",
@@ -2552,6 +2637,340 @@ await businessNavigation(
   },
   meters,
 );
+// 24b. A sentence becomes a saved view: the draft is checked, shared and opened without a model; a role without a
+// right sees the rest of it and what is missing.
+await journey("saved-view", "de-DE", async (watcher) => {
+  const shop = shops["views"];
+  const read = (route) => api(watcher, shop, route);
+  const rental = async (machine) =>
+    (
+      await read(
+        `/api/merchant/commerce/records/rentals?query=${shop.rentals[machine]}`,
+      )
+    ).elements[0];
+  const views = (page) => page.getByRole("group", { name: "Meine Ansichten" });
+  const table = (page, name) => page.getByRole("region", { name, exact: true });
+  const headings = (page) =>
+    page.getByRole("columnheader").allTextContents();
+  const title = "Heutige Mieten mit Risiko";
+  let id;
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, "savedViews");
+    await page.getByLabel("Beschreibe, was du sehen willst").fill(shop.sentence);
+    await capture(page, "saved-view-sentence");
+    await page
+      .getByRole("button", { name: "Assistenten um einen Entwurf bitten" })
+      .click();
+    await page.getByRole("button", { name: "Senden" }).click();
+    const draft = table(page, `Entwurf einer Ansicht: ${title}`);
+    await draft.getByText(/^Schritte neben jedem Eintrag: Übergeben, /).waitFor();
+    await draft.scrollIntoViewIfNeeded();
+    await capture(page, "saved-view-draft");
+    // The answer alone saves nothing.
+    assert.deepEqual((await read("/api/studio/views")).elements, []);
+    await draft
+      .getByRole("button", { name: "Ansicht prüfen und speichern" })
+      .click();
+    const preview = table(page, "Vorschau");
+    await preview.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    assert.equal(await preview.getByText("Kran 2").count(), 0);
+    assert.equal(await page.getByLabel("Name").inputValue(), title);
+    // The member corrects the draft in the same editor: the reason first, no model column, shared with the clerks.
+    const columns = page.getByRole("region", { name: "Spalten" });
+    for (const _ of Array(5))
+      await columns
+        .getByRole("button", { name: /^„Gefährdet, weil“ nach links/ })
+        .click();
+    await columns.getByLabel("Geschäftsmodell").uncheck();
+    await page
+      .getByLabel("Wer sie sieht")
+      .selectOption({ label: "Geteilt mit: Sachbearbeitung" });
+    await capture(page, "saved-view-editor");
+    await page.getByRole("button", { name: "Ansicht speichern" }).click();
+    await views(page).getByRole("button", { name: title }).waitFor();
+    [{ id }] = (await read("/api/studio/views")).elements;
+
+    // The entry opens the list with the reason and the steps of each record; the step is taken from there.
+    await page.reload();
+    const asked = [];
+    page.on("request", (request) =>
+      asked.push(`${request.method()} ${new URL(request.url()).pathname}`),
+    );
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    const row = list.getByRole("row").filter({ hasText: "Bagger 7" });
+    await row.getByText("Überfällig").waitFor();
+    assert.deepEqual((await headings(page)).slice(0, 2), [
+      "Gefährdet, weil",
+      "Maschine",
+    ]);
+    await capture(page, "saved-view");
+    assert.ok(
+      asked.includes(`GET /api/studio/views/${id}`) &&
+        !asked.some((one) => one.startsWith("POST /api/agent/")),
+      `Opening a view asks no assistant: ${asked.join(", ")}`,
+    );
+  });
+
+  // The clerk has the same view with the rights of the clerk: the machine and the reason, no step, and why there is none.
+  await asMember("views", "clerk", async (page) => {
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    await list.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    await page.getByText("Teile dieser Ansicht fehlen").waitFor();
+    await page.getByText(/^Schritt Unbeschädigt zurücknehmen: /).waitFor();
+    assert.ok(!(await headings(page)).includes("Nächste Schritte"));
+    assert.equal(
+      await list.getByRole("button", { name: /^Unbeschädigt/ }).count(),
+      0,
+    );
+    await capture(page, "saved-view-lost");
+    // Without the right to the list nothing of it is left, whatever the browser asks.
+    await api(watcher, shop, "/api/workspace/roles/clerk", {
+      method: "PUT",
+      data: {
+        revision: 1,
+        data: {
+          name: { "en-GB": "Clerk", "de-DE": "Sachbearbeitung" },
+          active: true,
+          permissions: ["catalog.read"],
+        },
+      },
+    });
+    await page.reload();
+    await views(page).getByRole("button", { name: title }).click();
+    await page.getByText(/^Liste Übergaben und Rückgaben: /).waitFor();
+    assert.equal(await page.getByText("Bagger 7").count(), 0);
+  });
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, `savedViews&view=${id}`);
+    const list = table(page, title);
+    await list
+      .getByRole("row")
+      .filter({ hasText: "Bagger 7" })
+      .getByRole("button", { name: /^Unbeschädigt zurücknehmen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await page.getByText(/^Erledigt: Unbeschädigt zurücknehmen/).waitFor();
+    // What was taken back is no longer at risk, so it leaves the view.
+    await eventually(
+      page,
+      () => list.getByRole("row").filter({ hasText: "Bagger 7" }).count(),
+      (count) => count === 0,
+      "The returned machine stays in the view",
+    );
+    assert.equal((await rental("Bagger 7")).state, "returned");
+    assert.equal((await rental("Kran 2")).state, "handed_over");
+  });
+});
+
+// 24c. Mandates: a limit is given, stops a second bill, and rises only after the person saw what changes. Whoever
+// administers mandates widens every one but their own.
+await journey("mandate-editor", "de-DE", async (watcher) => {
+  const shop = shops["mandates"];
+  const path = "/api/merchant/commerce/mandates";
+  const stored = async (name) =>
+    (await api(watcher, shop, path)).elements.find(
+      ({ principalId }) => principalId === shop.members[name].user,
+    );
+  const bill = async (periodKey) => {
+    const response = await watcher.request.post(
+      `${base}/api/merchant/commerce/metering/rate`,
+      {
+        headers: {
+          Authorization: `Bearer ${shop.members.billing.token}`,
+          "x-tenant": shop.id,
+        },
+        data: { subscriptionId: "Zähler 4711", periodKey },
+      },
+    );
+    return response.status();
+  };
+  const dialog = (page) => page.getByRole("dialog");
+  const term = (page, name) =>
+    dialog(page).getByRole("row").filter({ hasText: name });
+
+  await asMember("mandates", "owner", async (page) => {
+    await studioNavigation(page, "Mandate & Budgets").click();
+    await page.getByRole("button", { name: "Mandat erteilen" }).click();
+    await page
+      .getByRole("combobox", { name: /^Wer/ })
+      .selectOption({ label: "Journey billing" });
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("100");
+    await page.getByRole("checkbox", { name: "Eine Verbrauchsperiode abrechnen" }).check();
+    await capture(page, "mandate-form");
+    await page.getByRole("button", { name: "Mandat prüfen" }).click();
+    await term(page, "Grenze insgesamt").getByText("100,00 €").waitFor();
+    assert.equal(await stored("billing"), undefined, "The check saves nothing");
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByRole("heading", { name: "Journey billing" }).waitFor();
+    await page.getByText("0,00 € von 100,00 € genutzt, 100,00 € frei").waitFor();
+    await page.getByText("Noch wurde nichts ausgegeben.").waitFor();
+  });
+  // Two bills of 60 EUR do not fit under 100 EUR.
+  assert.equal(await bill("2026-10"), 200);
+  assert.equal(await bill("2026-11"), 403);
+
+  await asMember("mandates", "owner", async (page) => {
+    await openArea(page, shop, "mandates");
+    await page.getByText("60,00 € von 100,00 € genutzt, 40,00 € frei").waitFor();
+    await capture(page, "mandates");
+    await page.getByRole("button", { name: "Journey billing" }).click();
+    const uses = page.getByRole("region", { name: "Wofür es genutzt wurde" });
+    await uses.getByText("Eine Verbrauchsperiode abrechnen").waitFor();
+    assert.equal(await uses.getByText("60,00 €").count(), 1);
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("150");
+    await page.getByRole("button", { name: "Änderung prüfen" }).click();
+    const limit = term(page, "Grenze insgesamt");
+    await limit.getByText("100,00 €").waitFor();
+    await limit.getByText("150,00 €").waitFor();
+    await dialog(page)
+      .getByText("Bisher genutzt: 60,00 €. Nach der Änderung sind 90,00 € frei.")
+      .waitFor();
+    await dialog(page)
+      .getByText("Damit kann Journey billing mehr ausgeben als bisher.")
+      .waitFor();
+    assert.equal(
+      await dialog(page).getByRole("rowheader").count(),
+      1,
+      "Only what changes is compared",
+    );
+    await capture(page, "mandate-review");
+    assert.equal((await stored("billing")).budgetCeilingMinor, 10000);
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByText("60,00 € von 150,00 € genutzt, 90,00 € frei").waitFor();
+  });
+  assert.equal(await bill("2026-11"), 200);
+  assert.equal((await stored("billing")).leftMinor, 3000);
+
+  // The colleague in the office may administer mandates, their own only downwards.
+  await asMember("mandates", "office", async (page) => {
+    await openArea(page, shop, "mandates&view=m-office");
+    await page.getByText(/^Deine eigenen Rechte beruhen auf diesem Mandat/).waitFor();
+    const save = async (limit) => {
+      await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill(limit);
+      await page.getByRole("button", { name: "Änderung prüfen" }).click();
+      await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    };
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await save("500");
+    await page
+      .getByText("Damit hättest du mehr Rechte als bisher. Eine andere Person muss das speichern.")
+      .waitFor();
+    await capture(page, "mandate-own");
+    assert.equal((await stored("office")).budgetCeilingMinor, 5000);
+    await save("20");
+    await page.getByText("0,00 € von 20,00 € genutzt, 20,00 € frei").waitFor();
+    assert.equal((await stored("office")).budgetCeilingMinor, 2000);
+  });
+});
+
+// 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
+// form of the usage line, published, agreed and billed period by period.
+await journey("usage-tariff", "de-DE", async (page) => {
+  const shop = shops["usage"];
+  const post = (route, data) => api(page, shop, route, { method: "POST", data });
+  const model = "strom-haushalt";
+  await signIn(page, shop, "modularCommerce");
+  const compose = page.getByRole("region", {
+    name: "Geschäftsmodelle kombinieren",
+  });
+  await compose
+    .getByRole("checkbox", { name: /^Verbrauchsabrechnung/ })
+    .check();
+  const tariff = compose.getByRole("group", { name: /^Verbrauchstarif/ });
+  for (const [field, value] of [
+    ["Gemessene Einheit", "kWh"],
+    ["Grundgebühr je Zeitraum", "500"],
+    ["Enthaltene Einheiten", "100"],
+    ["Preis je weitere Einheit", "30"],
+    ["Höchstbetrag je Zeitraum (optional)", "4000"],
+  ])
+    await tariff.getByLabel(field).fill(value);
+  await compose.getByLabel("Modell-ID").fill(model);
+  await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
+  await capture(page, "usage-tariff-form");
+  const publishing = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/models/compile") &&
+      !JSON.parse(response.request().postData()).previewOnly,
+  );
+  await compose.getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" }).click();
+  const published = await (await publishing).json();
+
+  // The customer's agreement on the published version, and what the meter of the flat reports for three months.
+  await post("/api/merchant/commerce/agreements", {
+    agreementId: "Wohnung 12",
+    modelId: model,
+    modelVersion: "1.0.0",
+    compiledDigest: published.digest,
+    openObligations: 1,
+  });
+  const months = [
+    ["2026-09", 80, "5,00 €"],
+    ["2026-10", 160, "23,00 €"],
+    ["2026-11", 900, "40,00 €"],
+  ];
+  for (const [periodKey, quantity] of months)
+    await post("/api/merchant/commerce/metering/record", {
+      subscriptionId: "Wohnung 12",
+      periodKey,
+      meterUnit: "kWh",
+      externalEventId: periodKey,
+      source: "smart-meter",
+      quantity,
+    });
+
+  await openArea(page, shop, "modularCommerce&view=metering");
+  const list = page.getByRole("region", { name: "Messperioden" });
+  const row = (month) => list.getByRole("row").filter({ hasText: month });
+  for (const [month, units, amount] of months) {
+    await row(month).getByText(String(units), { exact: true }).waitFor();
+    await row(month).getByText("Noch nicht abgerechnet").waitFor();
+    await row(month)
+      .getByRole("button", { name: /^Zeitraum abrechnen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await row(month).getByText(amount, { exact: true }).waitFor();
+    assert.equal(
+      await row(month).getByRole("button", { name: /^Zeitraum/ }).count(),
+      0,
+      "A billed period is closed",
+    );
+  }
+  await capture(page, "usage-tariff-billed");
+  const { elements } = await api(
+    page,
+    shop,
+    "/api/merchant/commerce/records/usage",
+  );
+  assert.deepEqual(
+    elements
+      .map(({ periodKey, totalUnits, totalMinor, state, model: { id } }) => [
+        periodKey,
+        totalUnits,
+        totalMinor,
+        state,
+        id,
+      ])
+      .sort(),
+    [
+      ["2026-09", 80, 500, "rated", model],
+      ["2026-10", 160, 2300, "rated", model],
+      ["2026-11", 900, 4000, "rated", model],
+    ],
+  );
+});
+
 // 25. Real records: the dashboard leads to an overdue rental, the member takes it back from the list, the order
 // shows that its return is done, and one partner's payout is released while the other stays open.
 await journey("business-records", "de-DE", async (watcher) => {
@@ -3156,7 +3575,509 @@ await journey("embedded-offer", "de-DE", async (page) => {
   assert.deepEqual(refused, []);
 });
 
-// 30. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
+/** Signs a customer in at the storefront and leaves the account open. */
+async function openAccount(page, shop, customer) {
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await declineOptionalTracking(page);
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(customer.email);
+  await page.getByLabel("Passwort", { exact: true }).fill(customer.password);
+  await page.locator("form").getByRole("button", { name: "Anmelden" }).click();
+  const account = page.getByRole("dialog", { name: "Mein Konto" });
+  await account.getByRole("heading", { name: /Record/ }).first().waitFor();
+  return account;
+}
+/** Reserves a time of the offer and puts the whole offer in the cart, as every surface lets its buyer do. */
+async function takeOffer(page, offer, day) {
+  const window = await chooseWindow(page, offer, `2027-06-${day}T09:00`, `2027-06-${day}T17:00`);
+  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByText(/ist für dich reserviert/).waitFor();
+  await offer.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
+  return window;
+}
+async function placeOrder(page) {
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
+  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
+  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+}
+/** Runs `steps` for another person in a browser of their own. */
+async function apart(steps) {
+  const context = await browser.newContext({ locale: "de-DE" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  try {
+    await steps(page);
+  } catch (error) {
+    await page
+      .screenshot({ path: path.join(screens, "one-business-person.png"), fullPage: true })
+      .catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+// 30. One shop sells, rents and bills usage in one offer. A customer buys it in the shop, a cashier sells it at the counter,
+//     an employee orders it for a company and a reader of another website buys it there: four agreements of one published
+//     version. The partner sees its share of an order and nothing else, and a person of another company sees none of it.
+await journey("one-business", "de-DE", async (page) => {
+  const shop = shops.portals;
+  const { people } = shop;
+  const orders = () =>
+    stored(
+      shop,
+      "SELECT o.id, o.data->>'channel', k.model_lock_id FROM orders o JOIN kernel_agreements k ON k.tenant=o.tenant AND k.idempotency_key IN ('checkout:order:'||o.id, o.id) WHERE o.tenant=:'shop' ORDER BY o.created_at, k.id;",
+    );
+  const bought = async (count, how) =>
+    (await eventually(page, orders, (rows) => rows.length >= count, `${how} created no agreement`)).at(-1)[0];
+
+  // The shop: the page of bookable offers, then the account of the buyer.
+  let account = await openAccount(page, shop, people.shopper);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}#booking`);
+  await page.getByRole("link", { name: "Marktplatz" }).waitFor();
+  await takeOffer(page, page.getByRole("region", { name: "Buchen" }), "01");
+  await placeOrder(page);
+  await bought(1, "The shop");
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  account = page.getByRole("dialog", { name: "Mein Konto" });
+  await account.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
+  await account.getByRole("region", { name: "Verträge" }).getByText(/1\.0\.0/).first().waitFor();
+  // Nobody shared a payment with this person, so there is no partner portal.
+  assert.equal(await account.getByRole("button", { name: "Partnerportal" }).count(), 0);
+
+  // The counter sells the same offer with a time of its own.
+  await apart(async (counter) => {
+    await signIn(counter, shop, "pos");
+    await takeOffer(counter, counter.getByRole("region", { name: "Angebote", exact: true }), "02");
+    await counter.getByText("Teil eines Angebots").first().waitFor();
+    await counter.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("500");
+    await counter.getByRole("button", { name: "Verkauf abschließen" }).click();
+    await counter.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
+  });
+  await bought(2, "The counter");
+
+  // An employee orders it for the company.
+  let companyOrder;
+  await apart(async (buyer) => {
+    const own = await openAccount(buyer, shop, people.buyer);
+    await own.getByRole("button", { name: "Firmeneinkauf" }).click();
+    await own.getByRole("button", { name: "Diese Einkaufsabteilung verwenden" }).click();
+    const offers = own.getByRole("region", { name: "Angebote für deine Firma" });
+    await takeOffer(buyer, offers, "03");
+    await placeOrder(buyer);
+    companyOrder = await bought(3, "The company portal");
+    await buyer.goto("about:blank");
+    await buyer.goto(`${base}/?shop=${shop.id}`);
+    await buyer.getByRole("button", { name: "Mein Konto" }).click();
+    const again = buyer.getByRole("dialog", { name: "Mein Konto" });
+    await again.getByRole("button", { name: "Firmeneinkauf" }).click();
+    await again.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
+  });
+
+  // A reader of another website buys it there.
+  await apart(async (reader) => {
+    await reader.goto(shop.pages.de);
+    const element = reader.locator("veyndo-commerce-flow");
+    await takeOffer(reader, element, "04");
+    await element.getByRole("button", { name: /Zur Kasse/ }).click();
+    await reader.waitForURL((url) => url.origin === new URL(base).origin);
+    await declineOptionalTracking(reader);
+    await guestDetails(reader.getByRole("dialog", { name: "Zur Kasse" }), "workshop-reader@example.test");
+    await placeOrder(reader);
+  });
+  await bought(4, "The other website");
+
+  const made = orders();
+  assert.equal(made.length, 4, "Each purchase creates one agreement");
+  assert.equal(new Set(made.map(([id]) => id)).size, 4);
+  assert.deepEqual(
+    [...new Set(made.map(([, , lock]) => lock.split("#")[0].split(":")[0]))],
+    ["werkstatt-tag@1.0.0"],
+    JSON.stringify(made),
+  );
+  assert.equal(new Set(made.map(([, , lock]) => lock)).size, 1, "All four agree to the same version");
+  assert.equal(made.filter(([, channel]) => channel === "pos").length, 1);
+
+  const [[number]] = stored(shop, `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`);
+  // The merchant divides the payment of the company's order; the partner is chosen from the companies of the shop.
+  await apart(async (merchant) => {
+    await signIn(merchant, shop);
+    await merchant.goto(`${base}/?shop=${shop.id}&studio=modularCommerce&view=reservations#merchant`);
+    await merchant
+      .getByRole("region", { name: "Übergaben und Rückgaben", exact: true })
+      .getByRole("button", { name: `Bestellung ${number} öffnen` })
+      .click();
+    await merchant
+      .getByRole("region", { name: "Was noch offen ist" })
+      .getByRole("row")
+      .filter({ hasText: "Betrag aufteilen und auszahlen" })
+      .getByRole("button", { name: /^Betrag aufteilen:/ })
+      .click();
+    const form = merchant.getByRole("dialog", { name: /^Betrag aufteilen:/ });
+    // The companies of the shop are offered as partners, so that the share reaches a portal.
+    await form.locator("datalist option[value=hofladen]").waitFor({ state: "attached" });
+    await form.getByLabel("Partner").fill("hofladen");
+    await form.getByLabel(/^Betrag/).fill("75,00");
+    await form.getByRole("button", { name: "Weiteren Anteil hinzufügen" }).click();
+    await form.getByLabel("Partner").nth(1).fill("marktplatz");
+    await form.getByLabel(/^Betrag/).nth(1).fill("25,00");
+    await form.getByRole("button", { name: "Bestätigen" }).click();
+    await form.waitFor({ state: "hidden" });
+  });
+  await apart(async (partner) => {
+    const own = await openAccount(partner, shop, people.partner);
+    await own.getByRole("button", { name: "Partnerportal" }).click();
+    const payouts = own.getByRole("region", { name: "Auszahlungen" });
+    await payouts.getByText(`Dein Anteil: ${euro(75)}`).waitFor();
+    await payouts.getByText(new RegExp(number)).waitFor();
+    assert.equal(await payouts.getByRole("listitem").count(), 1);
+    await own.getByRole("region", { name: "Angebote, an denen ihr beteiligt seid" }).getByText("Werkzeugkoffer").first().waitFor();
+    // The partner is not told who bought, what was rented or what the others ordered.
+    const text = await own.textContent();
+    for (const [id] of made) assert.ok(!text.includes(id));
+    assert.ok(!text.includes("Hebebühne · "));
+  });
+  await apart(async (stranger) => {
+    const own = await openAccount(stranger, shop, people.stranger);
+    await own.getByRole("button", { name: "Partnerportal" }).click();
+    await own.getByRole("region", { name: "Auszahlungen" }).getByRole("status").waitFor();
+    assert.equal(await own.getByRole("region", { name: "Auszahlungen" }).getByRole("listitem").count(), 0);
+    await own.getByRole("button", { name: "Firmeneinkauf" }).click();
+    const rentals = own.getByRole("region", { name: "Mieten und Rückgaben" });
+    await rentals.getByText("Hier ist noch nichts.").waitFor();
+    assert.equal(await rentals.getByRole("listitem").count(), 0);
+    const store = async (route, data, headers = {}) => {
+      const answer = await stranger.request.fetch(base + route, {
+        method: data ? "POST" : "GET",
+        data,
+        headers: { "x-tenant": shop.id, ...headers },
+      });
+      return [answer.status(), await answer.json()];
+    };
+    const [, cart] = await store("/store-api/checkout/cart", {});
+    const [, session] = await store(
+      "/store-api/account/login",
+      { email: people.stranger.email, password: people.stranger.password },
+      { "sw-context-token": cart.token },
+    );
+    const of = (company) =>
+      store(`/store-api/account/commerce?company=${company}`, undefined, {
+        "x-customer-token": session.customerToken,
+      });
+    const answers = { own: await of("fremd"), other: await of("acme"), partner: await of("hofladen") };
+    assert.equal(answers.own[0], 200);
+    assert.deepEqual([answers.own[1].rentals, answers.own[1].agreements, answers.own[1].shares], [[], [], []]);
+    assert.deepEqual([answers.other[0], answers.partner[0]], [403, 403], JSON.stringify(answers));
+  });
+});
+
+const axeSource = process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
+/** What a phone does not show, what axe refuses and what the keyboard cannot reach in `part` of the page. */
+async function surfaceProblems(page, part) {
+  const problems = await part.evaluate((root) => {
+    const found = [];
+    const width = document.documentElement.clientWidth;
+    if (document.scrollingElement.scrollWidth > width)
+      found.push(`the page is ${document.scrollingElement.scrollWidth} wide on a screen of ${width}`);
+    const name = (element) =>
+      `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${(element.textContent ?? "").trim().slice(0, 40)}"`;
+    const sideways = (element) =>
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowX) &&
+      element.scrollWidth > element.clientWidth + 1;
+    const beyond = (element) => {
+      const box = element.getBoundingClientRect();
+      return box.width > 1 && box.height > 1 && (box.right > width + 1 || box.left < -1);
+    };
+    // The innermost element names the cause.
+    const visit = (element) => {
+      if (!element.checkVisibility()) return false;
+      if (sideways(element)) return found.push(`scrolls sideways: ${name(element)}`) > 0;
+      const inside = [...element.children].map(visit).some(Boolean);
+      return inside || (beyond(element) && found.push(`beyond the screen: ${name(element)}`) > 0);
+    };
+    visit(root);
+    return found.slice(0, 12);
+  });
+  await page.evaluate((source) => window.axe ?? (0, eval)(source), axeSource);
+  problems.push(
+    ...(await part.evaluate(async (root) => {
+      const shadow = root.getRootNode();
+      const result = await window.axe.run(shadow === document ? root : shadow.host, { resultTypes: ["violations"] });
+      return result.violations.map(
+        (rule) =>
+          `axe ${rule.id} (${rule.impact}): ${rule.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`,
+      );
+    })),
+  );
+  // Tab visits every control of the part and shows where it is.
+  const controls = await part.evaluate((root) => {
+    const seen = new Set();
+    const list = [...root.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex='0']")].filter(
+      (element) => {
+        if (!element.checkVisibility() || element.disabled || element.tabIndex < 0) return false;
+        // One stop per group of choices.
+        if (element.type !== "radio") return true;
+        return !seen.has(element.name) && seen.add(element.name);
+      },
+    );
+    window.awaited = new Set(list);
+    window.unmarked = [];
+    window.arrived = (event) => {
+      const element = event.composedPath()[0];
+      if (!window.awaited.delete(element)) {
+        if (element.type === "radio")
+          for (const one of window.awaited) if (one.name === element.name) window.awaited.delete(one);
+      }
+      const style = getComputedStyle(element);
+      if (root.contains(element) && style.outlineStyle === "none" && style.boxShadow === "none")
+        window.unmarked.push(element.outerHTML.slice(0, 120));
+    };
+    document.addEventListener("focusin", window.arrived, true);
+    root.setAttribute("tabindex", "-1");
+    root.focus();
+    return list.length;
+  });
+  for (let step = 0; step < controls * 8 + 10; step++) {
+    if (!(await page.evaluate(() => window.awaited.size))) break;
+    await page.keyboard.press("Tab");
+  }
+  problems.push(
+    ...(await part.evaluate((root) => {
+      document.removeEventListener("focusin", window.arrived, true);
+      root.removeAttribute("tabindex");
+      return [
+        ...[...window.awaited].map((element) => `Tab never reaches ${element.outerHTML.slice(0, 120)}`),
+        ...window.unmarked.map((element) => `shows no focus: ${element}`),
+      ];
+    })),
+  );
+  return problems;
+}
+/** Moves on with Tab until `target` has the focus. */
+async function tabTo(page, target, label) {
+  for (let step = 0; step < 120; step++) {
+    if (await target.evaluate((element) => element.getRootNode().activeElement === element).catch(() => false)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reaches ${label}`);
+}
+
+// 31. Every surface on a phone, in four languages: nothing runs off the screen or scrolls sideways, axe finds nothing and Tab
+//     reaches every control. Then the whole purchase at the counter and in the shop with the keyboard alone.
+await journey("portal-surfaces", "de-DE", async (shopper) => {
+  const shop = shops.surfaces;
+  const phone = { width: 375, height: 812 };
+  const words = {
+    "en-GB": { account: "My account", company: "Company purchasing", partner: "Partner portal", embed: "en" },
+    "de-DE": { account: "Mein Konto", company: "Firmeneinkauf", partner: "Partnerportal", embed: "de" },
+    "es-ES": { account: "Mi cuenta", company: "Compras de empresa", partner: "Portal de socios", embed: "es" },
+    "fr-FR": { account: "Mon compte", company: "Achats d’entreprise", partner: "Portail partenaire", embed: "fr" },
+  };
+  const problems = [];
+  const check = async (page, surface, locale, part) => {
+    // Colours are judged as they stay, not while something fades in.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const problem of await surfaceProblems(page, part)) problems.push(`${surface} ${locale}: ${problem}`);
+    await page.screenshot({ path: path.join(screens, `surface-${surface}-${locale}.png`) });
+  };
+  const person = shop.people.buyer;
+  await openAccount(shopper, shop, person);
+  await shopper.setViewportSize(phone);
+  const visit = async (page, address) => {
+    await page.goto("about:blank");
+    await page.goto(`${base}/?shop=${shop.id}&${address}`);
+  };
+  for (const [locale, word] of Object.entries(words)) {
+    for (const surface of ["booking", "marketplace"]) {
+      await visit(shopper, `language=${locale}#${surface}`);
+      const main = shopper.getByRole("main");
+      await main.locator(".vy-sf-directory .vy-sf-offer-flow").waitFor();
+      await main.locator("input[type=datetime-local]").first().waitFor();
+      await check(shopper, surface, locale, main);
+    }
+    await visit(shopper, `language=${locale}`);
+    await shopper.locator(".shop-menu-button").click();
+    await shopper.getByRole("button", { name: word.account, exact: true }).click();
+    const account = shopper.getByRole("dialog");
+    await account.locator(".vy-sf-entitlements").first().waitFor();
+    await check(shopper, "account", locale, account);
+    await account.getByRole("button", { name: word.company }).click();
+    await account.locator(".vy-sf-entitlements").first().waitFor();
+    await check(shopper, "company", locale, account);
+    await account.getByRole("button", { name: word.partner }).click();
+    await account.locator(".vy-sf-entitlement-row").first().waitFor();
+    await check(shopper, "partner", locale, account);
+  }
+  await apart(async (reader) => {
+    await reader.setViewportSize(phone);
+    for (const [locale, word] of Object.entries(words)) {
+      await reader.goto(shop.pages[word.embed]);
+      const element = reader.locator("veyndo-commerce-flow");
+      await element.locator("input[type=datetime-local]").first().waitFor();
+      await check(reader, "embed", locale, element.locator(".vy-sf-offer-flow").first());
+    }
+  });
+  await apart(async (staff) => {
+    await signIn(staff, shop);
+    await staff.setViewportSize(phone);
+    for (const locale of Object.keys(words)) {
+      await visit(staff, `language=${locale}&studio=pos#merchant`);
+      const register = staff.locator(".pos-register");
+      await register.locator("input[type=datetime-local]").first().waitFor();
+      await check(staff, "counter", locale, register);
+      await visit(staff, `language=${locale}&studio=modularCommerce&view=staff#merchant`);
+      const tasks = staff.getByRole("main");
+      await tasks.locator("tbody tr").first().waitFor();
+      await check(staff, "staff", locale, tasks);
+    }
+  });
+  assert.deepEqual(problems, [], problems.join("\n"));
+
+  // The keyboard alone: hold a time, take the offer and order it.
+  const orders = () => Number(stored(shop, "SELECT count(*) FROM orders WHERE tenant=:'shop';")[0][0]);
+  const press = async (page, target, label) => {
+    await tabTo(page, target, label);
+    await page.keyboard.press("Enter");
+  };
+  const takeByKeyboard = async (page, offer, day) => {
+    for (const [label, hour] of [["Start", "09"], ["Ende", "11"]]) {
+      const field = offer.getByLabel(label);
+      await tabTo(page, field, label);
+      // Day and month are the same number and the hour is a morning one: their order and the clock follow the browser.
+      await page.keyboard.type(`${day}${day}2027`);
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.type(`${hour}00a`);
+      assert.equal(await field.inputValue(), `2027-${day}-${day}T${hour}:00`);
+    }
+    await press(page, offer.getByRole("button", { name: "Zeitfenster reservieren" }), "reserving");
+    await offer.getByText(/ist für dich reserviert/).waitFor();
+    await press(page, offer.getByRole("button", { name: "In den Warenkorb", exact: true }), "taking the offer");
+  };
+  const before = orders();
+  await visit(shopper, "language=de-DE#booking");
+  await takeByKeyboard(shopper, shopper.getByRole("region", { name: "Buchen" }), "07");
+  const checkout = shopper.getByRole("dialog", { name: "Zur Kasse" });
+  await press(shopper, checkout.getByRole("button", { name: "Bestellung prüfen" }), "the review");
+  await press(shopper, checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }), "ordering");
+  await shopper.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  assert.equal(orders(), before + 1);
+  await apart(async (staff) => {
+    await signIn(staff, shop);
+    await visit(staff, "language=de-DE&studio=pos#merchant");
+    const offers = staff.getByRole("region", { name: "Angebote", exact: true });
+    await offers.getByLabel("Start").waitFor();
+    await takeByKeyboard(staff, offers, "08");
+    const cash = staff.getByRole("textbox", { name: "Erhaltenes Bargeld" });
+    await staff.getByText("Teil eines Angebots").first().waitFor();
+    await tabTo(staff, cash, "the cash received");
+    await staff.keyboard.type("500");
+    await press(staff, staff.getByRole("button", { name: "Verkauf abschließen" }), "completing the sale");
+    await staff.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
+  });
+  assert.equal(orders(), before + 2);
+});
+
+// 32. The designer opens every surface of the business as a page: its built-in controls and the records its offers leave behind.
+//     A person words the partner portal while the design of an AI waits; both reach the partner after the release.
+await journey("surface-design", "de-DE", async (page) => {
+  const shop = shops.designed;
+  await signIn(page, shop);
+  await page.evaluate(
+    ([key, value]) => sessionStorage.setItem(key, value),
+    [`veyndo-studio-environment:${shop.id}`, shop.stage],
+  );
+  const design = async (name) => {
+    await page.goto("about:blank");
+    await openArea(page, shop, "design");
+    const scene = page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await page.locator(".visual-canvas-scene").first().waitFor();
+    while (!(await scene.count())) await page.locator(".visual-canvas-paging button").last().click();
+    await scene.getByText(`„${name}“ gestalten`).click();
+    return page.locator(".designer-layout iframe").contentFrame();
+  };
+  const offer = "Hebebühne für einen Tag";
+  const surfaces = {
+    Kundenkonto: ["Bestellungen, Adressen und Zahlungsarten"],
+    Firmenportal: ["Einkauf, Freigaben und Firmenbestellungen", offer],
+    Partnerportal: ["Angebote, Bestellungen und Auszahlungen des Partners"],
+    Buchung: [offer],
+    Marktplatz: [offer],
+    Kasse: [offer, "Produkte der Kasse"],
+    "Mitarbeiter-App": ["Aufgaben des Tages"],
+  };
+  for (const [name, shown] of Object.entries(surfaces)) {
+    const canvas = await design(name);
+    for (const text of shown) await canvas.getByText(text).first().waitFor();
+    await page.screenshot({ path: path.join(screens, `design-${name}.png`) });
+  }
+
+  // The person puts a heading of their own under the payouts.
+  const staged = (route, data) => api(page, shop, route, { method: "POST", data }, shop.stage);
+  const portal = async () =>
+    (await staged("/api/apps/site_builder/actions/editor_pages", {})).elements.find(
+      ({ slug }) => slug === "layout-partner",
+    );
+  const headings = (document) =>
+    document.content.blocks.map(({ id, kind, text }) => (kind === "native" ? id : text["de-DE"]));
+  const reads = (expected) =>
+    eventually(page, portal, (saved) => saved && headings(saved).join() === expected.join(), `never saved: ${expected}`);
+  await design("Partnerportal");
+  await page.getByRole("button", { name: "Einführung überspringen" }).click();
+  await page.getByRole("tab", { name: "Bausteine" }).click();
+  await page.getByRole("button", { name: /^Formatierter Text/ }).click();
+  await page.getByRole("tab", { name: "Bearbeiten" }).click();
+  const title = page.locator(".designer-block-properties").getByLabel("Titel");
+  await title.fill("Fragen zur Auszahlung");
+  const started = await reads(["payouts", "Fragen zur Auszahlung"]);
+  // An AI answers with a design of the whole page; before anybody reads it, the person words the heading anew.
+  const news = { id: "news", kind: "text", text: { "en-GB": "New payout day", "de-DE": "Neuer Zahltag" } };
+  const proposed = await staged("/api/merchant/site/propose", {
+    id: started.id,
+    revision: started.revision,
+    instruction: "Announce the new payout day",
+    summary: "The new payout day comes first",
+    fields: {
+      content: { blocks: [news, ...[...started.content.blocks].reverse()] },
+      theme: { ...started.theme, accent: "#224466" },
+    },
+  });
+  await title.fill("Ruf uns an: 040 123");
+  await reads(["payouts", "Ruf uns an: 040 123"]);
+  const done = await staged("/api/merchant/site/apply", { taskId: proposed.variants[0].taskId, approve: true });
+  assert.deepEqual(done.merged[0].conflicts, []);
+  const merged = await reads(["Neuer Zahltag", "Ruf uns an: 040 123", "payouts"]);
+  assert.equal(merged.theme.accent, "#224466");
+  const canvas = await design("Partnerportal");
+  for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123", surfaces.Partnerportal[0]])
+    await canvas.getByText(text).first().waitFor();
+  await page.screenshot({ path: path.join(screens, "design-merged.png") });
+
+  const { changes } = await api(page, shop, `/api/environments/${shop.stage}/diff`);
+  await api(page, shop, `/api/environments/${shop.stage}/release`, {
+    method: "POST",
+    data: {
+      approve: true,
+      selections: changes.filter(({ key }) => key.includes("site_builder")).map(({ key, digest }) => ({ key, digest })),
+    },
+  });
+  await apart(async (partner) => {
+    await openAccount(partner, shop, shop.people.buyer);
+    const account = partner.getByRole("dialog");
+    await account.getByRole("button", { name: "Partnerportal" }).click();
+    await account.getByText("75,00 €").first().waitFor();
+    const shown = await account.locator("[data-block-id]").evaluateAll((all) => all.map((one) => one.dataset.blockId));
+    assert.deepEqual(shown, merged.content.blocks.map(({ id }) => id));
+    for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123"])
+      await account.getByRole("heading", { name: text }).waitFor();
+    await partner.screenshot({ path: path.join(screens, "designed-partner-portal.png") });
+  });
+});
+
+// 33. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
 //     stored ones, and a pattern without records says so.
 await journey("interface-patterns", "de-DE", async (page) => {
   const shop = shops.patterns;
@@ -3210,10 +4131,13 @@ await journey("interface-patterns", "de-DE", async (page) => {
   // A quote carries the published price and the tax it contains.
   await pattern("alternative_picker").getByRole("button", { name: "Angebot anfragen" }).click();
   await pattern("quote_review").getByText(priceOf(shop, ["bag", "coat", "shirt"])).first().waitFor();
-  const [[quoted, tax]] = stored(
+  // The agreement about electricity was quoted as well, for an offer of its own.
+  const quotes = stored(
     shop,
-    "SELECT total_minor, valuation_output->'taxBreakdown'->0->>'taxMinor' FROM kernel_quotes WHERE tenant=:'shop';",
+    "SELECT total_minor, valuation_output->'taxBreakdown'->0->>'taxMinor' FROM kernel_quotes WHERE tenant=:'shop' AND offer_id LIKE 'offer:studio-day@%';",
   );
+  assert.equal(quotes.length, 1, "One request, one quote");
+  const [[quoted, tax]] = quotes;
   assert.equal(euro(quoted / 100), priceOf(shop, ["bag", "coat", "shirt"]));
   assert.equal(Number(tax), Math.round((quoted * 19) / 119));
   // Every kind of task the server plans for this business has a view.

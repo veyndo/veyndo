@@ -180,14 +180,26 @@ async fn arrived_before(
 /// offered. The next version of an id replaces the one before, so both have to come from the same shop.
 async fn free_id(a: &App, live: &str, asked: &Take, found: &Owned, known: &[Taken]) -> Result<()> {
     let offer = &found.offer;
-    let earlier: Vec<String> = known
+    let same_id: Vec<&Taken> = known
         .iter()
         .filter(|there| (&there.used.kind, &there.used.name) == (&offer.kind, &offer.name))
+        .collect();
+    // After a move nobody here knows the offers of the other installation. Identical content replaces nothing, and its
+    // record ties the id to a shop again.
+    let ties_again = same_id
+        .iter()
+        .all(|there| !there.running && !there.withdrawn)
+        && same_id
+            .iter()
+            .any(|there| there.used.digest == offer.digest);
+    let earlier: Vec<String> = same_id
+        .iter()
         .map(|there| there.used.capability.clone())
         .collect();
     let used = match kind(offer)? {
         // A flow is named after its digest.
         Kind::Flow | Kind::Card => false,
+        _ if ties_again => false,
         _ if !earlier.is_empty() => {
             scoped(Scope::System, async {
                 let mut tx = a.core.db.begin().await?;
@@ -262,8 +274,8 @@ pub(super) async fn take(
     }
     let known = catalogue::taken(&a.core, &live).await?;
     if let Some(mut there) = arrived_before(&a, offer, &asked, &known).await? {
-        if there.withdrawn && there.used.capability != id {
-            // The same version is offered again, so nothing about it is withdrawn any more.
+        if !there.running && there.used.capability != id {
+            // The same version is offered again, so the record follows the offer that runs.
             let mut tx = a.core.db.begin().await?;
             rows::follow_offer(&mut tx, &live, &there.used.id, &id).await?;
             tx.commit().await?;

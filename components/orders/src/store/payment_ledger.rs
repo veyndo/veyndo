@@ -135,3 +135,28 @@ pub async fn order_numbers<'e>(
     .map(|r| (r.id, r.order_number))
     .collect())
 }
+
+/// What names an order and says where it stands, for a reader who sees nothing else of it.
+pub struct OrderHead {
+    pub id: String,
+    pub number: Option<String>,
+    pub state: Option<String>,
+    pub created_at: i64,
+}
+
+pub async fn order_heads<'e>(
+    db: impl PgExecutor<'e>,
+    tenant: &str,
+    order_ids: &[String],
+) -> Result<Vec<OrderHead>> {
+    Ok(sqlx::query_as!(
+        OrderHead,
+        r#"SELECT id, data->>'orderNumber' AS number, data->>'state' AS state,
+                  extract(epoch FROM created_at)::bigint AS "created_at!"
+           FROM orders WHERE tenant=$1 AND id=ANY($2)"#,
+        tenant,
+        order_ids
+    )
+    .fetch_all(db)
+    .await?)
+}

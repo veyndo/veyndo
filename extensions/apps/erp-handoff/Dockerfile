@@ -1,7 +1,7 @@
 # Independent first-party service; build context is repository root, runtime contains no Python or commerce server.
 FROM rust:1.96-bookworm AS build
 WORKDIR /build
-COPY Cargo.toml Cargo.lock LICENSE ./
+COPY Cargo.toml Cargo.lock LICENSE move-tables.json ./
 COPY .cargo/ .cargo/
 COPY .sqlx/ .sqlx/
 COPY src ./src

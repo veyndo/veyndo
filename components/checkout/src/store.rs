@@ -16,6 +16,7 @@ pub mod hosted_parent;
 pub mod legal_snapshot;
 pub mod manual_orders;
 pub mod order_snapshot;
+pub(crate) mod payment_terms;
 pub mod procurement_carts;
 pub mod product_snapshot;
 pub mod purchase;

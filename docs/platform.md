@@ -186,6 +186,13 @@ This is recoverable deletion, not physical erasure or a GDPR purge. Status chang
 are revision-checked in a transaction and record actor, time and reason. They do
 not automatically cancel orders, refund payments or terminate running providers.
 
+## Moving shops
+
+**Moving shops** shows the key of this installation, takes the archive of a shop from another installation in and opens the
+shop with the code of its source. It also lists shops that leave, with the date their locked copy is deleted and the proof
+of the deletion. While a shop moves, its status changes only through the move. See
+[how a shop moves](managed-hosting.md#moving-a-running-shop-to-another-installation).
+
 ## Infrastructure and measurement boundaries
 
 The platform overview, performance, capacity and quality views and the shop controls (plans,

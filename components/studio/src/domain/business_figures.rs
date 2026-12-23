@@ -29,6 +29,8 @@ pub struct Units {
 pub struct OpenUsage {
     pub periods: i64,
     pub units: Vec<Units>,
+    /// Whether the periods count more units than named here; `usage/units` lists the rest.
+    pub more_units: bool,
     pub elsewhere: i64,
 }
 

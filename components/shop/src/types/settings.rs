@@ -139,7 +139,15 @@ pub struct Payment {
     pub provider_method: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capture_mode: Option<String>,
+    /// Days after the order in which its price is due, such as 30 for an invoice; without them it is due with the order.
+    /// Written only when given, so a release that does not know the field still reads the stored settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub net_days: Option<u16>,
 }
+
+/// The longest payment term a shop or a company can state, in days.
+pub const MAX_NET_DAYS: u16 = 365;
+
 pub fn main_locale() -> String {
     "en-GB".into()
 }

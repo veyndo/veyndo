@@ -4,6 +4,13 @@ import { cashierWords } from "./cashier-i18n";
 export const posWords = {
   ...cashierWords,
   catalog: ["Products", "Produkte", "Produits", "Productos"],
+  offers: ["Offers", "Angebote", "Offres", "Ofertas"],
+  offerLine: [
+    "Part of an offer",
+    "Teil eines Angebots",
+    "Partie d’une offre",
+    "Parte de una oferta",
+  ],
   paymentRefresh: [
     "Check payment",
     "Zahlung prüfen",

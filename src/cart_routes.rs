@@ -109,7 +109,6 @@ pub(crate) async fn add_items(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let c = load_cart(&a, &h).await?;
-    let mut items = c.data.items.clone();
     let rows = view::<CartRequest>(&v)
         .items
         .as_array()
@@ -117,46 +116,22 @@ pub(crate) async fn add_items(
         .iter()
         .map(|line| {
             cart_lines::refuse_price(line)?;
-            AddedItem::deserialize(line).map_err(|e| bad(e.to_string()))
+            let row = AddedItem::deserialize(line).map_err(|e| bad(e.to_string()))?;
+            let quantity = row.quantity.unwrap_or(1);
+            if quantity > 10000 {
+                return Err(bad("Quantity too large"));
+            }
+            Ok(Item {
+                id: row
+                    .referenced_id
+                    .or(row.id)
+                    .ok_or(bad("referencedId required"))?,
+                quantity: quantity as u32,
+                offer: row.offer,
+            })
         })
         .collect::<Result<Vec<_>>>()?;
-    for row in &rows {
-        let id = row
-            .referenced_id
-            .as_deref()
-            .or(row.id.as_deref())
-            .ok_or(bad("referencedId required"))?;
-        let qty = row.quantity.unwrap_or(1);
-        if qty > 10000 {
-            return Err(bad("Quantity too large"));
-        }
-        let match_idx = items.iter().position(|i| {
-            i.id == id
-                && match (&i.offer, &row.offer) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => a.line_id == b.line_id,
-                    _ => false,
-                }
-        });
-        if let Some(idx) = match_idx
-            && items[idx].offer != row.offer
-        {
-            // The offer added again as it is sold now takes the place of the one from before, with its time and version.
-            items[idx].offer.clone_from(&row.offer);
-            items[idx].quantity = qty as u32;
-        } else if let Some(idx) = match_idx {
-            items[idx].quantity = items[idx]
-                .quantity
-                .checked_add(qty as u32)
-                .ok_or(bad("Quantity overflow"))?;
-        } else {
-            items.push(Item {
-                id: id.into(),
-                quantity: qty as u32,
-                offer: row.offer.clone(),
-            });
-        }
-    }
+    let items = cart_lines::add(&c.data.items, rows)?;
     modular_commerce::sale::check(&a, &c.tenant, &c.data.items, &items).await?;
     let changed = set_items(&a, &h, items, Some(c.revision)).await?;
     Ok(Json(cart_json(&a, &changed).await?))

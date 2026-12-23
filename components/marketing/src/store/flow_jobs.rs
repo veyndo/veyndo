@@ -14,7 +14,7 @@ pub struct Claim {
 
 pub async fn claim(a: &State) -> Result<Option<Claim>> {
     // An expired claim can have dispatched an effect. Preserve uncertainty.
-    sqlx::query!("UPDATE flow_jobs SET state='uncertain',error='Worker stopped before result confirmation' WHERE state='running' AND lease_until<now()").execute(&a.db).await?;
+    sqlx::query!("UPDATE flow_jobs SET state='uncertain',error='Worker stopped before result confirmation' WHERE state='running' AND lease_until<now() AND public.veyndo_shop_open(tenant)").execute(&a.db).await?;
     // Only shops whose live shop is active run flows; the shops with ready jobs are checked by core first.
     let ready: Vec<String> = sqlx::query_scalar!(
         "SELECT DISTINCT tenant FROM flow_jobs WHERE state='queued' AND available_at<=now()"

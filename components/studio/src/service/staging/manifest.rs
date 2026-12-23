@@ -10,7 +10,9 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash, uid};
 use veyndo_identity::permit;
+use veyndo_marketing::domain::inputs::lasting;
 use veyndo_orders::store::company::lock as lock_company;
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 /// The shape of the manifest document; a change of its shape raises it.
 pub const FORMAT: u32 = 1;
@@ -67,7 +69,8 @@ pub fn kind(key: &str) -> &str {
     key.split(':').next().unwrap_or(key)
 }
 
-/// The units of a snapshot by key, each with the text its digest is taken of.
+/// The units of a snapshot by key, each with the text its digest is taken of. The records stay for good, so an input
+/// says of an address or a text only whether the shop has one.
 fn units(
     snapshot: &Value,
     canonical: impl Fn(&Value) -> String,
@@ -76,18 +79,21 @@ fn units(
         .as_object()
         .ok_or_else(|| bad("Invalid snapshot"))?;
     let read: BTreeMap<_, _> = read.iter().collect();
-    Ok(read
-        .into_iter()
+    read.into_iter()
         .map(|(key, value)| {
-            let text = canonical(value);
+            let text = if kind(key) == "input" {
+                canonical(&lasting(value)?)
+            } else {
+                canonical(value)
+            };
             let unit = Unit {
                 key: key.clone(),
                 kind: kind(key).to_owned(),
                 digest: hash(&text),
             };
-            (unit, text)
+            Ok((unit, text))
         })
-        .unzip())
+        .collect()
 }
 
 /// A manifest in the history of the shop.
@@ -255,7 +261,6 @@ pub async fn contents(
         .map(|stored| decode(&stored.document))
         .transpose()?
         .map(|m| m.units.into_iter().map(|u| (u.key.clone(), u)).collect());
-    let release = db::release(&mut tx, &t, &id).await?;
     let changed: BTreeMap<&str, &'static str> = manifest
         .units
         .iter()
@@ -276,6 +281,14 @@ pub async fn contents(
         values.insert(digest, value);
     }
     tx.commit().await?;
+    // The register of releases is a system table; this shop's manifest above names the row.
+    let release = scoped(Scope::System, async {
+        let mut tx = a.db.begin().await?;
+        let row = db::release(&mut tx, &t, &id).await?;
+        tx.commit().await?;
+        Ok::<_, Error>(row)
+    })
+    .await?;
     let known: Map<String, Value> = manifest
         .units
         .iter()

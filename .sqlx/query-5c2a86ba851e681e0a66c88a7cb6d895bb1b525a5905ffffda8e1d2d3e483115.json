@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT offer_id AS \"offer_id!\", offer_version AS \"offer_version!\",\n                   digest AS \"digest!\", consumed AS \"consumed!\",\n                   (expires_at <= public.economic_now()) AS \"expired!\"\n            FROM public.kernel_quotes\n            WHERE tenant = $1 AND id = $2\n            FOR UPDATE\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "offer_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_quotes",
+            "name": "offer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "offer_version!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_quotes",
+            "name": "offer_version"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_quotes",
+            "name": "digest"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "consumed!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_quotes",
+            "name": "consumed"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "expired!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5c2a86ba851e681e0a66c88a7cb6d895bb1b525a5905ffffda8e1d2d3e483115"
+}

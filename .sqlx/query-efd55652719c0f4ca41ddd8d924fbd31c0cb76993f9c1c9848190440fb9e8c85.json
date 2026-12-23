@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- What the open periods of periods.sql counted so far, per unit of the meters, in the order of the units.\nSELECT u.meter_unit, sum(u.quantity)::bigint AS \"units!\"\nFROM usage_periods p\nLEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=p.subscription_id\nLEFT JOIN payment_subscriptions s ON s.tenant=$1 AND s.id=p.subscription_id\nLEFT JOIN kernel_agreement_names i ON i.tenant=$1 AND i.name=s.initial_order_id AND i.rank<=1\nJOIN usage_measurements u ON u.tenant=$1 AND u.subscription_id=p.subscription_id AND u.period_key=p.period_key\nWHERE p.tenant=$1 AND NOT p.rated\n  AND ($2::text[] IS NULL OR coalesce(m.model_id,i.model_id,'')=ANY($2))\n  AND ($3::text IS NULL OR u.meter_unit>$3)\nGROUP BY u.meter_unit ORDER BY u.meter_unit LIMIT $4\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "meter_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "usage_measurements",
+            "name": "meter_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "efd55652719c0f4ca41ddd8d924fbd31c0cb76993f9c1c9848190440fb9e8c85"
+}

@@ -28,6 +28,8 @@ import { useMergeText } from "../../shared/i18n/merge-i18n";
 import NeedVerdict, {
   type NeedSteps,
 } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import DescribedViewCard from "../../../../components/studio/ui/admin/views/DescribedViewCard";
+import type { DescribedView } from "../../../../components/studio/ui/admin/views/view-model";
 import { GoalReview } from "../../../../components/intelligence/ui/admin/intelligence/GoalTerms";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
@@ -39,6 +41,7 @@ export default function ProposalCard({
   reviewLabel,
   onOpenView,
   onOpenWorkspace,
+  onOpenDraft,
   onTest,
   request,
   operationFacts,
@@ -67,6 +70,8 @@ export default function ProposalCard({
   reviewLabel?: string;
   onTest?: () => void;
   onOpenWorkspace?: (view: WorkspaceView, document?: unknown) => void;
+  /** Opens a described view in its editor, where the member checks and saves it. */
+  onOpenDraft?: (view: DescribedView) => void;
   onOpenView?: (
     view: NonNullable<
       NonNullable<Message["data"]["preview"]>["proposal"]["view"]
@@ -105,6 +110,14 @@ export default function ProposalCard({
       started={developmentStarted}
     />
   );
+  const described = preview.proposal.saved_view && (
+    <DescribedViewCard
+      described={preview.proposal.saved_view}
+      request={request}
+      busy={busy}
+      onOpen={onOpenDraft}
+    />
+  );
   const translations = new URL(location.href);
   translations.searchParams.set("studio", "commerce");
   translations.searchParams.set("settings", "languages");
@@ -118,7 +131,12 @@ export default function ProposalCard({
     !preview.proposal.operations?.length &&
     !preview.proposal.view
   )
-    return verdict;
+    return (
+      <>
+        {verdict}
+        {described}
+      </>
+    );
   const review = (
     <section
       className={`proposal-review ${message.applied ? "is-applied" : ""}`}
@@ -328,6 +346,7 @@ export default function ProposalCard({
   return (
     <>
       {verdict}
+      {described}
       {reviewLabel ? (
         <details className="verified-facts">
           <summary>{reviewLabel}</summary>

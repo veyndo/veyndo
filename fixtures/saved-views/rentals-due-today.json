@@ -1,0 +1,37 @@
+{
+  "model": "qwen3.6:35b",
+  "sentence": "Zeig mir jeden Morgen die Mieten, die heute zurueck muessen und gefaehrdet sind, mit dem Grund und dem, was ich tun kann",
+  "described": {
+    "title": "Heutige Mieten mit Risiko",
+    "definition": {
+      "source": "rentals",
+      "filter": {
+        "due": "today",
+        "risk": [
+          "overdue",
+          "needed"
+        ]
+      },
+      "columns": [
+        "machine",
+        "order",
+        "state",
+        "from",
+        "due",
+        "risk",
+        "deposit",
+        "model"
+      ],
+      "order": {
+        "by": "created",
+        "direction": "desc"
+      },
+      "actions": [
+        "handover",
+        "return_clean",
+        "claim_damage",
+        "close"
+      ]
+    }
+  }
+}

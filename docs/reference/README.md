@@ -19,7 +19,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 42 | 4 | 0 |
-| [Shop](shop.md) | 47 | 9 | 2 |
+| [Shop](shop.md) | 51 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 6 | 3 | 0 |
 | [Pricing](pricing.md) | 9 | 9 | 1 |
@@ -32,10 +32,10 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 106 | 9 | 1 |
-| [Intelligence](intelligence.md) | 63 | 53 | 0 |
-| [Studio](studio.md) | 45 | 16 | 0 |
+| [Intelligence](intelligence.md) | 68 | 58 | 0 |
+| [Studio](studio.md) | 51 | 22 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
-| [Host](host.md) | 62 | 22 | 4 |
+| [Host](host.md) | 74 | 22 | 4 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -304,6 +304,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.run.status`](intelligence.md#tool-merchant-run-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.attacks`](intelligence.md#tool-merchant-scenario-attacks) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.business`](intelligence.md#tool-merchant-scenario-business) | intelligence | merchant | yes | low | no |
+| [`merchant.scenario.clock.set`](intelligence.md#tool-merchant-scenario-clock-set) | intelligence | merchant | yes | medium | yes |
 | [`merchant.scenario.create`](intelligence.md#tool-merchant-scenario-create) | intelligence | merchant | yes | low | no |
 | [`merchant.scenario.list`](intelligence.md#tool-merchant-scenario-list) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.probe`](intelligence.md#tool-merchant-scenario-probe) | intelligence | merchant | yes | low | no |
@@ -311,6 +312,10 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.scenario.status`](intelligence.md#tool-merchant-scenario-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.stock`](intelligence.md#tool-merchant-scenario-stock) | intelligence | merchant | yes | low | no |
 | [`merchant.scenario.stop`](intelligence.md#tool-merchant-scenario-stop) | intelligence | merchant | yes | medium | yes |
+| [`merchant.scenario.year`](intelligence.md#tool-merchant-scenario-year) | intelligence | merchant | yes | low | no |
+| [`merchant.scenario.year.compare`](intelligence.md#tool-merchant-scenario-year-compare) | intelligence | merchant | no | low | no |
+| [`merchant.scenario.year.evidence`](intelligence.md#tool-merchant-scenario-year-evidence) | intelligence | merchant | no | low | no |
+| [`merchant.scenario.year.plan`](intelligence.md#tool-merchant-scenario-year-plan) | intelligence | merchant | no | low | no |
 | [`merchant.site.apply`](studio.md#tool-merchant-site-apply) | studio | merchant | yes | medium | no |
 | [`merchant.site.commands`](studio.md#tool-merchant-site-commands) | studio | merchant | yes | low | no |
 | [`merchant.site.edit`](studio.md#tool-merchant-site-edit) | studio | merchant | no | low | no |
@@ -349,6 +354,12 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`privacy.policy`](shop.md#tool-privacy-policy) | shop | shopper | no | low | no |
 | [`studio.workspace.read`](studio.md#tool-studio-workspace-read) | studio | merchant | no | low | no |
 | [`studio.workspace.save`](studio.md#tool-studio-workspace-save) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.delete`](studio.md#tool-studio-workspace-view-delete) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.preview`](studio.md#tool-studio-workspace-view-preview) | studio | merchant | no | low | no |
+| [`studio.workspace.view.read`](studio.md#tool-studio-workspace-view-read) | studio | merchant | no | low | no |
+| [`studio.workspace.view.save`](studio.md#tool-studio-workspace-view-save) | studio | merchant | yes | low | no |
+| [`studio.workspace.view.sources`](studio.md#tool-studio-workspace-view-sources) | studio | merchant | no | low | no |
+| [`studio.workspace.views`](studio.md#tool-studio-workspace-views) | studio | merchant | no | low | no |
 | [`studio.workspace.work.read`](studio.md#tool-studio-workspace-work-read) | studio | merchant | no | low | no |
 | [`team.role.delete`](identity.md#tool-team-role-delete) | identity | merchant | yes | high | yes |
 | [`team.role.dependencies`](identity.md#tool-team-role-dependencies) | identity | merchant | no | low | no |

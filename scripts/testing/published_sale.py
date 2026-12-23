@@ -35,9 +35,14 @@ def shared_part(goods, service):
     return {'id': MARKET, 'version': '1.0.0', 'products': {'partner-delivery': goods, 'partner-split': service}}
 
 
-def publish(call, auth, model, parts, version='1.0.0'):
-    """Review and publish a composition; returns its plan and digest."""
-    body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts}
+def after(first, then):
+    """The relation that lets the part `then` wait for the part `first`."""
+    return {'kind': 'depends_on', 'from': first, 'to': then}
+
+
+def publish(call, auth, model, parts, version='1.0.0', relations=()):
+    """Review and publish a composition with the order of its parts; returns its plan and digest."""
+    body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts, 'relations': list(relations)}
     preview = call(COMMERCE + 'models/compile', {**body, 'previewOnly': True}, auth)
     published = call(COMMERCE + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, auth)
     return {**published, 'id': f'offer:{model}@{version}', 'modelId': model, 'offerPlan': preview['offerPlan'], 'parts': parts}
@@ -91,8 +96,9 @@ def cart_line(tenant, offer, model, line, product, version=1, window=None, held=
     return {'referencedId': product, 'quantity': quantity, 'offer': stated}
 
 
-def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1):
-    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first."""
+def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1, hold=hold):
+    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first. A register passes
+    its own `hold`, because a cashier holds a time for the open sale."""
     products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one['products'].items()}
     items = []
     for line in sold['offerPlan']['lines']:

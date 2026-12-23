@@ -35,15 +35,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -51,7 +59,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.status": {
@@ -81,15 +90,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -97,7 +114,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.explain": {
@@ -127,15 +145,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -143,7 +169,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.pause": {
@@ -173,15 +200,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -189,7 +224,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.cancel": {
@@ -219,15 +255,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -235,7 +279,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.resume": {
@@ -265,15 +310,23 @@ export interface Inputs8 {
         | "workspace"
         | "setup"
         | "overview"
+        | "shopHealth"
         | "knowledge"
         | "agents"
         | "commerce"
         | "design"
         | "productData"
         | "products"
+        | "imports"
         | "orders"
+        | "payments"
+        | "agentPayments"
+        | "modularCommerce"
+        | "savedViews"
         | "customers"
+        | "personalAgents"
         | "b2b"
+        | "b2bQuotes"
         | "pos"
         | "storyfronts"
         | "channels"
@@ -281,7 +334,8 @@ export interface Inputs8 {
         | "apps"
         | "developers"
         | "environments"
-        | "users";
+        | "users"
+        | "mandates";
     };
   };
   "merchant.run.develop": {

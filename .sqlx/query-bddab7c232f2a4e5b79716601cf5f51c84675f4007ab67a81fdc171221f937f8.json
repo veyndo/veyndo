@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET digest=$4,size=$5,report=report||$6,updated_at=now() WHERE tenant=$1 AND id=$2 AND direction=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bddab7c232f2a4e5b79716601cf5f51c84675f4007ab67a81fdc171221f937f8"
+}

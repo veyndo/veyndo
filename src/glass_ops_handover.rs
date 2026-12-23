@@ -201,7 +201,24 @@ async fn import_http(
         imported_offers += 1;
     }
 
-    let experiences = import_experiences(&a, &h, &t, &bundle).await?;
+    let models = bundle
+        .model_locks
+        .iter()
+        .map(|lock| ModelName::deserialize(lock).map(|m| (m.digest, m.id)))
+        .collect::<std::result::Result<BTreeMap<_, _>, _>>()
+        .map_err(|e| bad(e.to_string()))?;
+    let experiences = import_experiences(
+        &a,
+        &h,
+        &t,
+        Experiences {
+            source: bundle.bundle_digest.clone(),
+            models,
+            artifacts: &bundle.experience_artifacts,
+            deployments: &bundle.active_deployments,
+        },
+    )
+    .await?;
 
     Ok(Json(json!({
         "imported": true,
@@ -230,21 +247,29 @@ struct ModelName {
     digest: String,
 }
 
-/// What became of the experiences of a bundle.
-struct ImportedExperiences {
-    /// New digest by the digest in the bundle. Digests name the shop, so they change with it.
-    digests: BTreeMap<String, String>,
+/// Generated pages of another installation: what they come from, the business models here by digest, and the rows of the pages and of what was live.
+pub(crate) struct Experiences<'a> {
+    pub source: String,
+    pub models: BTreeMap<String, String>,
+    pub artifacts: &'a [Value],
+    pub deployments: &'a [Value],
+}
+
+/// What became of them.
+pub(crate) struct ImportedExperiences {
+    /// New digest by the digest at the source. Digests name the shop, so they change with it.
+    pub digests: BTreeMap<String, String>,
     /// Experiences that were live at the source and may go live here after their own audit.
-    pending: Vec<Value>,
-    refused: Vec<Value>,
+    pub pending: Vec<Value>,
+    pub refused: Vec<Value>,
 }
 
 /// Builds every experience again for this shop and queues it for measurement. Nothing goes live on the word of another installation.
-async fn import_experiences(
+pub(crate) async fn import_experiences(
     a: &App,
     h: &RequestContext,
     tenant: &str,
-    bundle: &PortableHandoverBundle,
+    from: Experiences<'_>,
 ) -> Result<ImportedExperiences> {
     let mut out = ImportedExperiences {
         digests: BTreeMap::new(),
@@ -252,13 +277,7 @@ async fn import_experiences(
         refused: Vec::new(),
     };
     let secret = glass_signing_secret(a)?;
-    let models = bundle
-        .model_locks
-        .iter()
-        .map(|lock| ModelName::deserialize(lock).map(|m| (m.digest, m.id)))
-        .collect::<std::result::Result<BTreeMap<_, _>, _>>()
-        .map_err(|e| bad(e.to_string()))?;
-    for value in &bundle.experience_artifacts {
+    for value in from.artifacts {
         let row: GlassArtifactRow =
             serde_json::from_value(value.clone()).map_err(|e| bad(e.to_string()))?;
         let source = bundle_from_row(&row)?;
@@ -267,8 +286,8 @@ async fn import_experiences(
                 json!({ "sourceDigest": row.digest, "surface": row.surface, "reason": reason }),
             );
         };
-        let Some(model_lock_id) = models.get(row.model_lock_digest.as_str()) else {
-            refuse("the bundle does not contain the business model of this experience".into());
+        let Some(model_lock_id) = from.models.get(row.model_lock_digest.as_str()) else {
+            refuse("the business model of this experience is not here".into());
             continue;
         };
         let context = build_context(
@@ -288,7 +307,7 @@ async fn import_experiences(
             Ok(built) => {
                 let checks = RunChecks {
                     imported_from: Some(ImportNote {
-                        bundle: bundle.bundle_digest.clone(),
+                        bundle: from.source.clone(),
                         digest: row.digest.clone(),
                     }),
                     ..RunChecks::default()
@@ -299,7 +318,7 @@ async fn import_experiences(
             Err(reason) => refuse(reason),
         }
     }
-    for value in &bundle.active_deployments {
+    for value in from.deployments {
         let live: GlassDeploymentRow =
             serde_json::from_value(value.clone()).map_err(|e| bad(e.to_string()))?;
         out.pending.push(json!({

@@ -1,7 +1,9 @@
 # Customer scenario workspace
 
 `business/` is the second tab: a whole business with several roles
-([its contract](business/README.md)). The rest of this folder is about customers.
+([its contract](business/README.md)). `year/` is the third: an offer of the
+sandbox through a year of its own time ([its contract](year/README.md)). The rest
+of this folder is about customers.
 
 Owns the private customer cohort editor, native run progress and saved comparisons.
 Consumes Studio scope and the registered scenario/task API; it owns no commerce,

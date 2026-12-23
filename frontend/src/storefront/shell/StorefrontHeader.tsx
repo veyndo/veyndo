@@ -14,6 +14,7 @@ import "../styles/shop.css";
 
 import { storefrontText } from "../../kit/storefront";
 import { useLocale } from "../../shared/i18n/i18n";
+import { OfferPageLinks } from "./OfferSurfacePage";
 import { useStorefront } from "./StorefrontContext";
 export default function StorefrontHeader() {
   const { locale } = useLocale();
@@ -50,6 +51,7 @@ export default function StorefrontHeader() {
       navigation={
         <>
           <a href="#commerce-flow">{sft("businessModels")}</a>
+          <OfferPageLinks locale={locale} />
           <StorefrontAppNavigation />
         </>
       }

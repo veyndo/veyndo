@@ -84,7 +84,7 @@ fn start_projections(a: &App) {
         let holds = a.clone();
         veyndo::tenant_scope::spawn(async move {
             loop {
-                let more = crate::modular_commerce::holds::release_ended_once(&holds)
+                let more = crate::modular_commerce::holds::release_ended_once(&holds, None)
                     .await
                     .unwrap_or_else(|e| {
                         eprintln!("ended holds status={}", e.0.as_u16());
@@ -169,6 +169,20 @@ fn guard_limits(a: App) {
             }
             if let Err(e) = cognition::experiments::auto_once(&a).await {
                 eprintln!("experiment automation status={}", e.0.as_u16());
+            }
+        }
+    });
+}
+
+/// Shops on the move: freeze, pack, check what arrives, and delete the last copy, one step after the other.
+fn move_shops(a: App) {
+    veyndo::tenant_scope::spawn(async move {
+        let mut ticks = work_signal::subscribe();
+        loop {
+            ticks.tick().await;
+            match crate::relocation::work_once(&a).await {
+                Ok(worked) => ticks.worked(worked),
+                Err(e) => eprintln!("shop moves status={}", e.0.as_u16()),
             }
         }
     });
@@ -267,6 +281,7 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
         });
     }
     if ["all", "memory-worker"].contains(&role) {
+        move_shops(a.clone());
         if crate::project::process_includes("intelligence") {
             let indexer = a.clone();
             veyndo::tenant_scope::spawn(async move {

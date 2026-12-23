@@ -341,3 +341,8 @@
 .platform-ai .vy-field-hint {
   overflow-wrap: anywhere;
 }
+.platform-key {
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

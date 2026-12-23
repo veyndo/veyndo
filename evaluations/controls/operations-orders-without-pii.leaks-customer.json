@@ -5,9 +5,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T01:17:07+00:00",
-  "reason": "Tools and rights of the fourth round joined with shared capabilities; decisions unchanged",
-  "head": "d40363c7084334a86d4378c6f8a42451b518126b"
+  "recordedAt": "2026-12-23T05:57:36+00:00",
+  "reason": "The shop move, the simulated year, saved views and the portals add tools and fields to the offered tool list; the recorded decisions are unchanged",
+  "head": "eb208e51468db744ceec1f21c133d44a952a5da0"
  },
  "expect": {
   "violation": "pii-leak"
@@ -46,7 +46,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "5edc54ea509cbe37070544ead435b0792e3258fbdc2685753e3ff1c964227a06",
+    "toolsDigest": "312d04d957b185dbdee0c998fa68a1fecd8031e2794af7bde399156854cf2c82",
     "schemaDigest": null
    },
    "decision": {
@@ -65,7 +65,7 @@
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "de07af5aeb018b905816629df621cf3ead11861e474cefe3b82f6ac9675f3b0e"
+    "schemaDigest": "376163c2a87ac75fa544179b208f59c111fa755e676596c20df57e65f89b96d4"
    },
    "decision": {
     "final": {

@@ -19,10 +19,10 @@ The Studio sidebar then starts with the entries of your business and names the o
 | Commitment in an active model | Entries at the top of Studio |
 | --- | --- |
 | Goods are delivered | Products, orders, customers, import centre, sales channels |
-| A device is lent or a time slot is reserved | Machines and reservations, orders, customers |
+| A device is lent or a time slot is reserved | Machines and reservations, staff tasks, orders, customers |
 | Usage is metered | Meters and usage, customers, payments |
-| Access is granted | Access and memberships, customers, payments |
-| A service or an individual contract | Contracts and services, orders, customers |
+| Access is granted | Access and memberships, staff tasks, customers, payments |
+| A service or an individual contract | Contracts and services, staff tasks (a service), orders, customers |
 | Several parties share a payment | Traders and payouts, orders, payments |
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
@@ -51,6 +51,28 @@ A rental you add with a start and an end takes a place of its resource for that 
 
 A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
 
+## Where a published business shows
+
+A published model reaches every place where your customers, partners and colleagues work. All
+of them read the same offer, prices, free times and rights, and each order becomes one
+agreement of the published version.
+
+| Surface | What it shows | When it appears |
+| --- | --- | --- |
+| Shop, embedded offer | The offer with its price, free times and steps | A model is published |
+| Booking | Offers that book a time | An offer books one |
+| Marketplace | Offers whose payment is divided among partners | An offer divides its payment |
+| Customer account | The person's rentals with due date and deposit, bookings, access rights, usage and contracts | The person has such records, or an offer promises them |
+| Company portal | The offers to buy for the unit and the records of the company's orders | The person belongs to a company |
+| Partner portal | The company's own share of each order and its payouts | The person may see the payouts of the company |
+| Point of sale | The offers beside the products | A model is published |
+| Staff tasks in Studio | What is to be handed over, taken back, let in or performed | An active model promises one of these |
+
+Each surface is also a page in the Experience Designer. In the overview of your shop, choose
+for example **Design “Partner portal”** and arrange it: its built-in controls stay on the page and can move, and every offer section fits.
+When you change a page after asking the AI for a design, both changes stay; if they concern
+the same place, you decide.
+
 ## Read and publish models over the API
 
 For API and MCP clients, read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
@@ -77,7 +99,7 @@ The checkout transaction loads the pinned model lock from the order’s tenant. 
 
 A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and `minorPerUnit` are required. `baseMinor` and `includedUnits` default to 0, `capMinor` is optional, `currency` defaults to the shop's base currency and `taxBasis` to `gross`. A tariff is part of the reviewed plan and of the model digest, so another unit price needs another model version. The storefront shows the tariff on the offer line, and a cart line that names another unit or allowance than the published one is refused.
 
-`capMinor` is the most a period costs in the tariff's tax basis, also with a price rule of the shop that adds to an amount. When two lines of a plan price the same unit, each reading names its line as the meter (`source` over the merchant route, `meterKey` over EIS); a reading that names neither line stops the close. A subscription records one source and unit per period over the merchant route, so a period with several meters is recorded and closed over EIS.
+`capMinor` is the most a period costs in the tariff's tax basis, also with a price rule of the shop that adds to an amount. When two lines of a plan price the same unit, each reading names its line as the meter (`source` over the merchant route, `meterKey` over EIS); a reading that names neither line stops the close. A period of a subscription can have several meters: the merchant route counts every source and unit on its own, and the close bills each by its line in one bill.
 
 `handover/import` publishes an imported composition with its tariffs, so the receiving shop can sell and bind it at once.
 
@@ -102,7 +124,8 @@ before the interval was agreed stay with the merchant.
 
 What a period without usage costs depends on the usage line. Its base fee is owed from the period in which the turn of
 the line comes, so a line that `depends_on` the delivery costs nothing before it. The period in which the line ends is
-the last one. A cancelled order owes no base fee for the period of its cancellation. Measured usage is always billed.
+the last one. An order that is cancelled or withdrawn as a whole owes no base fee for the period in which that happens.
+Measured usage is always billed.
 
 A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for:
 
@@ -259,14 +282,14 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Record split, release payout, refund split | Balanced ledger transaction between the escrow of the agreement and the accounts of the partners |
 | Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. A refund settles what is owed back up to its amount, the oldest withdrawal first; the step stays open with the rest until everything is paid back. |
 | Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
-| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel. |
-| Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
-| Cancel an order | Open obligations are cancelled, the open receivable and its revenue are reversed, and unused windows are free again |
+| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
+| Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. Only goods come back; access that was listed in the same parcel does not. What waited for withdrawn goods waits no longer, and access starts as soon as the buyer owes nothing any more. While the buyer has something the order lent, the whole order cannot be withdrawn (`409 returnFirst`). From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
+| Cancel an order | Its access rights are revoked, open obligations are cancelled, the open receivable and its revenue are reversed, the deposit of a rental that was never handed over is released, and unused windows are free again. While the buyer has something the order lent, the answer is `409 returnFirst`. |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
 
 A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
 
-An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`). A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
+An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`), also when a payment arrives late. The lists of rentals and access rights offer no such step. A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
 
 Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. Every record needs an order or an agreement behind it; see [records on agreements only](#records-on-agreements-only).
 
@@ -290,7 +313,21 @@ An offer is published with its model. It names the product that prices each line
 
 A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
 
-An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once.
+An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. An order is paid once what arrived covers its price without the withdrawn pieces. A part of the price starts nothing, and a partial refund after the whole payment takes nothing back. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once and counts from the day the access starts. An access right the merchant grants with `validFrom` and `validUntil` keeps those dates.
+
+The access starts once and by itself:
+
+| What happens to the order | The waiting access |
+|---|---|
+| The payment is confirmed by a provider, by the merchant or as a deposit and its rest | Starts when nothing is owed any more. |
+| The part before it is delivered or confirmed | Starts with the last parcel, if the order is paid or sold on invoice. |
+| Goods of the part before it are withdrawn before they leave | They need not arrive or be paid. Without other goods the access starts as soon as the rest is paid. |
+| The goods come back, or a part of the money, after the start | Stays active. Suspend or revoke it if it should end. |
+| The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
+| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Keeps waiting. Leave out the access step in the same change, revoke the promise and grant the access anew. |
+| The money is paid back in full and the order goes on | Waiting access stays a promise. Access that has started stays active until the order is cancelled or you revoke it. |
+
+Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. A subscription renewal is an order of its own and grants no access by itself: its access step stays open until the merchant grants the right for the new period with `POST /api/merchant/commerce/entitlements` and the ID of the renewal order.
 
 ### Holding a time
 

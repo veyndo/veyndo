@@ -12,8 +12,10 @@ import RecordDirectory from "./RecordDirectory";
 import type { RecordKind } from "./record-lists";
 
 /** What a view lists, and the promises of an offer it belongs to. The Studio extension brings it into the sidebar for the same promises. */
+/** The views that list records; the staff view arranges the same lists by what is to be done. */
+export type RecordsViewId = Exclude<BusinessViewId, "staff">;
 const views: Record<
-  BusinessViewId,
+  RecordsViewId,
   { kinds: RecordKind[]; commitments: string[] }
 > = {
   reservations: {
@@ -35,7 +37,7 @@ export default function BusinessObjectsView({
   onOpenWorkspace,
   onOrder,
 }: {
-  view: BusinessViewId;
+  view: RecordsViewId;
   request: RequestFn;
   onOpenWorkspace: () => void;
   onOrder?: (id: string) => void;

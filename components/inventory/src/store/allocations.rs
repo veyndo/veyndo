@@ -81,7 +81,7 @@ pub async fn upsert_pool(
         r#"INSERT INTO capacity_pools(tenant, resource_key, total_capacity, unit)
            VALUES($1, $2, $3, $4)
            ON CONFLICT (tenant, resource_key) DO UPDATE
-           SET total_capacity = EXCLUDED.total_capacity, unit = EXCLUDED.unit, updated_at = now()"#,
+           SET total_capacity = EXCLUDED.total_capacity, unit = EXCLUDED.unit, updated_at = economic_now()"#,
         tenant,
         resource_key,
         total_capacity,
@@ -122,7 +122,7 @@ pub async fn overlapping(
                   CASE WHEN order_id IS NULL THEN EXTRACT(EPOCH FROM expires_at)::bigint END AS expires_at
            FROM capacity_allocations
            WHERE tenant=$1 AND resource_key=$2 AND state <> 'released' AND starts_at < $4 AND $3 < ends_at
-             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > now())
+             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
            ORDER BY starts_at, id"#,
         tenant,
         resource_key,
@@ -159,7 +159,7 @@ pub async fn reserve_window(
            FROM capacity_allocations
            WHERE tenant=$1 AND resource_key=$2 AND state <> 'released'
              AND starts_at < $4 AND $3 < ends_at
-             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > now())
+             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
         ), changes AS (
            SELECT begins AS point, quantity AS delta FROM active
            UNION ALL SELECT ends_at, -quantity FROM active
@@ -186,7 +186,7 @@ pub async fn reserve_window(
     sqlx::query_as!(
         AllocationRow,
         r#"INSERT INTO capacity_allocations(tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, cart_id, visitor, expires_at)
-           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed', $8, $9, now() + make_interval(secs => ($10::bigint)::double precision))
+           VALUES($1, $2, $3, $4, $5, $6, $7, 'committed', $8, $9, economic_now() + make_interval(secs => ($10::bigint)::double precision))
            ON CONFLICT (tenant, id) DO NOTHING
            RETURNING id, resource_key, order_id, starts_at, ends_at, quantity, state,
                      CASE WHEN order_id IS NULL THEN EXTRACT(EPOCH FROM expires_at)::bigint END AS expires_at"#,
@@ -220,6 +220,18 @@ pub async fn release_window(tx: &mut PgConnection, tenant: &str, id: &str) -> Re
     Ok(rows > 0)
 }
 
+/// The order that holds a window. The window stays as it is until the transaction ends, so no order can take it meanwhile.
+pub async fn holder(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT order_id FROM capacity_allocations WHERE tenant=$1 AND id=$2 AND state<>'released' FOR UPDATE",
+        tenant,
+        id
+    )
+    .fetch_optional(tx)
+    .await?
+    .flatten())
+}
+
 /// Give a window to an order: for a purchase the one its cart holds, for the merchant (`cart` is none) one the shop
 /// blocked itself. A window that somebody else holds or whose hold has ended is not there for this order. A hold of the
 /// previous release names no cart; its unguessable ID is the proof.
@@ -235,7 +247,7 @@ pub async fn attach_order(
         r#"UPDATE capacity_allocations
            SET order_id = $3, visitor = NULL
            WHERE tenant = $1 AND id = $2 AND state <> 'released'
-             AND (order_id = $3 OR (order_id IS NULL AND (expires_at IS NULL OR expires_at > now())
+             AND (order_id = $3 OR (order_id IS NULL AND (expires_at IS NULL OR expires_at > (SELECT economic_now()))
                   AND CASE WHEN $4::text IS NULL THEN cart_id IS NULL
                            ELSE cart_id = $4 OR (cart_id IS NULL AND expires_at IS NOT NULL) END))
            RETURNING id, resource_key, order_id, starts_at, ends_at, quantity, state, NULL::bigint AS expires_at"#,
@@ -275,7 +287,7 @@ pub async fn held_for_cart(tx: &mut PgConnection, tenant: &str, cart: &str) -> R
         Held,
         r#"SELECT count(*) AS "windows!", coalesce(sum(quantity), 0)::bigint AS "units!"
            FROM capacity_allocations
-           WHERE tenant=$1 AND cart_id=$2 AND state <> 'released' AND order_id IS NULL AND expires_at > now()"#,
+           WHERE tenant=$1 AND cart_id=$2 AND state <> 'released' AND order_id IS NULL AND expires_at > (SELECT economic_now())"#,
         tenant,
         cart
     )
@@ -288,7 +300,7 @@ pub async fn held_for_visitor(tx: &mut PgConnection, tenant: &str, visitor: &str
         Held,
         r#"SELECT count(*) AS "windows!", coalesce(sum(quantity), 0)::bigint AS "units!"
            FROM capacity_allocations
-           WHERE tenant=$1 AND visitor=$2 AND state <> 'released' AND order_id IS NULL AND expires_at > now()"#,
+           WHERE tenant=$1 AND visitor=$2 AND state <> 'released' AND order_id IS NULL AND expires_at > (SELECT economic_now())"#,
         tenant,
         visitor
     )
@@ -323,7 +335,7 @@ pub async fn ended_holds(
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT id FROM capacity_allocations
-           WHERE tenant=$1 AND resource_key=$2 AND state <> 'released' AND order_id IS NULL AND expires_at <= now()
+           WHERE tenant=$1 AND resource_key=$2 AND state <> 'released' AND order_id IS NULL AND expires_at <= (SELECT economic_now())
            ORDER BY id LIMIT 500 FOR UPDATE SKIP LOCKED"#,
         tenant,
         resource_key
@@ -332,15 +344,19 @@ pub async fn ended_holds(
     .await?)
 }
 
-/// Resources of all shops with holds that are over, for the worker that releases them.
+/// Resources with holds that are over: those of one shop, or those of every shop the shared workers serve. A shop that
+/// keeps its own time is served by itself.
 pub async fn resources_with_ended_holds(
     tx: &mut PgConnection,
+    shop: Option<&str>,
     limit: i64,
 ) -> Result<Vec<(String, String)>> {
     Ok(sqlx::query!(
         r#"SELECT DISTINCT tenant, resource_key FROM capacity_allocations
-           WHERE state <> 'released' AND order_id IS NULL AND expires_at <= now()
-           ORDER BY tenant, resource_key LIMIT $1"#,
+           WHERE state <> 'released' AND order_id IS NULL AND expires_at <= (SELECT economic_now())
+             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) ELSE tenant = $1 END AND public.veyndo_shop_open(tenant)
+           ORDER BY tenant, resource_key LIMIT $2"#,
+        shop,
         limit
     )
     .fetch_all(tx)
@@ -366,6 +382,23 @@ pub async fn held_by_order(
         order_id
     )
     .fetch_all(tx)
+    .await?)
+}
+
+/// When the last booking of a resource that lies ahead or is under way ends; nothing when it is free from now on.
+pub async fn last_end(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Option<i64>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT max(ends_at) FROM capacity_allocations
+         WHERE tenant=$1 AND resource_key=$2 AND state<>'released' AND ends_at>extract(epoch FROM economic_now())::bigint
+           AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at>economic_now())",
+        tenant,
+        resource_key
+    )
+    .fetch_one(tx)
     .await?)
 }
 
@@ -404,7 +437,7 @@ pub async fn list_recent_reservations(
                     CASE WHEN order_id IS NULL THEN EXTRACT(EPOCH FROM expires_at)::bigint END AS expires_at
              FROM capacity_allocations
              WHERE tenant=$1 AND resource_key=p.resource_key AND state='committed'
-               AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > now())
+               AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
              ORDER BY starts_at DESC LIMIT 25) a
            ORDER BY a.starts_at DESC, a.id ASC LIMIT 25"#,
         tenant
@@ -459,7 +492,7 @@ pub async fn taken_windows(
         r#"SELECT starts_at, ends_at, quantity
            FROM capacity_allocations
            WHERE tenant=$1 AND resource_key=$2 AND state<>'released'
-             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > now())
+             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
            ORDER BY ends_at DESC, starts_at DESC LIMIT 1000"#,
         tenant,
         resource_key
@@ -507,7 +540,7 @@ pub async fn windows_without_agreement(
     Ok(sqlx::query_scalar!(
         r#"SELECT DISTINCT a.order_id AS "reference!" FROM capacity_allocations a
            WHERE a.tenant=$1 AND a.state<>'released' AND a.order_id IS NOT NULL
-             AND a.ends_at>extract(epoch FROM now())::bigint AND NOT EXISTS(
+             AND a.ends_at>(SELECT extract(epoch FROM economic_now())::bigint) AND NOT EXISTS(
                SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=a.order_id OR k.idempotency_key IN (
                  a.order_id, 'checkout:order:'||a.order_id, 'checkout:order:'||regexp_replace(a.order_id,'^agr_',''))))
            ORDER BY 1 LIMIT $2"#,
@@ -526,7 +559,7 @@ pub async fn resources_outside_kernel(
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
         r#"SELECT DISTINCT a.resource_key FROM capacity_allocations a
-           WHERE a.tenant=$1 AND a.state<>'released' AND a.ends_at>extract(epoch FROM now())::bigint AND NOT EXISTS(
+           WHERE a.tenant=$1 AND a.state<>'released' AND a.ends_at>(SELECT extract(epoch FROM economic_now())::bigint) AND NOT EXISTS(
              SELECT 1 FROM kernel_allocations k WHERE k.tenant=$1 AND k.id=a.id)
            ORDER BY a.resource_key LIMIT $2"#,
         tenant,

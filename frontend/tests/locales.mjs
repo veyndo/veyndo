@@ -12,9 +12,10 @@ function module(path) {
   const exports = {};
   vm.runInNewContext(source, {
     exports,
+    // The words of an error come from their own modules; everything else only asks for the language.
     require: (name) =>
-      name === "./app-studio-errors-i18n"
-        ? module("../src/shared/i18n/app-studio-errors-i18n.ts")
+      name.startsWith("./") && name.includes("-errors")
+        ? module(`../src/shared/i18n/${name.slice(2)}.ts`)
         : { getLocale: () => locale, useLocale: () => ({ locale }) },
   });
   return exports;

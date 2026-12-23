@@ -417,7 +417,7 @@ impl PgKernelStore {
                     tenant, id, agreement_id, node_key, debtor_party, creditor_party,
                     type_uri, payload, state, trigger_kind, due_at, revision
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() + make_interval(secs => $11::bigint), 1)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, public.economic_now() + make_interval(secs => $11::bigint), 1)
                 "#,
                 tenant,
                 ob_id,

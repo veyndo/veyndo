@@ -1,15 +1,18 @@
 //! The dashboard figures of the active business models, counted with the same filters as the lists behind them.
 use super::listing::{ActiveModels, Kind, count};
+use super::view_sources;
 use sqlx::PgConnection;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
-use veyndo_core::{PortFuture, Result, State};
+use veyndo_core::store::planning::plan_for_values;
+use veyndo_core::{PortFuture, Result, State, economic_time};
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list::due;
 use veyndo_pricing::store::usage_periods::open_units;
 use veyndo_studio::domain::business_figures::{
     ActiveAccess, BusinessFigures, Due, DuePayouts, OpenUsage, ReturnsDue, Units,
 };
+use veyndo_studio::domain::saved_view::{Definition, Page, Source};
 use veyndo_studio::ports::BusinessRecords;
 
 /// A return is announced one day ahead.
@@ -57,7 +60,7 @@ impl Counted<'_> {
 }
 
 async fn returns_due(conn: &mut PgConnection, records: Counted<'_>) -> Result<ReturnsDue> {
-    let now = chrono::Utc::now().timestamp();
+    let now = economic_time::seconds(&mut *conn, records.tenant).await?;
     let out = records.of(&mut *conn, "handed_over", None).await?;
     Ok(ReturnsDue {
         due: records
@@ -72,7 +75,7 @@ async fn returns_due(conn: &mut PgConnection, records: Counted<'_>) -> Result<Re
 
 async fn open_usage(conn: &mut PgConnection, records: Counted<'_>) -> Result<OpenUsage> {
     let periods = records.of(&mut *conn, "open", None).await?;
-    let units = open_units(&mut *conn, records.tenant, Some(&records.names)).await?;
+    let (units, next) = open_units(&mut *conn, records.tenant, Some(&records.names), None).await?;
     Ok(OpenUsage {
         periods,
         units: units
@@ -82,6 +85,7 @@ async fn open_usage(conn: &mut PgConnection, records: Counted<'_>) -> Result<Ope
                 units: row.units,
             })
             .collect(),
+        more_units: next.is_some(),
         elsewhere: records.elsewhere(conn, "open", periods).await?,
     })
 }
@@ -118,6 +122,7 @@ async fn read(a: &State, h: &RequestContext, tenant: &str) -> Result<BusinessFig
     let (settings, _) = super::shop_settings(a, tenant).await?;
     let mut figures = BusinessFigures::default();
     let mut tx = a.db.begin_read_snapshot().await?;
+    plan_for_values(&mut tx).await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     for (kind, name) in [
         (Kind::Rentals, "returnsDue"),
@@ -158,5 +163,18 @@ impl BusinessRecords for Records {
         tenant: &'a str,
     ) -> PortFuture<'a, BusinessFigures> {
         Box::pin(read(a, h, tenant))
+    }
+    fn sources<'a>(&'a self, a: &'a State, tenant: &'a str) -> PortFuture<'a, Vec<Source>> {
+        Box::pin(view_sources::sources(a, tenant))
+    }
+    fn page<'a>(
+        &'a self,
+        a: &'a State,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        view: &'a Definition,
+        page: &'a Page,
+    ) -> PortFuture<'a, serde_json::Value> {
+        Box::pin(view_sources::page(a, h, tenant, view, page))
     }
 }

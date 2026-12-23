@@ -15,6 +15,7 @@ pub mod payment_history;
 pub mod products;
 pub mod release_manifests;
 pub mod reports;
+pub mod saved_views;
 pub mod staging_assets;
 pub mod staging_categories;
 pub mod staging_clone;

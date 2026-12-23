@@ -12,7 +12,7 @@ use veyndo_core::{RequestContext, Result, State};
 use veyndo_identity::{merchant, permit};
 use veyndo_orders::domain::open_obligations::describe;
 use veyndo_orders::domain::order_fields::order_fields;
-use veyndo_orders::domain::order_workflow::{settles_payment, workflow};
+use veyndo_orders::domain::order_workflow::{may_change, settles_payment, workflow};
 use veyndo_orders::service::kernel_lifecycle::still_open;
 use veyndo_orders::store::machine::machine;
 use veyndo_orders::store::{order_list, order_reads};
@@ -98,7 +98,7 @@ pub async fn detail(
     let mut tx = a.db.begin().await?;
     let open = still_open(&mut tx, &t, &id, &v).await?;
     tx.rollback().await?;
-    describe(&mut workflow, &open, settles_payment(&v));
+    describe(&mut workflow, &open, settles_payment(&v), may_change(&h));
     merge(&mut v, json!({ "workflow": workflow }))?;
     attach(&a, &h, Object::Order, std::slice::from_mut(&mut v)).await?;
     Ok(Json(v))

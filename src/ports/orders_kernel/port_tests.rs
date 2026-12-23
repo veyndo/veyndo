@@ -712,12 +712,26 @@ async fn words_an_earlier_release_named_a_buyer_by_become_references() {
     }
     shop.ensure(&bought("guest", None)).await;
     let before = shop.state("one").await.balances;
+    let named = buyer_of(&shop, "one").await;
 
-    for _ in 0..2 {
+    for status in ["leaving", "active"] {
+        scoped(Scope::System, async {
+            let mut tx = shop.pool.begin().await.unwrap();
+            veyndo_core::store::tenants::set_status(&mut *tx, &shop.tenant, status)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+        })
+        .await;
         let mut position = Some(Position::default());
         while let Some(after) = position {
             let own = Scope::Tenant(shop.tenant.clone());
             position = step(&shop.pool, own, after).await.unwrap();
+        }
+        if status == "leaving" {
+            // A shop on its way out takes no change, and the pass goes on without it.
+            assert_eq!(buyer_of(&shop, "one").await, named);
+            continue;
         }
         assert_eq!(buyer_of(&shop, "one").await, "principal:order:one");
         assert_eq!(buyer_of(&shop, "two").await, "principal:order:two");

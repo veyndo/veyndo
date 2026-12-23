@@ -71,7 +71,7 @@ async fn retire_payloads(
             None => sqlx::query!(
                 r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
                    WHERE delivered_at < now() - $1 * interval '1 day'
-                     AND payload_retired_at IS NULL
+                     AND payload_retired_at IS NULL AND public.veyndo_shop_open(tenant)
                    ORDER BY delivered_at, id LIMIT $2 FOR UPDATE SKIP LOCKED"#,
                 payload_days as f64,
                 PAYLOAD_BATCH
@@ -84,7 +84,7 @@ async fn retire_payloads(
             Some((delivered_at, id)) => sqlx::query!(
                 r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
                    WHERE delivered_at < now() - $1 * interval '1 day'
-                     AND payload_retired_at IS NULL
+                     AND payload_retired_at IS NULL AND public.veyndo_shop_open(tenant)
                      AND (delivered_at, id) > ($2::text::timestamptz, $3)
                    ORDER BY delivered_at, id LIMIT $4 FOR UPDATE SKIP LOCKED"#,
                 payload_days as f64,
@@ -225,7 +225,7 @@ async fn expire_metadata(
             None => sqlx::query!(
                 r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
                    WHERE e.delivered_at < now() - $1 * interval '1 day'
-                     AND e.payload_retired_at IS NOT NULL
+                     AND e.payload_retired_at IS NOT NULL AND public.veyndo_shop_open(e.tenant)
                      AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
                    ORDER BY e.delivered_at, e.id LIMIT $2 FOR UPDATE OF e SKIP LOCKED"#,
                 metadata_days as f64,
@@ -239,7 +239,7 @@ async fn expire_metadata(
             Some((delivered_at, id)) => sqlx::query!(
                 r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
                    WHERE e.delivered_at < now() - $1 * interval '1 day'
-                     AND e.payload_retired_at IS NOT NULL
+                     AND e.payload_retired_at IS NOT NULL AND public.veyndo_shop_open(e.tenant)
                      AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
                      AND (e.delivered_at, e.id) > ($2::text::timestamptz, $3)
                    ORDER BY e.delivered_at, e.id LIMIT $4 FOR UPDATE OF e SKIP LOCKED"#,

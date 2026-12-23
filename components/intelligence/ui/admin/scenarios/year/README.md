@@ -1,0 +1,21 @@
+# Simulated years
+
+The part of the simulator in which an offer of the selected private sandbox runs
+through up to a year of the sandbox's own time. `YearSimulator` starts, follows
+and stops a run; `YearForm` holds its settings; `YearReport` shows the result.
+
+- The result keeps two parts apart. The calculated figures are counted by the
+  server from bookings; each opens the records behind it (`YearEvidence`). The
+  assumption sheet (`AssumptionSheet`) holds what a person claims about
+  customers, with low, high and source. Neither is mixed into the other.
+- No text calls a result a forecast, prediction or prognosis in any language. A
+  unit test reads the whole vocabulary for such words.
+- `YearComparison` lays two finished years beside each other: how the sandboxes
+  are set up, what was assumed and what the shops did.
+- `SandboxClock` shows the clock of the sandbox and sets it forward. The first
+  time takes a confirmation, because the sandbox never returns to the real time.
+- `year-i18n.ts` has a word for every figure, assumption, unit, source, outcome
+  and reason in EN, DE, FR and ES. A unit test reads the server's own names and
+  fails when one has no word. Days are shown in UTC, as the sandbox counts them.
+- The server decides about rights, bounds and the earliest day. The form only
+  spares a person a request that would be refused.

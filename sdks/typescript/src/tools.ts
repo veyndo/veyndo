@@ -2213,8 +2213,13 @@ export interface CommerceRentalsTransitionOutput {
 export interface CommerceRecordsListInput {
   /** The nextCursor of the page before. */
   "after"?: string;
+  "direction"?: "asc" | "desc";
+  /** Only rentals and reservations whose agreed end is on this day, in the time zone zone. */
+  "due"?: "overdue" | "today" | "tomorrow" | "week";
   /** Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970. */
   "endsBefore"?: number;
+  /** Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970. */
+  "endsFrom"?: number;
   "kind": "rentals" | "entitlements" | "reservations" | "pools" | "usage" | "splits" | "agreements";
   "limit"?: number;
   /** The id of a business model, active for every active one, or unassigned for records whose order names none. */
@@ -2222,8 +2227,13 @@ export interface CommerceRecordsListInput {
   /** The order, or for metered usage the subscription, the records belong to. */
   "order"?: string;
   "query"?: string;
+  /** Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas. */
+  "risk"?: string;
+  "sort"?: "created" | "start" | "end";
   /** One state or several, separated by commas. */
   "state"?: string;
+  /** The IANA time zone of due; UTC without one. */
+  "zone"?: string;
 }
 
 /** Output of `commerce.records.list`. */
@@ -3851,6 +3861,7 @@ export interface PosCatalogInput {
   "barcode"?: string;
   "cartToken"?: string;
   "channelId": string;
+  "productIds"?: Array<string>;
   "query"?: string;
 }
 
@@ -3972,16 +3983,113 @@ export interface PosCartOutput {
 }
 
 /** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferCharge {
+  "included"?: number;
+  "kind": string;
+  "period"?: string;
+  "schedule"?: string;
+  "timing"?: string;
+  "unit"?: string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferCommitment {
+  "code"?: string;
+  "kind": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferSubject {
+  "id": string;
+  "resourceType": string;
+  "source": string;
+  "tenant": string;
+  "version": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferTerm {
+  "endEpochSecs": number;
+  "startEpochSecs": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOffer {
+  "charge": PosReplaceInputAddItemOfferCharge;
+  "commitment": PosReplaceInputAddItemOfferCommitment;
+  "lineId": string;
+  "offerId": string;
+  "offerVersion": number;
+  "subject": PosReplaceInputAddItemOfferSubject;
+  "term"?: PosReplaceInputAddItemOfferTerm;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItem {
+  "id": string;
+  /** A line of a published offer exactly as the shop publishes it. All lines of an offer are added together. */
+  "offer"?: PosReplaceInputAddItemOffer;
+  "quantity": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferCharge {
+  "included"?: number;
+  "kind": string;
+  "period"?: string;
+  "schedule"?: string;
+  "timing"?: string;
+  "unit"?: string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferCommitment {
+  "code"?: string;
+  "kind": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferSubject {
+  "id": string;
+  "resourceType": string;
+  "source": string;
+  "tenant": string;
+  "version": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferTerm {
+  "endEpochSecs": number;
+  "startEpochSecs": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOffer {
+  "charge": PosReplaceInputItemsItemOfferCharge;
+  "commitment": PosReplaceInputItemsItemOfferCommitment;
+  "lineId": string;
+  "offerId": string;
+  "offerVersion": number;
+  "subject": PosReplaceInputItemsItemOfferSubject;
+  "term"?: PosReplaceInputItemsItemOfferTerm;
+}
+
+/** Input of `pos.replace`. */
 export interface PosReplaceInputItemsItem {
   "id": string;
+  /** A line of a published offer exactly as the shop publishes it. All lines of an offer are added together. */
+  "offer"?: PosReplaceInputItemsItemOffer;
   "quantity": number;
 }
 
 /** Input of `pos.replace`. */
 export interface PosReplaceInput {
+  /** Lines that join the cart instead, such as all lines of a published offer. */
+  "add"?: Array<PosReplaceInputAddItem>;
   "cartToken": string;
   "channelId": string;
-  "items": Array<PosReplaceInputItemsItem>;
+  /** The whole cart. A line that names only its product and quantity stays the offer it was added with. */
+  "items"?: Array<PosReplaceInputItemsItem>;
   "revision": number;
 }
 
@@ -4574,7 +4682,7 @@ export interface MerchantRunCreateInputWorkspaceContextSelected {
 /** Input of `merchant.run.create`. */
 export interface MerchantRunCreateInputWorkspaceContext {
   "selected"?: MerchantRunCreateInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.create`. */
@@ -4617,7 +4725,7 @@ export interface MerchantRunStatusInputWorkspaceContextSelected {
 /** Input of `merchant.run.status`. */
 export interface MerchantRunStatusInputWorkspaceContext {
   "selected"?: MerchantRunStatusInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.status`. */
@@ -4660,7 +4768,7 @@ export interface MerchantRunExplainInputWorkspaceContextSelected {
 /** Input of `merchant.run.explain`. */
 export interface MerchantRunExplainInputWorkspaceContext {
   "selected"?: MerchantRunExplainInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.explain`. */
@@ -4703,7 +4811,7 @@ export interface MerchantRunPauseInputWorkspaceContextSelected {
 /** Input of `merchant.run.pause`. */
 export interface MerchantRunPauseInputWorkspaceContext {
   "selected"?: MerchantRunPauseInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.pause`. */
@@ -4746,7 +4854,7 @@ export interface MerchantRunCancelInputWorkspaceContextSelected {
 /** Input of `merchant.run.cancel`. */
 export interface MerchantRunCancelInputWorkspaceContext {
   "selected"?: MerchantRunCancelInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.cancel`. */
@@ -4789,7 +4897,7 @@ export interface MerchantRunResumeInputWorkspaceContextSelected {
 /** Input of `merchant.run.resume`. */
 export interface MerchantRunResumeInputWorkspaceContext {
   "selected"?: MerchantRunResumeInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.resume`. */
@@ -5033,6 +5141,127 @@ export interface MerchantScenarioProbeInput {
 
 /** Output of `merchant.scenario.probe`. */
 export interface MerchantScenarioProbeOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputAssumptionsItemSource {
+  "kind": "example" | "stated" | "measured";
+  "note"?: string;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputAssumptionsItem {
+  "high": number;
+  "low": number;
+  "name": "customers" | "bookingsPerCustomer" | "leadDays" | "bookedDays" | "usagePerDay" | "leavers" | "latePayers" | "paymentDelay" | "lateReturns" | "returnDelay";
+  "source": MerchantScenarioYearInputAssumptionsItemSource;
+  "unit": "people" | "bookings" | "days" | "unitsPerDay" | "percent";
+  "value": number;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInput {
+  "assumptions": Array<MerchantScenarioYearInputAssumptionsItem>;
+  "days": number;
+  "offer": string;
+  "requestId": string;
+  "seed": number;
+  "startDate": string;
+  "title": string;
+}
+
+/** Output of `merchant.scenario.year`. */
+export interface MerchantScenarioYearOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.plan`. */
+export interface MerchantScenarioYearPlanInput {
+}
+
+/** Output of `merchant.scenario.year.plan`. */
+export interface MerchantScenarioYearPlanOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.evidence`. */
+export interface MerchantScenarioYearEvidenceInput {
+  "after"?: number;
+  "figure"?: string;
+  "id": string;
+}
+
+/** Output of `merchant.scenario.year.evidence`. */
+export interface MerchantScenarioYearEvidenceOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.year.compare`. */
+export interface MerchantScenarioYearCompareInput {
+  "id": string;
+  "otherId": string;
+  "otherShop": string;
+}
+
+/** Output of `merchant.scenario.year.compare`. */
+export interface MerchantScenarioYearCompareOutput {
+  "elements"?: Array<JsonValue>;
+  "hasMore"?: boolean;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "nextCursor"?: string | null;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.scenario.clock.set`. */
+export interface MerchantScenarioClockSetInput {
+  /** Seconds since 1970 */
+  "at": number;
+}
+
+/** Output of `merchant.scenario.clock.set`. */
+export interface MerchantScenarioClockSetOutput {
   "elements"?: Array<JsonValue>;
   "hasMore"?: boolean;
   "id"?: string;
@@ -5775,6 +6004,142 @@ export interface StudioWorkspaceSaveInput {
 
 /** Output of `studio.workspace.save`. */
 export interface StudioWorkspaceSaveOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.views`. */
+export interface StudioWorkspaceViewsInput {
+}
+
+/** Output of `studio.workspace.views`. */
+export interface StudioWorkspaceViewsOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.sources`. */
+export interface StudioWorkspaceViewSourcesInput {
+}
+
+/** Output of `studio.workspace.view.sources`. */
+export interface StudioWorkspaceViewSourcesOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.read`. */
+export interface StudioWorkspaceViewReadInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  "id": string;
+  "limit"?: number;
+  /** The IANA time zone whose days the view counts; UTC without one. */
+  "zone"?: string;
+}
+
+/** Output of `studio.workspace.view.read`. */
+export interface StudioWorkspaceViewReadOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInputDefinitionOrder {
+  "by": string;
+  "direction"?: "asc" | "desc";
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInputDefinition {
+  "actions"?: Array<string>;
+  "columns": Array<string>;
+  "filter"?: JsonValue;
+  "order"?: StudioWorkspaceViewPreviewInputDefinitionOrder;
+  "source": string;
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  "definition": StudioWorkspaceViewPreviewInputDefinition;
+  "limit"?: number;
+  /** The IANA time zone whose days the view counts; UTC without one. */
+  "zone"?: string;
+}
+
+/** Output of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInputDefinitionOrder {
+  "by": string;
+  "direction"?: "asc" | "desc";
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInputDefinition {
+  "actions"?: Array<string>;
+  "columns": Array<string>;
+  "filter"?: JsonValue;
+  "order"?: StudioWorkspaceViewSaveInputDefinitionOrder;
+  "source": string;
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInput {
+  "definition": StudioWorkspaceViewSaveInputDefinition;
+  "id": string;
+  /** 0 for a new view, otherwise the revision it was read at. */
+  "revision": number;
+  /** The role that sees the view too; needs team.manage. */
+  "sharedRole"?: string | null;
+  /** The title in one or more content languages of the shop. */
+  "titles": { [key: string]: string };
+}
+
+/** Output of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.delete`. */
+export interface StudioWorkspaceViewDeleteInput {
+  "id": string;
+  "revision": number;
+}
+
+/** Output of `studio.workspace.view.delete`. */
+export interface StudioWorkspaceViewDeleteOutput {
   "document"?: JsonValue;
   "id"?: string;
   "items"?: Array<JsonValue>;
@@ -6821,6 +7186,11 @@ export interface ToolInputs {
   "merchant.scenario.stock": MerchantScenarioStockInput;
   "merchant.scenario.attacks": MerchantScenarioAttacksInput;
   "merchant.scenario.probe": MerchantScenarioProbeInput;
+  "merchant.scenario.year": MerchantScenarioYearInput;
+  "merchant.scenario.year.plan": MerchantScenarioYearPlanInput;
+  "merchant.scenario.year.evidence": MerchantScenarioYearEvidenceInput;
+  "merchant.scenario.year.compare": MerchantScenarioYearCompareInput;
+  "merchant.scenario.clock.set": MerchantScenarioClockSetInput;
   "merchant.agents.status": MerchantAgentsStatusInput;
   "merchant.agents.control": MerchantAgentsControlInput;
   "knowledge.behavior": KnowledgeBehaviorInput;
@@ -6858,6 +7228,12 @@ export interface ToolInputs {
   "studio.workspace.work.read": StudioWorkspaceWorkReadInput;
   "studio.workspace.read": StudioWorkspaceReadInput;
   "studio.workspace.save": StudioWorkspaceSaveInput;
+  "studio.workspace.views": StudioWorkspaceViewsInput;
+  "studio.workspace.view.sources": StudioWorkspaceViewSourcesInput;
+  "studio.workspace.view.read": StudioWorkspaceViewReadInput;
+  "studio.workspace.view.preview": StudioWorkspaceViewPreviewInput;
+  "studio.workspace.view.save": StudioWorkspaceViewSaveInput;
+  "studio.workspace.view.delete": StudioWorkspaceViewDeleteInput;
   "merchant.import.inspect": MerchantImportInspectInput;
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
@@ -7102,6 +7478,11 @@ export interface ToolOutputs {
   "merchant.scenario.stock": MerchantScenarioStockOutput;
   "merchant.scenario.attacks": MerchantScenarioAttacksOutput;
   "merchant.scenario.probe": MerchantScenarioProbeOutput;
+  "merchant.scenario.year": MerchantScenarioYearOutput;
+  "merchant.scenario.year.plan": MerchantScenarioYearPlanOutput;
+  "merchant.scenario.year.evidence": MerchantScenarioYearEvidenceOutput;
+  "merchant.scenario.year.compare": MerchantScenarioYearCompareOutput;
+  "merchant.scenario.clock.set": MerchantScenarioClockSetOutput;
   "merchant.agents.status": MerchantAgentsStatusOutput;
   "merchant.agents.control": MerchantAgentsControlOutput;
   "knowledge.behavior": KnowledgeBehaviorOutput;
@@ -7139,6 +7520,12 @@ export interface ToolOutputs {
   "studio.workspace.work.read": StudioWorkspaceWorkReadOutput;
   "studio.workspace.read": StudioWorkspaceReadOutput;
   "studio.workspace.save": StudioWorkspaceSaveOutput;
+  "studio.workspace.views": StudioWorkspaceViewsOutput;
+  "studio.workspace.view.sources": StudioWorkspaceViewSourcesOutput;
+  "studio.workspace.view.read": StudioWorkspaceViewReadOutput;
+  "studio.workspace.view.preview": StudioWorkspaceViewPreviewOutput;
+  "studio.workspace.view.save": StudioWorkspaceViewSaveOutput;
+  "studio.workspace.view.delete": StudioWorkspaceViewDeleteOutput;
   "merchant.import.inspect": MerchantImportInspectOutput;
   "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
@@ -7385,6 +7772,11 @@ export const toolCatalog = {
   "merchant.scenario.stock": { component: "intelligence", readOnly: false, description: "Give empty products of a private sandbox a test stock quantity" },
   "merchant.scenario.attacks": { component: "intelligence", readOnly: true, description: "Read the latest saved attack test of a private sandbox" },
   "merchant.scenario.probe": { component: "intelligence", readOnly: false, description: "Run scripted cart and checkout attacks against a private sandbox" },
+  "merchant.scenario.year": { component: "intelligence", readOnly: false, description: "Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet" },
+  "merchant.scenario.year.plan": { component: "intelligence", readOnly: true, description: "Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes" },
+  "merchant.scenario.year.evidence": { component: "intelligence", readOnly: true, description: "Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from" },
+  "merchant.scenario.year.compare": { component: "intelligence", readOnly: true, description: "Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure" },
+  "merchant.scenario.clock.set": { component: "intelligence", readOnly: false, description: "Set the clock of a private sandbox to a later time and do what has become due by then" },
   "merchant.agents.status": { component: "intelligence", readOnly: true, description: "Read live shop agent stop state and revision" },
   "merchant.agents.control": { component: "intelligence", readOnly: false, description: "Explicitly stop or re-enable shop agents with current revision" },
   "knowledge.behavior": { component: "intelligence", readOnly: true, description: "Read consent-bound traffic, browser, destination and product knowledge projections" },
@@ -7422,6 +7814,12 @@ export const toolCatalog = {
   "studio.workspace.work.read": { component: "studio", readOnly: true, description: "Read bounded actionable work from current authorized shop data" },
   "studio.workspace.read": { component: "studio", readOnly: false, description: "Read the current personal Studio workspace" },
   "studio.workspace.save": { component: "studio", readOnly: false, description: "Revise the current personal Studio workspace" },
+  "studio.workspace.views": { component: "studio", readOnly: false, description: "List the saved views of the person and those shared with their role" },
+  "studio.workspace.view.sources": { component: "studio", readOnly: false, description: "Read the lists, filters, columns, orders and steps the person can put into a saved view" },
+  "studio.workspace.view.read": { component: "studio", readOnly: false, description: "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason" },
+  "studio.workspace.view.preview": { component: "studio", readOnly: false, description: "Read what a view definition would show, without saving it" },
+  "studio.workspace.view.save": { component: "studio", readOnly: false, description: "Save a view of a list for the person, or share it with a role" },
+  "studio.workspace.view.delete": { component: "studio", readOnly: false, description: "Remove a saved view" },
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },

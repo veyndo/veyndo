@@ -2519,12 +2519,18 @@ class CommerceRecordsListInput:
     TOOL: ClassVar[str] = "commerce.records.list"
     kind: Literal["rentals", "entitlements", "reservations", "pools", "usage", "splits", "agreements"] = field(metadata={"json": "kind"})
     after: Optional[str] = field(default=None, metadata={"json": "after"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+    due: Optional[Literal["overdue", "today", "tomorrow", "week"]] = field(default=None, metadata={"json": "due"})
     ends_before: Optional[int] = field(default=None, metadata={"json": "endsBefore"})
+    ends_from: Optional[int] = field(default=None, metadata={"json": "endsFrom"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
     model: Optional[str] = field(default=None, metadata={"json": "model"})
     order: Optional[str] = field(default=None, metadata={"json": "order"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
+    risk: Optional[str] = field(default=None, metadata={"json": "risk"})
+    sort: Optional[Literal["created", "start", "end"]] = field(default=None, metadata={"json": "sort"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
 
 
 @dataclass
@@ -4368,6 +4374,7 @@ class PosCatalogInput:
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     barcode: Optional[str] = field(default=None, metadata={"json": "barcode"})
     cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
+    product_ids: Optional[list[str]] = field(default=None, metadata={"json": "productIds"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
 
 
@@ -4508,10 +4515,113 @@ class PosCartOutput:
 
 
 @dataclass
+class PosReplaceInputAddItemOfferCharge:
+    """Part of the `PosReplaceInputAddItemOfferCharge` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    included: Optional[int] = field(default=None, metadata={"json": "included"})
+    period: Optional[str] = field(default=None, metadata={"json": "period"})
+    schedule: Optional[str] = field(default=None, metadata={"json": "schedule"})
+    timing: Optional[str] = field(default=None, metadata={"json": "timing"})
+    unit: Optional[str] = field(default=None, metadata={"json": "unit"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferCommitment:
+    """Part of the `PosReplaceInputAddItemOfferCommitment` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    code: Optional[str] = field(default=None, metadata={"json": "code"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferSubject:
+    """Part of the `PosReplaceInputAddItemOfferSubject` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    resource_type: str = field(metadata={"json": "resourceType"})
+    source: str = field(metadata={"json": "source"})
+    tenant: str = field(metadata={"json": "tenant"})
+    version: str = field(metadata={"json": "version"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferTerm:
+    """Part of the `PosReplaceInputAddItemOfferTerm` tool contract."""
+    end_epoch_secs: int = field(metadata={"json": "endEpochSecs"})
+    start_epoch_secs: int = field(metadata={"json": "startEpochSecs"})
+
+
+@dataclass
+class PosReplaceInputAddItemOffer:
+    """Part of the `PosReplaceInputAddItemOffer` tool contract."""
+    charge: PosReplaceInputAddItemOfferCharge = field(metadata={"json": "charge"})
+    commitment: PosReplaceInputAddItemOfferCommitment = field(metadata={"json": "commitment"})
+    line_id: str = field(metadata={"json": "lineId"})
+    offer_id: str = field(metadata={"json": "offerId"})
+    offer_version: int = field(metadata={"json": "offerVersion"})
+    subject: PosReplaceInputAddItemOfferSubject = field(metadata={"json": "subject"})
+    term: Optional[PosReplaceInputAddItemOfferTerm] = field(default=None, metadata={"json": "term"})
+
+
+@dataclass
+class PosReplaceInputAddItem:
+    """Part of the `PosReplaceInputAddItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+    offer: Optional[PosReplaceInputAddItemOffer] = field(default=None, metadata={"json": "offer"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferCharge:
+    """Part of the `PosReplaceInputItemsItemOfferCharge` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    included: Optional[int] = field(default=None, metadata={"json": "included"})
+    period: Optional[str] = field(default=None, metadata={"json": "period"})
+    schedule: Optional[str] = field(default=None, metadata={"json": "schedule"})
+    timing: Optional[str] = field(default=None, metadata={"json": "timing"})
+    unit: Optional[str] = field(default=None, metadata={"json": "unit"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferCommitment:
+    """Part of the `PosReplaceInputItemsItemOfferCommitment` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    code: Optional[str] = field(default=None, metadata={"json": "code"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferSubject:
+    """Part of the `PosReplaceInputItemsItemOfferSubject` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    resource_type: str = field(metadata={"json": "resourceType"})
+    source: str = field(metadata={"json": "source"})
+    tenant: str = field(metadata={"json": "tenant"})
+    version: str = field(metadata={"json": "version"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferTerm:
+    """Part of the `PosReplaceInputItemsItemOfferTerm` tool contract."""
+    end_epoch_secs: int = field(metadata={"json": "endEpochSecs"})
+    start_epoch_secs: int = field(metadata={"json": "startEpochSecs"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOffer:
+    """Part of the `PosReplaceInputItemsItemOffer` tool contract."""
+    charge: PosReplaceInputItemsItemOfferCharge = field(metadata={"json": "charge"})
+    commitment: PosReplaceInputItemsItemOfferCommitment = field(metadata={"json": "commitment"})
+    line_id: str = field(metadata={"json": "lineId"})
+    offer_id: str = field(metadata={"json": "offerId"})
+    offer_version: int = field(metadata={"json": "offerVersion"})
+    subject: PosReplaceInputItemsItemOfferSubject = field(metadata={"json": "subject"})
+    term: Optional[PosReplaceInputItemsItemOfferTerm] = field(default=None, metadata={"json": "term"})
+
+
+@dataclass
 class PosReplaceInputItemsItem:
     """Part of the `PosReplaceInputItemsItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     quantity: int = field(metadata={"json": "quantity"})
+    offer: Optional[PosReplaceInputItemsItemOffer] = field(default=None, metadata={"json": "offer"})
 
 
 @dataclass
@@ -4520,8 +4630,9 @@ class PosReplaceInput:
     TOOL: ClassVar[str] = "pos.replace"
     cart_token: str = field(metadata={"json": "cartToken"})
     channel_id: str = field(metadata={"json": "channelId"})
-    items: list[PosReplaceInputItemsItem] = field(metadata={"json": "items"})
     revision: int = field(metadata={"json": "revision"})
+    add: Optional[list[PosReplaceInputAddItem]] = field(default=None, metadata={"json": "add"})
+    items: Optional[list[PosReplaceInputItemsItem]] = field(default=None, metadata={"json": "items"})
 
 
 @dataclass
@@ -5204,7 +5315,7 @@ class MerchantRunCreateInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunCreateInputWorkspaceContext:
     """Part of the `MerchantRunCreateInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunCreateInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5253,7 +5364,7 @@ class MerchantRunStatusInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunStatusInputWorkspaceContext:
     """Part of the `MerchantRunStatusInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunStatusInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5302,7 +5413,7 @@ class MerchantRunExplainInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunExplainInputWorkspaceContext:
     """Part of the `MerchantRunExplainInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunExplainInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5351,7 +5462,7 @@ class MerchantRunPauseInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunPauseInputWorkspaceContext:
     """Part of the `MerchantRunPauseInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunPauseInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5400,7 +5511,7 @@ class MerchantRunCancelInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunCancelInputWorkspaceContext:
     """Part of the `MerchantRunCancelInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunCancelInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5449,7 +5560,7 @@ class MerchantRunResumeInputWorkspaceContextSelected:
 @dataclass
 class MerchantRunResumeInputWorkspaceContext:
     """Part of the `MerchantRunResumeInputWorkspaceContext` tool contract."""
-    view: Literal["assistant", "workspace", "setup", "overview", "knowledge", "agents", "commerce", "design", "productData", "products", "orders", "customers", "b2b", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users"] = field(metadata={"json": "view"})
+    view: Literal["assistant", "workspace", "setup", "overview", "shopHealth", "knowledge", "agents", "commerce", "design", "productData", "products", "imports", "orders", "payments", "agentPayments", "modularCommerce", "savedViews", "customers", "personalAgents", "b2b", "b2bQuotes", "pos", "storyfronts", "channels", "automation", "apps", "developers", "environments", "users", "mandates"] = field(metadata={"json": "view"})
     selected: Optional[MerchantRunResumeInputWorkspaceContextSelected] = field(default=None, metadata={"json": "selected"})
 
 
@@ -5734,6 +5845,144 @@ class MerchantScenarioProbeInput:
 @dataclass
 class MerchantScenarioProbeOutput:
     """Part of the `MerchantScenarioProbeOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearInputAssumptionsItemSource:
+    """Part of the `MerchantScenarioYearInputAssumptionsItemSource` tool contract."""
+    kind: Literal["example", "stated", "measured"] = field(metadata={"json": "kind"})
+    note: Optional[str] = field(default=None, metadata={"json": "note"})
+
+
+@dataclass
+class MerchantScenarioYearInputAssumptionsItem:
+    """Part of the `MerchantScenarioYearInputAssumptionsItem` tool contract."""
+    high: int = field(metadata={"json": "high"})
+    low: int = field(metadata={"json": "low"})
+    name: Literal["customers", "bookingsPerCustomer", "leadDays", "bookedDays", "usagePerDay", "leavers", "latePayers", "paymentDelay", "lateReturns", "returnDelay"] = field(metadata={"json": "name"})
+    source: MerchantScenarioYearInputAssumptionsItemSource = field(metadata={"json": "source"})
+    unit: Literal["people", "bookings", "days", "unitsPerDay", "percent"] = field(metadata={"json": "unit"})
+    value: int = field(metadata={"json": "value"})
+
+
+@dataclass
+class MerchantScenarioYearInput:
+    """Input of the `merchant.scenario.year` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year"
+    assumptions: list[MerchantScenarioYearInputAssumptionsItem] = field(metadata={"json": "assumptions"})
+    days: int = field(metadata={"json": "days"})
+    offer: str = field(metadata={"json": "offer"})
+    request_id: str = field(metadata={"json": "requestId"})
+    seed: int = field(metadata={"json": "seed"})
+    start_date: str = field(metadata={"json": "startDate"})
+    title: str = field(metadata={"json": "title"})
+
+
+@dataclass
+class MerchantScenarioYearOutput:
+    """Part of the `MerchantScenarioYearOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearPlanInput:
+    """Input of the `merchant.scenario.year.plan` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.plan"
+    pass
+
+
+@dataclass
+class MerchantScenarioYearPlanOutput:
+    """Part of the `MerchantScenarioYearPlanOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearEvidenceInput:
+    """Input of the `merchant.scenario.year.evidence` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.evidence"
+    id: str = field(metadata={"json": "id"})
+    after: Optional[int] = field(default=None, metadata={"json": "after"})
+    figure: Optional[str] = field(default=None, metadata={"json": "figure"})
+
+
+@dataclass
+class MerchantScenarioYearEvidenceOutput:
+    """Part of the `MerchantScenarioYearEvidenceOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioYearCompareInput:
+    """Input of the `merchant.scenario.year.compare` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.year.compare"
+    id: str = field(metadata={"json": "id"})
+    other_id: str = field(metadata={"json": "otherId"})
+    other_shop: str = field(metadata={"json": "otherShop"})
+
+
+@dataclass
+class MerchantScenarioYearCompareOutput:
+    """Part of the `MerchantScenarioYearCompareOutput` tool contract."""
+    elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
+    has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    next_cursor: Optional[Optional[str]] = field(default=None, metadata={"json": "nextCursor"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantScenarioClockSetInput:
+    """Input of the `merchant.scenario.clock.set` tool contract."""
+    TOOL: ClassVar[str] = "merchant.scenario.clock.set"
+    at: int = field(metadata={"json": "at"})
+
+
+@dataclass
+class MerchantScenarioClockSetOutput:
+    """Part of the `MerchantScenarioClockSetOutput` tool contract."""
     elements: Optional[list[Any]] = field(default=None, metadata={"json": "elements"})
     has_more: Optional[bool] = field(default=None, metadata={"json": "hasMore"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
@@ -6582,6 +6831,159 @@ class StudioWorkspaceSaveInput:
 @dataclass
 class StudioWorkspaceSaveOutput:
     """Part of the `StudioWorkspaceSaveOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewsInput:
+    """Input of the `studio.workspace.views` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.views"
+    pass
+
+
+@dataclass
+class StudioWorkspaceViewsOutput:
+    """Part of the `StudioWorkspaceViewsOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewSourcesInput:
+    """Input of the `studio.workspace.view.sources` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.sources"
+    pass
+
+
+@dataclass
+class StudioWorkspaceViewSourcesOutput:
+    """Part of the `StudioWorkspaceViewSourcesOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewReadInput:
+    """Input of the `studio.workspace.view.read` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.read"
+    id: str = field(metadata={"json": "id"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
+
+
+@dataclass
+class StudioWorkspaceViewReadOutput:
+    """Part of the `StudioWorkspaceViewReadOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInputDefinitionOrder:
+    """Part of the `StudioWorkspaceViewPreviewInputDefinitionOrder` tool contract."""
+    by: str = field(metadata={"json": "by"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInputDefinition:
+    """Part of the `StudioWorkspaceViewPreviewInputDefinition` tool contract."""
+    columns: list[str] = field(metadata={"json": "columns"})
+    source: str = field(metadata={"json": "source"})
+    actions: Optional[list[str]] = field(default=None, metadata={"json": "actions"})
+    filter: Optional[Any] = field(default=None, metadata={"json": "filter"})
+    order: Optional[StudioWorkspaceViewPreviewInputDefinitionOrder] = field(default=None, metadata={"json": "order"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewInput:
+    """Input of the `studio.workspace.view.preview` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.preview"
+    definition: StudioWorkspaceViewPreviewInputDefinition = field(metadata={"json": "definition"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    zone: Optional[str] = field(default=None, metadata={"json": "zone"})
+
+
+@dataclass
+class StudioWorkspaceViewPreviewOutput:
+    """Part of the `StudioWorkspaceViewPreviewOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInputDefinitionOrder:
+    """Part of the `StudioWorkspaceViewSaveInputDefinitionOrder` tool contract."""
+    by: str = field(metadata={"json": "by"})
+    direction: Optional[Literal["asc", "desc"]] = field(default=None, metadata={"json": "direction"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInputDefinition:
+    """Part of the `StudioWorkspaceViewSaveInputDefinition` tool contract."""
+    columns: list[str] = field(metadata={"json": "columns"})
+    source: str = field(metadata={"json": "source"})
+    actions: Optional[list[str]] = field(default=None, metadata={"json": "actions"})
+    filter: Optional[Any] = field(default=None, metadata={"json": "filter"})
+    order: Optional[StudioWorkspaceViewSaveInputDefinitionOrder] = field(default=None, metadata={"json": "order"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveInput:
+    """Input of the `studio.workspace.view.save` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.save"
+    definition: StudioWorkspaceViewSaveInputDefinition = field(metadata={"json": "definition"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    titles: dict[str, str] = field(metadata={"json": "titles"})
+    shared_role: Optional[Optional[str]] = field(default=None, metadata={"json": "sharedRole"})
+
+
+@dataclass
+class StudioWorkspaceViewSaveOutput:
+    """Part of the `StudioWorkspaceViewSaveOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class StudioWorkspaceViewDeleteInput:
+    """Input of the `studio.workspace.view.delete` tool contract."""
+    TOOL: ClassVar[str] = "studio.workspace.view.delete"
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class StudioWorkspaceViewDeleteOutput:
+    """Part of the `StudioWorkspaceViewDeleteOutput` tool contract."""
     document: Optional[Any] = field(default=None, metadata={"json": "document"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
@@ -7742,6 +8144,11 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.scenario.stock": {"component": "intelligence", "read_only": False, "input": MerchantScenarioStockInput, "description": "Give empty products of a private sandbox a test stock quantity"},
     "merchant.scenario.attacks": {"component": "intelligence", "read_only": True, "input": MerchantScenarioAttacksInput, "description": "Read the latest saved attack test of a private sandbox"},
     "merchant.scenario.probe": {"component": "intelligence", "read_only": False, "input": MerchantScenarioProbeInput, "description": "Run scripted cart and checkout attacks against a private sandbox"},
+    "merchant.scenario.year": {"component": "intelligence", "read_only": False, "input": MerchantScenarioYearInput, "description": "Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet"},
+    "merchant.scenario.year.plan": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearPlanInput, "description": "Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes"},
+    "merchant.scenario.year.evidence": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearEvidenceInput, "description": "Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from"},
+    "merchant.scenario.year.compare": {"component": "intelligence", "read_only": True, "input": MerchantScenarioYearCompareInput, "description": "Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure"},
+    "merchant.scenario.clock.set": {"component": "intelligence", "read_only": False, "input": MerchantScenarioClockSetInput, "description": "Set the clock of a private sandbox to a later time and do what has become due by then"},
     "merchant.agents.status": {"component": "intelligence", "read_only": True, "input": MerchantAgentsStatusInput, "description": "Read live shop agent stop state and revision"},
     "merchant.agents.control": {"component": "intelligence", "read_only": False, "input": MerchantAgentsControlInput, "description": "Explicitly stop or re-enable shop agents with current revision"},
     "knowledge.behavior": {"component": "intelligence", "read_only": True, "input": KnowledgeBehaviorInput, "description": "Read consent-bound traffic, browser, destination and product knowledge projections"},
@@ -7779,6 +8186,12 @@ TOOLS: dict[str, dict[str, Any]] = {
     "studio.workspace.work.read": {"component": "studio", "read_only": True, "input": StudioWorkspaceWorkReadInput, "description": "Read bounded actionable work from current authorized shop data"},
     "studio.workspace.read": {"component": "studio", "read_only": False, "input": StudioWorkspaceReadInput, "description": "Read the current personal Studio workspace"},
     "studio.workspace.save": {"component": "studio", "read_only": False, "input": StudioWorkspaceSaveInput, "description": "Revise the current personal Studio workspace"},
+    "studio.workspace.views": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewsInput, "description": "List the saved views of the person and those shared with their role"},
+    "studio.workspace.view.sources": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewSourcesInput, "description": "Read the lists, filters, columns, orders and steps the person can put into a saved view"},
+    "studio.workspace.view.read": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewReadInput, "description": "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason"},
+    "studio.workspace.view.preview": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewPreviewInput, "description": "Read what a view definition would show, without saving it"},
+    "studio.workspace.view.save": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewSaveInput, "description": "Save a view of a list for the person, or share it with a role"},
+    "studio.workspace.view.delete": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewDeleteInput, "description": "Remove a saved view"},
     "merchant.import.inspect": {"component": "studio", "read_only": True, "input": MerchantImportInspectInput, "description": "Read current mapped target fields and report missing/changed imports without writing"},
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},

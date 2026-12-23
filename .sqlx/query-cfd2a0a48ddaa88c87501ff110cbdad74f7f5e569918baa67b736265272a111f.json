@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT a.resource_key FROM capacity_allocations a\n           WHERE a.tenant=$1 AND a.state<>'released' AND a.ends_at>(SELECT extract(epoch FROM economic_now())::bigint) AND NOT EXISTS(\n             SELECT 1 FROM kernel_allocations k WHERE k.tenant=$1 AND k.id=a.id)\n           ORDER BY a.resource_key LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "resource_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cfd2a0a48ddaa88c87501ff110cbdad74f7f5e569918baa67b736265272a111f"
+}

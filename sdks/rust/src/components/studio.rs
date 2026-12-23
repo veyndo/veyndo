@@ -11,6 +11,21 @@ pub struct StudioApi<'a> {
 }
 
 impl StudioApi<'_> {
+    /// `DELETE /api/studio/views/{id}` · permission `read`
+    pub async fn delete_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/environments` · permission `environments.read`
     pub async fn get_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -190,6 +205,33 @@ impl StudioApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/runtime/outbox/quarantine", &[], options)
+            .await
+    }
+    /// `GET /api/studio/views` · permission `read`
+    pub async fn get_studio_views(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/studio/views", &[], options)
+            .await
+    }
+    /// `GET /api/studio/views/{id}` · permission `read`
+    pub async fn get_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/studio/views/sources` · permission `read`
+    pub async fn get_studio_views_sources(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/studio/views/sources", &[], options)
             .await
     }
     /// `GET /api/studio/work` · permission `read`
@@ -438,6 +480,27 @@ impl StudioApi<'_> {
     pub async fn post_search_product(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/search/product", &[], options)
+            .await
+    }
+    /// `POST /api/studio/views/preview` · permission `read`
+    pub async fn post_studio_views_preview(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/studio/views/preview", &[], options)
+            .await
+    }
+    /// `PUT /api/studio/views/{id}` · permission `read`
+    pub async fn put_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `PUT /api/studio/workspace` · permission `read`

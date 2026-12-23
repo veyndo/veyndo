@@ -388,7 +388,7 @@ it.each([
     </LocaleProvider>,
   );
   const user = userEvent.setup();
-  await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(3));
   await user.click(screen.getAllByRole("tab")[1]);
   await user.selectOptions(screen.getAllByRole("combobox").at(-1)!, "g1");
   const line = (await screen.findAllByText(operation))[0].closest("li")!;

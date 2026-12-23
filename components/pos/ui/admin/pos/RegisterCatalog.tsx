@@ -87,7 +87,7 @@ export default function RegisterCatalog({
       currency: r.cart?.price.currency ?? "EUR",
     }).format(n);
   return (
-    <section className="pos-catalog">
+    <section aria-label={t("catalog")}>
       <form
         className="pos-search"
         onSubmit={(e) => {

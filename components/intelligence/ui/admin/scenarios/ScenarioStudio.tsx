@@ -1,4 +1,4 @@
-/** The simulator of a private sandbox: a group of customers or a whole business, on the existing Studio scope and durable run controls. */
+/** The simulator of a private sandbox: a group of customers, a whole business or an offer through a year, on the existing Studio scope and durable run controls. */
 import type { ApiPath } from "../../../../../frontend/src/kit/api";
 import {
   useRead,
@@ -24,6 +24,8 @@ import ScenarioTwin from "./ScenarioTwin";
 import BusinessSimulator from "./business/BusinessSimulator";
 import { useBusinessText } from "./business/business-i18n";
 import type { BusinessOffer } from "./business/business-types";
+import YearSimulator from "./year/YearSimulator";
+import { useYearText } from "./year/year-i18n";
 import type {
   Profile,
   Configuration,
@@ -50,13 +52,15 @@ export default function ScenarioStudio({
   );
   const { environment, access, selectTab } = useStudio(),
     t = useScenarioText(),
-    b = useBusinessText();
+    b = useBusinessText(),
+    y = useYearText();
   const allowed = canTestCustomers(access);
   const [instruction, setInstruction] = useState(""),
     [profiles, setProfiles] = useState<Profile[]>([]);
   const [selected, setSelected] = useState(""),
     [baseline, setBaseline] = useState("");
   const [business, setBusiness] = useState("");
+  const [year, setYear] = useState("");
   const [actionError, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -77,7 +81,9 @@ export default function ScenarioStudio({
   const config: Configuration | undefined = listRead.data?.configuration;
   const saved: Scenario[] = listRead.data?.scenarios ?? [];
   const businesses: BusinessOffer[] = listRead.data?.businesses ?? [];
-  const scenarios = saved.filter((entry) => entry.kind !== "business");
+  const scenarios = saved.filter(
+    (entry) => !entry.kind || entry.kind === "customers",
+  );
   // Running scenarios poll every 1.8 seconds until they settle.
   const running = (value?: Report) =>
     !!value?.runs.some((r) => ["queued", "running"].includes(r.state));
@@ -112,6 +118,7 @@ export default function ScenarioStudio({
     setSelected(initialScenarioId ?? "");
     setBaseline("");
     setBusiness("");
+    setYear("");
     setProfiles([]);
     setBusy(false);
     setError("");
@@ -384,6 +391,26 @@ export default function ScenarioStudio({
                         )}
                         selected={business}
                         onSelect={setBusiness}
+                        onStarted={() => void listRead.refetch()}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            ...(config
+              ? [
+                  {
+                    id: "year",
+                    label: y("tab"),
+                    panel: (
+                      <YearSimulator
+                        request={request}
+                        money={config}
+                        scenarios={saved.filter(
+                          (entry) => entry.kind === "year",
+                        )}
+                        selected={year}
+                        onSelect={setYear}
                         onStarted={() => void listRead.refetch()}
                       />
                     ),

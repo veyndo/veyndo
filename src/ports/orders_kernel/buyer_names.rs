@@ -94,6 +94,10 @@ fn order_of(named: &NamedParty) -> &str {
 
 async fn refer(db: &ScopedPool, named: &NamedParty, reference: &str) -> Result<()> {
     let mut tx = db.begin().await?;
+    // A shop on its way to another installation refuses every change; its names are repaired where it goes on.
+    if !veyndo_core::store::tenants::takes_work(&mut *tx, &named.tenant).await? {
+        return Ok(());
+    }
     PgKernelStore::refer_to_party_in_conn(
         &mut tx,
         named,

@@ -964,6 +964,8 @@ struct RunReport {
 #[serde(default, rename_all = "camelCase")]
 struct ScenarioReport {
     #[serde(deserialize_with = "lenient")]
+    kind: Option<String>,
+    #[serde(deserialize_with = "lenient")]
     outcome: Option<String>,
     #[serde(deserialize_with = "lenient")]
     currency: Option<String>,
@@ -983,7 +985,8 @@ struct ScenarioStep {
 }
 
 /// A scenario report, a run whose proposal needed a repair, or a run that failed, was cancelled, was refused, or
-/// built nothing. A run that simply succeeded or still waits teaches nothing and has no projection.
+/// built nothing. A run that simply succeeded or still waits teaches nothing and has no projection. Neither has a
+/// simulated year: its figures follow from an assumption sheet and are no experience of the shop.
 pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
     let id = token(facts.id)?;
     let request: RunRequest = view(facts.request);
@@ -1004,6 +1007,9 @@ pub fn run(facts: &RunFacts<'_>) -> Option<Projection> {
     }
     let report: RunReport = view(facts.proposal);
     if let Some(scenario) = report.scenario {
+        if scenario.kind.as_deref() == Some("year") {
+            return None;
+        }
         let mut sections = Sections::new(format!("Customer scenario {id}"));
         let mut result = vec![format!(
             "outcome {}",
@@ -1512,6 +1518,16 @@ mod tests {
         assert!(scenario.contains("outcome blocked"));
         assert!(scenario.contains("checkout refused with status 409"));
         assert!(!scenario.contains("Anna"));
+        let year = json!({"scenario":{"kind":"year","currency":"EUR","figures":[]}});
+        let year = run(&RunFacts {
+            id: "r4",
+            state: "ready",
+            request: &request,
+            proposal: &year,
+            error: None,
+            checkpoint: &Value::Null,
+        });
+        assert!(year.is_none());
         let repaired = run(&RunFacts {
             id: "r3",
             state: "ready",

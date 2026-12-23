@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 from decimal import Decimal
 
-from testing import business_records, published_sale
+from testing import business_records, buyer_portals, published_sale
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, GOODS, LOAN, SLOT, builtin_line, number, part, publish
@@ -49,7 +49,7 @@ def req(path, body=None, headers=None, method=None, expected=200):
     expected_codes = expected if isinstance(expected, (tuple, list, set)) else (expected,)
     assert status in expected_codes, (path, status, expected, str(payload)[:300])
     if body is not None and isinstance(payload, dict) and "authority" in payload:
-        answers.append((path, body, payload))
+        answers.append(((headers or {}).get("x-tenant"), path, payload))
     return payload
 
 
@@ -399,20 +399,18 @@ CLAIMED = {
 def verify_authority(tenant):
     """Every write of this run was recorded in the kernel and names rows that exist."""
     claims = set()
-    for path, body, answer in answers:
+    written = [(path, answer) for shop, path, answer in answers if shop == tenant]
+    for path, answer in written:
         operation = path.rpartition("/api/merchant/commerce/")[2]
         named = {(CLAIMED[field], row) for field, value in answer.items() if field in CLAIMED and value for row in (value if isinstance(value, list) else [value])}
-        if answer["authority"] == "kernel":
-            assert named, f"{operation} claims the kernel without naming a row: {answer}"
-            claims |= named
-        else:
-            assert not any(table != "kernel_agreements" for table, _ in named), (operation, answer)
-        assert answer["authority"] == "kernel" or body.get("quantity") == 555, (operation, answer)
+        assert answer["authority"] == "kernel", (operation, answer)
+        assert named, f"{operation} claims the kernel without naming a row: {answer}"
+        claims |= named
     for table in sorted(set(CLAIMED.values())):
         wanted = sorted(row for kind, row in claims if kind == table)
         found = json.loads(database(tenant, f"SELECT coalesce(json_agg(id ORDER BY id COLLATE \"C\"), '[]') FROM {table} WHERE tenant=:'shop' AND id = ANY(ARRAY(SELECT jsonb_array_elements_text($j${json.dumps(wanted)}$j$::jsonb)));"))
         assert wanted and wanted == found, (table, set(wanted) - set(found))
-    check(f"K10 {len(claims)} kernel rows named by {len(answers)} answers exist; no write of a new shop goes past the kernel")
+    check(f"K10 {len(claims)} kernel rows named by {len(written)} answers exist; no write of a new shop goes past the kernel")
 
 
 def publish_composition(auth, root, version, profiles):
@@ -1003,10 +1001,10 @@ def main():
         "taxMinor": 0,
         "totalMinor": 3500,
     }, rated
-    # The tariff prices readings, so usage in another unit has no price.
+    # The tariff prices readings, so a reading in another unit has no price and is refused.
+    kwh = {"subscriptionId": "sub-mess-2", "externalEventId": "evt-k1", "source": "sensor-gw-02", "meterUnit": "kwh", "quantity": 5, "periodKey": "2026-12"}
     bind(req, auth, "sub-mess-2", "messdienst-plan", published)
-    req("/api/merchant/commerce/metering/record", {"subscriptionId": "sub-mess-2", "externalEventId": "evt-k1", "source": "sensor-gw-02", "meterUnit": "kwh", "quantity": 5, "periodKey": "2026-12"}, headers=auth)
-    req(rate, {**period, "subscriptionId": "sub-mess-2"}, headers=auth, expected=409)
+    req("/api/merchant/commerce/metering/record", kwh, headers=auth, expected=409)
     check("C04/C05 concurrent metered usage idempotency and exact Messdienst tariff rating in PostgreSQL")
 
     # 6. C08 & C09 Multi-Provider Settlement Splits, Verified Payout Gate & Cent-Exact Refund
@@ -1243,6 +1241,10 @@ def main():
     ]:
         req("/api/merchant/commerce/metering/record", {"subscriptionId": meter, "externalEventId": "own-1", "source": "meter", "meterUnit": "kWh", "quantity": quantity, "periodKey": "2026-12"}, headers=headers)
     req("/api/merchant/commerce/metering/rate", {"subscriptionId": first_order["id"], "periodKey": "2026-12"}, headers=auth)
+    # A shop that counts without an agreement finds out at the close that the agreed tariff has no line for the unit.
+    req("/api/merchant/commerce/metering/record", {**kwh, "quantity": 555}, headers=other_auth)
+    bind(req, other_auth, "sub-mess-2", "messdienst-plan", publish_tariff(req, other_auth, "messdienst-plan", messdienst))
+    req(rate, {**period, "subscriptionId": "sub-mess-2"}, headers=other_auth, expected=409)
     mine = req("/store-api/account/commerce", headers=first)
     assert {e["subjectId"] for e in mine["entitlements"]} == {f"orders:entitlement:{course}", "gift-course"}, mine
     assert all("holderId" not in e for e in mine["entitlements"]), mine
@@ -1260,7 +1262,9 @@ def main():
     req("/store-api/account/commerce", headers=auth, expected=401)
     req("/store-api/account/commerce", headers={**first, "x-tenant": other_ws["workspace"]}, expected=401)
     abroad = register(f"first-{suffix}@example.test", foreign_public)
-    assert req("/store-api/account/commerce", headers=abroad) == {"entitlements": [], "usage": []}
+    nothing = req("/store-api/account/commerce", headers=abroad)
+    assert abs(nothing.pop("now") - time.time()) < 300, nothing
+    assert nothing == {"entitlements": [], "usage": [], "rentals": [], "reservations": [], "agreements": [], "orderNumbers": {}, "more": []}, nothing
     check("Signed-in customers read only their own entitlements and usage across customers, guests and shops")
 
     # 10. Live /mcp tools/list and tools/call for native modular commerce capabilities
@@ -1286,6 +1290,9 @@ def main():
 
     # The merchant's lists, steps and payouts in shops of their own
     business_records.verify(req, database, check)
+
+    # What a buyer, an employee and a partner read of the same records
+    buyer_portals.verify(req, check)
 
     # 12. Cancelling any instance of a composed offer has exactly one outcome for every other instance.
     def effect(source, target, policy):

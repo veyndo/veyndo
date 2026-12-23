@@ -7,65 +7,44 @@ export interface Inputs9 {
   "merchant.scenario.stock": { approve: boolean; quantity: number };
   "merchant.scenario.attacks": JsonValue;
   "merchant.scenario.probe": JsonValue;
+  "merchant.scenario.year": {
+    assumptions: Array<{
+      high: number;
+      low: number;
+      name:
+        | "customers"
+        | "bookingsPerCustomer"
+        | "leadDays"
+        | "bookedDays"
+        | "usagePerDay"
+        | "leavers"
+        | "latePayers"
+        | "paymentDelay"
+        | "lateReturns"
+        | "returnDelay";
+      source: { kind: "example" | "stated" | "measured"; note?: string };
+      unit: "people" | "bookings" | "days" | "unitsPerDay" | "percent";
+      value: number;
+    }>;
+    days: number;
+    offer: string;
+    requestId: string;
+    seed: number;
+    startDate: string;
+    title: string;
+  };
+  "merchant.scenario.year.plan": JsonValue;
+  "merchant.scenario.year.evidence": {
+    after?: number;
+    figure?: string;
+    id: string;
+  };
+  "merchant.scenario.year.compare": {
+    id: string;
+    otherId: string;
+    otherShop: string;
+  };
+  "merchant.scenario.clock.set": { at: number };
   "merchant.apps.search": { after?: string; limit?: number; query?: string };
   "merchant.apps.read": { action: string; app: string; arguments: JsonValue };
-  "merchant.agents.status": JsonValue;
-  "merchant.agents.control": {
-    approve: true;
-    revision: number;
-    stopped: boolean;
-  };
-  "merchant.grid.plan": {
-    entity: "orders" | "products" | "customers";
-    instruction: string;
-    locale: string;
-  };
-  "merchant.customer.lookup": {
-    after?: string;
-    limit?: number;
-    query?: string;
-  };
-  "team.roles": {
-    approve?: boolean;
-    data?: {
-      active: boolean;
-      name: Record<string, string>;
-      permissions: Array<
-        | "overview.read"
-        | "assistant.use"
-        | "automation.read"
-        | "automation.manage"
-        | "channels.read"
-        | "channels.manage"
-        | "developer.read"
-        | "developer.manage"
-        | "environments.read"
-        | "environments.manage"
-        | "knowledge.write"
-        | "ai.manage"
-        | "apps.read"
-        | "pos.use"
-        | "b2b.read"
-        | "b2b.manage"
-        | "catalog.read"
-        | "catalog.write"
-        | "orders.read"
-        | "orders.write"
-        | "customers.read"
-        | "customers.pii"
-        | "customers.write"
-        | "documents.read"
-        | "documents.create"
-        | "payments.read"
-        | "payments.manage"
-        | "team.manage"
-        | "settings.read"
-        | "settings.write"
-        | "apps.manage"
-        | "knowledge.read"
-      >;
-    };
-    id?: string;
-    revision?: number;
-  };
 }

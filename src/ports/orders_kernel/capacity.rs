@@ -4,6 +4,7 @@ use super::kernel_error;
 use super::{MERCHANT, ensure_merchant};
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
+use veyndo_core::economic_time;
 use veyndo_core::party::PartyRef;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::{
@@ -64,8 +65,7 @@ pub(crate) fn kernel_pool(tenant: &str, row: &CapacityPoolRow) -> ResourcePool {
 
 /// How long the kernel holds a booking that no agreement commits. A cart gets one day; what the shop blocks or an order
 /// without an agreement keeps is held at least until the window is over.
-fn seconds(booking: &Booking<'_>, ends: Option<i64>) -> i64 {
-    let now = chrono::Utc::now().timestamp();
+fn seconds(booking: &Booking<'_>, ends: Option<i64>, now: i64) -> i64 {
     match (ends, booking.holder) {
         (Some(ends), _) => ends.saturating_sub(now).max(1),
         (None, Some(_)) => HOLD.max_secs,
@@ -80,6 +80,7 @@ async fn hold(
     ends: Option<i64>,
 ) -> Result<()> {
     let window = TimeWindow::new(booking.starts_at, booking.ends_at).map_err(kernel_error)?;
+    let now = economic_time::seconds(&mut *conn, tenant).await?;
     let holder = match booking.holder {
         Some(holder) => {
             let party = PartyRef::cart(tenant, holder.cart).reference();
@@ -97,7 +98,7 @@ async fn hold(
         &pool_id(booking.resource_key),
         &holder,
         i64::from(booking.quantity),
-        seconds(booking, ends),
+        seconds(booking, ends, now),
         Some(window),
         booking.id,
     )
@@ -213,7 +214,7 @@ async fn take_over(
 pub(crate) async fn adopt(conn: &mut PgConnection, tenant: &str, resource_key: &str) -> Result<()> {
     open_pool(&mut *conn, tenant, resource_key).await?;
     release_ended(&mut *conn, tenant, resource_key).await?;
-    let now = chrono::Utc::now().timestamp();
+    let now = economic_time::seconds(&mut *conn, tenant).await?;
     take_over(conn, tenant, resource_key, (now, i64::MAX)).await
 }
 
@@ -311,8 +312,8 @@ pub(crate) async fn count_kernel_only(
         .iter()
         .map(|pool| pool_id(&pool.resource_key))
         .collect();
-    let held = kernel_only(conn, tenant, &ids).await?;
-    let now = chrono::Utc::now().timestamp();
+    let held = kernel_only(&mut *conn, tenant, &ids).await?;
+    let now = economic_time::seconds(conn, tenant).await?;
     for (pool, id) in pools.iter_mut().zip(&ids) {
         for one in held.iter().filter(|one| &one.pool_id == id) {
             if one.ends_at.unwrap_or(NO_END) <= now {

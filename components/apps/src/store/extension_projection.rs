@@ -1,10 +1,12 @@
 //! Bounded native-object read projection from existing app models, references and current package permissions.
 use crate::domain::action_admission::authorized;
 use crate::domain::entity_access::entity_access;
+use crate::domain::extension_fields::{self, ExtensionField, Standing, Standings};
 use crate::domain::ontology;
-use crate::store::records;
+use crate::store::{packages, records};
 use serde_json::{Value, json};
 use sqlx::Row;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::{Entity, Object};
 use veyndo_core::document::{lenient, merge, view};
@@ -234,6 +236,64 @@ pub async fn descriptions(a: &State, h: &RequestContext, object: Object) -> Resu
     let fields=bounded_fields(models.iter().flat_map(|(app,_,e,_,_,_,_)|e.fields.iter().filter(|f|f.indexed && !f.translatable && matches!(f.kind.as_str(),"string"|"integer"|"boolean") && Some(f.name.as_str())!=e.extends.as_ref().map(|x|x.field.as_str())).map(move |f|serde_json::json!({"app":app,"entity":e.name,"field":f.name,"kind":f.kind,"label":f.label}))));
     tx.commit().await?;
     Ok(serde_json::json!(fields))
+}
+
+/// Every field apps add to a native object that the reader may read now.
+pub async fn readable_fields(
+    a: &State,
+    h: &RequestContext,
+    object: Object,
+) -> Result<Vec<ExtensionField>> {
+    let t = merchant(h)?;
+    let mut tx = a.db.begin().await?;
+    let models = models(&mut tx, h, &t, object).await?;
+    tx.commit().await?;
+    Ok(models
+        .iter()
+        .flat_map(|(app, _, entity, ..)| extension_fields::fields(app, entity))
+        .collect())
+}
+
+/// How the fields a saved list names stand for the reader now.
+pub async fn standings(
+    a: &State,
+    h: &RequestContext,
+    object: Object,
+    ids: &BTreeSet<String>,
+) -> Result<Standings> {
+    if ids.is_empty() {
+        return Ok(Standings::new());
+    }
+    let t = merchant(h)?;
+    let readable = readable_fields(a, h, object).await?;
+    let mut standings: Standings = readable
+        .into_iter()
+        .filter(|field| ids.contains(&field.id))
+        .map(|field| (field.id.clone(), Standing::Read(field)))
+        .collect();
+    let unread: Vec<&String> = ids
+        .iter()
+        .filter(|id| !standings.contains_key(*id))
+        .collect();
+    let mut packages_of = BTreeMap::new();
+    let mut tx = a.db.begin().await?;
+    for app in extension_fields::apps_of(unread.iter().copied()) {
+        let package = packages::active_manifest_for_share(&mut tx, &t, app).await?;
+        let package: Option<Manifest> = package
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|_| bad("Invalid active extension package"))?;
+        packages_of.insert(app, package);
+    }
+    tx.commit().await?;
+    for id in unread {
+        if let Some((app, entity, field)) = extension_fields::named(id) {
+            let package = packages_of.get(app).and_then(Option::as_ref);
+            let standing = extension_fields::unread(package, object, entity, field);
+            standings.insert(id.clone(), standing);
+        }
+    }
+    Ok(standings)
 }
 
 // Keep complete definitions rather than truncating untrusted labels into a different instruction.

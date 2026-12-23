@@ -24,8 +24,11 @@ export default function Quotes({
   const [error, setError] = useState("");
   const t = useB2BQuoteText();
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [now, setNow] = useState<string>();
   const reload = async () => {
-    setQuotes((await request("/api/b2b/quotes.merchant", {})).elements);
+    const answer = await request("/api/b2b/quotes.merchant", {});
+    setNow(answer.now);
+    setQuotes(answer.elements);
   };
   useEffect(() => {
     void reload().catch((e) => setError((e as Error).message));
@@ -45,6 +48,7 @@ export default function Quotes({
         <Offer
           key={q.id + q.revision}
           quote={q}
+          now={now}
           busy={busy}
           submit={async (data) => {
             await request("/api/b2b/quote.offer", {
@@ -70,6 +74,7 @@ export default function Quotes({
 }
 function Offer({
   quote: q,
+  now,
   busy,
   submit,
   run,
@@ -77,6 +82,8 @@ function Offer({
 }: {
   advance: (action: string) => Promise<void>;
   quote: Quote;
+  /** The time of the shop, from which a new offer lasts a week. */
+  now?: string;
   busy: boolean;
   submit: (data: Record<string, unknown>) => Promise<void>;
   run: (fn: () => Promise<void>) => Promise<void>;
@@ -89,7 +96,7 @@ function Offer({
       localDate(
         q.data.validUntil
           ? new Date(q.data.validUntil)
-          : new Date(Date.now() + 7 * 86400000),
+          : new Date((now ? Date.parse(now) : Date.now()) + 7 * 86400000),
       ),
     );
   const [lines, setLines] = useState(

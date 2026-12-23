@@ -59,6 +59,8 @@ export type ModelSummary = {
   version?: string;
   title: string;
   source: string;
+  /** The shop published or switched on this model; the other built-in ones are only a choice it has. */
+  published?: boolean;
   capabilities?: string[];
   commitments?: CommitmentSpec[];
   parameters?: Record<string, unknown>;

@@ -85,6 +85,24 @@ those tests from production credentials and provider method coverage.
 The payments baseline has no SQL attribution default; each attempt snapshot keeps
 its original attribution for reconciliation and refunds.
 
+## Payment terms
+
+A payment method that the shop confirms itself (mode **manual**, for example
+bank transfer or invoice) can state a term of 1 to 365 days under **Settings →
+Payment**. A company can have a term of its own under **B2B**: it replaces the
+days of methods that have a term, 0 means due with the order, and empty means
+the term of the shop. A payment that happens at once has no term.
+
+Checkout shows the days at the method and the last day to pay beside the total.
+The order keeps both in `cart.paymentTerms` (`netDays`, `dueDate`), and its
+agreement makes the payment due at the end of that day (UTC). The invoice prints
+the same days and date. The days count from the order, not from the date of the
+invoice. A changed term holds for new orders only. An approval of a company
+purchase covers the term it was requested with; another term needs a new approval.
+If the payment is still open a day after the last day to pay, the worker marks it as
+overdue once and publishes `obligation.overdue`; a [flow](automation.md#what-an-order-still-owes)
+can react. The shop sends no reminder and cancels no order by itself.
+
 ## Verification
 
 `frontend/tests/unit/checkout.test.tsx` checks quote review, preserved drafts,

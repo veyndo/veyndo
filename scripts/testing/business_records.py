@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from testing import published_sale
-from testing.usage_agreement import usage_agreement
+from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 COMMERCE = '/api/merchant/commerce'
 STEPS = {
@@ -244,6 +244,7 @@ def verify(req, sql, check):
         shop.records('rentals', expected=400, **wrong)
     shop.records('pools', expected=400, model=tools)
     shop.records('unknown', expected=400)
+    verify_places(shop, tools, now)
     check('Model, state, order, text and due date narrow page and total alike; a mistyped filter is refused instead of ignored')
 
     # Reading rights show the records without a single step; the step itself refuses the same member.
@@ -279,6 +280,7 @@ def verify(req, sql, check):
     assert rental(free[1])['depositCapturedMinor'] == 5000
     check('Every offered rental step runs once with the revision of its record, and every step left out is refused')
 
+    verify_order_steps(shop, goods, check)
     verify_access_and_usage(shop, orders[tools], tools, now)
     verify_payouts(shop, sql, orders[tools], tools, clerk, check)
     verify_duties(shop, orders[boats], reader, check)
@@ -292,6 +294,56 @@ def verify(req, sql, check):
     verify_refunded_payouts(money, check)
     verify_division(money, check)
     verify_metered(money, check)
+
+
+def verify_order_steps(shop, order, check):
+    """The order names the steps this member may run on it, and a step it left out is refused."""
+    def workflow(*permissions):
+        headers = shop.key(*permissions) if permissions else shop.owner
+        return headers, shop.req(f'/api/merchant/orders/{order}', headers=headers)
+    seen = {name: workflow(*permissions) for name, permissions in {
+        'owner': (), 'reader': ('orders.read', 'customers.pii'),
+        'clerk': ('orders.read', 'orders.write', 'customers.pii'),
+    }.items()}
+    steps = {name: {(step['kind'], step['state']) for step in answer['workflow']['actions']} for name, (_, answer) in seen.items()}
+    assert steps['owner'] and steps['reader'] == set() and steps['clerk'] <= steps['owner'], steps
+    headers, answer = seen['reader']
+    assert all('confirm' not in duty for duty in answer['workflow'].get('openObligations', [])), answer['workflow']
+    kind, state = sorted(steps['owner'])[0]
+    shop.req(f'/api/merchant/orders/{order}/transition', {'revision': answer['revision'], 'kind': kind, 'state': state, 'requestKey': 'reader-step'}, headers=headers, expected=403)
+    assert shop.req(f'/api/merchant/orders/{order}', headers=shop.owner)['revision'] == answer['revision']
+    check('The order detail offers a member with reading rights no step, and the step itself refuses them')
+
+
+def verify_places(shop, model, now):
+    """A page goes on where the one before ended, in the order it was asked for; a cursor of nothing or of another list is refused."""
+    newest = shop.records('rentals', limit=5)
+    for kind in ('rentals', 'entitlements', 'reservations', 'pools', 'usage', 'splits', 'agreements'):
+        for unknown in ('nothing', newest['nextCursor'] if kind == 'pools' else 'name:', 'created.desc:x:y'):
+            refused = shop.records(kind, expected=400, after=unknown)
+            assert refused['errors'][0]['detail'].startswith('Unknown page'), (kind, unknown, refused)
+    shop.records('rentals', expected=400, after=newest['nextCursor'], sort='end')
+    unit = shop.req(f'{COMMERCE}/usage/units?after=kWh', headers=shop.owner, expected=400)
+    assert unit['errors'][0]['detail'].startswith('Unknown page'), unit
+    # Ordered by the agreed end; a rental without one comes last in both directions.
+    for direction in ('asc', 'desc'):
+        rows = pages(shop, 'rentals', 7, model=model, sort='end', direction=direction)
+        ends = [row['dueAt'] for row in rows]
+        known = [end for end in ends if end is not None]
+        assert len({row['id'] for row in rows}) == 30 and ends[:len(known)] == sorted(known, reverse=direction == 'desc'), ends
+    ends = [row['dueAt'] for row in pages(shop, 'rentals', 7, sort='end', direction='asc')]
+    assert ends[-1] is None and ends[0] == now - 86400, ends
+    oldest = [row['createdAt'] for row in pages(shop, 'rentals', 7, sort='created', direction='asc')]
+    assert oldest == sorted(oldest), oldest
+    # A day in words is the day of the reader.
+    listed = pages(shop, 'rentals', 30, model=model)
+    for due, within in (('overdue', lambda end: end < time.time()), ('week', lambda end: now - 86400 < end < now + 7 * 86400)):
+        rows = pages(shop, 'rentals', 30, model=model, due=due, zone='Europe/Berlin')
+        assert rows and all(within(row['dueAt']) for row in rows) and len(rows) < len(listed), (due, len(rows))
+    for wrong in ({'due': 'someday'}, {'due': 'today', 'zone': 'Mars/Olympus'}, {'due': 'today', 'endsBefore': now}, {'sort': 'price'},
+                  {'risk': 'boring'}, {'direction': 'up'}):
+        shop.records('rentals', expected=400, **wrong)
+    shop.records('splits', expected=400, due='today')
 
 
 def verify_retail(shop, model, goods, check):
@@ -339,6 +391,11 @@ def verify_times(shop, order, now, check):
     refused = shop.run(add(), values, expected=409)
     assert refused['errors'][0]['detail'] == 'Insufficient capacity for requested time window', refused
     visitor = shop.visitor()
+    # The window belongs to the rental: given back on its own it would be booked twice.
+    assert window['elements'][0]['actions'] == [], window
+    held = shop.post('/capacity/release', {'id': window['elements'][0]['id']}, expected=409)
+    assert held['errors'][0]['detail'].startswith(f'Order {order} holds this window'), held
+    assert shop.records('reservations', query=machine)['elements'][0]['state'] == 'committed'
     shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=visitor, expected=409)
     assert shop.records('rentals', query=machine)['total'] == 1, 'a refused rental leaves no record'
 
@@ -493,6 +550,46 @@ def verify_metered(shop, check):
     seen = shop.records('usage', headers=shop.key('orders.read'))
     assert seen['withheld'] == ['amounts'] and all(row['totalMinor'] is None for row in seen['elements']), seen
     check('A metered period is billed with the agreed tariff from its list; without a tariff the list says so and offers no bill')
+    verify_meters(shop, check)
+
+
+def verify_meters(shop, check):
+    """One subscription with power and water: each source and unit counts for itself, and the bill has a line for each tariff."""
+    publish_tariff(shop.call, shop.owner, 'water-plan', {'unit': 'm3', 'baseMinor': 300, 'includedUnits': 0, 'minorPerUnit': 40})
+    both = publish_tariff(shop.call, shop.owner, 'house-plan', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2},
+                          others=[{'id': 'water-plan', 'version': '1.0.0'}])
+    bind(shop.call, shop.owner, 'house', 'house-plan', both)
+
+    def read(event, source, unit, units, expected=200):
+        return shop.post('/metering/record', {'subscriptionId': 'house', 'externalEventId': event, 'source': source,
+                                              'meterUnit': unit, 'quantity': units, 'periodKey': '2026-10'}, expected=expected)
+    assert read('p1', 'power', 'kWh', 50)['periodTotalUnits'] == 50
+    assert read('w1', 'water', 'm3', 7)['periodTotalUnits'] == 7
+    assert read('p2', 'garage', 'kWh', 20)['periodTotalUnits'] == 20
+    refused = read('g1', 'gas', 'l', 5, expected=409)
+    assert refused['errors'][0]['detail'] == "the agreement has no tariff for the unit 'l'", refused
+
+    def period():
+        return shop.records('usage', query='house')['elements'][0]
+    row = period()
+    assert row['meters'] == [{'unit': 'kWh', 'units': 20, 'source': 'garage'}, {'unit': 'kWh', 'units': 50, 'source': 'power'},
+                             {'unit': 'm3', 'units': 7, 'source': 'water'}], row['meters']
+    assert row['meterUnit'] is None and row['source'] is None, row
+    assert [(offer['id'], offer.get('subject')) for offer in row['actions']] == [
+        ('read', 'kWh · garage'), ('read', 'kWh · power'), ('read', 'm3 · water'), ('rate', None)], row['actions']
+    shop.run(row['actions'][2], {'quantity': 3})
+    units = shop.req(f'{COMMERCE}/usage/units', headers=shop.owner)
+    counted = {one['meterUnit']: one['units'] for one in units['elements']}
+    assert units['nextCursor'] is None and counted.get('m3', 0) in (0, 10), units
+    bill = shop.run(period()['actions'][3])
+    assert [(line['unit'], line['units'], line['totalMinor']) for line in bill['positions']] == [('kWh', 70, 220), ('m3', 10, 700)], bill
+    assert 'rated' not in bill and bill['kernelTotalMinor'] == 920, bill
+    billed = period()
+    assert billed['totalMinor'] == 920 and [line['totalMinor'] for line in billed['positions']] == [220, 700], billed
+    assert read('p3', 'power', 'kWh', 1, expected=409)['errors'][0]['detail'] == 'This period is closed and billed; it takes no more readings'
+    seen = shop.records('usage', headers=shop.key('orders.read'), query='house')['elements'][0]
+    assert seen['positions'] is None and seen['meters'] == billed['meters'], seen
+    check('Several sources and units of one period count separately and are billed by their tariff lines; a unit without a line is refused')
 
 
 def verify_access_and_usage(shop, order, model, now):

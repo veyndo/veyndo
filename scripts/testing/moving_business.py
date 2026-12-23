@@ -1,0 +1,282 @@
+"""A shop in the middle of its business, and how that business goes on after the shop has moved.
+
+`Business` owes and holds one of everything: a rental with a deposit, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
+a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
+"""
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+import uuid
+
+from testing import app_price_rules, published_sale
+from testing.app_approval import consent
+from testing.business_records import COMMERCE, Shop
+from testing.installation import until
+from testing.move_provider import DESK, TOKEN, payment_app
+from testing.runtime import ROOT
+from testing.usage_agreement import publish_tariff
+
+PASSWORD = 'Synthetic-records-password-2026!'
+METHOD = 'example-payments-wallet'
+DAY = 86400
+DEPOSIT, UNITS = 5000, 1300
+FIRST = {'unit': 'reading', 'baseMinor': 2900, 'includedUnits': 1000, 'minorPerUnit': 2}
+SECOND = {**FIRST, 'baseMinor': 9900, 'minorPerUnit': 7}
+GLASS = COMMERCE + '/glass/'
+
+
+def totp(secret):
+    """The code of an authenticator app for this moment (RFC 6238)."""
+    import base64
+    counter = int(time.time() // 30).to_bytes(8, 'big')
+    digest = hmac.new(base64.b32decode(secret + '=' * (-len(secret) % 8)), counter, hashlib.sha1).digest()
+    at = digest[-1] & 15
+    return f"{(int.from_bytes(digest[at:at + 4], 'big') & 0x7FFFFFFF) % 1000000:06}"
+
+
+def second_factor(host, headers, password=PASSWORD):
+    """Turns the second factor on; returns the headers of the new session and the recovery codes."""
+    begun = host.call('/api/auth/mfa/enroll', {'password': password}, headers)
+    done = host.call('/api/auth/mfa/confirm', {'password': password, 'revision': begun['revision'], 'code': totp(begun['secret'])}, headers)
+    return {**headers, 'Authorization': 'Bearer ' + done['session']['token']}, done['recoveryCodes']
+
+
+def upload(host, headers, path, name, kind, content, fields=()):
+    mark = uuid.uuid4().hex
+    parts = [f'--{mark}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode() for key, value in fields]
+    parts += [f'--{mark}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: {kind}\r\n\r\n'.encode(), content, f'\r\n--{mark}--\r\n'.encode()]
+    request = urllib.request.Request(host.base + path, data=b''.join(parts), headers={**headers, 'Content-Type': f'multipart/form-data; boundary={mark}'})
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        return json.load(answer)
+
+
+def measure(host, shop):
+    """Lets the real quality runner build the waiting pages of one shop and look at them in a browser."""
+    mounted = ROOT / 'target/tmp'
+    mounted.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, 'GLASS_QA_SIGNING_KEY': host.env['GLASS_QA_SIGNING_KEY'], 'TMPDIR': str(mounted)}
+    run = subprocess.run([sys.executable, str(ROOT / 'scripts/glass_qa_runner.py'), '--base', host.base, '--tenant', shop], env=env, capture_output=True, text=True, timeout=600)
+    assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
+    return {found['digest'] for line in run.stdout.splitlines() if line.startswith('{') and (found := json.loads(line))['event'] == 'measured' and found['passed']}
+
+
+class Business:
+    def __init__(self, host, provider, name):
+        self.host, self.provider, self.name = host, provider, name
+        self.shop = Shop(host.call, name)
+        self.orders, self.attempts, self.buyers = {}, {}, {}
+
+    @property
+    def owner(self):
+        return self.shop.owner
+
+    def at(self, host, headers):
+        """The same business, continued at another installation."""
+        self.host, self.shop.req, self.shop.owner = host, host.call, {**headers, 'x-tenant': self.name}
+
+    def run(self):
+        """Everything the shop owes and holds when it leaves."""
+        self.connect()
+        self.lend()
+        self.meter()
+        self.part_paid()
+        self.unknown_payment()
+        self.partners()
+        self.price_rule()
+        self.change_terms()
+        self.try_out()
+        self.attach_file()
+        self.page = self.generate_page()
+        return self
+
+    def connect(self):
+        """The provider account with its payment method and the app that makes payouts."""
+        for app in (payment_app(), DESK):
+            self.host.call('/api/apps', consent({'manifest': app}), self.owner)
+        self.onboard()
+        settings = self.host.call('/api/merchant/commerce', headers=self.owner)
+        next(method for method in settings['data']['payments'] if method['id'] == METHOD)['active'] = True
+        self.host.call('/api/merchant/commerce', settings, self.owner, method='PUT')
+
+    def onboard(self):
+        self.host.call('/api/payment-providers/example_payments/onboarding',
+                       {'operation': 'start', 'channel': 'default', 'country': 'DE', 'requestKey': uuid.uuid4().hex, 'approve': True}, self.owner)
+
+    def lend(self):
+        """A rental that has been handed over and holds a deposit."""
+        shop, now = self.shop, int(time.time())
+        shop.post('/capacity/pools', {'resourceKey': 'drills', 'totalCapacity': 2, 'unit': 'device'})
+        self.rental_offer = shop.publish('tools', shop.product('Drill for a week'), 'drills')
+        order = self.orders['rental'] = shop.rent(self.rental_offer, (now - DAY, now + 6 * DAY))
+        made = shop.post('/rentals', {'id': 'drill-1', 'orderId': order, 'resourceKey': 'drills', 'depositMinor': DEPOSIT, 'startsAt': now - DAY, 'endsAt': now + 6 * DAY})
+        shop.post('/rentals/transition', {'id': 'drill-1', 'action': 'handover', 'revision': made['revision']})
+
+    def rental(self):
+        return next(row for row in self.shop.records('rentals', query='drill-1')['elements'] if row['id'] == 'drill-1')
+
+    def meter(self):
+        """An agreement on version 1 with readings in a period that has not been billed; the shop bills it by itself once the day is over."""
+        call = self.host.call
+        self.metered = publish_tariff(call, self.owner, 'readings', FIRST, period='day')
+        published_sale.bind(call, self.owner, 'meter-7', {**self.metered, 'modelId': 'readings'})
+        self.period = (datetime.now(timezone.utc).date() - timedelta(days=2)).isoformat()
+        self.host.sql(f"UPDATE kernel_billing_schedule SET period_key='{self.period}', close_at=now()+interval '1 hour', available_at=now()+interval '1 hour' WHERE tenant='{self.name}'")
+        self.shop.post('/metering/record', {'subscriptionId': 'meter-7', 'externalEventId': 'reading-1', 'source': 'meter', 'meterUnit': 'reading',
+                                            'quantity': UNITS, 'periodKey': self.period})
+
+    def pay(self, label):
+        """An order whose payment the provider has authorized."""
+        shop = self.shop
+        buyer, cart = shop.fill([{'referencedId': shop.product(label), 'quantity': 2}])
+        cart = shop.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': {**cart['checkout'], 'paymentMethodId': METHOD}}, headers=buyer, method='PUT')
+        order = shop.req('/store-api/checkout/order', {}, headers={
+            **buyer, 'Idempotency-Key': label.replace(' ', '-') + '-order', 'x-commerce-cart-revision': str(cart['revision']),
+            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})
+        attempt = order['payment']['attemptId']
+        self.orders[label], self.attempts[label], self.buyers[label] = order['id'], attempt, buyer
+        self.wait(label, 'ready')
+        self.provider.approved.add(attempt)
+        shop.req(f'/store-api/payments/{attempt}/reconcile', {}, headers={**buyer, 'Idempotency-Key': uuid.uuid4().hex})
+        self.wait(label, 'authorized')
+        return attempt
+
+    def payment(self, label):
+        return self.shop.req(f'/store-api/payments/{self.attempts[label]}', headers=self.buyers[label])
+
+    def wait(self, label, state):
+        return until(f'{label} {state}', lambda: (found := self.payment(label))['state'] == state and found)
+
+    def capture(self, label, **asked):
+        return self.host.call(f'/api/payments/{self.attempts[label]}/capture', {'approve': True, **asked}, {**self.owner, 'Idempotency-Key': uuid.uuid4().hex})['jobId']
+
+    def job(self, job):
+        return self.host.call('/api/payments/jobs/' + job, headers=self.owner)
+
+    def part_paid(self):
+        self.pay('partly paid')
+        self.first_part = self.capture('partly paid', amountMinor=1500, finalCapture=False)
+        until('the first part', lambda: self.payment('partly paid')['capturedMinor'] == 1500)
+
+    def unknown_payment(self):
+        """The provider charges, and no answer about it reaches the source any more."""
+        attempt = self.pay('unknown payment')
+        self.provider.lost.add(('source', attempt))
+        self.unknown = self.capture('unknown payment')
+        until('the lost answer', lambda: self.job(self.unknown)['state'] == 'uncertain')
+
+    def partners(self):
+        """Two partners: the answer to the payout of one was lost, the payout of the other is due."""
+        shop = self.shop
+        self.orders['market'] = shop.shared()
+        shares = [{'partyId': party, 'role': 'executor', 'obligationId': party, 'shareMinor': minor, 'providerVerified': True} for party, minor in (('fitter', 6000), ('carrier', 4000))]
+        split = shop.post('/splits', {'orderId': self.orders['market'], 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': shares}})
+        self.provider.lost.add(('payout', 'source'))
+        shop.post('/splits/release', {'orderId': self.orders['market'], 'partyId': 'fitter', 'revision': split['revision']})
+        until('the payout reaches the provider', lambda: len(self.provider.payouts) == 1)
+
+    def split(self):
+        return next(row for row in self.shop.records('splits')['elements'] if row['orderId'] == self.orders['market'])
+
+    def price_rule(self):
+        """An app with a price rule in Wasm: every tenth piece is free."""
+        rule = app_price_rules.package('tenth')
+        self.host.call('/api/apps', consent({'manifest': rule}), self.owner)
+        self.authorize(**{
+            'blueprints': [app_price_rules.DTC_BLUEPRINT],
+            'offers': [{'id': 'offer-tenth', 'modelLockId': f"{app_price_rules.DTC_BLUEPRINT['modelId']}@{app_price_rules.DTC_BLUEPRINT['version']}", 'offerVersion': 1,
+                        'parameters': {'unitMinor': 500}, 'active': True}]})
+        assert self.quote() == 4500
+
+    def authorize(self, mandate='m-op', **setup):
+        """The owner may act for the shop; the mandate belongs to the account of the installation the shop is at."""
+        self.host.call(COMMERCE + '/eis/setup', {
+            'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
+            'mandates': [{'id': mandate, 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}], **setup}, self.owner)
+
+    def quote(self):
+        """What ten pieces at 5.00 cost under the rule of the app."""
+        value = {'selectionKey': 'mug', 'unitMinor': 500, 'quantity': 10, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR', 'timeEpochSecs': 1700000000}
+        asked = {'verb': 'request_quote', 'args': {**app_price_rules.OFFER, 'valuationPortId': 'app.tenth.tenth_free@1.0.0', 'valuationInput': value}}
+        return self.host.call(COMMERCE + '/eis/execute', asked, {**self.owner, 'Idempotency-Key': uuid.uuid4().hex})['result']['quote']['totalMinor']
+
+    def change_terms(self):
+        """An agreement whose tariff a change replaced that the customer accepted: the history holds the terms in force."""
+        call, public = self.host.call, {'x-tenant': self.name}
+        address = {'firstName': 'Test', 'lastName': 'Buyer', 'name': 'Test Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+        made = call('/store-api/account/register', {**{key: address[key] for key in ('name', 'firstName', 'lastName')}, 'email': f'{self.name}-buyer@example.test',
+                                                    'password': PASSWORD, 'billingAddress': address, 'shippingAddress': address}, public)
+        buyer = {**public, 'x-customer-token': made['customerToken']}
+        me = call('/store-api/commerce/eis/action-space', headers=buyer)['actor']
+        step = {'nodeKey': 'serve', 'debtorParty': 'merchant', 'creditorParty': 'buyer', 'typeUri': 'veyndo:service:serve', 'payload': {}, 'state': 'ready', 'triggerKind': 'manual'}
+        call(COMMERCE + '/eis/setup', {
+            'principals': [{'id': me, 'partyRef': me.removeprefix('principal:'), 'displayKind': 'person', 'active': True}],
+            'mandates': [{'id': 'm-buyer', 'principalId': me, 'role': 'buyer', 'allowedActions': ['request_quote', 'commit_agreement', 'accept_amendment'], 'active': True}],
+            'blueprints': [{'modelId': 'service-plan', 'version': '1.0.0', 'requiredCapabilities': ['orders.manage'], 'pinnedPorts': {}, 'parameters': {}, 'values': {},
+                            'obligations': [step], 'edges': [], 'submodels': [], 'crossEdges': [], 'exports': ['serve']}],
+            'offers': [{'id': 'offer-service', 'modelLockId': 'service-plan@1.0.0', 'offerVersion': 1, 'parameters': {'priceMinor': 10000, 'taxBps': 0, 'currency': 'EUR'}, 'active': True}]}, self.owner)
+
+        def run(who, verb, args):
+            area = '/store-api/commerce' if who is buyer else COMMERCE
+            return call(area + '/eis/execute', {'verb': verb, 'args': args}, {**who, 'Idempotency-Key': uuid.uuid4().hex})['result']
+        quote = run(buyer, 'request_quote', {'offerId': 'offer-service', 'offerVersion': 1, 'valuationInput': {
+            'selectionKey': 'offer-service', 'unitMinor': 10000, 'quantity': 1, 'usageUnits': 0, 'taxBps': 0, 'currency': 'EUR'}})['quote']['id']
+        agreement = run(buyer, 'commit_agreement', {'quoteId': quote})['agreement']['id']
+        tariff = {'positions': [{'key': 'usage', 'taxBps': 1900, 'tariff': {'unit': 'call', 'minorPerUnit': 7}}]}
+        change = run(self.owner, 'propose_amendment', {'agreementId': agreement, 'reason': 'new price', 'deltaDag': {'terms': tariff}})['amendment']
+        run(buyer, 'accept_amendment', {'agreementId': agreement, 'amendmentId': change['id'], 'proposalDigest': change['digest']})
+        assert self.changed_terms() == 1
+
+    def changed_terms(self):
+        """How often the history says that a change put its terms in force."""
+        return int(self.host.sql(f"SELECT count(*) FROM kernel_state_events WHERE tenant='{self.name}' AND entity_kind='agreement_terms'"))
+
+    def try_out(self):
+        """A test environment with a clock of its own that has released something into the shop; it stays when the shop goes."""
+        self.trial = self.host.call('/api/environments', {'name': 'Try-out'}, self.owner)['id']
+        self.host.call(COMMERCE + '/capacity/pools', {'resourceKey': 'tried-out', 'totalCapacity': 2, 'unit': 'device'}, {**self.owner, 'x-tenant': self.trial})
+        [change] = self.host.call(f'/api/environments/{self.trial}/diff', headers=self.owner)['changes']
+        self.host.call(f'/api/environments/{self.trial}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, self.owner)
+        self.host.call('/api/agent/scenario-clock', {'at': int(time.time()) + DAY}, {**self.owner, 'x-tenant': self.trial})
+
+    def attach_file(self):
+        self.content = b'%PDF-1.4\n% synthetic instructions ' + uuid.uuid4().hex.encode() + b'\n%%EOF\n'
+        product = self.shop.product('Drill with instructions')
+        title = json.dumps({locale: 'Instructions' for locale in ('en', 'de', 'fr', 'es')})
+        self.file = upload(self.host, self.owner, f'/api/merchant/products/{product}/assets', 'instructions.pdf', 'application/pdf', self.content,
+                           [('kind', 'attachment'), ('title', title)])
+        self.host.call('/api/merchant/assets/' + self.file['id'], {'digest': self.file['digest'], 'public': True}, self.owner, method='PUT')
+
+    def read_file(self):
+        return self.host.send(f"/store-api/assets/{self.file['id']}?shop={self.name}")[2]
+
+    def generate_page(self):
+        """A generated storefront that is live after its own measurement."""
+        lock = f"{app_price_rules.DTC_BLUEPRINT['modelId']}@{app_price_rules.DTC_BLUEPRINT['version']}"
+        made = self.host.call(GLASS + 'runs', {'role': 'builder', 'modelLockId': lock, 'brandName': 'Leihwerk', 'directionId': 'utilitarian', 'surface': 'storefront'}, self.owner)
+        return self.promote(made['artifact']['digest'])
+
+    def promote(self, digest):
+        assert digest in measure(self.host, self.name), digest
+        live = self.host.call(GLASS + 'promote', {'role': 'operator', 'surface': 'storefront', 'expectedActiveDigest': None, 'candidateDigest': digest}, self.owner)
+        assert live['deployment']['activeDigest'] == digest
+        return digest
+
+    def live_page(self):
+        """The digest of the page visitors get."""
+        assert self.host.call('/store-api/commerce/glass/active?surface=storefront', headers=self.shop.public)['active'] is True
+        return self.host.call(GLASS + 'active?surface=storefront', headers=self.owner)['deployment']['activeDigest']
+
+    def notice(self, label, event='late'):
+        """A signed webhook of the provider: path, body and headers."""
+        attempt = self.attempts[label]
+        body = json.dumps({'apiVersion': '1', 'provider': 'example_payments', 'adapterVersion': '1.0.0', 'tenant': self.name, 'attemptId': attempt, 'environment': 'contract-fixture',
+                           'accountRef': 'merchant-' + self.name, 'reference': 'REF-' + attempt, 'eventId': event}).encode()
+        stamp = str(int(time.time()))
+        signature = hmac.new(TOKEN.encode(), stamp.encode() + b'.' + body, hashlib.sha256).hexdigest()
+        return '/store-api/payment-providers/example_payments/webhooks', body, {**self.shop.public, 'x-payment-timestamp': stamp, 'x-payment-signature': signature}

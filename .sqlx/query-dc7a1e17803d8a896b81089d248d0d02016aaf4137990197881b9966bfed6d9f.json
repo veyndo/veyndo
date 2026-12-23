@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET opened_at=now() WHERE tenant=$1 AND id=$2 AND direction=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc7a1e17803d8a896b81089d248d0d02016aaf4137990197881b9966bfed6d9f"
+}

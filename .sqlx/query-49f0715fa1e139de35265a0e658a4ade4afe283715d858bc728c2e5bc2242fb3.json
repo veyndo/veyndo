@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT live.id AS \"id!\", live.pool_id AS \"pool_id!\", live.quantity AS \"quantity!\",\n                   EXTRACT(EPOCH FROM live.slot_start)::bigint AS starts_at,\n                   EXTRACT(EPOCH FROM live.slot_end)::bigint AS ends_at\n            FROM unnest($2::text[]) AS pool(id)\n            CROSS JOIN LATERAL (\n                SELECT id, pool_id, quantity, slot_start, slot_end\n                FROM public.kernel_allocations\n                WHERE tenant = $1 AND pool_id = pool.id\n                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))\n                ORDER BY slot_end DESC NULLS FIRST, slot_start DESC, id\n                LIMIT $3\n            ) live\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pool_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "pool_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "starts_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "ends_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "49f0715fa1e139de35265a0e658a4ade4afe283715d858bc728c2e5bc2242fb3"
+}

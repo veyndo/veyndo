@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                SELECT state AS \"state!\", agreement_id,\n                       (expires_at IS NOT NULL AND expires_at <= public.economic_now()) AS \"expired!\"\n                FROM public.kernel_allocations\n                WHERE tenant = $1 AND id = $2\n                FOR UPDATE\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_allocations",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "expired!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "48d1de7107f223a1cee4fdde7eafda41a2b062f0d196374740428aa87fc82e67"
+}

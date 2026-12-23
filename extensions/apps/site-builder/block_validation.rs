@@ -1,5 +1,7 @@
 //! App-owned block admission with bounded field paths; never echo untrusted content in errors.
 use super::{Block, safe_image};
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::Result;
 use veyndo_core::bad;
@@ -273,6 +275,11 @@ fn form_fields(b: &Block, at: &At<'_>) -> Result<()> {
     Ok(())
 }
 
+/// The built-in controls of each commerce page: product, category, account, portals, offer pages, counter and staff.
+pub(super) static LAYOUTS: LazyLock<BTreeMap<String, Vec<String>>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("commerce-layouts.json")).expect("commerce layouts")
+});
+
 /// Built-in commerce controls may move but cannot be removed, duplicated or injected into ordinary pages.
 pub(super) fn validate_layout(slug: &str, blocks: &[Block]) -> Result<()> {
     let sections: Vec<_> = blocks
@@ -283,12 +290,12 @@ pub(super) fn validate_layout(slug: &str, blocks: &[Block]) -> Result<()> {
     if sections.is_empty() {
         return Ok(());
     }
-    let expected: &[&str] = match slug {
-        "layout-product" => &["purchase", "details", "assistance", "reviews"],
-        "layout-category" => &["filters", "listing"],
-        _ => return Err(bad("Native sections require a product or category layout")),
-    };
-    if sections.len() != expected.len() || expected.iter().any(|id| !sections.contains(id)) {
+    let expected = (slug.strip_prefix("layout-"))
+        .and_then(|kind| LAYOUTS.get(kind))
+        .ok_or(bad("Native sections require the layout of a commerce page"))?;
+    if sections.len() != expected.len()
+        || expected.iter().any(|id| !sections.contains(&id.as_str()))
+    {
         return Err(bad("Include each native commerce section exactly once"));
     }
     Ok(())

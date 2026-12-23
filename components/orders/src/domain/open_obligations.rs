@@ -72,8 +72,14 @@ pub fn refusal(open: &[OpenObligation]) -> Failure {
 }
 
 /// Add the open obligations to the action catalogue, and disable finishing while one of them still has to be done.
-/// `settles_payment`: completing the order captures its authorized payment.
-pub fn describe(workflow: &mut Value, open: &[OpenObligation], settles_payment: bool) {
+/// `settles_payment`: completing the order captures its authorized payment. `may_confirm`: whether the member may change
+/// orders; without the right an obligation names no way to settle it.
+pub fn describe(
+    workflow: &mut Value,
+    open: &[OpenObligation],
+    settles_payment: bool,
+    may_confirm: bool,
+) {
     let blocked = open
         .iter()
         .any(|open| !open.recorded && !(settles_payment && open.obligation == CAPTURE_PAYMENT));
@@ -110,12 +116,16 @@ pub fn describe(workflow: &mut Value, open: &[OpenObligation], settles_payment: 
             action.insert("reason".into(), json!(REASON));
         }
     }
+    let mut open = open.to_vec();
+    if !may_confirm {
+        open.iter_mut().for_each(|open| open.confirm = None);
+    }
     fields.insert("openObligations".into(), json!(open));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{OpenObligation, describe, refusal};
+    use super::{Confirmation, OpenObligation, describe, refusal};
     use crate::domain::kernel_steps::{CAPTURE_PAYMENT, CONFIRM_DELIVERY, SHIP_PARCEL};
     use serde_json::{Value, json};
 
@@ -161,6 +171,7 @@ mod tests {
             &mut blocked,
             &[open("ship_parcel", SHIP_PARCEL, false)],
             false,
+            true,
         );
         assert_eq!(
             blocked["actions"][0],
@@ -181,15 +192,35 @@ mod tests {
             open("attest_delivery", CONFIRM_DELIVERY, true),
         ];
         let mut settles = workflow();
-        describe(&mut settles, &waiting, true);
+        describe(&mut settles, &waiting, true, true);
         assert_eq!(settles["actions"], workflow()["actions"]);
         let mut unpaid = workflow();
-        describe(&mut unpaid, &waiting, false);
+        describe(&mut unpaid, &waiting, false, true);
         assert_eq!(unpaid["actions"][0]["enabled"], false);
 
         let mut done = workflow();
-        describe(&mut done, &[], false);
+        describe(&mut done, &[], false, true);
         assert_eq!(done["actions"], workflow()["actions"]);
         assert_eq!(done["openObligations"], json!([]));
+    }
+
+    #[test]
+    fn a_reader_sees_what_is_owed_and_no_way_to_settle_it() {
+        let mut settled_by_word = open("hand_over", SHIP_PARCEL, false);
+        settled_by_word.confirm = Some(Confirmation::Word);
+        let described = |may_confirm| {
+            let mut order = workflow();
+            describe(
+                &mut order,
+                std::slice::from_ref(&settled_by_word),
+                false,
+                may_confirm,
+            );
+            order["openObligations"][0].clone()
+        };
+        assert_eq!(described(true)["confirm"], json!({"kind":"word"}));
+        let read = described(false);
+        assert_eq!(read["nodeKey"], "hand_over");
+        assert!(read.get("confirm").is_none(), "{read}");
     }
 }

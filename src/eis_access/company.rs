@@ -2,11 +2,11 @@
 #[cfg(not(feature = "b2b"))]
 pub(crate) use absent::Employee;
 #[cfg(not(feature = "b2b"))]
-pub(super) use absent::Seats;
+pub(crate) use absent::Seats;
 #[cfg(feature = "b2b")]
 pub(crate) use installed::Employee;
 #[cfg(feature = "b2b")]
-pub(super) use installed::Seats;
+pub(crate) use installed::Seats;
 
 #[cfg(feature = "b2b")]
 mod installed {
@@ -45,6 +45,20 @@ mod installed {
             self.0.iter().any(|seat| {
                 seat.company == company && seat.unit == unit && seat.member.allows("companyOrders")
             })
+        }
+
+        /// The units of the company whose orders the employee sees.
+        pub(crate) fn order_units(&self, company: &str) -> Vec<String> {
+            self.0
+                .iter()
+                .filter(|seat| seat.company == company && seat.member.allows("companyOrders"))
+                .map(|seat| seat.unit.clone())
+                .collect()
+        }
+
+        /// Whether the employee sees what the shop pays the company as its partner.
+        pub(crate) fn reads_payouts(&self, company: &str) -> bool {
+            representation::holds(&self.0, company, "payouts")
         }
 
         /// The order, if one of the units whose orders the employee sees placed it.
@@ -137,6 +151,12 @@ mod absent {
             false
         }
         pub(crate) fn reads_orders(&self, _: &str, _: &str) -> bool {
+            false
+        }
+        pub(crate) fn order_units(&self, _: &str) -> Vec<String> {
+            Vec::new()
+        }
+        pub(crate) fn reads_payouts(&self, _: &str) -> bool {
             false
         }
         pub(crate) async fn unit_order(&self, _: &App, _: &str, _: &str) -> Result<Option<Value>> {

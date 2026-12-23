@@ -59,7 +59,7 @@ pub struct Job {
 
 /// Fails expired leases of task-linked jobs, which must be resumed explicitly after a possibly charged call.
 pub async fn interrupt_expired(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE translation_jobs SET status='failed',error_code='call_interrupted',error='Translation call interrupted; explicitly resume the parent task',lease=NULL,lease_until=NULL WHERE (tenant,id) IN (SELECT tenant,id FROM translation_jobs WHERE run_task IS NOT NULL AND status='processing' AND lease_until<now() ORDER BY created_at LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE translation_jobs SET status='failed',error_code='call_interrupted',error='Translation call interrupted; explicitly resume the parent task',lease=NULL,lease_until=NULL WHERE (tenant,id) IN (SELECT tenant,id FROM translation_jobs WHERE run_task IS NOT NULL AND status='processing' AND lease_until<now() AND public.veyndo_shop_open(tenant) ORDER BY created_at LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
 

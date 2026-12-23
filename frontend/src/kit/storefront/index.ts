@@ -10,6 +10,7 @@ import { offerBundle } from "./OfferBundle";
 import { capacitySlot } from "./CapacitySlot";
 import { entitlementList } from "./EntitlementList";
 import { usageMeter } from "./UsageMeter";
+import { recordList } from "./RecordList";
 export { CommerceFlow } from "./CommerceFlow";
 export type { StorefrontTaskBundle } from "./CommerceFlow";
 export { definePart } from "./contract";
@@ -20,6 +21,7 @@ export {
   chargeText,
   stepText,
   actionText,
+  recordKindText,
   money,
   day,
 } from "./storefront-i18n";
@@ -46,6 +48,8 @@ export {
   capacitySlot,
   entitlementList,
   usageMeter,
+  recordList,
 };
+export type { RecordListKind, RecordListRow } from "./RecordList";
 export { parts, partById } from "./parts";
 export type { PartId } from "./parts";

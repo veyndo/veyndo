@@ -247,6 +247,7 @@ pub fn lines(v: &Value) -> Vec<String> {
         lines.push(message);
     }
     if s.kind == "invoice" {
+        lines.extend(super::receipt_terms::line(&o.cart.payment_terms, index));
         lines.extend(super::receipt_instructions::lines(
             &s.payment_instructions,
             index,
@@ -532,6 +533,28 @@ mod tests {
                          "broken"],
             "checkout":{"address":{"name":"Fallback"}}},
             "pos":{"receiptMessage":{"de-DE":"Danke","en-GB":"Thanks"},"mainLocale":"en-GB"}})
+    }
+
+    #[test]
+    fn only_the_invoice_states_the_payment_term_below_its_total() {
+        let mut order = order();
+        order["cart"]["paymentTerms"] = json!({"netDays":30,"dueDate":"2027-01-22"});
+        let printed = |kind: &str| lines(&json!({"kind":kind,"locale":"de","order":order}));
+        let invoice = printed("invoice");
+        let place = |word: &str| {
+            invoice
+                .iter()
+                .position(|line| line.starts_with(word))
+                .unwrap()
+        };
+        assert_eq!(
+            invoice[place("Zahlbar")],
+            "Zahlbar innerhalb von 30 Tagen, bis 22.01.2027"
+        );
+        assert!(place("Gesamt") < place("Zahlbar"));
+        for kind in ["cancellation", "delivery_note"] {
+            assert!(!printed(kind).iter().any(|line| line.starts_with("Zahlbar")));
+        }
     }
 
     #[test]

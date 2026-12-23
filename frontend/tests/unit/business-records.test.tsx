@@ -18,7 +18,6 @@ import { clearPinnedView } from "../../src/shared/grid/pinned-view";
 import RecordDirectory from "../../../components/orders/ui/admin/modular/RecordDirectory";
 import { openRecords } from "../../../components/orders/ui/admin/modular/record-view";
 import {
-  minorAmount,
   offerRoute,
   presets,
   recordStates,
@@ -26,6 +25,7 @@ import {
   type Offer,
   type RecordKind,
 } from "../../../components/orders/ui/admin/modular/record-lists";
+import { minorAmount } from "../../src/shared/money/typed-values";
 
 const handBack: Offer = {
   id: "return_clean",
@@ -493,6 +493,8 @@ describe("the other lists", () => {
       state,
       totalUnits: 150,
       meterUnit: "kWh",
+      meters: [{ source: "main", unit: "kWh", units: 150 }],
+      positions: null,
       priced,
       closedBy,
       totalMinor: null,
@@ -520,6 +522,64 @@ describe("the other lists", () => {
     expect(rated).toHaveTextContent("Not visible to your role");
     expect(open).toHaveTextContent("Not billed yet");
     expect(unpriced).toHaveTextContent("No tariff agreed");
+  });
+
+  it("shows each meter of a period by itself and what each tariff line charged", async () => {
+    show("usage", () =>
+      page("usage", [
+        {
+          subscriptionId: "meter-7",
+          periodKey: "2026-11",
+          state: "rated",
+          totalUnits: 152,
+          meterUnit: null,
+          meters: [
+            { source: "main", unit: "kWh", units: 150 },
+            { source: "cooling", unit: "m³", units: 2 },
+          ],
+          positions: [
+            { key: "power", unit: "kWh", units: 150, totalMinor: 4500 },
+            { key: "water", unit: "m³", units: 2, totalMinor: 900 },
+          ],
+          priced: true,
+          totalMinor: 5400,
+          currency: "EUR",
+          model: null,
+          actions: [],
+        },
+      ]),
+    );
+    const meters = await screen.findAllByRole("listitem");
+    expect(meters.map((one) => one.textContent)).toEqual([
+      "150 kWhmain",
+      "2 m³cooling",
+    ]);
+    const [period] = screen.getAllByRole("row").slice(1);
+    expect(period).toHaveTextContent("€54.00");
+    expect(period).toHaveTextContent("150 kWh: €45.00");
+    expect(period).toHaveTextContent("2 m³: €9.00");
+    expect(period).not.toHaveTextContent("152");
+  });
+
+  it("says why a rental needs attention and narrows the list to one reason", async () => {
+    const request = show("rentals", () =>
+      page("rentals", [
+        { ...rental("r-1"), risk: "needed", neededAt: 1_797_090_000 },
+        { ...rental("r-2"), risk: null, neededAt: null },
+      ]),
+    );
+    const cell = await screen.findByText("Needed for the next booking");
+    expect(cell.parentElement).toHaveTextContent(/Next booking: /);
+    expect(screen.getByText("As agreed")).toBeInTheDocument();
+    await filters();
+    fireEvent.change(screen.getByLabelText("At risk"), {
+      target: { value: "overdue" },
+    });
+    await waitFor(() =>
+      expect(request).toHaveBeenLastCalledWith(
+        "/api/merchant/commerce/records/rentals?limit=30&risk=overdue",
+      ),
+    );
   });
 
   it.each([

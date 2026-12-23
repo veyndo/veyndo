@@ -15,12 +15,16 @@ use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
-    GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
+    GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RENTAL_HANDED_OVER, RENTAL_RETURNED,
+    RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
 };
 use veyndo_orders::ports::{
     OrderAttestation, OrderFact, OrderPosting, OrderRecord, kernel, order_of,
 };
-use veyndo_orders::store::commerce_models::{self as rows, StoredEntitlement, StoredRental};
+use veyndo_orders::service::access::time_of_start;
+use veyndo_orders::store::commerce_models::{
+    self as rows, AccessTime, StoredEntitlement, StoredRental,
+};
 use veyndo_orders::store::order_mutation::lock_data;
 use veyndo_payments::domain::subscriptions::{
     EntitlementDirective, Outcome as CycleOutcome, entitlement_directive,
@@ -205,13 +209,13 @@ pub(super) async fn attest_rental(
     let moved = json!({"rentalId": rental.id, "action": action, "state": rental.state, "revision": rental.revision});
     let step = settle(
         HAND_OVER_RENTAL,
-        "rental.handed_over",
+        RENTAL_HANDED_OVER,
         moved.clone(),
         "handed_over",
     );
     proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
     if matches!(action, "return_clean" | "close") {
-        let step = settle(RETURN_RENTAL, "rental.returned", moved, "returned");
+        let step = settle(RETURN_RENTAL, RENTAL_RETURNED, moved, "returned");
         proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
     }
 
@@ -378,9 +382,15 @@ async fn transition(
     if before == "pending" && matches!(action, "activate" | "renew") && !unlocked {
         return Err(conflict(UNPAID));
     }
+    let time = match (action, &agreement) {
+        ("renew", _) => AccessTime::Until(new_valid_until),
+        ("activate", Some(agreement)) if before == "pending" => {
+            time_of_start(&mut *conn, tenant, order_of(agreement), id).await?
+        }
+        _ => AccessTime::Stays,
+    };
     let stored =
-        rows::transition_entitlement(&mut *conn, tenant, id, action, revision, new_valid_until)
-            .await?;
+        rows::transition_entitlement(&mut *conn, tenant, id, action, revision, time).await?;
     let proof = match &agreement {
         Some(agreement) => attest_access(conn, tenant, agreement, &stored, None, action).await?,
         None => Proof::default(),
@@ -519,6 +529,15 @@ pub(super) async fn exec_transition_rental(
     req: TransitionRentalReq,
 ) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let order = rows::order_of_rental(&mut tx, t, &req.id)
+        .await?
+        .ok_or_else(|| bad("Unknown rental"))?;
+    let agreement = agreement_for(&mut tx, t, &order).await?;
+    if req.action == "handover" {
+        order_stage(&mut tx, t, agreement.as_ref())
+            .await?
+            .hands_over()?;
+    }
     let rental = rows::transition_rental(
         &mut tx,
         t,
@@ -528,12 +547,6 @@ pub(super) async fn exec_transition_rental(
         req.damage_minor,
     )
     .await?;
-    let agreement = agreement_for(&mut tx, t, &rental.order_id).await?;
-    if req.action == "handover" {
-        order_stage(&mut tx, t, agreement.as_ref())
-            .await?
-            .hands_over()?;
-    }
     let proof = match &agreement {
         Some(agreement) => attest_rental(&mut tx, t, agreement, &rental, None, &req.action).await?,
         None => Proof::default(),

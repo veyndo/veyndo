@@ -137,12 +137,15 @@ impl PgKernelStore {
         ] {
             impersonal(field, value)?;
         }
+        // The meter is locked, so terms that are stored were agreed before this reading, also while the clock of a
+        // sandbox stands still.
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_meter_readings (
-                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed
+                tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed, recorded_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false)
+            SELECT $1, $2, $3, $4, $5, $6, $7, $8, false, GREATEST(public.economic_now(), MAX(effective_from))
+            FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $3
             "#,
             reading.tenant,
             reading.id,
@@ -260,7 +263,9 @@ impl PgKernelStore {
     /// Usage of a period by unit and meter.
     async fn period_usage(
         conn: &mut PgConnection,
-        close: &PeriodClose<'_>,
+        tenant: &str,
+        agreement_id: &str,
+        period_key: &str,
     ) -> Result<Vec<MeteredUsage>, KernelError> {
         sqlx::query_as!(
             MeteredUsage,
@@ -270,13 +275,27 @@ impl PgKernelStore {
             WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
             GROUP BY unit, meter_key ORDER BY unit, meter_key
             "#,
-            close.tenant,
-            close.agreement_id,
-            close.period_key
+            tenant,
+            agreement_id,
+            period_key
         )
         .fetch_all(conn)
         .await
         .map_err(|e| KernelError::internal(format!("read period usage failed: {e}")))
+    }
+
+    /// Refuse the readings of a period as long as they can still be corrected: once recorded, a reading no agreed tariff
+    /// line prices would keep the whole period from being billed.
+    pub async fn check_period_lines_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+        period_key: &str,
+    ) -> Result<(), KernelError> {
+        let TermsInForce { terms, .. } =
+            Self::period_terms(&mut *conn, tenant, agreement_id, period_key).await?;
+        let usage = Self::period_usage(conn, tenant, agreement_id, period_key).await?;
+        terms.check_usage(&usage)
     }
 
     /// Atom 6+7: Close a period once and post what the agreement's own terms give for its usage.
@@ -312,11 +331,19 @@ impl PgKernelStore {
             close.period_key,
         )
         .await?;
-        let usage = Self::period_usage(&mut *conn, close).await?;
-        let now = sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
-            .fetch_one(&mut *conn)
-            .await
-            .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        let usage = Self::period_usage(
+            &mut *conn,
+            close.tenant,
+            close.agreement_id,
+            close.period_key,
+        )
+        .await?;
+        let now = sqlx::query_scalar!(
+            r#"SELECT EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!""#
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
         let rule = rules(&terms.price_rule)?;
         let rated = terms.rate(close.period_key, &usage, rule.as_ref(), now)?;
         let bill = PeriodBill {

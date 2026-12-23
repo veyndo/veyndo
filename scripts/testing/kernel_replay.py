@@ -22,10 +22,14 @@ ENTITIES = {
     "quote": "kernel_quotes",
     "agreement": "kernel_agreements",
     "amendment": "kernel_amendments",
+    "agreement_terms": "kernel_agreement_terms",
     "obligation": "kernel_obligations",
     "ledger_account": "kernel_ledger_accounts",
     "effect": "kernel_outbox_effects",
 }
+
+# The column that names a row where it is not `id`.
+NAMES = {"kernel_agreement_terms": "amendment_id"}
 
 OBLIGATIONS = """
 UPDATE rebuilt_kernel_obligations SET state = 'pending' WHERE state <> 'cancelled';
@@ -63,12 +67,18 @@ FROM kernel_meter_readings m WHERE m.tenant = :'shop';
 """
 
 
+# A price rule without a schema of its units holds the JSON value null, which a record made from JSON turns into no value.
+LOOSER = {'kernel_evaluator_registry': "ALTER TABLE rebuilt_kernel_evaluator_registry ALTER COLUMN unit_schema DROP NOT NULL;\n"}
+EVALUATORS = "UPDATE rebuilt_kernel_evaluator_registry SET unit_schema = 'null'::jsonb WHERE unit_schema IS NULL;"
+
+
 def compare(table):
     """Rows in the table, rows rebuilt, and rows that exist on one side only."""
+    name = NAMES.get(table, "id")
     return (
         f"INSERT INTO compared SELECT '{table}', (SELECT count(*) FROM {table} WHERE tenant = :'shop'), "
         f"(SELECT count(*) FROM rebuilt_{table}), "
-        f"(SELECT COALESCE(jsonb_agg(d.id), '[]') FROM (SELECT DISTINCT x.id FROM ("
+        f"(SELECT COALESCE(jsonb_agg(d.name), '[]') FROM (SELECT DISTINCT x.{name} AS name FROM ("
         f"(SELECT * FROM {table} WHERE tenant = :'shop' EXCEPT SELECT * FROM rebuilt_{table}) UNION ALL "
         f"(SELECT * FROM rebuilt_{table} EXCEPT SELECT * FROM {table} WHERE tenant = :'shop')) x) d);\n"
     )
@@ -83,12 +93,13 @@ def rebuild(tenant):
     for kind, table in ENTITIES.items():
         sql.append(
             f"CREATE TEMP TABLE rebuilt_{table} (LIKE {table}) ON COMMIT DROP;\n"
+            f"{LOOSER.get(table, '')}"
             f"INSERT INTO rebuilt_{table} SELECT (jsonb_populate_record(NULL::{table}, h.fields)).* FROM ("
             f"SELECT jsonb_object_agg(f.key, f.value ORDER BY e.seq) AS fields FROM kernel_state_events e "
             f"CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = :'shop' AND e.entity_kind = '{kind}' "
             f"GROUP BY e.entity_id) h;"
         )
-    sql += [MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
+    sql += [EVALUATORS, MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
     sql += [compare(table) for table in [*ENTITIES.values(), "kernel_meter_readings"]]
     # Money: every transaction balances per unit.
     sql.append(

@@ -41,8 +41,8 @@ const all: BusinessFigureData = {
   withheld: [],
 };
 const selectTab = vi.fn();
-function show(answer: () => unknown) {
-  const request = vi.fn(async () => answer());
+function show(answer: (path: string) => unknown) {
+  const request = vi.fn(async (path: string) => answer(path));
   render(
     <LocaleProvider>
       <QueryProvider scope={String(Math.random())}>
@@ -105,6 +105,39 @@ describe("BusinessFigures", () => {
       });
     },
   );
+
+  it("reads every unit of the open periods page by page", async () => {
+    const page = (path: string) =>
+      path.includes("after=")
+        ? { elements: [{ meterUnit: "m³", units: 9 }], nextCursor: null }
+        : {
+            elements: [{ meterUnit: "kWh", units: 1500 }],
+            nextCursor: "unit:kWh",
+          };
+    const request = show((path) =>
+      path.includes("/usage/units")
+        ? page(path)
+        : { ...all, openUsage: { ...all.openUsage, moreUnits: true } },
+    );
+    fireEvent.click(
+      within(await figure("Usage not billed yet")).getByRole("button", {
+        name: "All units of the open periods",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("1,500 kWh")).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Show further units" }),
+    );
+    expect(await within(dialog).findByText("9 m³")).toBeInTheDocument();
+    expect(within(dialog).getByText("1,500 kWh")).toBeInTheDocument();
+    expect(request).toHaveBeenLastCalledWith(
+      "/api/merchant/commerce/usage/units?after=unit%3AkWh",
+    );
+    expect(
+      within(dialog).queryByRole("button", { name: "Show further units" }),
+    ).toBeNull();
+  });
 
   it("shows no figure the role leaves out and names it", async () => {
     show(() => ({

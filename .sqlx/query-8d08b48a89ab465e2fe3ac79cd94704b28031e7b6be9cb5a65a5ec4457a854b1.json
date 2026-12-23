@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8d08b48a89ab465e2fe3ac79cd94704b28031e7b6be9cb5a65a5ec4457a854b1"
+}

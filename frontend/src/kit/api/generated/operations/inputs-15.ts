@@ -2,47 +2,130 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs15 {
-  "pos.customers": { barcode?: string; channelId: string; query?: string };
-  "pos.customer": {
-    cartToken: string;
-    channelId: string;
-    customerId: string | null;
-    revision: number;
+  "studio.workspace.view.delete": { id: string; revision: number };
+  "merchant.import.inspect": {
+    details?: boolean;
+    options: {
+      acknowledgedWarnings?: Array<string>;
+      channelId?: string;
+      customerGroup?: string;
+      destinationDigest?: string;
+      locale?: string;
+      sourcePriceBasis?: "gross" | "net";
+      taxRate?: number;
+    };
+    record: {
+      data: JsonValue;
+      kind:
+        | "products"
+        | "categories"
+        | "pages"
+        | "customers"
+        | "orders"
+        | "assets"
+        | "reviews"
+        | "coupons";
+      source: string;
+      sourceId: string;
+      sourceShop: string;
+      version: 1;
+      warnings: Array<string>;
+    };
   };
-  "pos.discount": {
-    cartToken: string;
-    channelId: string;
-    discount: JsonValue;
-    revision: number;
+  "merchant.import.record": {
+    approve: boolean;
+    assetChunks?: Array<string>;
+    options: {
+      acknowledgedWarnings?: Array<string>;
+      channelId?: string;
+      customerGroup?: string;
+      destinationDigest?: string;
+      locale?: string;
+      sourcePriceBasis?: "gross" | "net";
+      taxRate?: number;
+    };
+    record: {
+      data: JsonValue;
+      kind:
+        | "products"
+        | "categories"
+        | "pages"
+        | "customers"
+        | "orders"
+        | "assets"
+        | "reviews"
+        | "coupons";
+      source: string;
+      sourceId: string;
+      sourceShop: string;
+      version: 1;
+      warnings: Array<string>;
+    };
   };
-  "pos.receipt": { channelId: string; orderId: string; receiptId: string };
-  "pos.channels": JsonValue;
-  "pos.payment": { cartToken: string; channelId: string };
-  "pos.reconcile": { cartToken: string; channelId: string; requestKey: string };
-  "pos.catalog": {
-    after?: string;
-    barcode?: string;
-    cartToken?: string;
-    channelId: string;
-    query?: string;
+  "merchant.customer.creation": JsonValue;
+  "merchant.customer.create": {
+    additionalAddresses?: Array<JsonValue>;
+    billingAddress: JsonValue;
+    customerGroup: string;
+    email: string;
+    profile: JsonValue;
+    requestKey: string;
+    shippingAddress?: JsonValue | null;
   };
-  "pos.context": { channelId: string };
-  "pos.detail": {
-    after?: string;
-    cartToken?: string;
+  "merchant.order.context": { channelId: string; locale?: string };
+  "merchant.order.review": {
     channelId: string;
-    productId: string;
-  };
-  "pos.currency": {
-    cartToken: string;
-    channelId: string;
+    checkout: JsonValue;
+    codes?: Array<string>;
     currency: string;
-    revision: number;
+    customerId: string;
+    items: Array<{ id: string; quantity: number }>;
+    locale: string;
   };
-  "pos.coupons": {
+  "merchant.order.complete": {
+    approve: boolean;
     cartToken: string;
     channelId: string;
-    codes: Array<string>;
+    customerAcknowledgement: boolean;
+    digitalImmediate: boolean;
+    locale: string;
+    policyVersion: string;
+    requestKey: string;
     revision: number;
+    terms: boolean;
+    totalMinor: string;
   };
+  "merchant.catalog.context": JsonValue;
+  "merchant.catalog.prepare": {
+    count: number;
+    inference?: {
+      model?: string | null;
+      provider?: "platform" | "ollama" | "openai" | "anthropic";
+    } | null;
+    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
+    shopDomain?: string;
+    source: string;
+  };
+  "merchant.catalog.save": {
+    approve: boolean;
+    currency: string;
+    demo: boolean;
+    draft: {
+      description: string;
+      imageUrl?: string;
+      name: string;
+      price: number;
+      productNumber?: string;
+      source?: {
+        externalId: string;
+        provider: "shopify_csv" | "shop_mcp";
+        url?: string;
+      };
+    };
+    id: string;
+    mainLocale: string;
+    settingsRevision: number;
+    taxRate: number;
+  };
+  "pos.customers": { barcode?: string; channelId: string; query?: string };
 }

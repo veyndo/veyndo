@@ -10,6 +10,8 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`CompanyField.tsx`](CompanyField.tsx): One factual field with visible channel inheritance, an explicit reset and searchable geographic selection.
 - [`CompanyLogo.tsx`](CompanyLogo.tsx): Private logo preview and bounded upload; attaching/removing is a draft change until the profile is saved.
 - [`CompanyTranslations.tsx`](CompanyTranslations.tsx): Brand and legal text use one content-language selector and independent language/channel inheritance.
+- [`MoveSettings.tsx`](MoveSettings.tsx): The owner moves the shop to another installation; after an arrival the steps that connect what stayed behind ([how a shop moves](../../../../../docs/managed-hosting.md#moving-a-running-shop-to-another-installation)).
+- [`move-types.ts`](move-types.ts): What the move routes tell the owner of a shop.
 - [`OrderNumberSettings.tsx`](OrderNumberSettings.tsx): Shop-wide order number prefix on the company basis; channels inherit it and cannot override it.
 - [`CountriesSettings.tsx`](CountriesSettings.tsx): Delivery-country selection and editable catalogue definitions, including tenant-owned subdivisions.
 - [`CountryDefinition.tsx`](CountryDefinition.tsx): Country metadata and subdivision editing with multilingual names; custom definitions cannot invent ISO assignment.

@@ -7,7 +7,7 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
         "Prepare a localized image caption and alt text for explicit editor review",
     ));
     all.extend(crate::agent_runs::CAPABILITIES.iter().copied());
-    all.extend(crate::agent_runs::scenarios::CAPABILITIES.iter().copied());
+    all.extend(crate::agent_runs::scenarios::capabilities());
     all.extend(crate::apps::discovery::CAPABILITIES.iter().copied());
     all.extend(crate::agent_runs::controls::CAPABILITIES.iter().copied());
     all.extend(COGNITIVE.iter().copied());
@@ -67,6 +67,7 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
             "Revise the current personal Studio workspace",
         ),
     ]);
+    all.extend(veyndo_studio::http::saved_views::OPERATIONS);
     all.extend(crate::operations::CREATION_CAPABILITIES.iter().copied());
     all.extend(
         crate::commerce::catalog_intake::CAPABILITIES

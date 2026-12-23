@@ -28,6 +28,7 @@ mod authority;
 mod deadlines;
 mod history;
 mod ledger_posting;
+mod mandates;
 mod metering;
 mod offers;
 mod parties;
@@ -45,13 +46,14 @@ pub use deadlines::{DuePeriod, PeriodClaim};
 pub use history::SHOP_WORKER;
 use history::record;
 pub use ledger_posting::LedgerReceipt;
+pub use mandates::{MandateSaving, MandateStanding, MandateUse};
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 pub use offers::OfferTerms;
 pub use releases::OpenAgreements;
 pub use stock::{StockLine, StockPool, stock_allocation};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 7] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 9] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -86,6 +88,16 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 7] = [
         "0005-kernel-aftermath",
         include_str!("../../../migrations/kernel/0005-kernel-aftermath.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0005-kernel-aftermath', 'kernel-aftermath-0005') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0006-economic-time",
+        include_str!("../../../migrations/kernel/0006-economic-time.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0006-economic-time', 'economic-time-0006') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0036-agreement-terms-history",
+        include_str!("../../../migrations/kernel/0036-agreement-terms-history.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0036-agreement-terms-history', 'agreement-terms-history-0036') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -401,143 +413,6 @@ impl PgKernelStore {
         Ok(out)
     }
 
-    /// Atom 1: Save the terms of a Mandate: scope, origin, threshold, ceiling and expiry.
-    ///
-    /// What the mandate has bound follows from its reservations alone: `mandate.spent_minor` is ignored, a new mandate
-    /// starts at zero and saving keeps the sum. The mandate stays with the principal it was given to.
-    pub async fn upsert_mandate(&self, mandate: &Mandate) -> Result<(), KernelError> {
-        impersonal("mandateId", &mandate.id)?;
-        impersonal("role", &mandate.role)?;
-        mandate
-            .allowed_actions
-            .iter()
-            .try_for_each(|action| impersonal("allowedActions", action))?;
-        let filled = |value: &Option<String>| value.clone().filter(|v| !v.trim().is_empty());
-        let (delegated_from, budget_unit) = (
-            filled(&mandate.delegated_from),
-            filled(&mandate.budget_unit),
-        );
-        if mandate.budget_ceiling_minor.is_some() && budget_unit.is_none() {
-            return Err(KernelError::validation(
-                "a budget ceiling needs the unit it counts (budgetUnit)",
-            ));
-        }
-        let mut tx = self.begin_tenant_tx(&mandate.tenant).await?;
-        let scope_json = serde_json::to_value(MandateScopeDoc {
-            allowed_actions: mandate.allowed_actions.clone(),
-        })
-        .map_err(|e| KernelError::internal(format!("serialize mandate scope failed: {e}")))?;
-        // Locked before the sum is read below, so a reservation that runs now is either complete or waits.
-        sqlx::query!(
-            "SELECT id FROM public.kernel_mandates WHERE tenant = $1 AND id = $2 FOR UPDATE",
-            mandate.tenant,
-            mandate.id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("lock mandate failed: {e}")))?;
-        let saved = sqlx::query!(
-            r#"
-            INSERT INTO public.kernel_mandates (
-                tenant, id, principal_id, role, scope, delegated_from,
-                approval_threshold_minor, budget_ceiling_minor, budget_unit,
-                spent_minor, expires_at, active, revision
-            )
-            VALUES (
-                $1, $2, $3, $4, $5, $6,
-                $7, $8, $9,
-                0, CASE WHEN $10::bigint IS NULL THEN NULL ELSE to_timestamp(($10::bigint)::double precision) END,
-                $11, $12
-            )
-            ON CONFLICT (tenant, id) DO UPDATE SET
-                role = EXCLUDED.role,
-                scope = EXCLUDED.scope,
-                delegated_from = EXCLUDED.delegated_from,
-                approval_threshold_minor = EXCLUDED.approval_threshold_minor,
-                budget_ceiling_minor = EXCLUDED.budget_ceiling_minor,
-                budget_unit = EXCLUDED.budget_unit,
-                spent_minor = CASE
-                    WHEN public.kernel_mandates.budget_unit IS NOT DISTINCT FROM EXCLUDED.budget_unit
-                        THEN public.kernel_mandates.spent_minor
-                    ELSE (SELECT COALESCE(SUM(s.amount_minor), 0)::bigint FROM public.kernel_mandate_spend s
-                          WHERE s.tenant = $1 AND s.mandate_id = $2 AND s.unit = EXCLUDED.budget_unit)
-                END,
-                expires_at = EXCLUDED.expires_at,
-                active = EXCLUDED.active,
-                revision = public.kernel_mandates.revision + 1
-            WHERE public.kernel_mandates.principal_id = EXCLUDED.principal_id
-            "#,
-            mandate.tenant,
-            mandate.id,
-            mandate.principal_id,
-            mandate.role,
-            scope_json,
-            delegated_from,
-            mandate.approval_threshold_minor,
-            mandate.budget_ceiling_minor,
-            budget_unit,
-            mandate.expires_at_epoch_secs,
-            mandate.active,
-            mandate.revision.max(1)
-        )
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("upsert mandate failed: {e}")))?;
-        if saved.rows_affected() == 0 {
-            return Err(KernelError::conflict(format!(
-                "mandate '{}' was given to another principal; revoke it and create a new one",
-                mandate.id
-            )));
-        }
-        record(
-            &mut tx,
-            &mandate.tenant,
-            Kind::Mandate,
-            std::slice::from_ref(&mandate.id),
-            "mandate.saved",
-        )
-        .await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit mandate failed: {e}")))?;
-        Ok(())
-    }
-
-    /// Atom 1: Revoke a mandate cleanly mid-lifecycle.
-    pub async fn revoke_mandate(&self, tenant: &str, mandate_id: &str) -> Result<(), KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
-        let updated = sqlx::query_scalar!(
-            r#"
-            UPDATE public.kernel_mandates
-            SET active = false, revision = revision + 1
-            WHERE tenant = $1 AND id = $2
-            RETURNING revision AS "revision!"
-            "#,
-            tenant,
-            mandate_id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(|e| KernelError::internal(format!("revoke mandate failed: {e}")))?;
-        if updated.is_none() {
-            return Err(KernelError::unauthorized(format!(
-                "mandate '{mandate_id}' not found"
-            )));
-        }
-        record(
-            &mut tx,
-            tenant,
-            Kind::Mandate,
-            &[mandate_id.to_string()],
-            "mandate.revoked",
-        )
-        .await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit revoke mandate failed: {e}")))?;
-        Ok(())
-    }
-
     /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool inside an active transaction.
     pub async fn upsert_resource_pool_in_conn(
         conn: &mut PgConnection,
@@ -673,7 +548,7 @@ impl PgKernelStore {
                 SELECT id, pool_id, quantity, slot_start, slot_end
                 FROM public.kernel_allocations
                 WHERE tenant = $1 AND pool_id = pool.id
-                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
                 ORDER BY slot_end DESC NULLS FIRST, slot_start DESC, id
                 LIMIT $3
             ) live
@@ -714,7 +589,7 @@ impl PgKernelStore {
                 FROM public.kernel_allocations
                 WHERE tenant = $1
                   AND pool_id = $2
-                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
                   AND ($3::bigint IS NULL OR slot_start IS NULL OR slot_end IS NULL
                        OR (slot_start < to_timestamp(($4::bigint)::double precision)
                            AND slot_end > to_timestamp(($3::bigint)::double precision)))
@@ -844,7 +719,7 @@ impl PgKernelStore {
                 CASE WHEN $6::bigint IS NULL THEN NULL ELSE to_timestamp(($6::bigint)::double precision) END,
                 CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp(($7::bigint)::double precision) END,
                 $8,
-                now() + make_interval(secs => ($9::bigint)::double precision),
+                public.economic_now() + make_interval(secs => ($9::bigint)::double precision),
                 1
             )
             RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs
@@ -974,7 +849,7 @@ impl PgKernelStore {
             FROM public.kernel_allocations
             WHERE tenant = $1
               AND pool_id = $2
-              AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+              AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
             "#,
             tenant,
             pool_id
@@ -1568,11 +1443,12 @@ impl PgKernelStore {
         }
 
         // A price that depends on time depends on the server's, never on a time someone sends.
-        input.time_epoch_secs =
-            sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
-                .fetch_one(&mut *conn)
-                .await
-                .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        input.time_epoch_secs = sqlx::query_scalar!(
+            r#"SELECT EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!""#
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
         let priced_at = input.time_epoch_secs;
         let tax_basis = port.tax_basis(&input);
         let valuation = port
@@ -1599,7 +1475,7 @@ impl PgKernelStore {
             VALUES (
                 $1, $2, $3, $4, $5,
                 $6, $7, $8, $9,
-                now() + make_interval(secs => ($10::bigint)::double precision),
+                public.economic_now() + make_interval(secs => ($10::bigint)::double precision),
                 false
             )
             RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS "expires_at_secs!"
@@ -1845,7 +1721,7 @@ impl PgKernelStore {
             let row = sqlx::query!(
                 r#"
                 SELECT state AS "state!", agreement_id,
-                       (expires_at IS NOT NULL AND expires_at <= now()) AS "expired!"
+                       (expires_at IS NOT NULL AND expires_at <= public.economic_now()) AS "expired!"
                 FROM public.kernel_allocations
                 WHERE tenant = $1 AND id = $2
                 FOR UPDATE
@@ -2027,7 +1903,7 @@ impl PgKernelStore {
             r#"
             SELECT offer_id AS "offer_id!", offer_version AS "offer_version!",
                    digest AS "digest!", consumed AS "consumed!",
-                   (expires_at <= now()) AS "expired!"
+                   (expires_at <= public.economic_now()) AS "expired!"
             FROM public.kernel_quotes
             WHERE tenant = $1 AND id = $2
             FOR UPDATE

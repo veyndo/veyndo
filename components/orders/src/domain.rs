@@ -17,6 +17,7 @@ pub mod order_transitions;
 pub mod order_workflow;
 pub mod receipt_instructions;
 pub mod receipt_pdf;
+pub mod receipt_terms;
 pub mod receipt_text;
 pub mod reconciliation;
 pub mod record_steps;

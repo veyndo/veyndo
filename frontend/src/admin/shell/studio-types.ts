@@ -117,6 +117,10 @@ export type Preview = {
       criteria: Record<string, string | boolean>;
       components?: import("../../shared/grid/workspace-view").WorkspaceComponent[];
     } | null;
+    /** A list to keep, described in a sentence; the member checks and saves it. */
+    saved_view?:
+      | import("../../../../components/studio/ui/admin/views/view-model").DescribedView
+      | null;
     /** The admitted view as the server's validated A2UI document of the native workspace controls. */
     view_document?: unknown;
     operations?: { name: string; label: string; arguments_json: string }[];

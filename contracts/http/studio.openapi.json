@@ -2229,6 +2229,304 @@
         ]
       }
     },
+    "/api/studio/views": {
+      "get": {
+        "operationId": "getStudioViews",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/preview": {
+      "post": {
+        "operationId": "postStudioViewsPreview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/sources": {
+      "get": {
+        "operationId": "getStudioViewsSources",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/{id}": {
+      "delete": {
+        "operationId": "deleteStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "getStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/studio/work": {
       "get": {
         "operationId": "getStudioWork",
@@ -4129,6 +4427,360 @@
         },
         "type": "object"
       },
+      "StudioWorkspaceViewsInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "StudioWorkspaceViewsOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewSourcesInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "StudioWorkspaceViewSourcesOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewReadInput": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewReadOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewPreviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewPreviewOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewSaveInput": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "description": "0 for a new view, otherwise the revision it was read at.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sharedRole": {
+            "description": "The role that sees the view too; needs team.manage.",
+            "maxLength": 63,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titles": {
+            "additionalProperties": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "description": "The title in one or more content languages of the shop.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "titles",
+          "definition"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewSaveOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewDeleteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewDeleteOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantImportInspectInput": {
         "additionalProperties": false,
         "properties": {
@@ -4970,6 +5622,230 @@
       },
       "output": {
         "$ref": "#/components/schemas/StudioWorkspaceSaveOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.views",
+      "description": "List the saved views of the person and those shared with their role",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewsInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewsOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.sources",
+      "description": "Read the lists, filters, columns, orders and steps the person can put into a saved view",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSourcesInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSourcesOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.read",
+      "description": "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewReadInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewReadOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.preview",
+      "description": "Read what a view definition would show, without saving it",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewPreviewInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewPreviewOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.save",
+      "description": "Save a view of a list for the person, or share it with a role",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSaveInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSaveOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.delete",
+      "description": "Remove a saved view",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewDeleteInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewDeleteOutput"
       }
     },
     {

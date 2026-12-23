@@ -1,13 +1,14 @@
 //! Serializes unit spending and binds an approved purchase to the authoritative native checkout quote.
 use crate::store::access::{access, catalog_guard, guard_conn, require};
 use crate::types::events::PurchaseCompleted;
-use crate::types::model::{Access, Context};
+use crate::types::model::{Access, Company, Context};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash};
 use veyndo_kernel::verified_kernel;
 use veyndo_shop::types::cart::StoredCart;
+use veyndo_shop::types::settings::Payment;
 pub struct Purchase {
     pub context: Context,
     pub company_id: String,
@@ -74,7 +75,7 @@ pub async fn usage(
 ) -> Result<(String, u64)> {
     let context = c.data.b2b.as_ref().ok_or(bad("Company context required"))?;
     let period: String = sqlx::query_scalar!(
-        r#"SELECT date_trunc($1,now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
+        r#"SELECT date_trunc($1,economic_now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
         &policy.unit.budget_period
     )
     .fetch_one(&mut *conn)
@@ -246,6 +247,29 @@ pub async fn preview(a: &State, c: &StoredCart, q: &mut Value) -> Result<()> {
         q,
         json!({"b2b":{"companyId":policy.company_id,"company":policy.company.name,"unitId":context.unit_id,"unit":policy.unit.name,"purchaseOrder":context.purchase_order,"purchaseOrderRequired":policy.unit.require_purchase_order,"quoteId":context.quote_id,"costCenter":policy.unit.cost_center,"currency":policy.unit.currency,"budgetPeriod":period,"budgetMinor":policy.unit.budget_minor,"spentMinor":spent,"quotesAllowed":policy.member.allows("quotes"),"approvalRequired":needs_approval(&policy,total),"approval":approval.map(|r|json!({"id":r.id.clone(),"state":r.state.clone()})),"budgetAvailable":policy.unit.budget_minor.is_none_or(|limit|verified_kernel::b2b_budget_admissible(limit,spent,total))}}),
     )?;
+    Ok(())
+}
+
+/// The payment terms of a company cart: what the shop agreed with the company the purchasing unit belongs to.
+pub async fn payment_terms(
+    conn: &mut sqlx::PgConnection,
+    c: &StoredCart,
+    methods: &mut [Payment],
+) -> Result<()> {
+    let Some(context) = &c.data.b2b else {
+        return Ok(());
+    };
+    let company = sqlx::query_scalar!(
+        "SELECT c.data FROM b2b_companies c JOIN b2b_units u ON u.tenant=c.tenant AND u.company_id=c.id WHERE u.tenant=$1 AND u.id=$2 FOR SHARE OF c",
+        &c.tenant,
+        &context.unit_id
+    )
+    .fetch_optional(conn)
+    .await?
+    .ok_or(bad("Company context required"))?;
+    serde_json::from_value::<Company>(company)
+        .map_err(|_| bad("Invalid company policy"))?
+        .agree_terms(methods);
     Ok(())
 }
 

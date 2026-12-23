@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH RECURSIVE chain(id, delegated_from) AS (\n                SELECT m.id, m.delegated_from FROM public.kernel_mandates m\n                WHERE m.tenant = $1 AND (m.principal_id = $2 OR m.id = ANY($3))\n                UNION\n                SELECT m.id, m.delegated_from FROM public.kernel_mandates m\n                JOIN chain c ON m.tenant = $1 AND m.id = c.delegated_from\n            )\n            SELECT id AS \"id!\" FROM chain\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "45d65bb9c3678cba9875765dc57de712d15be9c48aee37d130b28d5381f1217b"
+}

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (economic_now()::date+$1::int)::text AS \"earliest!\",(economic_now()::date+$2::int)::text AS \"latest!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "earliest!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "latest!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "bd01fd341f354bebab890706e967f89f047180874c6e358f0c38032797708a49"
+}

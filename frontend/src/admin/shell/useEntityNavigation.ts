@@ -13,7 +13,7 @@ export type OpenEntity = (
 ) => void;
 /** The named business view of an area; an unknown name opens the area itself. */
 const viewOf = (tab: Tab, view: string | null | undefined) =>
-  studioRegistry.route(tab)?.views?.find((entry) => entry.id === view)?.id;
+  studioRegistry.view(tab, view);
 export function useEntityNavigation(scope: string, allowed: Tab[]) {
   const initial = () => {
     const q = new URLSearchParams(location.search),

@@ -3,21 +3,14 @@
 import json
 import os
 import socket
-import time
-import subprocess
 import urllib.error
 import urllib.request
 import uuid
+from testing.object_store import ObjectStore
 from testing.runtime import ROOT, artifact_path, serve, stop
 
-# Official MinIO images are no longer published; the archived Bitnami build bundles the `mc` client.
-IMAGE = os.environ.get('TEST_MINIO_IMAGE', 'bitnamilegacy/minio:2025.5.24')
-run_id = uuid.uuid4().hex[:10]
-container = 'veyndo-media-minio-' + run_id
-access, secret = 'media' + run_id, uuid.uuid4().hex
 env = dict(os.environ)
-server = None
-log = None
+server = log = store = None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -26,13 +19,6 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 raw = urllib.request.build_opener(NoRedirect)
-
-
-def docker(*args, check=True):
-    result = subprocess.run(['docker', *args], text=True, capture_output=True)
-    if check:
-        assert result.returncode == 0, (args[:3], result.stderr)
-    return result.stdout.strip()
 
 
 def fetch(url, headers=None):
@@ -73,25 +59,11 @@ def free_port():
 
 
 try:
-    docker('run', '-d', '--name', container, '-p', '127.0.0.1::9000', '-e', 'MINIO_ROOT_USER=' + access,
-           '-e', 'MINIO_ROOT_PASSWORD=' + secret, IMAGE)
-    minio = 'http://127.0.0.1:' + docker('port', container, '9000/tcp').splitlines()[0].rsplit(':', 1)[1]
-    for attempt in range(120):
-        ready = subprocess.run(['docker', 'exec', container, 'mc', 'alias', 'set', 'local', 'http://127.0.0.1:9000', access, secret],
-                               capture_output=True, text=True)
-        if ready.returncode == 0:
-            break
-        time.sleep(.5)
-    assert ready.returncode == 0, ready.stderr
-    docker('exec', container, 'mc', 'mb', '--ignore-existing', 'local/media')
-    # Only the content-addressed public prefix is anonymously readable (the CDN origin); private/ needs a signature.
-    docker('exec', container, 'mc', 'anonymous', 'set', 'download', 'local/media/public')
-
+    store = ObjectStore()
+    minio = store.url
     port = free_port()
     base = f'http://127.0.0.1:{port}'
-    env.update(MEDIA_STORAGE='object', MEDIA_OBJECT_ENDPOINT=minio, MEDIA_OBJECT_BUCKET='media',
-               MEDIA_OBJECT_ACCESS_KEY_ID=access, MEDIA_OBJECT_SECRET_ACCESS_KEY=secret,
-               MEDIA_PUBLIC_BASE_URL=minio + '/media', MEDIA_SIGNED_URL_SECONDS='60',
+    env.update(store.settings(), MEDIA_SIGNED_URL_SECONDS='60',
                PROCESS_ROLE='http', BOOTSTRAP_MODE='serve', BASE_URL=base, BIND_ADDR=f'127.0.0.1:{port}')
     log = artifact_path('media-objects-server.log').open('w')
     server = serve(env, base, log)
@@ -133,7 +105,7 @@ try:
     print('PASS checked product files redirect to stable signed URLs only after publication and shop checks; unsigned or tampered URLs are refused')
 
     # 3. The bucket is unavailable: a new file is still delivered, streamed by Core.
-    docker('stop', container)
+    store.stop()
     late = upload(f'/api/merchant/products/{product}/assets', 'late.png', mime, png, [('kind', 'attachment'), ('title', title)])
     call('/api/merchant/assets/' + late['id'], {'digest': late['digest'], 'public': True}, merchant, 'PUT')
     status, headers, body = fetch(f"{base}/store-api/assets/{late['id']}?shop=atelier")
@@ -144,5 +116,6 @@ finally:
         stop(server)
     if log:
         log.close()
-    docker('rm', '-f', container, check=False)
+    if store:
+        store.close()
 print('PASS object storage media delivery with CDN and signed URLs')

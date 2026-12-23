@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT record,work FROM simulated_bookings WHERE tenant=$1 AND run_id=$2 ORDER BY number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "record",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "simulated_bookings",
+            "name": "record"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "simulated_bookings",
+            "name": "work"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "82b37f6e869117641f27ec6b40160cec501d05cba490c39b4a9423640c09697d"
+}

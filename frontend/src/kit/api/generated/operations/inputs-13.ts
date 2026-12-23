@@ -2,6 +2,24 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs13 {
+  "merchant.payment.providers": JsonValue;
+  "merchant.payment.onboarding": {
+    approve?: boolean;
+    channel?: string;
+    country?: string;
+    environment?: "sandbox" | "live" | "simulation" | "contract-fixture";
+    id?: string;
+    operation?: "start" | "status" | "disconnect";
+    requestKey?: string;
+  };
+  "catalog.lookup": {
+    country?: string;
+    limit?: number;
+    postalCode?: string;
+    productId: string;
+  };
+  "checkout.continue": { cartToken?: string };
+  "account.orders": { after?: string; query?: string };
   "account.reorder": {
     cartToken?: string;
     lineItemId?: string;
@@ -51,49 +69,4 @@ export interface Inputs13 {
     style?: boolean;
     urls?: Array<string>;
   };
-  "merchant.site.apply": { approve: boolean; taskId: string };
-  "merchant.site.edit": {
-    breakpoint?: "base" | "tablet" | "mobile";
-    id: string;
-    instruction: string;
-    language?: string;
-    mode?: "edit" | "create";
-    revision: number;
-    selection?: Array<string>;
-    variants?: number;
-  };
-  "merchant.site.commands": {
-    commands: Array<JsonValue>;
-    decision?: { accepted?: Array<string>; rejected?: Array<string> } & Record<
-      string,
-      JsonValue
-    >;
-    id: string;
-    revision: number;
-    taskId?: string;
-  };
-  "merchant.reports.read": {
-    channel?: string | null;
-    channelType?: "all" | "storefront" | "headless" | "marketplace" | "pos";
-    compare?: boolean;
-    currency?: string | null;
-    from?: string | null;
-    interval?: "auto" | "day" | "week" | "month" | "year";
-    period?:
-      | "today"
-      | "yesterday"
-      | "week"
-      | "last7"
-      | "last30"
-      | "last90"
-      | "month"
-      | "lastMonth"
-      | "year"
-      | "lastYear"
-      | "all"
-      | "custom";
-    timezone?: string;
-    to?: string | null;
-  };
-  "studio.workspace.work.read": JsonValue;
 }

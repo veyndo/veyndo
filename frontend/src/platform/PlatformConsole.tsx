@@ -3,6 +3,7 @@ import type { Session } from "../shared/api/account-types";
 import PlatformAI from "./PlatformAI";
 import PlatformInfrastructure from "./PlatformInfrastructure";
 import PlatformCapacity from "./PlatformCapacity";
+import PlatformMoves from "./PlatformMoves";
 import PlatformOperations from "./PlatformOperations";
 import PlatformPerformance from "./PlatformPerformance";
 import PlatformProtocol from "./PlatformProtocol";
@@ -360,6 +361,8 @@ export default function PlatformConsole() {
                 }
                 onDetail={(s) => openShop(s.id)}
               />
+            ) : view === "moves" ? (
+              <PlatformMoves key={refresh} token={token} />
             ) : view === "operations" ? (
               <PlatformOperations
                 key={refresh}

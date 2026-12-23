@@ -9214,15 +9214,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -9230,7 +9238,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -9414,15 +9423,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -9430,7 +9447,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -9614,15 +9632,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -9630,7 +9656,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -9817,15 +9844,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -9833,7 +9868,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -10021,15 +10057,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -10037,7 +10081,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -10226,15 +10271,23 @@
                   "workspace",
                   "setup",
                   "overview",
+                  "shopHealth",
                   "knowledge",
                   "agents",
                   "commerce",
                   "design",
                   "productData",
                   "products",
+                  "imports",
                   "orders",
+                  "payments",
+                  "agentPayments",
+                  "modularCommerce",
+                  "savedViews",
                   "customers",
+                  "personalAgents",
                   "b2b",
+                  "b2bQuotes",
                   "pos",
                   "storyfronts",
                   "channels",
@@ -10242,7 +10295,8 @@
                   "apps",
                   "developers",
                   "environments",
-                  "users"
+                  "users",
+                  "mandates"
                 ],
                 "type": "string"
               }
@@ -11525,6 +11579,639 @@
       },
       "readOnly": false,
       "requiresApproval": false
+    },
+    {
+      "cost": "batch",
+      "description": "Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "cart",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "backgroundJob"
+        ],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "high": {
+                  "type": "integer"
+                },
+                "low": {
+                  "type": "integer"
+                },
+                "name": {
+                  "enum": [
+                    "customers",
+                    "bookingsPerCustomer",
+                    "leadDays",
+                    "bookedDays",
+                    "usagePerDay",
+                    "leavers",
+                    "latePayers",
+                    "paymentDelay",
+                    "lateReturns",
+                    "returnDelay"
+                  ],
+                  "type": "string"
+                },
+                "source": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "example",
+                        "stated",
+                        "measured"
+                      ],
+                      "type": "string"
+                    },
+                    "note": {
+                      "maxLength": 300,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                },
+                "unit": {
+                  "enum": [
+                    "people",
+                    "bookings",
+                    "days",
+                    "unitsPerDay",
+                    "percent"
+                  ],
+                  "type": "string"
+                },
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "value",
+                "unit",
+                "low",
+                "high",
+                "source"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 10,
+            "type": "array"
+          },
+          "days": {
+            "maximum": 366,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offer": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startDate": {
+            "maxLength": 10,
+            "minLength": 10,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "title",
+          "offer",
+          "startDate",
+          "days",
+          "seed",
+          "assumptions"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.scenario.year",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read which offers of a private sandbox can be run through a year, the example assumptions, the sandbox clock and the years of its sibling sandboxes",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "merchant.scenario.year.plan",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read the figures of a simulated year and the bookings, refusals, obligations and bills one of them was counted from",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "figure": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.scenario.year.evidence",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Compare the years of two private sandboxes of the same shop: variant, assumptions and every figure",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "otherId": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "otherShop": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "otherShop",
+          "otherId"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.scenario.year.compare",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Set the clock of a private sandbox to a later time and do what has become due by then",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Seconds since 1970",
+            "maximum": 4102444799,
+            "minimum": 1577836800,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.scenario.clock.set",
+      "outputSchema": {
+        "properties": {
+          "elements": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
     },
     {
       "cost": "free",
@@ -17669,6 +18356,578 @@
     },
     {
       "cost": "free",
+      "description": "List the saved views of the person and those shared with their role",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "studio.workspace.views",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read the lists, filters, columns, orders and steps the person can put into a saved view",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "studio.workspace.view.sources",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "studio.workspace.view.read",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read what a view definition would show, without saving it",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "name": "studio.workspace.view.preview",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Save a view of a list for the person, or share it with a role",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "description": "0 for a new view, otherwise the revision it was read at.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sharedRole": {
+            "description": "The role that sees the view too; needs team.manage.",
+            "maxLength": 63,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titles": {
+            "additionalProperties": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "description": "The title in one or more content languages of the shop.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "titles",
+          "definition"
+        ],
+        "type": "object"
+      },
+      "name": "studio.workspace.view.save",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Remove a saved view",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "name": "studio.workspace.view.delete",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
       "description": "Read current mapped target fields and report missing/changed imports without writing",
       "facts": {
         "audience": "merchant",
@@ -19602,6 +20861,14 @@
             "maxLength": 100,
             "type": "string"
           },
+          "productIds": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "query": {
             "maxLength": 200,
             "type": "string"
@@ -20149,6 +21416,168 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "add": {
+            "description": "Lines that join the cart instead, such as all lines of a published offer.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "cartToken": {
             "maxLength": 100,
             "type": "string"
@@ -20158,11 +21587,152 @@
             "type": "string"
           },
           "items": {
+            "description": "The whole cart. A line that names only its product and quantity stays the offer it was added with.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "id": {
                   "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
                 },
                 "quantity": {
                   "minimum": 1,
@@ -20185,8 +21755,7 @@
         "required": [
           "channelId",
           "cartToken",
-          "revision",
-          "items"
+          "revision"
         ],
         "type": "object"
       },
@@ -27190,8 +28759,29 @@
             "description": "The nextCursor of the page before.",
             "type": "string"
           },
+          "direction": {
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "due": {
+            "description": "Only rentals and reservations whose agreed end is on this day, in the time zone zone.",
+            "enum": [
+              "overdue",
+              "today",
+              "tomorrow",
+              "week"
+            ],
+            "type": "string"
+          },
           "endsBefore": {
             "description": "Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970.",
+            "type": "integer"
+          },
+          "endsFrom": {
+            "description": "Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970.",
             "type": "integer"
           },
           "kind": {
@@ -27222,8 +28812,24 @@
           "query": {
             "type": "string"
           },
+          "risk": {
+            "description": "Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas.",
+            "type": "string"
+          },
+          "sort": {
+            "enum": [
+              "created",
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
           "state": {
             "description": "One state or several, separated by commas.",
+            "type": "string"
+          },
+          "zone": {
+            "description": "The IANA time zone of due; UTC without one.",
             "type": "string"
           }
         },

@@ -12,6 +12,7 @@ pub struct RecordedUsage {
     pub subscription_id: String,
     pub external_event_id: String,
     pub accepted_as_new: bool,
+    /// What this source counted in this unit so far; a period can have several meters.
     pub period_total_units: i64,
 }
 
@@ -25,7 +26,11 @@ pub struct StoredPeriodRating {
     pub tariff_version: String,
     pub currency: String,
     pub total_units: i64,
-    pub rated: RatedPosition,
+    /// What each tariff line of the agreement charged, in the order of the readings.
+    pub positions: Vec<RatedPosition>,
+    /// The only line, for a period with one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rated: Option<RatedPosition>,
     /// Whether an agreement stated the tariff. Periods billed before agreements carried terms did not.
     #[serde(skip)]
     pub agreed: bool,
@@ -82,14 +87,14 @@ pub async fn record_measurement(
             ));
         }
     } else {
-        let blocked=sqlx::query_scalar!(
-            r#"SELECT (EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3)
-                OR EXISTS(SELECT 1 FROM usage_measurements WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3
-                    AND (source<>$4 OR meter_unit<>$5))) AS "blocked!""#,
-            tenant,subscription_id,period_key,source,meter_unit
+        let billed = sqlx::query_scalar!(
+            r#"SELECT EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3) AS "billed!""#,
+            tenant,subscription_id,period_key
         ).fetch_one(&mut *tx).await?;
-        if blocked {
-            return Err(conflict("Meter period is closed or source and unit differ"));
+        if billed {
+            return Err(conflict(
+                "This period is closed and billed; it takes no more readings",
+            ));
         }
     }
 
@@ -112,10 +117,12 @@ pub async fn record_measurement(
     let total: i64 = sqlx::query_scalar!(
         r#"SELECT COALESCE(SUM(quantity), 0)::bigint AS "sum!"
            FROM usage_measurements
-           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3"#,
+           WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3 AND source=$4 AND meter_unit=$5"#,
         tenant,
         subscription_id,
-        period_key
+        period_key,
+        source,
+        meter_unit
     )
     .fetch_one(&mut *tx)
     .await?;
@@ -184,11 +191,14 @@ pub async fn billed_period(
     let terms = row.pricing_terms.unwrap_or_default();
     let bill = terms.get("bill").cloned();
     let agreed = bill.is_some();
-    let rated = match bill {
-        Some(bill) => single(&serde_json::from_value(bill).map_err(|e| bad(e.to_string()))?)?,
+    let positions = match bill {
+        Some(bill) => {
+            let bill: PeriodBill = serde_json::from_value(bill).map_err(|e| bad(e.to_string()))?;
+            bill.rated
+        }
         None => {
             let units = |stored: i64| u64::try_from(stored).map_err(|_| bad("Negative usage"));
-            RatedPosition {
+            vec![RatedPosition {
                 key: row.tariff_version.clone(),
                 unit: terms.get("unit").and_then(Value::as_str).map(str::to_owned),
                 units: units(row.total_units)?,
@@ -198,7 +208,7 @@ pub async fn billed_period(
                 overage_minor: row.overage_minor,
                 tax_minor: 0,
                 total_minor: row.total_minor,
-            }
+            }]
         }
     };
     Ok(Some(StoredPeriodRating {
@@ -207,20 +217,51 @@ pub async fn billed_period(
         tariff_version: row.tariff_version,
         currency: row.currency,
         total_units: row.total_units,
-        rated,
+        rated: only(&positions),
+        positions,
         agreed,
     }))
 }
 
-/// A subscription measures one unit per period, so its bill has one position.
-fn single(bill: &PeriodBill) -> Result<RatedPosition> {
-    match bill.rated.as_slice() {
-        [only] => Ok(only.clone()),
-        parts => Err(conflict(&format!(
-            "A subscription period has one tariff position, its bill has {}",
-            parts.len()
-        ))),
+fn only(positions: &[RatedPosition]) -> Option<RatedPosition> {
+    match positions {
+        [only] => Some(only.clone()),
+        _ => None,
     }
+}
+
+/// The columns of a billed period: the sums over its lines. What each line charged, and in which unit, stays with the bill.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Sums {
+    unit: Option<String>,
+    base_minor: i64,
+    units: i64,
+    included_units: i64,
+    overage_units: i64,
+    overage_minor: i64,
+}
+
+fn sums(positions: &[RatedPosition]) -> Result<Sums> {
+    let add = |sum: i64, more: i64| {
+        sum.checked_add(more)
+            .ok_or_else(|| bad("Usage is too large"))
+    };
+    let units = |units: u64| i64::try_from(units).map_err(|_| bad("Usage is too large"));
+    let mut sums = Sums {
+        unit: positions.first().and_then(|line| line.unit.clone()),
+        ..Sums::default()
+    };
+    for line in positions {
+        if line.unit != sums.unit {
+            sums.unit = None;
+        }
+        sums.base_minor = add(sums.base_minor, line.base_minor)?;
+        sums.units = add(sums.units, units(line.units)?)?;
+        sums.included_units = add(sums.included_units, units(line.included_units)?)?;
+        sums.overage_units = add(sums.overage_units, units(line.billable_units)?)?;
+        sums.overage_minor = add(sums.overage_minor, line.overage_minor)?;
+    }
+    Ok(sums)
 }
 
 /// Keep what the kernel billed for a period as the invoiceable row of the subscription. Call it after [`billed_period`] found none.
@@ -232,9 +273,7 @@ pub async fn keep_billed_period(
     tariff_version: &str,
     bill: &PeriodBill,
 ) -> Result<StoredPeriodRating> {
-    let rated = single(bill)?;
-    let column = |units: u64| i64::try_from(units).map_err(|_| bad("Usage is too large"));
-    let total_units = column(rated.units)?;
+    let sums = sums(&bill.rated)?;
     sqlx::query!(
         r#"INSERT INTO usage_period_ratings(
             tenant, subscription_id, period_key, tariff_version, currency, base_minor,
@@ -245,13 +284,13 @@ pub async fn keep_billed_period(
         period_key,
         tariff_version,
         bill.currency,
-        rated.base_minor,
-        total_units,
-        column(rated.included_units)?,
-        column(rated.billable_units)?,
-        rated.overage_minor,
-        rated.total_minor,
-        serde_json::json!({"unit": rated.unit, "bill": bill})
+        sums.base_minor,
+        sums.units,
+        sums.included_units,
+        sums.overage_units,
+        sums.overage_minor,
+        bill.total_minor,
+        serde_json::json!({"unit": sums.unit, "bill": bill})
     )
     .execute(tx)
     .await?;
@@ -260,8 +299,9 @@ pub async fn keep_billed_period(
         period_key: period_key.into(),
         tariff_version: tariff_version.into(),
         currency: bill.currency.clone(),
-        total_units,
-        rated,
+        total_units: sums.units,
+        rated: only(&bill.rated),
+        positions: bill.rated.clone(),
         agreed: true,
     })
 }
@@ -285,8 +325,11 @@ pub struct PeriodRatingRow {
 pub struct UsagePeriod {
     pub subscription_id: String,
     pub period_key: String,
+    /// The unit of the readings; none when the period counts several.
     pub meter_unit: Option<String>,
     pub total_units: i64,
+    /// What each unit counted, as `{unit, units}`.
+    pub meters: Value,
     pub included_units: Option<i64>,
     pub total_minor: Option<i64>,
     pub currency: Option<String>,
@@ -303,10 +346,13 @@ pub async fn list_usage(
         r#"SELECT coalesce(m.subscription_id, r.subscription_id) AS "subscription_id!",
                   coalesce(m.period_key, r.period_key) AS "period_key!",
                   coalesce(m.meter_unit, r.pricing_terms->>'unit') AS "meter_unit?",
-                  coalesce(m.total, r.total_units) AS "total_units!",
+                  coalesce(m.total, r.total_units) AS "total_units!", coalesce(m.meters, '[]') AS "meters!",
                   r.included_units AS "included_units?", r.total_minor AS "total_minor?", r.currency AS "currency?"
-           FROM (SELECT subscription_id, period_key, max(meter_unit) AS meter_unit, sum(quantity)::bigint AS total
-                 FROM usage_measurements WHERE tenant=$1 AND subscription_id=ANY($2) GROUP BY subscription_id, period_key) m
+           FROM (SELECT subscription_id, period_key, CASE WHEN count(*)=1 THEN max(meter_unit) END AS meter_unit, sum(units)::bigint AS total,
+                        jsonb_agg(jsonb_build_object('unit',meter_unit,'units',units) ORDER BY meter_unit) AS meters
+                 FROM (SELECT subscription_id, period_key, meter_unit, sum(quantity)::bigint AS units
+                       FROM usage_measurements WHERE tenant=$1 AND subscription_id=ANY($2) GROUP BY 1, 2, 3) c
+                 GROUP BY subscription_id, period_key) m
            FULL JOIN (SELECT subscription_id, period_key, pricing_terms, total_units, included_units, total_minor, currency
                       FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=ANY($2)) r
              ON r.subscription_id=m.subscription_id AND r.period_key=m.period_key
@@ -333,4 +379,37 @@ pub async fn list_period_ratings(
     )
     .fetch_all(tx)
     .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(unit: &str, units: u64, billable: u64, base: i64, overage: i64) -> RatedPosition {
+        RatedPosition {
+            key: format!("{unit}-line"),
+            unit: Some(unit.into()),
+            units,
+            base_minor: base,
+            included_units: units - billable,
+            billable_units: billable,
+            overage_minor: overage,
+            tax_minor: 0,
+            total_minor: base + overage,
+        }
+    }
+
+    #[test]
+    fn the_columns_of_a_period_are_the_sums_of_its_lines() {
+        let two = [line("calls", 1200, 200, 500, 40), line("gb", 30, 30, 0, 90)];
+        let summed = sums(&two).unwrap();
+        assert_eq!((summed.base_minor, summed.overage_minor), (500, 130));
+        assert_eq!((summed.units, summed.overage_units), (1230, 230));
+        assert_eq!(summed.unit, None);
+        assert_eq!(sums(&two[..1]).unwrap().unit.as_deref(), Some("calls"));
+        assert_eq!(only(&two), None);
+        assert_eq!(only(&two[..1]), Some(two[0].clone()));
+        let huge = [line("calls", u64::MAX, 0, 0, 0)];
+        assert!(sums(&huge).is_err());
+    }
 }

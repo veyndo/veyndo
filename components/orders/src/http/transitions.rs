@@ -1,7 +1,7 @@
 //! Order transition transport: permissions, idempotent replay and the response with the actions that are open next.
 use crate::domain::open_obligations::describe;
 use crate::domain::order_patches::{Workflowed, strip_cart_token};
-use crate::domain::order_workflow::{settles_payment, workflow};
+use crate::domain::order_workflow::{may_change, settles_payment, workflow};
 use crate::service::kernel_lifecycle::still_open;
 use crate::service::transitions::{TransitionRequest, apply};
 use crate::store::order_mutation;
@@ -39,7 +39,12 @@ pub async fn transition_order(
     strip_cart_token(&mut response)?;
     let mut workflow = workflow(&response, &applied.machine, applied.machine_revision, &h);
     let open = still_open(&mut tx, &t, &id, &response).await?;
-    describe(&mut workflow, &open, settles_payment(&response));
+    describe(
+        &mut workflow,
+        &open,
+        settles_payment(&response),
+        may_change(&h),
+    );
     merge(&mut response, Workflowed { workflow })?;
     if let Some(key) = request_key {
         order_mutation::remember(&mut tx, &t, &id, key, &fingerprint, &response).await?;

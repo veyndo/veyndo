@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agreed terms over HTTP: an agreement keeps tariff, price rule and dates of its commit across a new model version and a server restart, and the price code of a shop serves that shop alone; synthetic data only."""
+"""Agreed terms over HTTP: an agreement keeps tariff, price rule and dates of its commit across a new model version and a server restart, a payment term of the shop or a company sets the due date and stands on the invoice, and the price code of a shop serves that shop alone; synthetic data only."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+from testing import payment_terms
 from testing.database import psql, target
 from testing.eis_contract_suite import make_wit_component_wat
 from testing.runtime import ROOT, serve, stop
@@ -126,15 +127,19 @@ class Shop:
             'extra': {}, 'translations': {'en': {'name': 'Meter plan', 'description': 'Reading service'}}}, self.auth)
         return sku
 
-    def buy(self, items, label, **chosen):
-        """A guest buys the items in the shop, with the choices the test states for the checkout."""
-        cart = request('/store-api/checkout/cart', {}, self.public)
-        buyer = {**self.public, 'sw-context-token': cart['token']}
+    def buy(self, items, label, account=None, **chosen):
+        """A guest buys the items in the shop, or the employee of a company with an `account`, with the choices the test
+        states for the checkout. Items that need the cart of the buyer, such as a held time, are made for it."""
+        cart = request('/store-api/checkout/cart', {}, account or self.public)
+        buyer = {**(account or self.public), 'sw-context-token': cart['token']}
+        if account:
+            request('/store-api/b2b/select', {'unitId': 'purchasing', 'revision': cart['revision']}, buyer)
         policy = request('/store-api/legal', headers=buyer)
         request('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, buyer, method='PUT')
-        cart = request('/store-api/checkout/cart/line-item', {'items': items}, buyer)
+        cart = request('/store-api/checkout/cart/line-item', {'items': items(buyer) if callable(items) else items}, buyer)
         address = {'name': 'Terms Buyer', 'firstName': 'Terms', 'lastName': 'Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
-        chosen = {**cart['checkout'], 'customerEmail': f'buyer-{SUFFIX}@example.test', 'address': address, 'billingAddress': address, **chosen}
+        guest = {} if account else {'customerEmail': f'buyer-{SUFFIX}@example.test'}
+        chosen = {**cart['checkout'], **guest, 'address': address, 'billingAddress': address, **chosen}
         cart = request('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, buyer, method='PUT')
         return request('/store-api/checkout/order', {}, {
             **buyer, 'Idempotency-Key': f'{label}-{SUFFIX}', 'x-commerce-cart-revision': str(cart['revision']),
@@ -220,6 +225,7 @@ def verify_plans(shop):
     assert amounts[0] == (1900, 11900, 1900) and sum(total for _, total, _ in amounts) == minor(first['amountTotal']), amounts
     check('The agreement of an order states model, price rule with digest, positions with the cart tax, tariff and currency; its price rule received the server time')
     verify_due_dates(shop, sku)
+    payment_terms.verify(request, BASE, shop, sku, sql, check)
 
     published = publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': 2}, '1.0.0', product=sku)
     bind(request, shop.auth, f'bound-{SUFFIX}', plan, published)

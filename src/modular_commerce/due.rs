@@ -8,7 +8,7 @@ use crate::foundation::App;
 use std::future::Future;
 use std::pin::Pin;
 use veyndo::tenant_scope::{Scope, scoped};
-use veyndo_core::Result;
+use veyndo_core::{Result, conflict};
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
 use veyndo_kernel::store::{PeriodClaim, PgKernelStore};
 use veyndo_orders::store::deadlines;
@@ -17,6 +17,8 @@ use veyndo_orders::store::deadlines;
 const TURNS: usize = 25;
 /// How many obligations one step marks.
 const MARKS: i64 = 200;
+/// How many steps [`catch_up`] takes before it reports that a shop never gets done.
+const MOST_STEPS: usize = 20_000;
 
 /// What a worker does when it is a shop's turn.
 #[derive(Clone, Copy, Debug)]
@@ -41,6 +43,27 @@ impl Turns {
     }
 }
 
+/// Do what the time of one shop has made due, for a shop that keeps its own time: the shared workers leave it alone. It
+/// closes periods, marks late obligations, frees ended holds, renews subscriptions and settles payments, one step after the
+/// other on one connection. Returns how many steps there were.
+pub(crate) async fn catch_up(a: &App, shop: &str) -> Result<usize> {
+    scoped(Scope::Tenant(shop.into()), async {
+        let mut steps = 0;
+        while close_period(a, shop).await?
+            || mark_overdue(a, shop).await?
+            || super::holds::release_ended_once(a, Some(shop)).await?
+            || crate::payments::ledger_once(a, Some(shop)).await?
+        {
+            steps += 1;
+            if steps == MOST_STEPS {
+                return Err(conflict("The work of this shop does not come to an end"));
+            }
+        }
+        Ok(steps)
+    })
+    .await
+}
+
 async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {
     let mut worked = false;
     for _ in 0..TURNS {
@@ -48,6 +71,10 @@ async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {
             break;
         };
         last.clone_from(&shop);
+        // A shop on its way to another installation keeps its open periods and late steps for the target.
+        if !may_work(a, &shop).await? {
+            continue;
+        }
         let scope = Scope::Tenant(shop.clone());
         let done: Pin<Box<dyn Future<Output = Result<bool>> + Send + '_>> = match step {
             Step::ClosePeriod => Box::pin(scoped(scope, close_period(a, &shop))),
@@ -60,6 +87,11 @@ async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {
         }
     }
     Ok(worked)
+}
+
+async fn may_work(a: &App, shop: &str) -> Result<bool> {
+    let asked = veyndo_core::store::tenants::takes_work(&a.core.db, shop);
+    scoped(Scope::System, asked).await
 }
 
 /// The next shop in name order after the last one with work for a step; behind the last one it starts again at the first.
@@ -104,10 +136,8 @@ async fn close_period(a: &App, shop: &str) -> Result<bool> {
             PgKernelStore::period_claim_in_conn(&mut tx, shop, &agreement.id, &due.period_key)
                 .await
                 .map_err(map_kernel_err)?;
-        // Whoever cancels an order owes no base fee for the days it stood; usage somebody measured stays owed.
-        if claim == PeriodClaim::Last
-            && deadlines::is_cancelled(&mut tx, shop, &agreement.id).await?
-        {
+        // Whoever cancels or withdraws an order owes no base fee for the days it stood; usage somebody measured stays owed.
+        if claim == PeriodClaim::Last && deadlines::is_over(&mut tx, shop, &agreement.id).await? {
             claim = PeriodClaim::Ended;
         }
         if !matches!(claim, PeriodClaim::NotYet | PeriodClaim::Ended) {

@@ -118,3 +118,24 @@ def one_owner(north, server, build, bench_offer, model_offer, passed):
     refused = keeper.offer('model', 'bench-part', '1.0.0', seen['offerDigest'], decisions=decisions, expected=409)
     assert 'only the shop that built it' in refused['detail'], refused
     passed('an id belongs to one shop: neither a third shop nor another own model follows it, and a part is not offered as own work')
+    after_a_move(north, keeper, third, part, shared, passed)
+
+
+def after_a_move(north, keeper, third, part, shared, passed):
+    """What was taken at another installation names an offer and an environment nobody knows here. The same content ties its
+    id to the shop that offers it here; other content does not."""
+    keeper.server.sql("UPDATE shared_capability_uses SET capability='elsewhere',environment='stage-elsewhere' "
+                      f"WHERE tenant='{keeper.id}' AND name='bench-whole'")
+
+    def offered(shop, version, *parts):
+        published(shop, *parts, model('bench-whole', *(one['id'] for one in parts))(version))
+        shop.call(BASE + '/reviews', {'kind': 'model', 'id': 'bench-whole', 'version': version})
+        return shop.share('model', 'bench-whole', version)
+    foreign = offered(third, '1.2.0')
+    keeper.take(foreign['id'], foreign['digest'], expected=409)
+    assert keeper.take(shared['id'], shared['digest'])['taken']['capability'] == shared['id']
+    following = offered(north, '1.1.0', part)
+    assert keeper.take(following['id'], following['digest'])['taken']['version'] == '1.1.0'
+    refused = keeper.take(foreign['id'], foreign['digest'], expected=409)
+    assert 'own model with the id bench-whole' in refused['detail'], refused
+    passed('after a move the same content ties an id to the shop that offers it here, whose next version follows; a third shop stays refused')

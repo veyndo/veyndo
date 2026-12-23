@@ -196,6 +196,7 @@ async fn app_install(
                 provider: None,
                 provider_method: None,
                 capture_mode: None,
+                net_days: None,
             });
             veyndo_shop::store::settings::replace_basis(&mut tx, &t, &json!(config)).await?;
         }

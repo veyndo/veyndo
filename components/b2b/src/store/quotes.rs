@@ -13,9 +13,13 @@ pub struct QuoteRow {
     pub data: Value,
 }
 
-/// The shop's latest quotes (at most 100).
-pub async fn latest(conn: &mut PgConnection, tenant: &str) -> Result<Vec<QuoteRow>> {
-    Ok(sqlx::query_as!(QuoteRow, "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 ORDER BY created_at DESC LIMIT 100", tenant)
+/// The shop's latest quotes (at most 100), or only quote `id`.
+pub async fn latest(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: Option<&str>,
+) -> Result<Vec<QuoteRow>> {
+    Ok(sqlx::query_as!(QuoteRow, "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY created_at DESC LIMIT 100", tenant, id)
         .fetch_all(conn)
         .await?)
 }
@@ -108,7 +112,7 @@ pub async fn offer_locked(
     tenant: &str,
     id: &str,
 ) -> Result<Option<LockedQuote>> {
-    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR UPDATE", tenant, id)
+    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>economic_now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR UPDATE", tenant, id)
         .fetch_optional(conn)
         .await?)
 }
@@ -119,7 +123,7 @@ pub async fn shared(
     tenant: &str,
     id: &str,
 ) -> Result<Option<LockedQuote>> {
-    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR SHARE", tenant, id)
+    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>economic_now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR SHARE", tenant, id)
         .fetch_optional(conn)
         .await?)
 }
@@ -168,7 +172,7 @@ pub async fn request(
 
 /// Whether an offer valid until `until` expires in the future, within one year.
 pub async fn offer_window(conn: &mut PgConnection, until: &str) -> Result<bool> {
-    Ok(sqlx::query_scalar!(r#"SELECT $1::text::timestamptz>now() AND $1::text::timestamptz<now()+interval '1 year' AS "valid!""#, until)
+    Ok(sqlx::query_scalar!(r#"SELECT $1::text::timestamptz>economic_now() AND $1::text::timestamptz<economic_now()+interval '1 year' AS "valid!""#, until)
         .fetch_one(conn)
         .await?)
 }

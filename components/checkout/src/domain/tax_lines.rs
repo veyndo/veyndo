@@ -1,5 +1,6 @@
 //! Destination tax-class resolution and net-preserving price conversion.
 use crate::domain::quote_view::flags;
+use chrono::NaiveDate;
 use serde_json::json;
 use std::collections::HashMap;
 use veyndo_core::document_slot::field;
@@ -10,11 +11,17 @@ use veyndo_pricing::service::conversion::exact_amount;
 use veyndo_shop::domain::tax_rules::destination_rate;
 use veyndo_shop::types::settings::{CheckoutSelection, Settings};
 
-pub fn tax_products(ps: &[Product], c: &CheckoutSelection, s: &Settings) -> Result<Vec<Product>> {
+/// Products at the tax rates of the destination on the day `today` of the shop.
+pub fn tax_products(
+    ps: &[Product],
+    c: &CheckoutSelection,
+    s: &Settings,
+    today: NaiveDate,
+) -> Result<Vec<Product>> {
     if !s.countries.contains(&c.country) {
         return Err(bad("Country is not supported"));
     }
-    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let today = today.to_string();
     let mut rates = HashMap::new();
     ps.iter()
         .map(|p| {
@@ -92,8 +99,9 @@ pub fn tax_products(ps: &[Product], c: &CheckoutSelection, s: &Settings) -> Resu
 
 #[cfg(test)]
 mod tests {
-    use super::tax_products;
+    use chrono::NaiveDate;
     use serde_json::{Value, json};
+    use veyndo_core::Result;
     use veyndo_pricing::catalog::Product;
     use veyndo_pricing::decimal::Decimal;
     use veyndo_shop::types::settings::{CheckoutSelection, Settings};
@@ -111,6 +119,15 @@ mod tests {
             "delivery_days":1
         }))
         .unwrap()
+    }
+
+    fn day(text: &str) -> NaiveDate {
+        text.parse().unwrap()
+    }
+
+    /// The products on a day no rule of the demo shop names.
+    fn tax_products(ps: &[Product], c: &CheckoutSelection, s: &Settings) -> Result<Vec<Product>> {
+        super::tax_products(ps, c, s, day("2026-07-01"))
     }
 
     fn selection(country: &str) -> CheckoutSelection {
@@ -146,6 +163,26 @@ mod tests {
         assert_eq!(abroad[0].regulation_price, None);
         // 119 × 110 / 107 at fifteen significant digits.
         assert_eq!(abroad[1].price, d("122.336448598131"));
+    }
+
+    #[test]
+    fn a_rule_applies_on_the_days_of_the_shop_it_names() {
+        let mut s: Settings =
+            serde_json::from_str(include_str!("../../../../fixtures/demo-settings.json")).unwrap();
+        let standard = s.taxes.iter_mut().find(|t| t.id == "standard").unwrap();
+        standard.rules = serde_json::from_value(json!([
+            {"id":"summer","country":"DE","rate":16.0,"activeFrom":"2030-07-01","activeUntil":"2030-12-31"}
+        ]))
+        .unwrap();
+        let rate = |today: &str| {
+            super::tax_products(&[product(19., json!({}))], &selection("DE"), &s, day(today))
+                .unwrap()[0]
+                .tax_rate
+        };
+        assert_eq!(rate("2030-06-30"), d("19"));
+        assert_eq!(rate("2030-07-01"), d("16"));
+        assert_eq!(rate("2030-12-31"), d("16"));
+        assert_eq!(rate("2031-01-01"), d("19"));
     }
 
     #[test]

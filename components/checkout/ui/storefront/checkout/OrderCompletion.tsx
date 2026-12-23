@@ -106,6 +106,13 @@ export default function OrderCompletion({
           ) : (
             <>
               <p>{s(order.payment.state)}</p>
+              {snapshot.paymentTerms && (
+                <p>
+                  {x("payBy", {
+                    date: day(locale, snapshot.paymentTerms.dueDate),
+                  })}
+                </p>
+              )}
               {order.payment.realMoneyCharged === false && (
                 <p className="shop-disclosure">{x("test")}</p>
               )}

@@ -17,6 +17,11 @@ import { draftWithAppFilter } from "../../shared/apps/conversation-app-context";
 import { conversationAppText } from "../../shared/i18n/conversation-app-i18n";
 import { useLocale } from "../../shared/i18n/i18n";
 import AssistantMarkdown from "../../shared/content/AssistantMarkdown";
+import {
+  NEW_VIEW,
+  openDescribed,
+  type DescribedView,
+} from "../../../../components/studio/ui/admin/views/view-model";
 import { openReviewedView } from "../../shared/grid/pinned-view";
 import ProposalCard from "./ProposalCard";
 import type { Tab } from "./navigation";
@@ -89,8 +94,17 @@ export default function StudioConversation({
     if (app) rememberTarget("app", app);
     selectTab("apps");
   };
-  const needSteps = (taskId?: string): NeedSteps => ({
+  const openDraft = (described: DescribedView) => {
+    openDescribed(described);
+    selectTab("savedViews", NEW_VIEW);
+  };
+  const needSteps = (
+    taskId?: string,
+    described?: DescribedView | null,
+  ): NeedSteps => ({
     open: (step) => {
+      if (step.kind === "open" && step.view === "savedViews" && described)
+        return openDraft(described);
       if (step.kind === "open") selectTab(step.view as Tab);
       if (step.kind === "workspace") selectTab("environments");
       if (step.kind === "install" || step.kind === "activate")
@@ -285,7 +299,11 @@ export default function StudioConversation({
                     />
                     <ProposalCard
                       request={request}
-                      needSteps={needSteps(m.data.taskId)}
+                      needSteps={needSteps(
+                        m.data.taskId,
+                        m.data.preview.proposal.saved_view,
+                      )}
+                      onOpenDraft={openDraft}
                       developmentStarted={
                         savedRun?.taskId === m.data.taskId &&
                         !!savedRun?.development

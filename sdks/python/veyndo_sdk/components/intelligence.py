@@ -68,6 +68,21 @@ class IntelligenceApi:
         """`GET /api/agent/scenario-readiness`. Permission `assistant.use`."""
         return self._transport.request("GET", "/api/agent/scenario-readiness", {}, body=body, query=query, headers=headers)
 
+    def get_agent_scenario_years(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/agent/scenario-years`. Permission `assistant.use`."""
+        return self._transport.request("GET", "/api/agent/scenario-years", {}, body=body, query=query, headers=headers)
+
+    def get_agent_scenario_years_by_id_comparison(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/agent/scenario-years/{id}/comparison`. Permission `assistant.use`."""
+        return self._transport.request("GET", "/api/agent/scenario-years/{id}/comparison", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_agent_scenario_years_by_id_evidence(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/agent/scenario-years/{id}/evidence`. Permission `assistant.use`."""
+        return self._transport.request("GET", "/api/agent/scenario-years/{id}/evidence", {"id": id}, body=body, query=query, headers=headers)
+
     def get_agent_scenarios(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/agent/scenarios`. Permission `assistant.use`."""
@@ -198,6 +213,11 @@ class IntelligenceApi:
         """`POST /api/agent/scenario-businesses`. Permission `assistant.use`."""
         return self._transport.request("POST", "/api/agent/scenario-businesses", {}, body=body, query=query, headers=headers)
 
+    def post_agent_scenario_clock(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/scenario-clock`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/agent/scenario-clock", {}, body=body, query=query, headers=headers)
+
     def post_agent_scenario_probes(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/scenario-probes`. Permission `assistant.use`."""
@@ -207,6 +227,11 @@ class IntelligenceApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/agent/scenario-stock`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/agent/scenario-stock", {}, body=body, query=query, headers=headers)
+
+    def post_agent_scenario_years(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent/scenario-years`. Permission `assistant.use`."""
+        return self._transport.request("POST", "/api/agent/scenario-years", {}, body=body, query=query, headers=headers)
 
     def post_agent_scenarios(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

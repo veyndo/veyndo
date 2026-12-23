@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT min(tenant) AS \"tenant?\" FROM public.kernel_billing_schedule\n               WHERE available_at <= now() AND tenant > $1 AND NOT public.keeps_own_time(tenant)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "44c766d2ebe2104d4bb1c82be585e138b2c801e47e4dcbc309d13152a17ad75d"
+}

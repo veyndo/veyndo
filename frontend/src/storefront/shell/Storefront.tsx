@@ -38,6 +38,7 @@ import StorefrontHome from "./StorefrontHome";
 import PublishedSite from "../../../../extensions/apps/site-builder/storefront/PublishedSite";
 import ShopSite from "../../../../extensions/apps/site-builder/storefront/ShopSite";
 import ModularStorefrontPage from "./ModularStorefrontPage";
+import OfferSurfacePage, { offerRoute } from "./OfferSurfacePage";
 import StorefrontOffers from "./StorefrontOffers";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
@@ -77,6 +78,7 @@ export default function Storefront(props: { onMerchant: () => void }) {
   // Motion language: reveal marked sections on scroll, and enter each route with the shop's page transition.
   const shop = useRef<HTMLDivElement>(null);
   useEffect(() => (shop.current ? observeReveal(shop.current) : undefined), []);
+  const offers = offerRoute(appPath);
   const route = `${appPath}:${id ?? ""}`;
   const shown = useRef(route);
   useEffect(() => {
@@ -170,6 +172,8 @@ export default function Storefront(props: { onMerchant: () => void }) {
                         }
                         locale={locale}
                       />
+                    ) : offers ? (
+                      <OfferSurfacePage {...offers} locale={locale} />
                     ) : appPath === "#withdrawal" ||
                       appPath === "#privacy-rights" ? (
                       <ConsumerRequestForm

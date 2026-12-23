@@ -50,7 +50,7 @@ use veyndo_kernel::obligation_dag::{
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
 use veyndo_kernel::references::{impersonal, reference};
-use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::store::{MandateSaving, PgKernelStore};
 use veyndo_kernel::terms::{
     PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
     check_published,
@@ -83,17 +83,21 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod authority;
+mod buyer_records;
 mod checkout;
 pub(crate) mod due;
+mod due_days;
 mod duties;
 pub(crate) mod figures;
 pub(crate) mod holds;
 mod listing;
+mod mandates;
 mod metering;
 mod offer_versions;
 mod offers;
 mod partner_accounts;
 mod plans;
+pub(crate) mod playable;
 mod published;
 mod publishing;
 mod records;
@@ -102,6 +106,7 @@ pub(crate) mod release_units;
 pub(crate) mod sale;
 pub(crate) mod sharing;
 mod sold;
+mod view_sources;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
@@ -946,14 +951,19 @@ async fn known_agreement(
     Ok(Some(ensured.agreement))
 }
 
-/// The kernel agreement an operation writes to; a shop that writes on agreements only refuses one without.
+/// The kernel agreement an operation writes to, with its order locked: whoever settles a step can start access of the
+/// order, so every change takes the order row before the agreement. A shop that writes on agreements only refuses a
+/// reference without one.
 async fn agreement_for(
     conn: &mut sqlx::PgConnection,
     tenant: &str,
     reference: &str,
 ) -> Result<Option<KernelAgreement>> {
     let found = known_agreement(&mut *conn, tenant, reference).await?;
-    authority::require(conn, tenant, found.is_some()).await?;
+    authority::require(&mut *conn, tenant, found.is_some()).await?;
+    if let Some(agreement) = &found {
+        lock_data(conn, tenant, order_of(agreement)).await?;
+    }
     Ok(found)
 }
 
@@ -1120,7 +1130,6 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
         }
         return Ok(val);
     };
-    lock_data(&mut tx, t, order_of(&agreement)).await?;
     PgKernelStore::lock_agreement_in_conn(&mut tx, t, &agreement.id)
         .await
         .map_err(map_kernel_err)?;
@@ -2082,13 +2091,16 @@ fn collect_commitments_from_value(
     Ok(())
 }
 
-fn builtin_model_summary_json(p: &BusinessModelProfile) -> Result<Value> {
+/// `published` says whether the shop runs its business on the model, or only could: portals and pages show a surface when
+/// a published model has a use for it.
+fn builtin_model_summary_json(p: &BusinessModelProfile, published: bool) -> Result<Value> {
     let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
     Ok(json!({
         "id": p.id,
         "title": p.title,
         "version": p.version,
         "source": "builtin",
+        "published": published,
         "capabilities": capabilities,
         "commitments": p.commitments,
         "parameters": p.parameters,
@@ -2111,6 +2123,7 @@ fn custom_model_summary_json(
                 "version": p.version,
                 "latestVersion": sold::newest(stored, &p.id),
                 "source": "custom",
+                "published": true,
                 "digest": p.parameters.get("compiledDigest"),
                 "capabilities": capabilities,
                 "commitments": p.commitments,
@@ -2161,6 +2174,7 @@ fn custom_model_summary_json(
                 "title": row.model_id,
                 "version": row.version,
                 "source": "custom",
+                "published": true,
                 "digest": row.compiled_digest,
                 "capabilities": capabilities,
                 "commitments": commitments,
@@ -2179,11 +2193,16 @@ fn custom_model_summary_json(
 
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    let (settings, _) = shop_settings(&a.core, &t).await?;
+    Ok(Json(json!({ "models": models_on_sale(&a, &t).await? })))
+}
+
+/// The business models a shop sells, each in the version on sale, as every visitor reads them.
+async fn models_on_sale(a: &App, t: &str) -> Result<Vec<Value>> {
+    let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
-    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    let stored = order_store::list_model_definitions(&mut tx, t).await?;
     let active = &settings.active_business_models;
-    let sales = Sales::read(&mut tx, &t, &stored, active).await?;
+    let sales = Sales::read(&mut tx, t, &stored, active).await?;
     let mut list = Vec::new();
     let mut seen = BTreeSet::new();
     for m in &stored {
@@ -2193,12 +2212,13 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     }
     for p in builtin_catalog()? {
         if seen.insert(p.id.clone()) {
-            list.push(builtin_model_summary_json(p)?);
+            let switched_on = active.iter().any(|sold| sold.id == p.id);
+            list.push(builtin_model_summary_json(p, switched_on)?);
         }
     }
-    let list = offer_versions::on_sale_only(&mut tx, &t, &stored, list).await?;
+    let list = offer_versions::on_sale_only(&mut tx, t, &stored, list).await?;
     tx.commit().await?;
-    Ok(Json(json!({ "models": list })))
+    Ok(list)
 }
 
 /// The commercial profile of an activated model: the shop's definition in exactly the pinned version,
@@ -2284,43 +2304,6 @@ async fn storefront_capacity_http(
         "pool": pool,
         "allocations": allocations,
     })))
-}
-
-/// `GET /store-api/account/commerce`: the signed-in customer's own entitlements and metered usage. The owner
-/// comes from the customer session alone; no parameter names another buyer.
-async fn buyer_commerce_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let (t, email) = crate::accounts::identity(&a, &h).await?;
-    let customer = veyndo_customers::store::customers::active_id(&a, &t, &email).await?;
-    let mut tx = a.core.db.begin().await?;
-    let entitlements = order_store::list_entitlements_for_customer(&mut tx, &t, &customer).await?;
-    // Usage is recorded for an order, its checkout agreement or a payment subscription; the reply names the owner's record.
-    let mut owned = BTreeMap::new();
-    for order in order_store::order_ids_for_customer(&mut tx, &t, &customer).await? {
-        owned.insert(format!("checkout:order:{order}"), order.clone());
-        owned.insert(order.clone(), order);
-    }
-    for s in veyndo_payments::store::subscriptions::list(&mut *tx, &t, Some(&customer)).await? {
-        owned.insert(s.id.clone(), s.id);
-    }
-    let meters = owned.keys().cloned().collect::<Vec<_>>();
-    let usage = meter_store::list_usage(&mut tx, &t, &meters).await?;
-    tx.commit().await?;
-    let usage = usage
-        .iter()
-        .map(|u| {
-            json!({
-                "reference": owned.get(&u.subscription_id),
-                "periodKey": u.period_key,
-                "unit": u.meter_unit,
-                "consumed": u.total_units,
-                "included": u.included_units,
-                "totalMinor": u.total_minor,
-                "currency": u.currency,
-                "currencyScale": u.currency.as_deref().and_then(veyndo_pricing::types::currency::scale),
-            })
-        })
-        .collect::<Vec<_>>();
-    Ok(Json(json!({"entitlements": entitlements, "usage": usage})))
 }
 
 async fn discover_tools_http(
@@ -3191,6 +3174,8 @@ async fn eis_setup_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
+    // The rule about one's own mandate binds the person who is signed in, whoever else the request names.
+    let by = mandates::setup_by(&h, eis_access::own(&h));
     for ev in &req.evaluators {
         crate::apps::price_rules::free_name(&ev.port_id)?;
     }
@@ -3224,15 +3209,17 @@ async fn eis_setup_http(
         } else {
             p.party_ref.clone()
         };
+        let principal = KernelPrincipal {
+            tenant: t.clone(),
+            id: resolved_id,
+            party_ref: resolved_party,
+            display_kind: p.display_kind.clone(),
+            active: p.active,
+            revision: 1,
+        };
+        mandates::admit_principal(&store, by, &principal).await?;
         store
-            .upsert_principal(&KernelPrincipal {
-                tenant: t.clone(),
-                id: resolved_id,
-                party_ref: resolved_party,
-                display_kind: p.display_kind.clone(),
-                active: p.active,
-                revision: 1,
-            })
+            .upsert_principal(&principal)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -3243,22 +3230,27 @@ async fn eis_setup_http(
         } else {
             m.principal_id.clone()
         };
+        let mandate = KernelMandate {
+            tenant: t.clone(),
+            id: m.id.clone(),
+            principal_id: resolved_pid,
+            role: m.role.clone(),
+            allowed_actions: m.allowed_actions.clone(),
+            delegated_from: m.delegated_from.clone(),
+            approval_threshold_minor: m.approval_threshold_minor,
+            budget_ceiling_minor: m.budget_ceiling_minor,
+            budget_unit: m.budget_unit.clone(),
+            spent_minor: 0,
+            expires_at_epoch_secs: m.expires_at_epoch_secs,
+            active: m.active,
+            revision: 1,
+        };
+        let saving = MandateSaving {
+            by,
+            ..MandateSaving::default()
+        };
         store
-            .upsert_mandate(&KernelMandate {
-                tenant: t.clone(),
-                id: m.id.clone(),
-                principal_id: resolved_pid,
-                role: m.role.clone(),
-                allowed_actions: m.allowed_actions.clone(),
-                delegated_from: m.delegated_from.clone(),
-                approval_threshold_minor: m.approval_threshold_minor,
-                budget_ceiling_minor: m.budget_ceiling_minor,
-                budget_unit: m.budget_unit.clone(),
-                spent_minor: 0,
-                expires_at_epoch_secs: m.expires_at_epoch_secs,
-                active: m.active,
-                revision: 1,
-            })
+            .save_mandate(&mandate, saving)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -4216,6 +4208,11 @@ fn records_router() -> Router<App> {
             get(listing::records_http),
         )
         .secure_route(
+            "/api/merchant/commerce/usage/units",
+            &[("GET", "orders.read")],
+            get(listing::units_http),
+        )
+        .secure_route(
             "/api/merchant/commerce/orders/{id}/obligations",
             &[("GET", "orders.read")],
             get(duties::obligations_http),
@@ -4238,7 +4235,10 @@ fn surface_and_eis_router() -> Router<App> {
             "/store-api/commerce/capacity/{resourceKey}",
             get(storefront_capacity_http),
         )
-        .route("/store-api/account/commerce", get(buyer_commerce_http))
+        .route(
+            "/store-api/account/commerce",
+            get(buyer_records::buyer_commerce_http),
+        )
         .route(
             "/store-api/commerce/capacity/reserve",
             post(holds::storefront_reserve_http),
@@ -4342,6 +4342,7 @@ pub(crate) fn router() -> Router<App> {
     core_router()
         .merge(records_router())
         .merge(surface_and_eis_router())
+        .merge(mandates::router())
         .merge(crate::modular_commerce_v4::router())
         .merge(crate::glass_ops::router())
 }

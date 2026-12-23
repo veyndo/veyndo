@@ -43,6 +43,7 @@ from eis_contract_suite import (  # noqa: E402
     drop_temp_db,
     free_port,
     http_req,
+    owner,
     register_tenant_and_key,
     run_cmd,
     start_veyndo,
@@ -191,7 +192,7 @@ def seed_fleet_and_dtc(base: str, prefix="g4ops"):
             "blueprints": [bp],
             "offers": [{"id": "offer-main", "modelLockId": f"{bp['modelId']}@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2500, "currency": "EUR"}, "active": True}],
         },
-        headers=hdrs,
+        headers=owner(tenant, token),
         expected=200,
     )
     http_req(
@@ -887,7 +888,7 @@ def main() -> int:
                         {"id": "m-b2", "principalId": "buyer", "role": "buyer", "allowedActions": ["*"], "active": True},
                     ],
                 },
-                headers=hdrs2,
+                headers=owner(t2, tok2),
                 expected=200,
             )
             # Tampered bundle must be rejected!

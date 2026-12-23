@@ -4,7 +4,7 @@ use crate::domain::{report_config, report_period};
 use serde_json::{Value, json};
 use sqlx::{Postgres, Transaction};
 use veyndo_core::document::{merge, view};
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, economic_time};
 use veyndo_identity::allowed;
 use veyndo_pricing::types::currency::scale;
 use veyndo_shop::domain::patch;
@@ -42,11 +42,8 @@ pub async fn run(
         .map_err(|_| bad("Invalid report timezone"))?;
     let earliest = veyndo_orders::store::report_orders::first_day(a, t, &q.timezone).await?;
     let earliest = earliest.and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok());
-    let p = report_period::resolve(
-        &q,
-        chrono::Utc::now().with_timezone(&tz).date_naive(),
-        earliest,
-    )?;
+    let now = economic_time::now(&a.db, t).await?;
+    let p = report_period::resolve(&q, now.with_timezone(&tz).date_naive(), earliest)?;
     // A merchant report: the replica within the lag bound, otherwise a primary read snapshot.
     let mut tx = a.db.begin_replica_read().await?;
     let sql = format!(

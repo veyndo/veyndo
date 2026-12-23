@@ -7,6 +7,7 @@ use super::business_parts::{
     Action, Charge, Flow, Free, Meter, Offer, OfferLine, Part, Payload, Price, Promise, Right,
     Rights, Slot, Slots, Stage, Step, Total, Window,
 };
+use super::record_views::kept;
 use super::storefront_views::offer_link;
 use serde::Deserialize;
 use serde_json::Value;
@@ -77,12 +78,12 @@ pub(super) struct Reader<'a> {
     pub origin: Option<&'a str>,
 }
 
-fn text(value: &str, max: usize) -> String {
+pub(super) fn text(value: &str, max: usize) -> String {
     value.chars().take(max).collect()
 }
 
 /// An amount in the units of its currency; none for a currency nobody knows.
-fn amount(minor: i64, currency: &str, digits: Option<u8>) -> Option<f64> {
+pub(super) fn amount(minor: i64, currency: &str, digits: Option<u8>) -> Option<f64> {
     let currency = Currency::new(currency, digits.or_else(|| scale(currency))?).ok()?;
     Money::new(minor, currency).decimal().parse().ok()
 }
@@ -658,13 +659,17 @@ fn period(row: &Period) -> Option<Meter> {
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Records {
     kind: String,
     #[serde(deserialize_with = "lenient_list")]
     elements: Vec<Value>,
     #[serde(deserialize_with = "lenient_list")]
     withheld: Vec<String>,
+    #[serde(deserialize_with = "lenient")]
+    next_cursor: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    order_numbers: BTreeMap<String, Option<String>>,
 }
 
 fn typed<T: Default + serde::de::DeserializeOwned>(elements: &[Value]) -> Vec<T> {
@@ -676,7 +681,7 @@ fn parts<T>(found: impl IntoIterator<Item = T>, part: fn(T) -> Part) -> Vec<Part
     found.into_iter().take(ITEMS).map(part).collect()
 }
 
-/// One page of records in the part of its kind; rentals, splits and agreements have none.
+/// One page of records in the part of its kind.
 fn records(answer: &Value) -> Option<(&'static str, Vec<Part>)> {
     let page: Records = view(answer);
     let rows = &page.elements;
@@ -698,7 +703,15 @@ fn records(answer: &Value) -> Option<(&'static str, Vec<Part>)> {
             "usage-meter",
             parts(typed(rows).iter().filter_map(period), Part::Meter),
         ),
-        _ => return None,
+        kind => (
+            "record-list",
+            vec![Part::Kept(kept(
+                kind,
+                &typed(rows),
+                &page.order_numbers,
+                page.next_cursor.is_some(),
+            )?)],
+        ),
     })
 }
 

@@ -252,3 +252,11 @@ pub async fn revoke_all(tx: &mut sqlx::PgConnection, user: &str) -> Result<()> {
         .await?;
     Ok(())
 }
+
+/// Ends the sessions that began in a shop which is no longer here.
+pub async fn end_of_shop(conn: &mut sqlx::PgConnection, tenant: &str) -> Result<()> {
+    sqlx::query!("DELETE FROM user_sessions WHERE default_tenant=$1", tenant)
+        .execute(conn)
+        .await?;
+    Ok(())
+}

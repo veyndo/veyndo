@@ -12,8 +12,9 @@ import uuid
 
 import agreed_terms as base
 from agreed_terms import SUFFIX, check, metered_plan, request, sql
-from owed_flows import items, move, owed, publish
-from testing.database import psql, target
+from owed_flows import items, move, owed, publish, withdraw
+from testing.database import target
+from testing.held_lock import Held
 from testing.kernel_replay import differences, rebuild
 from testing.late_service import late_service
 from testing.published_sale import COMMERCE
@@ -60,28 +61,6 @@ class Worker:
     def stop(self):
         stop(self.process)
         self.log.close()
-
-
-class Held:
-    """A database session that keeps a lock until it is released."""
-
-    def __init__(self, statement):
-        self.name = f'held-{uuid.uuid4().hex[:8]}'
-        self.session = subprocess.Popen(psql(*target(), '-XqAt', '-v', 'ON_ERROR_STOP=1'), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.session.stdin.write(f"SET application_name='{self.name}';BEGIN;{statement};\nSELECT 'held';\n")
-        self.session.stdin.flush()
-        while self.session.stdout.readline().strip() != 'held':
-            assert self.session.poll() is None, statement
-
-    def waits(self):
-        """Whether another session waits for this one."""
-        return sql(f"SELECT count(*) FROM pg_stat_activity w WHERE EXISTS (SELECT 1 FROM pg_stat_activity h WHERE h.application_name='{self.name}' "
-                   "AND h.pid = ANY(pg_blocking_pids(w.pid)))") != '0'
-
-    def release(self):
-        self.session.stdin.write('ROLLBACK;\n')
-        self.session.stdin.close()
-        self.session.wait(timeout=10)
 
 
 def offer_usage(shop, plan):
@@ -294,6 +273,21 @@ def verify_owed_only(shop):
     assert kernel_id(shop, unused) not in planned, planned
     check('An order cancelled without usage is billed nothing and has no further period; usage measured before the cancellation is billed')
 
+    # The withdrawn order runs on until its money is back.
+    unused, used = (shop.buy([line], label)['id'] for label in ('left', 'left-used'))
+    shop.measure(used, day(0), 1500)
+    for order in (unused, used):
+        move(shop, order, 'payment', 'paid')
+        withdraw(shop, order)
+        assert request(f'/api/merchant/orders/{order}', headers=shop.auth)['state'] == 'placed'
+        owe(shop, order, 0)
+    work_off(shop, 'The day of the withdrawal was not worked off')
+    bills = {order: closes(shop).get((kernel_id(shop, order), day(0))) for order in (unused, used)}
+    assert bills == {unused: None, used: [(WORKER, 2900 + 2 * 500)]}, bills
+    planned = json.loads(sql(f"SELECT coalesce(jsonb_agg(agreement_id), '[]') FROM kernel_billing_schedule WHERE tenant='{shop.tenant}'"))
+    assert kernel_id(shop, unused) not in planned, planned
+    check('An order whose whole contract was withdrawn costs nothing it did not use and has no further period, also while its money is still out')
+
     goods, meter = shop.product(25.0), shop.product(10.0)
     parts = [{'id': 'physical-goods', 'version': '1.0.0', 'products': {'goods-delivery': goods}},
              {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': meter}, 'tariffs': {'usage-meter': TARIFF},
@@ -344,6 +338,13 @@ def verify_turns_and_backlog(busy, other, operator):
     assert backlogs['due']['billingPeriods']['due'] == 30, backlogs['due']
     metrics = request('/api/platform/outbox?format=prometheus', headers=operator)['text'].splitlines()
     assert 'veyndo_due_work_pending{step="billing_periods"} 30' in metrics, [line for line in metrics if 'due_work' in line]
+    # No worker takes work of a shop on its way to another installation, so it is no backlog of this one.
+    sql(f"UPDATE tenants SET status='leaving' WHERE id='{busy.tenant}'")
+    try:
+        left = request('/api/platform/backlogs', headers=operator)['due']['billingPeriods']['due']
+    finally:
+        sql(f"UPDATE tenants SET status='active' WHERE id='{busy.tenant}'")
+    assert left == 0, left
     check('The stopped step shows its backlog, its age and the reason in the health of that shop only, in the operator backlogs and in the metrics')
 
     held.release()

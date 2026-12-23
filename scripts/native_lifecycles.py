@@ -59,8 +59,10 @@ call('/api/workspace/roles/lifecycle_operator',{'revision':0,'data':role},h,meth
 inv=call('/api/workspace/invitations',{'role':'lifecycle_operator','email':'operator'+tag+'@example.test'},h)
 operator=call('/api/auth/accept',{'name':'Operator','password':password,'invitationToken':inv['token']})
 rh={'x-tenant':h['x-tenant'],'Authorization':'Bearer '+operator['token']}
-o=transition(o,'shipped','delivery'); o=transition(o,'delivered','delivery')
-assert action(call('/api/merchant/orders/'+o['id'],h=rh),'approve')['reason']=='lifecyclePermission'
+o=transition(o,'shipped','delivery'); o=transition(o,'delivered','delivery'); approval=action(o,'approve')['id']
+# The step asks for a right of its own: who lacks it sees the order and no such step, and cannot take it.
+seen=call('/api/merchant/orders/'+o['id'],h=rh)['workflow']
+assert seen['actions'] and not any(e['id']==approval for e in seen['actions']),seen['actions']
 transition(o,'completed',headers=rh,status=403)
 role['permissions'].append('documents.read'); call('/api/workspace/roles/lifecycle_operator',{'revision':1,'data':role},h,method='PUT')
 assert action(call('/api/merchant/orders/'+o['id'],h=rh),'approve')['enabled']

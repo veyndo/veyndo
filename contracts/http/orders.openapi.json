@@ -4116,8 +4116,29 @@
             "description": "The nextCursor of the page before.",
             "type": "string"
           },
+          "direction": {
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "type": "string"
+          },
+          "due": {
+            "description": "Only rentals and reservations whose agreed end is on this day, in the time zone zone.",
+            "enum": [
+              "overdue",
+              "today",
+              "tomorrow",
+              "week"
+            ],
+            "type": "string"
+          },
           "endsBefore": {
             "description": "Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970.",
+            "type": "integer"
+          },
+          "endsFrom": {
+            "description": "Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970.",
             "type": "integer"
           },
           "kind": {
@@ -4148,8 +4169,24 @@
           "query": {
             "type": "string"
           },
+          "risk": {
+            "description": "Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas.",
+            "type": "string"
+          },
+          "sort": {
+            "enum": [
+              "created",
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
           "state": {
             "description": "One state or several, separated by commas.",
+            "type": "string"
+          },
+          "zone": {
+            "description": "The IANA time zone of due; UTC without one.",
             "type": "string"
           }
         },

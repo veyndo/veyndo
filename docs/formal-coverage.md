@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 30 | 3 | 27 |
 | payments | 148 | 3 | 145 |
-| orders | 139 | 5 | 134 |
-| **all** | **452** | **21** | **431** |
+| orders | 149 | 5 | 144 |
+| **all** | **462** | **21** | **441** |
 
 ## Functions that bind proved rules
 
@@ -27,7 +27,7 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | `components/checkout/src/domain/cart_quote.rs::quote` | `amount_sum`, `net_amount` |
 | `components/checkout/src/domain/review_binding.rs::validate` | `checkout_review_admissible`, `revision_admissible` |
 | `components/inventory/src/domain/lines.rs::InventoryLines::new` | `reservation_admissible` |
-| `components/orders/src/domain/access_unlock.rs::is_paid` | `download_admissible` |
+| `components/orders/src/domain/access_unlock.rs::paid` | `download_admissible` |
 | `components/orders/src/domain/order_transitions.rs::payment` | `manual_payment_admissible` |
 | `components/orders/src/domain/order_workflow.rs::admitted_edge` | `order_transition_admissible` |
 | `components/orders/src/domain/order_workflow.rs::guard` | `cancellation_admissible`, `completion_admissible`, `order_edit_admissible` |
@@ -47,13 +47,14 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 
 ## Unproved functions by reason
 
-### money-representation (62)
+### money-representation (63)
 
 Money representation and exact arithmetic outside the bool/u64 subset: minor-unit types, decimal parsing and text, exact rationals in i128, the exact calculator's rule mix, the wire conversion of JSON numbers. Rounding, products and sums inside it are the proved rules; the rest is unit and property tested.
 
 - `components/checkout/src/domain/cart_quote.rs`: `configuration_price`
 - `components/checkout/src/domain/tax_lines.rs`: `tax_products`
 - `components/orders/src/domain/returns.rs`: `paid_for`, `price_of`
+- `components/orders/src/domain/shown_facts.rs`: `Price::stated`
 - `components/payments/src/domain/amounts.rs`: `format_amount`, `parse_amount`
 - `components/payments/src/domain/payouts.rs`: `decimal`
 - `components/payments/src/domain/refunds.rs`: `used`
@@ -95,7 +96,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`
 
-### text-and-locale (15)
+### text-and-locale (16)
 
 Text, labels, locale or formatting; no commerce invariant to prove.
 
@@ -105,18 +106,20 @@ Text, labels, locale or formatting; no commerce invariant to prove.
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::place`
 - `components/orders/src/domain/open_obligations.rs`: `is_unfinished`, `refusal`
 - `components/orders/src/domain/order_machine.rs`: `labels`
+- `components/orders/src/domain/receipt_terms.rs`: `written`
 - `components/payments/src/domain/diagnostics.rs`: `code`, `response`
 - `components/payments/src/domain/dispute_evidence.rs`: `clip`, `text`
 - `components/payments/src/domain/payouts.rs`: `field`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::fmt`
 
-### rendering (11)
+### rendering (12)
 
 Renders documents (receipt text or PDF); output layout, not a decision rule.
 
 - `components/orders/src/domain/logo_image.rs`: `normalize`
 - `components/orders/src/domain/receipt_instructions.rs`: `lines`
 - `components/orders/src/domain/receipt_pdf.rs`: `render`, `winansi`
+- `components/orders/src/domain/receipt_terms.rs`: `line`
 - `components/orders/src/domain/receipt_text.rs`: `lines`, `pos_message`, `positions`, `seller_details`, `text`, `totals`
 - `components/payments/src/domain/payouts.rs`: `csv`
 
@@ -142,7 +145,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (129)
+### decision-outside-subset (133)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -152,17 +155,18 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
-- `components/orders/src/domain/access_unlock.rs`: `ended`, `paid`, `unlocks`
+- `components/orders/src/domain/access_unlock.rs`: `ended`, `unlocks`
 - `components/orders/src/domain/entitlements.rs`: `Entitlement::activate_on_payment`, `Entitlement::grant_pending`, `Entitlement::is_valid_at`, `Entitlement::redeem`, `Entitlement::renew`, `Entitlement::revoke`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_obligation`, `LineKind::of_step`, `delivery_lines`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
-- `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `settles_payment`, `terminal`
+- `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `may_change`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
-- `components/orders/src/domain/returns.rs`: `accepted_again`, `at_home`, `drained`, `elsewhere`, `given_back`, `is_shipped`, `receive`, `settled_parcel`, `still_out`, `sums`, `take`, `take_from`, `unshipped`, `wholly_withdrawn`, `withdrawn_articles`
+- `components/orders/src/domain/returns.rs`: `accepted_again`, `at_home`, `drained`, `elsewhere`, `given_back`, `is_shipped`, `never_travels`, `promised`, `receive`, `settled_parcel`, `still_out`, `sums`, `take`, `take_from`, `unshipped`, `wholly_withdrawn`, `withdrawn_articles`, `without_goods`
+- `components/orders/src/domain/shown_facts.rs`: `over`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
 - `components/payments/src/domain/capture_intent.rs`: `intent`
@@ -223,16 +227,18 @@ Returns fixed catalogue data (states, providers, schema); reviewed data, no rule
 - `components/payments/src/domain/risk.rs`: `Policy::default`, `Thresholds::default`, `day`, `review`, `yes`
 - `components/payments/src/domain/state.rs`: `code`
 
-### signed-arithmetic (26)
+### signed-arithmetic (29)
 
 Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 
+- `components/orders/src/domain/access_unlock.rs`: `holds_the_rest`
 - `components/orders/src/domain/kernel_ledger.rs`: `OrderLedgerEvent::legs`
 - `components/orders/src/domain/obligations.rs`: `Obligation::remaining_quantity`
 - `components/orders/src/domain/order_transitions.rs`: `refund`
 - `components/orders/src/domain/order_workflow.rs`: `paid_back`, `refundable_minor`, `waived`
+- `components/orders/src/domain/record_steps.rs`: `time_from_start`
 - `components/orders/src/domain/refund_shares.rs`: `refunded_by_loss`, `shares`
-- `components/orders/src/domain/returns.rs`: `Return::value_minor`, `credited_minor`, `divide`
+- `components/orders/src/domain/returns.rs`: `Return::value_minor`, `credited_minor`, `divide`, `returned_minor`
 - `components/payments/src/domain/disputes.rs`: `held`, `refundable`
 - `components/payments/src/domain/payouts.rs`: `Transaction::validate`, `totals`
 - `components/payments/src/domain/settlements.rs`: `ObligationLedger::authorized_hold_minor`, `ObligationLedger::open_balance_minor`, `state`
@@ -250,6 +256,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/orders/src/domain/order_machine.rs::OrderMachine::validate`: Graph validation of a configured machine (identifiers, labels, no edge out of a terminal state, reachability). The order run theorems do not rely on it: admitted_edge rechecks the listed target and the terminal source.
 - `components/orders/src/domain/order_transitions.rs::delivery`: Delivery state strings; terminal orders are refused before it runs by guard (order_edit_admissible).
 - `components/orders/src/domain/order_workflow.rs::finishes`: String membership; it selects the targets the proved completion_admissible decides.
+- `components/orders/src/domain/order_workflow.rs::may_change`: Reads two rights of the request; the workspace_roles and modular_commerce_p03 suites fail without it.
 - `components/orders/src/domain/order_workflow.rs::terminal`: String membership; its result is the terminal input of the proved order_edit_admissible and order_transition_admissible.
 - `components/pricing/src/domain/decimal.rs::Decimal::from_wire`: The one boundary conversion from a JSON number: the shortest decimal that reads back as the number (Rust f64 display digits); unit and property tested.
 - `components/pricing/src/domain/decimal.rs::quotient`: Refuses operands outside the rule's range instead of letting it saturate; Ratio::rounded rounds every exact amount into minor units through it.

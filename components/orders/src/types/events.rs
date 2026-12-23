@@ -177,7 +177,7 @@ event! {
 }
 
 event! {
-    /// An access right was granted, used, renewed, suspended or revoked. Its holder is not published.
+    /// An access right was granted, started, used, renewed, suspended or revoked. Its holder is not published.
     #[event(kinds = ["entitlement.changed"], version = 1)]
     pub struct EntitlementChanged<'a> {
         entitlement_id: &'a str => "entitlementId",

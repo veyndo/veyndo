@@ -8,7 +8,7 @@ import {
   partKey,
   payloadProps,
 } from "../../src/kit/storefront/mcp-app";
-import businessTools from "./business-tool-views.json";
+import businessTools from "../../../fixtures/business-tool-views.json";
 
 type Message = Record<string, unknown>;
 function host() {

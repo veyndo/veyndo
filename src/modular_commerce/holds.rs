@@ -108,9 +108,15 @@ pub(super) async fn reserve_http(
     Ok(Json(reserve(&a, &t, req).await?))
 }
 
-/// Free a window for the merchant.
+/// Free a window nobody ordered. One an order holds ends with the order's own steps: the return of the rented thing or
+/// the cancellation. Released on its own it would be booked twice.
 pub(super) async fn release(a: &App, t: &str, req: ReleaseReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    if let Some(order) = windows::holder(&mut tx, t, &req.id).await? {
+        return Err(conflict(&format!(
+            "Order {order} holds this window; it ends when the rental is returned or the order is cancelled"
+        )));
+    }
     let kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, &req.id)
         .await
         .map_err(map_kernel_err)?
@@ -250,11 +256,24 @@ pub(crate) async fn cancel_cart(a: &App, t: &str, cart: &str) -> Result<u64> {
     Ok(cancelled)
 }
 
-/// Free what was held longer than a cart may hold it, for all shops. Availability ignores such a hold already; this brings
-/// the kernel in line. A resource that fails waits for the next round and stops no other. Whether there may be more to free.
-pub(crate) async fn release_ended_once(a: &veyndo_core::State) -> Result<bool> {
+/// Cancel the open cart of a token together with everything it holds. A cart that was ordered or cancelled stays as it is.
+pub(crate) async fn give_up_cart(a: &App, t: &str, token: &str) -> Result<()> {
+    let mut tx = a.core.db.begin().await?;
+    if let Some(cart) = carts::lock_by_token(&mut tx, t, token).await?
+        && carts::cancel_open(&mut tx, t, &cart.id).await? > 0
+    {
+        capacity::release_cart(&mut tx, t, &cart.id, None).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Free what was held longer than a cart may hold it, for one shop or for all the shared workers serve. Availability
+/// ignores such a hold already; this brings the kernel in line. A resource that fails waits for the next round and stops no
+/// other. Whether there may be more to free.
+pub(crate) async fn release_ended_once(a: &veyndo_core::State, shop: Option<&str>) -> Result<bool> {
     let mut conn = a.db.begin().await?;
-    let ended = windows::resources_with_ended_holds(&mut conn, RESOURCES_PER_ROUND).await?;
+    let ended = windows::resources_with_ended_holds(&mut conn, shop, RESOURCES_PER_ROUND).await?;
     conn.commit().await?;
     let full = i64::try_from(ended.len()).is_ok_and(|found| found == RESOURCES_PER_ROUND);
     let mut freed = false;

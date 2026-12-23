@@ -266,6 +266,7 @@
   }
   .account-workspace {
     flex-direction: column;
+    overflow-y: auto;
   }
   .account-sidebar {
     width: 100%;
@@ -280,10 +281,9 @@
   }
   .account-sidebar nav {
     display: flex;
-    overflow-x: auto;
+    flex-wrap: wrap;
     padding: 10px 0;
     gap: 6px;
-    scrollbar-width: thin;
   }
   .customer-account .account-sidebar nav button {
     flex-shrink: 0;
@@ -303,6 +303,8 @@
     min-height: 44px;
   }
   .account-content {
+    flex: none;
+    overflow: visible;
     padding: 24px 18px;
   }
 

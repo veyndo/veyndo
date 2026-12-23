@@ -2,7 +2,7 @@
 use serde::Serialize;
 use sqlx::PgConnection;
 use veyndo_core::Result;
-use veyndo_core::record_page::{RecordFilter, RecordPage};
+use veyndo_core::record_page::{RecordFilter, RecordPage, unknown_page};
 
 /// A booked window of a resource.
 #[derive(Clone, Debug, Serialize)]
@@ -18,6 +18,8 @@ pub struct ReservationRecord {
     pub created_at: i64,
     #[serde(skip)]
     pub model_lock: Option<String>,
+    #[serde(skip)]
+    pub place: i64,
 }
 
 /// A resource that can be booked for a time.
@@ -43,8 +45,9 @@ pub async fn count_reservations(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
+        f.ends_from,
         f.ends_before
     )
     .fetch_one(conn)
@@ -56,6 +59,7 @@ pub async fn reservations(
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<ReservationRecord>> {
+    let start = f.start()?;
     let total = count_reservations(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         ReservationRecord,
@@ -63,15 +67,22 @@ pub async fn reservations(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
+        f.ends_from,
         f.ends_before,
-        f.after.as_deref(),
+        f.sorted.by.name(),
+        f.sorted.sign(),
+        f.is_newest_first(),
+        start.as_ref().map(|start| start.place),
+        start.as_ref().map(|start| start.id.as_str()),
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
-    Ok(RecordPage::new(rows, total, f, |row| row.id.clone()))
+    Ok(RecordPage::new(rows, total, f, |row| {
+        f.cursor(row.place, &row.id)
+    }))
 }
 
 pub async fn count_pools(conn: &mut PgConnection, tenant: &str, f: &RecordFilter) -> Result<i64> {
@@ -85,23 +96,34 @@ pub async fn count_pools(conn: &mut PgConnection, tenant: &str, f: &RecordFilter
     .await?)
 }
 
+/// Pools are listed by name, so the name is the place; the prefix tells it from the cursor of another list.
+const BY_NAME: &str = "name:";
+
+fn pool_after(cursor: &str) -> Result<&str> {
+    cursor
+        .strip_prefix(BY_NAME)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(unknown_page)
+}
+
 pub async fn pools(
     conn: &mut PgConnection,
     tenant: &str,
     f: &RecordFilter,
 ) -> Result<RecordPage<PoolRecord>> {
+    let after = f.after.as_deref().map(pool_after).transpose()?;
     let total = count_pools(&mut *conn, tenant, f).await?;
     let rows = sqlx::query_file_as!(
         PoolRecord,
         "src/store/record_lists/pools.sql",
         tenant,
         f.text.as_deref(),
-        f.after.as_deref(),
+        after,
         f.fetch()
     )
     .fetch_all(conn)
     .await?;
     Ok(RecordPage::new(rows, total, f, |row| {
-        row.resource_key.clone()
+        format!("{BY_NAME}{}", row.resource_key)
     }))
 }

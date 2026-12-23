@@ -6,7 +6,7 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.5 % of the Rust source files are unproved.
+95.6 % of the Rust source files are unproved.
 
 ## In numbers
 
@@ -14,11 +14,11 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | --- | ---: | ---: | --- |
 | **Proved rules** | 76 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
 | **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
-| Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 86 | 3.8 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| Rule files | 8 | 0.3 % | The files that contain the proved rules |
+| Reviewed callers | 86 | 3.7 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 2179 | 95.5 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2282 | 100 % | |
+| **Unproved files** | 2240 | 95.6 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2343 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -44,12 +44,12 @@ rounding still has to be argued by tests rather than by the type.
 | --- | ---: | ---: | ---: | ---: |
 | Money primitives and discounts | 18 | 6 | 12 | 2 |
 | Cart and prices | 13 | 3 | 10 | 2 |
-| Checkout, delivery and orders | 46 | 7 | 39 | 4 |
+| Checkout, delivery and orders | 47 | 7 | 40 | 4 |
 | Promotions | 1 | 0 | 1 | 1 |
 | Payments and refunds | 54 | 3 | 51 | 2 |
 | Currencies and taxes | 16 | 1 | 15 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **153** | **21** | **132** | **15** |
+| **Money path in total** | **154** | **21** | **133** | **15** |
 
 The money path is also checked by tests that are not shown here: the
 differential comparison against the original PHP price calculation and the

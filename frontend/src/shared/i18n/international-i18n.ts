@@ -210,6 +210,18 @@ export const internationalWords = {
     "Clients professionnels uniquement",
     "Solo empresas",
   ],
+  netDays: [
+    "Payment term in days",
+    "Zahlungsziel in Tagen",
+    "Délai de paiement en jours",
+    "Plazo de pago en días",
+  ],
+  netDaysHint: [
+    "Counted from the order. Empty means: due with the order.",
+    "Gerechnet ab der Bestellung. Leer heißt: sofort fällig.",
+    "Compté à partir de la commande. Vide : dû à la commande.",
+    "Contado desde el pedido. Vacío: se paga con el pedido.",
+  ],
   newShipping: [
     "New shipping method",
     "Neue Versandart",

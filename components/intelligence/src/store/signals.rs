@@ -39,7 +39,7 @@ pub async fn count(a: &State, t: &str, w: &Window<'_>) -> Result<Vec<Signal>> {
             count(*) FILTER(WHERE p.captured_minor IS NOT NULL AND (p.refunded_minor>0 OR o.id=ANY($4))) AS "returned!",
             count(*) FILTER(WHERE p.closed) AS "failed!"
            FROM orders o CROSS JOIN LATERAL intelligence_order_payment(o.tenant,o.id,$5) p
-           WHERE o.tenant=$1 AND o.data->>'salesChannelId'=$2 AND o.created_at>=now()-make_interval(days=>$3)"#,
+           WHERE o.tenant=$1 AND o.data->>'salesChannelId'=$2 AND o.created_at>=economic_now()-make_interval(days=>$3)"#,
         t,
         w.channel,
         w.days,

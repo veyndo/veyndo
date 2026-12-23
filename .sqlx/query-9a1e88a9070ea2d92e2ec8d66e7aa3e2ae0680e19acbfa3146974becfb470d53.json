@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT economic_now()::text",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "economic_now",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9a1e88a9070ea2d92e2ec8d66e7aa3e2ae0680e19acbfa3146974becfb470d53"
+}

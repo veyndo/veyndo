@@ -68,9 +68,9 @@ fn order_id(order: &Value) -> Result<String> {
         .ok_or(bad("Renewal order id missing"))
 }
 
-/// One subscription step of the payment worker.
-pub(crate) async fn once(a: &App) -> Result<bool> {
-    subscriptions::once(&RenewalPlacement, a).await
+/// One subscription step: of the payment worker, or of one shop that does its own work.
+pub(crate) async fn once(a: &App, shop: Option<&str>) -> Result<bool> {
+    subscriptions::once(&RenewalPlacement, a, shop).await
 }
 
 pub(crate) async fn merchant_list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {

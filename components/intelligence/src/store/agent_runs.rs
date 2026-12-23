@@ -373,6 +373,15 @@ struct PlanStep {
 struct ScenarioCheckpoint {
     #[serde(rename = "scenario-state", deserialize_with = "lenient")]
     scenario_state: ScenarioSteps,
+    #[serde(rename = "scenario-year", deserialize_with = "lenient")]
+    scenario_year: ScenarioYear,
+}
+
+/// How far a simulated year is.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ScenarioYear {
+    progress: Value,
 }
 
 /// The steps of a scenario run.
@@ -411,9 +420,11 @@ pub fn project(row: &TaskRun) -> Value {
     // A scenario request is an object; any other shape has no place for the steps and is not shown.
     let scenario = request.get("scenario").and_then(|s| {
         let mut result = s.clone();
+        let saved = view::<ScenarioCheckpoint>(cp);
+        let over = !["queued", "running"].contains(&state.as_str());
         merge(
             &mut result,
-            json!({ "steps": view::<ScenarioCheckpoint>(cp).scenario_state.shown(!["queued", "running"].contains(&state.as_str())) }),
+            json!({ "steps": saved.scenario_state.shown(over), "progress": saved.scenario_year.progress }),
         )
         .ok()?;
         Some(result)
@@ -536,16 +547,17 @@ pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
 
 /// Requeues expired runs, or parks them when a pause was requested; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
 pub async fn recover(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() AND public.veyndo_shop_open(tenant) ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
-/// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
+/// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time, and one
+/// simulated year in the whole installation, so that together they never ask for more than one connection.
 /// A queued development run is due at once, although its `run_after` never comes: a worker of the previous
 /// release goes by that column alone and would plan the need again instead of building.
 pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     let mut tx = a.db.begin().await?;
     // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
+    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END AND NOT(coalesce(r.run_request->'scenario'->>'kind','')='year' AND EXISTS(SELECT 1 FROM tasks active WHERE active.run_state='running' AND active.run_until>now() AND active.run_request->'scenario'->>'kind'='year')) AND public.veyndo_shop_open(r.tenant) ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(None) };
     let t: String = row.get("tenant");
     let id: String = row.get("id");
@@ -559,9 +571,12 @@ pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     if !admitted {
         return Ok(None);
     };
-    let is_scenario = view::<RunKind>(&row.get::<Value, _>("run_request"))
-        .scenario
-        .is_object();
+    let kind = view::<RunKind>(&row.get::<Value, _>("run_request"));
+    let is_scenario = kind.scenario.is_object();
+    let is_year = view::<ScenarioKind>(&kind.scenario).kind.as_deref() == Some("year");
+    if is_year && super::simulated_year::another_works(&mut tx).await? {
+        return Ok(None);
+    }
     let busy = sqlx::query_scalar!(
         r#"SELECT count(*) >= $2 OR coalesce(bool_or(NOT(run_request ? 'scenario')),false) AS "busy!" FROM tasks WHERE tenant=$1 AND run_state='running' AND run_until>now()"#,
         t,
@@ -582,6 +597,13 @@ pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
 #[serde(default)]
 struct RunKind {
     scenario: Value,
+}
+/// What a scenario plays; a group of customers names nothing.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ScenarioKind {
+    #[serde(deserialize_with = "lenient")]
+    kind: Option<String>,
 }
 
 /// The problem code a failed run records.

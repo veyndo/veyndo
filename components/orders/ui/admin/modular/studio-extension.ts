@@ -51,6 +51,20 @@ export default defineStudioExtension({
           rights: { all: ["orders.read"], any: ["payments.read"] },
           business: { commitments: ["split_settlement"], position: 60 },
         },
+        {
+          id: "staff",
+          icon: "check",
+          rights: { any: ["orders.read"] },
+          business: {
+            commitments: [
+              "loan_and_return",
+              "reserve_window",
+              "grant_access",
+              "provide_service",
+            ],
+            position: 65,
+          },
+        },
       ],
       component: lazy(() => import("./ModularCommerceRoute")),
     },

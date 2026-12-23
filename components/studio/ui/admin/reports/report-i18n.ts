@@ -346,6 +346,18 @@ const words = {
     "Consommation non facturée",
     "Consumo sin facturar",
   ],
+  allUnits: [
+    "All units of the open periods",
+    "Alle Einheiten der offenen Zeiträume",
+    "Toutes les unités des périodes ouvertes",
+    "Todas las unidades de los periodos abiertos",
+  ],
+  moreUnits: [
+    "Show further units",
+    "Weitere Einheiten zeigen",
+    "Afficher d’autres unités",
+    "Mostrar más unidades",
+  ],
   usagePeriods: [
     "Open billing periods: {count}.",
     "Offene Abrechnungszeiträume: {count}.",

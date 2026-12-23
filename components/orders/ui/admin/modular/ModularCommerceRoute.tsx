@@ -1,9 +1,9 @@
 /** Studio route of the business-model workspace: one business view, or the whole workspace with the shop's active models and the Glass -> Experience Designer proposal handoff. */
 import ActiveBusinessModels from "./ActiveBusinessModels";
-import BusinessObjectsView from "./BusinessObjectsView";
+import BusinessObjectsView, { type RecordsViewId } from "./BusinessObjectsView";
 import ModularCommerceManager from "./ModularCommerceManager";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
-import type { BusinessViewId } from "./modular-i18n";
+import StaffTasks from "./StaffTasks";
 import { openRecords } from "./record-view";
 
 export default function ModularCommerceRoute() {
@@ -21,10 +21,18 @@ export default function ModularCommerceRoute() {
     selectTab,
     openEntity,
   } = useStudio();
+  if (view === "staff")
+    return (
+      <StaffTasks
+        request={request}
+        workspace={environment || workspace}
+        onOrder={(id) => openEntity("orders", id)}
+      />
+    );
   if (view)
     return (
       <BusinessObjectsView
-        view={view as BusinessViewId}
+        view={view as RecordsViewId}
         request={request}
         onOpenWorkspace={() => selectTab("modularCommerce")}
         onOrder={(id) => openEntity("orders", id)}

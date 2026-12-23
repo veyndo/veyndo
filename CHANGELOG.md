@@ -1,5 +1,72 @@
 # Changelog
 
+## A running shop moves to another installation · 23 December 2026
+
+- An owner takes a shop with its orders, open payments, deposits, bookings, partner payouts and usage to another
+  installation, in *Settings → Move the shop* or with `veyndo move …`. The operator of the target takes it in under
+  *Platform → Moving shops*. See
+  [how a shop moves](docs/managed-hosting.md#moving-a-running-shop-to-another-installation).
+- The shop is frozen while it moves: writing requests get 503 with `Retry-After`, reading goes on. The status of a shop has
+  the new values `leaving`, `moving`, `moved` and `arriving`.
+- The archive is sealed for the key of the target. The target compares every row, balance and obligation and rebuilds the
+  history of the kernel before the shop can open. One changed byte or one missing row stops it by name.
+- Provider accounts, secrets, keys and people are connected again. Until then the target asks the provider nothing, and a
+  due subscription charges nobody.
+- An event keeps its first number in `outbox.first_id`, so a receiver recognises it after a move.
+- Every table of the database has a class in `move-tables.json`. `scripts/structure.py` fails for a table without one.
+- Migration `components/core/migrations/0038-shop-moves.sql` adds two tables, functions and a trigger on each table of a shop.
+- The suites `shop_move` and `shop_move_screens` prove the way with two installations, on the command line and in the browser.
+
+## An offer runs through a year · 23 December 2026
+
+- *Shop knowledge → Customer simulator → A year* plays an offer that lends one thing through up to 366 days of a private
+  sandbox, on the normal orders, capacity, agreements and bills and without an AI model. Calculated figures open the
+  bookings they were counted from; assumptions stand apart. Two variants can be compared. Routes under
+  `/api/agent/scenario-years`. See [an offer through a year](docs/customer-scenarios.md#run-an-offer-through-a-year).
+- `POST /api/agent/scenario-clock` sets the clock of a private sandbox forward. The clock of a live shop cannot be set
+  ([decision](docs/adr/0004-economic-time.md)).
+- Record lists, the records of a buyer and quotes return `now`, the time of the shop in epoch seconds.
+- Migrations `components/core/migrations/0039-economic-time.sql` and
+  `components/intelligence/migrations/0039-simulated-bookings.sql`.
+
+## The published business in every portal · 23 December 2026
+
+- The customer account, the company portal, the partner portal, the counter and the staff view show the published offers
+  with places, prices and records. `GET /store-api/account/commerce?company=<ID>` returns the records of a company and,
+  for employees with the right **Partner payouts** (`payouts`), its own share of each order. See
+  [companies as partners](docs/b2b-commerce.md#companies-as-partners).
+
+## Lists from a sentence, mandates in Studio and payment terms · 23 December 2026
+
+- A member describes a list in a sentence in the AI workspace or builds it by hand, for example the rentals that are due
+  back today and at risk. It is stored as typed data, opens without a model call, has a place in the member's navigation
+  and can be shared with a role. New routes under `/api/studio/views`. See [saved views](docs/saved-views.md).
+- A view names every part it lost with the reason: a withdrawn right, an inactive business model, a removed app, a value
+  that no longer exists, no connected AI. The rest is shown.
+- Lists and orders offer only the steps the member may take. `GET /api/merchant/orders/{id}` returns no `workflow.actions`
+  and no way to confirm an obligation without `orders.write` and `customers.pii`.
+- **Mandates & budgets** in Studio shows and changes who may bind how much, for what, until when and who approves. New routes
+  `GET` and `PUT /api/merchant/commerce/mandates`. Nobody widens a mandate their own rights rest on. See
+  [mandates, budgets and approvals](docs/kernel-authority.md).
+- A payment method that the shop confirms itself can state a [payment term](docs/checkout.md#payment-terms) of 1 to 365 days
+  (`netDays`), a company its own (`paymentNetDays`). The order, its agreement and the invoice state the last day to pay.
+  Set these two fields once every process runs this release: an earlier one refuses settings with a field it does not know.
+- Record lists filter by business model in less than 100 ms for 50,000 records of one kind.
+- `GET /api/merchant/commerce/usage/units` lists every unit the open periods counted, page by page.
+- A period of a subscription takes readings of several meters and bills each by its line in one bill.
+- The terms an accepted change puts in force are part of the history of the agreement.
+
+Breaking for API clients:
+
+- The workflow of an order or a quote leaves out a step of an app whose permission the member lacks. It was listed as
+  disabled with the reason `lifecyclePermission`.
+- `POST /api/merchant/commerce/eis/setup` with `settings.write` alone cannot give the caller, or the person who made the
+  calling key, a mandate or widen one. A caller with `team.manage` can.
+- `POST /api/merchant/commerce/metering/record` answers `409` when the agreement has no usage line for the unit.
+- An unknown `after` cursor of a record list answers `400`.
+- `POST /api/merchant/commerce/capacity/release` answers `409` for a window an order holds. It ends when the rental is
+  returned or the order is cancelled.
+
 ## Business models are released from a sandbox · 22 December 2026
 
 Breaking for API clients:
@@ -20,6 +87,8 @@ New:
   ([release manifests](docs/model-digests.md#release-manifests)). `POST /api/releases` records it at any time,
   `GET /api/releases/{id}` reads it, and `scripts/release_manifest.py` checks it against the database.
 - `veyndo sandbox diff`, `contents` and `record` show the same on the command line.
+- A manifest states of a named input of the kind `mail`, `webhook` or `text` only whether it has a value
+  ([named inputs](docs/model-digests.md#named-inputs)).
 - Migrations `components/studio/migrations/0033-release-manifests.sql` and
   `components/core/migrations/0033-agreements-by-model.sql` add two tables and an index.
 
@@ -88,6 +157,9 @@ Breaking for API clients. These rules now hold, see
   `/api/merchant/commerce/offers` and **Offers** in Studio put the next version on sale or end the sale. Quotes and
   agreements keep the version they were made on.
 - `paid` in a request no longer starts an access right. The right waits for the payment of its order or agreement.
+  [When it starts and ends](docs/modular-business-models.md#what-a-shop-sells): a cancelled or expired order revokes its
+  access, money that arrives later starts nothing, and `entitlement.changed` tells each start and end, also without a
+  person (`change`: `activate` or `revoke`). Days of a sold right count from its start; dates a merchant stated stay.
 - `POST /store-api/commerce/capacity/reserve` and `release` need `sw-context-token`. A hold belongs to that cart, ends with it
   or after 24 hours, and a cart or visitor holds a limited number.
 - New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a
@@ -112,6 +184,9 @@ Breaking for API clients. These rules now hold:
   whole signup order ends its subscription, the downloads of a withdrawn article are locked, and a wholly withdrawn order
   hands over no loan, takes no new promise and has its access rights revoked. A withdrawal waits while a
   provider can still collect money for the order, and accepting it again for other pieces is a 409.
+- An order ends as a whole only after what it lent is back (`409 returnFirst`). The deposit of a rental that never left
+  is released with it. Access that waited for withdrawn goods starts once the buyer owes nothing, and an order without
+  goods is completed without a parcel.
 - A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
   provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
   same books.

@@ -30,7 +30,7 @@ impl PgKernelStore {
         let quoted = sqlx::query!(
             r#"
             SELECT q.valuation_output AS "valuation_output!", o.parameters AS "parameters!",
-                   EXTRACT(EPOCH FROM now())::bigint AS "now!"
+                   EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!"
             FROM public.kernel_quotes q
             JOIN public.kernel_offers o
               ON o.tenant = q.tenant AND o.id = q.offer_id AND o.offer_version = q.offer_version
@@ -176,7 +176,9 @@ impl PgKernelStore {
             Some(begin) => begin.saturating_mul(1_000_000),
             None => sqlx::query_scalar!(
                 r#"
-                SELECT (EXTRACT(EPOCH FROM COALESCE(MIN(recorded_at), now())) * 1000000)::bigint AS "begin!"
+                SELECT (EXTRACT(EPOCH FROM COALESCE(MIN(recorded_at), GREATEST(public.economic_now(), (
+                    SELECT MAX(effective_from) FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $2
+                )))) * 1000000)::bigint AS "begin!"
                 FROM public.kernel_meter_readings
                 WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
                 "#,
@@ -384,7 +386,8 @@ impl PgKernelStore {
         let row = sqlx::query!(
             r#"
             INSERT INTO public.kernel_agreement_terms (tenant, agreement_id, terms_seq, amendment_id, terms, effective_from)
-            SELECT $1, $2, COALESCE(MAX(terms_seq), 0) + 1, $3, $4, clock_timestamp()
+            SELECT $1, $2, COALESCE(MAX(terms_seq), 0) + 1, $3, $4,
+                   GREATEST(public.economic_now() + (clock_timestamp() - now()), MAX(effective_from) + interval '1 microsecond')
             FROM public.kernel_agreement_terms WHERE tenant = $1 AND agreement_id = $2
             RETURNING terms_seq AS "seq!", (EXTRACT(EPOCH FROM effective_from) * 1000000)::bigint AS "from_micros!"
             "#,

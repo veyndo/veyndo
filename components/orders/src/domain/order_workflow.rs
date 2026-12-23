@@ -1,7 +1,7 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
 use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
-use crate::domain::returns::{returns, settled_parcel};
+use crate::domain::returns::{returns, settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -66,9 +66,12 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let deliveries_open = deliveries
         .as_ref()
         .is_none_or(|ds| ds.iter().all(|d| d.state == "open" || d.settled()));
-    let delivered = deliveries
-        .as_ref()
-        .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered" || d.settled()));
+    let idle = without_goods(o);
+    let delivered = deliveries.as_ref().is_none_or(|ds| {
+        ds.iter().enumerate().all(|(index, d)| {
+            d.state == "delivered" || d.settled() || idle.get(index) == Some(&true)
+        })
+    });
     let payment_ready =
         ["paid", "captured"].contains(&ps) || settles_payment(o) || paid_back(o, ps) || waived(o);
     match (kind, target) {
@@ -147,20 +150,38 @@ fn coming_back(o: &Value) -> Vec<Value> {
     goods.chain(money).collect()
 }
 
+/// Whether the member may change orders, as every step of the catalogue asks when it runs.
+pub fn may_change(h: &RequestContext) -> bool {
+    ["orders.write", "customers.pii"]
+        .iter()
+        .all(|right| permit(h, right).is_ok())
+}
+
+/// The states of the machine and the steps the member may run on the order now. A step with a `reason` is one the order
+/// does not allow yet; a step the member has no right to is left out.
 pub fn workflow(o: &Value, m: &OrderMachine, revision: i64, h: &RequestContext) -> Value {
-    let mut actions = coming_back(o);
+    let may = may_change(h);
+    let mut actions = if may { coming_back(o) } else { Vec::new() };
     let order: WorkflowOrder = view(o);
     let current = order.state.as_deref().unwrap_or("placed");
-    if m.states.iter().any(|s| s.id == current && s.terminal) {
+    if !may || m.states.iter().any(|s| s.id == current && s.terminal) {
         return json!({"revision":revision,"mainLocale":order.native_lifecycle.main_locale,"states":m.states,"actions":actions});
     }
-    if !m.states.iter().any(|s| s.id == current && s.terminal) {
-        for e in m.transitions.iter().filter(|e| e.from == current) {
-            let reason = guard(o, m, "order", &e.to).or_else(|| {
-                veyndo_app_model::native_lifecycle::reason(e, o, |p| permit(h, p).is_ok())
-            });
-            actions.push(json!({"id":e.id,"kind":"order","from":e.from,"state":e.to,"label":e.label,"enabled":reason.is_none(),"reason":reason,"source":e.policy}));
-        }
+    let permitted = |edge: &&MachineEdge| {
+        edge.policy.as_ref().is_none_or(|policy| {
+            let mut rights = policy.required_permissions.iter();
+            rights.all(|right| permit(h, right).is_ok())
+        })
+    };
+    for e in m
+        .transitions
+        .iter()
+        .filter(|e| e.from == current)
+        .filter(permitted)
+    {
+        let reason = guard(o, m, "order", &e.to)
+            .or_else(|| veyndo_app_model::native_lifecycle::reason(e, o, |p| permit(h, p).is_ok()));
+        actions.push(json!({"id":e.id,"kind":"order","from":e.from,"state":e.to,"label":e.label,"enabled":reason.is_none(),"reason":reason,"source":e.policy}));
     }
     if ["pending", "authorized"].contains(&order.payment.state.as_str().unwrap_or(""))
         && !order.external()
@@ -471,6 +492,14 @@ mod tests {
         assert_eq!(guard(&open, &m, "order", "in_progress"), None);
     }
 
+    fn member(rights: &str) -> RequestContext {
+        let mut h = RequestContext::new();
+        h.insert("x-rac-role", "member".parse().unwrap());
+        let rights = json!(rights.split(' ').collect::<Vec<_>>()).to_string();
+        h.insert("x-rac-permissions", rights.parse().unwrap());
+        h
+    }
+
     fn action<'a>(w: &'a Value, id: &str) -> Option<&'a Value> {
         w["actions"]
             .as_array()
@@ -482,7 +511,7 @@ mod tests {
     #[test]
     fn the_catalogue_lists_enabled_and_blocked_actions_of_an_open_order() {
         let m = default_machine();
-        let h = RequestContext::new();
+        let h = member("orders.write customers.pii");
         let w = workflow(&order("placed", "manual", "pending", "open"), &m, 7, &h);
         assert_eq!(w["revision"], 7);
         assert_eq!(w["states"].as_array().unwrap().len(), m.states.len());
@@ -538,6 +567,31 @@ mod tests {
     }
 
     #[test]
+    fn a_step_without_its_right_is_left_out() {
+        let mut m = default_machine();
+        let placed = order("placed", "manual", "pending", "open");
+        let every = workflow(&placed, &m, 1, &member("orders.write customers.pii"));
+        assert!(action(&every, "start").is_some() && action(&every, "mark_paid").is_some());
+        for rights in ["orders.read customers.pii", "orders.write"] {
+            let w = workflow(&placed, &m, 1, &member(rights));
+            assert_eq!(w["actions"], json!([]), "{rights}");
+            assert!(w.get("shipmentSplits").is_none());
+            assert_eq!(w["states"], every["states"]);
+        }
+        // An app asks for a right of its own before a member may take its step.
+        let edge = m.transitions.iter_mut().find(|e| e.id == "start").unwrap();
+        edge.policy = Some(
+            serde_json::from_value(json!({"app":"review","version":"1.0.0","digest":"d",
+                "requiredPermissions":["payments.manage"],"guards":[]}))
+            .unwrap(),
+        );
+        let without = workflow(&placed, &m, 1, &member("orders.write customers.pii"));
+        assert!(action(&without, "start").is_none() && action(&without, "mark_paid").is_some());
+        let with = member("orders.write customers.pii payments.manage");
+        assert!(action(&workflow(&placed, &m, 1, &with), "start").is_some());
+    }
+
+    #[test]
     fn what_was_paid_back_no_longer_holds_up_the_end_of_the_order() {
         let m = default_machine();
         let paid = |payment: Value, parcel: &str| json!({"state":"in_progress","money":{"minor":1000},"payment":payment,"deliveries":[{"state":parcel}]});
@@ -568,19 +622,31 @@ mod tests {
     }
 
     #[test]
+    fn an_order_whose_parcel_lists_no_goods_needs_no_delivery() {
+        let m = default_machine();
+        let mut o = json!({"state":"in_progress","money":{"minor":1000},"payment":{"provider":"manual","state":"paid"},
+            "cart":{"lineItems":[{"id":"a","referencedId":"course","quantity":1}]},
+            "obligations":[{"subject":{"id":"ent-course"},"fulfilment":{"kind":"entitlement"}}],
+            "deliveries":[{"state":"open","positions":[{"id":"course","quantity":1}]}]});
+        assert_eq!(guard(&o, &m, "order", "completed"), None);
+        o["obligations"][0] = json!({"subject":{"id":"course"},"fulfilment":{"kind":"shipment"}});
+        assert_eq!(guard(&o, &m, "order", "completed"), Some("deliveryFirst"));
+    }
+
+    #[test]
     fn goods_and_money_come_back_after_the_order_is_over_too() {
         let m = default_machine();
         let mut o = order("completed", "manual", "paid", "delivered");
         o["money"] = json!({"minor":1000});
         o["payment"]["refundedMinor"] = json!(250);
         o["returns"] = json!([{"id":"w1","state":"received"},{"id":"w2","state":"expected"}]);
-        let w = workflow(&o, &m, 1, &RequestContext::new());
+        let w = workflow(&o, &m, 1, &member("orders.write customers.pii"));
         assert_eq!(w["actions"].as_array().unwrap().len(), 2);
         assert_eq!(action(&w, "return_w2_received").unwrap()["returnId"], "w2");
         assert_eq!(action(&w, "record_refund").unwrap()["amountMinor"], 750);
         // Only its provider pays back what a provider took.
         o["payment"]["provider"] = json!("cards");
-        let w = workflow(&o, &m, 1, &RequestContext::new());
+        let w = workflow(&o, &m, 1, &member("orders.write customers.pii"));
         assert!(action(&w, "record_refund").is_none());
     }
 
@@ -590,7 +656,7 @@ mod tests {
             &order("cancelled", "manual", "pending", "open"),
             &default_machine(),
             3,
-            &RequestContext::new(),
+            &member("orders.write customers.pii"),
         );
         assert_eq!(w["actions"], json!([]));
         assert!(w.get("shipmentSplits").is_none());

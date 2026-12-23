@@ -74,7 +74,7 @@ pub async fn for_update(tx: &mut PgConnection, t: &str) -> Result<(Settings, i64
 
 /// Up to 50 shops after `cursor` whose currency rates refresh automatically, with their settings revision.
 pub async fn auto_refresh(a: &veyndo_core::State, cursor: &str) -> Result<Vec<(String, i64)>> {
-    let rows = sqlx::query!("SELECT tenant,revision FROM commerce_settings WHERE data->'currencies'->>'autoRefresh'='true' AND tenant>$1 ORDER BY tenant LIMIT 50", cursor)
+    let rows = sqlx::query!("SELECT tenant,revision FROM commerce_settings WHERE data->'currencies'->>'autoRefresh'='true' AND public.veyndo_shop_open(tenant) AND tenant>$1 ORDER BY tenant LIMIT 50", cursor)
         .fetch_all(&a.db)
         .await?;
     Ok(rows.into_iter().map(|r| (r.tenant, r.revision)).collect())

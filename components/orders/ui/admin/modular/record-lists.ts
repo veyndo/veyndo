@@ -3,6 +3,11 @@ import {
   minorUnitDigits,
   type ApiRoutePath,
 } from "../../../../../frontend/src/kit/api";
+import {
+  localTime,
+  minorAmount,
+  typedAmount,
+} from "../../../../../frontend/src/shared/money/typed-values";
 
 export type RecordKind =
   | "rentals"
@@ -23,6 +28,9 @@ export const recordStates: Record<RecordKind, string[]> = {
   splits: ["open", "released", "refunded"],
   agreements: ["open", "settled", "cancelled"],
 };
+
+/** Why a rental can need attention, as the server names it. */
+export const rentalRisks = ["overdue", "needed", "not_collected"];
 
 /** The records a promise of an offer line leads to; a promise without records of its own is kept in its agreement. */
 export const kindOfCommitment = (commitment: string): RecordKind =>
@@ -69,6 +77,10 @@ export type RentalRow = Listed & {
   currency: string | null;
   startsAt: number | null;
   dueAt: number | null;
+  /** Why the rental needs attention now; nothing while it runs as agreed. */
+  risk: string | null;
+  /** When the next booking needs the thing that is still out. */
+  neededAt: number | null;
 };
 export type EntitlementRow = Listed & {
   id: string;
@@ -94,12 +106,22 @@ export type PoolRow = Listed & {
   totalCapacity: number;
   unit: string;
 };
+export type RatedPosition = {
+  key: string;
+  unit: string | null;
+  units: number;
+  totalMinor: number;
+};
 export type UsageRow = Listed & {
   subscriptionId: string;
   periodKey: string;
   state: string;
   totalUnits: number;
+  /** The unit of the readings; none when the period counts several. */
   meterUnit: string | null;
+  meters: { source: string; unit: string; units: number }[];
+  /** What each tariff line charged; none before the period is billed. */
+  positions: RatedPosition[] | null;
   /** Whether the agreement states a tariff; without one the period cannot be billed. */
   priced: boolean;
   /** Who closed the period: the shop itself when it was over, or a member. */
@@ -149,6 +171,8 @@ export type RecordPage<Row = Listed> = {
   nextCursor: string | null;
   /** The number of each order of the shop the page names. */
   orderNumbers: Record<string, string | null>;
+  /** The time of the shop in seconds. */
+  now: number;
   create: Offer[];
   withheld: string[];
   payoutProvider?: boolean;
@@ -178,27 +202,6 @@ export const offerRoute = (offer: Offer): ApiRoutePath | undefined =>
 export type EnteredShare = { partyId: string; role: string; amount: string };
 export type Entered = Record<string, string | boolean | EnteredShare[]>;
 
-const plain = (minor: number, digits: number) =>
-  (minor / 10 ** digits).toFixed(digits);
-
-/** An exact amount in the minor unit; more digits than the currency has are refused, not rounded. */
-export function minorAmount(text: string, digits: number): number | undefined {
-  const typed = text.trim().replace(",", ".");
-  if (!/^\d{1,13}(\.\d+)?$/.test(typed)) return;
-  const [whole, fraction = ""] = typed.split(".");
-  if (fraction.length > digits) return;
-  const minor = Number(whole + fraction.padEnd(digits, "0"));
-  return Number.isSafeInteger(minor) ? minor : undefined;
-}
-
-/** The local time of a moment in the form a date and time input takes. */
-function localTime(seconds: number) {
-  const at = new Date(seconds * 1000);
-  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
-
 /** The currency of a money field: its own, or the one entered next to it. */
 export const currencyOf = (field: OfferField, entered: Entered) =>
   field.currency ??
@@ -222,7 +225,7 @@ export function presets(offer: Offer): Entered {
       if (field.entry === "money")
         return [
           field.name,
-          plain(
+          typedAmount(
             Number(value),
             minorUnitDigits(field.currency ?? String(currency?.value ?? "")),
           ),

@@ -5,7 +5,7 @@ import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
 import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkout-i18n";
 import { useState } from "react";
-import { cartSummary } from "../../../../../frontend/src/kit/storefront";
+import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { getContentLocale } from "../../../../../frontend/src/shared/api/shop-api";
 const Summary = cartSummary.Component;
@@ -122,6 +122,11 @@ export default function CheckoutSummary({
         }}
         slot={(name) => (name === "beforeTotals" ? coupons : null)}
       />
+      {cart.paymentTerms && (
+        <p className="checkout-note">
+          {x("payBy", { date: day(locale, cart.paymentTerms.dueDate) })}
+        </p>
+      )}
       <p className="checkout-note" role="status">
         {x(reviewed ? "reviewed" : "quoteHint")}
       </p>

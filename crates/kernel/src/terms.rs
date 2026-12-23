@@ -377,6 +377,9 @@ impl PublishedPrice {
     }
 }
 
+/// A tariff line with the unit and the quantity of its readings.
+type MeasuredLine<'a> = (&'a TermsPosition, &'a UsageTariff, Option<&'a str>, i64);
+
 impl AgreementTerms {
     /// The terms of an agreement committed on `lock` and `valuation`, the stored output of its quote.
     pub fn at_commit(
@@ -662,25 +665,13 @@ impl AgreementTerms {
         }
     }
 
-    /// Price the usage of a period with the agreed tariffs. `rule` must be the agreed price rule, `now` the server's time.
-    pub fn rate(
-        &self,
-        period_key: &str,
-        usage: &[MeteredUsage],
-        rule: &dyn ValuationPort,
-        now: i64,
-    ) -> Result<Vec<RatedPosition>, KernelError> {
-        if rule.port_id().digest != self.price_rule.digest {
-            return Err(KernelError::conflict(format!(
-                "price rule '{}@{}' has another digest than the agreement",
-                self.price_rule.port_id, self.price_rule.version
-            )));
-        }
-        if !self.has_tariff() {
-            return Err(KernelError::conflict(NO_TARIFF));
-        }
-        // What each position measured, in the order of the readings.
-        let mut measured: Vec<(&TermsPosition, &UsageTariff, Option<&str>, i64)> = Vec::new();
+    /// What each tariff line measured, in the order of the readings. A reading belongs to exactly one line; one that fits
+    /// none, or several, is refused with the reason.
+    fn measured<'a>(
+        &'a self,
+        usage: &'a [MeteredUsage],
+    ) -> Result<Vec<MeasuredLine<'a>>, KernelError> {
+        let mut measured: Vec<MeasuredLine<'a>> = Vec::new();
         if usage.is_empty() {
             let (position, tariff) = self.tariff_for(None)?;
             measured.push((position, tariff, None, 0));
@@ -705,7 +696,36 @@ impl AgreementTerms {
                 .checked_add(used.quantity)
                 .ok_or_else(|| KernelError::validation(UNBILLABLE_USAGE))?;
         }
-        measured
+        Ok(measured)
+    }
+
+    /// Whether every reading has the one tariff line that prices it, as [`Self::rate`] will ask when the period closes.
+    /// Terms without a tariff price nothing, so there is nothing to refuse.
+    pub fn check_usage(&self, usage: &[MeteredUsage]) -> Result<(), KernelError> {
+        if !self.has_tariff() || usage.is_empty() {
+            return Ok(());
+        }
+        self.measured(usage).map(|_| ())
+    }
+
+    /// Price the usage of a period with the agreed tariffs. `rule` must be the agreed price rule, `now` the server's time.
+    pub fn rate(
+        &self,
+        period_key: &str,
+        usage: &[MeteredUsage],
+        rule: &dyn ValuationPort,
+        now: i64,
+    ) -> Result<Vec<RatedPosition>, KernelError> {
+        if rule.port_id().digest != self.price_rule.digest {
+            return Err(KernelError::conflict(format!(
+                "price rule '{}@{}' has another digest than the agreement",
+                self.price_rule.port_id, self.price_rule.version
+            )));
+        }
+        if !self.has_tariff() {
+            return Err(KernelError::conflict(NO_TARIFF));
+        }
+        self.measured(usage)?
             .into_iter()
             .map(|(position, tariff, unit, quantity)| {
                 let units = u64::try_from(quantity)

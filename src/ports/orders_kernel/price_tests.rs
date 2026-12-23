@@ -190,6 +190,16 @@ fn each_step_is_due_when_the_order_promises_it() {
     assert_eq!(recorded.len(), due.len() - 1);
     assert!(!recorded.contains_key("capture_payment"));
     assert!(due_rules(&order, &lines, &nodes, Origin::History).is_empty());
+    // A payment term moves the payment to the end of its last day, whenever the agreement is opened.
+    let mut later = order.clone();
+    later["cart"]["paymentTerms"] = json!({"netDays": 30, "dueDate": "2027-01-06"});
+    for origin in [Origin::Checkout, Origin::Recorded] {
+        assert_eq!(
+            due_rules(&later, &lines, &nodes, origin)["capture_payment"],
+            delivered
+        );
+    }
+    assert!(due_rules(&later, &lines, &nodes, Origin::History).is_empty());
 
     // A composition binds one obligation per line, named like the line.
     let composed = |key: &str, kind: LineKind| ObligationNode {

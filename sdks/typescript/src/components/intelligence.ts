@@ -52,6 +52,18 @@ export class IntelligenceApi {
   getAgentScenarioReadiness(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/agent/scenario-readiness", {}, options);
   }
+  /** `GET /api/agent/scenario-years` · permission `assistant.use` */
+  getAgentScenarioYears(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years", {}, options);
+  }
+  /** `GET /api/agent/scenario-years/{id}/comparison` · permission `assistant.use` */
+  getAgentScenarioYearsByIdComparison(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years/{id}/comparison", params, options);
+  }
+  /** `GET /api/agent/scenario-years/{id}/evidence` · permission `assistant.use` */
+  getAgentScenarioYearsByIdEvidence(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years/{id}/evidence", params, options);
+  }
   /** `GET /api/agent/scenarios` · permission `assistant.use` */
   getAgentScenarios(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/agent/scenarios", {}, options);
@@ -156,6 +168,10 @@ export class IntelligenceApi {
   postAgentScenarioBusinesses(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenario-businesses", {}, options);
   }
+  /** `POST /api/agent/scenario-clock` · permission `environments.manage` */
+  postAgentScenarioClock(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-clock", {}, options);
+  }
   /** `POST /api/agent/scenario-probes` · permission `assistant.use` */
   postAgentScenarioProbes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenario-probes", {}, options);
@@ -163,6 +179,10 @@ export class IntelligenceApi {
   /** `POST /api/agent/scenario-stock` · permission `catalog.write` */
   postAgentScenarioStock(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenario-stock", {}, options);
+  }
+  /** `POST /api/agent/scenario-years` · permission `assistant.use` */
+  postAgentScenarioYears(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-years", {}, options);
   }
   /** `POST /api/agent/scenarios` · permission `assistant.use` */
   postAgentScenarios(options?: RequestOptions): Promise<JsonValue> {

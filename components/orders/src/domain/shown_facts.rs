@@ -4,7 +4,7 @@ use super::kernel_steps::{
     BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RECEIVE_RETURN, REFUND_RETURN,
     RESERVE_STOCK, SHIP_PARCEL,
 };
-use super::returns::{WITHDRAWN, credited_minor, settled_parcel};
+use super::returns::{WITHDRAWN, credited_minor, settled_parcel, wholly_withdrawn, without_goods};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document::{lenient, view};
@@ -12,7 +12,16 @@ use veyndo_core::document::{lenient, view};
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Price {
-    minor: i64,
+    minor: Value,
+}
+
+impl Price {
+    /// The amount the document states, as a number or as text; `None` when it states none.
+    fn stated(&self) -> Option<i64> {
+        self.minor
+            .as_i64()
+            .or_else(|| self.minor.as_str()?.parse().ok())
+    }
 }
 
 /// The payment the document knows about: taken by this shop, or by the channel the order came from.
@@ -28,16 +37,11 @@ struct Payment {
 }
 
 impl Payment {
-    /// Captured and refunded amounts; a paid order without amounts was paid in full.
+    /// Captured and refunded amounts; a paid order without amounts was paid in full. A part nobody states is none.
     fn settled(&self, due_minor: i64) -> (i64, i64) {
         let paid = matches!(
             self.state.as_str(),
-            "paid"
-                | "captured"
-                | "partially_captured"
-                | "captured_late"
-                | "partially_refunded"
-                | "refunded"
+            "paid" | "captured" | "captured_late" | "partially_refunded" | "refunded"
         );
         let captured = self
             .captured_minor
@@ -77,6 +81,8 @@ pub struct Shown {
     /// The order ended. A payment that arrives afterwards leaves it in review and is owed back.
     pub ended: bool,
     pub payment_state: String,
+    /// The whole price; `None` for an order without a readable one.
+    pub price_minor: Option<i64>,
     /// The price without what accepted withdrawals took off it before it was paid.
     pub due_minor: i64,
     pub captured_minor: i64,
@@ -106,10 +112,18 @@ impl Shown {
     }
 }
 
-fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
+/// What the parcels show. One that only lists what the order lends, books or grants waits for nothing.
+fn parcels(order: &Value, parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
     let Some(parcels) = parcels else {
         return Vec::new();
     };
+    let idle = without_goods(order);
+    let parcels: Vec<&Parcel> = parcels
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| idle.get(*index) != Some(&true))
+        .map(|(_, parcel)| parcel)
+        .collect();
     if parcels.iter().all(|p| p.state == WITHDRAWN) {
         let nothing = "delivery.nothing_to_ship";
         return vec![(SHIP_PARCEL, nothing), (CONFIRM_DELIVERY, nothing)];
@@ -127,13 +141,20 @@ fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
     done
 }
 
+/// Whether nothing leaves the order any more: it ended, or its whole contract was withdrawn. A withdrawn one still waits
+/// for its goods or its money.
+pub fn over(order: &Value) -> bool {
+    shown(order).ended || wholly_withdrawn(order)
+}
+
 /// Read the facts of an order document.
 pub fn shown(order: &Value) -> Shown {
     let document: Document = view(order);
     let credited_minor = credited_minor(order);
-    let due_minor = document.money.minor.saturating_sub(credited_minor);
+    let price_minor = document.money.stated();
+    let due_minor = price_minor.unwrap_or(0).saturating_sub(credited_minor);
     let (captured_minor, refunded_minor) = document.payment.settled(due_minor);
-    let mut done = parcels(document.deliveries.as_deref());
+    let mut done = parcels(order, document.deliveries.as_deref());
     if captured_minor.max(credited_minor) > 0 && captured_minor >= due_minor {
         done.insert(0, (CAPTURE_PAYMENT, "payment.captured"));
     }
@@ -143,6 +164,7 @@ pub fn shown(order: &Value) -> Shown {
             Some("cancelled" | "canceled" | "expired" | "payment_review")
         ),
         payment_state: document.payment.state,
+        price_minor,
         due_minor,
         captured_minor,
         refunded_minor,
@@ -153,7 +175,7 @@ pub fn shown(order: &Value) -> Shown {
 
 #[cfg(test)]
 mod tests {
-    use super::shown;
+    use super::{over, shown};
     use crate::domain::kernel_steps::{
         BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RESERVE_STOCK, SHIP_PARCEL,
     };
@@ -217,6 +239,40 @@ mod tests {
         part["payment"] = json!({"state": "paid"});
         assert_eq!(shown(&part).captured_minor, 600);
         assert!(shown(&part).settles(CAPTURE_PAYMENT));
+    }
+
+    #[test]
+    fn a_wholly_withdrawn_order_is_over_before_its_money_is_back() {
+        for (state, whole, ended) in [
+            ("placed", true, true),
+            ("placed", false, false),
+            ("cancelled", false, true),
+            ("payment_review", false, true),
+        ] {
+            let order = json!({"state":state,"payment":{"state":"captured"},"returns":[{"id":"w","state":"received","whole":whole}]});
+            assert_eq!(over(&order), ended, "{order}");
+        }
+    }
+
+    #[test]
+    fn a_parcel_that_lists_no_goods_waits_for_nothing() {
+        let mut mixed = json!({"state":"placed","money":{"minor":1000},"payment":{"state":"pending"},
+            "cart":{"lineItems":[{"id":"a","referencedId":"course","quantity":1},{"id":"b","referencedId":"mug","quantity":1}]},
+            "obligations":[{"subject":{"id":"ent-course"},"fulfilment":{"kind":"entitlement"}},
+                {"subject":{"id":"mug"},"fulfilment":{"kind":"shipment"}}],
+            "deliveries":[{"state":"open","positions":[{"id":"course","quantity":1}]},
+                {"state":"withdrawn","positions":[{"id":"mug","quantity":1}]}]});
+        assert_eq!(
+            shown(&mixed).done[0],
+            (SHIP_PARCEL, "delivery.nothing_to_ship")
+        );
+        assert!(shown(&mixed).settles(CONFIRM_DELIVERY));
+        mixed["deliveries"][1]["state"] = json!("open");
+        assert!(!shown(&mixed).settles(SHIP_PARCEL));
+        // An article that is sold as goods as well still leaves.
+        mixed["deliveries"][1]["state"] = json!("withdrawn");
+        mixed["obligations"][1]["subject"]["id"] = json!("course");
+        assert!(!shown(&mixed).settles(SHIP_PARCEL));
     }
 
     #[test]
