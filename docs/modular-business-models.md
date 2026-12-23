@@ -409,8 +409,8 @@ Models can embed other versioned models (`subModels`) with typed parameter bindi
 lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
 stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
 Other kinds, a circle and a part that is not in the composition are refused. An access right that waits is granted as
-`pending`; the merchant activates it once its turn has come. In Studio the order is chosen below the profiles of a new
-offer.
+`pending` and starts by itself once the order is paid (or sold on invoice) and the part before it is fulfilled. In Studio
+the order is chosen below the profiles of a new offer.
 
 When a merchant links a new sub-model or upgrades a provider, open obligations stay pinned to their active contract version in `business_model_agreements`; premature provider retirement is blocked with `409 Conflict` while open obligations remain.
 

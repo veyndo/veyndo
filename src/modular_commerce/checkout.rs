@@ -18,6 +18,7 @@ use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_steps::RESERVE_CAPACITY;
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation};
 use veyndo_orders::ports::{OrderFact, OrderRecord, kernel, mirror_of, order_of};
+use veyndo_orders::service::access;
 use veyndo_orders::store::commerce_models as order_store;
 
 #[derive(Deserialize, Default)]
@@ -110,8 +111,8 @@ async fn hold_windows(
     Ok(windows)
 }
 
-/// The lines of a composed order that wait for another part, by the relations of its model. Access on such a line starts
-/// pending and is activated once its turn has come.
+/// The lines of a composed order that wait for another part, by the relations of its model. Access on such a line is
+/// granted as a promise and starts once its turn has come.
 async fn waiting_lines(
     tx: &mut PgConnection,
     tenant: &str,
@@ -216,6 +217,10 @@ async fn attach_fulfilment_records(
             | FulfilmentKind::MeteredSettlement
             | FulfilmentKind::Extension { .. } => {}
         }
+    }
+    if start.unlocked {
+        // What an access right of this order itself was followed by has its turn now.
+        access::unlock(tx, tenant, order_id).await?;
     }
     Ok(records)
 }

@@ -356,26 +356,40 @@ pub async fn lock_entitlement_state(
     .ok_or_else(|| bad("Unknown entitlement"))
 }
 
-/// Activate the access rights of an order that waited for its payment. A right for a number of days starts with its
-/// activation.
-pub async fn activate_waiting(
+/// The access rights of an order that have not started, locked for the step that follows.
+pub async fn lock_waiting_access(
     tx: &mut PgConnection,
     tenant: &str,
     order_id: &str,
-) -> Result<Vec<StoredEntitlement>> {
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM order_entitlements WHERE tenant=$1 AND order_id=$2 AND state='pending' ORDER BY id FOR UPDATE",
+        tenant,
+        order_id
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// Start an access right that waited. A right for a number of days starts with its activation.
+pub async fn activate_waiting(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<StoredEntitlement> {
     Ok(sqlx::query_as!(
         StoredEntitlement,
         r#"UPDATE order_entitlements
            SET state='active', revision=revision+1,
                valid_until = valid_until + greatest(0, $3::bigint - valid_from),
                valid_from = greatest(valid_from, $3::bigint)
-           WHERE tenant=$1 AND order_id=$2 AND state='pending'
+           WHERE tenant=$1 AND id=$2 AND state='pending'
            RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
         tenant,
-        order_id,
+        id,
         Utc::now().timestamp()
     )
-    .fetch_all(tx)
+    .fetch_one(tx)
     .await?)
 }
 

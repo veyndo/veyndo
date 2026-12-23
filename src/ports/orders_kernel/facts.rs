@@ -13,6 +13,7 @@ use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_kernel::traits::canonical_sha256;
 use veyndo_orders::domain::kernel_steps::{HAND_OVER_RENTAL, LINE_CLAIMED, LineKind, line_of};
 use veyndo_orders::ports::{OrderAttestation, OrderFact, OrderRecord, mirror_of, order_of};
+use veyndo_orders::service::access::take_turns;
 use veyndo_orders::store::commerce_models::project_open_obligations;
 
 pub(crate) type Obligation = (String, ObligationNode);
@@ -415,7 +416,8 @@ struct Written<'a> {
     key: String,
 }
 
-/// Store the evidence and bring the mirror row of the agreement in line with what is still open.
+/// Store the evidence, start the access rights whose turn came with it, and bring the mirror row of the agreement in
+/// line with what is still open.
 async fn write(
     conn: &mut PgConnection,
     tenant: &str,
@@ -428,6 +430,9 @@ async fn write(
     let receipt = PgKernelStore::attest_in_conn(&mut *conn, &written, mode)
         .await
         .map_err(kernel_error)?;
+    if receipt.created && receipt.state == ObligationState::Satisfied {
+        take_turns(&mut *conn, tenant, order_of(agreement)).await?;
+    }
     let open = obligations(&mut *conn, tenant, agreement)
         .await?
         .iter()
