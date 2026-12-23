@@ -430,6 +430,11 @@ def verify_facts(shop):
     check('The review counts the runs of a flow and the bookings at the busiest moment; bookings above the earlier capacity stay')
 
 
+def rpc(headers, method, **params):
+    """The answer of the hosted tools; none where the caller may not use them."""
+    return req('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params}, headers).get('result')
+
+
 def verify_rights(shop):
     """Taking back needs the right to manage environments and the right to write every unit, and shows only what the person may read."""
     sku, stage = shop.product('Bench'), Merging(shop, 'Rights to it')
@@ -453,6 +458,15 @@ def verify_rights(shop):
     look(shop, req(f'/api/releases/{release}', headers=shop.owner)['parent']['id'], 400)
     review = look(shop, release, headers=reader, keep=[f'product:{sku}'])
     assert 'blocked' not in review, review
+    # An agent reads the same, and no tool takes a release back.
+    tools = {tool['name'] for tool in rpc(shop.owner, 'tools/list')['tools']}
+    assert {'merchant.release.list', 'merchant.release.review_take_back'} == {name for name in tools if name.startswith('merchant.release.')}, tools
+    listed = rpc(shop.owner, 'tools/call', name='merchant.release.list', arguments={})['structuredContent']['releases']
+    assert listed == req('/api/environments', headers=shop.owner)['releases'] and listed[0]['id'] == release, listed
+    told = rpc(reader, 'tools/call', name='merchant.release.review_take_back', arguments={'id': release, 'keep': [f'product:{sku}']})
+    assert told['structuredContent'] == review, told
+    refused = rpc(shop.key('environments.read'), 'tools/call', name='merchant.release.review_take_back', arguments={'id': release})
+    assert refused is None or refused.get('isError'), refused
     take(shop, release, 200, reader, seen=review['digest'], keep=[f'product:{sku}'])
     assert changed(before, units(shop)) == {'settings'}
     check('A person who may not write or not read a unit cannot take it back and sees no value of it; without that unit the rest goes back')

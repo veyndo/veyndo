@@ -155,6 +155,18 @@ const words = {
     "Publication possible uniquement avec : {names}",
     "Solo se puede publicar junto con: {names}",
   ],
+  bothStay: [
+    "The live shop changed another part of it meanwhile. Both changes stay.",
+    "Der Live-Shop hat inzwischen einen anderen Teil davon geändert. Beide Änderungen bleiben.",
+    "La boutique en ligne en a modifié une autre partie entre-temps. Les deux modifications restent.",
+    "La tienda en vivo cambió otra parte entretanto. Se conservan ambos cambios.",
+  ],
+  numberTaken: [
+    "The product number {number} already belongs to the product {name} of the live shop.",
+    "Die Produktnummer {number} gehört im Live-Shop schon zum Produkt {name}.",
+    "Le numéro de produit {number} appartient déjà au produit {name} de la boutique en ligne.",
+    "El número de producto {number} ya pertenece al producto {name} de la tienda en vivo.",
+  ],
   selectNeeds: [
     "Select these too",
     "Diese auch auswählen",

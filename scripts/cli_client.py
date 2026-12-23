@@ -197,6 +197,51 @@ cli('sandbox', 'contents', 'no-such-release', code=5)
 recorded = cli_json('sandbox', 'record')
 assert recorded['id'] == sold['id'] and recorded['written'] is False, recorded
 
+# Somebody changed the same product in the live shop: the place waits for an answer, also with --yes. The release goes back
+# in one step, and what was changed after it stays.
+def renamed(tenant, price=None, name=None):
+    path = '/api/merchant/products/' + product_keys[0].removeprefix('product:')
+    product = http(path, token=key, tenant=tenant)
+    product['commerce'].pop('stock')
+    if price:
+        product['commerce']['price'] = price
+    if name:
+        product['translations']['en']['name'] = name
+    request = Request(BASE + path, data=json.dumps(product).encode(), method='PUT',
+                      headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, **({'x-tenant': tenant} if tenant else {})})
+    with urlopen(request, timeout=30):
+        pass
+
+
+def bench():
+    product = http('/api/merchant/products/' + product_keys[0].removeprefix('product:'), token=key)
+    return product['translations']['en']['name'], product['commerce']['price']
+
+
+renamed(sandbox, name='Sandbox bench')
+renamed(None, name='Live bench')
+waits = cli('sandbox', 'release', sandbox, '--key', product_keys[0], '--yes', code=7).stderr
+[place] = [line for line in waits.splitlines() if line.startswith(product_keys[0] + '#')]
+assert '--mine   live shop: Live bench' in waits and '--other  sandbox: Sandbox bench' in waits, waits
+cli('sandbox', 'release', sandbox, '--key', product_keys[0], '--other', place + 'x', '--yes', code=5)
+merged = cli_json('sandbox', 'release', sandbox, '--key', product_keys[0], '--other', place, '--yes')['releases'][0]
+assert bench()[0] == 'Sandbox bench', bench()
+cli('sandbox', 'take-back', merged['id'], code=2)  # no terminal and no --yes: nothing goes back
+renamed(None, price=55)
+looked = cli('sandbox', 'take-back', merged['id'], code=2).stdout
+assert 'comes back beside later changes' in looked, looked
+cli('sandbox', 'take-back', 'no-such-release', '--yes', code=5)
+taken = cli_json('sandbox', 'take-back', merged['id'], '--yes')
+assert taken['takesBack'] == merged['id'] and taken['written'] == [product_keys[0]] and bench() == ('Live bench', 55), (taken, bench())
+cli('sandbox', 'take-back', merged['id'], '--yes', code=7)
+listed = cli('sandbox', 'list').stdout
+assert 'TAKEN BACK' in listed and taken['id'] in listed, listed
+renamed(None, name='Later bench')
+waits = cli('sandbox', 'take-back', taken['id'], '--yes', code=7).stderr
+assert 'as it is now: Later bench' in waits and 'before the release: Sandbox bench' in waits, waits
+again = cli_json('sandbox', 'take-back', taken['id'], '--other', product_keys[0], '--yes')
+assert again['takesBack'] == taken['id'] and bench() == ('Sandbox bench', 55), (again, bench())
+
 # Apps: scaffold from a Studio pattern, validate offline and on the server, deploy into a sandbox.
 assert {t['name'] for t in cli_json('app', 'new')['templates']} == {'advisor', 'returns', 'erp', 'edi', 'furniture'}
 app_id = f'cli_advisor_{suffix}'[:60]

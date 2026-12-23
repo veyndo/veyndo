@@ -192,6 +192,7 @@
     "merchant.product": "catalog",
     "merchant.project.": "host",
     "merchant.receipt": "orders",
+    "merchant.release.": "studio",
     "merchant.reports.": "studio",
     "merchant.run.": "intelligence",
     "merchant.scenario.": "intelligence",

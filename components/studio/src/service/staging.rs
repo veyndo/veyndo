@@ -5,11 +5,13 @@ use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use veyndo_core::document::{merge, view};
 use veyndo_core::store::environments::{owned_stage as owned_on, parent};
 use veyndo_core::{RequestContext, Result, State, bad, hash};
 use veyndo_identity::merchant;
 use veyndo_orders::store::company::lock as lock_company;
+use veyndo_shop::store::languages;
 mod clone;
 mod final_config;
 mod manifest;
@@ -120,6 +122,38 @@ pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
         })
         .collect())
 }
+/// What a person needs beside the units of a shop to read them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Reading {
+    main_locale: Option<String>,
+    /// The currency of prices that name none.
+    currency: String,
+    /// The locales by the ids texts are stored under.
+    languages: BTreeMap<String, String>,
+}
+async fn reading(tx: &mut snapshot::Tx<'_>, shop: &Value) -> Result<Reading> {
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct Terms {
+        main_locale: Option<String>,
+        currencies: Prices,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct Prices {
+        pricing_currency: Option<String>,
+    }
+    let terms: Terms = shop.get("settings").map(view).unwrap_or_default();
+    Ok(Reading {
+        main_locale: terms.main_locale,
+        currency: terms
+            .currencies
+            .pricing_currency
+            .unwrap_or_else(|| "EUR".into()),
+        languages: languages::registered(tx).await?,
+    })
+}
 /// The readable changes of a sandbox against its baseline, with live conflicts.
 pub async fn diff(
     host: &impl crate::ports::ReleaseHost,
@@ -170,9 +204,12 @@ pub async fn diff(
         }
         changes.push(change);
     }
-    Ok(Json(
-        json!({"environment":id,"limit":LIMIT,"mainLocale":current.get("settings").and_then(|settings| settings.get("mainLocale")),"changes":changes,"excluded":["inventory","customers","orders","agreements","bookings","payments","credentials","observations","b2b-employees","b2b-spending","b2b-approvals","b2b-quotes","b2b-lists"]}),
-    ))
+    let mut found = json!(reading(&mut tx, &current).await?);
+    merge(
+        &mut found,
+        json!({"environment":id,"limit":LIMIT,"changes":changes,"excluded":["inventory","customers","orders","agreements","bookings","payments","credentials","observations","b2b-employees","b2b-spending","b2b-approvals","b2b-quotes","b2b-lists"]}),
+    )?;
+    Ok(Json(found))
 }
 
 #[cfg(test)]

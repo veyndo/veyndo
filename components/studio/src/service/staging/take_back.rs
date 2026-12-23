@@ -3,7 +3,7 @@ use super::manifest::{self, Recorded};
 use super::meet::moved;
 use super::release::{actor, admit_channels, admit_numbers, lock_units, write};
 use super::snapshot::{Tx, live_asset_urls, snapshot};
-use super::{Baseline, live, origins, products};
+use super::{Baseline, Reading, live, origins, products, reading};
 use crate::domain::staging_access as access;
 use crate::ports::{ReleaseHost, ReleasePath, Source};
 use crate::store::staging_documents::limit_waiting;
@@ -454,7 +454,7 @@ async fn still_sold<H: ReleaseHost>(
     for (model, needs) in host.sold_with(tx, t, &plan.values).await? {
         if let Some(product) = leaving.iter().find(|key| needs.contains(**key)) {
             return Err(Error::conflict_at(
-                &child("/release/unit", product),
+                &child("/release/needed", product),
                 format!(
                     "Business model {model} is on sale and needs this product; leave the product as it is"
                 ),
@@ -567,7 +567,8 @@ struct Looked<'a> {
     inputs: &'a [String],
     sells: Value,
     written: usize,
-    main_locale: Option<&'a Value>,
+    #[serde(flatten)]
+    reading: Reading,
     /// Why it cannot go back as it stands.
     #[serde(skip_serializing_if = "Option::is_none")]
     blocked: Option<Value>,
@@ -637,6 +638,7 @@ async fn look<H: ReleaseHost>(
     let opened = open(host, &mut tx, t, past, ask).await?;
     let Opened { past, own, plan } = &opened;
     let mut found = facts::read(host, &mut tx, t, &opened).await?;
+    let reading = reading(&mut tx, own).await?;
     let mut units = Vec::with_capacity(plan.steps.len());
     for step in &plan.steps {
         let key = &step.key;
@@ -674,9 +676,7 @@ async fn look<H: ReleaseHost>(
         inputs: &past.inputs,
         sells: facts::sales(host, own, &plan.values)?,
         written: plan.changed().len(),
-        main_locale: own
-            .get("settings")
-            .and_then(|settings| settings.get("mainLocale")),
+        reading,
         blocked: refusal.as_ref().map(blocked),
     });
     tx.rollback().await?;
@@ -693,6 +693,7 @@ fn blocked(refusal: &Error) -> Value {
     };
     let unit = [
         "/release/unit/",
+        "/release/needed/",
         "/release/takeback/",
         "/release/number/",
         "/release/file/",
