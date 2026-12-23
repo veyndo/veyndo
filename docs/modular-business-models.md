@@ -306,7 +306,7 @@ The settings of the shop name the version of a model that is on sale (*Models yo
 
 An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
 
-A composition is bought as a whole and on its own. What counts is the cart that a change results in, so the order in which articles and offers come makes no difference, and neither does the way they take: shop, company order, quick order, reorder, assisted order, point of sale, GraphQL, MCP, UCP or ACP. A change that would put something beside such an offer is refused with the same sentence everywhere, and the cart keeps what it held. The lines of the offer may arrive one after the other; an order needs all of them. Lines can be taken out and quantities lowered at any time, also after the offer has changed. For a choice that does not fit, the shop offers the buyer a second order: it gets a cart of its own, and the first one waits until the buyer returns to it.
+A composition is bought as a whole and on its own. What counts is the cart that a change results in, so the order in which articles and offers come makes no difference, and neither does the way they take: shop, company order, quick order, reorder, assisted order, point of sale, GraphQL, MCP, UCP or ACP. A change that would put something beside such an offer is refused with the same sentence everywhere, and the cart keeps what it held. The lines of the offer may arrive one after the other; an order needs all of them. Lines can be taken out and quantities lowered at any time, also after the offer has changed. For a choice that does not fit, the shop offers the buyer a second order: it gets a cart of its own, and the first one waits until the buyer returns to it. Both belong to the same buyer: a second order for a company is one for that company as well, a sign-in puts both in the account, and after a sign-out neither can be opened again.
 
 | What happens | Effect |
 | --- | --- |
@@ -317,7 +317,7 @@ A composition is bought as a whole and on its own. What counts is the cart that 
 
 #### The name of an offer
 
-An offer has a name and a short description in each content language of the shop. Write them when you compose a model or later under **Offers** in Studio; in the API and for agents they are `translations`: `{"de-DE": {"name": "Werkstatttag", "description": "Ein Tag an der Werkbank"}}`. A language that states nothing uses the text of the main language, and an empty description stays empty. A name in another language needs one in the main language as well. E-mail addresses and telephone numbers are refused, because the texts of an offer are public and stay in its history.
+An offer has a name and a short description in each content language of the shop. Write them when you compose a model or later under **Offers** in Studio; in the API and for agents they are `translations`: `{"de-DE": {"name": "Werkstatttag", "description": "Ein Tag an der Werkbank"}}`. A language that states nothing uses the text of the main language, and an empty description stays empty. A name in another language needs one in the main language as well. The texts of an offer are public and stay in its history, so keep data about people out of them. A text with an e-mail address and one that is only a telephone number are refused.
 
 The texts belong to the offer, not to the model. A published model version and its digest stay as they are, whatever its offer is called. Another name is the next version of the offer, like another price: open carts ask the buyer to add the offer again. The next version of a composition keeps the name until you change it. The texts travel with the offer into a sandbox, a release, its manifest and a move to another installation.
 
@@ -456,7 +456,8 @@ Models can embed other versioned models (`subModels`) with typed parameter bindi
 
 `relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
 lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
-stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
+stored with the model, and the reviewed digest covers them. A composition that is used as a part of another one keeps its
+own order there. `parallel` states that two parts do not wait for each other.
 It excludes a dependency between the same two parts, in either direction and also over other parts. The refusal names the
 two parts and the path: `contradictory relations on (physical-goods, digital-access): parallel conflicts with the
 dependency physical-goods -> rental -> digital-access`. Other kinds, a circle and a part that is not in the composition are

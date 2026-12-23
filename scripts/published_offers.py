@@ -417,6 +417,8 @@ def texts_refused(parts):
             ({'en': {'name': 'x' * 201}}, 'up to 200 characters'), ({'de': {'name': 'Werkstatttag'}}, 'main language'),
             ({'en': {'name': 'Ask anna@example.test'}}, 'no e-mail address'), ({'en': {'name': 'Day', 'description': '+49 30 1234567'}}, 'no telephone number')):
         refused(400, lambda said, says=says: says in said, path, {**body, 'translations': texts}, AH)
+    long = {'en': {'name': 'ä' * 200, 'description': 'é' * 4000}}
+    assert call(path, {**body, 'translations': long}, AH)['offerName'] == long['en']['name'], 'a letter is one character in every language'
     reviewed = call(path, {**body, 'translations': TEXTS}, AH)
     assert reviewed['offerName'] == 'Workshop day', reviewed
     final = {key: value for key, value in body.items() if key != 'previewOnly'} | {'reviewedDigest': reviewed['reviewedDigest']}

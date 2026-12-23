@@ -40,15 +40,19 @@ pub fn pick<'a>(
     })
 }
 
-/// Translated names and descriptions may only use enabled languages and stay within their bounds.
+/// Translated names and descriptions may only use enabled languages and stay within their bounds, counted in characters as the editors count them.
 pub fn validate_texts(values: &HashMap<String, Text>, enabled: &[String]) -> Result<()> {
+    let longer = |text: &Option<String>, most: usize| {
+        text.as_ref()
+            .is_some_and(|text| text.chars().count() > most)
+    };
     if values.len() > 100
         || values.iter().any(|(l, t)| {
             !enabled
                 .iter()
                 .any(|x| x == l || x.split('-').next() == Some(l.as_str()))
-                || t.name.as_ref().is_some_and(|v| v.len() > 200)
-                || t.description.as_ref().is_some_and(|v| v.len() > 4000)
+                || longer(&t.name, 200)
+                || longer(&t.description, 4000)
         })
     {
         return Err(bad("Invalid translated method text"));
@@ -65,6 +69,19 @@ mod tests {
         Text {
             name: name.map(str::to_owned),
             description: description.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn a_text_is_as_long_as_its_characters_in_every_language() {
+        let admits = |name: String, description: String| {
+            let texts = HashMap::from([("de".to_owned(), text(Some(&name), Some(&description)))]);
+            validate_texts(&texts, &["de-DE".to_owned()]).is_ok()
+        };
+        for letter in ["a", "ü", "日"] {
+            assert!(admits(letter.repeat(200), letter.repeat(4000)), "{letter}");
+            assert!(!admits(letter.repeat(201), String::new()), "{letter}");
+            assert!(!admits(String::new(), letter.repeat(4001)), "{letter}");
         }
     }
 
