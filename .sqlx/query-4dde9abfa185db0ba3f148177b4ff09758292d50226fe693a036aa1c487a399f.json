@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT unit AS \"unit!\", amount_minor AS \"amount_minor!\" FROM public.kernel_mandate_spend\n            WHERE tenant = $1 AND mandate_id = $2 AND reference = $3 AND returns_id IS NULL\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "amount_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "4dde9abfa185db0ba3f148177b4ff09758292d50226fe693a036aa1c487a399f"
+}

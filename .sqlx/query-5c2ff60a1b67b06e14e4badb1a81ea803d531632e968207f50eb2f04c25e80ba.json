@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT public.customers_keep_link_limit(l, l.status='active') FROM agent_links l WHERE l.tenant=$1 AND l.id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "customers_keep_link_limit",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5c2ff60a1b67b06e14e4badb1a81ea803d531632e968207f50eb2f04c25e80ba"
+}

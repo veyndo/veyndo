@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_mandate_spend (\n                tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor\n            )\n            VALUES ($1, $2, $3, $3, $4, $5, 'order:' || $6::text, $7, $8)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c7582b095ccd97d75e14983e1de4d35c1b7a44dc0b6b5f1aa01b6c1ae9f1023c"
+}

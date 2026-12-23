@@ -399,7 +399,7 @@
         }
       ]
     },
-    "contractHash": "c40ee45f287b556ca3c1bb33266118288a40b9a626b42f939e5a139434444994",
+    "contractHash": "18546244f2d71ab652d29712496bc7ea7464e3341fd6c0fba99c249958066278",
     "events": [
       "b2b.approval_decided.v1.json",
       "b2b.approval_requested.v1.json",
@@ -415,7 +415,8 @@
     "id": "procurement.approval",
     "migrations": [
       "components/b2b/migrations/0001-baseline.sql",
-      "components/b2b/migrations/0039-economic-defaults.sql"
+      "components/b2b/migrations/0039-economic-defaults.sql",
+      "components/b2b/migrations/0046-unit-budgets.sql"
     ],
     "operations": {
       "b2b.approval.decide": {
@@ -710,7 +711,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "b41973f732ce9057d52a1d62f6d17f86895ed5e4dc87b415086c5d4050bb6e12",
+    "sourceHash": "1b8e61462faa087af9bc284c84d182b3b0c9bfa52d76363392a5fbe286d6ba8f",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1395,7 +1396,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "0726038c9cf15f67010946a78e7eaf1b16ea5e8f416dd4fbb813c0568b985fe0",
+    "contractHash": "bbd845e4ee680ef54c5bbe57554ff58beb8cf372601911be9e3657477d0cec3f",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1417,12 +1418,13 @@
       "components/core/migrations/0033-agreements-by-model.sql",
       "components/core/migrations/0036-agreement-names-and-terms-history.sql",
       "components/core/migrations/0038-shop-moves.sql",
-      "components/core/migrations/0039-economic-time.sql"
+      "components/core/migrations/0039-economic-time.sql",
+      "components/core/migrations/0046-purchase-limits.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8b5722f199e1f2c669e44179749bb7c3a6a86221a2c7dd547ccf5c7f0d2220c7",
+    "sourceHash": "2e89442fa2be3353f91d5aee49f9c0607467edf1b3a1947ee061bf99356feff4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1517,7 +1519,7 @@
         }
       ]
     },
-    "contractHash": "6d8b099e271b95e0ca281b5775fd50c38c142f259ff39d2a432afd0a71b6df0c",
+    "contractHash": "0295a9d399181e31c9a709b07362af758ddd68ec18d5ca05155b4e10a7ee6c75",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1533,7 +1535,8 @@
       "components/customers/migrations/0001-baseline.sql",
       "components/customers/migrations/0006-customer-search.sql",
       "components/customers/migrations/0011-agent-links.sql",
-      "components/customers/migrations/0013-custom-fields.sql"
+      "components/customers/migrations/0013-custom-fields.sql",
+      "components/customers/migrations/0046-agent-link-limits.sql"
     ],
     "operations": {
       "account.orders": {
@@ -1697,7 +1700,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "6da60fbc98c7e1c6622020b25b25480a7bb2719d21ac6a794d05910fb528c5c4",
+    "sourceHash": "45681e62e8fb4f7e179a87441245ab190618e647d98a953b1403981ff976343b",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2044,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "e5c481d3e8d90ff278c60c33063095d217d294b98d2d67c207e2ebf02b29c21d",
+    "sourceHash": "ce6a7b7305775b255572d150478ab5f0c836962bbadd1b6b577ea93db3e47267",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4779,7 +4782,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "5613c2cbadeb0e3efec427a7ba1b3531bbf94dfca2e103800f92a438899a7c8a",
+    "sourceHash": "93678f9d8aecae2b5be407d442d4541647ba10449791c456bc89c49eff7e13dd",
     "studio": [],
     "surfaces": [],
     "tables": [],

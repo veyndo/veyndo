@@ -1903,13 +1903,13 @@
     },
     "components/b2b/src/store/organization.rs": {
       "status": "unproved",
-      "sha256": "fabe203132dbac3c3d98f4714385cae37fc48a62a6252d1db400f7442a6bda9f",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "90caecbd7f8f36a75882bc37c37270aae16de89dfbabe85bbaf7ca63a65a65d0",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
-      "sha256": "00df19e3298e19da935da65a5b9f1825a0612a94a3b74f488ae6e13be73290bd",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "35e10be4ff2658e150c5c417f873c83c4aceac2ba6bb7afc990509b284db41ff",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
@@ -3106,6 +3106,11 @@
       "sha256": "72e34b6bfadc1ad946bdd256a98433e6cb94b63fcd21587a1e66c0905c4bd702",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/core/src/store/purchase_limits.rs": {
+      "status": "unproved",
+      "sha256": "72febf3e90dce2925125fc956419baec23c79d303665f69c2da769ee1ce1d22f",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
+    },
     "components/core/src/store/rate_limits.rs": {
       "status": "unproved",
       "sha256": "92fbf21048959d012f8c0c5d1ec445a156861853211fff23ebbf42cab595f375",
@@ -3148,8 +3153,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "0cf126b4ec3578e1274cb5ac9cab2487d6f02ad03b873a3e61501ebf6aca8234",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c99907992434a49895ccf3e6afd614ea9ad1ee6d4022922328df2597aca0bb48",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -3168,8 +3173,8 @@
     },
     "components/customers/src/domain/agent_links.rs": {
       "status": "unproved",
-      "sha256": "40adb425d8b0bf7588845341a69d53343f7b798cafec520f0cacf4a85d0a95a9",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "86f8743f13e946818aa1dff0ed5dfac74361414cb7483bc479083cf7b4d59df9",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/customers/src/domain/profile.rs": {
       "status": "unproved",
@@ -3198,8 +3203,8 @@
     },
     "components/customers/src/http/agent_links.rs": {
       "status": "unproved",
-      "sha256": "9255faa0c39e505bb40e7547fde8dd4f128c05a434f67b4a420eedaba29799db",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d8b50581ad4b26713ec0b8031a3e6d707fe42bbe7d815da3e06180a77b3bc78f",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/customers/src/http/browser.rs": {
       "status": "unproved",
@@ -3243,8 +3248,8 @@
     },
     "components/customers/src/service/agent_links.rs": {
       "status": "unproved",
-      "sha256": "c19e9ff799c3cfed0aada0070c6a89e697f4fe939a3c7cca434f800d435575c9",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "19b651d6df5f50b3bc1803356715f25276f9ab329309bbc70e72f69785fcfa6b",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/customers/src/service/directory.rs": {
       "status": "unproved",
@@ -3283,8 +3288,8 @@
     },
     "components/customers/src/store/agent_links.rs": {
       "status": "unproved",
-      "sha256": "e305f2a784217e49b66da06a9eedd0eeebb6e09e165a08628e241bb3cda2fcba",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "230ae16977ac793b10bc455df2d7096d855aa39ce2cef0d0bf079f6b43e58397",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/customers/src/store/app_references.rs": {
       "status": "unproved",
@@ -7318,8 +7323,8 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "68ae879089f64b19047acc6189a21870079401b4b4fc83d9699db92905134336",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "b13c4fcccc6984fbe4caa419776007dd4b72c33c9764111fd0e5784573aa571e",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
@@ -7538,8 +7543,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "e3ecce5f78640ca955953d703da184172970fea2a2596ff4188ef89da1c6b4c5",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "04bfe1f09e4159285e853fd3f89e4a0ca600c16e15b486b358f96f70f90cf2eb",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7558,8 +7563,8 @@
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
-      "sha256": "b37360a75f050dc49091c2a5245c104eb00002b911ef764a97a39cf588241c8d",
-      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
+      "sha256": "08b72d71d5a59c34014bc1639047f8362b067cfebdaf07be220b1bc71ed82119",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/references.rs": {
       "status": "unproved",
@@ -7593,8 +7598,8 @@
     },
     "crates/kernel/src/store/authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "35d968d808f904a2a2e249137a5cc19d85d45f6200abc4311247be9976399fee",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "a955b01c42bc6a41d9f667587acf37fae61ee354c2bf7aaf78e902a7ede35eff",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/store/deadlines.rs": {
       "status": "unproved",
@@ -7603,18 +7608,23 @@
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "0f0dbf544eb8cbcf3e6d54a0a95a54e0a55f52fecf262e35a101c84c97aff368",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "68f1033421b7de766353bd0c666a95800aec3e2ef48300146ea5cf0b8bdf9904",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
       "sha256": "8befd94a418560b950baebb1045216720d23da7e87ea2e0e393f8728b313155e",
       "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
+    "crates/kernel/src/store/limits.rs": {
+      "status": "unproved",
+      "sha256": "0c235acdba5e317d3fb142517032437feb13d33725aed4f2a89978d2d35679e9",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
+    },
     "crates/kernel/src/store/mandates.rs": {
       "status": "unproved",
-      "sha256": "98bc66e7020af94dfbb274a354a39a5267669f89ee4d3f40865280547268e576",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "30b6fcade2e7ce67745235e168fe2757e89dadd89df665ad82b34785c9b122c9",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
@@ -7628,8 +7638,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "000cf3d0ab1cdf9207e8fa86f44acaed575899991c4506982ad026d6aa51bdb6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e123aefd8a211b3da7818baf0fb2352e7671f9202691eaeae0f0563baf924e87",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/store/party_names.rs": {
       "status": "unproved",
@@ -7643,8 +7653,8 @@
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
-      "sha256": "d36f9ff776bab4b19d4a23aa44d09f0eca2cbf54bfd89c5a1347603ebf5a4541",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "c0bf155dae6caf581eff14c4a6e61432119cd5ed1d58191c95bf7558b1586e15",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/store/stock.rs": {
       "status": "unproved",
@@ -7658,8 +7668,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "ec95998094d973c84ea7785501885cabad68933efed390b09412268611d2866b",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "15f1026a0f2c376c03925ccbedf3a1ffa7869a30baff1d0cf06f88a0f9639c12",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7743,8 +7753,8 @@
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
-      "sha256": "ce17615dba963cdb0dcd12b6f4f8e5b247cd6a615db2ae15ec09b80936ac763e",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "ac0a2f98695f7823ec628ae0ebf1e17c9af937e139a686621d0f965265a5844d",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/tests/pg_deadlines.rs": {
       "status": "unproved",
@@ -7753,13 +7763,13 @@
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "b9ffd8865c45ee33f7e85ee9875888d4fad0a90c4f29120e52c8a82845369916",
-      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
+      "sha256": "a3d761a639202b5b8e44dff566bf372cd5a86efe6943067a998761c3dadaf51a",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "40994fab035afadc00241937f0f34f8874efa4dd1427f9386a5438c87dfae040",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "46aa8087b98ccf3cd0e82d9a652696f6f8aba86c1049177486993170cd201d74",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
@@ -9798,8 +9808,8 @@
     },
     "src/agent_gateway/mod.rs": {
       "status": "unproved",
-      "sha256": "06d110ac9c7a55f33b7bec1fd3bf361ceb89dd120e0c2ad3b5c81bcb76625c32",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "22e1989b0f2db22df83eac5a5527f5bea7ac1d588a562adfa9d353237c9ed3da",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/agent_gateway/oauth.rs": {
       "status": "unproved",
@@ -9808,8 +9818,8 @@
     },
     "src/agent_gateway/tools.rs": {
       "status": "unproved",
-      "sha256": "70265b9c3e70a0cba89ded03723d7098e2ce010f0b7f7033ea6f1bf4a421492e",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "25f8981f127ffde05ffe1d14a959460d0ac141fa39dfbdabcc9782b14dcbf210",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, a linked agent gives no approval for a colleague, and migration 0046 only expands the schema"
     },
     "src/agent_host.rs": {
       "status": "unproved",
@@ -11378,8 +11388,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "9593307cc4ec451c1964ce313b205663be69149b8d8ad2ff73414eec5807f754",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "a7e74794a8a4a9a960869a5705f537574062c965aff007fb1cc407849bec2c6f",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11438,8 +11448,8 @@
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
-      "sha256": "187676ecca7723c25831d4b3337f9e2a5209dda1faa5e62b3e748ba01a7217fd",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "0930251fbdceb2eaab0287e7147f62b5e4ead969b020f4f977e087e994962c08",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -11538,8 +11548,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "de11fadd0221bafb4b31728022b231982f6c842afe74a2b5f3cdc9e1ecb08ee1",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "888650f5a983d2ff6b9f2a634ac9c691ee61a5819851204fd75d33a17c076ddc",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11998,8 +12008,8 @@
     },
     "src/ports/goals.rs": {
       "status": "unproved",
-      "sha256": "d440ac8ca38a27a6e8c3107bb845358548e7f56da28f64c4b2229790d8e5eb6b",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "d310c08359b9aaa6790ccacf6533d27e85cef8daaeeb754b7c4eb347e32a0fd0",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -12068,8 +12078,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "1c4d699ec24e9c759f8e7e945d677f29f20066a0ff1899f0579d7b232f5f939b",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "6bf21bb24acfee83d75210ffcf6dd2afc7bc6063d8181e54d3469ef3084886eb",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -12088,8 +12098,8 @@
     },
     "src/ports/purchase_payments.rs": {
       "status": "unproved",
-      "sha256": "705e28a88fff3d4d399976ff9d4055c11d7891dc1f51bb49914c0abe79208f62",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "e8db2c89f10f6729c89c29f605c7c5a00344ff834f18679bf6902a498b285802",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "src/ports/shipping.rs": {
       "status": "unproved",
@@ -12508,8 +12518,8 @@
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "Cargo.lock": {
-      "sha256": "62c2fd7142b9d2fc3efb7e7731c14a27c2b519f5615e14647856e8d6dae4be21",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "cfbd83b96de02b9629fa4b44dea646b55890a85d54e79e004984c9901bb9cacd",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "Cargo.toml": {
       "sha256": "abab45f5a399b1e099d905899929d9f144ebd7a4cc17caff34cdd48a1b0e4bd2",
@@ -12558,6 +12568,10 @@
     "components/b2b/migrations/0039-economic-defaults.sql": {
       "sha256": "6af5913fd4531afc6d44a05637aef4647cf9fd7defb988810bd40171fe1d1bee",
       "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+    },
+    "components/b2b/migrations/0046-unit-budgets.sql": {
+      "sha256": "877af686a5937e6e4600272dc9c42c1d8a269c5f975e01d645c84bacf25e2ed5",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/catalog/migrations/0001-baseline.sql": {
       "sha256": "7b1f1d7cf8a957082f7d8cb8e8ba868b437103f40a2b120e6f83345813cea786",
@@ -12691,6 +12705,10 @@
       "sha256": "81ed0956c60decd15f923b551621c197459e9f821b42212472042cda112dbbbc",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
+    "components/core/migrations/0046-purchase-limits.sql": {
+      "sha256": "b080fed06c33db08e35641778fb9ac83662addd8ef0b991e0672816dec4ad9d4",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12706,6 +12724,10 @@
     "components/customers/migrations/0013-custom-fields.sql": {
       "sha256": "a10e9826dedb3625a433bec1b695d9701296fce13b93de38d63e4423c5a6ea6e",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
+    "components/customers/migrations/0046-agent-link-limits.sql": {
+      "sha256": "2678878d34ccbb1a81f2cfbef173572fbc9336bede20c2c45d616ea67aa23868",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -13144,8 +13166,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "9a9ac24af0178220708acd70fa05f319face324525099297b5d171121fb814e8",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "0f68fa7469aa99ab431f743d32d465db6f3063f26c9d23d5d87e7c2f859ef81b",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, and migration 0046 only expands the schema"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13384,8 +13406,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "552047c5ad53e9834b81a27d3209df13d5eaf50e91936e2adc8129cae034c37b",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "dd4880b851719bc554173eea7f2ef496f225188587dd91e2add7e31014ed7d4d",
+      "review": "Agent review of the limits for purchases: the limit of a personal agent and the budget of a purchasing unit are mandates with a period, b2b_budget_admissible and mandate_budget_admissible still decide and read what kernel_mandate_bound counts, an ended order gives back once, a linked agent gives no approval for a colleague, and migration 0046 only expands the schema"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

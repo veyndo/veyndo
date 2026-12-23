@@ -1183,6 +1183,9 @@ ALTER TABLE ONLY public.kernel_mandate_spend
 ALTER TABLE ONLY public.kernel_mandate_spend
     ADD CONSTRAINT kernel_mandate_spend_reference_uniq UNIQUE (tenant, mandate_id, verb, reference);
 
+ALTER TABLE ONLY public.kernel_mandate_spend
+    ADD CONSTRAINT kernel_mandate_spend_returns_fk FOREIGN KEY (tenant, returns_id) REFERENCES public.kernel_mandate_spend(tenant, id) DEFERRABLE;
+
 ALTER TABLE ONLY public.kernel_mandate_spend FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.kernel_mandates
@@ -3217,6 +3220,48 @@ BEGIN
  RETURN NEW;
 END $_$;
 
+CREATE FUNCTION public.b2b_adopt_allocation() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    name text := 'company-unit:' || NEW.unit_id;
+BEGIN
+ IF NEW.released THEN
+  PERFORM public.kernel_adopt_return(NEW.tenant, name, NEW.order_id);
+ ELSIF TG_OP = 'INSERT' THEN
+  IF NOT EXISTS (SELECT 1 FROM public.kernel_mandates m WHERE m.tenant = NEW.tenant AND m.id = name) THEN
+   PERFORM public.b2b_keep_unit_limit(u) FROM public.b2b_units u WHERE u.tenant = NEW.tenant AND u.id = NEW.unit_id;
+  END IF;
+  PERFORM public.kernel_adopt_purchase(NEW.tenant, name, NEW.order_id, 'order:' || NEW.order_id, NEW.currency, NEW.amount_minor, public.economic_now());
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.b2b_keep_unit_limit(unit public.b2b_units) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    staff text := NULLIF(current_setting('veyndo.actor', true), '');
+    period text := COALESCE(unit.data->>'budgetPeriod', 'month');
+BEGIN
+ IF public.kernel_keep_limit(unit.tenant, 'company-unit:' || unit.id, 'company_unit', ARRAY['place_order'],
+  (unit.data->>'approvalAboveMinor')::bigint, NULL, (unit.data->>'budgetMinor')::bigint, unit.data->>'currency', period,
+  COALESCE((unit.data->>'active')::boolean, false), CASE WHEN staff !~ '[:@]' THEN 'principal:' || staff END) THEN
+  PERFORM public.kernel_adopt_purchase(b.tenant, 'company-unit:' || b.unit_id, b.order_id, 'order:' || b.order_id, b.currency, b.amount_minor,
+   CASE WHEN date_trunc(period, o.created_at AT TIME ZONE 'UTC')::date = b.period_start THEN o.created_at ELSE b.period_start::timestamp AT TIME ZONE 'UTC' END)
+  FROM public.b2b_budget_allocations b JOIN public.orders o ON o.tenant = b.tenant AND o.id = b.order_id
+  WHERE b.tenant = unit.tenant AND b.unit_id = unit.id AND NOT b.released;
+ END IF;
+END $$;
+
+CREATE FUNCTION public.b2b_unit_changed() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ PERFORM public.b2b_keep_unit_limit(NEW);
+ RETURN NULL;
+END $$;
+
 CREATE FUNCTION public.capture_entity_history() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -3431,6 +3476,55 @@ END $$;
 CREATE FUNCTION public.cognitive_vector_digest() RETURNS trigger
     LANGUAGE plpgsql
     AS $$ BEGIN NEW.vector_digest=md5(NEW.embedding::text); RETURN NEW; END $$;
+
+CREATE FUNCTION public.customers_adopt_link_purchase() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    name text := 'agent-link:' || NEW.link_id;
+BEGIN
+ IF NEW.status IN ('reserved', 'placed') THEN
+  IF NOT EXISTS (SELECT 1 FROM public.kernel_mandates m WHERE m.tenant = NEW.tenant AND m.id = name) THEN
+   PERFORM public.customers_keep_link_limit(l, l.status = 'active') FROM public.agent_links l WHERE l.tenant = NEW.tenant AND l.id = NEW.link_id;
+  END IF;
+  PERFORM public.kernel_adopt_purchase(NEW.tenant, name, NEW.id, COALESCE('order:' || NEW.order_id, 'purchase:' || NEW.id),
+   NEW.currency, NEW.amount_minor, public.economic_now());
+ ELSIF NEW.status = 'released' THEN
+  PERFORM public.kernel_adopt_return(NEW.tenant, name, NEW.id);
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.customers_keep_link_limit(link public.agent_links, p_active boolean) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    staff text := NULLIF(current_setting('veyndo.actor', true), '');
+BEGIN
+ IF link.status = 'requested' THEN
+  RETURN;
+ END IF;
+ IF public.kernel_keep_limit(link.tenant, 'agent-link:' || link.id, 'personal_agent',
+  CASE WHEN link.approval_mode = 'never' THEN ARRAY['place_order'] ELSE ARRAY['exceed_limit', 'place_order'] END,
+  CASE WHEN link.approval_mode = 'always' THEN 0 END, link.order_limit_minor, link.period_limit_minor, link.currency, link.period, p_active,
+  'principal:' || CASE WHEN staff ~ '[:@]' THEN link.customer_id ELSE COALESCE(staff, link.customer_id) END) THEN
+  PERFORM public.kernel_adopt_purchase(p.tenant, 'agent-link:' || p.link_id, p.id, COALESCE('order:' || p.order_id, 'purchase:' || p.id),
+   p.currency, p.amount_minor, p.created_at)
+  FROM public.agent_link_purchases p WHERE p.tenant = link.tenant AND p.link_id = link.id AND p.status IN ('reserved', 'placed');
+ END IF;
+END $$;
+
+CREATE FUNCTION public.customers_link_changed() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP <> 'DELETE' THEN
+  PERFORM public.customers_keep_link_limit(NEW, NEW.status = 'active');
+ ELSIF NOT public.veyndo_shop_leaving(OLD.tenant) THEN
+  PERFORM public.customers_keep_link_limit(OLD, false);
+ END IF;
+ RETURN NULL;
+END $$;
 
 CREATE FUNCTION public.economic_now() RETURNS timestamp with time zone
     LANGUAGE sql STABLE
@@ -3692,6 +3786,40 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.kernel_adopt_purchase(p_tenant text, p_mandate text, p_reference text, p_subject text, p_unit text, p_amount bigint, p_at timestamp with time zone) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF p_amount <= 0 OR EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.status = 'arriving') THEN
+  RETURN;
+ END IF;
+ WITH counted AS (
+  INSERT INTO public.kernel_mandate_spend(tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, recorded_at)
+  SELECT p_tenant, gen_random_uuid()::text, p_mandate, p_mandate, 'place_order', p_reference, p_subject, p_unit, p_amount, p_at
+  WHERE NOT EXISTS (SELECT 1 FROM public.kernel_mandate_spend s
+                    WHERE s.tenant = p_tenant AND s.mandate_id = p_mandate AND s.reference = p_reference)
+  ON CONFLICT DO NOTHING RETURNING *)
+ INSERT INTO public.kernel_state_events(tenant, entity_kind, entity_id, event_type, payload)
+ SELECT c.tenant, 'mandate_spend', c.id, 'mandate.reserved', to_jsonb(c) FROM counted c;
+END $$;
+
+CREATE FUNCTION public.kernel_adopt_return(p_tenant text, p_mandate text, p_reference text) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.status = 'arriving') THEN
+  RETURN;
+ END IF;
+ WITH returned AS (
+  INSERT INTO public.kernel_mandate_spend(tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, returns_id)
+  SELECT s.tenant, gen_random_uuid()::text, s.mandate_id, s.acting_mandate_id, 'return_order', s.reference, s.subject, s.unit, -s.amount_minor, s.id
+  FROM public.kernel_mandate_spend s
+  WHERE s.tenant = p_tenant AND s.mandate_id = p_mandate AND s.reference = p_reference AND s.returns_id IS NULL
+  ON CONFLICT DO NOTHING RETURNING *)
+ INSERT INTO public.kernel_state_events(tenant, entity_kind, entity_id, event_type, payload)
+ SELECT r.tenant, 'mandate_spend', r.id, 'mandate.returned', to_jsonb(r) FROM returned r;
+END $$;
+
 CREATE FUNCTION public.kernel_check_ledger_conservation() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -3813,6 +3941,55 @@ BEGIN
  WHERE (EXCLUDED.rank, EXCLUDED.agreement_id) < (k.rank, k.agreement_id);
  RETURN NULL;
 END $$;
+
+CREATE FUNCTION public.kernel_keep_limit(p_tenant text, p_id text, p_kind text, p_actions text[], p_threshold bigint, p_action_ceiling bigint, p_ceiling bigint, p_unit text, p_period text, p_active boolean, p_actor text) RETURNS boolean
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    known public.kernel_mandates;
+    terms jsonb := jsonb_build_object('allowedActions', to_jsonb(p_actions));
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = p_tenant AND t.status = 'arriving') THEN
+  RETURN false;
+ END IF;
+ SELECT * INTO known FROM public.kernel_mandates m WHERE m.tenant = p_tenant AND m.id = p_id FOR NO KEY UPDATE;
+ IF NOT FOUND THEN
+  INSERT INTO public.kernel_principals(tenant, id, party_ref, display_kind) VALUES (p_tenant, p_id, p_id, p_kind) ON CONFLICT DO NOTHING;
+  IF FOUND THEN
+   INSERT INTO public.kernel_state_events(tenant, entity_kind, entity_id, event_type, actor, payload)
+   SELECT p.tenant, 'principal', p.id, 'principal.saved', p_actor, to_jsonb(p) FROM public.kernel_principals p WHERE p.tenant = p_tenant AND p.id = p_id;
+  END IF;
+  INSERT INTO public.kernel_mandates(tenant, id, principal_id, role, scope, approval_threshold_minor, action_ceiling_minor, budget_ceiling_minor, budget_unit, budget_period, active)
+  VALUES (p_tenant, p_id, p_id, p_kind, terms, p_threshold, p_action_ceiling, p_ceiling, p_unit, p_period, p_active);
+  INSERT INTO public.kernel_state_events(tenant, entity_kind, entity_id, event_type, actor, payload)
+  SELECT m.tenant, 'mandate', m.id, 'mandate.saved', p_actor, to_jsonb(m) FROM public.kernel_mandates m WHERE m.tenant = p_tenant AND m.id = p_id;
+  RETURN true;
+ END IF;
+ IF (known.scope, known.approval_threshold_minor, known.action_ceiling_minor, known.budget_ceiling_minor, known.budget_unit, known.budget_period, known.active)
+    IS DISTINCT FROM (terms, p_threshold, p_action_ceiling, p_ceiling, p_unit, p_period, p_active) THEN
+  UPDATE public.kernel_mandates m SET scope = terms, approval_threshold_minor = p_threshold, action_ceiling_minor = p_action_ceiling,
+   budget_ceiling_minor = p_ceiling, budget_unit = p_unit, budget_period = p_period, active = p_active, revision = m.revision + 1
+  WHERE m.tenant = p_tenant AND m.id = p_id;
+  INSERT INTO public.kernel_state_events(tenant, entity_kind, entity_id, event_type, actor, payload)
+  SELECT m.tenant, 'mandate', m.id, CASE WHEN known.active AND NOT m.active THEN 'mandate.revoked' ELSE 'mandate.saved' END, p_actor,
+   jsonb_build_object('scope', m.scope, 'approval_threshold_minor', m.approval_threshold_minor, 'action_ceiling_minor', m.action_ceiling_minor,
+    'budget_ceiling_minor', m.budget_ceiling_minor, 'budget_unit', m.budget_unit, 'budget_period', m.budget_period, 'active', m.active, 'revision', m.revision)
+  FROM public.kernel_mandates m WHERE m.tenant = p_tenant AND m.id = p_id;
+ END IF;
+ RETURN false;
+END $$;
+
+CREATE FUNCTION public.kernel_mandate_bound(p_tenant text, p_mandate text) RETURNS bigint
+    LANGUAGE sql STABLE
+    AS $$
+ SELECT CASE WHEN m.budget_period IS NULL THEN m.spent_minor ELSE (
+  SELECT COALESCE(SUM(s.amount_minor), 0)::bigint FROM public.kernel_mandate_spend s
+  WHERE s.tenant = m.tenant AND s.mandate_id = m.id AND s.unit = m.budget_unit AND s.returns_id IS NULL
+    AND s.recorded_at >= date_trunc(m.budget_period, public.economic_now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+    AND NOT EXISTS (SELECT 1 FROM public.kernel_mandate_spend r WHERE r.tenant = s.tenant AND r.returns_id = s.id)
+ ) END
+ FROM public.kernel_mandates m WHERE m.tenant = p_tenant AND m.id = p_mandate
+$$;
 
 CREATE FUNCTION public.kernel_names_of_agreement(p_id text, p_key text) RETURNS TABLE(name text, rank smallint)
     LANGUAGE sql IMMUTABLE
@@ -5082,6 +5259,8 @@ CREATE FUNCTION veyndo_authority.random_key() RETURNS bytea
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$SELECT public.gen_random_bytes(32)$$;
 
+CREATE INDEX agent_link_purchases_order ON public.agent_link_purchases USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
+
 CREATE INDEX agent_link_purchases_spend ON public.agent_link_purchases USING btree (tenant, link_id, created_at);
 
 CREATE INDEX agent_links_customer ON public.agent_links USING btree (tenant, customer_id, created_at DESC);
@@ -5313,6 +5492,10 @@ CREATE INDEX kernel_ledger_transactions_agreement_idx ON public.kernel_ledger_tr
 CREATE INDEX kernel_mandate_approvals_action_idx ON public.kernel_mandate_approvals USING btree (tenant, mandate_id, action_digest);
 
 CREATE INDEX kernel_mandate_approvals_open_idx ON public.kernel_mandate_approvals USING btree (tenant, expires_at) WHERE (consumed_at IS NULL);
+
+CREATE INDEX kernel_mandate_spend_period ON public.kernel_mandate_spend USING btree (tenant, mandate_id, recorded_at);
+
+CREATE INDEX kernel_mandate_spend_subject ON public.kernel_mandate_spend USING btree (tenant, subject);
 
 CREATE INDEX kernel_obligations_deadline_idx ON public.kernel_obligations USING btree (tenant, due_at) WHERE ((state = 'ready'::text) AND (due_at IS NOT NULL) AND (overdue_at IS NULL));
 
@@ -8314,8 +8497,13 @@ CREATE TABLE public.kernel_mandate_spend (
     unit text NOT NULL,
     amount_minor bigint NOT NULL,
     approval_id text,
-    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT kernel_mandate_spend_amount_chk CHECK ((amount_minor > 0))
+    recorded_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
+    returns_id text,
+    CONSTRAINT kernel_mandate_spend_amount_chk CHECK (
+CASE
+    WHEN (returns_id IS NULL) THEN (amount_minor > 0)
+    ELSE (amount_minor < 0)
+END)
 );
 
 CREATE TABLE public.kernel_mandates (
@@ -8333,7 +8521,10 @@ CREATE TABLE public.kernel_mandates (
     active boolean DEFAULT true NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT kernel_mandates_nonneg_spent CHECK ((spent_minor >= 0))
+    action_ceiling_minor bigint,
+    budget_period text,
+    CONSTRAINT kernel_mandates_nonneg_spent CHECK ((spent_minor >= 0)),
+    CONSTRAINT kernel_mandates_period_chk CHECK ((budget_period = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'quarter'::text, 'year'::text])))
 );
 
 CREATE TABLE public.kernel_meter_readings (
@@ -10564,9 +10755,17 @@ CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.workspac
 
 CREATE TRIGGER a_shop_fence BEFORE UPDATE ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_row_fence();
 
+CREATE TRIGGER agent_link_purchases_limit AFTER INSERT OR UPDATE OF status ON public.agent_link_purchases FOR EACH ROW EXECUTE FUNCTION public.customers_adopt_link_purchase();
+
+CREATE TRIGGER agent_links_limit AFTER INSERT OR DELETE OR UPDATE OF status, order_limit_minor, period, period_limit_minor, currency, approval_mode ON public.agent_links FOR EACH ROW EXECUTE FUNCTION public.customers_link_changed();
+
 CREATE TRIGGER app_record_prepare BEFORE INSERT OR UPDATE ON public.app_records FOR EACH ROW EXECUTE FUNCTION public.app_record_prepare();
 
 CREATE TRIGGER app_record_project AFTER INSERT OR DELETE OR UPDATE ON public.app_records FOR EACH ROW EXECUTE FUNCTION public.app_record_project();
+
+CREATE TRIGGER b2b_budget_allocations_limit AFTER INSERT OR UPDATE OF released ON public.b2b_budget_allocations FOR EACH ROW EXECUTE FUNCTION public.b2b_adopt_allocation();
+
+CREATE TRIGGER b2b_units_limit AFTER INSERT OR UPDATE OF data ON public.b2b_units FOR EACH ROW EXECUTE FUNCTION public.b2b_unit_changed();
 
 CREATE TRIGGER category_tree_sync AFTER INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.category_tree_sync();
 
@@ -10841,6 +11040,8 @@ CREATE UNIQUE INDEX developer_builds_tenant_id_key ON public.developer_builds US
 CREATE UNIQUE INDEX intelligence_one_experiment ON public.intelligence_experiments USING btree (tenant, channel) WHERE (state = 'running'::text);
 
 CREATE UNIQUE INDEX kernel_mandate_approvals_command_idx ON public.kernel_mandate_approvals USING btree (tenant, approver_principal_id, approved_reference) WHERE (approved_reference IS NOT NULL);
+
+CREATE UNIQUE INDEX kernel_mandate_spend_returned ON public.kernel_mandate_spend USING btree (tenant, returns_id) WHERE (returns_id IS NOT NULL);
 
 CREATE UNIQUE INDEX kernel_offers_on_sale ON public.kernel_offers USING btree (tenant, id) WHERE active;
 
@@ -11251,10 +11452,10 @@ COPY public.kernel_ledger_transactions (tenant, id, agreement_id, idempotency_ke
 COPY public.kernel_mandate_approvals (tenant, id, mandate_id, holder_principal_id, verb, subject, unit, amount_minor, action_digest, requested_at, approver_principal_id, approver_mandate_id, approved_at, approved_reference, expires_at, consumed_at, consumed_reference) FROM stdin;
 
 
-COPY public.kernel_mandate_spend (tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, approval_id, recorded_at) FROM stdin;
+COPY public.kernel_mandate_spend (tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, approval_id, recorded_at, returns_id) FROM stdin;
 
 
-COPY public.kernel_mandates (tenant, id, principal_id, role, scope, delegated_from, approval_threshold_minor, budget_ceiling_minor, budget_unit, spent_minor, expires_at, active, revision, created_at) FROM stdin;
+COPY public.kernel_mandates (tenant, id, principal_id, role, scope, delegated_from, approval_threshold_minor, budget_ceiling_minor, budget_unit, spent_minor, expires_at, active, revision, created_at, action_ceiling_minor, budget_period) FROM stdin;
 
 
 COPY public.kernel_meter_readings (tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, recorded_at, period_closed) FROM stdin;

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agent_link_purchases(tenant,id,link_id,cart_id,cart_revision,amount_minor,currency,status,reason,summary,order_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1235bf64f1ebd353390cc7c9b0bf76b4ec5bf9394f5eff3b1092d5844b6ad9fe"
+}
