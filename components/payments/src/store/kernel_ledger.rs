@@ -4,7 +4,7 @@ use crate::domain::money_moves::moved;
 use crate::domain::settlements;
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{RequestContext, Result, conflict};
+use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_orders::ports::{booked_total, kernel};
 use veyndo_orders::service::kernel_lifecycle::{self as lifecycle, Dispute, Receipt};
 use veyndo_orders::service::withdrawals;
@@ -67,11 +67,21 @@ pub async fn follow(
     Ok(())
 }
 
+/// A receipt acts for the shop of its attempt and names the provider it came from.
+fn receipt_context(p: &Attempt) -> Result<RequestContext> {
+    let mut h = RequestContext::new();
+    h.insert(
+        "x-tenant",
+        p.tenant.parse().map_err(|_| bad("Invalid shop"))?,
+    );
+    h.principal.user = Some(format!("payment:{}", p.provider));
+    Ok(h)
+}
+
 /// The money that went back may be the last thing a withdrawn order waited for: then the order ends. The provider's
 /// receipt is what ends it, so the record names the provider.
 pub async fn conclude(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, p: &Attempt) -> Result<()> {
-    let mut h = RequestContext::new();
-    h.principal.user = Some(format!("payment:{}", p.provider));
+    let h = receipt_context(p)?;
     withdrawals::conclude(tx, &h, (&p.tenant, &p.order))
         .await
         .map(drop)
@@ -103,4 +113,23 @@ pub async fn disputed(
     };
     lifecycle::disputed(&mut *conn, &p.tenant, &p.order, dispute).await?;
     conclude(conn, p).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::receipt_context;
+    use crate::domain::attempt::sample;
+    use veyndo_core::shop_scope::{header, tenant};
+
+    /// A company order gives its budget back when it ends, and only the shop of the receipt can say whether it has one.
+    #[test]
+    fn a_receipt_acts_for_the_shop_of_its_attempt() {
+        let p = sample();
+        let h = receipt_context(&p).unwrap();
+        assert_eq!(tenant(&h).unwrap(), p.tenant);
+        assert_eq!(
+            header(&h, "x-rac-user"),
+            Some(format!("payment:{}", p.provider).as_str())
+        );
+    }
 }

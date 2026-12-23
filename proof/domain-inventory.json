@@ -622,6 +622,14 @@
       "status": "unproved",
       "reason": "signed-arithmetic"
     },
+    "components/orders/src/domain/returns.rs::accepted_again": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::agreed_parcels": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
     "components/orders/src/domain/returns.rs::at_home": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -638,9 +646,17 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/returns.rs::elsewhere": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/returns.rs::given_back": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::in_parcels": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
     },
     "components/orders/src/domain/returns.rs::is_shipped": {
       "status": "unproved",
@@ -654,10 +670,6 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
-    "components/orders/src/domain/returns.rs::only_parcels": {
-      "status": "unproved",
-      "reason": "decision-outside-subset"
-    },
     "components/orders/src/domain/returns.rs::paid_for": {
       "status": "unproved",
       "reason": "money-representation"
@@ -665,6 +677,14 @@
     "components/orders/src/domain/returns.rs::price_of": {
       "status": "unproved",
       "reason": "money-representation"
+    },
+    "components/orders/src/domain/returns.rs::put_back": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/returns.rs::read": {
+      "status": "unproved",
+      "reason": "document-shape"
     },
     "components/orders/src/domain/returns.rs::receive": {
       "status": "unproved",
@@ -699,6 +719,14 @@
       "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/returns.rs::unshipped": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::wholly_withdrawn": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::withdrawn_articles": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },

@@ -1,7 +1,9 @@
 //! What the review of a withdrawal means for the order it is about: a declined one is documented, an accepted one keeps its goods in the shop or takes them back, returns the money and ends an order nothing is left of.
 use crate::domain::order_patches::Revised;
 use crate::domain::order_workflow::{admitted_edge, external};
-use crate::domain::returns::{Quantity, Return, Taken, Wanted, divide, given_back, take};
+use crate::domain::returns::{
+    Quantity, Return, Taken, Wanted, accepted_again, divide, given_back, take, wholly_withdrawn,
+};
 use crate::domain::shown_facts::shown;
 use crate::ports::{booked_total, kernel};
 use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
@@ -13,7 +15,7 @@ use crate::store::references::{Linked, find_by_reference};
 use crate::types::events::ReturnChanged;
 use crate::types::order_document::OrderControl;
 use serde_json::{Value, json};
-use veyndo_core::document::{merge, view};
+use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{RequestContext, Result, conflict};
 use veyndo_kernel::obligation_dag::ObligationState;
 
@@ -33,9 +35,19 @@ pub struct Reviewed<'a> {
     pub goods_received: bool,
 }
 
+impl<'a> Reviewed<'a> {
+    fn wanted(&self) -> Wanted<'a> {
+        Wanted {
+            id: self.request,
+            positions: self.positions,
+            goods_received: self.goods_received,
+        }
+    }
+}
+
 /// Carries a review over to its order inside the caller's transaction.
 ///
-/// An accepted withdrawal counts once. Goods that are still in the shop stay there: their parcels can no longer leave.
+/// An accepted withdrawal counts once; accepting it again with other pieces is refused. Goods that are still in the shop stay there: their parcels can no longer leave.
 /// Goods that are out have to come back, and the refund stays owed until it was paid. An order nothing is left of is
 /// cancelled as soon as its goods are back and its money was returned. While the buyer can still pay at a provider,
 /// the withdrawal is not accepted.
@@ -61,12 +73,16 @@ pub async fn review(
     let evidence = json!({"requestId": reviewed.request, "reviewedBy": reviewed.reviewer});
     let key = format!("{event}:{}", reviewed.request);
     let noted = lifecycle::noted(&mut *tx, tenant, id, event, evidence.clone(), &key).await?;
-    if reviewed.state != "completed" || noted == Some(false) {
+    if reviewed.state != "completed" {
+        return Ok(linked);
+    }
+    if noted == Some(false) {
+        accepted_again(&order, reviewed.wanted())?;
         return Ok(linked);
     }
     if awaits_payment(&order)? {
         return Err(conflict(
-            "The payment of this order is still open. Cancel it before you accept the withdrawal",
+            "The payment of this order is still open. Collect it in full or cancel it before you accept the withdrawal",
         ));
     }
     accept(tx, h, (tenant, id), order, reviewed, evidence).await?;
@@ -74,7 +90,7 @@ pub async fn review(
     Ok(linked)
 }
 
-/// Takes the withdrawn goods out of the order and opens what still has to come back.
+/// Takes the withdrawn goods out of the order, ends the access a whole contract gave and opens what still has to come back.
 async fn accept(
     tx: &mut Tx<'_>,
     h: &RequestContext,
@@ -84,16 +100,14 @@ async fn accept(
     evidence: Value,
 ) -> Result<()> {
     let ended = shown(&order).ended;
-    let wanted = Wanted {
-        id: reviewed.request,
-        positions: reviewed.positions,
-        goods_received: reviewed.goods_received,
-    };
-    let Some(taken) = take(&mut order, wanted)? else {
+    let Some(taken) = take(&mut order, reviewed.wanted())? else {
         return Ok(());
     };
     if taken.entry.whole && lifecycle::lent_out(&mut *tx, tenant, id).await? {
         return Err(conflict("returnFirst"));
+    }
+    if taken.entry.whole {
+        lifecycle::access_ended(&mut *tx, tenant, id).await?;
     }
     let entry = waive(tx, (tenant, id), &mut order, &taken).await?;
     if !ended && !taken.free.is_empty() {
@@ -221,10 +235,33 @@ pub async fn conclude(
         .map(Some)
 }
 
-/// Whether the buyer can still pay the order at a provider. Its contract cannot end while that money may arrive.
+/// Whether an accepted withdrawal ended the whole contract of an order. Its goods or its money may still be on their way.
+pub async fn ended_contract(tx: &mut Tx<'_>, tenant: &str, id: &str) -> Result<bool> {
+    let order = lock_data(&mut *tx, tenant, id).await?;
+    Ok(order.is_some_and(|order| wholly_withdrawn(&order)))
+}
+
+/// What the payment of an order says about money that was authorized and not collected yet.
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+struct Collected {
+    #[serde(deserialize_with = "lenient")]
+    payment: Collection,
+}
+
+#[derive(serde::Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Collection {
+    #[serde(deserialize_with = "lenient")]
+    can_capture_more: bool,
+}
+
+/// Whether money of the order can still arrive from a provider: the buyer has not paid yet, or the shop may collect
+/// more of an authorization. The withdrawal waives what is unpaid, so it is not accepted while that amount may arrive.
 fn awaits_payment(order: &Value) -> Result<bool> {
     let shown = shown(order);
-    let unpaid = !shown.ended && shown.captured_minor == 0;
+    let more = view::<Collected>(order).payment.can_capture_more;
+    let unpaid = !shown.ended && (shown.captured_minor == 0 || more);
     Ok(unpaid && external(order) && lifecycle::price(order)?.0 > 0)
 }
 
@@ -245,6 +282,15 @@ mod tests {
             ("placed", "manual", "pending", 1000, false),
         ] {
             let order = json!({"state":state,"payment":{"provider":provider,"state":payment},"money":{"minor":minor,"currency":{"code":"EUR"}}});
+            assert_eq!(awaits_payment(&order).unwrap(), waits, "{order}");
+        }
+    }
+
+    #[test]
+    fn the_rest_of_an_authorization_is_collected_or_released_first() {
+        for (more, waits) in [(true, true), (false, false)] {
+            let order = json!({"state":"placed","money":{"minor":5000,"currency":{"code":"EUR"}},
+                "payment":{"provider":"cards","state":"partially_captured","capturedMinor":1000,"canCaptureMore":more}});
             assert_eq!(awaits_payment(&order).unwrap(), waits, "{order}");
         }
     }

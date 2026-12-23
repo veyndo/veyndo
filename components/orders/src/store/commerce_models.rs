@@ -436,6 +436,24 @@ pub async fn transition_entitlement(
     Ok(changed)
 }
 
+/// Takes back every access right of an order whose contract was withdrawn; the ones it changed.
+pub async fn revoke_entitlements_of_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"UPDATE order_entitlements SET state='revoked', revision=revision+1
+           WHERE tenant=$1 AND order_id=$2 AND state<>'revoked'
+           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
+        tenant,
+        order
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 pub async fn list_entitlements_for_holder(
     tx: &mut PgConnection,
     tenant: &str,

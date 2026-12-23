@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.mime,a.filename,a.content,o.data\n           FROM order_downloads d\n           JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id\n           JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id\n           WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4\n             AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR $5)",
+  "query": "SELECT a.mime,a.filename,a.digest,a.object_key,a.product_id,o.data\n           FROM order_downloads d\n           JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id\n           JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id\n           WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4\n             AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR $5)",
   "describe": {
     "columns": [
       {
@@ -27,17 +27,39 @@
       },
       {
         "ordinal": 2,
-        "name": "content",
-        "type_info": "Bytea",
+        "name": "digest",
+        "type_info": "Text",
         "origin": {
           "Table": {
             "table": "product_assets",
-            "name": "content"
+            "name": "digest"
           }
         }
       },
       {
         "ordinal": 3,
+        "name": "object_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_assets",
+            "name": "object_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_assets",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "data",
         "type_info": "Jsonb",
         "origin": {
@@ -61,8 +83,10 @@
       false,
       false,
       false,
+      true,
+      false,
       false
     ]
   },
-  "hash": "afc46726dd99c9dabbada9f4791c19a31a42d5f36eb0dab72e6259f4fc77bde3"
+  "hash": "48de06fa0d881ddedd23405773a70780e12e71889ad706bf684a636c35a228f3"
 }

@@ -232,6 +232,9 @@ mod tests {
         let mut external =
             json!({"money":{"minor":1000},"payment":{"provider":"stripe","state":"captured"}});
         assert!(refund(&mut external, 100).is_err());
+        // The channel of the order collected the money and pays it back itself.
+        external["payment"]["externallyPaid"] = json!(true);
+        assert_eq!(refund(&mut external, 100).unwrap(), 100);
         let mut unpaid =
             json!({"money":{"minor":1000},"payment":{"provider":"manual","state":"pending"}});
         assert!(refund(&mut unpaid, 100).is_err());

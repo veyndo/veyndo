@@ -189,6 +189,33 @@ struct Ordered {
     obligations: Vec<Promise>,
 }
 
+/// Reads an order for a withdrawal. A parcel that lists nothing holds the shipped lines no other parcel lists: the
+/// orders of a marketplace name their goods only once.
+fn read(order: &Value) -> Ordered {
+    let mut ordered: Ordered = view(order);
+    if ordered.deliveries.iter().all(|p| !p.positions.is_empty()) {
+        return ordered;
+    }
+    let listed = in_parcels(&ordered);
+    let lines = ordered.cart.line_items.iter();
+    let unlisted = lines
+        .filter(|line| line.quantity > 0 && !listed.contains(line.article()))
+        .filter(|line| !elsewhere(&ordered, line.article()))
+        .map(|line| Quantity {
+            id: line.article().into(),
+            quantity: line.quantity,
+        })
+        .collect();
+    if let Some(parcel) = ordered
+        .deliveries
+        .iter_mut()
+        .find(|parcel| parcel.positions.is_empty())
+    {
+        parcel.positions = unlisted;
+    }
+    ordered
+}
+
 /// What a reviewer accepts.
 #[derive(Clone, Copy, Debug)]
 pub struct Wanted<'a> {
@@ -279,27 +306,34 @@ fn price_of(ordered: &Ordered, withdrawn: &[Quantity], earlier: &[Return]) -> Re
     i64::try_from(value).map_err(|_| bad("The withdrawn goods have no exact price"))
 }
 
-/// Whether every line of the order travels in its parcels, so that nothing is left once all of them are withdrawn.
-fn only_parcels(ordered: &Ordered) -> bool {
-    let shipped: BTreeSet<&str> = ordered
-        .deliveries
-        .iter()
+/// The articles the parcels of an order list.
+fn in_parcels(ordered: &Ordered) -> BTreeSet<&str> {
+    let parcels = ordered.deliveries.iter();
+    parcels
         .flat_map(|parcel| &parcel.positions)
         .map(|position| position.id.as_str())
-        .collect();
-    ordered
-        .cart
-        .line_items
-        .iter()
-        .all(|line| shipped.contains(line.article()))
-        && ordered.obligations.iter().all(is_shipped)
+        .collect()
 }
 
 fn is_shipped(promise: &Promise) -> bool {
     matches!(promise.fulfilment.kind.as_str(), "" | "shipment")
 }
 
-/// The pieces the reviewer named, each of them an article of a parcel that was not withdrawn yet.
+/// Whether the order lends, books or grants this article instead of handing it over for good. A promise names the
+/// article or, like a loan, the resource behind it; then it is about the line at the same place.
+fn elsewhere(ordered: &Ordered, article: &str) -> bool {
+    let lines = &ordered.cart.line_items;
+    let promises = ordered.obligations.iter().enumerate();
+    promises
+        .filter(|(_, promise)| !is_shipped(promise))
+        .any(|(place, promise)| {
+            let subject = promise.subject.id.as_str();
+            let named = lines.iter().find(|line| line.article() == subject);
+            named.or(lines.get(place)).map(Line::article) == Some(article)
+        })
+}
+
+/// The pieces the reviewer named, each of them of an article the order sold and that was not withdrawn yet.
 fn named(
     ordered: &Ordered,
     wanted: &[Quantity],
@@ -310,13 +344,9 @@ fn named(
         if part.quantity == 0 || chosen.contains_key(&part.id) {
             return Err(bad("Name every withdrawn article once and with its pieces"));
         }
-        if ordered
-            .obligations
-            .iter()
-            .any(|promise| promise.subject.id == part.id && !is_shipped(promise))
-        {
+        if elsewhere(ordered, &part.id) {
             return Err(conflict(
-                "Only articles of a parcel can be withdrawn one by one. Withdraw the whole order instead",
+                "Access, bookings and loans are withdrawn with the whole order",
             ));
         }
         if available.get(&part.id).copied().unwrap_or(0) < part.quantity {
@@ -404,12 +434,18 @@ struct Positions {
 /// Takes a withdrawal out of the order document: parcels that did not leave stay, what left has to come back.
 /// `None` when an earlier withdrawal took everything already.
 pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
-    let ordered: Ordered = view(order);
+    let ordered = read(order);
     let earlier = returns(order);
-    if earlier.iter().any(|entry| entry.whole) {
+    if wholly_withdrawn(order) {
         return Ok(None);
     }
     let mut parcels: Vec<Value> = view::<Shipped>(order).deliveries;
+    // From now on every parcel says what it holds, because a part of it may stay here or come back.
+    for (stored, parcel) in parcels.iter_mut().zip(&ordered.deliveries) {
+        if view::<Positions>(stored).positions.is_empty() && !parcel.positions.is_empty() {
+            merge(stored, json!({ "positions": parcel.positions }))?;
+        }
+    }
     let goods: Vec<BTreeMap<String, u64>> = ordered
         .deliveries
         .iter()
@@ -422,7 +458,10 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             }
         })
         .collect();
-    let mut available = BTreeMap::new();
+    // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
+    let mut loose = unshipped(&ordered, &earlier);
+    loose.retain(|id, quantity| *quantity > 0 && !elsewhere(&ordered, id));
+    let mut available = loose.clone();
     for (id, quantity) in goods.iter().flatten() {
         *available.entry(id.clone()).or_default() += quantity;
     }
@@ -431,8 +470,8 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
     } else {
         named(&ordered, wanted.positions, &available)?
     };
-    let whole =
-        wanted.positions.is_empty() || chosen == drained(&available) && only_parcels(&ordered);
+    let whole = wanted.positions.is_empty()
+        || chosen == drained(&available) && ordered.obligations.iter().all(is_shipped);
     let mut open = chosen.clone();
     let mut free = BTreeMap::new();
     let mut coming = Vec::new();
@@ -464,6 +503,9 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
                 }));
             }
         }
+    }
+    for (id, quantity) in take_from(&mut open, &loose) {
+        *free.entry(id).or_default() += quantity;
     }
     let positions = listed(chosen);
     let left = earlier
@@ -587,7 +629,7 @@ pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
     entry.state = RECEIVED.into();
     let entry = entry.clone();
     let back: Vec<Return> = entries.iter().filter(|e| e.received()).cloned().collect();
-    let ordered: Ordered = view(order);
+    let ordered = read(order);
     if let Some(parcels) = field(order, "deliveries")?.as_array_mut() {
         for (index, parcel) in ordered.deliveries.iter().enumerate() {
             let touched = entry.coming.iter().any(|part| part.delivery_index == index);
@@ -608,7 +650,7 @@ pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
 /// The pieces of an order that never left the shop and were not withdrawn: what its cancellation frees.
 /// `None` when no parcel ever left, so that everything the order holds is free.
 pub fn at_home(order: &Value) -> Option<Vec<Quantity>> {
-    let ordered: Ordered = view(order);
+    let ordered = read(order);
     if ordered
         .deliveries
         .iter()
@@ -627,8 +669,106 @@ pub fn at_home(order: &Value) -> Option<Vec<Quantity>> {
     Some(listed(free))
 }
 
+/// Whether an accepted withdrawal ended the whole contract. Its goods or its money may still be on their way.
+pub fn wholly_withdrawn(order: &Value) -> bool {
+    returns(order).iter().any(|entry| entry.whole)
+}
+
+/// Whether nothing the order had of these articles is left to the buyer.
+pub fn withdrawn_articles(order: &Value, articles: &[&str]) -> bool {
+    if wholly_withdrawn(order) {
+        return true;
+    }
+    let back = returns(order);
+    let back = sums(back.iter().flat_map(|entry| &entry.positions));
+    let lines = view::<Ordered>(order).cart.line_items;
+    let mut sold = lines
+        .iter()
+        .filter(|line| line.quantity > 0 && articles.contains(&line.article()))
+        .peekable();
+    sold.peek().is_some()
+        && sold.all(|line| {
+            back.get(line.article())
+                .is_some_and(|q| *q >= line.quantity)
+        })
+}
+
 /// Whether the whole contract was withdrawn and nothing has to come back any more.
 pub fn given_back(order: &Value) -> bool {
+    wholly_withdrawn(order) && returns(order).iter().all(Return::received)
+}
+
+/// A withdrawal is accepted once. Accepting it again may repeat what was accepted, and nothing else.
+pub fn accepted_again(order: &Value, wanted: Wanted<'_>) -> Result<()> {
     let entries = returns(order);
-    entries.iter().any(|entry| entry.whole) && entries.iter().all(Return::received)
+    let Some(entry) = entries.iter().find(|entry| entry.id == wanted.id) else {
+        return Ok(());
+    };
+    let same = if wanted.positions.is_empty() {
+        entry.whole
+    } else {
+        sums(wanted.positions.iter()) == sums(entry.positions.iter())
+    };
+    if !same {
+        return Err(conflict(
+            "The withdrawal was already accepted for other pieces",
+        ));
+    }
+    if wanted.goods_received && !entry.received() {
+        return Err(conflict(
+            "The withdrawal was already accepted. Record on its order that the goods are back",
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Identified {
+    #[serde(deserialize_with = "lenient")]
+    id: String,
+}
+
+/// The parcels an order was placed with: pieces a withdrawal kept back are in the parcel they were taken from again.
+pub fn agreed_parcels(order: &Value) -> Result<Vec<Value>> {
+    let entries = returns(order);
+    let mut parcels: Vec<Option<Value>> = view::<Shipped>(order)
+        .deliveries
+        .into_iter()
+        .map(Some)
+        .collect();
+    for index in 0..parcels.len() {
+        let id = view::<Identified>(parcels[index].as_ref().unwrap_or(&Value::Null)).id;
+        let source = id
+            .rsplit_once(':')
+            .filter(|(request, _)| entries.iter().any(|entry| entry.id == *request))
+            .and_then(|(_, source)| source.parse::<usize>().ok())
+            .filter(|source| *source < index);
+        let Some(source) = source else { continue };
+        if let Some(apart) = parcels[index].take()
+            && let Some(parcel) = parcels[source].as_mut()
+        {
+            put_back(parcel, view::<Positions>(&apart).positions)?;
+        }
+    }
+    Ok(parcels.into_iter().flatten().collect())
+}
+
+/// Adds positions to a parcel; pieces of an article it holds already join them.
+fn put_back(parcel: &mut Value, positions: Vec<Value>) -> Result<()> {
+    let mut held = view::<Positions>(parcel).positions;
+    for position in positions {
+        let part: Quantity = view(&position);
+        let same = held
+            .iter_mut()
+            .find(|own| view::<Quantity>(own).id == part.id);
+        match same {
+            Some(own) => {
+                let quantity = view::<Quantity>(own).quantity.saturating_add(part.quantity);
+                merge(own, json!({ "quantity": quantity }))?;
+            }
+            None => held.push(position),
+        }
+    }
+    merge(parcel, json!({ "positions": held }))
 }

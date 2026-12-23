@@ -1,21 +1,32 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.mime,a.filename,a.digest,a.object_key,o.data\n           FROM order_downloads d\n           JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id\n           JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id\n           WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4\n             AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR $5)",
+  "query": "SELECT a.id,a.title,a.filename,a.product_id,o.id AS order_id,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id WHERE d.tenant=$1 AND (o.data->'orderCustomer'->>'customerId')=$2 ORDER BY o.created_at DESC LIMIT 200",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "mime",
+        "name": "id",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "product_assets",
-            "name": "mime"
+            "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
+        "name": "title",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_assets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "filename",
         "type_info": "Text",
         "origin": {
@@ -26,29 +37,29 @@
         }
       },
       {
-        "ordinal": 2,
-        "name": "digest",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "product_assets",
-            "name": "digest"
-          }
-        }
-      },
-      {
         "ordinal": 3,
-        "name": "object_key",
+        "name": "product_id",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "product_assets",
-            "name": "object_key"
+            "name": "product_id"
           }
         }
       },
       {
         "ordinal": 4,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "data",
         "type_info": "Jsonb",
         "origin": {
@@ -62,19 +73,17 @@
     "parameters": {
       "Left": [
         "Text",
-        "Text",
-        "Text",
-        "Text",
-        "Bool"
+        "Text"
       ]
     },
     "nullable": [
       false,
       false,
       false,
-      true,
+      false,
+      false,
       false
     ]
   },
-  "hash": "bdf69003c9835c0d4b454ac913fc06a7d11936d4d95e0eb748dcd4e45943c6fe"
+  "hash": "8ce9b5bbb15ed47af3470fa482eb6f799f862c2b476321471699634a877e8047"
 }

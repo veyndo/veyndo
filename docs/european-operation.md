@@ -209,13 +209,14 @@ cart, so balances and obligations stay as they are.
 An account with the same address stays. After the link was confirmed, the shop sees in **Consumer requests**
 that the address is proven and can erase the account.
 
-**What stays:** orders and issued documents keep the contact data of the purchase as
-business records of the shop; deleting them after the legal retention period is not
-automated. A withdrawal declaration stays with its order for the same reason. An event that an app or a flow has not
-finished with keeps its payload until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Notes of
-your team on orders and in conversations with the assistant, what a payment provider
-answers after the erasure, data already sent to apps, e-mail and payment providers, and
-backups are not covered.
+**What stays:** orders and issued documents keep the contact data of the purchase as business
+records of the shop; deleting them after the legal retention period is not automated. An order that
+is still running when its buyer is erased writes this contact data into its later events and change
+history as well, so finish or cancel it first where you can. A withdrawal declaration stays with its
+order for the same reason. An event that an app or a flow has not finished with keeps its payload
+until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Notes of your team on orders and in
+conversations with the assistant, what a payment provider answers after the erasure, data already
+sent to apps, e-mail and payment providers, and backups are not covered.
 
 ## Requirements catalog and actual implementation boundary
 

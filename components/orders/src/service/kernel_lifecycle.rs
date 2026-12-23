@@ -3,15 +3,17 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, HAND_OVER_RENTAL, LINE_CLAIMED, RETURN_RENTAL, SHIP_PARCEL,
-    delivery_lines, line_of, settled_by_word,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, HAND_OVER_RENTAL, LINE_CLAIMED, RETURN_RENTAL,
+    SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
 use crate::domain::returns::settled_parcel;
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
 use crate::service::return_steps;
-use crate::store::commerce_models::{StoredRental, list_rentals_for_order};
+use crate::store::commerce_models::{
+    StoredRental, list_rentals_for_order, revoke_entitlements_of_order,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -301,6 +303,40 @@ pub async fn disputed(
             .await?;
     }
     return_steps::settle(conn, tenant, order, dispute.currency).await
+}
+
+/// End the access an order gave, because its contract was withdrawn: each right is revoked and its step says so.
+pub async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+    for revoked in revoke_entitlements_of_order(&mut *conn, tenant, order).await? {
+        let evidence = json!({
+            "entitlementId": revoked.id,
+            "subjectId": revoked.subject_id,
+            "action": "revoke",
+            "state": revoked.state,
+            "usedCount": revoked.used_count,
+            "revision": revoked.revision,
+        });
+        kernel()?
+            .attest(
+                &mut *conn,
+                tenant,
+                order,
+                OrderFact {
+                    obligation: GRANT_ACCESS,
+                    record: Some(OrderRecord {
+                        id: &revoked.id,
+                        line: None,
+                        may_add: true,
+                    }),
+                    mode: AttestationMode::Evidence,
+                    event: "access.revoke",
+                    evidence,
+                    key: &format!("access:{}:revoke:{}", revoked.id, revoked.revision),
+                },
+            )
+            .await?;
+    }
+    Ok(())
 }
 
 /// End an order: its open obligations are cancelled, what the buyer still owes is reversed and unused windows are free again.

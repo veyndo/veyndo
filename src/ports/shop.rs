@@ -7,6 +7,7 @@ use std::sync::Arc;
 use veyndo_core::{PortFuture, RequestContext};
 use veyndo_orders::domain::returns::Quantity;
 use veyndo_orders::service::withdrawals;
+use veyndo_payments::service::subscriptions;
 use veyndo_shop::ports::{Activity, Dependants, WithdrawalReview, WithdrawnOrder};
 use veyndo_shop::store::operator_metrics::{Amounts, Day};
 
@@ -38,6 +39,7 @@ impl Dependants for Server {
                 goods_received: review.goods_received,
             };
             let linked = withdrawals::review(tx, h, tenant, reviewed).await?;
+            subscriptions::end_with_order(tx, tenant, &linked.order).await?;
             Ok(WithdrawnOrder {
                 id: linked.order,
                 number: linked.number,

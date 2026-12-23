@@ -355,7 +355,8 @@ pub(super) async fn exec_grant_entitlement(
     Ok(val)
 }
 
-/// Change an entitlement and attest it on the agreement of its order.
+/// Change an entitlement and attest it on the agreement of its order. The order is locked first, like everywhere else;
+/// an order that is over gives no access any more.
 async fn transition(
     conn: &mut PgConnection,
     tenant: &str,
@@ -368,6 +369,10 @@ async fn transition(
         .await?
         .ok_or_else(|| bad("Unknown entitlement"))?;
     let agreement = agreement_for(&mut *conn, tenant, &order).await?;
+    let stage = order_stage(&mut *conn, tenant, agreement.as_ref()).await?;
+    if matches!(action, "activate" | "redeem") {
+        stage.hands_over()?;
+    }
     let unlocked = unlocked(&mut *conn, tenant, &order, agreement.as_ref()).await?;
     let before = rows::lock_entitlement_state(&mut *conn, tenant, id).await?;
     if before == "pending" && matches!(action, "activate" | "renew") && !unlocked {

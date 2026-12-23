@@ -63,7 +63,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (56)
+### document-shape (59)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -79,7 +79,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/orders/src/domain/order_fields.rs`: `order_fields`
 - `components/orders/src/domain/order_patches.rs`: `TrackingUrl::of`, `strip_cart_token`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::deliveries`, `coming_back`
-- `components/orders/src/domain/returns.rs`: `returns`, `store`, `withhold`
+- `components/orders/src/domain/returns.rs`: `agreed_parcels`, `put_back`, `read`, `returns`, `store`, `withhold`
 - `components/orders/src/domain/shown_facts.rs`: `Payment::settled`, `Shown::settles`, `parcels`, `shown`
 - `components/payments/src/domain/attempt.rs`: `Attempt::ctx`, `context_of`
 - `components/payments/src/domain/dispute_evidence.rs`: `suggest`
@@ -162,7 +162,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
-- `components/orders/src/domain/returns.rs`: `at_home`, `drained`, `given_back`, `is_shipped`, `only_parcels`, `receive`, `settled_parcel`, `still_out`, `sums`, `take`, `take_from`, `unshipped`
+- `components/orders/src/domain/returns.rs`: `accepted_again`, `at_home`, `drained`, `elsewhere`, `given_back`, `is_shipped`, `receive`, `settled_parcel`, `still_out`, `sums`, `take`, `take_from`, `unshipped`, `wholly_withdrawn`, `withdrawn_articles`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
 - `components/payments/src/domain/capture_intent.rs`: `intent`
@@ -183,7 +183,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
 - `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (69)
+### constructor-or-accessor (70)
 
 Builds or reads a value without a decision of its own.
 
@@ -195,7 +195,7 @@ Builds or reads a value without a decision of its own.
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::closing_step`, `LineKind::composed_type`, `LineKind::line_name`, `LineKind::opening_step`, `line_of`, `step`
 - `components/orders/src/domain/obligations.rs`: `FulfilmentKind::from`, `Obligation::from_items`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::new`
-- `components/orders/src/domain/returns.rs`: `Line::article`, `Return::received`, `listed`
+- `components/orders/src/domain/returns.rs`: `Line::article`, `Return::received`, `in_parcels`, `listed`
 - `components/payments/src/domain/agent_policy.rs`: `Policy::default`
 - `components/payments/src/domain/delegated.rs`: `Presented::of`, `digest`
 - `components/payments/src/domain/disputes.rs`: `Evidence::is_empty`
