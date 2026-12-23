@@ -4873,8 +4873,8 @@
     },
     "components/orders/src/domain/access_unlock.rs": {
       "status": "reviewed-binding",
-      "sha256": "52a3ca9e6b6b5ad6274f7a90defc18fc08e773116813e3a004fec84f1268fc83",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "10880b1ddded844b60dc1b33fd445604e27e9cf57bafb350bfa8fb6de87d1750",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/domain/company_model.rs": {
       "status": "unproved",
@@ -4948,8 +4948,8 @@
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "ca9386645214b561c91df0033bf89be3ca6530bf7ba03b79cc0869b86239bce7",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "084ca6668c6989514538894d7e7b26a61f33f40cdc17cb4318491b8f4402222b",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -4973,8 +4973,8 @@
     },
     "components/orders/src/domain/record_steps.rs": {
       "status": "unproved",
-      "sha256": "41a3db80bb1ad616d12f9efc012953367f9f2fdc2b37a8d67f78890878362452",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "7096f026b2a115e04fda925c6a145cb520850c4e7afa9043c8a595a4416afffd",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/domain/refund_shares.rs": {
       "status": "unproved",
@@ -4988,8 +4988,8 @@
     },
     "components/orders/src/domain/returns.rs": {
       "status": "unproved",
-      "sha256": "c61eac2987c2ddcb623664e6e5b2670850f5c752503c0855d628d42e34ea2935",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "09fae628704d1778cf8fa9df16875d3363966cf570b6f0f01e72e1a0bd3e8841",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/domain/returns_tests.rs": {
       "status": "unproved",
@@ -4998,8 +4998,8 @@
     },
     "components/orders/src/domain/shown_facts.rs": {
       "status": "unproved",
-      "sha256": "b3fd736573b13fc5778bf88b079ddea658116ec5e9df2d8a16c265c1cb32c370",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "150ea169d42938e441249727f7e08a8946050a8a83cc9b59143aa8c0b2de525b",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
@@ -5058,13 +5058,13 @@
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
-      "sha256": "0d55b9514639ed97275b748ad28b64661e718c1e51f63db92c1a51b7818a8719",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "ed1f652ba80442f6b7f8768ba7c2531378ff8731e919b67f8653f17f2168ac9d",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "3895caffd165ad081724365fcabe5c526e75f288f2614ac9c542c53351dbcf31",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "0c532d97c433ebfff74ce34c70527356c78ff8cfe3af932ad86be6c113ff7aa0",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5088,8 +5088,8 @@
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
-      "sha256": "0ddc0330665d64036859c5056874ef63edfb91b4b8fc9afe7499008e20c94472",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "8e1fac2597bf98efec447db7c0d0ac36935037de8594b234a5afbbb3860d050a",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
@@ -5118,8 +5118,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "7bfc20cacb38918129197b0712cf647d1b71ac7f31f69c8e74b07edb6650a967",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "1ff9fc2af055319b4d0a37ae91177675fd9fae01da094bb63c66350bed495036",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5273,8 +5273,8 @@
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "1dc456c28323faccdf1adff861c61e409b2c81c578301990e152826d090de80b",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "4b0fabda8661f49444e9357d807698ad9b447252f5d18e159bc7d13d37a1d2af",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
@@ -11293,8 +11293,8 @@
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "ec359cad9032678dc6d8df7cea1dacfc5e6c7d19d1d16c8cd6f785666cb10ca4",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "c9563f0a02a55079aebf93a9a97dbec04db05738f09523b4cb1d19ad3cd47815",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
@@ -11323,8 +11323,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "152a8213bfe7543144f895188b1cc4573d6c6d1ec8bf33e991bf724ceab05398",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "d19bf7708b0ca7cd6a32b7151ade35eb9917a411219497bc7d5bc7b21dc5a2cf",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11818,8 +11818,8 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "c096561207bf50ac09b03156ca873d8f243162993cde3f12c3466d2f254c1edd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "87418f6483192770516082b47efdc803d96e4e226b30d28106f2bb37b679a59c",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -12919,8 +12919,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "f26c0b10286e37b9a6b384a2103b1681de21f326398a6120cd74503a4bf3714a",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "68c6d8ce332f0ad24b648b08f043049a8977c5ebd23595b8cd9cf07ae38f175c",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13003,8 +13003,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "197fdec64b704a8b36be31122322d42cc3393fc4e48f980117570f7e83ece79a",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "312044be96acc535bb594b6a68096d443be11a2c3adad93f59716f85d4a42ecd",
+      "review": "Agent review, not a human one: access_unlock.rs calls download_admissible as before. Its input \"paid\" now also holds for an order whose provider collected a part of the price while accepted withdrawals waived the rest (captured amount at least the price without the credits); the amounts are compared outside the proof and covered by tests. order_workflow.rs calls the same proved rules; completion_admissible receives as delivered that every parcel with goods arrived or stays in the shop, without parcels that only list access, bookings or loans, which have steps of their own."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

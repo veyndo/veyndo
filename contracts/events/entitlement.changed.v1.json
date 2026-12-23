@@ -2,7 +2,7 @@
   "$id": "entitlement.changed.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "An access right was granted, used, renewed, suspended or revoked. Its holder is not published.",
+  "description": "An access right was granted, started, used, renewed, suspended or revoked. Its holder is not published.",
   "properties": {
     "change": {
       "type": "string"

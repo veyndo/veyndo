@@ -4233,6 +4233,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/glass_browser_suite.py](../scripts/testing/glass_browser_suite.py) | Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist. |
 | [scripts/testing/glass_proposal_suite.py](../scripts/testing/glass_proposal_suite.py) | From a Glass proposal to the published page in a real browser, with a person's edits in between (synthetic model). |
 | [scripts/testing/guest_erasure.py](../scripts/testing/guest_erasure.py) | Erasing a guest: they prove their address with the link of a mail, or the shop erases them; what their orders owe stays verifiable. |
+| [scripts/testing/held_lock.py](../scripts/testing/held_lock.py) | A second database session that keeps row locks, so that a suite can see who waits for whom. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
