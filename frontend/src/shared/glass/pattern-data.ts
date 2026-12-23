@@ -247,7 +247,10 @@ export function readRecords(kind: RecordKind, page: Json): RecordList {
       case "agreements":
         return {
           id: r.agreementId,
-          name: `${r.modelId}@${r.modelVersion}`,
+          // The version the offer was published as; the record itself names the terms of this one order.
+          name: r.model
+            ? `${r.model.id}@${r.model.version}`
+            : `${r.modelId}@${r.modelVersion}`,
           state: r.status,
           ...order(r.orderId),
           count: { value: r.openObligations },

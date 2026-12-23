@@ -1326,6 +1326,17 @@ a.vy-button {
   flex-direction: column;
   gap: 0.4rem;
 }
+.vy-sf-flow-step > label:has(> [type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.vy-sf-flow-step > label > [type="radio"] {
+  flex: none;
+  min-height: 0;
+  margin: 0;
+}
 .vy-sf-flow-actions {
   display: flex;
   flex-wrap: wrap;

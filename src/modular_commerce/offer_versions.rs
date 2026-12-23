@@ -24,7 +24,8 @@ use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_de
 use veyndo_shop::Settings;
 use veyndo_shop::store::settings;
 
-const MAX_DAYS: u32 = 36_500;
+/// The longest time access can run, and the longest one between two parts of an offer.
+pub(super) const MAX_DAYS: u32 = 36_500;
 const MAX_USES: u32 = 1_000_000;
 const MAX_TAX_BPS: u32 = 10_000;
 

@@ -258,7 +258,7 @@ const MACHINE: &str = "rental:loan@excavator=r access:access=a meter:use briefin
 const TWO: &str = "a:goods=a b:service=b";
 
 /// Parts, what is stated about them, the code of the refusal and what its sentence names.
-const REFUSED: [(&str, &str, &str, &str); 44] = [
+const REFUSED: [(&str, &str, &str, &str); 45] = [
     (
         MACHINE,
         "depends_on kit nowhere",
@@ -450,6 +450,12 @@ const REFUSED: [(&str, &str, &str, &str); 44] = [
         "'rental' and 'access'",
     ),
     (
+        MACHINE,
+        "after_start rental access 3153600001",
+        "offset_too_long",
+        "36500 days",
+    ),
+    (
         "a:loan@x b:loan@y c:access",
         "after_start a c 60; after_start b c 90",
         "second_moment",
@@ -488,6 +494,33 @@ fn every_refusal_names_its_relation_whatever_the_order_of_the_list() {
             assert_eq!(refused.problem()["reasons"], json!(judged.refusals));
             list.reverse();
         }
+    }
+}
+
+/// The account of a partner is named by its reference as it stands, so a blank would stop the payment of the buyer.
+#[test]
+fn a_share_names_its_partner_and_role_exactly() {
+    let shared = |party: &str, role: &str| {
+        let share = json!({"partyId": party, "role": role, "shareBps": 1500});
+        let stated = json!([{"kind": "shared_settlement", "from": "a", "to": "b", "settlementGroup": "one", "shares": [share]}]);
+        let judged = judged(TWO, &relations(stated));
+        let codes = judged.refusals.iter().map(|one| one.code);
+        codes.collect::<Vec<_>>()
+    };
+    assert!(shared("service-partner", "service").is_empty());
+    for (party, role) in [
+        (" service-partner", "service"),
+        ("service-partner ", "service"),
+        ("service partner", "service"),
+        ("merchant ", "service"),
+        ("service-partner", " platform"),
+        ("service-partner", " "),
+    ] {
+        assert_eq!(
+            shared(party, role),
+            ["invalid_shares"],
+            "{party:?} {role:?}"
+        );
     }
 }
 

@@ -1028,9 +1028,9 @@ async fn known_agreement(
     Ok(Some(ensured.agreement))
 }
 
-/// The kernel agreement an operation on an order, or on a split of its money, writes to, with its order locked: whoever settles a step can start access of the
-/// order, so every change takes the order row before the agreement. A shop that writes on agreements only refuses a
-/// reference without one.
+/// The kernel agreement an operation on an order, or on a split of its money, writes to, with its order locked:
+/// whoever settles a step can start access of the order, so every change takes the order row before the agreement.
+/// A shop that writes on agreements only refuses a reference without one.
 async fn agreement_for(
     conn: &mut sqlx::PgConnection,
     tenant: &str,

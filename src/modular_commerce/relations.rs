@@ -1,4 +1,5 @@
 //! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts. The one place that says which relations this server carries out, and why not.
+use super::offer_versions::MAX_DAYS;
 use super::sale::admit_overall_price;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -833,10 +834,8 @@ impl<'a> Search<'a> {
                 "the shares of a group are stated on one of its relations".into(),
             );
         }
-        let parties: BTreeSet<&str> = one
-            .shares
-            .iter()
-            .map(|share| share.party_id.trim())
+        let parties: BTreeSet<&str> = (one.shares.iter())
+            .map(|share| share.party_id.as_str())
             .collect();
         let total: u64 = one
             .shares
@@ -848,7 +847,8 @@ impl<'a> Search<'a> {
                 .iter()
                 .any(|party| reference("partyId", party).is_err() || *party == "merchant")
             || one.shares.iter().any(|share| {
-                share.share_bps == 0 || share.role.trim().is_empty() || share.role == "platform"
+                let role = share.role.trim();
+                share.share_bps == 0 || role.is_empty() || role != share.role || role == "platform"
             })
             || total > 10_000
         {
@@ -991,6 +991,17 @@ impl<'a> Search<'a> {
                     "offset_negative",
                     format!(
                         "the time between '{}' and '{}' cannot be negative",
+                        one.from, one.to
+                    ),
+                );
+                continue;
+            }
+            if offset > i64::from(MAX_DAYS) * 86_400 {
+                self.refuse(
+                    index,
+                    "offset_too_long",
+                    format!(
+                        "the time between '{}' and '{}' is at most {MAX_DAYS} days",
                         one.from, one.to
                     ),
                 );

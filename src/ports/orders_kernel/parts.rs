@@ -316,10 +316,12 @@ impl State {
         (self.nodes.iter())
             .filter(|(_, node)| node.type_uri == promise)
             .filter_map(|(id, node)| {
+                let withdrawn = self.saw(id, PART_WITHDRAWN);
                 Some(Booked {
                     window: window_of(records.get(id.as_str())?).to_owned(),
-                    needed: is_open(node.state),
-                    withdrawn: self.saw(id, PART_WITHDRAWN),
+                    // The step of a withdrawn part stays open while it waits for another part, and nobody comes any more.
+                    needed: is_open(node.state) && !withdrawn,
+                    withdrawn,
                 })
             })
             .collect()

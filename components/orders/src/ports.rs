@@ -290,10 +290,6 @@ pub fn mirror_of(agreement: &veyndo_kernel::binding::Agreement) -> String {
         .map_or_else(|| key.to_string(), |order| format!("agr_{order}"))
 }
 
-/// The kernel agreement of an order: its obligations, evidence and ledger.
-///
-/// Every method works on the caller's connection and opens no transaction of its own, so a kernel fact
-/// commits or rolls back together with the order, payment or return write it belongs to.
 /// What somebody names when something leaves an order.
 #[derive(Clone, Copy, Debug)]
 pub enum Leaving<'a> {
@@ -321,6 +317,10 @@ pub struct EndingPart {
     pub kept: Vec<String>,
 }
 
+/// The kernel agreement of an order: its obligations, evidence and ledger.
+///
+/// Every method works on the caller's connection and opens no transaction of its own, so a kernel fact
+/// commits or rolls back together with the order, payment or return write it belongs to.
 pub trait OrderKernel: Send + Sync {
     /// The parts of a composed order that end when something leaves it, the named ones first. Empty for an order without
     /// parts and for goods that are only pieces of their part.

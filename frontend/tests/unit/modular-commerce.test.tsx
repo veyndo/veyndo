@@ -1277,7 +1277,7 @@ describe("how the parts of a model belong together", () => {
       "temporal_coupling",
     ];
     const codes =
-      "circle ends_before_start cannot_keep chain_open parallel_waits choice_only choice_incomplete later_priced later_kind later_only unknown_condition no_such_fact not_booked one_loan one_window second_group outside_group split_twice invalid_shares needs_cascade no_start no_agreed_end offset_access_only offset_negative second_moment second_policy renews same_product nested missing_field unknown_part".split(
+      "circle ends_before_start cannot_keep chain_open parallel_waits choice_only choice_incomplete later_priced later_kind later_only unknown_condition no_such_fact not_booked one_loan one_window second_group outside_group split_twice invalid_shares needs_cascade no_start no_agreed_end offset_access_only offset_negative offset_too_long second_moment second_policy renews same_product nested missing_field unknown_part".split(
         " ",
       );
     const seen = new Map<string, Set<string>>();

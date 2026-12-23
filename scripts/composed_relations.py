@@ -380,6 +380,8 @@ def a_choice(shop):
     assert set(owed(shop, order)) == {LENT, f'{START}:service-milestone'}, owed(shop, order)
     agreement = shop.projection(order)['agreement']
     assert agreement['modelLockId'].startswith(f"{sold['modelId']}@1.0.0+parts.1."), agreement
+    [listed] = request(f'{COMMERCE}records/agreements?order={order}', headers=shop.auth)['elements']
+    assert (listed['model']['id'], listed['model']['version']) == (sold['modelId'], '1.0.0'), listed
     assert stock(shop, kit) == before, (before, stock(shop, kit))
     other = order_of(shop, sold, 'with-kit', window, taken=(KIT,))
     assert set(owed(shop, other)) == {LENT, f'{KIT}:goods-delivery'}, owed(shop, other)
@@ -638,6 +640,7 @@ def a_part_ends(shop):
     running(shop, sold, window)
     by_article(shop, sold)
     never_used(shop)
+    still_waiting(shop)
     proven(shop)
 
 
@@ -707,6 +710,21 @@ def never_used(shop):
     check('A part billed by use that was withdrawn before anybody used it costs no base fee, and one that was used is billed to its end')
 
 
+def still_waiting(shop):
+    """A booked part can be withdrawn while it still waits for another part, and somebody else can book its time at once."""
+    sold = publish(request, shop.auth, 'fitted-later', [named_part(KIT, GOODS, shop.product(15.0)), part(SLOT, shop.product(20.0), 'excavator')],
+                   relations=[plain('depends_on', KIT, SLOT)])
+    window = slot(15)
+    order = order_of(shop, sold, 'fitted-later', window)
+    assert owed(shop, order)[SEAT] == 'pending' and taken(shop, window), owed(shop, order)
+    assert effects(end_part(shop, order, SLOT)) == {SLOT: ('withdrawn', False, 2000)}
+    assert not taken(shop, window), windows_of(shop, order)
+    for state in ('shipped', 'delivered'):
+        move(shop, order, 'delivery', state)
+    assert owed(shop, order)[SEAT] == 'satisfied' and not taken(shop, window), owed(shop, order)
+    check('A time whose part was withdrawn while it still waited for the delivery is free at once')
+
+
 def at_its_time(shop):
     """Access starts and ends at the distance from the loan the model states, whenever it was paid."""
     pool(shop, 'crane', 20)
@@ -769,6 +787,7 @@ def paid_use(shop):
     with ThreadPoolExecutor(2) as pair:
         answers = [one.result() for one in [pair.submit(pay, 5000, 'bank-1') for _ in range(2)]]
     assert sorted(answer['recorded'] for answer in answers) == [False, True] and {answer['paidMinor'] for answer in answers} == {5000}, answers
+    assert not pay(5000, ' bank-1 ')['recorded'], 'Blanks around a receipt make another one of it'
     assert 'another amount' in said(pay(4999, 'bank-1', 409)) and 'exceed its bill' in said(pay(1, 'bank-2', 409))
     own, used = sorted(splits_of(shop, order), key=lambda row: row.get('periodKey', ''))
     name = f'{order}:usage:{today}'

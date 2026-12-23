@@ -205,14 +205,15 @@ impl ActiveModels {
             .map(ToString::to_string)
     }
 
-    /// The model a lock names, as the lists of the active models show it. A lock is named `<model>@<version>`, with the
-    /// shape of the order's lines after a `+`.
+    /// The model a lock names, as the lists of the active models show it. A lock is named `<model>@<version>`.
     pub(super) fn model_name(&self, lock: Option<&str>) -> Option<ModelName> {
         let (id, version) = lock?.split_once('@')?;
-        self.named(id, version.split('+').next().unwrap_or(version))
+        self.named(id, version)
     }
 
+    /// The version as it was published: after a `+` a lock names the lines or parts of one order, which no reader knows.
     pub(super) fn named(&self, id: &str, version: &str) -> Option<ModelName> {
+        let version = version.split('+').next().unwrap_or(version);
         (!self.unnamed().any(|name| name == id)).then(|| ModelName {
             id: id.into(),
             version: version.into(),
