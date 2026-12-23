@@ -1333,8 +1333,8 @@
     },
     "components/apps/src/service/flow_apps.rs": {
       "status": "reviewed-binding",
-      "sha256": "9f4040b0af97ea5ca1db5411fd9f00bc4cceee976bd4a15845efdd22a4b61395",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "509bb23ac22a64dcc502acd91ad2c593428bab5c1454a19aff0aa8e3bed0f48a",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/apps/src/service/frontend_bindings.rs": {
       "status": "unproved",
@@ -1458,8 +1458,8 @@
     },
     "components/apps/src/store/activation.rs": {
       "status": "unproved",
-      "sha256": "9e24b4ec5d257b56091d837993860f8658f22272ddfa70f1157abb0a031ba45c",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "327e66e325f2ddff9c0d5a25d72a56d36c63d30bbba3b385e5426c416b77ebca",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/apps/src/store/active_packages.rs": {
       "status": "unproved",
@@ -4548,8 +4548,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "13943cc4dab6c9810d0aafe0115b8367b2b7aaaa319ee09987713ef9635a8cb2",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "9b382615a7283b37f605c7df79d18ed84468a4d247fb248948e99172bb0ae04e",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4873,8 +4873,8 @@
     },
     "components/marketing/src/store/flow_jobs.rs": {
       "status": "unproved",
-      "sha256": "eb26e5213670883f734e6503d9bf20e07ee1bda9108c557b291c14c0d26d51a2",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "49da2571b66be06a3eb73529a024d15941ff52a66effa37f244015433908e2a0",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/marketing/src/store/flow_mutations.rs": {
       "status": "unproved",
@@ -6453,8 +6453,8 @@
     },
     "components/shop/src/service/settings_writes.rs": {
       "status": "unproved",
-      "sha256": "79dccce0bbc68e19145ca0feffe2ce9c6544acd0e063cd804390faf948d4aff0",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "15f6948773e6eb303edb23e42f71459854cd640316102f4f845026ef1babd2c5",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/shop/src/service.rs": {
       "status": "unproved",
@@ -6793,8 +6793,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "a0f8568f5a852ddccce03cb10f2c64cce23a76e2d8490b1a5c4b7e0f55bcb97a",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "de710aad4d761516a93eed48decbad9ce0175950378f9570e9fd22941f5a3c01",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6803,8 +6803,8 @@
     },
     "components/studio/src/service/catalog_import.rs": {
       "status": "unproved",
-      "sha256": "2d9b7624efc424732e85eec6622c6c3d27be319cd3a283680a0fd5d7366d4b78",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "6c75e081bd359c6aedf6b67e4df94620083d9dfa7e705b2f20bca8b12f1e9419",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
@@ -6928,8 +6928,8 @@
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
-      "sha256": "2a14cfd458985967c94765393f379803c3fa2c0378c87cacaa0e011fc6b5f8ad",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "9c494e71aa054e98789420bf15d0ab09c9a98df6e88250e1b648e53573cc4ac9",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/staging/manifest.rs": {
       "status": "unproved",
@@ -6958,8 +6958,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "4470e488fe73658ac6f0bfb2c09b0d35e73d325aa88c8fd3e0483d9cd05eaba8",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "ba3f409946a9aae2aeead2740e7655abb04577d08e1c051792fcf5faef5d73c3",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -6973,18 +6973,18 @@
     },
     "components/studio/src/service/staging/take_back/facts.rs": {
       "status": "unproved",
-      "sha256": "703062baee06d1a4f67448e18bced95a937b89ebb13acfbcb08adda27775446f",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "9fdc9c25275cc1906d9836fdfaf897e2fd2c1738e76ec4865afba6f5ca206f82",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/staging/take_back/plan.rs": {
       "status": "unproved",
-      "sha256": "46e14296cf66190c7b6a5013c5654cefabc0f8d6ccb06ba4a79b664db2d74e52",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "4a37e148d846aa3e1f0ffa9402ce21f431f3f7b8f8adc11a8bdd05b861485a0b",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/staging/take_back.rs": {
       "status": "unproved",
-      "sha256": "f894740993550288d6bc70385643650326674cbb13286a9793347e01aa02e2fa",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "540a0fe440342634fc32eb101397d76cba873ddfce8616b27a018eda65919f00",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -7123,8 +7123,8 @@
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "18e5533516b504f82f12f70ad4c18e62f1d7421fc5b4f56013500907bc7aaeee",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "eb53ef2165ab3722df2ce9b343e735dec4517e8be5cfbc85ad5fa8e4d49ac542",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
@@ -10593,8 +10593,8 @@
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
-      "sha256": "1a045a52a7c8a577f27cb25110667499d13d419c0c64ce27803fd1086c176ff5",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "e5c122d5c95d07538702210b004fea375bf95a575ce0e80283743a8cb1307d0b",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
@@ -11638,8 +11638,8 @@
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "569ed5845df98858f85faabb1283c0ea290715f632e569fd372074ac8a990b24",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "b60cc62b2907c2b3042ab07ef55d0b8e72fd240113d734730a0bf8f02a0293b9",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
@@ -12168,8 +12168,8 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "dfd65b7afe50fe7d716f83600c407d8c74560e41641a1b5142ffecc323104c3a",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "b963339a165ff2cd78139952556365a4871e70c9c028fcbdc625acce2c5032f2",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
@@ -12473,13 +12473,13 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "fe3741638f07e3f8276331302ef10ce985d5b67e4cfa72b23db95cf42284895d",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "157dde2d6664b970e20b6d6e8023e838db035cb04746464c4e321a514253eeb1",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/staging/tools.rs": {
       "status": "unproved",
-      "sha256": "8ee3e8cef7d9f7e65d1acacd2e5d87055b82009db63400d6ed5b785a5e9000a7",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "7865e5a3577562bbb8505c920f0485897e8f94949329b9352195a84fdec5cf4a",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/store/kernel_events.rs": {
       "status": "unproved",
@@ -13559,8 +13559,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0a4b691a5c45c6d17fd457172a1b11301d62be1d7b79be2d8309289d9a75c0f4",
-      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+      "sha256": "7ec2986d13abee281118be886bde57e0c4cb107314cf75eca1fc0c0e1c43932e",
+      "review": "Agent review of the way back of a release: an app whose switch a release changes passes the admission of the native switch, and a flow that is switched off may name an app that is switched off while one that is switched on still needs an active app; a release refuses to remove a customer group that has customers; the review counts bookings with those only the kernel holds; a release and the catalogue import lock the settings before categories and product numbers. The bindings of the proved rules are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
