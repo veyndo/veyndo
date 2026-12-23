@@ -189,7 +189,10 @@ pub(crate) async fn catalog_view(
         &settings,
     );
     let taxes = commerce::tax_settings_for_header(&a, c.as_ref(), &chain, &settings).await?;
-    let priced = commerce::tax_products(ps, &selected, &taxes)?;
+    let today = veyndo_core::economic_time::now(&a.db, &t)
+        .await?
+        .date_naive();
+    let priced = commerce::tax_products(ps, &selected, &taxes, today)?;
     for p in &priced {
         let mut preview = if let Some(c) = &c {
             c.clone()

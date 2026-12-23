@@ -53,7 +53,7 @@ pub use releases::OpenAgreements;
 pub use stock::{StockLine, StockPool, stock_allocation};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 8] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 9] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -88,6 +88,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 8] = [
         "0005-kernel-aftermath",
         include_str!("../../../migrations/kernel/0005-kernel-aftermath.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0005-kernel-aftermath', 'kernel-aftermath-0005') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0006-economic-time",
+        include_str!("../../../migrations/kernel/0006-economic-time.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0006-economic-time', 'economic-time-0006') ON CONFLICT (id) DO NOTHING",
     ),
     (
         "0036-agreement-terms-history",
@@ -543,7 +548,7 @@ impl PgKernelStore {
                 SELECT id, pool_id, quantity, slot_start, slot_end
                 FROM public.kernel_allocations
                 WHERE tenant = $1 AND pool_id = pool.id
-                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
                 ORDER BY slot_end DESC NULLS FIRST, slot_start DESC, id
                 LIMIT $3
             ) live
@@ -584,7 +589,7 @@ impl PgKernelStore {
                 FROM public.kernel_allocations
                 WHERE tenant = $1
                   AND pool_id = $2
-                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
                   AND ($3::bigint IS NULL OR slot_start IS NULL OR slot_end IS NULL
                        OR (slot_start < to_timestamp(($4::bigint)::double precision)
                            AND slot_end > to_timestamp(($3::bigint)::double precision)))
@@ -714,7 +719,7 @@ impl PgKernelStore {
                 CASE WHEN $6::bigint IS NULL THEN NULL ELSE to_timestamp(($6::bigint)::double precision) END,
                 CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp(($7::bigint)::double precision) END,
                 $8,
-                now() + make_interval(secs => ($9::bigint)::double precision),
+                public.economic_now() + make_interval(secs => ($9::bigint)::double precision),
                 1
             )
             RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs
@@ -844,7 +849,7 @@ impl PgKernelStore {
             FROM public.kernel_allocations
             WHERE tenant = $1
               AND pool_id = $2
-              AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > now())))
+              AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))
             "#,
             tenant,
             pool_id
@@ -1438,11 +1443,12 @@ impl PgKernelStore {
         }
 
         // A price that depends on time depends on the server's, never on a time someone sends.
-        input.time_epoch_secs =
-            sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
-                .fetch_one(&mut *conn)
-                .await
-                .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        input.time_epoch_secs = sqlx::query_scalar!(
+            r#"SELECT EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!""#
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
         let priced_at = input.time_epoch_secs;
         let tax_basis = port.tax_basis(&input);
         let valuation = port
@@ -1469,7 +1475,7 @@ impl PgKernelStore {
             VALUES (
                 $1, $2, $3, $4, $5,
                 $6, $7, $8, $9,
-                now() + make_interval(secs => ($10::bigint)::double precision),
+                public.economic_now() + make_interval(secs => ($10::bigint)::double precision),
                 false
             )
             RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS "expires_at_secs!"
@@ -1715,7 +1721,7 @@ impl PgKernelStore {
             let row = sqlx::query!(
                 r#"
                 SELECT state AS "state!", agreement_id,
-                       (expires_at IS NOT NULL AND expires_at <= now()) AS "expired!"
+                       (expires_at IS NOT NULL AND expires_at <= public.economic_now()) AS "expired!"
                 FROM public.kernel_allocations
                 WHERE tenant = $1 AND id = $2
                 FOR UPDATE
@@ -1897,7 +1903,7 @@ impl PgKernelStore {
             r#"
             SELECT offer_id AS "offer_id!", offer_version AS "offer_version!",
                    digest AS "digest!", consumed AS "consumed!",
-                   (expires_at <= now()) AS "expired!"
+                   (expires_at <= public.economic_now()) AS "expired!"
             FROM public.kernel_quotes
             WHERE tenant = $1 AND id = $2
             FOR UPDATE

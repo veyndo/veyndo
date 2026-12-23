@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT date_trunc($1,economic_now() AT TIME ZONE 'UTC')::date::text AS \"period!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "period!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "16ce5912beb3219adf5033ff0dcfa4bd87094ac473d8cf51044ffc98ff4b178e"
+}

@@ -12,6 +12,7 @@ pub const NO_REFERENCE: &str = "The payment succeeded without a provider referen
 pub async fn ended<'e>(
     db: impl Executor<'e, Database = Postgres>,
     adapter: &str,
+    shop: Option<&str>,
 ) -> Result<Option<(String, String)>> {
     Ok(sqlx::query!(
         r#"SELECT e.tenant,e.id FROM kernel_outbox_effects e LEFT JOIN payment_jobs j ON j.tenant=e.tenant
@@ -19,10 +20,12 @@ pub async fn ended<'e>(
            WHERE e.state IN ('dispatched','awaiting_reconciliation','unknown') AND e.adapter_id=$1
            AND (j.state IN ('succeeded','failed') OR j.id IS NULL AND e.updated_at<now()-interval '5 minutes')
            AND e.last_error IS DISTINCT FROM $3 AND public.veyndo_shop_open(e.tenant)
+           AND CASE WHEN $4::text IS NULL THEN NOT keeps_own_time(e.tenant) ELSE e.tenant=$4 END
            ORDER BY e.updated_at LIMIT 1"#,
         adapter,
         KEY,
-        NO_REFERENCE
+        NO_REFERENCE,
+        shop
     )
     .fetch_optional(db)
     .await?

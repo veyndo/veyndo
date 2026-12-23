@@ -32,6 +32,8 @@ Python writes some very small and very large numbers differently. [`scripts/test
 | Handover bundle | The bundle without its `digest` field | `bundle_digest` in [`autonomous.rs`](../crates/host/src/autonomous.rs) |
 | Release unit | The value of one part of a shop, see [Release manifests](#release-manifests) | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
 | Release manifest | The complete manifest | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
+| Variant of a [simulated year](customer-scenarios.md#run-an-offer-through-a-year) | The units of the sandbox by key, products without `created_at` | [`agent_host.rs`](../src/agent_host.rs) |
+| Result of a simulated year | `calendar`, `seed`, the values of the `assumptions` in the order of the sheet and one object per booking without the ID of its order | [`run.rs`](../components/intelligence/src/service/scenarios/year/run.rs) |
 
 The parts of a compiled model are built from its definition like this. A nested model writes its names with the instance in front, for example `portal::access`.
 

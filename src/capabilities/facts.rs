@@ -1153,6 +1153,101 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::Sandbox]),
     ),
     (
+        "merchant.scenario.year",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Run, E::Cart, E::Order])
+        .money()
+        .effects(&[S::BackgroundJob])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.plan",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run, E::Product])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.evidence",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run, E::Order])
+        .requires(&["merchant.scenario.year"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.compare",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.clock.set",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Run, E::Order])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
         "merchant.apps.search",
         F::read(Audience::Merchant, &["apps.read"]).on(&[E::App]),
     ),

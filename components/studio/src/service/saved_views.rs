@@ -19,7 +19,7 @@ use veyndo_app_platform::store::extension_projection::{readable_fields, standing
 use veyndo_app_platform::store::native_lifecycle::current_order;
 use veyndo_catalog::ports::Catalog;
 use veyndo_catalog::store::categories;
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, economic_time};
 use veyndo_identity::{ASSISTANT, allowed};
 use veyndo_marketing::store::behavior_channels::channel_names;
 use veyndo_shop::service::read_cache::config;
@@ -242,7 +242,8 @@ impl Views<'_> {
                 .page(a, person.h, person.tenant, view, page)
                 .await;
         }
-        let mut asked = criteria(view, chrono::Utc::now(), zone(&page.zone)?);
+        let now = economic_time::now(&a.db, person.tenant).await?;
+        let mut asked = criteria(view, now, zone(&page.zone)?);
         if !page.after.is_empty() {
             asked.insert("after".into(), json!(page.after));
         }

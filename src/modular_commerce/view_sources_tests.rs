@@ -54,7 +54,7 @@ fn a_view_asks_the_list_for_what_it_names() {
         limit: Some(5),
     };
     let asked: RecordFilter = query(&view, &page)
-        .filter(Kind::Rentals, &models())
+        .filter(Kind::Rentals, &models(), chrono::DateTime::UNIX_EPOCH)
         .unwrap();
     assert_eq!(asked.states.unwrap(), ["reserved", "handed_over"]);
     assert_eq!(asked.risks.unwrap(), ["overdue"]);

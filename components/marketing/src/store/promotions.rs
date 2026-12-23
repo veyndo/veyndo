@@ -125,7 +125,7 @@ async fn applicable(
         {
             continue;
         }
-        let valid:bool=sqlx::query_scalar!(r#"SELECT ($1::text IS NULL OR now()>=$1::timestamptz) AND ($2::text IS NULL OR now()<=$2::timestamptz) AS "valid!""#, p.start.as_deref(), p.end.as_deref()).fetch_one(&mut *tx).await?;
+        let valid:bool=sqlx::query_scalar!(r#"SELECT ($1::text IS NULL OR economic_now()>=$1::timestamptz) AND ($2::text IS NULL OR economic_now()<=$2::timestamptz) AS "valid!""#, p.start.as_deref(), p.end.as_deref()).fetch_one(&mut *tx).await?;
         if valid {
             applicable.push((id, p));
         }

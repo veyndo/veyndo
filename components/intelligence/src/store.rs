@@ -33,6 +33,7 @@ pub mod relations;
 pub mod scenario_reports;
 pub mod search;
 pub mod signals;
+pub mod simulated_year;
 pub mod staging;
 pub mod vectors;
 pub mod work_tasks;

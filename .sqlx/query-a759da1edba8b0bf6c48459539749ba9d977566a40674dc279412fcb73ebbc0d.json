@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH held AS (UPDATE tasks SET run_until=now()+interval '240 seconds' WHERE tenant=$1 AND id=$2 AND run_lease=$3 AND run_state='running' AND run_until>now() RETURNING tenant,id)\n         INSERT INTO simulated_bookings(tenant,run_id,number,record,work) SELECT tenant,id,$4,$5,$6 FROM held\n         ON CONFLICT(tenant,run_id,number) DO UPDATE SET record=EXCLUDED.record,work=EXCLUDED.work",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Jsonb",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a759da1edba8b0bf6c48459539749ba9d977566a40674dc279412fcb73ebbc0d"
+}

@@ -75,7 +75,7 @@ pub async fn usage(
 ) -> Result<(String, u64)> {
     let context = c.data.b2b.as_ref().ok_or(bad("Company context required"))?;
     let period: String = sqlx::query_scalar!(
-        r#"SELECT date_trunc($1,now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
+        r#"SELECT date_trunc($1,economic_now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
         &policy.unit.budget_period
     )
     .fetch_one(&mut *conn)

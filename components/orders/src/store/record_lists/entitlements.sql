@@ -5,7 +5,7 @@ WITH matching AS MATERIALIZED (
   (SELECT e.id, (-1000000*extract(epoch FROM e.created_at))::bigint AS place
    FROM order_entitlements e
    WHERE $8::boolean AND e.tenant=$1
-     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint
+     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint
        THEN 'expired' ELSE e.state END)=ANY($3))
      AND ($9::bigint IS NULL OR (e.created_at,e.id)<(to_timestamp(-$9::bigint/1000000.0),$10::text))
    ORDER BY e.created_at DESC, e.id DESC LIMIT $11)
@@ -18,7 +18,7 @@ WITH matching AS MATERIALIZED (
    LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=e.order_id AND m.rank<=1
    WHERE NOT $8::boolean AND e.tenant=$1
      AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
-     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint
+     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint
        THEN 'expired' ELSE e.state END)=ANY($3))
      AND ($4::text[] IS NULL OR e.order_id=ANY($4))
      AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0))
@@ -28,7 +28,7 @@ WITH matching AS MATERIALIZED (
   ORDER BY place, id DESC LIMIT $11
 )
 SELECT e.id, e.order_id, e.subject_id, e.holder_id,
-       CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS "state!",
+       CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint THEN 'expired' ELSE e.state END AS "state!",
        e.valid_from, e.valid_until, e.max_uses, e.used_count, e.revision,
        extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?", l.place AS "place!",
        CASE WHEN e.state<>'revoked' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money','returns',s.data->'returns')

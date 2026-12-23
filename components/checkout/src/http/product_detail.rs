@@ -15,7 +15,7 @@ use veyndo_catalog::store::purchase_products as product_reviews;
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
 use veyndo_core::document::merge;
 use veyndo_core::shop_scope::{channel, header, tenant};
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, economic_time};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion as currencies;
 use veyndo_shop::Settings;
@@ -222,7 +222,8 @@ pub async fn product_detail(
     let currency = config.currencies.selected(&requested)?;
     let selected = resolve_selection(selected, group, &config);
     let taxes = visitor_taxes(&c, cart.as_ref(), &chain, &config).await?;
-    let priced = tax_products(&ps, &selected, &taxes)?;
+    let today = economic_time::now(&a.db, &t).await?.date_naive();
+    let priced = tax_products(&ps, &selected, &taxes, today)?;
     let tiers = price_tiers(
         &t,
         p,

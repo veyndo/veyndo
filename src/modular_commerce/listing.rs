@@ -6,6 +6,7 @@ use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::capacity;
 use axum::Json;
 use axum::extract::{Path, Query, State as Shared};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -15,7 +16,7 @@ use veyndo_core::record_page::{
 };
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::planning::plan_for_values;
-use veyndo_core::{Result, State, bad, uid};
+use veyndo_core::{Result, State, bad, economic_time, uid};
 use veyndo_identity::permit;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
@@ -319,7 +320,7 @@ impl RecordQuery {
     }
 
     /// The agreed ends the list is narrowed to.
-    fn ends(&self, kind: Kind) -> Result<(Option<i64>, Option<i64>)> {
+    fn ends(&self, kind: Kind, now: DateTime<Utc>) -> Result<(Option<i64>, Option<i64>)> {
         let due = text(&self.due);
         if !kind.is_due() && (due.is_some() || self.ends_from.or(self.ends_before).is_some()) {
             return Err(bad(format!("{} have no agreed end", kind.name())));
@@ -332,11 +333,17 @@ impl RecordQuery {
         }
         let day = DueDay::named(&due).ok_or_else(|| bad(format!("Unknown day {due}")))?;
         let zone = due_days::zone(text(&self.zone).as_deref())?;
-        let (from, before) = day.span(chrono::Utc::now(), zone);
+        let (from, before) = day.span(now, zone);
         Ok((from, Some(before)))
     }
 
-    pub(super) fn filter(&self, kind: Kind, active: &ActiveModels) -> Result<RecordFilter> {
+    /// What the list reads; `now` is the economic time of the shop, which a day in words counts from.
+    pub(super) fn filter(
+        &self,
+        kind: Kind,
+        active: &ActiveModels,
+        now: DateTime<Utc>,
+    ) -> Result<RecordFilter> {
         let states = words(
             &self.state,
             kind.states(),
@@ -357,7 +364,7 @@ impl RecordQuery {
         if !(1..=LARGEST_PAGE).contains(&limit) {
             return Err(bad("A page has 1 to 100 records"));
         }
-        let (ends_from, ends_before) = self.ends(kind)?;
+        let (ends_from, ends_before) = self.ends(kind, now)?;
         Ok(RecordFilter {
             models: model.map(|model| active.names(kind, &model)),
             states,
@@ -555,8 +562,9 @@ async fn read(
         }
         Kind::Entitlements => {
             let page = orders::entitlements(&mut *conn, tenant, filter).await?;
+            let now = economic_time::seconds(&mut *conn, tenant).await?;
             let model = |r: &orders::EntitlementRecord| active.model_name(r.model_lock.as_deref());
-            let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r));
+            let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r, now));
             (Elements::Entitlements(list), total, next)
         }
         Kind::Reservations => {
@@ -634,7 +642,8 @@ pub(super) async fn list_records(
     let mut tx = a.db.begin_read_snapshot().await?;
     plan_for_values(&mut tx).await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
-    let filter = query.filter(kind, &active)?;
+    let now = economic_time::now(&mut *tx, tenant).await?;
+    let filter = query.filter(kind, &active, now)?;
     let mut listing = read(&mut tx, tenant, kind, &filter, &active, h).await?;
     tx.commit().await?;
     listing.model.clone_from(&query.model);
@@ -833,7 +842,7 @@ mod tests {
     #[test]
     fn a_filter_names_only_what_the_kind_has() {
         let none = ActiveModels::of(&[]);
-        let refused = |kind, query: RecordQuery| query.filter(kind, &none).is_err();
+        let refused = |kind, query: RecordQuery| query.filter(kind, &none, Utc::now()).is_err();
         let state = |state: &str| RecordQuery {
             state: Some(state.into()),
             ..RecordQuery::default()

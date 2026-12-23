@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO public.kernel_obligations (\n                    tenant, id, agreement_id, node_key, debtor_party, creditor_party,\n                    type_uri, payload, state, trigger_kind, due_at, revision\n                )\n                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, public.economic_now() + make_interval(secs => $11::bigint), 1)\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1a514ef3bd6e098b57734c0694295a6c8c80c7d270facb19103ac9a91fb3bc50"
+}

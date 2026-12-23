@@ -116,7 +116,7 @@ pub async fn decide(
     state: &str,
     approver: &str,
 ) -> Result<()> {
-    sqlx::query!("UPDATE b2b_approvals SET state=$3,revision=revision+1,data=data||jsonb_build_object('approverId',$4::text,'decidedAt',now()::text) WHERE tenant=$1 AND id=$2",
+    sqlx::query!("UPDATE b2b_approvals SET state=$3,revision=revision+1,data=data||jsonb_build_object('approverId',$4::text,'decidedAt',economic_now()::text) WHERE tenant=$1 AND id=$2",
         tenant, id, state, approver)
     .execute(conn)
     .await?;

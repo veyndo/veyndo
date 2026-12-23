@@ -330,18 +330,21 @@ pub async fn lock_of_order(
     .await?)
 }
 
-/// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle. One of a shop that moved here waits
-/// until the provider account of its payment method is connected again, so no charge fails and no customer is reminded meanwhile.
-pub async fn lock_due(tx: &mut PgConnection) -> Result<Option<Locked>> {
+/// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle, of one shop or of all the
+/// shared worker serves. One of a shop that moved here waits until the provider account of its payment method is connected
+/// again, so no charge fails and no customer is reminded meanwhile.
+pub async fn lock_due(tx: &mut PgConnection, shop: Option<&str>) -> Result<Option<Locked>> {
     Ok(sqlx::query_as!(
         Locked,
         r#"SELECT s.tenant,s.id,s.customer_id,s.instrument_id,s.consent_id,s.initial_order_id,s.initial_attempt_id,s.plan,s.status,s.amount_minor,s.currency,s.interval_unit,s.interval_count,to_jsonb(s.current_period_end)#>>'{}' AS "current_period_end!",s.cancel_at_period_end,s.sequence,s.revision
            FROM payment_subscriptions s
-           WHERE ((s.status IN ('active','trialing') AND s.current_period_end <= now()) OR (s.status='paused' AND s.resume_at <= now()))
+           WHERE ((s.status IN ('active','trialing') AND s.current_period_end <= economic_now()) OR (s.status='paused' AND s.resume_at <= economic_now()))
+             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(s.tenant) ELSE s.tenant=$1 END
              AND NOT EXISTS(SELECT 1 FROM payment_subscription_cycles c WHERE c.tenant=s.tenant AND c.subscription_id=s.id AND c.status IN ('pending','charging','retrying','action_required'))
              AND public.veyndo_shop_open(s.tenant)
              AND NOT EXISTS(SELECT 1 FROM payment_instruments i JOIN payment_provider_accounts a ON a.tenant=i.tenant AND a.app=i.provider AND a.account_ref=i.account_ref WHERE i.tenant=s.tenant AND i.id=s.instrument_id AND a.data ? 'awaitingReconnect')
-           ORDER BY s.current_period_end LIMIT 1 FOR UPDATE OF s SKIP LOCKED"#
+           ORDER BY s.current_period_end LIMIT 1 FOR UPDATE OF s SKIP LOCKED"#,
+        shop
     )
     .fetch_optional(tx)
     .await?)
@@ -358,7 +361,7 @@ pub struct Change<'a> {
 
 pub async fn update(tx: &mut PgConnection, tenant: &str, id: &str, c: &Change<'_>) -> Result<i64> {
     Ok(sqlx::query_scalar!(
-        "UPDATE payment_subscriptions SET status=$3,current_period_start=coalesce($4::text::timestamptz,current_period_start),current_period_end=coalesce($5::text::timestamptz,current_period_end),sequence=$6,cancel_at_period_end=$7,paused_at=CASE WHEN $3='paused' THEN coalesce(paused_at,now()) END,resume_at=CASE WHEN $3='paused' THEN resume_at END,cancelled_at=CASE WHEN $3 IN ('cancelled','unpaid') THEN coalesce(cancelled_at,now()) END,revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING revision",
+        "UPDATE payment_subscriptions SET status=$3,current_period_start=coalesce($4::text::timestamptz,current_period_start),current_period_end=coalesce($5::text::timestamptz,current_period_end),sequence=$6,cancel_at_period_end=$7,paused_at=CASE WHEN $3='paused' THEN coalesce(paused_at,economic_now()) END,resume_at=CASE WHEN $3='paused' THEN resume_at END,cancelled_at=CASE WHEN $3 IN ('cancelled','unpaid') THEN coalesce(cancelled_at,economic_now()) END,revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING revision",
         tenant, id, c.status, c.period_start, c.period_end, c.sequence, c.cancel_at_period_end
     )
     .fetch_one(tx)
@@ -419,16 +422,19 @@ pub struct Open {
     pub due: bool,
 }
 
-/// Claims one open cycle: a charge with a new ledger state, or a retry that is due.
-pub async fn lock_open(tx: &mut PgConnection) -> Result<Option<Open>> {
+/// Claims one open cycle: a charge with a new ledger state, or a retry that is due, of one shop or of all the shared worker
+/// serves.
+pub async fn lock_open(tx: &mut PgConnection, shop: Option<&str>) -> Result<Option<Open>> {
     Ok(sqlx::query_as!(
         Open,
-        r#"SELECT c.tenant,c.subscription_id,c.sequence,to_jsonb(c.period_start)#>>'{}' AS "period_start!",to_jsonb(c.period_end)#>>'{}' AS "period_end!",c.status,c.order_id,c.attempt_id,c.attempts,p.state AS "attempt_state?",p.provider_context AS "attempt_context?",p.approval_url AS "approval_url?",(c.status='retrying' AND c.next_retry_at<=now()) AS "due!"
+        r#"SELECT c.tenant,c.subscription_id,c.sequence,to_jsonb(c.period_start)#>>'{}' AS "period_start!",to_jsonb(c.period_end)#>>'{}' AS "period_end!",c.status,c.order_id,c.attempt_id,c.attempts,p.state AS "attempt_state?",p.provider_context AS "attempt_context?",p.approval_url AS "approval_url?",(c.status='retrying' AND c.next_retry_at<=economic_now()) AS "due!"
            FROM payment_subscription_cycles c LEFT JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id
-           WHERE public.veyndo_shop_open(c.tenant) AND ((c.status='charging' AND (p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired') OR (p.state='ready' AND p.provider_context->>'authenticationRequired'='true')))
+           WHERE public.veyndo_shop_open(c.tenant) AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(c.tenant) ELSE c.tenant=$1 END
+              AND ((c.status='charging' AND (p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired') OR (p.state='ready' AND p.provider_context->>'authenticationRequired'='true')))
               OR (c.status='action_required' AND p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired'))
-              OR (c.status='retrying' AND c.next_retry_at<=now() AND NOT EXISTS(SELECT 1 FROM payment_subscriptions s JOIN payment_instruments i ON i.tenant=s.tenant AND i.id=s.instrument_id JOIN payment_provider_accounts a ON a.tenant=i.tenant AND a.app=i.provider AND a.account_ref=i.account_ref WHERE s.tenant=c.tenant AND s.id=c.subscription_id AND a.data ? 'awaitingReconnect')))
-           ORDER BY c.updated_at LIMIT 1 FOR UPDATE OF c SKIP LOCKED"#
+              OR (c.status='retrying' AND c.next_retry_at<=economic_now() AND NOT EXISTS(SELECT 1 FROM payment_subscriptions s JOIN payment_instruments i ON i.tenant=s.tenant AND i.id=s.instrument_id JOIN payment_provider_accounts a ON a.tenant=i.tenant AND a.app=i.provider AND a.account_ref=i.account_ref WHERE s.tenant=c.tenant AND s.id=c.subscription_id AND a.data ? 'awaitingReconnect')))
+           ORDER BY c.updated_at LIMIT 1 FOR UPDATE OF c SKIP LOCKED"#,
+        shop
     )
     .fetch_optional(tx)
     .await?)

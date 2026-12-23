@@ -2,7 +2,8 @@
 use crate::developer::run_builds;
 use crate::foundation::App;
 use crate::{
-    agent_runs, apps, auth, capabilities, cognition, commerce, operations, staging, studio,
+    agent_runs, apps, auth, capabilities, cognition, commerce, modular_commerce, operations,
+    staging, studio,
 };
 use serde_json::Value;
 use serde_json::json;
@@ -14,7 +15,7 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_intelligence::domain::development::{Outcome, Work};
 use veyndo_intelligence::domain::verdict::NeedIndex;
 use veyndo_intelligence::ports::{
-    AgentHost, DevelopmentHost, PlanContent, ShopDoor, TakenBack, WorkSchemas,
+    AgentHost, DevelopmentHost, PlanContent, Playable, ShopDoor, TakenBack, WorkSchemas,
 };
 use veyndo_intelligence::service::models::Models;
 use veyndo_intelligence::store::agent_runs::Resting;
@@ -24,6 +25,17 @@ use veyndo_studio::domain::proposal::Proposal;
 
 /// The server lends its state, tools and native review to agent work.
 pub(crate) struct Host<'a>(pub(crate) &'a App);
+
+/// Everything a release of this shop would carry, read in one locked step.
+async fn configuration(a: &App, t: &str) -> veyndo_core::Result<Value> {
+    let mut tx = a.db.begin().await?;
+    crate::store::process::short_lock_timeout(&mut tx).await?;
+    operations::lock_company(&mut tx, t).await?;
+    let configuration = staging::snapshot(&staging::Releases(a), &mut tx, t).await?;
+    tx.rollback().await?;
+    Ok(configuration)
+}
+
 impl AgentHost for Host<'_> {
     type Plan = Proposal;
     fn models(&self) -> Models<'_> {
@@ -163,18 +175,38 @@ impl AgentHost for Host<'_> {
     }
     fn configuration_digest<'a>(&'a self, t: &'a str) -> PortFuture<'a, String> {
         Box::pin(async move {
-            let mut tx = self.0.db.begin().await?;
-            crate::store::process::short_lock_timeout(&mut tx).await?;
-            operations::lock_company(&mut tx, t).await?;
-            let configuration = staging::snapshot(&staging::Releases(self.0), &mut tx, t).await?;
             // Keep only the digest in the actor-private task, not a second configuration store.
-            let digest = hash(&configuration.to_string());
-            tx.rollback().await?;
-            Ok(digest)
+            Ok(hash(&configuration(self.0, t).await?.to_string()))
+        })
+    }
+    fn variant_digest<'a>(&'a self, t: &'a str) -> PortFuture<'a, String> {
+        Box::pin(async move {
+            let mut variant = configuration(self.0, t).await?;
+            // When a product was entered belongs to the row, not to the business.
+            for (key, unit) in variant.as_object_mut().into_iter().flatten() {
+                if key.starts_with("product:")
+                    && let Some(product) = unit.as_object_mut()
+                {
+                    product.remove("created_at");
+                }
+            }
+            Ok(veyndo_host::plan::digest(&variant))
         })
     }
     fn fill_test_stock<'a>(&'a self, t: &'a str, quantity: i32) -> PortFuture<'a, Value> {
         Box::pin(commerce::test_stock::fill(self.0, t, quantity))
+    }
+    fn digest(&self, document: &Value) -> String {
+        veyndo_host::plan::digest(document)
+    }
+    fn playable<'a>(&'a self, t: &'a str) -> PortFuture<'a, Playable> {
+        Box::pin(modular_commerce::playable::offers(self.0, t))
+    }
+    fn give_up_cart<'a>(&'a self, t: &'a str, token: &'a str) -> PortFuture<'a, ()> {
+        Box::pin(modular_commerce::holds::give_up_cart(self.0, t, token))
+    }
+    fn catch_up<'a>(&'a self, t: &'a str) -> PortFuture<'a, usize> {
+        Box::pin(modular_commerce::due::catch_up(self.0, t))
     }
 }
 impl DevelopmentHost for Host<'_> {

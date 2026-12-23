@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_quotes (\n                tenant, id, offer_id, offer_version, principal_id,\n                digest, valuation_output, currency, total_minor, expires_at, consumed\n            )\n            VALUES (\n                $1, $2, $3, $4, $5,\n                $6, $7, $8, $9,\n                public.economic_now() + make_interval(secs => ($10::bigint)::double precision),\n                false\n            )\n            RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires_at_secs!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "expires_at_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b4ef5c2d1e79c6418f7ca651eadc5056192c2aebb6f4546ee3564f3d15826447"
+}

@@ -21,7 +21,7 @@ pub(crate) async fn agreed(
 /// The day a price is due by when it is agreed today, in UTC like every date of a quote.
 pub(crate) async fn due_date(conn: &mut PgConnection, net_days: u16) -> Result<String> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT ((now() AT TIME ZONE 'UTC')::date + $1::int)::text AS "day!""#,
+        r#"SELECT ((economic_now() AT TIME ZONE 'UTC')::date + $1::int)::text AS "day!""#,
         i32::from(net_days)
     )
     .fetch_one(conn)

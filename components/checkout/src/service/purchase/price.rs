@@ -18,7 +18,7 @@ use crate::store::selected_customer::check as check_customer;
 use crate::store::tax_conditions::tax_settings_for_cart;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::shop_scope::{channel, header};
-use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict};
+use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, economic_time};
 use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion::amount;
@@ -155,7 +155,8 @@ pub(super) async fn run<'a, P: Purchase>(
         return Err(bad("Delivery address required"));
     }
     let taxes = tax_settings_for_cart(tx, c, &ps, &config).await?;
-    let priced = tax_products(&ps, &selected, &taxes)?;
+    let today = economic_time::now(&mut **tx, &c.tenant).await?.date_naive();
+    let priced = tax_products(&ps, &selected, &taxes, today)?;
     let base = enrich(
         quote(c, &priced, &config)?,
         c,

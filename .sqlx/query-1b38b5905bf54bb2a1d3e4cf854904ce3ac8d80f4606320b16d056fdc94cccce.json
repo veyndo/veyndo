@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_allocations (\n                tenant, id, pool_id, holder_principal_id, agreement_id,\n                state, quantity, slot_start, slot_end, idempotency_key, expires_at, revision\n            )\n            VALUES (\n                $1, $2, $3, $4, NULL,\n                'held', $5,\n                CASE WHEN $6::bigint IS NULL THEN NULL ELSE to_timestamp(($6::bigint)::double precision) END,\n                CASE WHEN $7::bigint IS NULL THEN NULL ELSE to_timestamp(($7::bigint)::double precision) END,\n                $8,\n                public.economic_now() + make_interval(secs => ($9::bigint)::double precision),\n                1\n            )\n            RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "expires_at_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1b38b5905bf54bb2a1d3e4cf854904ce3ac8d80f4606320b16d056fdc94cccce"
+}

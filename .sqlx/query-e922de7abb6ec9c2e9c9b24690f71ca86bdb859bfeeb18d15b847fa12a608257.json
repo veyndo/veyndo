@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE simulated_bookings SET work=NULL WHERE tenant=$1 AND run_id=$2 AND work IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e922de7abb6ec9c2e9c9b24690f71ca86bdb859bfeeb18d15b847fa12a608257"
+}

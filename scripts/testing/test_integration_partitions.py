@@ -36,14 +36,16 @@ class IntegrationPartitions(unittest.TestCase):
 
     def test_manual_suites_are_registered_and_real_but_never_scheduled(self):
         manual = self.registry[MANUAL]
-        self.assertEqual(manual, ['unknown_models'])
+        self.assertEqual(manual, ['unknown_models', 'simulated_year_full'])
         for suite in manual:
             self.assertTrue((Path(__file__).resolve().parents[1] / f'{suite}.py').is_file(), suite)
             for name in ('core', 'signed', 'pooler'):
                 parts = partition(self.registry, name)
                 self.assertNotIn(MANUAL, parts)
                 self.assertNotIn(suite, [s for suites in parts.values() for s in suites])
-        self.assertIn('unknown_models_check', partition(self.registry, 'core')['providers'])
+        # Each has a short relative that runs every night.
+        for daily in ('unknown_models_check', 'simulated_year'):
+            self.assertIn(daily, partition(self.registry, 'core')['providers'])
         with self.assertRaises(ValueError):
             partition({**self.registry, MANUAL: ['integration']}, 'core')
 

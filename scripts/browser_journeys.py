@@ -20,7 +20,7 @@ called in a sandbox and released, a checkout rule described in words, written wi
 local model, built by the runner and released after its five reviews, system index and an installed app's capability taken into
 a draft, sandbox change reviewed and released, a new price of a business model with its page and flow released
 from a sandbox while two agreements keep their terms, a simulated rental business with four roles
-in a sandbox, the search by need, a business model with a bound app and the reasons once that
+in a sandbox, an offer that runs through two weeks of a sandbox's own time and is compared with another one, the search by need, a business model with a bound app and the reasons once that
 app is off, AI sample catalogue during onboarding (model fixture, never a real model),
 a version one shop offers to the others after a look at every field, taken over by a second shop from its chat, released there after its own reviews and withdrawn (model fixture),
 two needs in the workspace chat that lead to an installation review and to a version in App Studio (model fixture),
@@ -83,6 +83,7 @@ from testing.native_tools import response as native_response
 from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
 from testing.usage_agreement import bind, publish_tariff, usage_agreement
+from testing.year_run import rental, stated
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -102,7 +103,7 @@ VIEW = json.loads((ROOT / 'fixtures/saved-views/rentals-due-today.json').read_te
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
+            'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'years', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
             'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
@@ -515,6 +516,28 @@ def new_tariff(shop):
     return stage
 
 
+def rented_out(shop):
+    """Two sandboxes that differ in the number of machines; in the one with fewer, a short year has already run."""
+    owner = merchant(shop)
+
+    def sandbox(name, machines):
+        private = {**owner, 'x-tenant': call('/api/environments', {'name': name}, owner)['id']}
+        rental(call, private, machines, {'baseMinor': 500, 'includedUnits': 20, 'minorPerUnit': 150})
+        return private
+    sandbox('Sechs Maschinen', 6)
+    few = sandbox('Eine Maschine', 1)
+    plan = call('/api/agent/scenario-years', headers=few)
+    people = {'customers': 6, 'bookingsPerCustomer': 2, 'bookedDays': 7, 'leadDays': 4}
+    year = call('/api/agent/scenario-years', {
+        'requestId': 'few-machines', 'title': 'Ein Monat', 'offer': plan['offers'][0]['offer']['offer'], 'startDate': '2031-01-06', 'days': 14, 'seed': 7,
+        'assumptions': stated(plan, people)}, few)['id']
+    until = time.monotonic() + 300
+    while (state := call('/api/agent/scenarios/' + year, headers=few)['runs'][0]['state']) in ('queued', 'running'):
+        assert time.monotonic() < until, state
+        time.sleep(1)
+    assert state == 'ready', state
+
+
 def published_offer(shop):
     """The offer and a page in a sandbox that shows nothing of it yet."""
     studio_offer(shop)
@@ -758,6 +781,7 @@ try:
     shops['mandates'].update(prepare('mandate-editor', lambda: spenders(shops['mandates'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     shops['tariff']['stage'] = prepare('model-release', lambda: new_tariff(shops['tariff']))
+    prepare('simulated-year', lambda: rented_out(shops['years']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
     prepare('one-business', lambda: shops['portals'].update(workshop_day(shops['portals'])))
@@ -791,7 +815,7 @@ try:
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
-          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, AI sample catalogue, a capability offered, taken over by another shop and withdrawn, two needs answered in the workspace chat, operator platform AI settings, operator operations '
+          'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, two simulated years compared, AI sample catalogue, a capability offered, taken over by another shop and withdrawn, two needs answered in the workspace chat, operator platform AI settings, operator operations '
           'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, every portal designed by a person and an AI and released to a partner, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')

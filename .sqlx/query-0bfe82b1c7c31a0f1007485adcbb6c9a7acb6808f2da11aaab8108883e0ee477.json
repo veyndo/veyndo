@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH active AS (\n                SELECT greatest(COALESCE(EXTRACT(EPOCH FROM slot_start)::bigint, $3::bigint), $3::bigint) AS begins,\n                       COALESCE(EXTRACT(EPOCH FROM slot_end)::bigint, $4::bigint) AS ends,\n                       quantity\n                FROM public.kernel_allocations\n                WHERE tenant = $1\n                  AND pool_id = $2\n                  AND (state = 'committed' OR (state = 'held' AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now()))))\n                  AND ($3::bigint IS NULL OR slot_start IS NULL OR slot_end IS NULL\n                       OR (slot_start < to_timestamp(($4::bigint)::double precision)\n                           AND slot_end > to_timestamp(($3::bigint)::double precision)))\n            ), changes AS (\n                SELECT begins AS point, quantity AS delta FROM active WHERE $3::bigint IS NOT NULL\n                UNION ALL SELECT ends, -quantity FROM active WHERE $3::bigint IS NOT NULL\n            ), occupancy AS (\n                SELECT SUM(delta) OVER (ORDER BY point RANGE UNBOUNDED PRECEDING) AS used FROM changes\n            )\n            SELECT CASE WHEN $3::bigint IS NULL\n                        THEN (SELECT COALESCE(SUM(quantity), 0) FROM active)\n                        ELSE (SELECT COALESCE(MAX(used), 0) FROM occupancy)\n                   END::bigint AS \"used!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0bfe82b1c7c31a0f1007485adcbb6c9a7acb6808f2da11aaab8108883e0ee477"
+}

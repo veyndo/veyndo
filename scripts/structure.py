@@ -38,6 +38,9 @@ subprocess.run(['python3', 'scripts/value_tables.py'], cwd=root, check=True)
 # Every table says what becomes of its rows when a shop moves to another installation; the server reads the same file.
 subprocess.run(['python3', 'scripts/testing/move_tables_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/move_tables.py'], cwd=root, check=True)
+# Economic code asks one clock, so that a sandbox with a clock of its own runs through a year of its business.
+subprocess.run(['python3', 'scripts/testing/economic_time_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/economic_time.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/typed_inputs.py'], cwd=root, check=True)
 print(f'PASS {len(files)} Rust modules: responsibility documented; main <=120; every WAT example documented')
 

@@ -115,10 +115,12 @@ impl PgKernelStore {
         let Some(billing) = terms.billing else {
             return Ok(());
         };
-        let now = sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
-            .fetch_one(&mut *conn)
-            .await
-            .map_err(failed("read server time"))?;
+        let now = sqlx::query_scalar!(
+            r#"SELECT EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!""#
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(failed("read server time"))?;
         let period = billing.interval.period_at(now);
         plan(
             conn,
@@ -153,13 +155,15 @@ impl PgKernelStore {
         .await
     }
 
-    /// The first shop after `after` in name order with a period to close now, so that shops take turns.
+    /// The first shop after `after` in name order with a period to close now, so that shops take turns. A shop that
+    /// keeps its own time closes its periods itself.
     pub async fn shop_with_due_period_in_conn(
         conn: &mut PgConnection,
         after: &str,
     ) -> Result<Option<String>, KernelError> {
         sqlx::query_scalar!(
-            r#"SELECT min(tenant) AS "tenant?" FROM public.kernel_billing_schedule WHERE available_at <= now() AND tenant > $1"#,
+            r#"SELECT min(tenant) AS "tenant?" FROM public.kernel_billing_schedule
+               WHERE available_at <= now() AND tenant > $1 AND NOT public.keeps_own_time(tenant)"#,
             after
         )
         .fetch_one(conn)
@@ -178,7 +182,7 @@ impl PgKernelStore {
             r#"
             SELECT agreement_id AS "agreement_id!", period_key AS "period_key!", attempts AS "attempts!"
             FROM public.kernel_billing_schedule
-            WHERE tenant = $1 AND available_at <= now()
+            WHERE tenant = $1 AND available_at <= (SELECT public.economic_now())
             ORDER BY available_at, agreement_id LIMIT 1
             FOR UPDATE SKIP LOCKED
             "#,
@@ -387,7 +391,7 @@ impl PgKernelStore {
             r#"
             UPDATE public.kernel_billing_schedule
             SET attempts = attempts + 1, last_error = $4,
-                available_at = now() + make_interval(secs => ($5::bigint)::double precision)
+                available_at = public.economic_now() + make_interval(secs => ($5::bigint)::double precision)
             WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3 AND attempts = $6
             "#,
             tenant,
@@ -428,9 +432,9 @@ impl PgKernelStore {
         let marked = sqlx::query_scalar!(
             r#"
             UPDATE public.kernel_obligations o
-            SET overdue_at = now(), revision = o.revision + 1
+            SET overdue_at = public.economic_now(), revision = o.revision + 1
             WHERE o.tenant = $1 AND o.id = ANY($2) AND o.agreement_id = ANY($3)
-              AND o.state = 'ready' AND o.overdue_at IS NULL AND o.due_at <= now()
+              AND o.state = 'ready' AND o.overdue_at IS NULL AND o.due_at <= (SELECT public.economic_now())
             RETURNING o.id AS "id!"
             "#,
             tenant,

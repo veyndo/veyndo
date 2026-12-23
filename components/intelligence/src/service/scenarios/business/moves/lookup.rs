@@ -183,9 +183,9 @@ impl Turn<'_, '_> {
             .into_iter()
             .find(|order| self.world.orders.iter().all(|known| known.id != order.id));
         let Some(order) = new else { return Ok(None) };
-        let total = order.cart.price.total_minor;
-        let total = total
-            .and_then(|total| total.parse().ok())
+        let total = order
+            .cart
+            .total_minor()
             .ok_or(Problem::missing("exact total"))?;
         Ok(Some(self.ordered(target, order.id, total)))
     }

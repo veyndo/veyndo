@@ -1,6 +1,7 @@
 //! What each operation of a simulated role sends to the shop. A move changes the run's picture of the
 //! business only with what the shop answered.
-use super::desk::{Answer, Desk, Problem};
+use super::super::checkout::{self, Buyer, CART, Cart, Purchase, SESSION};
+use super::super::desk::{Answer, Desk, Problem};
 use crate::domain::actors::roles::{Operation, Role};
 use crate::domain::actors::rules::Choice;
 use crate::domain::actors::world::{
@@ -15,10 +16,6 @@ mod lookup;
 
 /// The commerce interface of the merchant API.
 const COMMERCE: &str = "/api/merchant/commerce";
-/// The header that carries a customer's session.
-const SESSION: &str = "x-customer-token";
-/// The header that carries a cart.
-const CART: &str = "sw-context-token";
 /// One day in seconds.
 const DAY: i64 = 86_400;
 
@@ -83,20 +80,6 @@ pub struct Sessions {
     pub password: String,
     /// The cart of every purchase request, by its name.
     pub carts: BTreeMap<String, String>,
-}
-
-/// How the buyer pays and where the parcel goes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Purchase {
-    /// The simulated payment method.
-    pub payment: String,
-    /// The shipping method.
-    pub shipping: String,
-    /// The delivery country.
-    pub country: String,
-    /// Its first region, or nothing.
-    pub region: String,
 }
 
 /// Everything a move may read and change.
@@ -506,7 +489,7 @@ impl Turn<'_, '_> {
             .offer(&quote.offer)
             .cloned()
             .ok_or(Problem::missing("offer"))?;
-        let until = chrono::Utc::now() + chrono::Duration::days(7);
+        let until = self.desk.now().await? + chrono::Duration::days(7);
         let body = json!({"id":quote.id,"revision":quote.revision,"message":"Simulated offer",
             "data":{"lines":[{"id":product.id,"quantity":quote.quantity,"grossMinor":unit_minor}],"validUntil":until.to_rfc3339()}});
         let answer = self
@@ -628,63 +611,16 @@ impl Turn<'_, '_> {
         role: Role,
         token: &str,
     ) -> std::result::Result<(String, i64), Problem> {
-        let customer = self.sessions.customer.clone();
-        let headers = buyer(&customer, token);
-        let policy = self.desk.get(role, "/store-api/legal", &headers).await?;
-        let version = view::<Policy>(&policy).policy_version;
-        self.desk
-            .put(
-                role,
-                "/store-api/legal/acceptance",
-                json!({"policyVersion":version,"terms":true,"digitalImmediate":true}),
-                &headers,
-            )
-            .await?;
-        let cart = self
-            .desk
-            .get(role, "/store-api/checkout/cart", &headers)
-            .await?;
-        let cart: Cart = view(&cart);
-        let how = self.purchase;
-        let address = json!({"firstName":"Simulated","lastName":"Buyer","street":"Teststrasse 1","zipcode":"10115","city":"Test City","country":how.country,"countryStateId":how.region});
-        let selection = json!({"country":how.country,"shippingMethodId":how.shipping,"paymentMethodId":how.payment,"address":address,"billingAddress":address,"customerEmail":self.email()});
-        let mut checkout = cart.checkout;
-        if let (Value::Object(current), Value::Object(selected)) = (&mut checkout, &selection) {
-            current.extend(selected.clone());
-        } else {
-            checkout = selection;
-        }
-        let reviewed = self
-            .desk
-            .put(
-                role,
-                "/store-api/checkout/context",
-                json!({"revision":cart.revision,"checkout":checkout}),
-                &headers,
-            )
-            .await?;
-        let reviewed: Cart = view(&reviewed);
-        let total = reviewed
-            .price
-            .total_minor
-            .ok_or(Problem::missing("exact total"))?;
-        let revision = reviewed.revision.to_string();
+        let (session, email) = (self.sessions.customer.clone(), self.email());
+        let buyer = Buyer {
+            session: &session,
+            cart: token,
+            email: &email,
+        };
+        let reviewed = checkout::review(self.desk, role, buyer, self.purchase).await?;
         let key = format!("{}-{}", self.prefix, self.index);
-        let currency = self.desk.shop().currency.clone();
-        let mut confirmed = headers.to_vec();
-        confirmed.extend([
-            ("idempotency-key", key.as_str()),
-            ("x-commerce-cart-revision", revision.as_str()),
-            ("x-commerce-total-minor", total.as_str()),
-            ("x-commerce-currency", currency.as_str()),
-        ]);
-        let order = self
-            .desk
-            .post(role, "/store-api/checkout/order", json!({}), &confirmed)
-            .await?;
-        let id = view::<Named>(&order).id.ok_or(Problem::missing("order"))?;
-        let minor = total.parse().map_err(|_| Problem::missing("exact total"))?;
-        Ok((id, minor))
+        let id = checkout::place(self.desk, role, buyer, &reviewed, &key).await?;
+        Ok((id, reviewed.total_minor))
     }
 
     async fn view_order(&mut self, role: Role, name: &str) -> Outcome {
@@ -980,34 +916,6 @@ struct Revised {
     id: Option<String>,
     #[serde(deserialize_with = "lenient")]
     revision: i64,
-}
-
-/// A cart.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct Cart {
-    #[serde(deserialize_with = "lenient")]
-    token: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    revision: i64,
-    checkout: Value,
-    #[serde(deserialize_with = "lenient")]
-    price: CartPrice,
-}
-
-/// The exact total of a cart.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CartPrice {
-    #[serde(deserialize_with = "lenient")]
-    total_minor: Option<String>,
-}
-
-/// The terms a buyer accepts.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct Policy {
-    policy_version: Value,
 }
 
 /// How far the payment or a parcel of an order gets with a step.

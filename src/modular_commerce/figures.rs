@@ -5,7 +5,7 @@ use sqlx::PgConnection;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::planning::plan_for_values;
-use veyndo_core::{PortFuture, Result, State};
+use veyndo_core::{PortFuture, Result, State, economic_time};
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list::due;
 use veyndo_pricing::store::usage_periods::open_units;
@@ -60,7 +60,7 @@ impl Counted<'_> {
 }
 
 async fn returns_due(conn: &mut PgConnection, records: Counted<'_>) -> Result<ReturnsDue> {
-    let now = chrono::Utc::now().timestamp();
+    let now = economic_time::seconds(&mut *conn, records.tenant).await?;
     let out = records.of(&mut *conn, "handed_over", None).await?;
     Ok(ReturnsDue {
         due: records

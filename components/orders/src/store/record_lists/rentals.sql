@@ -18,7 +18,7 @@ WITH matching AS MATERIALIZED (
       ELSE ($10::bigint*1000000*extract(epoch FROM r.created_at))::bigint END AS place,
     CASE WHEN $8::text[] IS NOT NULL THEN (SELECT k.risk FROM order_rental_risk($1,r.state,r.allocation_id,CASE WHEN w.id IS NULL THEN r.resource_key ELSE w.resource_key END,
     CASE WHEN w.id IS NULL THEN 1 ELSE w.quantity END,CASE WHEN r.starts_at IS NULL THEN w.starts_at ELSE r.starts_at END,
-    CASE WHEN r.ends_at IS NULL THEN w.ends_at ELSE r.ends_at END,extract(epoch FROM now())::bigint) k) END AS risk
+    CASE WHEN r.ends_at IS NULL THEN w.ends_at ELSE r.ends_at END,extract(epoch FROM economic_now())::bigint) k) END AS risk
    FROM order_rentals r
    LEFT JOIN capacity_allocations w ON $8::text[] IS NOT NULL AND w.tenant=$1 AND w.id=r.allocation_id
    LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=r.order_id AND m.rank<=1
@@ -53,5 +53,5 @@ LEFT JOIN LATERAL (
   WHERE m.tenant=$1 AND m.name=r.order_id AND m.rank<=1) o ON true
 LEFT JOIN LATERAL order_rental_risk($1,r.state,r.allocation_id,CASE WHEN w.id IS NULL THEN r.resource_key ELSE w.resource_key END,
     CASE WHEN w.id IS NULL THEN 1 ELSE w.quantity END,CASE WHEN r.starts_at IS NULL THEN w.starts_at ELSE r.starts_at END,
-    CASE WHEN r.ends_at IS NULL THEN w.ends_at ELSE r.ends_at END,extract(epoch FROM now())::bigint) k ON true
+    CASE WHEN r.ends_at IS NULL THEN w.ends_at ELSE r.ends_at END,extract(epoch FROM economic_now())::bigint) k ON true
 ORDER BY l.place, l.id DESC

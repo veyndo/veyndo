@@ -1146,6 +1146,61 @@ export interface OperationOutputs {
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.scenario.year": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.plan": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.evidence": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.compare": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.clock.set": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.apps.search": {
     id?: string;
     items?: Array<JsonValue>;

@@ -47,6 +47,7 @@
         "projections",
         "read_context_versions",
         "resource_leases",
+        "sandbox_clocks",
         "shop_environments",
         "shop_move_parts",
         "shop_moves",
@@ -1409,6 +1410,7 @@
         "semantic_products",
         "session_signal_events",
         "session_signals",
+        "simulated_bookings",
         "tasks",
         "vector_index_queue"
       ],

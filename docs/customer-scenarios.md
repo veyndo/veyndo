@@ -289,6 +289,55 @@ shop a run changes nothing except, with a model, the count of AI calls used toda
 What a run lists or opens stays in the sandbox: its products and companies are not
 among the changes a release offers.
 
+## Run an offer through a year
+
+The tab **A year** answers what your shop does with an offer over up to 366 days:
+whom it refuses, when every loan is due, what it bills each month and how much
+stays unpaid. The sandbox gets a clock of its own, so a year passes in minutes.
+Simulated customers book through the same interfaces as real ones, and holds, due
+dates, returns and monthly bills follow the rules of the shop. No AI model is asked.
+
+1. Open a **private sandbox**, then **Shop knowledge → Customer simulator → A year**.
+2. Choose an offer. It has to be published and lend one thing for a time; if it bills
+   use, it bills by the month. The screen lists offers that do not fit, with the reason.
+3. State your **assumptions**: customers, bookings per customer, how long and how far
+   ahead they book, how much they use, who leaves, pays late or returns late. Each has
+   a value, a low, a high and a source. The first values are examples of this software,
+   not measured. The run uses the value.
+4. Choose the first day, the number of days and a start value, then start. Two years
+   never run at the same moment in an installation; a second one waits its turn.
+
+Every day the arrivals of that day book, pay and pick up, then the shop does what has
+become due, then the clock moves on. After the last arrival every booking runs to its
+end, so that the last month is billed too.
+
+The result keeps two parts apart:
+
+- **Calculated from the records of the shop.** Each figure opens the bookings,
+  refusals, bills and obligations it was counted from.
+- **Assumed for this run.** Your sheet, as you stated it.
+
+The result is what the shop does if the assumptions hold. It says nothing about
+whether they hold. Bills for use are written but not paid in the run, so
+**Most unpaid at once** covers the orders alone.
+
+**Compare two variants.** Change the offer or its stock in a second private sandbox
+and run a year there with the same first day, days, start value and assumptions: the
+same customers come. The comparison names what differs in the variants, in the
+assumptions and in every figure, and which bookings went differently. Two sandboxes
+that are set up the same show no difference.
+
+**The clock.** Only a private sandbox has a clock that can be set. The server and the
+database refuse it for a live shop. It only goes forward, and the sandbox never returns
+to the real time. Logins, tickets and the work of the server stay on the real time
+([decision](adr/0004-economic-time.md)). The shared workers leave such a sandbox alone;
+the run, or setting the clock, does its due work.
+
+A run has at most 5,000 bookings and six hours of work. **Stop** ends it at once and
+keeps what was recorded. After a restart of the server another worker goes on from the
+last saved booking. The same variant, days, start value and assumptions always give the same
+result digest ([rule](model-digests.md)).
+
 ## Shared contract and isolation
 
 | Operation | HTTP | Purpose |
@@ -297,6 +346,11 @@ among the changes a release offers.
 | `merchant.scenario.list` | `GET /api/agent/scenarios` | Actor-private history and selected channel configuration. |
 | `merchant.scenario.status` | `GET /api/agent/scenarios/{id}` | Current saved observations and customer task states. |
 | `merchant.scenario.business` | `POST /api/agent/scenario-businesses` | Start a simulated business with two to four roles, a start value and limits; private sandbox only. |
+| `merchant.scenario.year` | `POST /api/agent/scenario-years` | Run an offer of a private sandbox through up to 366 days of its own time. No model call. |
+| `merchant.scenario.year.plan` | `GET /api/agent/scenario-years` | Offers that can be run, the example sheet with its bounds, the clock, and this person's finished years in every sandbox of the shop. |
+| `merchant.scenario.year.evidence` | `GET /api/agent/scenario-years/{id}/evidence` | The figures and, with `figure`, the bookings one of them was counted from, 50 at a time (`after`). |
+| `merchant.scenario.year.compare` | `GET /api/agent/scenario-years/{id}/comparison?shop=&year=` | Two finished years of sandboxes of the same shop side by side. |
+| `merchant.scenario.clock.set` | `POST /api/agent/scenario-clock` | Set the clock of a private sandbox forward and do what is due by then. |
 | `merchant.scenario.stop` | `POST /api/agent/scenarios/{id}/stop` | End every unfinished run of a simulation now. |
 | `merchant.scenario.probe` | `POST /api/agent/scenario-probes` | Run the nine scripted cart and checkout attacks in a private environment and save the report; no model call. |
 | `merchant.scenario.attacks` | `GET /api/agent/scenario-probes` | Latest saved attack report of this person, sandbox and channel, with configuration freshness. |
@@ -316,7 +370,7 @@ checkout and finish. Merchant mutations, arbitrary URLs and credentials are abse
 The existing stage restrictions prohibit real payment/provider egress. Reports and
 prompts never contain cart capabilities or provider credentials.
 
-`components/intelligence/src/service/scenarios/` owns only the cohort, the shopper adapter and the simulated business; the server lends it the agent port (`src/agent_host.rs`). Native commerce
+`components/intelligence/src/service/scenarios/` owns only the cohort, the shopper adapter, the simulated business and the simulated year; the server lends it the agent port (`src/agent_host.rs`). Native commerce
 owns calculations, inventory, legal acknowledgement, idempotent orders and app
 hooks. PostgreSQL `tasks`, the existing checkpoints, quotas and worker leases own
 execution; there is no new queue, table per app, payment implementation or Python
@@ -338,6 +392,15 @@ call, checks every refusal, limit, stop and restart, and compares the live shop'
 rows before and after. It stops the server right after the shop carried out a step
 and expects the continued run to equal one that was never interrupted, and it lets a
 second worker take a run over while the first still waits for the model.
+
+`simulated_year` runs a month in four sandboxes. A Python program that shares no code
+with the shop computes from the list of arrivals alone who has to be refused, when each
+loan is due, when it is marked as late and what every month costs; the run has to agree
+exactly. The suite also compares equal and different variants, kills the server twice in
+the middle of a year, stops a year, puts one deadline on the clock of the machine and
+expects the year to fail, and counts model calls (none). `simulated_year_full` asks the
+same of 365 days with 500 customers and 120 machines on a release build. It runs on
+request only: `python3 scripts/verify_integration.py --only simulated_year_full`.
 
 Browser acceptance and actual-model observations are recorded separately in
 [the scenario evidence](evidence/customer-scenarios-2026-10-22.md).

@@ -8,7 +8,7 @@ use crate::foundation::App;
 use std::future::Future;
 use std::pin::Pin;
 use veyndo::tenant_scope::{Scope, scoped};
-use veyndo_core::Result;
+use veyndo_core::{Result, conflict};
 use veyndo_kernel::eis::{agreed_rule, sync_and_collect_evaluators};
 use veyndo_kernel::store::{PeriodClaim, PgKernelStore};
 use veyndo_orders::store::deadlines;
@@ -17,6 +17,8 @@ use veyndo_orders::store::deadlines;
 const TURNS: usize = 25;
 /// How many obligations one step marks.
 const MARKS: i64 = 200;
+/// How many steps [`catch_up`] takes before it reports that a shop never gets done.
+const MOST_STEPS: usize = 20_000;
 
 /// What a worker does when it is a shop's turn.
 #[derive(Clone, Copy, Debug)]
@@ -39,6 +41,27 @@ impl Turns {
         let marked = pass(a, Step::MarkOverdue, &mut self.marked).await;
         Ok(closed? | marked?)
     }
+}
+
+/// Do what the time of one shop has made due, for a shop that keeps its own time: the shared workers leave it alone. It
+/// closes periods, marks late obligations, frees ended holds, renews subscriptions and settles payments, one step after the
+/// other on one connection. Returns how many steps there were.
+pub(crate) async fn catch_up(a: &App, shop: &str) -> Result<usize> {
+    scoped(Scope::Tenant(shop.into()), async {
+        let mut steps = 0;
+        while close_period(a, shop).await?
+            || mark_overdue(a, shop).await?
+            || super::holds::release_ended_once(a, Some(shop)).await?
+            || crate::payments::ledger_once(a, Some(shop)).await?
+        {
+            steps += 1;
+            if steps == MOST_STEPS {
+                return Err(conflict("The work of this shop does not come to an end"));
+            }
+        }
+        Ok(steps)
+    })
+    .await
 }
 
 async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {

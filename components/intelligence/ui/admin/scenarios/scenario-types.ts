@@ -9,8 +9,8 @@ export type Profile = {
 };
 export type Scenario = {
   id: string;
-  /** A group of customers or a whole business with several roles. */
-  kind?: "customers" | "business";
+  /** A group of customers, a whole business with several roles or an offer through a year. */
+  kind?: "customers" | "business" | "year";
   title: string;
   members: number;
   updatedAt?: string;

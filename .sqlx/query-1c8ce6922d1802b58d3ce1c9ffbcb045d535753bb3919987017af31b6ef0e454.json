@@ -1,0 +1,174 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- One page of access rights with the model of the order each belongs to. An active right whose time is over is expired;\n-- each comes with what its order says about its state, its payment and its withdrawals.\n-- `$8` reads the newest ones in their order; any other list finds its matches first and orders them.\nWITH matching AS MATERIALIZED (\n  (SELECT e.id, (-1000000*extract(epoch FROM e.created_at))::bigint AS place\n   FROM order_entitlements e\n   WHERE $8::boolean AND e.tenant=$1\n     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint\n       THEN 'expired' ELSE e.state END)=ANY($3))\n     AND ($9::bigint IS NULL OR (e.created_at,e.id)<(to_timestamp(-$9::bigint/1000000.0),$10::text))\n   ORDER BY e.created_at DESC, e.id DESC LIMIT $11)\n  UNION ALL\n  (SELECT e.id, CASE $6::text\n      WHEN 'start' THEN coalesce($7::bigint*e.valid_from,9223372036854775807)\n      WHEN 'end' THEN coalesce($7::bigint*e.valid_until,9223372036854775807)\n      ELSE ($7::bigint*1000000*extract(epoch FROM e.created_at))::bigint END\n   FROM order_entitlements e\n   LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=e.order_id AND m.rank<=1\n   WHERE NOT $8::boolean AND e.tenant=$1\n     AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))\n     AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint\n       THEN 'expired' ELSE e.state END)=ANY($3))\n     AND ($4::text[] IS NULL OR e.order_id=ANY($4))\n     AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0))\n), listed AS (\n  SELECT id, place FROM matching\n  WHERE $9::bigint IS NULL OR place>$9 OR (place=$9 AND id<$10::text)\n  ORDER BY place, id DESC LIMIT $11\n)\nSELECT e.id, e.order_id, e.subject_id, e.holder_id,\n       CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint THEN 'expired' ELSE e.state END AS \"state!\",\n       e.valid_from, e.valid_until, e.max_uses, e.used_count, e.revision,\n       extract(epoch FROM e.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\", l.place AS \"place!\",\n       CASE WHEN e.state<>'revoked' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money','returns',s.data->'returns')\n         FROM orders s WHERE s.tenant=$1 AND s.id=e.order_id) END AS \"order?\"\nFROM listed l\nJOIN order_entitlements e ON e.tenant=$1 AND e.id=l.id\nLEFT JOIN LATERAL (\n  SELECT a.model_lock_id FROM kernel_agreement_names m JOIN kernel_agreements a ON a.tenant=$1 AND a.id=m.agreement_id\n  WHERE m.tenant=$1 AND m.name=e.order_id AND m.rank<=1) o ON true\nORDER BY l.place, l.id DESC\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subject_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "subject_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "holder_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "holder_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "valid_from",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "valid_from"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "valid_until",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "valid_until"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "max_uses",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "max_uses"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "used_count",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "used_count"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_entitlements",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "model_lock?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "model_lock_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "place!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "order?",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Int8",
+        "Bool",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      false,
+      false,
+      null,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "1c8ce6922d1802b58d3ce1c9ffbcb045d535753bb3919987017af31b6ef0e454"
+}

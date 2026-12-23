@@ -97,6 +97,7 @@ mod offer_versions;
 mod offers;
 mod partner_accounts;
 mod plans;
+pub(crate) mod playable;
 mod published;
 mod publishing;
 mod records;
@@ -2192,11 +2193,16 @@ fn custom_model_summary_json(
 
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
-    let (settings, _) = shop_settings(&a.core, &t).await?;
+    Ok(Json(json!({ "models": models_on_sale(&a, &t).await? })))
+}
+
+/// The business models a shop sells, each in the version on sale, as every visitor reads them.
+async fn models_on_sale(a: &App, t: &str) -> Result<Vec<Value>> {
+    let (settings, _) = shop_settings(&a.core, t).await?;
     let mut tx = a.core.db.begin().await?;
-    let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    let stored = order_store::list_model_definitions(&mut tx, t).await?;
     let active = &settings.active_business_models;
-    let sales = Sales::read(&mut tx, &t, &stored, active).await?;
+    let sales = Sales::read(&mut tx, t, &stored, active).await?;
     let mut list = Vec::new();
     let mut seen = BTreeSet::new();
     for m in &stored {
@@ -2210,9 +2216,9 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
             list.push(builtin_model_summary_json(p, switched_on)?);
         }
     }
-    let list = offer_versions::on_sale_only(&mut tx, &t, &stored, list).await?;
+    let list = offer_versions::on_sale_only(&mut tx, t, &stored, list).await?;
     tx.commit().await?;
-    Ok(Json(json!({ "models": list })))
+    Ok(list)
 }
 
 /// The commercial profile of an activated model: the shop's definition in exactly the pinned version,

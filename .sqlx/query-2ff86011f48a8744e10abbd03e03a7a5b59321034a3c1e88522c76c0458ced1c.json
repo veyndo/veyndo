@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT agreement_id AS \"agreement_id!\", period_key AS \"period_key!\", attempts AS \"attempts!\"\n            FROM public.kernel_billing_schedule\n            WHERE tenant = $1 AND available_at <= (SELECT public.economic_now())\n            ORDER BY available_at, agreement_id LIMIT 1\n            FOR UPDATE SKIP LOCKED\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreement_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_billing_schedule",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "period_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_billing_schedule",
+            "name": "period_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attempts!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "kernel_billing_schedule",
+            "name": "attempts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2ff86011f48a8744e10abbd03e03a7a5b59321034a3c1e88522c76c0458ced1c"
+}

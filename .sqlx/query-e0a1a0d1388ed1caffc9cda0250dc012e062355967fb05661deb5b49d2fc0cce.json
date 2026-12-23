@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM tasks WHERE tenant=$1 AND run_state IN ('queued','running','paused','uncertain') AND run_request->'scenario'->>'kind'='year') AS \"unfinished!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unfinished!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e0a1a0d1388ed1caffc9cda0250dc012e062355967fb05661deb5b49d2fc0cce"
+}

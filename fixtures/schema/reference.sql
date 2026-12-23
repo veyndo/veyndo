@@ -2157,6 +2157,14 @@ ALTER TABLE ONLY public.sales_channels
 
 ALTER TABLE ONLY public.sales_channels FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.sandbox_clocks
+    ADD CONSTRAINT sandbox_clocks_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.sandbox_clocks
+    ADD CONSTRAINT sandbox_clocks_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.sandbox_clocks FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.semantic_products
     ADD CONSTRAINT semantic_products_pkey PRIMARY KEY (tenant, product_id);
 
@@ -2236,6 +2244,17 @@ ALTER TABLE ONLY public.shop_releases
 
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT shop_releases_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.simulated_bookings
+    ADD CONSTRAINT simulated_bookings_pkey PRIMARY KEY (tenant, run_id, number);
+
+ALTER TABLE ONLY public.simulated_bookings
+    ADD CONSTRAINT simulated_bookings_run_fkey FOREIGN KEY (tenant, run_id) REFERENCES public.tasks(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.simulated_bookings
+    ADD CONSTRAINT simulated_bookings_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.simulated_bookings FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.simulated_members
     ADD CONSTRAINT simulated_members_digest_key UNIQUE (digest);
@@ -2910,6 +2929,8 @@ ALTER TABLE public.resource_leases ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.sales_channels ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.sandbox_clocks ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.semantic_products ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
@@ -2923,6 +2944,8 @@ ALTER TABLE public.shared_capability_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.shared_capability_uses ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.simulated_bookings ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.simulated_members ENABLE ROW LEVEL SECURITY;
 
@@ -3359,6 +3382,10 @@ CREATE FUNCTION public.cognitive_vector_digest() RETURNS trigger
     LANGUAGE plpgsql
     AS $$ BEGIN NEW.vector_digest=md5(NEW.embedding::text); RETURN NEW; END $$;
 
+CREATE FUNCTION public.economic_now() RETURNS timestamp with time zone
+    LANGUAGE sql STABLE
+    AS $$ SELECT CASE WHEN current_setting('rac.tenant', true) LIKE 'stage-%' THEN public.sandbox_time(current_setting('rac.tenant', true)) ELSE now() END $$;
+
 CREATE FUNCTION public.emit_agent_run_state() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -3540,6 +3567,27 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.guard_sandbox_clock() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'DELETE' THEN
+  -- A clock goes with its shop and never alone.
+  IF EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant) THEN
+   RAISE EXCEPTION 'The clock of a sandbox cannot be taken away' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN OLD;
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.shop_environments e WHERE e.tenant = NEW.tenant AND e.preview_owner IS NULL) THEN
+  RAISE EXCEPTION 'Only a private sandbox has a clock that can be set' USING ERRCODE = 'check_violation';
+ END IF;
+ IF TG_OP = 'UPDATE' AND (NEW.tenant <> OLD.tenant OR NEW.stands_at < OLD.stands_at) THEN
+  RAISE EXCEPTION 'The clock of a sandbox only goes forward' USING ERRCODE = 'check_violation';
+ END IF;
+ RETURN NEW;
+END;
+$$;
+
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -3583,6 +3631,14 @@ BEGIN
         RETURN OLD;
     END IF;
     RETURN NULL;
+END;
+$$;
+
+CREATE FUNCTION public.keeps_own_time(shop text) RETURNS boolean
+    LANGUAGE plpgsql STABLE
+    AS $$
+BEGIN
+ RETURN shop LIKE 'stage-%' AND EXISTS (SELECT 1 FROM public.sandbox_clocks c WHERE c.tenant = shop);
 END;
 $$;
 
@@ -4159,6 +4215,14 @@ BEGIN
  INSERT INTO public.outbox_tenant_dispatch(tenant) VALUES(NEW.tenant) ON CONFLICT DO NOTHING;
  RETURN NEW;
 END $$;
+
+CREATE FUNCTION public.sandbox_time(shop text) RETURNS timestamp with time zone
+    LANGUAGE plpgsql STABLE
+    AS $$
+BEGIN
+ RETURN COALESCE((SELECT c.stands_at FROM public.sandbox_clocks c WHERE c.tenant = shop), now());
+END;
+$$;
 
 CREATE FUNCTION public.seed_shop_automation(shop text) RETURNS void
     LANGUAGE plpgsql
@@ -5444,6 +5508,8 @@ CREATE POLICY authenticated_scope ON public.resource_leases AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.sales_channels AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.sandbox_clocks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.semantic_products AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.session_signal_events AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5457,6 +5523,8 @@ CREATE POLICY authenticated_scope ON public.shared_capability_reviews AS RESTRIC
 CREATE POLICY authenticated_scope ON public.shared_capability_uses AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.simulated_bookings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.simulated_members AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5916,6 +5984,8 @@ CREATE POLICY core_tenant_scope ON public.resource_leases USING (((current_setti
 
 CREATE POLICY core_tenant_scope ON public.sales_channels USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.sandbox_clocks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.semantic_products USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.session_signal_events USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5929,6 +5999,8 @@ CREATE POLICY core_tenant_scope ON public.shared_capability_reviews USING (((cur
 CREATE POLICY core_tenant_scope ON public.shared_capability_uses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.simulated_bookings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.simulated_members USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -6602,7 +6674,7 @@ CREATE TABLE public.b2b_quotes (
     state text DEFAULT 'requested'::text NOT NULL,
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT b2b_quotes_revision_check CHECK ((revision > 0)),
     CONSTRAINT b2b_quotes_state_check CHECK (((state = ANY (ARRAY['requested'::text, 'offered'::text, 'accepted'::text, 'ordered'::text, 'rejected'::text])) OR (state ~ '^a[0-9a-f]{8}_[a-z][a-z0-9_]{0,15}$'::text)))
 );
@@ -6664,7 +6736,7 @@ CREATE TABLE public.business_model_agreements (
     open_obligations bigint DEFAULT 0 NOT NULL,
     status text DEFAULT 'open'::text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT business_model_agreements_open_check CHECK ((open_obligations >= 0)),
     CONSTRAINT business_model_agreements_status_check CHECK ((status = ANY (ARRAY['open'::text, 'settled'::text, 'cancelled'::text])))
 );
@@ -6687,10 +6759,10 @@ CREATE TABLE public.capacity_allocations (
     ends_at bigint NOT NULL,
     quantity integer NOT NULL,
     state text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     cart_id text,
     visitor text,
-    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval),
+    expires_at timestamp with time zone DEFAULT (public.economic_now() + '24:00:00'::interval),
     CONSTRAINT capacity_allocations_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT capacity_allocations_state_check CHECK ((state = ANY (ARRAY['tentative'::text, 'committed'::text, 'consumed'::text, 'released'::text]))),
     CONSTRAINT capacity_allocations_window_check CHECK ((ends_at > starts_at))
@@ -7526,7 +7598,7 @@ CREATE TABLE public.kernel_agreement_acts (
     reference text NOT NULL,
     principal_id text NOT NULL,
     person_ref text NOT NULL,
-    acted_at timestamp with time zone DEFAULT now() NOT NULL
+    acted_at timestamp with time zone DEFAULT public.economic_now() NOT NULL
 );
 
 CREATE TABLE public.kernel_agreement_terms (
@@ -7535,8 +7607,8 @@ CREATE TABLE public.kernel_agreement_terms (
     terms_seq integer NOT NULL,
     amendment_id text NOT NULL,
     terms jsonb NOT NULL,
-    effective_from timestamp with time zone DEFAULT now() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    effective_from timestamp with time zone DEFAULT public.economic_now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT kernel_agreement_terms_seq_chk CHECK ((terms_seq > 0)),
     CONSTRAINT kernel_agreement_terms_terms_chk CHECK (((jsonb_typeof(terms) = 'object'::text) AND (terms ? 'positions'::text)))
 );
@@ -7558,7 +7630,7 @@ CREATE TABLE public.kernel_agreements (
     state text DEFAULT 'active'::text NOT NULL,
     idempotency_key text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL
 );
 
 CREATE TABLE public.kernel_allocations (
@@ -7574,7 +7646,7 @@ CREATE TABLE public.kernel_allocations (
     idempotency_key text NOT NULL,
     expires_at timestamp with time zone,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT kernel_allocations_pos_qty CHECK ((quantity > 0)),
     CONSTRAINT kernel_allocations_slot_chk CHECK (((slot_end IS NULL) OR (slot_start IS NULL) OR (slot_end > slot_start))),
     CONSTRAINT kernel_allocations_state_chk CHECK ((state = ANY (ARRAY['held'::text, 'committed'::text, 'released'::text])))
@@ -7592,7 +7664,7 @@ CREATE TABLE public.kernel_amendments (
     approved_by_principal_id text,
     digest text NOT NULL,
     idempotency_key text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     proposer_party text,
     CONSTRAINT kernel_amendments_state_chk CHECK ((state = ANY (ARRAY['proposed'::text, 'accepted'::text, 'rejected'::text])))
 );
@@ -7607,7 +7679,7 @@ CREATE TABLE public.kernel_attestations (
     proof_digest text NOT NULL,
     evidence jsonb DEFAULT '{}'::jsonb NOT NULL,
     idempotency_key text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     satisfies boolean DEFAULT true NOT NULL
 );
 
@@ -7647,7 +7719,7 @@ CREATE TABLE public.kernel_ledger_accounts (
     unit text NOT NULL,
     balance_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL
 );
 
 CREATE TABLE public.kernel_ledger_entries (
@@ -7658,7 +7730,7 @@ CREATE TABLE public.kernel_ledger_entries (
     unit text NOT NULL,
     debit_minor bigint NOT NULL,
     credit_minor bigint NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT kernel_ledger_entries_leg_chk CHECK (((debit_minor >= 0) AND (credit_minor >= 0) AND ((debit_minor > 0) OR (credit_minor > 0)) AND (NOT ((debit_minor > 0) AND (credit_minor > 0)))))
 );
 
@@ -7669,7 +7741,7 @@ CREATE TABLE public.kernel_ledger_transactions (
     idempotency_key text NOT NULL,
     description text DEFAULT ''::text NOT NULL,
     reversals_tx_id text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL
 );
 
 CREATE TABLE public.kernel_mandate_approvals (
@@ -7738,7 +7810,7 @@ CREATE TABLE public.kernel_meter_readings (
     quantity bigint NOT NULL,
     unit text NOT NULL,
     idempotency_key text NOT NULL,
-    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    recorded_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     period_closed boolean DEFAULT false NOT NULL,
     CONSTRAINT kernel_meter_readings_nonneg CHECK ((quantity >= 0))
 );
@@ -7778,7 +7850,7 @@ CREATE TABLE public.kernel_obligations (
     due_at timestamp with time zone,
     trigger_kind text DEFAULT 'manual'::text NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     overdue_at timestamp with time zone,
     CONSTRAINT kernel_obligations_state_chk CHECK ((state = ANY (ARRAY['pending'::text, 'ready'::text, 'satisfied'::text, 'cancelled'::text])))
 );
@@ -7835,7 +7907,7 @@ CREATE TABLE public.kernel_quotes (
     total_minor bigint NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     consumed boolean DEFAULT false NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL
 );
 
 CREATE TABLE public.kernel_resource_pools (
@@ -7860,7 +7932,7 @@ CREATE TABLE public.kernel_state_events (
     agreement_id text,
     event_type text NOT NULL,
     payload jsonb NOT NULL,
-    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    recorded_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     actor text,
     CONSTRAINT kernel_state_events_kind_chk CHECK ((entity_kind = ANY (ARRAY['agreement'::text, 'allocation'::text, 'amendment'::text, 'effect'::text, 'evaluator'::text, 'ledger_account'::text, 'mandate'::text, 'mandate_approval'::text, 'mandate_spend'::text, 'meter_period'::text, 'model_lock'::text, 'obligation'::text, 'offer'::text, 'principal'::text, 'quote'::text, 'resource_pool'::text]))),
     CONSTRAINT kernel_state_events_payload_chk CHECK ((jsonb_typeof(payload) = 'object'::text))
@@ -8205,7 +8277,7 @@ CREATE TABLE public.order_entitlements (
     max_uses bigint,
     used_count bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT order_entitlements_state_check CHECK ((state = ANY (ARRAY['pending'::text, 'active'::text, 'suspended'::text, 'revoked'::text, 'expired'::text])))
 );
 
@@ -8245,7 +8317,7 @@ CREATE TABLE public.order_receipts (
     snapshot jsonb NOT NULL,
     request_key text NOT NULL,
     fingerprint text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     content bytea,
     source_app text,
     customer_visible boolean DEFAULT true NOT NULL,
@@ -8262,7 +8334,7 @@ CREATE TABLE public.order_rentals (
     deposit_minor bigint DEFAULT 0 NOT NULL,
     deposit_captured_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     starts_at bigint,
     ends_at bigint,
     CONSTRAINT order_rentals_deposit_check CHECK (((deposit_minor >= 0) AND (deposit_captured_minor >= 0))),
@@ -8280,7 +8352,7 @@ CREATE TABLE public.order_settlement_splits (
     refunded_minor bigint DEFAULT 0 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT order_settlement_splits_gross_check CHECK ((gross_minor >= 0))
 );
 
@@ -8324,7 +8396,7 @@ CREATE TABLE public.orders (
     idempotency_key text NOT NULL,
     fingerprint text NOT NULL,
     data jsonb NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     custom jsonb
 );
 
@@ -8621,7 +8693,7 @@ CREATE TABLE public.payment_subscription_cycles (
     next_retry_at timestamp with time zone,
     decline_code text,
     action_url text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT payment_subscription_cycles_money_check CHECK ((amount_minor >= 0)),
     CONSTRAINT payment_subscription_cycles_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'charging'::text, 'paid'::text, 'retrying'::text, 'action_required'::text, 'failed'::text, 'void'::text])))
@@ -8669,7 +8741,7 @@ CREATE TABLE public.payment_subscriptions (
     cancelled_at timestamp with time zone,
     sequence integer DEFAULT 1 NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT payment_subscriptions_interval_check CHECK (((interval_unit = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'year'::text])) AND (interval_count >= 1) AND (interval_count <= 36))),
     CONSTRAINT payment_subscriptions_money_check CHECK (((amount_minor > 0) AND (currency ~ '^[A-Z]{3}$'::text))),
@@ -9056,6 +9128,14 @@ CREATE TABLE public.sales_channels (
     revision bigint DEFAULT 1 NOT NULL
 );
 
+CREATE TABLE public.sandbox_clocks (
+    tenant text NOT NULL,
+    stands_at timestamp with time zone NOT NULL,
+    set_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT sandbox_clocks_name_check CHECK ((tenant ~~ 'stage-%'::text)),
+    CONSTRAINT sandbox_clocks_range_check CHECK (((stands_at >= '2020-01-01 00:00:00+00'::timestamp with time zone) AND (stands_at < '2100-01-01 00:00:00+00'::timestamp with time zone)))
+);
+
 CREATE TABLE public.semantic_products (
     tenant text NOT NULL,
     product_id text NOT NULL,
@@ -9192,6 +9272,16 @@ CREATE TABLE public.shop_releases (
     selections jsonb NOT NULL,
     actor text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.simulated_bookings (
+    tenant text NOT NULL,
+    run_id text NOT NULL,
+    number integer NOT NULL,
+    record jsonb NOT NULL,
+    work jsonb,
+    CONSTRAINT simulated_bookings_number_check CHECK ((number > 0)),
+    CONSTRAINT simulated_bookings_record_check CHECK ((jsonb_typeof(record) = 'object'::text))
 );
 
 CREATE TABLE public.simulated_members (
@@ -9396,7 +9486,7 @@ CREATE TABLE public.usage_measurements (
     meter_unit text NOT NULL,
     quantity bigint NOT NULL,
     period_key text NOT NULL,
-    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    recorded_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     CONSTRAINT usage_measurements_quantity_check CHECK ((quantity >= 0))
 );
 
@@ -9412,7 +9502,7 @@ CREATE TABLE public.usage_period_ratings (
     overage_units bigint NOT NULL,
     overage_minor bigint NOT NULL,
     total_minor bigint NOT NULL,
-    rated_at timestamp with time zone DEFAULT now() NOT NULL,
+    rated_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
     pricing_terms jsonb
 );
 
@@ -9546,6 +9636,8 @@ CREATE TRIGGER document_index_outbox AFTER INSERT OR DELETE OR UPDATE ON public.
 CREATE TRIGGER exact_prices_sync BEFORE INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.products_exact_prices();
 
 CREATE TRIGGER forget_steps AFTER UPDATE OF definition ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.forget_flow_steps();
+
+CREATE TRIGGER guard_sandbox_clock BEFORE INSERT OR DELETE OR UPDATE ON public.sandbox_clocks FOR EACH ROW EXECUTE FUNCTION public.guard_sandbox_clock();
 
 CREATE TRIGGER history_after AFTER INSERT OR DELETE OR UPDATE ON public.b2b_approvals FOR EACH ROW EXECUTE FUNCTION public.capture_entity_history('b2bApproval', 'id');
 
@@ -10516,6 +10608,9 @@ COPY public.resource_leases (id, tenant, class, slots, expires_at, created_at) F
 COPY public.sales_channels (tenant, id, data, revision) FROM stdin;
 
 
+COPY public.sandbox_clocks (tenant, stands_at, set_at) FROM stdin;
+
+
 COPY public.semantic_products (tenant, product_id, revision, embedding, embedding_model, content_hash, updated_at, vector_digest) FROM stdin;
 
 
@@ -10538,6 +10633,9 @@ COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, 
 
 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;
+
+
+COPY public.simulated_bookings (tenant, run_id, number, record, work) FROM stdin;
 
 
 COPY public.simulated_members (tenant, id, run_id, role, digest, permissions, expires_at, created_at) FROM stdin;
