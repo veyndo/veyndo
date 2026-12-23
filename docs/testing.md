@@ -12,7 +12,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 
 | Area | Suites |
 | --- | --- |
-| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `testing/vendor_free_install` |
+| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `reduced_installation`, `testing/vendor_free_install` |
 | Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
 | Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
 | Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
@@ -101,7 +101,14 @@ The run shows in turn:
 On a second database every migration of several steps is broken off after each of its steps, without
 the index that step was building, and begun again.
 
-## An installation without our servers
+## Company buying added later
+
+The registered `reduced_installation` suite (`scripts/reduced_installation.py`) installs a host without
+company buying on an empty database. The migrations that change the tables of company buying are not
+applied and not recorded; the host sells, and a second setup changes nothing. Then the complete
+binary refuses to serve the database before it is migrated, a setup is broken off after the tables
+were added, and the next one applies the rest in its order. The schema must equal the fresh-install
+reference, the orders are unchanged, and a purchasing unit buys up to its budget.
 
 ## Writers of the same products
 
@@ -111,6 +118,8 @@ a second currency, applied translations, catalogue imports and releases of a tes
 error, PostgreSQL may not have ended a transaction for a deadlock, and orders and stock must agree with
 what each client was told. The order in which the writers take their locks is under
 [Editing while orders arrive](product-management.md#editing-while-orders-arrive).
+
+## An installation without our servers
 
 The registered `testing/vendor_free_install` suite (`scripts/testing/vendor_free_install.py` and
 `.mjs`) starts a fresh installation from the built binaries: commerce with its workers, the

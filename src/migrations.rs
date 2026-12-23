@@ -1,6 +1,8 @@
 //! Schema setup, separate from serving: applies the component baselines and then the forward
 //! migrations in their global order under one advisory lock, and records each one with its checksum.
 //! An applied file that changed, or a pending migration that sorts before an applied one, is refused.
+//! An installation without company buying holds its tables back, and every later migration of that component
+//! waits with them ([`selection::waits`]); both are applied, in their global order, when company buying is installed.
 //! A forward migration runs in one transaction unless its first line is [`NO_TRANSACTION`]; then each
 //! [`STEP`]-separated part commits on its own and the migration is recorded after the last part.
 //! A database that the pre-baseline release set up with incremental migrations is refused.
@@ -42,7 +44,11 @@ fn steps(source: &'static str) -> Option<Vec<&'static str>> {
 
 /// The migrations still to apply, in order; refused when an applied file changed or when a pending
 /// migration sorts before an applied one (its number must be raised above the applied migrations).
-fn pending(applied: &[Option<String>]) -> Result<Vec<(&'static str, &'static str)>, Stopped> {
+/// Only in a database that was `reduced` once may a migration that waits with held-back tables come late.
+fn pending(
+    applied: &[Option<String>],
+    reduced: bool,
+) -> Result<Vec<(&'static str, &'static str)>, Stopped> {
     let last_applied = applied.iter().rposition(Option::is_some);
     let mut out = Vec::new();
     for (index, ((version, source), recorded)) in schema::MIGRATIONS.iter().zip(applied).enumerate()
@@ -54,6 +60,7 @@ fn pending(applied: &[Option<String>]) -> Result<Vec<(&'static str, &'static str
                 )));
             }
             Some(_) => {}
+            None if reduced && selection::waits(version) => out.push((*version, *source)),
             None => {
                 if let Some(last) = last_applied.filter(|last| *last > index) {
                     return Err(Stopped::new(format!(
@@ -117,6 +124,7 @@ pub(crate) async fn apply(job: &mut Job, roles: &Roles) -> Result<(), Stopped> {
     let parts = selection::installed(&pool).await.map_err(status)?;
     let mut applied = Vec::with_capacity(schema::MIGRATIONS.len());
     let mut missing = Vec::new();
+    let mut held_back = false;
     let mut purchasing = crate::project::process_includes("b2b");
     for &(version, source) in schema::MIGRATIONS {
         let mut current = store::applied_checksum(&pool, version)
@@ -130,6 +138,7 @@ pub(crate) async fn apply(job: &mut Job, roles: &Roles) -> Result<(), Stopped> {
                 if recorded != hash(&part.shared) {
                     return Err(Stopped::new(format!("Changed partial migration {version}")));
                 }
+                held_back = true;
                 if current.is_none() {
                     // The slot is occupied for global ordering. Only the separate ledger
                     // entry exists until completion commits the original checksum.
@@ -144,9 +153,11 @@ pub(crate) async fn apply(job: &mut Job, roles: &Roles) -> Result<(), Stopped> {
         }
         applied.push(current);
     }
-    let pending = pending(&applied)?;
+    let mut pending = pending(&applied, held_back)?;
     if purchasing {
         selection::complete(job, parts, &missing).await?;
+    } else {
+        pending.retain(|(version, _)| !selection::waits(version));
     }
     for (version, source) in pending {
         let (version, source) = match parts.get(version) {
@@ -320,12 +331,20 @@ pub(crate) async fn ready(db: &veyndo::scoped_pool::ScopedPool) {
     let parts = selection::installed(db)
         .await
         .expect("Run BOOTSTRAP_MODE=migrate before serving");
+    let held_back = !crate::project::process_includes("b2b")
+        && store::applied_checksum(db, selection::PROCUREMENT)
+            .await
+            .expect("Run BOOTSTRAP_MODE=migrate before serving")
+            .is_none();
     for (version, source) in schema::MIGRATIONS {
+        if held_back && selection::waits(version) {
+            continue;
+        }
         let current = store::applied_checksum(db, version)
             .await
             .expect("Run BOOTSTRAP_MODE=migrate before serving");
         if current.is_none()
-            && !crate::project::process_includes("b2b")
+            && held_back
             && let Some(part) = parts.get(version)
         {
             let reduced = store::applied_checksum(db, &part.version)
@@ -362,12 +381,15 @@ mod tests {
     #[test]
     fn every_shipped_migration_is_pending_on_an_empty_database() {
         let none = vec![None; schema::MIGRATIONS.len()];
-        assert_eq!(pending(&none).unwrap().len(), schema::MIGRATIONS.len());
+        assert_eq!(
+            pending(&none, false).unwrap().len(),
+            schema::MIGRATIONS.len()
+        );
         let all: Vec<_> = schema::MIGRATIONS
             .iter()
             .map(|(_, s)| Some(hash(s)))
             .collect();
-        assert!(pending(&all).unwrap().is_empty());
+        assert!(pending(&all, false).unwrap().is_empty());
     }
 
     #[test]
@@ -377,7 +399,7 @@ mod tests {
             .map(|(_, s)| Some(hash(s)))
             .collect();
         all[0] = Some("edited".into());
-        let refused = pending(&all).unwrap_err().to_string();
+        let refused = pending(&all, true).unwrap_err().to_string();
         assert!(
             refused.contains("changed after it was applied"),
             "{refused}"
@@ -391,11 +413,29 @@ mod tests {
             .map(|(_, s)| Some(hash(s)))
             .collect();
         all[1] = None;
-        let refused = pending(&all).unwrap_err().to_string();
-        assert!(
-            refused.contains("give it a number above every applied migration"),
-            "{refused}"
+        for reduced in [false, true] {
+            let refused = pending(&all, reduced).unwrap_err().to_string();
+            assert!(
+                refused.contains("give it a number above every applied migration"),
+                "{refused}"
+            );
+        }
+    }
+
+    #[test]
+    fn migrations_that_waited_with_their_tables_follow_later_in_order() {
+        let applied: Vec<_> = schema::MIGRATIONS
+            .iter()
+            .map(|(version, s)| (!selection::waits(version)).then(|| hash(s)))
+            .collect();
+        let late = pending(&applied, true).unwrap();
+        let versions: Vec<_> = late.iter().map(|(version, _)| *version).collect();
+        assert_eq!(
+            versions[..2],
+            ["b2b/0039-economic-defaults", "b2b/0046-unit-budgets"]
         );
+        // A database that always had the tables has no such gap.
+        assert!(pending(&applied, false).is_err());
     }
 
     #[test]

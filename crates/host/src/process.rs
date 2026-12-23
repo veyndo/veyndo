@@ -61,7 +61,7 @@ const USAGE: &str = "expected one of
   --release-check                     Verify operational placement, hot-path isolation, recovery and release ledger
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
-  --serve-project LOCK                Start the verified project";
+  --serve-project LOCK [--provision]  Start the verified project, or provision the database set up for it";
 
 fn command(catalog: &Catalog, local: &Registry, planner: Planner, args: &[String]) -> Check<()> {
     match args {
@@ -168,10 +168,13 @@ fn start(
     optional: fn(&str) -> bool,
 ) -> Check<Start> {
     let inspect = matches!(args, [cmd, _, flag] if cmd == "--project-check" && flag == "--runtime");
+    let provision = matches!(args, [_, _, job] if job == "--provision");
     let lock = match args {
         [cmd] if cmd == "dev" => plan::resolve(catalog, read("veyndo.json")?)?,
         [_, file, _] if inspect => plan::verified(catalog, read(file)?)?,
-        [cmd, file] if cmd == "--serve-project" => plan::verified(catalog, read(file)?)?,
+        [cmd, file, ..] if cmd == "--serve-project" && (args.len() == 2 || provision) => {
+            plan::verified(catalog, read(file)?)?
+        }
         [] => plan::resolve(catalog, project(catalog))?,
         _ => {
             command(catalog, local, planner, args)?;
@@ -220,7 +223,8 @@ fn start(
         ));
     }
     if !application {
-        if std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
+        if provision
+            || std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
             || std::env::var_os("PROCESS_ROLE").is_some_and(|role| role != "all" && role != "http")
             || std::env::var_os("BOOTSTRAP_MODE")
                 .is_some_and(|mode| mode != "serve" && mode != "auto")
