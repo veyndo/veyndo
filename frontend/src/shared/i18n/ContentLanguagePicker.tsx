@@ -1,12 +1,12 @@
 /** Compact shared language switcher with explicit main-language context; selection never changes persisted content. */
 import "./content-editors.css";
-import { useContentLanguage } from "./ContentLanguage";
+import { languageName, useContentLanguage } from "./ContentLanguage";
 import { useInternationalText } from "./international-i18n";
 export default function ContentLanguagePicker() {
-  const { locales, mainLocale, language, select } = useContentLanguage();
+  const { locales, mainLocale, language, select, regions } =
+    useContentLanguage();
   const { i, locale } = useInternationalText();
-  const label = (l: string) =>
-    new Intl.DisplayNames([locale], { type: "language" }).of(l) ?? l;
+  const label = (l: string) => languageName(l, regions, locale);
   return (
     <div className="intl-language-switcher">
       <label>
