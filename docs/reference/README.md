@@ -31,7 +31,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 106 | 9 | 1 |
+| [Apps](apps.md) | 107 | 9 | 1 |
 | [Intelligence](intelligence.md) | 68 | 58 | 0 |
 | [Studio](studio.md) | 56 | 26 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |

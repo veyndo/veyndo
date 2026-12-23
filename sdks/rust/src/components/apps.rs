@@ -965,6 +965,21 @@ impl AppsApi<'_> {
             .request(Method::POST, "/api/developer/preview", &[], options)
             .await
     }
+    /// `POST /api/developer/runner/{id}/renew` · permission `public`
+    pub async fn post_developer_runner_by_id_renew(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/developer/runner/{id}/renew",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/developer/runner/{id}/result` · permission `public`
     pub async fn post_developer_runner_by_id_result(
         &self,

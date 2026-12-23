@@ -72,6 +72,7 @@ function EventLog({
   request: RequestFn;
 }) {
   const t = useOnxPartnerText();
+  const { locale } = useLocale();
   const [events, setEvents] = useState<Delivery[]>([]),
     [next, setNext] = useState<string | null>(null),
     [error, setError] = useState(""),
@@ -146,7 +147,7 @@ function EventLog({
                 <td>{e.attempts}</td>
                 <td>
                   <time dateTime={e.occurredAt}>
-                    {new Date(e.occurredAt).toLocaleString()}
+                    {new Date(e.occurredAt).toLocaleString(locale)}
                   </time>
                 </td>
                 <td>

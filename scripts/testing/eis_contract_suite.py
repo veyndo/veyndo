@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "sdks/python"))
 
 from testing import eis_access_checks  # noqa: E402
 from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402,F401
-from testing.runtime import artifact_path, require_fresh_binary, serve, stop  # noqa: E402
+from testing.runtime import artifact_path, await_ready, require_fresh_binary, serve, stop  # noqa: E402
 from veyndo_sdk import Auth, VeyndoClient, VeyndoError  # noqa: E402
 
 CLI_BIN = ROOT / "sdks/cli/target/debug/veyndo"
@@ -233,25 +233,16 @@ def start_kernel_binary(scratch_url):
         log_path = Path(tf.name)
     log_handle = log_path.open("w")
     proc = subprocess.Popen([str(KERNEL_BIN)], cwd=ROOT, env=env, stdout=log_handle, stderr=log_handle)
-    last_err = None
-    for _ in range(100):
-        if proc.poll() is not None:
-            raise RuntimeError(f"veyndo-kernel exited early: {log_path.read_text()[:400]}")
-        try:
-            st, body = http_req(base, "/health")
-            last_err = (st, body)
-            if st == 200 and body.get("mode") == "ring0-empty-host":
-                assert set(body["tables"]) == kernel_tables() and body["tableCount"] == len(body["tables"]), body
-                return proc, base, log_path, log_handle
-        except AssertionError:
-            stop(proc)
-            raise
-        except Exception as exc:
-            last_err = repr(exc)
-            time.sleep(0.1)
-    stop(proc)
-    log_handle.flush()
-    raise RuntimeError(f"veyndo-kernel failed readiness check (last={last_err}):\n{log_path.read_text(encoding='utf-8', errors='replace')[-2000:]}")
+    try:
+        await_ready(proc, base)
+        st, body = http_req(base, "/health")
+        assert st == 200 and body["mode"] == "ring0-empty-host", (st, body)
+        assert set(body["tables"]) == kernel_tables() and body["tableCount"] == len(body["tables"]), body
+        return proc, base, log_path, log_handle
+    except BaseException as error:
+        stop(proc)
+        log_handle.flush()
+        raise RuntimeError(f"veyndo-kernel failed its start ({error}):\n{log_path.read_text(encoding='utf-8', errors='replace')[-2000:]}") from error
 
 
 def register_tenant_and_key(base, name_prefix, permissions=None):

@@ -2,7 +2,7 @@
 """PayPal wire-contract and real Rust/PostgreSQL state tests. Local fixture, never real provider traffic."""
 from testing import kernel_ledger
 from testing.app_approval import consent
-from testing.runtime import free_port
+from testing.runtime import await_ready,free_port
 import copy,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid,concurrent.futures
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];checks=[];orders={};keys={};captures=[];refunds=[];pending_refunds={};bn_seen=[];behavior={'lostCapture':False,'badAmount':False,'pendingRefund':False};gate=threading.Lock()
@@ -56,11 +56,7 @@ def call(path,body=None,h=None,method=None,expected=200):
 def start():
     global process
     process=subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env=env,stdout=log,stderr=log)
-    for _ in range(60):
-        if process.poll() is not None:raise RuntimeError('Payment test app failed; inspect .run/payments-contract.log')
-        try:call('/health');return
-        except OSError:time.sleep(.2)
-    raise TimeoutError('Payment app startup')
+    await_ready(process,lambda:call('/health'),'see .run/payments-contract.log')
 def check(name):checks.append(name);print('PASS',name)
 def wait(id,h,state):
     for _ in range(100):

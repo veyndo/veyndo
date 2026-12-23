@@ -6,7 +6,7 @@ from testing.app_approval import consent
 from testing import kernel_ledger
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
-from testing.runtime import free_port
+from testing.runtime import await_ready, free_port
 import copy, csv, hashlib, hmac, io, json, os, pathlib, subprocess, time, urllib.error, urllib.request, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -377,14 +377,7 @@ server = None
 started = kernel_ledger.started()
 try:
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
-    for _ in range(100):
-        if server.poll() is not None:
-            raise RuntimeError('See artifacts/payment-merchant.log')
-        try:
-            call('/health')
-            break
-        except OSError:
-            time.sleep(0.2)
+    await_ready(server, lambda: call('/health'), 'see artifacts/payment-merchant.log')
     call('/api/apps', {'manifest': manifest()}, AH)
     call(f'/api/payment-providers/{APP}/onboarding', {'operation': 'start', 'channel': 'default', 'country': 'DE', 'requestKey': key(), 'approve': True}, AH)
     activate([CARD, READER])

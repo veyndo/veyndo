@@ -43,7 +43,7 @@ export default function YearReport({
 }) {
   const t = useYearText();
   const word = useYearName();
-  const { day } = useYearFormat();
+  const { day, number } = useYearFormat();
   const result = run.preview?.scenario;
   const settings = result ?? run.scenario;
   const active = ["queued", "running"].includes(run.state);
@@ -117,8 +117,8 @@ export default function YearReport({
               seed: result.seed,
               variant: result.variantDigest.slice(0, 12),
               result: result.resultDigest.slice(0, 12),
-              requests: result.requests,
-              seconds: result.elapsedSeconds,
+              requests: number(result.requests),
+              seconds: number(result.elapsedSeconds),
             })}
           </p>
         </>

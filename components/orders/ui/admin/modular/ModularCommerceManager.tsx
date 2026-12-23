@@ -15,6 +15,7 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { typedAmount } from "../../../../../frontend/src/shared/money/typed-values";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import {
   ControlledWorkspaceRenderer,
   derivePatternsFromTasks,
@@ -158,6 +159,7 @@ export default function ModularCommerceManager({
   const { r } = useRecordText();
   const { promise, lineName } = usePromiseText();
   const { number } = useLocale();
+  const { decimal } = useMeasures();
   const [profile, setProfile] = useState<string>(
     focusedModelId ?? "physical-goods",
   );
@@ -1023,7 +1025,7 @@ export default function ModularCommerceManager({
                 <span>
                   <strong>{dir.label}</strong> ({dir.rhythm} ·{" "}
                   {dir.tokens.displayFont} ·{" "}
-                  {dir.tokens.contrastRatioBody.toFixed(1)}:1) ·{" "}
+                  {decimal(dir.tokens.contrastRatioBody, 1)}:1) ·{" "}
                   {m(design.audits[i]?.passed ? "statusReady" : "statusFailed")}
                 </span>
                 {design.audits[i]?.findings?.map((finding) => (

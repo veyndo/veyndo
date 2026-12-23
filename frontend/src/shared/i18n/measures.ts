@@ -48,6 +48,11 @@ export function measures(locale: string) {
         maximumFractionDigits: unit ? 1 : 0,
       });
     },
+    /** Milliseconds, with as many decimals as the measurement has. */
+    milliseconds: (value: Measured, digits = 0) => {
+      const written = decimal(value, digits);
+      return written === "—" ? written : `${written} ms`;
+    },
     /** Seconds as s, min, h or d. */
     duration: (seconds: Measured) => {
       if (typeof seconds !== "number" || !Number.isFinite(seconds)) return "—";

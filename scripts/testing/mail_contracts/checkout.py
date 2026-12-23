@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from testing.database import psql
-from testing.runtime import stop
+from testing.runtime import await_ready, stop
 
 
 PAYPAL_METHOD = "shopware-payments-paypal"
@@ -68,16 +68,7 @@ def provision(case, container, suffix, binary, core_origin, core_url, paypal=Fal
                           "CHECKOUT_ENABLE_PAYPAL_SANDBOX_PURCHASE": "false"}
         process = subprocess.Popen([binary], env=active_env, stdout=log, stderr=log)
         case.addCleanup(stop, process)
-        for _ in range(100):
-            if process.poll() is not None:
-                break
-            try:
-                with urlopen(origin + "/ready", timeout=1) as response:
-                    if response.status == 204:
-                        return process
-            except OSError:
-                time.sleep(.1)
-        raise AssertionError("Independent Checkout did not become ready")
+        return await_ready(process, lambda: urlopen(origin + "/ready", timeout=1).close(), "the independent Checkout")
 
     return {
         "CHECKOUT_PRIVATE_ORIGIN": origin,

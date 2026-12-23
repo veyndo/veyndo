@@ -3,6 +3,7 @@
 from testing.app_approval import consent
 from testing.app_approval import pin
 from testing.database import psql
+from testing.runtime import await_ready
 import hashlib,re,sys
 import json,os,pathlib,socket,sqlite3,subprocess,tempfile,time,urllib.request,urllib.error,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[1];checks=[]
@@ -43,9 +44,7 @@ with tempfile.TemporaryDirectory() as directory:
     try:
         start(['python3',str(ROOT/'extensions/apps/service-example/server.py')],{'APP_PORT':str(service_port),'APP_TOKEN':token,'APP_DB':db,'APP_ID':app_id},'service-example-test.log')
         core=start([str(ROOT/'target/debug/veyndo')],env,'service-api-test.log')
-        for _ in range(80):
-            try:call('/health');break
-            except OSError:time.sleep(.25)
+        await_ready(core,lambda:call('/health'),'see service-api-test.log')
         u=call('/api/auth/register',{'email':uuid.uuid4().hex+'@example.test','name':'Service Test','password':'Synthetic-service-account-2026!','workspaceId':'svc-'+uuid.uuid4().hex[:12],'workspaceName':'Synthetic service shop'})
         h={'Authorization':'Bearer '+u['token'],'x-tenant':u['workspace']}
         call('/api/apps',{'manifest':manifest},h)
@@ -139,10 +138,8 @@ with tempfile.TemporaryDirectory() as directory:
         second=call('/store-api/checkout/order',{}, {**second_headers,'Idempotency-Key':uuid.uuid4().hex})
         pending=flow_job(h,lambda job:job['id']!=delayed['id'] and job['state']=='queued')
         core.terminate();core.wait(20)
-        start([str(ROOT/'target/debug/veyndo')],{**env,'APP_WORKER_ENABLED':'true'},'service-api-rollback-test.log')
-        for _ in range(80):
-            try:call('/health');break
-            except OSError:time.sleep(.25)
+        core=start([str(ROOT/'target/debug/veyndo')],{**env,'APP_WORKER_ENABLED':'true'},'service-api-rollback-test.log')
+        await_ready(core,lambda:call('/health'),'see service-api-rollback-test.log')
         rollback=flow_job(h,lambda job:job['id']==pending['id'] and job['state']=='completed')
         assert rollback['result']=={'stopped':True,'trace':[{'node':'branch','matched':False}]}
         assert not call('/api/merchant/orders/'+second['id']+'/receipts',h=h)['elements']

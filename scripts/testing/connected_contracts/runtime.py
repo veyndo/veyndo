@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 from cryptography.fernet import Fernet
-from testing.runtime import ROOT
+from testing.runtime import ROOT, await_ready
 from testing.reference_connector import Connector, Handler
-from testing.connected_contracts.client import http, wait
+from testing.connected_contracts.client import http
 from testing.connected_contracts.wire import Provider
 
 
@@ -115,19 +115,8 @@ def fixture():
         def api(path, body=None, h=None, method=None, expected=200):
             return http(base + path, body, h, method, expected)
 
-        def ready():
-            if backend.poll() is not None:
-                raise AssertionError(
-                    "Backend startup failed; inspect .run/connected-apps-test.log"
-                )
-            try:
-                return api("/health")
-            except OSError:
-                return False
-
-
         try:
-            wait(ready)
+            await_ready(backend, base, "see .run/connected-apps-test.log")
             yield Runtime(base, app_url, provider, connector, folder, key, config)
         finally:
             backend.send_signal(signal.SIGINT)

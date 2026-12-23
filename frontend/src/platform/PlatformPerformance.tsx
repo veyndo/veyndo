@@ -29,7 +29,7 @@ function Routes({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
     t = usePlatformText(),
     { number } = useLocale(),
-    { decimal, duration } = useMeasures();
+    { duration, milliseconds } = useMeasures();
   const [filter, setFilter] = useState("");
   const m = usePlatformResource<RouteMetrics>(token, "/api/platform/metrics");
   const rows = useMemo(
@@ -96,10 +96,10 @@ function Routes({ token }: { token: string }) {
                           <code>{`${r.method} ${r.route}`}</code>
                         </td>
                         <td>{number(r.count)}</td>
-                        <td>{`${decimal(r.latency.p50Ms, 1)} ms`}</td>
-                        <td>{`${decimal(r.latency.p95Ms, 1)} ms`}</td>
-                        <td>{`${decimal(r.latency.p99Ms, 1)} ms`}</td>
-                        <td>{`${decimal(r.latency.maxMs, 1)} ms`}</td>
+                        <td>{milliseconds(r.latency.p50Ms, 1)}</td>
+                        <td>{milliseconds(r.latency.p95Ms, 1)}</td>
+                        <td>{milliseconds(r.latency.p99Ms, 1)}</td>
+                        <td>{milliseconds(r.latency.maxMs, 1)}</td>
                         <td>{number(r.status["5xx"] ?? 0)}</td>
                       </tr>
                     ))}
@@ -129,7 +129,7 @@ function Routes({ token }: { token: string }) {
                     <dd>
                       {replica.lagMs === null
                         ? "—"
-                        : `${number(replica.lagMs)} / ${number(replica.maxLagMs)} ms`}
+                        : `${number(replica.lagMs)} / ${milliseconds(replica.maxLagMs)}`}
                     </dd>
                   </div>
                   <div>
@@ -189,7 +189,7 @@ function Routes({ token }: { token: string }) {
 function SlowShops({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
     { number } = useLocale(),
-    { decimal, share } = useMeasures();
+    { milliseconds, share } = useMeasures();
   const [hours, setHours] = useState(24);
   const r = usePlatformResource<Operations>(
     token,
@@ -241,8 +241,8 @@ function SlowShops({ token }: { token: string }) {
                     <td>
                       <code>{e.id}</code>
                     </td>
-                    <td>{`${decimal(e.health.meanMs ?? 0, 1)} ms`}</td>
-                    <td>{`${e.health.maxMs} ms`}</td>
+                    <td>{milliseconds(e.health.meanMs ?? 0, 1)}</td>
+                    <td>{milliseconds(e.health.maxMs)}</td>
                     <td>{number(e.health.calls)}</td>
                     <td>{share(e.health.errorRate)}</td>
                     <td>

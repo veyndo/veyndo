@@ -57,7 +57,7 @@ const USAGE: &str = "expected one of
   --agreement-retire-check FILE P V   Verify a superseded provider version has no open agreements
   --surface-plan PROFILE CHANNEL      Deterministically compile TaskSpec UI plan (agent|storefront|admin|embed)
   --design-plan PROFILE BRAND         Generate site map, 3 visual directions and quality audits on TaskSpec bindings
-  --handover-check PROFILE_JSON       Verify portable handover bundle and client distribution manifest
+  --handover-check PROFILE_JSON       Build the portable handover bundle of a profile and the client distribution manifest
   --release-check                     Verify operational placement, hot-path isolation, recovery and release ledger
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function

@@ -11,7 +11,7 @@ enrichment and tenant isolation. `--record` (or PRODUCT_FEEDS_RECORD=1) rewrites
 """
 from testing.database import psql
 from testing.mail_contracts.wire import http
-from testing.runtime import ROOT, serve, stop
+from testing.runtime import ROOT, await_ready, serve, stop
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import base64, json, os, signal, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
@@ -220,7 +220,7 @@ def main():
                 logs.append(log)
                 process = subprocess.Popen([binary], env={**ce, 'CONNECTOR_PORT': str(p)}, stdout=log, stderr=log)
                 services.append(process)
-                wait(lambda: http(f'http://127.0.0.1:{p}/health') if process.poll() is None else False, 'connector health')
+                await_ready(process, f'http://127.0.0.1:{p}', 'the connector')
             run(base, provider, directory)
             print(f'PASS product feeds: {len(checks)} checks')
         finally:

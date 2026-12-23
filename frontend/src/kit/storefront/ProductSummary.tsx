@@ -10,7 +10,12 @@ import {
   productId,
   url,
 } from "./contract";
-import { money, percentText, storefrontText } from "./storefront-i18n";
+import {
+  averageText,
+  money,
+  percentText,
+  storefrontText,
+} from "./storefront-i18n";
 import { swatchColour } from "./swatch-colours";
 
 const label = z.string().max(200);
@@ -151,7 +156,8 @@ export const productSummary = definePart({
                 {"★".repeat(stars)}
                 {"☆".repeat(5 - stars)}
               </span>{" "}
-              {p.rating.average.toFixed(1)} · {p.rating.count} {t("reviews")}
+              {averageText(language, p.rating.average)} · {p.rating.count}{" "}
+              {t("reviews")}
             </button>
           )}
           {p.description && (

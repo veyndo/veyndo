@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Server-emitted catalog UI documents end to end: MCP tool results, app view documents at install and delivery, Studio working views."""
 from testing.app_approval import consent
+from testing.runtime import await_ready
 import copy
 import json
 import os
@@ -8,7 +9,6 @@ import pathlib
 import socket
 import subprocess
 import threading
-import time
 import urllib.error
 import urllib.request
 import uuid
@@ -102,12 +102,7 @@ def run():
     log = open(ROOT / '.run/ui-documents-test.log', 'ab')
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
     try:
-        for _ in range(200):
-            try:
-                call('/health')
-                break
-            except OSError:
-                time.sleep(.1)
+        await_ready(server, lambda: call('/health'), 'see .run/ui-documents-test.log')
         merchant = {'Authorization': 'Bearer ' + os.environ['MERCHANT_TOKEN']}
 
         # 1. MCP tool results: the UI payload is additive and only for calls that announce MCP App support.

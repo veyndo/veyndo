@@ -16,7 +16,7 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
   const c = useControlText(),
     t = usePlatformText(),
     { number } = useLocale(),
-    { decimal } = useMeasures();
+    { decimal, milliseconds } = useMeasures();
   return (
     <div className="platform-table-scroll">
       <table className="platform-table">
@@ -38,7 +38,7 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
               </td>
               <td>
                 {r.timedCalls
-                  ? `${decimal(r.totalMs / r.timedCalls, 1)} / ${number(r.maxMs)} ms`
+                  ? `${decimal(r.totalMs / r.timedCalls, 1)} / ${milliseconds(r.maxMs)}`
                   : "—"}
               </td>
             </tr>
@@ -52,7 +52,8 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
   const c = useControlText(),
     a = usePlatformAIText(),
     t = usePlatformText(),
-    { share, fileSize } = useMeasures();
+    { number } = useLocale(),
+    { share, fileSize, milliseconds } = useMeasures();
   const [data, setData] = useState<Infrastructure>(),
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0);
@@ -107,7 +108,7 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
               <dl className="platform-facts">
                 <div>
                   <dt>{c("probe")}</dt>
-                  <dd>{`${data.database.probeMs} ms`}</dd>
+                  <dd>{milliseconds(data.database.probeMs)}</dd>
                 </div>
                 <div>
                   <dt>{c("size")}</dt>
@@ -135,7 +136,7 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
               <dl className="platform-facts">
                 <div>
                   <dt>{c("probe")}</dt>
-                  <dd>{`${data.qdrant.probeMs} ms`}</dd>
+                  <dd>{milliseconds(data.qdrant.probeMs)}</dd>
                 </div>
               </dl>
             </Card>
@@ -165,13 +166,13 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
                 </div>
                 <div>
                   <dt>{t("events")}</dt>
-                  <dd>{data.pendingEvents}</dd>
+                  <dd>{number(data.pendingEvents)}</dd>
                 </div>
                 <div>
                   <dt>{c("cache")}</dt>
                   <dd>
-                    {data.process.readCache.decodedHits} /{" "}
-                    {data.process.readCache.payloadLoads}
+                    {number(data.process.readCache.decodedHits)} /{" "}
+                    {number(data.process.readCache.payloadLoads)}
                   </dd>
                 </div>
               </dl>

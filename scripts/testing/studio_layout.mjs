@@ -366,7 +366,9 @@ const checks = {
       await bar.getByText("Persönliche Empfehlungen").first().waitFor();
       const buttons = bar.locator(".vy-button");
       assert.ok((await buttons.count()) >= 3, "The buttons of App Studio");
-      const broken = await buttons.evaluateAll((all) =>
+      const preview = page.locator(".app-canvas-actions .vy-button");
+      await inSight("The preview of App Studio", preview);
+      const broken = await buttons.or(preview).evaluateAll((all) =>
         all.flatMap((node) => {
           const range = document.createRange();
           range.selectNodeContents(node);
