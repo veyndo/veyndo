@@ -87,6 +87,18 @@ const rows = {
     "Aprobada por {name}",
     "Approuvé par {name}",
   ],
+  approvedByYou: [
+    "Approved by you",
+    "Von dir freigegeben",
+    "Aprobada por ti",
+    "Approuvé par vous",
+  ],
+  approvedByTeam: [
+    "Approved by a member of the team",
+    "Von einem Mitglied des Teams freigegeben",
+    "Aprobada por un miembro del equipo",
+    "Approuvé par un membre de l’équipe",
+  ],
   "state.uploading": [
     "Uploading",
     "Wird hochgeladen",

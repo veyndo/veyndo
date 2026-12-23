@@ -5,6 +5,7 @@ import { useState } from "react";
 import { expect, it } from "vitest";
 import OptionValueNames, {
   familyValues,
+  useOptionSummary,
   withName,
 } from "../../../components/catalog/ui/admin/catalog/OptionValueNames";
 import type { ProductDraft } from "../../../components/catalog/ui/admin/catalog/catalog-model";
@@ -68,6 +69,43 @@ it("collects each value of the family once, in first-seen order", () => {
     ["color", ["camel"]],
     ["size", ["M", "L"]],
   ]);
+});
+
+function Summary() {
+  const summary = useOptionSummary({
+    color: { camel: { en: "Camel", de: "Kamel" } },
+    size: { XL: { en: "Extra large" } },
+  });
+  return <p>{summary({ color: "camel", size: "XL", grip: "raw" })}</p>;
+}
+
+it("titles a variant with the names the shop shows, never with a key where a name exists", () => {
+  const { rerender } = render(
+    <ContentLanguage locales={locales} mainLocale="en-GB" language="de-DE">
+      <Summary />
+    </ContentLanguage>,
+    { wrapper: LocaleProvider },
+  );
+  // The size has no German name and inherits the main language; a value without any name shows itself.
+  expect(
+    screen.getByText("Colour: Kamel · Size: Extra large · grip: raw"),
+  ).toBeVisible();
+  rerender(
+    <ContentLanguage locales={locales} mainLocale="en-GB" language="en-GB">
+      <Summary />
+    </ContentLanguage>,
+  );
+  expect(
+    screen.getByText("Colour: Camel · Size: Extra large · grip: raw"),
+  ).toBeVisible();
+});
+
+it("heads the values of a group with its name", () => {
+  render(<Editor language="en-GB" start={draft()} onDraft={() => {}} />, {
+    wrapper: LocaleProvider,
+  });
+  expect(screen.getByRole("group", { name: "Colour" })).toBeVisible();
+  expect(screen.getByRole("group", { name: "Size" })).toBeVisible();
 });
 
 it("saves only written names; clearing a name restores inheritance", () => {

@@ -5,6 +5,7 @@ import { useEditorBuffer } from "../../../../../frontend/src/shared/content/edit
 const RichEditor = lazy(
   () => import("../../../../../frontend/src/shared/content/editor/RichEditor"),
 );
+import { languageName } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import { useInternationalText } from "../../../../../frontend/src/shared/i18n/international-i18n";
 import type { ProductDraft } from "./catalog-model";
 import "../../../../../frontend/src/shared/styles/international.css";
@@ -53,9 +54,7 @@ export function ProductRich({
               ? t("shortSource")
               : i(inherited ? "inheritedFrom" : "customText")}{" "}
             {inherited && !fromShortText
-              ? (new Intl.DisplayNames([locale], { type: "language" }).of(
-                  main,
-                ) ?? main)
+              ? languageName(main, d.availableLocales, locale)
               : ""}{" "}
             ↗
           </button>

@@ -156,6 +156,10 @@
   gap: 20px;
   align-items: center;
 }
+/* What follows the settings of a connector stands apart from their buttons. */
+.connector-panel > section {
+  margin-top: 28px;
+}
 .connector-settings {
   display: grid;
   gap: 16px;

@@ -171,10 +171,10 @@ export const requirements = [
     sectors: ["subscriptions"],
     source: "https://www.gesetze-im-internet.de/bgb/__312k.html",
     text: [
-      "Recurring contracts: duration, renewal and termination; German cancellation-button rules and national differences need a dedicated subscription implementation.",
-      "Dauerverträge: Laufzeit, Verlängerung und Kündigung; deutscher Kündigungsbutton und nationale Unterschiede brauchen eine eigene Abo-Implementierung.",
-      "Abonnements : durée, renouvellement et résiliation ; règles nationales et bouton allemand nécessitent une implémentation dédiée.",
-      "Suscripciones: duración, renovación y cancelación; las reglas nacionales requieren implementación específica.",
+      "Recurring contracts: plans, renewal and cancellation in the customer account are built in. The German cancellation button that works without signing in is still missing; check national differences.",
+      "Dauerverträge: Laufzeit, Verlängerung und Kündigung im Kundenkonto sind enthalten. Der deutsche Kündigungsbutton ohne Anmeldung fehlt noch; nationale Unterschiede prüfen.",
+      "Abonnements : durée, renouvellement et résiliation depuis le compte client sont inclus. Le bouton de résiliation allemand sans connexion manque encore ; vérifiez les différences nationales.",
+      "Suscripciones: la duración, la renovación y la cancelación desde la cuenta de cliente están incluidas. Aún falta el botón de cancelación alemán sin iniciar sesión; comprueba las diferencias nacionales.",
     ],
   },
   {

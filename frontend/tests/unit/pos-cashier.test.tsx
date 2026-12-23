@@ -17,6 +17,7 @@ import type { Channel } from "../../../components/marketing/ui/admin/channels/ch
 import type { useRegister } from "../../../components/pos/ui/admin/pos/useRegister";
 vi.mock("../../../components/pos/ui/admin/pos/pos-i18n", () => ({
   usePosText: () => (key: string) => key,
+  useItemCount: () => String,
 }));
 vi.mock("../../src/shared/i18n/i18n", () => ({
   useLocale: () => ({ locale: "en-GB" }),

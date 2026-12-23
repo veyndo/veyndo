@@ -95,6 +95,49 @@ it("opens existing rules immediately and honors granular automation.manage for c
     screen.queryByRole("button", { name: /Eligible carts/ }),
   ).not.toBeInTheDocument();
 });
+it("keeps a tab chosen before the list arrives and opens its first definition", async () => {
+  const user = userEvent.setup();
+  let arrive: (list: unknown) => void = () => {};
+  const list = new Promise((resolve) => (arrive = resolve));
+  const request = vi.fn(async (path: string) =>
+    path === "/api/automation"
+      ? list
+      : path === "/api/auth/access"
+        ? { permissions: ["settings.write", "automation.manage"] }
+        : path === "/store-api/context"
+          ? list.then(() => ({
+              mainLocale: "en-GB",
+              availableLocales: ["en-GB"],
+            }))
+          : { elements: [], conditions: [], events: [], fields: [], apps: [] },
+  );
+  render(
+    <LocaleProvider>
+      <AutomationView request={request} role="owner" />
+    </LocaleProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Coupons & campaigns" }));
+  arrive({
+    rules: [rule],
+    promotions: [
+      {
+        id: "winter",
+        revision: 3,
+        data: {
+          name: { "en-GB": "Winter weeks" },
+          active: true,
+          kind: "percentage",
+          amount: 15,
+          rule: { type: "alwaysValid" },
+        },
+      },
+    ],
+    flows: [],
+    channels: [channel],
+    jobs: [],
+  });
+  expect(await screen.findByDisplayValue("Winter weeks")).toBeVisible();
+});
 it("checks the current Flow draft without saving or reloading and clears stale feedback", async () => {
   const user = userEvent.setup();
   const draft = {

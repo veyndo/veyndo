@@ -5,6 +5,7 @@ import {
   Field,
   Notice,
   Select,
+  TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useCallback, useEffect, useState } from "react";
 import LocalizedField from "../../../../../frontend/src/shared/i18n/LocalizedField";
@@ -48,6 +49,7 @@ export default function ProductAssets({
       <h2>{o("assets")}</h2>
       <p>{o("digitalHint")}</p>
       <form
+        className="catalog-form-grid product-assets-form"
         onSubmit={(e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
@@ -55,23 +57,24 @@ export default function ProductAssets({
           void run(() => request(`/api/merchant/products/${id}/assets`, data));
         }}
       >
-        <LocalizedField
-          label={o("name")}
-          value={title}
-          onChange={setTitle}
-          required
-          maxLength={200}
-        />
-        <label>
-          {o("assets")}
-          <input
+        <div className="catalog-span">
+          <LocalizedField
+            label={o("name")}
+            value={title}
+            onChange={setTitle}
+            required
+            maxLength={200}
+          />
+        </div>
+        <Field label={o("assetFile")}>
+          <TextInput
             name="file"
             type="file"
             required
             accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,.zip,.mp4"
           />
-        </label>
-        <Field label={o("assets")}>
+        </Field>
+        <Field label={o("assetKind")}>
           <Select name="kind">
             <option value="attachment">{o("attachment")}</option>
             <option value="download">{o("download")}</option>
@@ -81,29 +84,31 @@ export default function ProductAssets({
           {o("upload")}
         </Button>
       </form>
-      {rows.map((r) => (
-        <div className="operation-row" key={r.id}>
-          <strong>{r.filename}</strong>
-          <span>
-            {o(r.kind)} · {(r.bytes / 1024).toFixed(1)} KB
-          </span>
-          <Button
-            type="submit"
-            disabled={busy}
-            onClick={() =>
-              run(() =>
-                request(
-                  `/api/merchant/assets/${r.id}`,
-                  { digest: r.digest, public: !r.public },
-                  "PUT",
-                ),
-              )
-            }
-          >
-            {o(r.public ? "unpublish" : "publish")}
-          </Button>
-        </div>
-      ))}
+      <div className="shared-columns">
+        {rows.map((r) => (
+          <div className="operation-row" key={r.id}>
+            <strong>{r.filename}</strong>
+            <span>
+              {o(r.kind)} · {(r.bytes / 1024).toFixed(1)} KB
+            </span>
+            <Button
+              type="submit"
+              disabled={busy}
+              onClick={() =>
+                run(() =>
+                  request(
+                    `/api/merchant/assets/${r.id}`,
+                    { digest: r.digest, public: !r.public },
+                    "PUT",
+                  ),
+                )
+              }
+            >
+              {o(r.public ? "unpublish" : "publish")}
+            </Button>
+          </div>
+        ))}
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
     </Card>
   );

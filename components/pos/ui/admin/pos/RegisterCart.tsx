@@ -1,6 +1,6 @@
 /** Large quantity controls and shared app surface; every edit carries the current native cart revision. */
 import type { useRegister } from "./useRegister";
-import { usePosText } from "./pos-i18n";
+import { useItemCount, usePosText } from "./pos-i18n";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import RegisterCustomer from "./RegisterCustomer";
@@ -20,17 +20,16 @@ export default function RegisterCart({
   mainLocale: string;
   rights: string[];
 }) {
-  const t = usePosText();
+  const t = usePosText(),
+    items = useItemCount();
   const { locale } = useLocale();
+  const count = r.cart?.lineItems.reduce((n, i) => n + i.quantity, 0) ?? 0;
   return (
     <aside className="pos-cart">
       <header>
         <div>
           <small>{t("cart")}</small>
-          <h2>
-            {r.cart?.lineItems.reduce((n, i) => n + i.quantity, 0) ?? 0} ·{" "}
-            {t("subtotal")}
-          </h2>
+          <h2>{items(count)}</h2>
         </div>
         <button
           className="pos-hold"

@@ -71,7 +71,7 @@ export default function OrderReturns({
               {entry.positions.map((position) => (
                 <li key={position.id}>
                   <span>{label(position.id)}</span>
-                  <strong>× {position.quantity}</strong>
+                  <strong>{`×\u00a0${position.quantity}`}</strong>
                 </li>
               ))}
             </ul>

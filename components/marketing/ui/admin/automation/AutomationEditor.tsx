@@ -82,6 +82,7 @@ export default function AutomationEditor({
     }).data?.elements ?? [];
   return (
     <form
+      className="automation-form"
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {

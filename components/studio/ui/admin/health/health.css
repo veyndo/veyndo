@@ -1,0 +1,7 @@
+/** Shop health: a sentence that explains figures keeps its distance from them, and the limits stay inside their card. */
+.studio .shop-health-objectives {
+  margin: 16px 0 0;
+}
+.report-table.shop-health-limits tbody th {
+  min-width: 0;
+}

@@ -41,6 +41,7 @@ export default function RegisterAdjustments({
       <details>
         <summary>{t("coupon")}</summary>
         <form
+          className="pos-tool-form"
           onSubmit={(e) => {
             e.preventDefault();
             void r.adjust("coupons", {

@@ -16,6 +16,7 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useHealthText, type HealthWord } from "./health-i18n";
 import "../reports/reports.css";
+import "./health.css";
 
 type Light = "idle" | "healthy" | "degraded" | "breach";
 type Window = {
@@ -213,7 +214,7 @@ export default function ShopHealthRoute() {
                 <strong>{number(data.usage.day.throttled)}</strong>
               </div>
             </Stack>
-            <p className="muted">
+            <p className="muted shop-health-objectives">
               {h("objectivesHint", {
                 errorWarn: pct(data.objectives.errorWarn),
                 errorBreach: pct(data.objectives.errorBreach),
@@ -289,7 +290,7 @@ export default function ShopHealthRoute() {
                     <tbody>
                       {summary.channels.map(([channel, c]) => (
                         <tr key={channel}>
-                          <td>{channel}</td>
+                          <th scope="row">{channel}</th>
                           <td>{number(c.calls)}</td>
                           <td>{number(c.failures)}</td>
                           <td>
@@ -307,7 +308,7 @@ export default function ShopHealthRoute() {
             ) : (
               <EmptyState title={h("noTraffic")} />
             )}
-            <p className="muted">{h("scope")}</p>
+            <p className="muted shop-health-objectives">{h("scope")}</p>
           </Card>
           <Stack direction="row" wrap gap="4">
             <Card title={h("limits")} style={tile}>
@@ -319,32 +320,34 @@ export default function ShopHealthRoute() {
                   })}
                 </Notice>
               )}
-              <table className="report-table">
-                <thead>
-                  <tr>
-                    <th>{h("surface")}</th>
-                    <th>{h("perSecond")}</th>
-                    <th>{h("burst")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(["store", "admin", "mcp"] as const).map((s) => (
-                    <tr key={s}>
-                      <td>
-                        {h(
-                          s === "store"
-                            ? "surfaceStore"
-                            : s === "admin"
-                              ? "surfaceAdmin"
-                              : "surfaceMcp",
-                        )}
-                      </td>
-                      <td>{number(data.rateLimits.effective[s].rate)}</td>
-                      <td>{number(data.rateLimits.effective[s].burst)}</td>
+              <div className="report-table-wrap">
+                <table className="report-table shop-health-limits">
+                  <thead>
+                    <tr>
+                      <th>{h("surface")}</th>
+                      <th>{h("perSecond")}</th>
+                      <th>{h("burst")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {(["store", "admin", "mcp"] as const).map((s) => (
+                      <tr key={s}>
+                        <th scope="row">
+                          {h(
+                            s === "store"
+                              ? "surfaceStore"
+                              : s === "admin"
+                                ? "surfaceAdmin"
+                                : "surfaceMcp",
+                          )}
+                        </th>
+                        <td>{number(data.rateLimits.effective[s].rate)}</td>
+                        <td>{number(data.rateLimits.effective[s].burst)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Card>
             <Card title={h("ai")} style={tile}>
               <p>

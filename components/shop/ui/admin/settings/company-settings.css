@@ -29,7 +29,6 @@
   display: grid;
   gap: 3px;
   align-content: start;
-  min-height: 42px;
 }
 .studio .company-inheritance {
   color: var(--accent);

@@ -237,7 +237,7 @@ export default function OrderDetail({
           title={o("items")}
           actions={<Badge>{order.cart.lineItems.length}</Badge>}
         >
-          <div className="operations-table">
+          <div className="orders-items shared-columns">
             {order.cart.lineItems.map((item: any) => (
               <div className="operation-row" key={item.id}>
                 <div>

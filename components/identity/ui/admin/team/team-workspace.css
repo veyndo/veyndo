@@ -1,10 +1,10 @@
 /* Account, shop creation and team access share a clear action and form hierarchy. */
-.users-manager,
+.commerce-manager.users-manager,
 .studio-main.is-workspace .team-access {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 24px clamp(20px, 4vw, 60px);
+  padding: 24px clamp(20px, 3vw, 44px);
   min-width: 0;
 }
 .users-manager .commerce-title {
@@ -34,7 +34,8 @@
   padding: 0;
   margin: 0;
 }
-.team-create-fields {
+.team-create-fields,
+.team-personal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
@@ -65,12 +66,6 @@
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
-}
-.team-personal-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  align-items: start;
 }
 .team-personal-grid > section {
   min-width: 0;
@@ -114,6 +109,11 @@
   .team-personal-grid,
   .team-create-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .commerce-manager.users-manager {
+    padding-inline: 16px;
   }
 }
 @media (max-width: 500px) {

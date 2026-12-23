@@ -329,70 +329,72 @@ export default function UsersManager({
               </section>
               <section className="commerce-card">
                 <h2>{s("members")}</h2>
-                <p>{pt("roleHint")}</p>
-                {members.map((m) => (
-                  <div className="member-row" key={m.id}>
-                    <div>
-                      <strong>{m.name}</strong>
-                      <small>{m.email}</small>
+                <p>{pt("memberHint")}</p>
+                <div className="member-list shared-columns">
+                  {members.map((m) => (
+                    <div className="member-row" key={m.id}>
+                      <div>
+                        <strong>{m.name}</strong>
+                        <small>{m.email}</small>
+                      </div>
+                      <select
+                        aria-label={`${s("role")} ${m.name}`}
+                        value={m.role}
+                        disabled={
+                          busy || (role !== "owner" && m.role === "owner")
+                        }
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          run(async () => {
+                            await shopApi(
+                              `/api/workspace/members/${m.id}`,
+                              { role: next, active: m.active },
+                              undefined,
+                              "PUT",
+                              token,
+                            );
+                            await refresh();
+                          });
+                        }}
+                      >
+                        {roleDefinitions
+                          .filter(
+                            (r) =>
+                              (r.data.active &&
+                                (r.id !== "owner" ||
+                                  role === "owner" ||
+                                  m.role === "owner")) ||
+                              r.id === m.role,
+                          )
+                          .map(({ id: r }) => (
+                            <option value={r} key={r}>
+                              {roleName(r)} ({r})
+                            </option>
+                          ))}
+                      </select>
+                      <Button
+                        type="submit"
+                        disabled={
+                          busy || (role !== "owner" && m.role === "owner")
+                        }
+                        onClick={() =>
+                          run(async () => {
+                            await shopApi(
+                              `/api/workspace/members/${m.id}`,
+                              { role: m.role, active: !m.active },
+                              undefined,
+                              "PUT",
+                              token,
+                            );
+                            await refresh();
+                          })
+                        }
+                      >
+                        {s(m.active ? "deactivate" : "activate")}
+                      </Button>
                     </div>
-                    <select
-                      aria-label={`${s("role")} ${m.name}`}
-                      value={m.role}
-                      disabled={
-                        busy || (role !== "owner" && m.role === "owner")
-                      }
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        run(async () => {
-                          await shopApi(
-                            `/api/workspace/members/${m.id}`,
-                            { role: next, active: m.active },
-                            undefined,
-                            "PUT",
-                            token,
-                          );
-                          await refresh();
-                        });
-                      }}
-                    >
-                      {roleDefinitions
-                        .filter(
-                          (r) =>
-                            (r.data.active &&
-                              (r.id !== "owner" ||
-                                role === "owner" ||
-                                m.role === "owner")) ||
-                            r.id === m.role,
-                        )
-                        .map(({ id: r }) => (
-                          <option value={r} key={r}>
-                            {roleName(r)} ({r})
-                          </option>
-                        ))}
-                    </select>
-                    <Button
-                      type="submit"
-                      disabled={
-                        busy || (role !== "owner" && m.role === "owner")
-                      }
-                      onClick={() =>
-                        run(async () => {
-                          await shopApi(
-                            `/api/workspace/members/${m.id}`,
-                            { role: m.role, active: !m.active },
-                            undefined,
-                            "PUT",
-                            token,
-                          );
-                          await refresh();
-                        })
-                      }
-                    >
-                      {s(m.active ? "deactivate" : "activate")}
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </section>
             </>
           )}

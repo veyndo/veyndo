@@ -5,6 +5,7 @@ import {
   contentText,
   type LocalizedText,
 } from "../../../../../frontend/src/shared/i18n/content-language";
+import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import type { ProductDraft } from "./catalog-model";
 import { useVariantText } from "./variant-i18n";
 
@@ -38,6 +39,23 @@ export function familyValues(options: Record<string, string>[]) {
   return Object.entries(groups);
 }
 
+/** The options of a variant as the shop shows them, for example "Colour: Camel · Size: XL". */
+export function useOptionSummary(names: Names = {}) {
+  const { s } = useShopText(),
+    { language, mainLocale } = useContentLanguage();
+  return (options: Record<string, string>) =>
+    Object.entries(options)
+      .map(([group, value]) => {
+        const name = contentText(
+          names[group]?.[value] ?? {},
+          language,
+          mainLocale,
+        );
+        return `${s(group)}: ${name || value}`;
+      })
+      .join(" · ");
+}
+
 export default function OptionValueNames({
   draft,
   variants,
@@ -50,6 +68,7 @@ export default function OptionValueNames({
   canWrite?: boolean;
 }) {
   const v = useVariantText(),
+    { s } = useShopText(),
     { language, mainLocale } = useContentLanguage();
   const groups = familyValues([
     draft.catalog.options,
@@ -67,7 +86,7 @@ export default function OptionValueNames({
           className="catalog-permission-fields"
           disabled={!canWrite}
         >
-          <legend>{group}</legend>
+          <legend>{s(group)}</legend>
           {values.map((value) => {
             const text = names[group]?.[value] ?? {};
             const mainName = contentText(text, mainLocale, mainLocale);

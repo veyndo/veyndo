@@ -39,10 +39,10 @@ const groups = {
     "Sandbox y publicación",
   ],
   knowledge: [
-    "Shop knowledge",
+    "Shop intelligence",
     "Shopwissen",
-    "Connaissances boutique",
-    "Conocimiento de tienda",
+    "Intelligence boutique",
+    "Inteligencia de tienda",
   ],
   ai: ["AI connections", "KI-Verbindungen", "Connexions IA", "Conexiones IA"],
   payments: [

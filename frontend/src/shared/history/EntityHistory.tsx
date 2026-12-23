@@ -1,11 +1,13 @@
 /** On-demand entity history, field comparisons and explicitly confirmed revision-checked restoration. */
 import { childPath, withQuery, type ApiRoutePath } from "../../kit/api";
 import { Button } from "../../kit/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiRequestFn as RequestFn } from "../api/types";
 import { useCrmText } from "../i18n/crm-i18n";
 import ConfirmDialog from "../ui/ConfirmDialog";
-import { changes, printable, proposalReason } from "./history-model";
+import { fieldChanges } from "./history-fields";
+import { useHistoryText } from "./history-i18n";
+import { proposalReason } from "./history-model";
 import "./history.css";
 type Entry = {
   id: number;
@@ -33,7 +35,8 @@ export default function EntityHistory({
   dirty?: boolean;
   onRestored?: () => Promise<unknown>;
 }) {
-  const { r, locale } = useCrmText();
+  const { r, locale } = useCrmText(),
+    { names, same, source } = useHistoryText();
   const [open, setOpen] = useState(false),
     [entries, setEntries] = useState<Entry[]>([]),
     [cursor, setCursor] = useState<number | null>(null),
@@ -86,6 +89,10 @@ export default function EntityHistory({
       setBusy(false);
     }
   };
+  const compared = useMemo(
+    () => (detail ? fieldChanges(detail.before, detail.after, names) : []),
+    [detail, names],
+  );
   return (
     <section className="entity-history">
       <button
@@ -134,11 +141,12 @@ export default function EntityHistory({
                   </small>
                 </span>
                 <span>
-                  {entry.actorLabel || entry.actor || r("system")}
+                  {(entry.actorLabel || entry.actor)?.replace(
+                    /^customer:/,
+                    "",
+                  ) || r("system")}
                   <small>
-                    {entry.source === "merchant" || entry.source === "customer"
-                      ? r(entry.source)
-                      : entry.source}
+                    {source(entry.source)}
                     {entry.reason
                       ? ` · ${
                           proposalReason(entry.reason)
@@ -166,28 +174,28 @@ export default function EntityHistory({
           )}
           {detail && (
             <div className="history-comparison">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{r("field")}</th>
-                    <th>{r("before")}</th>
-                    <th>{r("after")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {changes(detail.before, detail.after).map((c) => (
-                    <tr key={c.path}>
-                      <th>{c.path}</th>
-                      <td>
-                        <pre>{printable(c.before)}</pre>
-                      </td>
-                      <td>
-                        <pre>{printable(c.after)}</pre>
-                      </td>
+              {compared.length ? (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{r("field")}</th>
+                      <th>{r("before")}</th>
+                      <th>{r("after")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {compared.map((c, i) => (
+                      <tr key={i}>
+                        <th scope="row">{c.label}</th>
+                        <td>{c.before}</td>
+                        <td>{c.after}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p>{same}</p>
+              )}
               {dirty && <p role="status">{r("dirty")}</p>}
               {canRestore && onRestored && (
                 <div className="history-actions">

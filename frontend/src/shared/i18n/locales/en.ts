@@ -149,7 +149,7 @@ export const en = {
   setupRequired: "Account setup required",
   notLinked: "No account connected",
   remoteHint:
-    "Hosted ChatGPT and Claude need a secure reachable endpoint and an authorization gateway. This local demo is not connected to an external account.",
+    "Hosted ChatGPT and Claude use the shop's public HTTPS address ending in /mcp; they cannot reach a shop that runs only on this computer. An agent that customers may link to their account is registered under Personal agents.",
   setupGuide: "Open connection guide",
   copyConfig: "Copy local MCP configuration",
   copied: "Configuration copied",

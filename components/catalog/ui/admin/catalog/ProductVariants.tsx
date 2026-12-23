@@ -11,7 +11,7 @@ import { useCatalogText } from "../../../../../frontend/src/shared/i18n/catalog-
 import { type ProductDraft } from "./catalog-model";
 import PairFields from "./PairFields";
 import VariantGenerator from "./VariantGenerator";
-import OptionValueNames from "./OptionValueNames";
+import OptionValueNames, { useOptionSummary } from "./OptionValueNames";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { useVariantText } from "./variant-i18n";
 import "./variants.css";
@@ -31,7 +31,8 @@ export default function ProductVariants({
   dirty?: boolean;
 }) {
   const { c, money } = useCatalogText(),
-    v = useVariantText();
+    v = useVariantText(),
+    summary = useOptionSummary(draft.extra.optionValues);
   const firstPath: ApiPath = `/api/merchant/products?limit=50&parentId=${encodeURIComponent(draft.id!)}`;
   const first = useRead(request, draft.catalog.parentId ? null : firstPath);
   const invalidate = useInvalidateRead(request);
@@ -101,11 +102,7 @@ export default function ProductVariants({
           onClick={() => onOpen(p.id)}
         >
           <span className="variant-identity">
-            <strong>
-              {Object.entries(p.options)
-                .map(([k, value]) => `${k}: ${value}`)
-                .join(" · ")}
-            </strong>
+            <strong>{summary(p.options)}</strong>
             <span>
               {p.productNumber} · {money(p.price)} · {p.stock} {c("stock")}
             </span>

@@ -242,3 +242,27 @@ it("shows meaningful false-valued filters instead of hiding an inactive constrai
     screen.getByRole("button", { name: /Status: Inactive/ }),
   ).toBeVisible();
 });
+
+it("calls an unfiltered list empty and offers other filters only where some are set", async () => {
+  const props = {
+    id: "empty",
+    title: "Empty grid",
+    columns,
+    rows: [],
+    rowKey: (r: { id: string }) => r.id,
+    onCriteria: vi.fn(),
+  };
+  const view = render(
+    <AgenticGrid {...props} criteria={{ sort: "name", direction: "asc" }} />,
+    { wrapper: LocaleProvider },
+  );
+  expect(screen.getByRole("heading", { name: "No entries" })).toBeTruthy();
+  expect(screen.queryByText(/clear your filters/)).toBeNull();
+  view.rerender(<AgenticGrid {...props} criteria={{ query: "sofa" }} />);
+  expect(
+    screen.getByRole("heading", { name: "No matching results" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("Try another search or clear your filters."),
+  ).toBeTruthy();
+});

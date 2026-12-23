@@ -593,6 +593,13 @@ export const operationWords = {
     "Fichiers et téléchargements",
     "Archivos y descargas",
   ],
+  assetFile: ["File", "Datei", "Fichier", "Archivo"],
+  assetKind: [
+    "Who gets the file",
+    "Wer die Datei bekommt",
+    "Qui reçoit le fichier",
+    "Quién recibe el archivo",
+  ],
   attachment: [
     "Public product attachment",
     "Öffentlicher Produktanhang",

@@ -91,7 +91,7 @@
   overflow-wrap: anywhere;
 }
 .pos-discount {
-  padding: 12px 0;
+  padding: 4px 0;
   border-bottom: 1px solid var(--pos-line);
   font-size: 13px;
 }
@@ -131,8 +131,7 @@
   display: grid;
   gap: 12px;
 }
-.pos-tool-form label,
-.pos-printer label {
+.pos-tool-form label {
   display: grid;
   gap: 8px;
 }
@@ -255,7 +254,7 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.pos-printer label {
+.pos-printer .vy-field {
   margin: 12px 0;
 }
 @media (max-width: 1000px) {

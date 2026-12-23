@@ -8,6 +8,13 @@
   gap: 14px;
   align-items: flex-start;
 }
+.supply-reorder > header > svg {
+  flex: none;
+}
+.supply-reorder .soft-tag {
+  justify-self: start;
+  width: fit-content;
+}
 .supply-reorder h3,
 .supply-reorder p {
   margin: 0 0 6px;
@@ -20,29 +27,7 @@
   padding: 0;
   min-width: 0;
 }
-.supply-reorder label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  min-width: 0;
-}
-.supply-reorder label small {
-  font-weight: 400;
-  color: var(--muted, var(--vy-color-muted));
-}
-.supply-reorder input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--border, var(--vy-color-border));
-  border-radius: 10px;
-  padding: 9px 11px;
-  font: inherit;
-  background: var(--panel, var(--vy-color-surface));
-  color: inherit;
-}
-.supply-ceiling {
+.supply-reorder fieldset > .vy-field {
   max-width: 320px;
 }
 .supply-link {

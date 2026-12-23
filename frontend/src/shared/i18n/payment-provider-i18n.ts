@@ -201,10 +201,10 @@ export const paymentProviderWords = {
     "Continuar con proveedor",
   ],
   ready: [
-    "Account ready. Enable its methods in Settings → Payment methods.",
-    "Konto bereit. Aktiviere die Zahlungsarten unter Einstellungen → Zahlungsarten.",
-    "Compte prêt. Activez les moyens dans Paramètres → Paiement.",
-    "Cuenta lista. Activa los métodos en Configuración → Métodos de pago.",
+    "Account ready. Enable its methods in Settings → Payment method.",
+    "Konto bereit. Aktiviere seine Zahlungsarten unter Einstellungen → Zahlungsart.",
+    "Compte prêt. Activez ses moyens de paiement dans Paramètres → Mode de paiement.",
+    "Cuenta lista. Activa sus métodos en Ajustes → Método de pago.",
   ],
   pending: [
     "Account not ready yet",
