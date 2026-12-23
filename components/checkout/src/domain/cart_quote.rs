@@ -8,6 +8,7 @@ use veyndo_core::{Result, bad};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::domain::context;
+use veyndo_pricing::domain::offer::OfferLineRef;
 use veyndo_pricing::domain::provenance::{ContributionKind, PriceContribution, PriceExplanation};
 use veyndo_pricing::money::Minor;
 use veyndo_pricing::pricing::{PriceInput, calculate};
@@ -46,6 +47,17 @@ struct OfferPart<'a> {
     offer_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<&'a String>,
+}
+
+impl<'a> OfferPart<'a> {
+    fn of(offer: &'a OfferLineRef, name: Option<&'a String>) -> Self {
+        Self {
+            line_id: &offer.line_id,
+            offer_id: &offer.offer_id,
+            offer_version: offer.offer_version,
+            name,
+        }
+    }
 }
 
 /// The priced cart without the names of its offers, for a calculation nobody reads as a cart.
@@ -168,13 +180,7 @@ pub fn quote_named(
         let offered = (i.offer.as_ref()).and_then(|offer| names.get(&offer.offer_id));
         let mut line = json!({"id":p.id,"referencedId":p.id,"productNumber":p.product_number,"parentId":p.parent_id,"media":p.media,"label":line_label(p, offered),"quantity":i.quantity,"stock":p.stock,"price":{"unitPrice":calc.unit_price,"totalPrice":calc.total_price,"calculatedTaxes":calc.calculated_taxes.iter().map(|t|json!({"tax":t.tax,"taxRate":t.tax_rate,"price":t.price})).collect::<Vec<_>>(),"listPrice":calc.list_price,"regulationPrice":calc.regulation_price.map(|price|json!({"price":price})),"referencePrice":calc.reference_price},"discountPercent":discount_percent,"ruleId":tier.map(|t|&t.rule_id),"minPurchase":p.min_purchase,"purchaseSteps":p.purchase_steps,"maxPurchase":p.max_purchase});
         if let Some(offer) = &i.offer {
-            let part = OfferPart {
-                line_id: &offer.line_id,
-                offer_id: &offer.offer_id,
-                offer_version: offer.offer_version,
-                name: offered,
-            };
-            merge(&mut line, json!({"offer": part}))?;
+            merge(&mut line, json!({"offer": OfferPart::of(offer, offered)}))?;
         }
         lines.push(line);
     }
