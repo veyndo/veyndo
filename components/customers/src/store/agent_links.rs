@@ -424,8 +424,8 @@ pub struct Link {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub customer_email: Option<String>,
     pub purchases: i64,
-    /// What the limit has bound in the current period, in the currency of the limits.
-    pub spent_minor: i64,
+    /// What the limit has bound in the current period, in the currency of the limits. None for a link without a currency, and until its limit stands in the kernel.
+    pub spent_minor: Option<i64>,
     /// What is left of the limit per period, if there is one.
     pub left_minor: Option<i64>,
 }
@@ -438,7 +438,7 @@ pub async fn customer_links<'e>(
 ) -> Result<Vec<Link>> {
     Ok(sqlx::query_as!(
         Link,
-        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",COALESCE(b.bound,0) AS "spent_minor!",CASE WHEN l.period_limit_minor IS NOT NULL THEN GREATEST(l.period_limit_minor-COALESCE(b.bound,0),0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) AS bound) b WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100"#,
+        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",b.bound AS "spent_minor?",CASE WHEN l.period_limit_minor IS NOT NULL AND b.bound IS NOT NULL THEN GREATEST(l.period_limit_minor-b.bound,0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT CASE WHEN l.currency IS NOT NULL THEN public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) END AS bound) b WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100"#,
         t,
         customer
     )
@@ -453,7 +453,7 @@ pub async fn merchant_links<'e>(
 ) -> Result<Vec<Link>> {
     Ok(sqlx::query_as!(
         Link,
-        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,l.customer_id,c.email AS "customer_email?",(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",COALESCE(b.bound,0) AS "spent_minor!",CASE WHEN l.period_limit_minor IS NOT NULL THEN GREATEST(l.period_limit_minor-COALESCE(b.bound,0),0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) AS bound) b LEFT JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 200"#,
+        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,l.customer_id,c.email AS "customer_email?",(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",b.bound AS "spent_minor?",CASE WHEN l.period_limit_minor IS NOT NULL AND b.bound IS NOT NULL THEN GREATEST(l.period_limit_minor-b.bound,0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT CASE WHEN l.currency IS NOT NULL THEN public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) END AS bound) b LEFT JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 200"#,
         t
     )
     .fetch_all(db)

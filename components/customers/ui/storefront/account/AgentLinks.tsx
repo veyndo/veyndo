@@ -185,11 +185,13 @@ function LinkCard({
       </ul>
       <p className="account-muted agent-link-facts">
         <span>{t("purchases", { count: link.purchases })}</span>
-        <span>
-          {t(spentWords[link.period], {
-            amount: money(link.spentMinor, currency),
-          })}
-        </span>
+        {typeof link.spentMinor === "number" && (
+          <span>
+            {t(spentWords[link.period], {
+              amount: money(link.spentMinor, currency),
+            })}
+          </span>
+        )}
         {typeof link.leftMinor === "number" && link.status === "active" && (
           <span>{t("left", { amount: money(link.leftMinor, currency) })}</span>
         )}

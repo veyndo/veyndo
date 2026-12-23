@@ -37,8 +37,8 @@ type Link = {
   customerEmail?: string;
   purchases: number;
   period: "day" | "week" | "month";
-  /** What counts against the shopper's limit in the current period, and what is left of it. */
-  spentMinor: number;
+  /** What counts against the shopper's limit in the current period, and what is left of it; null where nothing is counted. */
+  spentMinor: number | null;
   leftMinor: number | null;
   currency: string | null;
   lastUsedAt: number | null;
@@ -267,10 +267,16 @@ export default function PersonalAgentsRoute() {
                   {t("scopes")}: {link.scopes.join(", ")}
                 </span>
                 <span>
-                  {t("purchases", { count: link.purchases })} ·{" "}
-                  {t(spentWords[link.period], {
-                    amount: money(link.spentMinor, link.currency),
-                  })}
+                  {t("purchases", { count: link.purchases })}
+                  {typeof link.spentMinor === "number" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {t(spentWords[link.period], {
+                        amount: money(link.spentMinor, link.currency),
+                      })}
+                    </>
+                  )}
                   {typeof link.leftMinor === "number" &&
                     link.status === "active" && (
                       <>

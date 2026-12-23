@@ -41,7 +41,8 @@ const revoked = {
   lastUsedAt: null,
   currency: null,
   period: "day",
-  spentMinor: 0,
+  purchases: 1,
+  spentMinor: null,
   leftMinor: null,
 };
 const purchases = [
@@ -109,7 +110,9 @@ it("saves limits, revokes and deletes links and decides a waiting purchase", asy
   expect(screen.getByText("Order ended, amount free again")).toBeTruthy();
   expect(screen.getByText("Spent this month: €123.45")).toBeTruthy();
   expect(screen.getByText("€76.55 left")).toBeTruthy();
-  expect(screen.getByText("Spent today: €0.00")).toBeTruthy();
+  // A link without a currency has no sum to name.
+  expect(screen.getByText("Purchases: 1")).toBeTruthy();
+  expect(screen.queryByText(/^Spent today/)).toBeNull();
   expect(screen.getAllByText(/ left$/)).toHaveLength(1);
 
   await user.click(

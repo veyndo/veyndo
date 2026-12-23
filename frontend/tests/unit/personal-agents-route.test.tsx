@@ -55,7 +55,7 @@ const overview = {
       customerId: "c-2",
       purchases: 0,
       period: "month",
-      spentMinor: 0,
+      spentMinor: null,
       leftMinor: null,
       currency: null,
       lastUsedAt: null,
@@ -89,9 +89,8 @@ it("enables linking, edits and registers agents and revokes a shopper link", asy
   expect(
     screen.getByText("Purchases: 2 · Spent this week: €49.90 · €0.10 left"),
   ).toBeTruthy();
-  expect(
-    screen.getByText("Purchases: 0 · Spent this month: €0.00"),
-  ).toBeTruthy();
+  // A link without a currency has no sum to name.
+  expect(screen.getByText("Purchases: 0")).toBeTruthy();
 
   await user.click(
     screen.getByRole("switch", { name: "Let shoppers link personal agents" }),

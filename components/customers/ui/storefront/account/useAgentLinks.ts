@@ -26,8 +26,8 @@ export type AgentLink = LinkControls & {
   lastUsedAt: number | null;
   revokedAt: number | null;
   purchases: number;
-  /** What counts against the limit in the current period. */
-  spentMinor: number;
+  /** What counts against the limit in the current period; null for a link without a currency. */
+  spentMinor: number | null;
   /** What is left of the limit per period; null without one. */
   leftMinor: number | null;
 };
