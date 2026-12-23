@@ -28,10 +28,11 @@ from testing.database import client
 from testing.installation import Installation, detail, until
 from testing.kernel_replay import differences, rebuild
 from testing.move_provider import Provider
-from testing.moving_business import DAY, DEPOSIT, FIRST, SECOND, UNITS, Business, second_factor
+from testing.moving_business import DAY, DEPOSIT, FIRST, PENCIL, SECOND, UNITS, Business, second_factor
 from testing.object_store import ObjectStore
 from testing.published_sale import cart_lines
 from testing.runtime import ROOT
+from testing.spending import Refusal
 from testing.usage_agreement import publish_tariff
 
 MOVES, ARRIVALS = '/api/shop-moves', '/api/platform/shop-moves'
@@ -247,6 +248,7 @@ def frozen(host, business, notice):
     for path, body, headers in (('/store-api/checkout/cart', {}, business.shop.public),
                                 ('/store-api/checkout/cart/line-item', {'items': [goods]}, business.shop.public),
                                 ('/api/merchant/commerce/capacity/pools', {'resourceKey': 'new', 'totalCapacity': 1, 'unit': 'device'}, business.owner),
+                                ('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'cart.create', 'arguments': {}}}, business.agent.headers),
                                 (f"/api/payments/{business.attempts['partly paid']}/capture", {'approve': True, 'amountMinor': 1}, {**business.owner, 'Idempotency-Key': 'late'}),
                                 notice):
         status, headers, raw = host.send(path, body, headers)
@@ -491,6 +493,7 @@ def goes_on(target, business):
     partners_are_paid(business)
     rental_ends(target, business)
     usage_is_billed(target, business)
+    limits_hold(target, business)
     surfaces_answer(target, business)
 
 
@@ -548,6 +551,25 @@ def usage_is_billed(target, business):
     terms = target.call(f'/api/merchant/orders/{order}/projection', headers=business.owner)['agreed']['terms'][-1]['terms']
     assert terms['model']['version'] == '2.0.0' and SECOND['minorPerUnit'] in {(one.get('tariff') or {}).get('minorPerUnit') for one in terms['positions']}, terms
     passed(f'The open period is billed once under version 1 ({first}), and version 2 is published and sold at the target')
+
+
+def limits_hold(target, business):
+    """What the agent of a customer and their unit have spent arrived, and only the rest can be spent here."""
+    shopper, agent = business.shopper, business.agent
+    # Buyer sessions stay with the address of the source: the customer signs in again, and the agent renews its token.
+    shopper.sign_in()
+    agent.renew()
+    assert business.limits() == (PENCIL, 2 * PENCIL, PENCIL), business.limits()
+    refused = agent.buy(agent.cart(business.pencil, 3, 'north'))
+    assert isinstance(refused, Refusal) and 'link_period_limit_exceeded' in refused, refused
+    assert not isinstance(agent.buy(agent.cart(business.pencil, 2, 'north')), Refusal)
+    status, answer = shopper.order(shopper.cart(business.pencil, 2, 'north'))
+    assert status == 409 and 'Company unit budget exceeded' in detail(answer), (status, answer)
+    # The order was placed at the source; it ends here and gives back once.
+    business.desk.cancel(business.orders['spent'])
+    business.desk.cancel(business.orders['spent'], expected=409)
+    assert business.limits() == (2 * PENCIL, PENCIL, 2 * PENCIL), business.limits()
+    passed('The limit of a personal agent and the budget of its unit arrive with what they have bound: only the rest can be spent, and an order from the source gives back at the target once')
 
 
 def surfaces_answer(target, business):
@@ -612,12 +634,12 @@ def scenario(source, target, provider, store, folder):
     business.shop.owner, codes = second_factor(source, business.owner)
     owner = f'{MOVING}-owner@example.test'
     target.call('/api/auth/register', {'workspaceId': f'person-{MARK}', 'workspaceName': 'Own', 'name': 'Owner', 'email': owner, 'password': OWNER_PASSWORD})
-    assert business.live_page() == business.page
+    assert business.live_page() == business.page and business.limits() == (PENCIL, 2 * PENCIL, PENCIL)
     OWN.append(business.trial)
     # A file nobody names any more, and one of the other shop.
     store.put(f'private/{MOVING}/assets/forgotten', 'a file the shop replaced')
     store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
-    passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, a file and a generated page')
+    passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, an agent and a purchasing unit within their limits, a file and a generated page')
 
     reader = business.shop.key('settings.read')
     target_key = told(target, target.operator, 'key')['targetKey']

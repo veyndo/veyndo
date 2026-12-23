@@ -332,7 +332,10 @@ pub(crate) async fn purchase(a: &App, h: &RequestContext, key: &str) -> Result<V
         currency: &currency,
         summary: &tools::summary(&quoted),
     };
-    admitted(links::gate(&a.core, &t, &link.link_id, asked).await?)?;
+    // A cart that was ordered already has counted; the checkout answers the repeated call with its order.
+    if c.status == "open" {
+        admitted(links::gate(&a.core, &t, &link.link_id, asked).await?)?;
+    }
     record(Event::PurchaseAdmitted);
     let link_id = link.link_id.clone();
     let mut p = agent_checkout::purchase("mcp", h.agent_identity.clone());
