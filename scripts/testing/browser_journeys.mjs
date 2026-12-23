@@ -3037,8 +3037,9 @@ await journey("business-records", "de-DE", async (watcher) => {
     await openArea(page, shop, "overview");
     const due = list(page, "Fällige Rückgaben");
     await due.getByText("1 überfällig.").waitFor();
+    // The figure counts what the shop owes to others, not its own share of 10 euros.
     await list(page, "Fällige Auszahlungen an Partner")
-      .getByText(/^100,00\s€$/)
+      .getByText(/^90,00\s€$/)
       .waitFor();
     await capture(page, "business-figures");
     await due.getByRole("button", { name: /^Liste öffnen/ }).click();
@@ -3133,7 +3134,7 @@ await journey("business-records", "de-DE", async (watcher) => {
     await capture(page, "business-payouts");
     await openArea(page, shop, "overview");
     await list(page, "Fällige Auszahlungen an Partner")
-      .getByText(/^10,00\s€$/)
+      .getByText("0", { exact: true })
       .waitFor();
     await list(page, "Fällige Rückgaben")
       .getByText("0", { exact: true })
