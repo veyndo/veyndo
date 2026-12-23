@@ -1086,7 +1086,6 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/ui/admin/developer/sharing/TakeOver.tsx](../components/apps/ui/admin/developer/sharing/TakeOver.tsx) | One offer of another shop with its complete released definition, and the step that brings a private copy of exactly this version into a sandbox. |
 | [components/apps/ui/admin/developer/sharing/sharing-i18n.ts](../components/apps/ui/admin/developer/sharing/sharing-i18n.ts) | Four-language vocabulary of capabilities shops of one installation share: finding, offering, deciding, taking over and withdrawing. |
 | [components/apps/ui/admin/developer/sharing/sharing-model.ts](../components/apps/ui/admin/developer/sharing/sharing-model.ts) | The server's answers about capabilities shops of one installation share, and the decisions an owner sends back. |
-| [components/apps/ui/admin/developer/sharing/sharing.css](../components/apps/ui/admin/developer/sharing/sharing.css) | The bounded, readable list of every field that leaves a shop. |
 | [components/apps/ui/admin/developer/start-described-app.ts](../components/apps/ui/admin/developer/start-described-app.ts) | A merchant brief begins in an owned private stage and uses the existing reviewed app agent. |
 | [components/apps/ui/admin/developer/studio-extension.ts](../components/apps/ui/admin/developer/studio-extension.ts) | Studio extension of the developer workspace (App Studio, API console, component catalogue). |
 | [components/apps/ui/admin/developer/system-index-i18n.ts](../components/apps/ui/admin/developer/system-index-i18n.ts) | Four-language vocabulary of the system index: modules, owners, operations, service states, overlaps and contract gaps. |
@@ -4196,6 +4195,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/report_history.py](../scripts/testing/report_history.py) | Synthetic historical report fixtures use the same explicit local PostgreSQL test bridge as other native suites. |
 | [scripts/testing/reuse_checks.py](../scripts/testing/reuse_checks.py) | What holds an offer back, and the way of a flow and a business model from one shop to another. |
 | [scripts/testing/reuse_hook.py](../scripts/testing/reuse_hook.py) | A checkout rule another shop takes over: its program travels as text, is compiled again in the locked container for |
+| [scripts/testing/reuse_live.py](../scripts/testing/reuse_live.py) | Real runs of a local model over capabilities shops share. Not a registered suite: it needs Ollama and time. |
 | [scripts/testing/reuse_models.py](../scripts/testing/reuse_models.py) | Recorded models for the suites about shared capabilities, behind the real wire formats of the providers. |
 | [scripts/testing/reuse_shops.py](../scripts/testing/reuse_shops.py) | Shops of one installation for the suites about shared capabilities: real processes, accounts and the requests of the |
 | [scripts/testing/risk_fixture.py](../scripts/testing/risk_fixture.py) | Neutral contract-fixture risk provider for the fraud and risk layer: a local private service that answers the |

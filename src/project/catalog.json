@@ -282,7 +282,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "faae5c37d313b7173c6ba4829cc6bb25e22578131666dd0d8a4ed3d2f9c43a12",
+    "sourceHash": "96564b714d9a9ffc8cd0018432d1788de6387ec0d9774b6f2226836198114612",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1413,7 +1413,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "d631608e23fdb915b1965e002ea376000aed830dba2dfa9f3b61e705a6357698",
+    "sourceHash": "11c4a9273727d9676520bc31026b73065dff173c897be4872064b218f17dea67",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2014,7 +2014,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "6a7edc0179b86c139f6c405dae8a5f6ad95eda2d18b6cf7da4247faacb92c3ba",
+    "sourceHash": "bd87c687cf0ed78db492816bac82409a4232136e10e32eb90adfdb621caadd59",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2961,7 +2961,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "dad1da8691a23d108695c654c373ac98c5e02cbb5b1890b976539af4d8e156c1",
+    "sourceHash": "62f2d9ba2e44fb7c81b38829f2440a1bf3edf6aef92af2a2303b29b79641e6b5",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
