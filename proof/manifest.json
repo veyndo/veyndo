@@ -2218,8 +2218,8 @@
     },
     "components/catalog/src/store/assets.rs": {
       "status": "unproved",
-      "sha256": "80eb079606d177337e21818b8e2fc55d753878a713da65499bf8f2b98ebfba7c",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "474eba87dbf4f353b346df5c9d0ccc8cc13d1b73b386659883d26459aa3a8716",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/barcodes.rs": {
       "status": "unproved",
@@ -2243,8 +2243,8 @@
     },
     "components/catalog/src/store/custom_values.rs": {
       "status": "unproved",
-      "sha256": "18539ea952f6a4fae191a5b5cf1215ae245a2bd1f75ab6b6980e5364300f2b75",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "7ee6a43ed44d3b57f49ba555f9b682c803afebe4edda9f1cef1e0fa8be97d7ee",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/demo_template.rs": {
       "status": "unproved",
@@ -2273,8 +2273,8 @@
     },
     "components/catalog/src/store/imported_lines.rs": {
       "status": "unproved",
-      "sha256": "f7b72f77a6495e25e7bfffc15672e95340212926654ff77511894834c054432f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "cde7dccdddf4783e028c0009e51f595358bd739aa3b171bd3cbc6bac4e2b96db",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/imports.rs": {
       "status": "unproved",
@@ -2293,8 +2293,8 @@
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
-      "sha256": "5574f8c23a67cfbc9b91c56a89a2d4d803dd8a0ead903c8f82e4cdda300c9ab4",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "867f86354ea88ad01ee276369eac0b2cdf8c6bb1b4c1720e980dde2564975535",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/order_downloads.rs": {
       "status": "unproved",
@@ -2313,8 +2313,8 @@
     },
     "components/catalog/src/store/product_edit.rs": {
       "status": "unproved",
-      "sha256": "3256a367f6d33216423e3f4424be6171fdee9fd104c407315bd492349b5c892b",
-      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
+      "sha256": "b55ce30bf5cc4ab66f0ef6c22251a00f3a8774d3a7de1ec61fecac4c2f84fd8e",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/product_fields.rs": {
       "status": "unproved",
@@ -2328,13 +2328,13 @@
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
-      "sha256": "ee44d3c79e0909e726dffa7d3c7c5b2e4fae8a92a7d841451b404c46234a8322",
-      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
+      "sha256": "6fad3154c96bbacc2734c66f8150173115d63a92b67a2fb254a5adac0217a574",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
-      "sha256": "3c3b80bf1d6bcf81c9e4fb351849c4b843957f1d2cabd9e0fb6e8550fc2f4eb7",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "f6541b59b979b2b8be371be100763d45c3654976a5f2a0ef0398e962c22d2683",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
@@ -2363,13 +2363,13 @@
     },
     "components/catalog/src/store/stock.rs": {
       "status": "unproved",
-      "sha256": "6d054ed64ea2c92a64326512b70e3475b8fa2da9fdd935bcfed16b33c01af4dc",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "035f73c54a9592c5a35631dd114eb22fc08332061e693b98a1bcb271f1862d50",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/translation_jobs.rs": {
       "status": "unproved",
-      "sha256": "5083999bbce409cebc0486b3c08e6a2d2a694b663856026947864aa75b0b61b5",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "8905c5b9c37b889ab15633a4fcea5a863df4963d4bd09eac006dd771972d8abf",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store/translation_runs.rs": {
       "status": "unproved",
@@ -2388,8 +2388,8 @@
     },
     "components/catalog/src/store/workspace.rs": {
       "status": "unproved",
-      "sha256": "a08b0595e41e5e9435b75ea6961d755dbba40f6b3a8f61e94c43edb474dd612e",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "f9a48df5daac6538d2e6c9ea235edc27f2ed41561faea954de4f774eae946918",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
@@ -2598,8 +2598,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "e78c03489368e39877100ca5e82850a722ae5265c3ce7620013ac151c19af9c0",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "fc7acb1665758f7d487856553cb5e885352d44d3de2189a2cc9306b023ffb038",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -4443,8 +4443,8 @@
     },
     "components/intelligence/src/store/relations.rs": {
       "status": "unproved",
-      "sha256": "e3c9deac8f7c1af1eba143afed332a6deb8d1d1db8ff3c9a7ab3b2a71b6c2422",
-      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
+      "sha256": "41d88fa5ea6976f6ba4f8947e09ce5c188dfff4677c44151e6e83086058f452d",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged."
     },
     "components/intelligence/src/store/scenario_reports.rs": {
       "status": "unproved",
@@ -7363,8 +7363,8 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "bdba1c54e7895ea91c5447d8a6e511e39ad957ba28135c871d8b161d664f89ab",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "ad9d9312d851830a6a9dffa9ae2ba73787c0720f9507c18741887647192ffd85",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged. The other changed inputs are comments and help text of the model handover."
     },
     "crates/host/src/business_package.rs": {
       "status": "unproved",
@@ -7473,8 +7473,8 @@
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "16c04ffedf18826441ba19647db6b247528a3d7b1945aa55956a006bea3aa1c7",
-      "review": "Agent review by the implementing AI agent, no human or owner sign-off: writers of products take number lock, settings, products and texts in one order and a purchase reads texts without a lock (price.rs changes its header only), migrations of company buying wait with its tables, an offer is ordered again in its version on sale, a catalogue row names unknown sales channels, offer lines and next steps carry product names, the operator trail has a written field list, and the glass handover says that it leaves out fields by name only. No extracted rule changed."
+      "sha256": "436b72861ad015cc549518245831abc6387e82268487d5c9123ff4c46011b3a9",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged. The other changed inputs are comments and help text of the model handover."
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
@@ -13524,8 +13524,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dd6669e75f0bdef0fbd8266c416b98d47294e396eda4fae9ab2d0ab597f44f63",
-      "review": "Agent review by the implementing AI agent, no human or owner sign-off: the projection of orders into observed pairs locks no product, and a new price run share-locks the settings and counts the waiting runs under an advisory lock of its own. No extracted rule changed."
+      "sha256": "65cf26d45b1c284251d777aee43461fed4d1747309e48c70fdfffd6755854052",
+      "review": "Agent review without human sign-off: every order now proves the content clocks of its products under a lock, an order without stock under a share lock; locks on several products leave the key free. The kernel checks of stock and totals are unchanged. The other changed inputs are comments and help text of the model handover."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

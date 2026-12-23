@@ -1117,7 +1117,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "6ec5b35944d755b088205b9cc6f797e5ad571f297c8d01432b2559e1e862d8c1",
+    "sourceHash": "f6e95a6147ff4c4daa57fb649beb2f971385c69be5658cb88e832bfdca57624b",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1346,7 +1346,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "3ad0ff9cccd9a7d5126b26bc5a26061006637e86d60d539bd0ceb25f6edc6ea9",
+    "sourceHash": "ddcc65a1dbee36968b26d2a1f70bb3331758a2a48cc95ad6ccd93c5b24fefa21",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "84779f93a5387b18486f88eef70a268f44cd00b832a706551564195630d8be58",
+    "sourceHash": "098816b09e8461cb1f72d51e6110f22a0e7606d8022ccc7d3a7b9e9f6047159d",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3129,7 +3129,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "6b141ddeb45a2fb1054307008879817f5ee39077894c54ddc5ea87891ae1a0e2",
+    "sourceHash": "48b831c4df4474077995f8f6bc20306bfbad10691ea689f86bbffba1adfccef1",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
