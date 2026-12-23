@@ -15,7 +15,7 @@ use veyndo_shop::domain::customer_groups;
 const NAME: usize = 4;
 
 /// Looks up everything the documents mention.
-pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
+pub(crate) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
     let lookup = Lookup::of(documents);
     let ids: Vec<String> = lookup.records.iter().cloned().collect();
     let mut own = Own::default();
@@ -99,7 +99,7 @@ pub(super) async fn of(a: &App, t: &str, documents: &[&Value]) -> Result<Own> {
 
 /// Refuses a value for a named input that names nothing in this shop. Returns the inputs of kinds nobody can look up;
 /// a person checks those.
-pub(super) async fn chosen(
+pub(crate) async fn chosen(
     a: &App,
     t: &str,
     kinds: &BTreeMap<String, String>,

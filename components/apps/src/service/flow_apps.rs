@@ -9,6 +9,7 @@ use veyndo_app_model::Action;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::model_contract::validate as validate_input;
+use veyndo_core::store::live_shop;
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_identity::permit;
 use veyndo_kernel::verified_kernel;
@@ -126,9 +127,11 @@ pub async fn validate_installed(
         if lock {
             locks::advisory(tx, &format!("{t}:{}", target.app), 7).await?;
         }
-        let row = packages::stored_package(tx, t, &target.app)
-            .await?
-            .ok_or(bad("Flow app is not installed"))?;
+        let row = match packages::stored_package(tx, t, &target.app).await? {
+            Some(row) => Some(row),
+            None => of_live_shop(tx, t, &target.app).await?,
+        }
+        .ok_or(bad("Flow app is not installed"))?;
         if !row.active {
             return Err(conflict("Flow app is inactive"));
         }
@@ -137,6 +140,26 @@ pub async fn validate_installed(
         validate_step(h, &step, &m)?;
     }
     Ok(())
+}
+
+/// An app with a service of its own is not copied into a sandbox. A caller who acts for the sandbox and its shop, as the
+/// import of a business does, checks a step against the app the shop runs.
+async fn of_live_shop(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    app: &str,
+) -> Result<Option<packages::StoredPackage>> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Runs {
+        runtime: String,
+    }
+    let live = live_shop::resolve(&mut **tx, t).await?;
+    if live == t {
+        return Ok(None);
+    }
+    let row = packages::stored_package(tx, &live, app).await?;
+    Ok(row.filter(|row| view::<Runs>(&row.manifest).runtime == "service"))
 }
 
 /// Called under the existing automation lock, on every installation transport and release.

@@ -1,6 +1,7 @@
 //! What the shop that wants a capability does: read the offer, and take it over into one of its private environments
 //! with values of its own. The document is read again from the shop that built it and must still be the version that
 //! was offered. Nothing here asks a model; what arrives goes through the tests, reviews and release of this shop.
+use super::languages::heard;
 use super::{own_values, sources};
 use crate::auth;
 use crate::commerce;
@@ -26,7 +27,6 @@ use veyndo_app_platform::store::shared_capabilities::{self as rows, Offer, Owned
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
 use veyndo_core::document_release::{Decision, Kind, Own, fill, release, serves};
-use veyndo_core::localized::Languages;
 use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, RequestContext, Result, conflict, uid};
 use veyndo_marketing::service::configuration_writes;
@@ -445,23 +445,6 @@ async fn filled(a: &App, document: &mut Value, offer: &Offer, asked: &Take) -> R
     Err(error)
 }
 
-/// Keeps the languages this shop has, under the names it stores them.
-fn spoken(texts: &mut Value, languages: Languages<'_>) {
-    let Some(map) = texts.as_object_mut() else {
-        return;
-    };
-    let kept: Map<String, Value> = std::mem::take(map)
-        .into_iter()
-        .filter_map(|(locale, text)| {
-            let own = languages.enabled.iter().find(|known| {
-                **known == locale || known.split('-').next() == locale.split('-').next()
-            })?;
-            Some((languages.key(own), text))
-        })
-        .collect();
-    *map = kept;
-}
-
 /// Saves the flow switched off, with the values of this shop.
 async fn flow(
     a: &App,
@@ -475,28 +458,9 @@ async fn flow(
     scoped(scope, async {
         let open = filled(a, &mut document, offer, asked).await?;
         let (settings, _) = commerce::config(a, &asked.environment).await?;
-        let languages = settings.languages();
-        for pointer in ["/name", "/instruction"] {
-            if let Some(texts) = document.pointer_mut(pointer) {
-                spoken(texts, languages);
-            }
-        }
-        let steps = document.pointer_mut("/pipeline/nodes");
-        for step in steps.and_then(Value::as_array_mut).into_iter().flatten() {
-            if let Some(texts) = step.pointer_mut("/config/instruction") {
-                spoken(texts, languages);
-            }
-        }
+        heard(Kind::Flow, &mut document, &settings);
         if let Some(fields) = document.as_object_mut() {
             fields.insert("active".into(), json!(false));
-            let spoken = |locale: &Value| {
-                locale
-                    .as_str()
-                    .is_some_and(|locale| settings.locales.iter().any(|l| l == locale))
-            };
-            if !fields.get("locale").is_some_and(spoken) {
-                fields.insert("locale".into(), json!(settings.main_locale));
-            }
         }
         // Its name comes from its digest, so a flow of this name is this one, left without its record.
         let mut stored = saved_flow(a, &asked.environment, &id).await?;
