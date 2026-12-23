@@ -22,6 +22,8 @@ seinen Anteil am bezahlten Geld.
 - Widersprüche werden unabhängig von der Reihenfolge der Liste gefunden, auch über dritte Teile und über Startzeitpunkte.
 - Ein Modell mit einer der sechs neuen Arten nimmt kein Produkt mit Abo-Plan auf: Eine Verlängerung würde jeden Teil erneut
   berechnen. Es kann auch nicht selbst Teil eines anderen Angebots sein, weil seine Regeln für den eigenen Kauf gelten.
+- Eine Ablehnung nennt alle Gründe auf einmal (`400`, `reasons` mit `code`, `from`, `to` und Satz). Die Prüfung im Studio
+  sagt zusätzlich, was folgt, ohne dass es jemand festgelegt hat (`implied`).
 
 ### 2. Was die Arten bedeuten
 
@@ -48,7 +50,8 @@ seinen Anteil am bezahlten Geld.
 
 - Bei einer Auswahl oder einem späteren Teil leitet die Bestellung aus dem veröffentlichten Lock eines ab, das nur die
   gekauften Teile enthält: Version `<Version>+parts.1.<16 Hex>`, `partsTaken` und `soldAs`. Der Digest geht über seinen
-  eigenen Inhalt. Gleiche Auswahl ergibt dasselbe Lock.
+  eigenen Inhalt. Gleiche Auswahl ergibt dasselbe Lock. Die Beziehungen stehen nicht noch einmal darin; gelesen werden die
+  der veröffentlichten Version, die `soldAs` nennt.
 - Es ist der Beleg hinter einem Vertrag. Es wird nie gelistet und nie verkauft.
 
 ### 5. Folgen eines Ereignisses
@@ -57,9 +60,16 @@ seinen Anteil am bezahlten Geld.
   Wirkung hat einen Schlüssel und geschieht in derselben Transaktion genau einmal.
 - Bedingungen sind eine geschlossene Liste von Tatsachen: `started`, `returned`, `damaged`, `fulfilled`. Eine gespeicherte
   Regel wird abgelehnt, weil sie sich zwischen Kauf und Ereignis ändern kann.
-- „Enden“ heißt: Die geliehene Sache ist zurück, unbeschädigt oder beschädigt, oder der Teil wurde widerrufen. Ablaufende
-  Tage und ein von Hand entzogenes Recht lösen nichts aus.
-- Ein beendeter Teil wird erledigt, nicht storniert. Eine stornierte Verpflichtung würde alles blockieren, was auf sie wartet.
+- „Beginnen“ heißt bei einem Teil, der etwas verleiht, die Übergabe, sonst der Beginn seines Zugangs. „Enden“ heißt: Die
+  geliehene Sache ist zurück, unbeschädigt oder beschädigt, oder der Teil wurde widerrufen. Ablaufende Tage und ein von Hand
+  entzogenes Recht lösen nichts aus. `damaged` gilt, sobald eine geliehene Sache beschädigt ist; `started` und `returned`
+  gelten, wenn alle es sind.
+- Eine Bedingung an einen Teil, den der Käufer nicht genommen hat, tritt nie ein.
+- Ein beendeter Teil wird erledigt, nicht storniert: Er bleibt im Vertrag als etwas, das geschehen ist.
+- Ein späterer Teil gibt Zugang zu den Bedingungen der Angebotsversion, die die Bestellung nennt, mal der gekauften Menge.
+- Ein Abstand zählt von dem Moment, an dem der Beginn festgehalten wurde; das vereinbarte Ende ist die späteste Rückgabe der
+  geliehenen Zeilen. Ein ganzer Teil wird widerrufen, nie ein Stück davon, und die Vorschau nimmt denselben Weg wie die
+  Ausführung und wird zurückgerollt.
 
 ### 6. Geld
 
@@ -67,13 +77,33 @@ seinen Anteil am bezahlten Geld.
   Teils, der nie begonnen hat, und der eines Teils mit `cascade`. Was `terminate` beendet, nachdem es begonnen hat, bleibt
   bezahlt; deshalb gilt `terminate` nur für Zugang und Verbrauch.
 - Anteile richten sich nach dem Geld, das wirklich bezahlt ist, nicht nach dem Preis. Jede Erstattung senkt sie im
-  Verhältnis. Eine Auszahlung wartet, bis zugesagte Erstattungen gebucht sind.
+  Verhältnis. Eine Auszahlung wartet, bis zugesagte Erstattungen gebucht sind. Die Anteile gelten für die ganze Gruppe, auch
+  wenn die Beziehung, die sie nennt, einen nicht genommenen Teil nennt. Niemand teilt eine solche Bestellung von Hand.
+- Eine Rechnung über Verbrauch gehört nicht zum Preis der Bestellung. Was für sie bezahlt oder erstattet wurde, wird je Beleg
+  einmal im Kernel gebucht, höchstens bis zum Betrag der Rechnung. Ihre Anteile entstehen, wenn sie ganz bezahlt ist.
+- Eine bezahlte Bestellung wird erst erstattet und dann storniert (`refundFirst`); das gilt auch für zusammengesetzte Angebote.
+
+### 7. Zugang, sein Geld und sein Zeitraum
+
+- **Weggelassene Schritte halten nichts auf.** Lassen beide Seiten einen Schritt mit einer Änderung weg, wartet niemand mehr auf
+  ihn. Die Regel steht im Kernel (`advance_obligations`) und gilt für jede Kante. Zugang, dessen eigener Schritt weggelassen
+  wird, wird zurückgenommen.
+- **Jeder bezahlte Zeitraum eines Abos gibt seinen Zugang.** Die Bestellung einer Verlängerung verspricht ihn zu den Bedingungen
+  der gekauften Angebotsversion. Er beginnt mit der Zahlung dieses Zeitraums und wird zurückgenommen, wenn sie ausbleibt. Wie
+  lange er läuft, legt der Händler mit `days` fest.
+- **Was eine volle Erstattung bewirkt, legt der Händler fest.** `afterFullRefund` in `accessTerms` sagt `stays` oder `ends`.
+  Ein Kulanzbetrag und eine Rückabwicklung sehen im Geld gleich aus, deshalb kann der Server es nicht erraten. Schweigt ein
+  Angebot, bleibt der Zugang wie bisher, und die Liste der Angebote zeigt das an. Ein verlorener Streitfall über den ganzen
+  Betrag zählt wie eine Erstattung, einbehaltenes Geld noch nicht.
 
 ## Folgen
 
 - **Bestand:** Kein vorhandener Digest ändert sich. Bestehende Verträge nennen keine der neuen Arten.
 - **Ausrollen:** Der vorige Release kann ein Lock mit dem zusätzlichen Schritt nicht als Angebot lesen. Ein solches Modell
-  wird erst veröffentlicht, wenn alle Server den neuen Release haben.
+  wird erst veröffentlicht, wenn alle Server den neuen Release haben. Dasselbe gilt für ein Angebot mit `afterFullRefund`.
+- **Weggelassene Schritte in Verträgen von früher:** Was hinter einem solchen Schritt wartet, öffnet sich mit der nächsten
+  Tatsache oder Änderung dieses Vertrags.
+- **Simulation:** Ein simuliertes Jahr kann ein Angebot mit Auswahl oder späterem Teil nicht spielen und sagt das.
 - **Schaden:** Eine Schadensmeldung hält jetzt auch fest, dass die Sache zurück ist.
 
 ## Verworfen
@@ -82,4 +112,7 @@ seinen Anteil am bezahlten Geld.
 - **Alle Teile vereinbaren und die abgewählten stornieren:** Tarife, Fristen und Preise des anderen Teils stünden im Vertrag.
 - **Bedingungen als gespeicherte Regel beim Kauf:** Sie kennt keinen späteren Schaden und kann sich ändern.
 - **Anteile aus dem Preis:** Nach einer Erstattung bekäme der Partner mehr, als vereinbart ist.
+- **Das Recht der ersten Bestellung verlängern:** Was ein Zeitraum gibt, hinge an einer Bestellung, die ihn nicht bezahlt. Eine
+  Rückgabe oder ein Streitfall träfe dann den falschen Zeitraum.
+- **Zugang endet immer mit einer vollen Erstattung:** Wer aus Kulanz erstattet, nähme dem Kunden, was er ihm lassen will.
 - **Eigene Schritte für Rückgabe, Ende und Auszahlung:** Eine offene Auszahlung hielte die Bestellung offen.

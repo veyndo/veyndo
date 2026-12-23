@@ -60,9 +60,10 @@ When a period ends, the worker opens the next cycle exactly once
 
 1. It places a renewal order: a copy of the signup order (same lines, prices, taxes,
    shipping costs and addresses) with a new ID and number, a pending payment and
-   `subscription: {id, sequence}`. The order has an agreement like every other one; it grants no
-   access by itself ([when access starts and ends](modular-business-models.md#when-access-starts-and-ends)). A completed copy of the signup cart backs it, as for
-   every order. Stock is reserved like at checkout.
+   `subscription: {id, sequence}`. The order has an agreement like every other one. Access that the
+   signup sold is promised again, with the same days and uses, and starts when this period is paid
+   ([when access starts and ends](modular-business-models.md#when-access-starts-and-ends)). A completed copy of the
+   signup cart backs the order, as for every order. Stock is reserved like at checkout.
 2. It creates the renewal payment from the signup payment's terms (provider account,
    method, intent) with a funding choice that names the saved method and
    `offSession: true` plus `mit: {reason: "recurring", initialAttemptId, subscriptionId,
@@ -140,7 +141,8 @@ The `payment_merchant` suite covers: plan validation and revisions; refused mixe
 unconsented carts; signup with consent, saved method (`usage: off_session`) and
 subscription; a renewal that charges off-session with the MIT reason, initial attempt
 and sequence; the SCA path with the action link and completion after authentication;
-two declines on a two-step schedule ending in cancellation; customer pause, resume and
+two declines on a two-step schedule ending in cancellation; access that each paid period
+gives, that a declined one takes back and that a lost dispute ends; customer pause, resume and
 cancel at period end without a further charge; and the merchant list. Unit and property
 tests cover period arithmetic with month-end clamping, the dunning schedule, cycle
 outcomes and command transitions. Real issuer behaviour for MIT exemptions is PSP
