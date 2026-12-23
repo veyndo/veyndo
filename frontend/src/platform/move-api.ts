@@ -1,5 +1,6 @@
 /** Takes the archive of a shop in: announces it with its first line, sends the pieces that are still missing and starts the check. */
 import { browserRequest } from "../shared/api/browser-session";
+import type { LockedCopy } from "../shared/i18n/move-i18n";
 import { PlatformError, platformRequest } from "./platform-api";
 
 export type PlatformMove = {
@@ -11,10 +12,9 @@ export type PlatformMove = {
   digest: string | null;
   error: string | null;
   createdAt: string;
-  deleteAfter: string | null;
   arrivalCode: string | null;
   owed: Record<string, number> | null;
-};
+} & LockedCopy;
 export type PlatformMoves = { targetKey: string; moves: PlatformMove[] };
 
 /** The first line of an archive names its format and keys; it is far shorter than this. */

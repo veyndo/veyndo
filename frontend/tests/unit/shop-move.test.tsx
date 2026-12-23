@@ -138,10 +138,10 @@ it("shows what the archive holds, loads it and hands the shop over with the arri
     download = vi.fn(async () => undefined),
     user = userEvent.setup();
   show(request, download);
-  expect(await screen.findByText("f".repeat(64))).toBeVisible();
-  expect(screen.getByText("Open obligations").nextSibling).toHaveTextContent(
-    "14",
-  );
+  expect(
+    await screen.findByLabelText("Fingerprint of the archive"),
+  ).toHaveValue("f".repeat(64));
+  expect(screen.getByText("Open obligations: 14")).toBeVisible();
   // A frozen shop is not moved a second time.
   expect(screen.queryByLabelText(/Key of the target/)).toBeNull();
   await user.click(screen.getByRole("button", { name: "Load the archive" }));
@@ -151,7 +151,9 @@ it("shows what the archive holds, loads it and hands the shop over with the arri
     " ARRIVED-1 ",
   );
   await user.click(screen.getByRole("button", { name: "Hand the shop over" }));
-  expect(await screen.findByText("OPEN-1")).toBeVisible();
+  expect(
+    await screen.findByLabelText("Opening code for the target"),
+  ).toHaveValue("OPEN-1");
   expect(request).toHaveBeenCalledWith("/api/shop-moves/m1/confirm", {
     arrivalCode: "ARRIVED-1",
   });
@@ -269,6 +271,8 @@ const arrived = {
   error: null,
   createdAt: "2026-12-22T10:00:00Z",
   deleteAfter: null,
+  deletedAt: null,
+  deletion: null,
   arrivalCode: "ARRIVED-1",
   owed: { payment: 1 },
 };
@@ -335,7 +339,9 @@ it("opens an arrived shop with the code of the source and removes it only by its
   const calls = platform(arrived),
     user = userEvent.setup();
   render(<PlatformMoves token="t" />, { wrapper: LocaleProvider });
-  expect(await screen.findByText("ARRIVED-1")).toBeVisible();
+  expect(
+    await screen.findByLabelText("Arrival code for the source"),
+  ).toHaveValue("ARRIVED-1");
   await user.type(
     screen.getByLabelText(/Opening code of the source/),
     "OPEN-1",
@@ -365,6 +371,23 @@ it("opens an arrived shop with the code of the source and removes it only by its
       body: { confirmShopId: "atelier" },
     }),
   );
+});
+
+it("tells the operator of the source until when the locked copy stays", async () => {
+  platform({
+    ...arrived,
+    direction: "out",
+    state: "confirmed",
+    arrivalCode: null,
+    deleteAfter: "2027-01-22T10:00:00Z",
+  });
+  render(<PlatformMoves token="t" />, { wrapper: LocaleProvider });
+  expect(
+    await screen.findByText(/The locked copy stays here until 22 Jan/),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Remove the arrived shop" }),
+  ).toBeNull();
 });
 
 it("has every word and every refusal in four languages with the same places", () => {

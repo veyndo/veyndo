@@ -61,6 +61,12 @@ export const moveWords = {
     "Geler et préparer",
     "Congelar y empaquetar",
   ],
+  newMove: [
+    "Start a move",
+    "Umzug beginnen",
+    "Commencer un déménagement",
+    "Empezar un traslado",
+  ],
   startQuestion: [
     "Freeze the shop now?",
     "Shop jetzt einfrieren?",
@@ -74,8 +80,18 @@ export const moveWords = {
     "A partir de ahora nadie puede pedir ni cambiar nada aquí. Puedes anular el traslado hasta la entrega.",
   ],
   notNow: ["Not now", "Jetzt nicht", "Pas maintenant", "Ahora no"],
-  leaves: ["leaves", "geht", "part", "sale"],
-  arrives: ["arrives", "kommt", "arrive", "llega"],
+  leaves: [
+    "Leaves, started {date}",
+    "Zieht weg, begonnen am {date}",
+    "Part, début le {date}",
+    "Se va, inicio el {date}",
+  ],
+  arrives: [
+    "Arrives, started {date}",
+    "Kommt an, begonnen am {date}",
+    "Arrive, début le {date}",
+    "Llega, inicio el {date}",
+  ],
   freezing: [
     "Running work is being finished",
     "Laufende Arbeit wird abgeschlossen",
@@ -419,6 +435,12 @@ export const moveWords = {
     "Code d’arrivée pour l’origine",
     "Código de llegada para el origen",
   ],
+  showArrivalCodeHint: [
+    "Give it to the owner. Until they enter it at the source, the shop can still be taken back there.",
+    "Gib ihn dem Inhaber. Bis er ihn an der Quelle eingibt, lässt sich der Umzug dort noch zurücknehmen.",
+    "Transmettez-le au propriétaire. Tant qu’il ne l’a pas saisi à l’origine, le déménagement peut y être annulé.",
+    "Dáselo al propietario. Hasta que lo introduzca en el origen, allí aún se puede anular el traslado.",
+  ],
   openShop: [
     "Open the shop",
     "Shop öffnen",
@@ -437,9 +459,14 @@ export const moveWords = {
     "Aucune boutique ne déménage.",
     "No hay tiendas en traslado.",
   ],
-  since: ["Started", "Begonnen", "Début", "Inicio"],
 } as const;
 export type MoveWord = keyof typeof moveWords;
+/** What is known about the copy a shop leaves behind. */
+export type LockedCopy = {
+  deleteAfter: string | null;
+  deletedAt: string | null;
+  deletion: { tables: Record<string, number> } | null;
+};
 const states = [
   "freezing",
   "packing",
@@ -458,7 +485,7 @@ const states = [
 ] as const satisfies readonly MoveWord[];
 /** The word for a state the server names; an unknown one stays as it is. */
 export function useMoveText() {
-  const { locale } = useLocale();
+  const { locale, date, number } = useLocale();
   const index =
     ({ en: 0, de: 1, fr: 2, es: 3 } as Record<string, number>)[
       locale.split("-")[0]
@@ -472,6 +499,20 @@ export function useMoveText() {
     word in moveWords ? (word as MoveWord) : undefined;
   return {
     m,
+    /** Until when the locked copy stays, or that it is gone and how much went. */
+    copyOf: (move: LockedCopy) => {
+      if (move.deletedAt) {
+        const held = Object.values(move.deletion?.tables ?? {});
+        return m("deletion", {
+          date: date(move.deletedAt),
+          rows: number(held.reduce((sum, rows) => sum + rows, 0)),
+          tables: number(held.length),
+        });
+      }
+      return move.deleteAfter
+        ? m("copyUntil", { date: date(move.deleteAfter) })
+        : undefined;
+    },
     stateOf: (state: string) =>
       (states as readonly string[]).includes(state)
         ? m(state as MoveWord)

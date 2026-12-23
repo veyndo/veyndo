@@ -15,7 +15,7 @@
 - An event keeps its first number in `outbox.first_id`, so a receiver recognises it after a move.
 - Every table of the database has a class in `move-tables.json`. `scripts/structure.py` fails for a table without one.
 - Migration `components/core/migrations/0038-shop-moves.sql` adds two tables, functions and a trigger on each table of a shop.
-- `scripts/shop_move.py` (suite `shop_move`) proves the way with two installations and a synthetic provider.
+- The suites `shop_move` and `shop_move_screens` prove the way with two installations, on the command line and in the browser.
 
 ## Business models are released from a sandbox · 22 December 2026
 

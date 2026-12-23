@@ -24,16 +24,6 @@ pub struct DeliveredObject {
     pub object_key: Option<String>,
 }
 
-/// The object copies of a shop's files.
-pub async fn object_keys(a: &State, tenant: &str) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT DISTINCT object_key AS "key!" FROM page_media WHERE tenant=$1 AND object_key IS NOT NULL ORDER BY 1"#,
-        tenant
-    )
-    .fetch_all(&a.db)
-    .await?)
-}
-
 /// The newest images of a shop, without content.
 pub async fn list(a: &State, tenant: &str, limit: i64) -> Result<Vec<Listed>> {
     Ok(sqlx::query_as!(Listed, r#"SELECT id,filename,mime,digest,octet_length(content) AS "bytes!" FROM page_media WHERE tenant=$1 ORDER BY created_at DESC, id LIMIT $2"#, tenant, limit)

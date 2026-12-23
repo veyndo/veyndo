@@ -28,6 +28,7 @@ from testing.installation import Installation, detail, until
 from testing.kernel_replay import differences, rebuild
 from testing.move_provider import Provider
 from testing.moving_business import DAY, DEPOSIT, FIRST, SECOND, UNITS, Business, second_factor
+from testing.object_store import ObjectStore
 from testing.published_sale import cart_lines
 from testing.runtime import ROOT
 from testing.usage_agreement import publish_tariff
@@ -307,12 +308,16 @@ def changed_archives(target, business, ready, file, header, lines, owner, reside
     print('  one byte:', refused(target, file[:middle] + bytes([file[middle] ^ 1]) + file[middle + 1:], digest, owner, 'changed in piece'))
     print('  cut off:', refused(target, file[:-1000], digest, owner, 'ends early'))
     ledger = archive.rows(lines, 'kernel_ledger_entries')
-    # The deposit of the rental: one entry on each side.
+    # A booking as large as the deposit: one entry on each side.
     place, entry = next((at, row) for at, row in ledger if row['debit_minor'] == DEPOSIT)
     against, other = next((at, row) for at, row in ledger if row['transaction_id'] == entry['transaction_id'] and row['credit_minor'] == DEPOSIT)
     more = archive.replaced(lines, place, *raised('debit_minor', entry))
     duty, open_duty = next((place, row) for place, row in archive.rows(lines, 'kernel_obligations') if row['state'] == 'ready')
     alone = archive.without(lines, duty, *(at for name in ('kernel_obligation_edges', 'kernel_attestations') for at in archive.naming(lines, name, open_duty['id'])))
+    # What the shop keeps beside the kernel is known to the statement alone.
+    booked, booking = next((place, row) for place, row in archive.rows(lines, 'order_rentals') if row['deposit_minor'] == DEPOSIT)
+    asked, question = next((place, row) for place, row in archive.rows(lines, 'payment_jobs') if row['state'] == 'uncertain')
+    owes = 'does not owe here what it owed'
     # The statement at the front goes along with the change; the history of the kernel still knows the obligation.
     said = archive.manifest(lines)
     said['statement'] = [one for one in said['statement'] if one['item'] != open_duty['id']]
@@ -324,13 +329,15 @@ def changed_archives(target, business, ready, file, header, lines, owner, reside
     for what, changed, words in (
             ('a ledger row is missing', archive.without(lines, place), (entry['transaction_id'],)),
             ('an amount was changed', more, (entry['transaction_id'],)),
-            ('an amount was changed on both sides', archive.replaced(more, against, *raised('credit_minor', other)), ('balance',)),
-            ('an obligation is missing', alone, ('obligation', open_duty['id'])),
+            ('an amount was changed on both sides', archive.replaced(more, against, *raised('credit_minor', other)), (owes, 'balance')),
+            ('an obligation is missing', alone, (owes, 'obligation', open_duty['id'])),
+            ('the deposit of a booking was changed', archive.replaced(lines, booked, *raised('deposit_minor', booking)), (owes, 'booking', booking['id'])),
+            ('the payment without an answer is missing', archive.without(lines, asked), (owes, 'payment', question['id'])),
             ('an obligation and its line in the statement are missing', archive.with_manifest(alone, said), (open_duty['id'],))):
         print(f'  {what}, every hash and count renewed:', refused(target, sealed(archive.chained(changed)), digest, owner, *words))
     # A change nothing else contradicts is stopped by the fingerprint the owner reads at the source.
     print('  another name:', refused(target, sealed(archive.chained(with_name(lines))), digest, owner, 'fingerprint'))
-    passed('One byte, a missing ledger row, a changed amount and a missing obligation stop the arrival, also when every hash is renewed; each refusal names its place and leaves no row')
+    passed('One byte, a missing ledger row, a changed amount, a missing obligation and a missing payment stop the arrival, also when every hash is renewed; each refusal names its place and leaves no row')
 
     # Nobody else opens the archive, and it goes to nobody else.
     for other in (SOURCE, '33' * 32):
@@ -523,38 +530,42 @@ def replay_agrees(target):
     passed('The history rebuilds every kernel row of the moved shop after its business went on')
 
 
-def deleted(source, business, ready):
-    """The locked copy goes when its time is over, and the proof says what went."""
-    before = rows_of_shop(source)
+def deleted(source, business, ready, store):
+    """The locked copy goes when its time is over, and the proof says what went; the files of the other shops stay."""
+    before, files = rows_of_shop(source), store.keys()
+    own = [key for key in files if key.split('/')[1] in OWN]
+    assert f"private/{MOVING}/assets/{business.file['digest']}" in own and len(own) == 2 and len(files) == 3, files
     source.sql(f"UPDATE shop_moves SET delete_after=now() WHERE tenant='{MOVING}'")
     done = until('the deletion', lambda: next((one for one in source.call(ARRIVALS, headers=source.operator)['moves'] if one['shop'] == MOVING and one['state'] == 'deleted'), None), 120)
     left = rows_of_shop(source)
     assert set(left) <= {'shop_moves', 'platform_audit'}, left
     proof = done['deletion']
+    assert proof['objectCopies'] == len(own) and store.keys() == [key for key in files if key not in own], (proof, store.keys())
     assert proof['rowsLeft'] == 0 and proof['shops'] == [business.trial, MOVING] and done['deletedAt'], proof
     assert {name: rows for name, rows in proof['tables'].items() if name in ready['tables']} == {
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
-    passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables, none left")
+    passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
 
 
 def main():
     assert CLIENT.exists(), 'Build the client first: cargo build --manifest-path sdks/cli/Cargo.toml'
-    provider, key = Provider(), 'quality-only-runner-fixture-' + 'm' * 32
-    source = Installation('leaving', SOURCE, GLASS_QA_SIGNING_KEY=key, **provider.settings('source'))
+    provider, store, key = Provider(), ObjectStore(), 'quality-only-runner-fixture-' + 'm' * 32
+    source = Installation('leaving', SOURCE, GLASS_QA_SIGNING_KEY=key, **provider.settings('source'), **store.settings())
     target = Installation('reached', TARGET, GLASS_QA_SIGNING_KEY=key, **provider.settings('target'))
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(Installation.install, (source, target)))
         with tempfile.TemporaryDirectory() as folder:
-            scenario(source, target, provider, folder)
+            scenario(source, target, provider, store, folder)
     finally:
         source.remove()
         target.remove()
         provider.close()
+        store.close()
 
 
-def scenario(source, target, provider, folder):
+def scenario(source, target, provider, store, folder):
     neighbour(source, f'stays-{MARK}')
     resident = neighbour(target, f'resident-{MARK}')
     business = Business(source, provider, MOVING).run()
@@ -563,6 +574,9 @@ def scenario(source, target, provider, folder):
     target.call('/api/auth/register', {'workspaceId': f'person-{MARK}', 'workspaceName': 'Own', 'name': 'Owner', 'email': owner, 'password': OWNER_PASSWORD})
     assert business.live_page() == business.page
     OWN.append(business.trial)
+    # A file nobody names any more, and one of the other shop.
+    store.put(f'private/{MOVING}/assets/forgotten', 'a file the shop replaced')
+    store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
     passed('A shop is in business: a rental with its deposit, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, a file and a generated page')
 
     target_key = told(target, target.operator, 'key')['targetKey']
@@ -581,7 +595,7 @@ def scenario(source, target, provider, folder):
     connect_again(target, business, owner)
     goes_on(target, business)
     replay_agrees(target)
-    deleted(source, business, ready)
+    deleted(source, business, ready, store)
     unchanged(at_source, snapshot(source), 'merchant_mfa', 'auth_attempt_buckets', 'user_sessions')
     print('PASS a running business moved with everything it owes')
 

@@ -316,10 +316,37 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `GET /api/platform/shop-moves` · permission `platform`
+    pub async fn get_platform_shop_moves(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/shop-moves", &[], options)
+            .await
+    }
     /// `GET /release/status`
     pub async fn get_release_status(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/release/status", &[], options)
+            .await
+    }
+    /// `GET /api/shop-moves` · permission `settings.read`
+    pub async fn get_shop_moves(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/shop-moves", &[], options)
+            .await
+    }
+    /// `GET /api/shop-moves/{id}/archive` · permission `settings.write`
+    pub async fn get_shop_moves_by_id_archive(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/shop-moves/{id}/archive",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /store-api/commerce/capacity/{resourceKey}`
@@ -784,6 +811,102 @@ impl HostApi<'_> {
             .request(Method::POST, "/api/merchant/custom-types", &[], options)
             .await
     }
+    /// `POST /api/platform/shop-moves` · permission `platform`
+    pub async fn post_platform_shop_moves(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/platform/shop-moves", &[], options)
+            .await
+    }
+    /// `POST /api/platform/shop-moves/{shop}/{id}/check` · permission `platform`
+    pub async fn post_platform_shop_moves_by_shop_by_id_check(
+        &self,
+        shop: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/shop-moves/{shop}/{id}/check",
+                &[("shop", shop), ("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/platform/shop-moves/{shop}/{id}/discard` · permission `platform`
+    pub async fn post_platform_shop_moves_by_shop_by_id_discard(
+        &self,
+        shop: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/shop-moves/{shop}/{id}/discard",
+                &[("shop", shop), ("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/platform/shop-moves/{shop}/{id}/open` · permission `platform`
+    pub async fn post_platform_shop_moves_by_shop_by_id_open(
+        &self,
+        shop: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/shop-moves/{shop}/{id}/open",
+                &[("shop", shop), ("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shop-moves` · permission `settings.write`
+    pub async fn post_shop_moves(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/shop-moves", &[], options)
+            .await
+    }
+    /// `POST /api/shop-moves/{id}/cancel` · permission `settings.write`
+    pub async fn post_shop_moves_by_id_cancel(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shop-moves/{id}/cancel",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shop-moves/{id}/confirm` · permission `settings.write`
+    pub async fn post_shop_moves_by_id_confirm(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shop-moves/{id}/confirm",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shop-moves/pages` · permission `settings.write`
+    pub async fn post_shop_moves_pages(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/shop-moves/pages", &[], options)
+            .await
+    }
     /// `POST /store-api/commerce/capacity/release`
     pub async fn post_store_commerce_capacity_release(
         &self,
@@ -867,6 +990,23 @@ impl HostApi<'_> {
                 Method::PUT,
                 "/api/merchant/custom-types/{id}",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/platform/shop-moves/{shop}/{id}/pieces/{seq}` · permission `platform`
+    pub async fn put_platform_shop_moves_by_shop_by_id_pieces_by_seq(
+        &self,
+        shop: &str,
+        id: &str,
+        seq: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/platform/shop-moves/{shop}/{id}/pieces/{seq}",
+                &[("shop", shop), ("id", id), ("seq", seq)],
                 options,
             )
             .await

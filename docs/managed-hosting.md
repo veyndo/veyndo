@@ -201,9 +201,11 @@ the switch before that.
 
 The source keeps the shop readable and locked for the days chosen in step 2 (30 without a choice, at most 365). It is
 there for questions, not for a return: a shop that has let go never opens again at the source. Afterwards the source
-deletes every row of the shop and its test environments, the files and the search vectors, then counts again. The record
-of the move keeps the number of rows each table held, the time, and that none is left. The same record is in the journal
-of the operator (`shop.move_deleted`).
+deletes every row of the shop and its test environments, the search vectors and, with
+[media in object storage](read-side-scaling.md#3-media-from-object-storage), every object under the prefixes of the shop,
+then counts again. The record of the move keeps the number of rows each table held, the number of objects, the time, and
+that none is left. The same record is in the journal of the operator (`shop.move_deleted`). Backups of the source and old
+versions in a bucket with versioning are outside of this record; they end with the retention the operator has set for them.
 
 ### The archive
 
@@ -228,8 +230,9 @@ of the operator (`shop.move_deleted`).
   platform. The merchant opens an account with the platform of the target, and saved methods move only if the provider
   transfers them.
 - The transaction numbers in the change history of a row are those of the source.
-- `python3 scripts/verify_integration.py --only shop_move` proves the whole way with two installations, a synthetic
-  provider and changed archives. It does not replace a move between two real hosts by somebody who did not build this.
+- `python3 scripts/verify_integration.py --only shop_move shop_move_screens` proves the way with two installations, a
+  synthetic provider and changed archives, over the command line and in the browser. It does not replace a move between two
+  real hosts by somebody who did not build this.
 
 ### Islands of one operator
 

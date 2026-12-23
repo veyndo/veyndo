@@ -51,7 +51,7 @@ class Installation:
         self.roles = {part: f'{name}_{part}_{mark}' for part in ('admin', 'owner', 'runtime', 'system', 'tenant', 'connector')}
         self.passwords = {part: secrets.token_hex(24) for part in ('owner', 'system', 'tenant', 'connector')}
         self.base = f'http://127.0.0.1:{free_port()}'
-        self.server = self.log = self.operator = None
+        self.server = self.log = self.operator = self.operator_login = None
         env = {k: v for k, v in os.environ.items() if k not in FOREIGN}
         self.env = {**env, 'APP_SERVICES': '{}', 'OLLAMA_URL': 'http://127.0.0.1:1', 'SEED_DEMO': 'false', 'ALLOW_BOOTSTRAP_AUTH': 'false',
                     'PROCESS_ROLE': 'all', 'DB_POOL_MAX': '6', 'DB_POOL_MIN': '0', 'PLATFORM_SECRET_KEY': key, 'BASE_URL': self.base,
@@ -93,7 +93,8 @@ class Installation:
         operator = {'PLATFORM_ADMIN_EMAIL': f'{self.database}@example.test', 'PLATFORM_ADMIN_PASSWORD': secrets.token_urlsafe(27),
                     'PLATFORM_ADMIN_NAME': 'Synthetic Operator'}
         self.job('--provision', **operator)
-        session = self.call('/api/auth/login', {'email': operator['PLATFORM_ADMIN_EMAIL'], 'password': operator['PLATFORM_ADMIN_PASSWORD']})
+        self.operator_login = {'email': operator['PLATFORM_ADMIN_EMAIL'], 'password': operator['PLATFORM_ADMIN_PASSWORD']}
+        session = self.call('/api/auth/login', self.operator_login)
         self.operator = {'Authorization': 'Bearer ' + session['token']}
         return self
 

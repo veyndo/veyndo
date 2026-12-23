@@ -85,9 +85,11 @@ function Start({
           onChange={(e) => setCode(e.target.value)}
         />
       </Field>
-      <Button type="submit" tone="primary" busy={busy}>
-        {m("start")}
-      </Button>
+      <Stack direction="row">
+        <Button type="submit" tone="primary" busy={busy}>
+          {m("start")}
+        </Button>
+      </Stack>
       {asking && (
         <Dialog
           title={m("startQuestion")}
@@ -110,6 +112,28 @@ function Start({
   );
 }
 
+/** A code somebody carries to the other installation: one press selects it. */
+function Carried({
+  label,
+  hint,
+  value,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+}) {
+  return (
+    <Field label={label} hint={hint}>
+      <TextInput
+        readOnly
+        spellCheck={false}
+        value={value}
+        onFocus={(e) => e.target.select()}
+      />
+    </Field>
+  );
+}
+
 function Archive({
   move,
   onDownload,
@@ -121,24 +145,23 @@ function Archive({
     { number } = useLocale();
   return (
     <>
-      <Stack as="dl">
-        <div>
-          <dt>{m("fingerprint")}</dt>
-          <dd>
-            <code>{move.digest}</code>
-            <p>
-              <small>{m("fingerprintHint")}</small>
-            </p>
-          </dd>
-        </div>
+      <Carried
+        label={m("fingerprint")}
+        hint={m("fingerprintHint")}
+        value={move.digest ?? ""}
+      />
+      <Stack direction="row" wrap>
         {Object.entries(move.owed ?? {}).map(([section, count]) => (
-          <div key={section}>
-            <dt>{sectionOf(section)}</dt>
-            <dd>{number(count)}</dd>
-          </div>
+          <Badge key={section}>
+            {sectionOf(section)}: {number(count)}
+          </Badge>
         ))}
       </Stack>
-      <Button onClick={onDownload}>{m("download")}</Button>
+      <Stack direction="row">
+        <Button tone="primary" onClick={onDownload}>
+          {m("download")}
+        </Button>
+      </Stack>
     </>
   );
 }
@@ -171,44 +194,29 @@ function HandOver({
         />
       </Field>
       <Notice tone="warning">{m("handOverConsequence")}</Notice>
-      <Button type="submit" tone="danger" busy={busy}>
-        {m("handOver")}
-      </Button>
+      <Stack direction="row">
+        <Button type="submit" tone="danger" busy={busy}>
+          {m("handOver")}
+        </Button>
+      </Stack>
     </Stack>
   );
 }
 
 function Outcome({ move }: { move: ShopMove }) {
-  const { m } = useMoveText(),
-    { date, number } = useLocale();
-  const tables = Object.values(move.deletion?.tables ?? {});
+  const { m, copyOf } = useMoveText();
+  const copy = copyOf(move);
   return (
     <>
       {move.openingCode && (
-        <Stack as="dl">
-          <div>
-            <dt>{m("openingCode")}</dt>
-            <dd>
-              <code>{move.openingCode}</code>
-              <p>
-                <small>{m("openingCodeHint")}</small>
-              </p>
-            </dd>
-          </div>
-        </Stack>
+        <Carried
+          label={m("openingCode")}
+          hint={m("openingCodeHint")}
+          value={move.openingCode}
+        />
       )}
-      {move.deletedAt ? (
-        <Notice tone="positive">
-          {m("deletion", {
-            date: date(move.deletedAt),
-            rows: number(tables.reduce((sum, rows) => sum + rows, 0)),
-            tables: number(tables.length),
-          })}
-        </Notice>
-      ) : (
-        move.deleteAfter && (
-          <Notice>{m("copyUntil", { date: date(move.deleteAfter) })}</Notice>
-        )
+      {copy && (
+        <Notice tone={move.deletedAt ? "positive" : "neutral"}>{copy}</Notice>
       )}
       {move.error && (
         <Notice tone="danger">
@@ -232,34 +240,38 @@ function Steps({
 }) {
   const { m, kindOf } = useMoveText();
   return (
-    <Card title={m("stayed")} level={2}>
-      <p>{m("stayedHint")}</p>
-      <Stack as="ul">
-        {steps.map((step) => (
-          <Stack
-            as="li"
-            direction="row"
-            align="center"
-            wrap
-            key={`${step.kind} ${step.ref}`}
-          >
-            <strong>{step.label}</strong>
-            <small>{kindOf(step.kind)}</small>
-            {step.done === null ? (
-              <small>{m("ifNeeded")}</small>
-            ) : (
-              <Badge tone={step.done ? "positive" : "warning"}>
-                {m(step.done ? "connected" : "missing")}
-              </Badge>
-            )}
+    <Card title={m("stayed")} level={3}>
+      <Stack gap="4">
+        <p>{m("stayedHint")}</p>
+        <Stack as="ul">
+          {steps.map((step) => (
+            <Stack
+              as="li"
+              direction="row"
+              align="center"
+              wrap
+              key={`${step.kind} ${step.ref}`}
+            >
+              <strong>{step.label}</strong>
+              <small>{kindOf(step.kind)}</small>
+              {step.done === null ? (
+                <small>{m("ifNeeded")}</small>
+              ) : (
+                <Badge tone={step.done ? "positive" : "warning"}>
+                  {m(step.done ? "connected" : "missing")}
+                </Badge>
+              )}
+            </Stack>
+          ))}
+        </Stack>
+        {pages && onPages && (
+          <Stack direction="row">
+            <Button busy={busy} onClick={onPages}>
+              {m("buildPages")}
+            </Button>
           </Stack>
-        ))}
+        )}
       </Stack>
-      {pages && onPages && (
-        <Button busy={busy} onClick={onPages}>
-          {m("buildPages")}
-        </Button>
-      )}
     </Card>
   );
 }
@@ -308,49 +320,16 @@ export default function MoveSettings({
   const under = move && UNDER_WAY.includes(move.state);
   const on = <Step extends "archive" | "cancel" | "confirm">(step: Step) =>
     `${PATH}/${move?.id ?? ""}/${step}` as const;
+  const decide = (step: "cancel" | "confirm", body: object) =>
+    void act(() => request(on(step), body));
   return (
-    <Stack gap="5" style={{ overflowWrap: "anywhere" }}>
-      <h2>{m("title")}</h2>
-      <p>{m("intro")}</p>
+    <Stack gap="5">
+      <Stack>
+        <h2>{m("title")}</h2>
+        <p>{m("intro")}</p>
+      </Stack>
       {error && <Notice tone="danger">{error}</Notice>}
       {!owner && <Notice>{m("ownerOnly")}</Notice>}
-      {move && (
-        <Card
-          level={2}
-          title={stateOf(move.state)}
-          actions={waits ? <Spinner label={stateOf(move.state)} /> : undefined}
-        >
-          {move.state === "ready" && (
-            <Archive
-              move={move}
-              onDownload={() => void act(() => onDownload(on("archive")))}
-            />
-          )}
-          <Outcome move={move} />
-          {owner && move.state === "ready" && (
-            <HandOver
-              busy={busy}
-              onConfirm={(arrivalCode) =>
-                void act(() => request(on("confirm"), { arrivalCode }))
-              }
-            />
-          )}
-          {owner && under && (
-            <Stack direction="row" align="center" wrap>
-              <Button
-                busy={busy}
-                onClick={() => void act(() => request(on("cancel"), {}))}
-              >
-                {m("takeBack")}
-              </Button>
-              <small>{m("takeBackHint")}</small>
-            </Stack>
-          )}
-        </Card>
-      )}
-      {owner && !under && status !== "moved" && (
-        <Start busy={busy} onStart={(body) => act(() => request(PATH, body))} />
-      )}
       {built !== undefined && (
         <Notice tone="positive">{m("pagesBuilt", { count: built })}</Notice>
       )}
@@ -369,6 +348,45 @@ export default function MoveSettings({
               : undefined
           }
         />
+      )}
+      {move && (
+        <Card
+          level={3}
+          title={stateOf(move.state)}
+          actions={waits ? <Spinner label={stateOf(move.state)} /> : undefined}
+        >
+          <Stack gap="5">
+            {owner && move.state === "ready" && (
+              <Archive
+                move={move}
+                onDownload={() => void act(() => onDownload(on("archive")))}
+              />
+            )}
+            <Outcome move={move} />
+            {owner && move.state === "ready" && (
+              <HandOver
+                busy={busy}
+                onConfirm={(arrivalCode) => decide("confirm", { arrivalCode })}
+              />
+            )}
+            {owner && under && (
+              <Stack direction="row" align="center" wrap>
+                <Button busy={busy} onClick={() => decide("cancel", {})}>
+                  {m("takeBack")}
+                </Button>
+                <small>{m("takeBackHint")}</small>
+              </Stack>
+            )}
+          </Stack>
+        </Card>
+      )}
+      {owner && !under && status !== "moved" && (
+        <Card title={m("newMove")} level={3}>
+          <Start
+            busy={busy}
+            onStart={(body) => act(() => request(PATH, body))}
+          />
+        </Card>
       )}
     </Stack>
   );

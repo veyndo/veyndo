@@ -96,9 +96,21 @@ export class HostApi {
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
   }
+  /** `GET /api/platform/shop-moves` · permission `platform` */
+  getPlatformShopMoves(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/shop-moves", {}, options);
+  }
   /** `GET /release/status` */
   getReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/release/status", {}, options);
+  }
+  /** `GET /api/shop-moves` · permission `settings.read` */
+  getShopMoves(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shop-moves", {}, options);
+  }
+  /** `GET /api/shop-moves/{id}/archive` · permission `settings.write` */
+  getShopMovesByIdArchive(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shop-moves/{id}/archive", params, options);
   }
   /** `GET /store-api/commerce/capacity/{resourceKey}` */
   getStoreCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -232,6 +244,38 @@ export class HostApi {
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
   }
+  /** `POST /api/platform/shop-moves` · permission `platform` */
+  postPlatformShopMoves(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/shop-moves", {}, options);
+  }
+  /** `POST /api/platform/shop-moves/{shop}/{id}/check` · permission `platform` */
+  postPlatformShopMovesByShopByIdCheck(params: { "shop": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/check", params, options);
+  }
+  /** `POST /api/platform/shop-moves/{shop}/{id}/discard` · permission `platform` */
+  postPlatformShopMovesByShopByIdDiscard(params: { "shop": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/discard", params, options);
+  }
+  /** `POST /api/platform/shop-moves/{shop}/{id}/open` · permission `platform` */
+  postPlatformShopMovesByShopByIdOpen(params: { "shop": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/open", params, options);
+  }
+  /** `POST /api/shop-moves` · permission `settings.write` */
+  postShopMoves(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shop-moves", {}, options);
+  }
+  /** `POST /api/shop-moves/{id}/cancel` · permission `settings.write` */
+  postShopMovesByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shop-moves/{id}/cancel", params, options);
+  }
+  /** `POST /api/shop-moves/{id}/confirm` · permission `settings.write` */
+  postShopMovesByIdConfirm(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shop-moves/{id}/confirm", params, options);
+  }
+  /** `POST /api/shop-moves/pages` · permission `settings.write` */
+  postShopMovesPages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shop-moves/pages", {}, options);
+  }
   /** `POST /store-api/commerce/capacity/release` */
   postStoreCommerceCapacityRelease(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/commerce/capacity/release", {}, options);
@@ -255,5 +299,9 @@ export class HostApi {
   /** `PUT /api/merchant/custom-types/{id}` · permission `developer.manage` */
   putMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/merchant/custom-types/{id}", params, options);
+  }
+  /** `PUT /api/platform/shop-moves/{shop}/{id}/pieces/{seq}` · permission `platform` */
+  putPlatformShopMovesByShopByIdPiecesBySeq(params: { "shop": string; "id": string; "seq": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/platform/shop-moves/{shop}/{id}/pieces/{seq}", params, options);
   }
 }

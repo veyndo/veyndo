@@ -196,13 +196,15 @@ function Arrived({
   const [code, setCode] = useState("");
   return (
     <>
+      <Field label={m("showArrivalCode")} hint={m("showArrivalCodeHint")}>
+        <TextInput
+          readOnly
+          spellCheck={false}
+          value={move.arrivalCode ?? ""}
+          onFocus={(e) => e.target.select()}
+        />
+      </Field>
       <dl className="platform-facts">
-        <div>
-          <dt>{m("showArrivalCode")}</dt>
-          <dd>
-            <code>{move.arrivalCode}</code>
-          </dd>
-        </div>
         {Object.entries(move.owed ?? {}).map(([section, count]) => (
           <div key={section}>
             <dt>{sectionOf(section)}</dt>
@@ -245,7 +247,7 @@ function One({
   token: string;
   onChanged: () => void;
 }) {
-  const { m, stateOf } = useMoveText(),
+  const { m, stateOf, copyOf } = useMoveText(),
     o = usePlatformOperationsText(),
     { date } = useLocale();
   const [busy, setBusy] = useState(false),
@@ -270,6 +272,7 @@ function One({
       setDiscarding(false);
     }
   };
+  const copy = move.direction === "out" ? copyOf(move) : undefined;
   const removable =
     move.direction === "in" &&
     ["receiving", "refused", "arrived"].includes(move.state);
@@ -284,9 +287,13 @@ function One({
       }
     >
       <p className="platform-muted">
-        {m(move.direction === "in" ? "arrives" : "leaves")}, {m("since")}{" "}
-        {date(move.createdAt)}
+        {m(move.direction === "in" ? "arrives" : "leaves", {
+          date: date(move.createdAt),
+        })}
       </p>
+      {copy && (
+        <Notice tone={move.deletedAt ? "positive" : "neutral"}>{copy}</Notice>
+      )}
       {move.error && (
         <Notice tone="danger">
           {m("reason")}: <span lang="en">{move.error}</span>

@@ -385,7 +385,7 @@ pub(super) async fn delete(a: &App, m: &Move, holder: &Holder) -> Result<()> {
     shops.push(m.tenant.clone());
     let mut files = 0;
     for shop in &shops {
-        files += veyndo_catalog::service::media_objects::forget_shop(&a.core, shop).await?;
+        files += veyndo_catalog::service::media_objects::forget_shop(shop).await?;
         veyndo_intelligence::knowledge::vectors::forget_shop(shop)
             .await
             .map_err(|e| Error(StatusCode::SERVICE_UNAVAILABLE, e))?;

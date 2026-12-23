@@ -147,6 +147,9 @@ contacting the bucket.
 
 The bucket's `public/` prefix must be anonymously readable (it is the CDN origin);
 `private/` must not be. The `media_objects` suite checks both against a local MinIO.
+When the locked copy of a [moved shop](managed-hosting.md#the-locked-copy) is deleted, Core lists the two prefixes of the
+shop and removes every object in them, so its key also needs `ListBucket` and `DeleteObject`. Each installation has a
+bucket of its own.
 Contract (later release): once every file has an object copy and backups cover the bucket,
 the database bytes can become optional.
 
@@ -179,7 +182,7 @@ Order: deploy the code with both switches off, let the migration job apply
    plus a public port for the CDN origin) or an external S3/R2 bucket in the EU region.
 2. Bucket `veyndo-media`; anonymous **read** only on prefix `public/`
    (`mc anonymous set download <alias>/veyndo-media/public`); no anonymous access to `private/`.
-3. Create an access key limited to that bucket (PutObject, GetObject).
+3. Create an access key limited to that bucket (PutObject, GetObject, DeleteObject, ListBucket).
 4. Put a CDN in front of the public origin (e.g. `media.veyndo.ai` → bucket URL); cache by full
    URL, honour origin `Cache-Control`.
 5. Core secret group: `MEDIA_OBJECT_ACCESS_KEY_ID`, `MEDIA_OBJECT_SECRET_ACCESS_KEY`; Core env:

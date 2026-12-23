@@ -396,7 +396,7 @@ ALTER TABLE ONLY public.b2b_units
     ADD CONSTRAINT b2b_units_tenant_company_id_id_key UNIQUE (tenant, company_id, id);
 
 ALTER TABLE ONLY public.b2b_units
-    ADD CONSTRAINT b2b_units_tenant_company_id_parent_id_fkey FOREIGN KEY (tenant, company_id, parent_id) REFERENCES public.b2b_units(tenant, company_id, id);
+    ADD CONSTRAINT b2b_units_tenant_company_id_parent_id_fkey FOREIGN KEY (tenant, company_id, parent_id) REFERENCES public.b2b_units(tenant, company_id, id) DEFERRABLE;
 
 ALTER TABLE ONLY public.b2b_units
     ADD CONSTRAINT b2b_units_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
@@ -473,7 +473,7 @@ ALTER TABLE ONLY public.categories
     ADD CONSTRAINT categories_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.categories
-    ADD CONSTRAINT categories_tenant_parent_id_fkey FOREIGN KEY (tenant, parent_id) REFERENCES public.categories(tenant, id);
+    ADD CONSTRAINT categories_tenant_parent_id_fkey FOREIGN KEY (tenant, parent_id) REFERENCES public.categories(tenant, id) DEFERRABLE;
 
 ALTER TABLE ONLY public.categories FORCE ROW LEVEL SECURITY;
 
@@ -725,7 +725,7 @@ ALTER TABLE ONLY public.customer_addresses
     ADD CONSTRAINT customer_addresses_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.customer_addresses
-    ADD CONSTRAINT customer_addresses_tenant_email_fkey FOREIGN KEY (tenant, email) REFERENCES public.customers(tenant, email) ON DELETE CASCADE;
+    ADD CONSTRAINT customer_addresses_tenant_email_fkey FOREIGN KEY (tenant, email) REFERENCES public.customers(tenant, email) ON DELETE CASCADE DEFERRABLE;
 
 ALTER TABLE ONLY public.customer_addresses
     ADD CONSTRAINT customer_addresses_tenant_email_id_key UNIQUE (tenant, email, id);
@@ -747,10 +747,10 @@ ALTER TABLE ONLY public.customers
     ADD CONSTRAINT customers_sales_channel_tenant_fk FOREIGN KEY (tenant, sales_channel_id) REFERENCES public.sales_channels(tenant, id);
 
 ALTER TABLE ONLY public.customers
-    ADD CONSTRAINT customers_tenant_email_default_billing_address_id_fkey FOREIGN KEY (tenant, email, default_billing_address_id) REFERENCES public.customer_addresses(tenant, email, id) ON DELETE SET NULL (default_billing_address_id);
+    ADD CONSTRAINT customers_tenant_email_default_billing_address_id_fkey FOREIGN KEY (tenant, email, default_billing_address_id) REFERENCES public.customer_addresses(tenant, email, id) ON DELETE SET NULL (default_billing_address_id) DEFERRABLE;
 
 ALTER TABLE ONLY public.customers
-    ADD CONSTRAINT customers_tenant_email_default_shipping_address_id_fkey FOREIGN KEY (tenant, email, default_shipping_address_id) REFERENCES public.customer_addresses(tenant, email, id) ON DELETE SET NULL (default_shipping_address_id);
+    ADD CONSTRAINT customers_tenant_email_default_shipping_address_id_fkey FOREIGN KEY (tenant, email, default_shipping_address_id) REFERENCES public.customer_addresses(tenant, email, id) ON DELETE SET NULL (default_shipping_address_id) DEFERRABLE;
 
 ALTER TABLE ONLY public.customers
     ADD CONSTRAINT customers_tenant_id UNIQUE (tenant, id);
@@ -1968,7 +1968,7 @@ ALTER TABLE ONLY public.privacy_consents
     ADD CONSTRAINT privacy_consents_pkey PRIMARY KEY (tenant, cart_id, channel_id);
 
 ALTER TABLE ONLY public.privacy_consents
-    ADD CONSTRAINT privacy_consents_source_scope FOREIGN KEY (tenant, source_cart_id, channel_id) REFERENCES public.privacy_consents(tenant, cart_id, channel_id);
+    ADD CONSTRAINT privacy_consents_source_scope FOREIGN KEY (tenant, source_cart_id, channel_id) REFERENCES public.privacy_consents(tenant, cart_id, channel_id) DEFERRABLE;
 
 ALTER TABLE ONLY public.privacy_consents
     ADD CONSTRAINT privacy_consents_tenant_cart_id_fkey FOREIGN KEY (tenant, cart_id) REFERENCES public.carts(tenant, id);
@@ -2089,7 +2089,7 @@ ALTER TABLE ONLY public.product_translations
 ALTER TABLE ONLY public.product_translations FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.products
-    ADD CONSTRAINT products_parent_scope FOREIGN KEY (tenant, parent_id) REFERENCES public.products(tenant, id);
+    ADD CONSTRAINT products_parent_scope FOREIGN KEY (tenant, parent_id) REFERENCES public.products(tenant, id) DEFERRABLE;
 
 ALTER TABLE ONLY public.products
     ADD CONSTRAINT products_pkey PRIMARY KEY (tenant, id);
@@ -2206,6 +2206,19 @@ ALTER TABLE ONLY public.shop_environments
     ADD CONSTRAINT shop_environments_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.shop_environments FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.shop_move_parts
+    ADD CONSTRAINT shop_move_parts_move_fkey FOREIGN KEY (tenant, move_id, direction) REFERENCES public.shop_moves(tenant, id, direction) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.shop_move_parts
+    ADD CONSTRAINT shop_move_parts_pkey PRIMARY KEY (tenant, move_id, direction, seq);
+
+ALTER TABLE ONLY public.shop_move_parts FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.shop_moves
+    ADD CONSTRAINT shop_moves_pkey PRIMARY KEY (tenant, id, direction);
+
+ALTER TABLE ONLY public.shop_moves FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT releases_environment_scope FOREIGN KEY (live_tenant, environment) REFERENCES public.shop_environments(live_tenant, tenant);
@@ -2896,6 +2909,10 @@ ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.shop_move_parts ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.shop_moves ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.simulated_members ENABLE ROW LEVEL SECURITY;
 
@@ -3601,6 +3618,9 @@ DECLARE
     granted text[] := ARRAY['approver_principal_id', 'approver_mandate_id', 'approved_at', 'approved_reference', 'expires_at'];
     consumed text[] := ARRAY['consumed_at', 'consumed_reference'];
 BEGIN
+    IF TG_OP = 'DELETE' AND public.veyndo_shop_leaving(OLD.tenant) THEN
+        RETURN OLD;
+    END IF;
     IF TG_OP = 'UPDATE' THEN
         IF to_jsonb(NEW) = to_jsonb(OLD) THEN
             RETURN NEW;
@@ -3625,6 +3645,9 @@ CREATE FUNCTION public.kernel_guard_meter_reading() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    IF TG_OP = 'DELETE' AND public.veyndo_shop_leaving(OLD.tenant) THEN
+        RETURN OLD;
+    END IF;
     IF TG_OP = 'UPDATE' AND NEW.period_closed AND NOT OLD.period_closed
        AND to_jsonb(NEW) - 'period_closed' = to_jsonb(OLD) - 'period_closed' THEN
         RETURN NEW;
@@ -3643,6 +3666,9 @@ CREATE FUNCTION public.kernel_guard_state_event() RETURNS trigger
 DECLARE
     party jsonb := NULLIF(current_setting('rac.kernel_party', true), '')::jsonb;
 BEGIN
+    IF TG_OP = 'DELETE' AND public.veyndo_shop_leaving(OLD.tenant) THEN
+        RETURN OLD;
+    END IF;
     IF party->>'named' !~ '^(company|cart|order):' THEN
         IF TG_OP = 'UPDATE' AND OLD.entity_kind IN ('quote', 'agreement', 'ledger_account')
            AND to_jsonb(NEW) - 'payload' = to_jsonb(OLD) - 'payload'
@@ -3678,6 +3704,9 @@ CREATE FUNCTION public.kernel_reject_mutation() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    IF TG_OP = 'DELETE' AND public.veyndo_shop_leaving(OLD.tenant) THEN
+        RETURN OLD;
+    END IF;
     RAISE EXCEPTION 'kernel table % is append-only; use reversing entries', TG_TABLE_NAME
         USING ERRCODE = 'check_violation';
 END;
@@ -4286,6 +4315,20 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.veyndo_admit_write(p_shop text, p_admitted text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE state text;
+BEGIN
+ PERFORM pg_current_xact_id();
+ SELECT t.status INTO state FROM public.tenants t WHERE t.id=p_shop;
+ IF state IN ('moving','moved','arriving') THEN
+  RAISE EXCEPTION 'Shop % is % and takes no writes',p_shop,state USING ERRCODE='VM001';
+ END IF;
+ PERFORM set_config('veyndo.open_shops',right(coalesce(p_admitted,''),2000)||' '||p_shop||' ',true);
+END $$;
+
 CREATE FUNCTION public.veyndo_append_only(relation name) RETURNS boolean
     LANGUAGE sql IMMUTABLE
     AS $$ SELECT relation = 'kernel_mandate_spend' $$;
@@ -4329,6 +4372,14 @@ BEGIN
   'actor',nullif(parts[6],''),'personalActor',CASE WHEN parts[4]='P' THEN parts[6] ELSE NULL END);
 END;
 $_$;
+
+CREATE FUNCTION public.veyndo_awaits_secret(p_shop text, p_kinds text[], p_ref text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+ SELECT EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.tenant=p_shop AND m.direction='in')
+  AND EXISTS(SELECT 1 FROM public.veyndo_shop_reconnected(p_shop) r WHERE r.kind=ANY(p_kinds) AND split_part(r.ref,' ',1)=p_ref AND NOT r.done)
+$$;
 
 CREATE FUNCTION public.veyndo_configure_scope(system_login name, tenant_login name) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
@@ -4424,6 +4475,197 @@ CREATE FUNCTION public.veyndo_merge_http_counts(a jsonb, b jsonb) RETURNS jsonb
        WHERE key ~ '^[45][0-9]{2}$' GROUP BY key) totals
 $_$;
 
+CREATE FUNCTION public.veyndo_move_clear(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+DECLARE removed bigint;
+BEGIN
+ IF NOT public.veyndo_shop_leaving(p_shop) THEN PERFORM public.veyndo_move_scope(p_shop,ARRAY['arriving']); END IF;
+ PERFORM set_config('rac.tenant',p_shop,true),set_config('veyndo.open_shops',' '||p_shop||' ',true);
+ EXECUTE format('DELETE FROM public.%I t WHERE %s',p_table,public.veyndo_move_filter(p_table,p_column,p_through,p_key)) USING p_shop;
+ GET DIAGNOSTICS removed=ROW_COUNT;
+ RETURN removed;
+END $$;
+
+CREATE FUNCTION public.veyndo_move_count(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE found bigint;
+BEGIN
+ IF current_setting('rac.system',true) IS DISTINCT FROM 'on' OR NOT coalesce((public.veyndo_scope_guard()->>'system')::boolean,false) THEN
+  RAISE EXCEPTION 'A shop moves only under the system scope' USING ERRCODE='42501';
+ END IF;
+ PERFORM set_config('rac.tenant',p_shop,true);
+ EXECUTE format('SELECT count(*) FROM public.%I t WHERE %s',p_table,public.veyndo_move_filter(p_table,p_column,p_through,p_key)) INTO found USING p_shop;
+ RETURN found;
+END $$;
+
+CREATE FUNCTION public.veyndo_move_filter(p_table text, p_column text, p_through text, p_key text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+ SELECT CASE WHEN p_table='tenants' THEN 't.id=$1' WHEN p_table='shop_releases' THEN 't.live_tenant=$1' WHEN p_through IS NULL THEN 't.tenant=$1'
+  ELSE format('t.%I IN (SELECT k.%I FROM public.%I k WHERE k.tenant=$1)',p_column,p_key,p_through) END
+$_$;
+
+CREATE FUNCTION public.veyndo_move_known(p_table text, p_rows text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+DECLARE key record; found text;
+BEGIN
+ IF current_setting('rac.system',true) IS DISTINCT FROM 'on' OR NOT coalesce((public.veyndo_scope_guard()->>'system')::boolean,false) THEN
+  RAISE EXCEPTION 'A shop moves only under the system scope' USING ERRCODE='42501';
+ END IF;
+ FOR key IN SELECT string_agg(format('t.%1$I=r.%1$I',a.attname),' AND ') AS same,string_agg(a.attname::text,', ' ORDER BY k.place) AS names,
+   string_agg(format('r.%I::text',a.attname),',' ORDER BY k.place) AS picked
+  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY k(attnum,place)
+  JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=k.attnum
+  WHERE i.indrelid=format('public.%I',p_table)::regclass AND i.indisunique AND i.indexprs IS NULL AND k.place<=i.indnkeyatts
+  GROUP BY i.indexrelid,i.indisprimary,c.relname ORDER BY i.indisprimary DESC,c.relname LOOP
+  EXECUTE format('SELECT concat_ws('', '',%s) FROM jsonb_array_elements($1) e CROSS JOIN LATERAL jsonb_populate_record(NULL::public.%I,e.value->''row'') r JOIN public.%I t ON %s LIMIT 1',key.picked,p_table,p_table,key.same)
+   INTO found USING p_rows::jsonb;
+  IF found IS NOT NULL THEN RETURN format('%s (%s)=(%s)',p_table,key.names,found); END IF;
+ END LOOP;
+ RETURN NULL;
+END $_$;
+
+CREATE FUNCTION public.veyndo_move_leases(p_shop text, p_tables text[]) RETURNS TABLE(held text, amount bigint)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+DECLARE t text;
+BEGIN
+ PERFORM public.veyndo_move_scope(p_shop,ARRAY['leaving','moving']);
+ FOR t IN SELECT c.relname::text FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='lease_until' AND a.atttypid='timestamptz'::regtype
+  WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY(p_tables) ORDER BY 1 LOOP
+  RETURN QUERY EXECUTE format('SELECT %L::text,count(*) FROM public.%I WHERE tenant=$1 AND lease_until>clock_timestamp() HAVING count(*)>0',t,t) USING p_shop;
+ END LOOP;
+END $_$;
+
+CREATE FUNCTION public.veyndo_move_numbers(p_table text, p_column text, p_count integer, p_after bigint) RETURNS bigint[]
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE counter text; top bigint;
+BEGIN
+ IF current_setting('rac.system',true) IS DISTINCT FROM 'on' OR NOT coalesce((public.veyndo_scope_guard()->>'system')::boolean,false) THEN
+  RAISE EXCEPTION 'A shop moves only under the system scope' USING ERRCODE='42501';
+ END IF;
+ counter:=pg_get_serial_sequence(format('public.%I',p_table),p_column);
+ IF counter IS NULL THEN RAISE EXCEPTION '%.% has no counter',p_table,p_column; END IF;
+ EXECUTE format('SELECT last_value FROM %s',counter) INTO top;
+ IF top<=p_after THEN PERFORM setval(counter,p_after+100000); END IF;
+ RETURN ARRAY(SELECT nextval(counter) FROM generate_series(1,p_count));
+END $$;
+
+CREATE FUNCTION public.veyndo_move_rows(p_shop text, p_table text, p_column text, p_through text, p_key text, p_without text[], p_numbers text[], p_origin text) RETURNS TABLE(content text, numbers text)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    SET "TimeZone" TO 'UTC'
+    SET "DateStyle" TO 'ISO, YMD'
+    SET extra_float_digits TO '1'
+    AS $_$
+DECLARE target regclass:=format('public.%I',p_table)::regclass; empties text; keys text; generated text[];
+BEGIN
+ PERFORM public.veyndo_move_scope(p_shop,ARRAY['moving','moved','arriving']);
+ SELECT coalesce(array_agg(a.attname::text),'{}') INTO generated FROM pg_attribute a WHERE a.attrelid=target AND a.attnum>0 AND a.attgenerated<>'';
+ SELECT string_agg(format('CASE WHEN t.%1$I=''null''::jsonb THEN %1$L END',a.attname),',' ORDER BY a.attname) INTO empties
+  FROM pg_attribute a WHERE a.attrelid=target AND a.attnum>0 AND NOT a.attisdropped AND a.atttypid='jsonb'::regtype AND a.attname<>ALL(p_without);
+ SELECT string_agg(format('t.%I%s',a.attname,CASE WHEN a.attcollation<>0 THEN ' COLLATE "C"' ELSE '' END),',' ORDER BY k.place) INTO STRICT keys
+  FROM pg_index i CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY k(attnum,place)
+  JOIN pg_attribute a ON a.attrelid=target AND a.attnum=k.attnum WHERE i.indrelid=target AND i.indisprimary;
+ RETURN QUERY EXECUTE format('SELECT (jsonb_build_object(''row'',to_jsonb(t)-$2%5$s)||CASE WHEN cardinality(e.names)=0 THEN ''{}''::jsonb ELSE jsonb_build_object(''null'',to_jsonb(e.names)) END)::text,'
+  ||'(SELECT coalesce(jsonb_object_agg(n.name,to_jsonb(t)->n.name),''{}'')::text FROM unnest($3) n(name))'
+  ||' FROM public.%1$I t CROSS JOIN LATERAL (SELECT array_remove(ARRAY[%2$s]::text[],NULL) AS names) e WHERE %3$s ORDER BY %4$s',
+  p_table,coalesce(empties,''),public.veyndo_move_filter(p_table,p_column,p_through,p_key),keys,
+  CASE WHEN p_origin IS NULL THEN '' ELSE format('||jsonb_build_object(%1$L,coalesce(t.%1$I,t.%2$I))',p_origin,p_numbers[1]) END)
+  USING p_shop,p_without||p_numbers||generated,p_numbers;
+END $_$;
+
+CREATE FUNCTION public.veyndo_move_scope(p_shop text, p_states text[]) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+ IF current_setting('rac.system',true) IS DISTINCT FROM 'on' OR NOT coalesce((public.veyndo_scope_guard()->>'system')::boolean,false) THEN
+  RAISE EXCEPTION 'A shop moves only under the system scope' USING ERRCODE='42501';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_shop AND t.status=ANY(p_states)) THEN
+  RAISE EXCEPTION 'Shop % is in none of the states %',p_shop,p_states USING ERRCODE='42501';
+ END IF;
+ PERFORM set_config('rac.tenant',p_shop,true);
+END $$;
+
+CREATE FUNCTION public.veyndo_move_write(p_shop text, p_table text, p_through text, p_column text, p_key text, p_omit text[], p_rows text) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    SET "TimeZone" TO 'UTC'
+    SET "DateStyle" TO 'ISO, YMD'
+    SET extra_float_digits TO '1'
+    AS $_$
+DECLARE target regclass:=format('public.%I',p_table)::regclass; names text; picked text; written bigint; stranger boolean;
+BEGIN
+ IF p_table='tenants' THEN
+  -- The shop itself: it must not be known here, and it stays closed until the source has let go of it.
+  IF EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_shop) THEN
+   RAISE EXCEPTION 'The shop % already exists here',p_shop USING ERRCODE='23505',TABLE='tenants',CONSTRAINT='tenants_pkey',DETAIL=format('Key (id)=(%s) already exists.',p_shop);
+  END IF;
+  IF current_setting('rac.system',true) IS DISTINCT FROM 'on' OR NOT coalesce((public.veyndo_scope_guard()->>'system')::boolean,false) THEN
+   RAISE EXCEPTION 'A shop moves only under the system scope' USING ERRCODE='42501';
+  END IF;
+  SELECT EXISTS(SELECT 1 FROM jsonb_array_elements(p_rows::jsonb) e WHERE e->'row'->>'id' IS DISTINCT FROM p_shop OR e->'row'->>'status' IS DISTINCT FROM 'arriving') INTO stranger;
+  PERFORM set_config('rac.tenant',p_shop,true);
+ ELSE
+  PERFORM public.veyndo_move_scope(p_shop,ARRAY['arriving']);
+  IF p_through IS NULL THEN
+   SELECT EXISTS(SELECT 1 FROM jsonb_array_elements(p_rows::jsonb) e WHERE e->'row'->>'tenant' IS DISTINCT FROM p_shop) INTO stranger;
+  ELSE
+   EXECUTE format('SELECT EXISTS(SELECT 1 FROM jsonb_array_elements($1) e WHERE NOT EXISTS(SELECT 1 FROM public.%I k WHERE k.tenant=$2 AND k.%I::text=e->''row''->>%L))',p_through,p_key,p_column)
+    INTO stranger USING p_rows::jsonb,p_shop;
+  END IF;
+ END IF;
+ IF stranger THEN RAISE EXCEPTION 'A row of % belongs to another shop',p_table USING ERRCODE='42501'; END IF;
+ PERFORM set_config('veyndo.open_shops',' '||p_shop||' ',true);
+ SELECT string_agg(format('%I',a.attname),',' ORDER BY a.attnum),
+  string_agg(CASE WHEN a.atttypid='jsonb'::regtype THEN format('CASE WHEN coalesce(e.value->''null'' ? %1$L,false) THEN ''null''::jsonb ELSE r.%1$I END',a.attname)
+   ELSE format('r.%I',a.attname) END,',' ORDER BY a.attnum) INTO names,picked
+  FROM pg_attribute a WHERE a.attrelid=target AND a.attnum>0 AND NOT a.attisdropped AND a.attgenerated='' AND a.attname<>ALL(p_omit);
+ EXECUTE format('INSERT INTO public.%I(%s) OVERRIDING SYSTEM VALUE SELECT %s FROM jsonb_array_elements($1) WITH ORDINALITY e(value,place) CROSS JOIN LATERAL jsonb_populate_record(NULL::public.%I,e.value->''row'') r ORDER BY e.place',p_table,names,picked,p_table)
+  USING p_rows::jsonb;
+ GET DIAGNOSTICS written=ROW_COUNT;
+ RETURN written;
+END $_$;
+
+CREATE FUNCTION public.veyndo_prepare_shop_move(p_table text, p_column text, p_through text, p_key text) RETURNS boolean
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE target oid:=to_regclass(format('public.%I',p_table)); link record; changed boolean:=false;
+BEGIN
+ IF target IS NULL THEN RETURN false; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid=target AND tgname='a_shop_fence' AND NOT tgisinternal) THEN
+  EXECUTE format('CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence(%s)',
+   p_table,CASE WHEN p_through IS NULL THEN '' ELSE format('%L,%L,%L',p_column,p_through,p_key) END);
+  changed:=true;
+ END IF;
+ FOR link IN WITH RECURSIVE reach(oid) AS (
+   SELECT c.confrelid FROM pg_constraint c WHERE c.contype='f' AND c.conrelid=target
+   UNION SELECT c.confrelid FROM reach r JOIN pg_constraint c ON c.contype='f' AND c.conrelid=r.oid)
+  SELECT DISTINCT c.conname FROM pg_constraint c WHERE c.contype='f' AND c.conrelid=target AND NOT c.condeferrable
+   AND target IN (SELECT r.oid FROM reach r)
+   AND (c.confrelid=target OR EXISTS(WITH RECURSIVE back(oid) AS (
+     SELECT b.confrelid FROM pg_constraint b WHERE b.contype='f' AND b.conrelid=c.confrelid
+     UNION SELECT b.confrelid FROM back k JOIN pg_constraint b ON b.contype='f' AND b.conrelid=k.oid) SELECT 1 FROM back WHERE back.oid=target))
+  ORDER BY 1 LOOP
+  EXECUTE format('ALTER TABLE public.%I ALTER CONSTRAINT %I DEFERRABLE INITIALLY IMMEDIATE',p_table,link.conname);
+  changed:=true;
+ END LOOP;
+ RETURN changed;
+END $$;
+
 CREATE FUNCTION public.veyndo_register_language(new_locale text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -4494,6 +4736,134 @@ CREATE FUNCTION public.veyndo_scope_status() RETURNS jsonb
  SELECT jsonb_build_object('enforced',enforced,'tenantRole',tenant_login,'systemRole',system_role)
  FROM veyndo_authority.configuration;
 $$;
+
+CREATE FUNCTION public.veyndo_shop_access(p_shop text) RETURNS TABLE(kind text, ref text, label text, mark text)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+BEGIN
+ PERFORM public.veyndo_move_scope(p_shop,ARRAY['moving','moved']);
+ RETURN QUERY SELECT s.kind,s.ref,s.label,s.mark FROM (
+  SELECT 'payment'::text AS kind,a.app||' '||a.channel AS ref,a.account_ref AS label,a.environment AS mark FROM payment_provider_accounts a WHERE a.tenant=p_shop
+  UNION ALL SELECT 'secret',c.app||' '||c.kind,c.app,'' FROM app_service_secrets c WHERE c.tenant=p_shop
+  UNION ALL SELECT 'connector',c.app,c.app,'' FROM connector_config c WHERE c.tenant=p_shop AND c.app<>'webhooks'
+  UNION ALL SELECT 'webhook',w.id,w.name,w.secret_fingerprint FROM webhook_subscriptions w WHERE w.tenant=p_shop AND w.active
+  UNION ALL SELECT 'key',k.name,k.name,'' FROM integration_keys k WHERE k.tenant=p_shop AND (k.expires_at IS NULL OR k.expires_at>now())
+  UNION ALL SELECT 'client',o.name,o.name,'' FROM oauth_clients o WHERE o.tenant=p_shop AND o.revoked_at IS NULL
+  UNION ALL SELECT 'person',u.email,u.name,m.role FROM memberships m JOIN merchant_users u ON u.id=m.user_id WHERE m.tenant=p_shop AND m.active
+  UNION ALL SELECT 'mandate',n.id,holder.name||' ('||n.role||')',n.principal_id FROM kernel_mandates n
+   JOIN (SELECT u.id,u.email AS name FROM merchant_users u JOIN memberships m ON m.user_id=u.id AND m.tenant=p_shop
+    UNION SELECT k.id,k.name FROM integration_keys k WHERE k.tenant=p_shop UNION SELECT o.id,o.name FROM oauth_clients o WHERE o.tenant=p_shop) holder ON holder.id=n.principal_id
+   WHERE n.tenant=p_shop AND n.active AND (n.expires_at IS NULL OR n.expires_at>now())
+  UNION ALL SELECT 'page',g.surface,g.surface,g.active_digest FROM glass_deployments g WHERE g.tenant=p_shop
+  UNION ALL SELECT 'address',h.alias,h.alias,coalesce(h.origin,'') FROM hosted_frontends h WHERE h.tenant=p_shop
+  UNION ALL SELECT 'sandbox',e.tenant,coalesce(e.name,e.tenant),'' FROM shop_environments e WHERE e.live_tenant=p_shop
+ ) s ORDER BY s.kind COLLATE "C",s.ref COLLATE "C";
+END $$;
+
+CREATE FUNCTION public.veyndo_shop_fence() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE shop text; admitted text;
+BEGIN
+ IF TG_NARGS=0 THEN
+  shop:=CASE WHEN TG_OP='DELETE' THEN OLD.tenant ELSE NEW.tenant END;
+ ELSE
+  shop:=public.veyndo_shop_of(TG_ARGV[1],TG_ARGV[2],CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END->>TG_ARGV[0]);
+ END IF;
+ admitted:=current_setting('veyndo.open_shops',true);
+ IF shop IS NOT NULL AND (admitted IS NULL OR pg_catalog.strpos(admitted,' '||shop||' ')=0) THEN
+  PERFORM public.veyndo_admit_write(shop,admitted);
+ END IF;
+ RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+END $$;
+
+CREATE FUNCTION public.veyndo_shop_leaving(p_shop text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+ SELECT current_setting('rac.system',true)='on' AND EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_shop AND t.status='moved')
+  AND EXISTS(SELECT 1 FROM public.shop_moves m WHERE m.direction='out' AND m.state='deleting'
+   AND (m.tenant=p_shop OR m.report->'access' @> jsonb_build_array(jsonb_build_object('kind','sandbox','ref',p_shop))))
+$$;
+
+CREATE FUNCTION public.veyndo_shop_of(p_table text, p_key text, p_value text) RETURNS text
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+DECLARE shop text;
+BEGIN
+ EXECUTE format('SELECT t.tenant FROM public.%I t WHERE t.%I::text=$1',p_table,p_key) INTO shop USING p_value;
+ RETURN shop;
+END $_$;
+
+CREATE FUNCTION public.veyndo_shop_open(p_shop text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+ SELECT NOT EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_shop AND t.status IN ('leaving','moving','moved','arriving'))
+$$;
+
+CREATE FUNCTION public.veyndo_shop_reconnected(p_shop text) RETURNS TABLE(kind text, ref text, label text, done boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+ SELECT s.kind,s.ref,s.label,CASE s.kind
+  WHEN 'payment' THEN EXISTS(SELECT 1 FROM payment_provider_accounts a WHERE a.tenant=p_shop AND a.app||' '||a.channel=s.ref AND NOT a.data ? 'awaitingReconnect')
+  WHEN 'secret' THEN EXISTS(SELECT 1 FROM app_service_secrets c WHERE c.tenant=p_shop AND c.app||' '||c.kind=s.ref)
+  WHEN 'connector' THEN EXISTS(SELECT 1 FROM connector_config c WHERE c.tenant=p_shop AND c.app=s.ref)
+  WHEN 'webhook' THEN NOT EXISTS(SELECT 1 FROM webhook_subscriptions w WHERE w.tenant=p_shop AND w.id=s.ref AND w.secret_fingerprint=s.mark)
+  WHEN 'key' THEN EXISTS(SELECT 1 FROM integration_keys k WHERE k.tenant=p_shop AND k.name=s.ref)
+  WHEN 'client' THEN EXISTS(SELECT 1 FROM oauth_clients o WHERE o.tenant=p_shop AND o.name=s.ref)
+  WHEN 'person' THEN EXISTS(SELECT 1 FROM memberships m JOIN merchant_users u ON u.id=m.user_id WHERE m.tenant=p_shop AND lower(u.email)=lower(s.ref))
+  WHEN 'mandate' THEN NOT EXISTS(SELECT 1 FROM kernel_mandates n WHERE n.tenant=p_shop AND n.id=s.ref AND n.active AND n.principal_id=s.mark)
+  WHEN 'page' THEN EXISTS(SELECT 1 FROM glass_deployments g WHERE g.tenant=p_shop AND g.surface=s.ref) END
+ FROM (SELECT m.report->'access' AS steps FROM shop_moves m WHERE m.tenant=p_shop AND m.direction='in' AND m.state IN ('arrived','open') ORDER BY m.created_at DESC LIMIT 1) arrival
+ CROSS JOIN LATERAL jsonb_to_recordset(arrival.steps) AS s(kind text,ref text,label text,mark text)
+$$;
+
+CREATE FUNCTION public.veyndo_shop_row_fence() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE switch text[]:=ARRAY['status','status_revision','status_updated_at'];
+BEGIN
+ IF OLD.status='moved' AND NEW.status<>'moved' OR OLD.status IN ('moving','moved','arriving') AND to_jsonb(NEW)-switch IS DISTINCT FROM to_jsonb(OLD)-switch THEN
+  RAISE EXCEPTION 'Shop % is % and takes no writes',OLD.id,OLD.status USING ERRCODE='VM001';
+ END IF;
+ RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.veyndo_shop_statement(p_shop text) RETURNS TABLE(section text, item text, value text)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    SET "TimeZone" TO 'UTC'
+    SET "DateStyle" TO 'ISO, YMD'
+    AS $$
+BEGIN
+ PERFORM public.veyndo_move_scope(p_shop,ARRAY['moving','moved','arriving']);
+ RETURN QUERY SELECT s.section,s.item,s.value FROM (
+  SELECT 'balance'::text AS section, a.id||' '||a.unit AS item,
+   (SELECT coalesce(sum(n.debit_minor-n.credit_minor),0)::text FROM kernel_ledger_entries n WHERE n.tenant=a.tenant AND n.account_id=a.id) AS value
+   FROM kernel_ledger_accounts a WHERE a.tenant=p_shop
+  UNION ALL SELECT 'obligation',o.id,jsonb_build_object('agreement',o.agreement_id,'step',o.node_key,'state',o.state,'due',o.due_at,'debtor',o.debtor_party,'creditor',o.creditor_party)::text
+   FROM kernel_obligations o WHERE o.tenant=p_shop AND o.state IN ('pending','ready')
+  UNION ALL SELECT 'hold','capacity '||k.id,jsonb_build_object('pool',k.pool_id,'state',k.state,'quantity',k.quantity,'from',k.slot_start,'until',k.slot_end,'expires',k.expires_at)::text
+   FROM kernel_allocations k WHERE k.tenant=p_shop AND k.state IN ('held','committed')
+  UNION ALL SELECT 'hold','place '||c.id,jsonb_build_object('resource',c.resource_key,'state',c.state,'quantity',c.quantity,'from',c.starts_at,'until',c.ends_at,'expires',c.expires_at)::text
+   FROM capacity_allocations c WHERE c.tenant=p_shop AND c.state IN ('tentative','committed')
+  UNION ALL SELECT 'hold','stock '||i.attempt_id||' '||i.product_id,i.quantity::text FROM inventory_reservations i WHERE i.tenant=p_shop AND NOT i.released
+  UNION ALL SELECT 'hold','stock '||i.order_id||' '||i.product_id,i.quantity::text FROM order_inventory_reservations i WHERE i.tenant=p_shop AND i.released_at IS NULL
+  UNION ALL SELECT 'booking',r.id,jsonb_build_object('order',r.order_id,'resource',r.resource_key,'state',r.state,'deposit',r.deposit_minor,'captured',r.deposit_captured_minor,'from',r.starts_at,'until',r.ends_at)::text
+   FROM order_rentals r WHERE r.tenant=p_shop AND r.state<>'closed'
+  UNION ALL SELECT 'payout',p.order_id||' '||p.currency,jsonb_build_object('gross',p.gross_minor,'shares',p.shares,'released',p.released_parties,'refunded',p.refunded_minor)::text
+   FROM order_settlement_splits p WHERE p.tenant=p_shop
+  UNION ALL SELECT 'payment',j.id,jsonb_build_object('attempt',j.attempt_id,'operation',j.operation,'state',j.state,'request',j.fingerprint)::text
+   FROM payment_jobs j WHERE j.tenant=p_shop AND j.state IN ('queued','running','uncertain')
+  UNION ALL SELECT 'usage',b.agreement_id||' '||b.period_key,jsonb_build_object('closes',b.close_at,'units',
+    (SELECT coalesce(sum(m.quantity),0) FROM kernel_meter_readings m WHERE m.tenant=b.tenant AND m.agreement_id=b.agreement_id AND m.period_key=b.period_key AND NOT m.period_closed))::text
+   FROM kernel_billing_schedule b WHERE b.tenant=p_shop
+ ) s ORDER BY s.section COLLATE "C",s.item COLLATE "C";
+END $$;
 
 CREATE FUNCTION veyndo_authority.mac(payload bytea, secret bytea) RETURNS bytea
     LANGUAGE sql IMMUTABLE STRICT
@@ -4934,6 +5304,8 @@ CREATE INDEX products_search ON public.products USING gin (to_tsvector('simple':
 CREATE INDEX resource_lease_scope ON public.resource_leases USING btree (tenant, class, expires_at);
 
 CREATE INDEX review_customer_rule_history ON public.product_reviews USING btree (tenant, session);
+
+CREATE INDEX shop_moves_due ON public.shop_moves USING btree (available_at) WHERE (state = ANY (ARRAY['freezing'::text, 'packing'::text, 'checking'::text, 'confirmed'::text, 'deleting'::text]));
 
 CREATE INDEX storefront_listing_bestseller ON public.storefront_listing USING btree (tenant, chain_key, sales DESC, product_id);
 
@@ -5419,6 +5791,10 @@ CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.shop_move_parts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.shop_moves AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.simulated_members AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.storefront_listing AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5885,6 +6261,10 @@ CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setti
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.shop_move_parts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.shop_moves USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.simulated_members USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.storefront_listing USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5954,6 +6334,10 @@ CREATE POLICY onx_receipt_scope ON public.onx_receipts USING ((tenant = NULLIF(c
 CREATE POLICY personal_workspace ON public.studio_workspaces USING (((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)) AND (user_id = NULLIF(current_setting('rac.actor'::text, true), ''::text)))) WITH CHECK (((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)) AND (user_id = NULLIF(current_setting('rac.actor'::text, true), ''::text))));
 
 CREATE POLICY personal_workspace_version ON public.studio_workspace_versions USING (((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)) AND (user_id = NULLIF(current_setting('rac.actor'::text, true), ''::text)))) WITH CHECK (((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)) AND (user_id = NULLIF(current_setting('rac.actor'::text, true), ''::text))));
+
+CREATE POLICY shop_registry_owner ON public.tenants FOR SELECT USING ((CURRENT_USER = ( SELECT pg_get_userbyid(c.relowner) AS pg_get_userbyid
+   FROM pg_class c
+  WHERE (c.oid = ('public.tenants'::regclass)::oid))));
 
 CREATE POLICY tenant_scope ON public.app_action_log USING (((tenant = current_setting('rac.tenant'::text, true)) OR (current_setting('rac.system'::text, true) = 'on'::text))) WITH CHECK (((tenant = current_setting('rac.tenant'::text, true)) OR (current_setting('rac.system'::text, true) = 'on'::text)));
 
@@ -8299,6 +8683,7 @@ CREATE TABLE public.outbox (
     dispatch_not_before timestamp with time zone DEFAULT '-infinity'::timestamp with time zone NOT NULL,
     dispatch_requires_retry boolean DEFAULT false NOT NULL,
     trace_id text DEFAULT COALESCE(NULLIF(current_setting('veyndo.trace_id'::text, true), ''::text), replace((gen_random_uuid())::text, '-'::text, ''::text)) NOT NULL,
+    first_id bigint,
     CONSTRAINT outbox_attempts_check CHECK ((attempts >= 0)),
     CONSTRAINT outbox_subscriber_mask_check CHECK (((subscriber_mask >= 0) AND (subscriber_mask <= 15))),
     CONSTRAINT outbox_trace_id_check CHECK ((trace_id ~ '^[a-f0-9]{32}$'::text))
@@ -9061,6 +9446,48 @@ CREATE TABLE public.shop_environments (
     CONSTRAINT shop_environments_check CHECK ((tenant <> live_tenant))
 );
 
+CREATE TABLE public.shop_move_parts (
+    tenant text NOT NULL,
+    move_id text NOT NULL,
+    direction text NOT NULL,
+    seq integer NOT NULL,
+    content bytea NOT NULL,
+    CONSTRAINT shop_move_parts_content_check CHECK (((octet_length(content) >= 1) AND (octet_length(content) <= 4194304))),
+    CONSTRAINT shop_move_parts_seq_check CHECK ((seq >= 0))
+);
+
+CREATE TABLE public.shop_moves (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    direction text NOT NULL,
+    state text NOT NULL,
+    target_key text DEFAULT ''::text NOT NULL,
+    digest text,
+    size bigint DEFAULT 0 NOT NULL,
+    fence bigint,
+    status_before text DEFAULT 'active'::text NOT NULL,
+    owner_account text,
+    retention_days integer DEFAULT 30 NOT NULL,
+    report jsonb DEFAULT '{}'::jsonb NOT NULL,
+    pages jsonb,
+    error text,
+    created_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    confirmed_at timestamp with time zone,
+    opened_at timestamp with time zone,
+    delete_after timestamp with time zone,
+    deleted_at timestamp with time zone,
+    available_at timestamp with time zone DEFAULT now() NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    lease uuid,
+    lease_until timestamp with time zone,
+    CONSTRAINT shop_moves_direction_check CHECK ((((direction = 'out'::text) AND (state = ANY (ARRAY['freezing'::text, 'packing'::text, 'ready'::text, 'confirmed'::text, 'deleting'::text, 'deleted'::text, 'cancelled'::text, 'failed'::text]))) OR ((direction = 'in'::text) AND (state = ANY (ARRAY['receiving'::text, 'checking'::text, 'arrived'::text, 'open'::text, 'refused'::text]))))),
+    CONSTRAINT shop_moves_id_check CHECK ((id ~ '^[a-f0-9]{32}$'::text)),
+    CONSTRAINT shop_moves_retention_check CHECK (((retention_days >= 1) AND (retention_days <= 365))),
+    CONSTRAINT shop_moves_size_check CHECK ((size >= 0))
+);
+
 CREATE TABLE public.shop_releases (
     id text NOT NULL,
     live_tenant text NOT NULL,
@@ -9226,7 +9653,7 @@ CREATE TABLE public.tenants (
     agents_revision bigint DEFAULT 1 NOT NULL,
     CONSTRAINT tenants_agents_revision_check CHECK ((agents_revision > 0)),
     CONSTRAINT tenants_id_check CHECK ((id ~ '^[a-z0-9][a-z0-9-]{1,47}$'::text)),
-    CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'archived'::text])))
+    CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'archived'::text, 'leaving'::text, 'moving'::text, 'moved'::text, 'arriving'::text])))
 );
 
 CREATE TABLE public.translation_items (
@@ -9386,6 +9813,366 @@ CREATE TABLE veyndo_authority.keys (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT keys_secret_check CHECK ((octet_length(secret) = 32))
 );
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_gateway_settings FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_identity_keys FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_link_purchases FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_links FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_payment_approvals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_payment_policies FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.agent_payments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.ai_price_budget FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.api_idempotency_keys FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_action_log FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_deliveries FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_evidence FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_models FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_packages FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_record_named_versions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_record_versions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_records FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_schedule_runs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_schedules FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_schema_history FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_storage_usage FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_versions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.app_webhook_receipts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.automation_inputs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_approvals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_budget_allocations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_catalog FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_companies FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_lists FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_members FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_quotes FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.b2b_units FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.business_model_agreements FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.business_model_definitions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.capacity_allocations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.capacity_pools FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.carts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.catalog_import_rows FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.catalog_imports FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.chat_messages FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_customer_groups FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_flows FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_overrides FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_promotions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_rules FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_settings FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.commerce_write_authority FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.company_logos FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.company_overrides FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.connector_stripe_accounts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.connector_stripe_events FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.connector_stripe_instruments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.connector_stripe_intents FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.connector_stripe_operations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.consumer_request_reviews FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.consumer_requests FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.conversations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.currency_price_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.custom_types FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.customer_addresses FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.customers FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.developer_modules FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.entity_history FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.experiences FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.exposures FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.extensions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.failed_builds FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.flow_steps FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence('job', 'flow_jobs', 'id');
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.glass_audit_screenshots FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.glass_browser_audits FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.glass_build_runs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.glass_deployments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.glass_experience_artifacts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.hosted_frontends FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.intelligence_assignments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.intelligence_experiments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.intelligence_goals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.inventory_reservations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_agreement_acts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_agreement_terms FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_agreements FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_allocations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_amendments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_attestations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_billing_schedule FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_evaluator_registry FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_ledger_accounts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_ledger_entries FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_ledger_transactions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_mandate_approvals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_mandate_spend FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_mandates FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_meter_readings FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_model_locks FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_obligation_edges FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_obligations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_offers FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_outbox_effects FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_principals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_quotes FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_resource_pools FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.kernel_state_events FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_chunks FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_documents FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_hypotheses FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_nodes FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_receipts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_relation_history FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_relations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.legal_acceptances FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.media_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.observed_pairs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.onx_deliveries FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.onx_partners FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.onx_receipts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_activity FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_downloads FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_entitlements FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_inventory_reservations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_receipts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_rentals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_settlement_splits FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_state_machines FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_transition_requests FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.outbox_checkpoints FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.outbox_subscriber_failures FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.page_media FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.pair_evidence FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_attempts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_consents FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_disputes FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_inbox FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_instruments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_provider_accounts FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_receipt_claims FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_refunds FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_risk_assessments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_risk_policies FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_subscription_cycles FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_subscription_plans FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_subscriptions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.payment_terminal_readers FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.personal_agents FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.policy FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.privacy_consent_log FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.privacy_consents FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.private_preferences FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_assets FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_channel_visibility FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_feed_products FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_feed_suggestions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_feeds FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_reviews FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.projections FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.promotion_uses FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.receipt_counters FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.receipt_settings FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.release_manifests FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.release_unit_values FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.sales_channels FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.session_signal_events FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.session_signals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.translation_items FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.translation_jobs FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.usage_measurements FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.usage_period_ratings FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.webhook_deliveries FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.webhook_subscriptions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.workspace_roles FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
+CREATE TRIGGER a_shop_fence BEFORE UPDATE ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_row_fence();
 
 CREATE TRIGGER app_record_prepare BEFORE INSERT OR UPDATE ON public.app_records FOR EACH ROW EXECUTE FUNCTION public.app_record_prepare();
 
@@ -9662,6 +10449,8 @@ CREATE UNIQUE INDEX knowledge_documents_origin ON public.knowledge_documents USI
 CREATE UNIQUE INDEX product_number_unique ON public.products USING btree (tenant, product_number);
 
 CREATE UNIQUE INDEX scope_active_key ON veyndo_authority.keys USING btree (active) WHERE active;
+
+CREATE UNIQUE INDEX shop_moves_leaving ON public.shop_moves USING btree (tenant) WHERE ((direction = 'out'::text) AND (state <> ALL (ARRAY['cancelled'::text, 'deleted'::text])));
 
 CREATE UNIQUE INDEX tasks_one_conversation_run ON public.tasks USING btree (tenant, conversation_id) WHERE ((conversation_id IS NOT NULL) AND (run_state = ANY (ARRAY['queued'::text, 'running'::text, 'uncertain'::text])));
 
@@ -10227,7 +11016,7 @@ COPY public.order_transition_requests (tenant, request_key, order_id, fingerprin
 COPY public.orders (id, tenant, cart_id, idempotency_key, fingerprint, data, created_at, custom) FROM stdin;
 
 
-COPY public.outbox (id, tenant, kind, data, created_at, delivered_at, attempts, available_at, dead_letter_at, error_code, payload_retired_at, subscriber_mask, dispatch_not_before, dispatch_requires_retry, trace_id) FROM stdin;
+COPY public.outbox (id, tenant, kind, data, created_at, delivered_at, attempts, available_at, dead_letter_at, error_code, payload_retired_at, subscriber_mask, dispatch_not_before, dispatch_requires_retry, trace_id, first_id) FROM stdin;
 
 
 COPY public.outbox_checkpoints (tenant, subscriber, last_event_id, served_order) FROM stdin;
@@ -10400,6 +11189,12 @@ COPY public.session_signals (tenant, session, product_id, views, cart_adds, upda
 
 
 COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, preview_owner, preview_until) FROM stdin;
+
+
+COPY public.shop_move_parts (tenant, move_id, direction, seq, content) FROM stdin;
+
+
+COPY public.shop_moves (tenant, id, direction, state, target_key, digest, size, fence, status_before, owner_account, retention_days, report, pages, error, created_by, created_at, updated_at, confirmed_at, opened_at, delete_after, deleted_at, available_at, attempts, lease, lease_until) FROM stdin;
 
 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;

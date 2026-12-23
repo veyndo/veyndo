@@ -1,4 +1,6 @@
 /** What the move routes tell the owner of a shop. */
+import type { LockedCopy } from "../../../../../frontend/src/shared/i18n/move-i18n";
+
 export type Step = {
   kind: string;
   ref: string;
@@ -13,10 +15,7 @@ export type ShopMove = {
   error: string | null;
   owed: Record<string, number> | null;
   openingCode: string | null;
-  deleteAfter: string | null;
-  deletedAt: string | null;
-  deletion: { tables: Record<string, number> } | null;
-};
+} & LockedCopy;
 export type Moves = {
   status: string;
   owner: boolean;
