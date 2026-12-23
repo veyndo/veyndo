@@ -94,6 +94,18 @@ def verify(call, sql):
     assert seen['duePayouts'] == {'shares': 3, 'elsewhere': 0, 'payoutProvider': True, 'amounts': [
         {'currency': 'EUR', 'currencyScale': 2, 'shares': 2, 'amountMinor': 7500}, {'currency': 'JPY', 'currencyScale': 0, 'shares': 1, 'amountMinor': 900}]}, seen['duePayouts']
     assert seen['withheld'] == [], seen
+    # What the marketplace keeps is the shop's own money: it is no payout due, before and after a refund and a payout.
+    kept = [{'partyId': party, 'role': role, 'obligationId': party, 'shareMinor': minor}
+            for party, role, minor in (('farm', 'executor', 700), ('carrier', 'service', 200), ('market', 'platform', 100))]
+    own = shop.post('/splits', {'orderId': 'split-own', 'split': {'currency': 'CHF', 'currencyScale': 2, 'grossMinor': 1000, 'shares': kept}})
+    francs = lambda: next(((row['shares'], row['amountMinor']) for row in figures()['duePayouts']['amounts'] if row['currency'] == 'CHF'), None)
+    assert francs() == (2, 900), figures()['duePayouts']
+    own = shop.post('/splits/refund', {'orderId': 'split-own', 'refundMinor': 500, 'revision': own['revision']})
+    assert francs() == (2, 450), figures()['duePayouts']
+    for party, left in (('farm', (1, 100)), ('carrier', None)):
+        own = shop.post('/splits/release', {'orderId': 'split-own', 'partyId': party, 'revision': shop.records('splits', order='split-own')['elements'][0]['revision']})
+        assert francs() == left, figures()['duePayouts']
+    shop.post('/splits/release', {'orderId': 'split-own', 'partyId': 'market', 'revision': shop.records('splits', order='split-own')['elements'][0]['revision']})
     # Each figure is the total of the list a click on it opens.
     assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
     assert shop.records('usage', model='active', state='open')['total'] == seen['openUsage']['periods']
