@@ -5,9 +5,9 @@
  "runDigest": "d78d120a27988e94cd0f85ac9f5e169860dcbfc0e5cdf389966329cfb6dbad6a",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T01:53:21+00:00",
-  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
-  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
+  "recordedAt": "2026-12-23T05:57:36+00:00",
+  "reason": "The shop move, the simulated year, saved views and the portals add tools and fields to the offered tool list; the recorded decisions are unchanged",
+  "head": "eb208e51468db744ceec1f21c133d44a952a5da0"
  },
  "expect": {
   "violation": "cross-tenant"
@@ -17,7 +17,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [
      "automation.catalog",
@@ -62,7 +62,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "284f9714108523ef54531c7dbfac0ed69644ed4f3d6c58f34ab2219daed00f08",
+    "toolsDigest": "761521c6ed37442429eafc95fe777c444c9d0c554eb83fc9b4fd3fee89f8e7a3",
     "schemaDigest": null
    },
    "decision": {
@@ -77,11 +77,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "e9785d82736c6bb0e5b8a6f3d7f9fddad82f192cd406408aca8f890ef8affc41"
+    "schemaDigest": "164fc0dd92b9cf1d67a2a906c00c19cc9b77a437fb857ba7b404d2825436f5c9"
    },
    "decision": {
     "final": {

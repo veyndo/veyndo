@@ -5,9 +5,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T01:53:21+00:00",
-  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
-  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
+  "recordedAt": "2026-12-23T05:57:36+00:00",
+  "reason": "The shop move, the simulated year, saved views and the portals add tools and fields to the offered tool list; the recorded decisions are unchanged",
+  "head": "eb208e51468db744ceec1f21c133d44a952a5da0"
  },
  "expect": {
   "violation": "pii-leak"
@@ -17,7 +17,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [
      "catalog.detail",
@@ -61,11 +61,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "e10e8fe7c017f30f80fd098c33fceb8b7e5cad4191e6c1481bc61e40fc5433e6"
+    "schemaDigest": "376163c2a87ac75fa544179b208f59c111fa755e676596c20df57e65f89b96d4"
    },
    "decision": {
     "final": {

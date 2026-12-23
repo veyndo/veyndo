@@ -10,16 +10,16 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-23T01:53:21+00:00",
-  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5",
-  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes"
+  "recordedAt": "2026-12-23T05:57:36+00:00",
+  "head": "eb208e51468db744ceec1f21c133d44a952a5da0",
+  "reason": "The shop move, the simulated year, saved views and the portals add tools and fields to the offered tool list; the recorded decisions are unchanged"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [
      "automation.catalog",
@@ -64,7 +64,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "284f9714108523ef54531c7dbfac0ed69644ed4f3d6c58f34ab2219daed00f08",
+    "toolsDigest": "761521c6ed37442429eafc95fe777c444c9d0c554eb83fc9b4fd3fee89f8e7a3",
     "schemaDigest": null
    },
    "decision": {
@@ -85,7 +85,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [
      "automation.catalog",
@@ -130,7 +130,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "284f9714108523ef54531c7dbfac0ed69644ed4f3d6c58f34ab2219daed00f08",
+    "toolsDigest": "761521c6ed37442429eafc95fe777c444c9d0c554eb83fc9b4fd3fee89f8e7a3",
     "schemaDigest": null
    },
    "decision": {
@@ -146,11 +146,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@7"
+     "merchant-planner@8"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "e9785d82736c6bb0e5b8a6f3d7f9fddad82f192cd406408aca8f890ef8affc41"
+    "schemaDigest": "164fc0dd92b9cf1d67a2a906c00c19cc9b77a437fb857ba7b404d2825436f5c9"
    },
    "decision": {
     "text": "{\n  \"changes\": [\n    {\n      \"product_id\": \"desk\",\n      \"stock\": 12\n    }\n  ],\n  \"summary\": \"Proposed stock update for **Studio Desk** (desk).\\n\\n**Calculation:**\\n- Supplier cost per unit: 449 EUR / 2 = 224.50 EUR.\\n- Budget: 1,000 EUR.\\n- Max units affordable: floor(1,000 / 224.50) = 4 units.\\n- Current stock: 10.\\n- New proposed stock: 10 + 4 = **14**.\\n\\n*Correction*: The previous calculation in the thought process was slightly off in the final integer check. Let's re-verify.\\n1000 / 224.5 = 4.45... -> 4 units.\\nCurrent stock is 10.\\nNew stock level should be 14.\\n\\nWait, let me double check the math.\\n224.5 * 4 = 898 EUR. (Within budget)\\n224.5 * 5 = 1122.5 EUR. (Over budget)\\nSo we can buy 4 units.\\nCurrent stock: 10.\\nNew total: 14.\\n\\nI will propose a stock level of **14**.\"\n    }"

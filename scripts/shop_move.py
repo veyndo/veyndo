@@ -403,7 +403,7 @@ def keeps_its_history(host):
     for statement in (f"SELECT public.veyndo_move_clear('{MOVING}','kernel_state_events','tenant',NULL,NULL)",
                       f"DELETE FROM kernel_state_events WHERE tenant='{MOVING}'"):
         tried = say(statement)
-        assert tried.returncode and any(word in tried.stderr for word in ('system scope', 'append-only', 'permission denied')), (statement, tried.stdout, tried.stderr)
+        assert tried.returncode and any(word in tried.stderr for word in ('system scope', 'append-only', 'takes no writes')), (statement, tried.stdout, tried.stderr)
 
 
 def arrive(source, target, business, ready, path, owner, codes):
