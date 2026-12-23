@@ -150,8 +150,12 @@ pub fn decide_record<H: ReleaseHost>(
         Some(journey) => journey.converted(unit.key, value),
         None => value.clone(),
     };
-    let own = unit.own.map(form);
     let known = fields(unit.key, packages);
+    // The version that runs then knows its fields in every record, also one nobody filled in yet.
+    let own = unit.own.map(form).map(|own| match &known {
+        Some(fields) => fitted(&own, None, fields),
+        None => own,
+    });
     let recorded = |value: Option<&Value>| match &known {
         Some(fields) => value.map(|value| fitted(value, own.as_ref(), fields)),
         None => value.cloned(),
