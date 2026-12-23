@@ -2103,8 +2103,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "6b037c11f9af15315a249690761b4e361c85203327e92de0e290ce8682a59852",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "e730b0e92959792cccbb646e055d8057294a6a6f446f9db20e33260d505f0af3",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -2338,8 +2338,8 @@
     },
     "components/catalog/src/store/stock.rs": {
       "status": "unproved",
-      "sha256": "21296fb9c6a72f955f3c4d8c74662099f69e7e7269674511a5506c091cb729f7",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "6d054ed64ea2c92a64326512b70e3475b8fa2da9fdd935bcfed16b33c01af4dc",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "components/catalog/src/store/translation_jobs.rs": {
       "status": "unproved",
@@ -4373,8 +4373,8 @@
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
-      "sha256": "73eb9754eb8799f8fa1b06a7930efd6900cf96f66b0a9de3d9f7f6fa87dfccef",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "bdd92e1759fb2378f9e1500f0bf64164fd9fe5ab0e9061f8a94ac654ac514c81",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "components/inventory/src/store/test_stock.rs": {
       "status": "unproved",
@@ -7193,8 +7193,8 @@
     },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
-      "sha256": "771f0add61a8bfc7f374d7c330dc0bb23e7d875650fb1b960e7321712b853300",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "d24d0da4e3eacbb95409655651c666f5e57c752c4385ff24ab18decdb54bb601",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
@@ -7223,8 +7223,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "758c5b9851a0f9ac4aea39aeb2f0b5dd4421bfbbbb7131d2a37601f6e4427484",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "a7e7f5ed3e2e514e3dad5263e38a446a689734f1397d0c7ed3119649e2deed02",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/eis/rules.rs": {
       "status": "unproved",
@@ -7233,8 +7233,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "068218ee029790a1d0d08694138577ca85f28a1f63d3a90954a31bf5f475f712",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "3b503fb6e42e70955394a1158f4c93b63ec436bfaac03adbf18f0e5c3461838c",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7308,8 +7308,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "8691ced6037e6114d2a9698d915b9f43aba110972a477f68756d3b158fd7b006",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "fe0494ec8a9e5485b46d9fb40b1d1f77522f0b1d6aebf19aa433d62d28515de8",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
@@ -7318,8 +7318,8 @@
     },
     "crates/kernel/src/store/stock.rs": {
       "status": "unproved",
-      "sha256": "1f21e34f4ffb994e5ac1a213b81ed51be2a77107c972ec0cc05d4ec897724bc6",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "a06e9ad48067aa5056f1553036c1f326b89bec5bf9e720c6bf25d24827c546ab",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
@@ -7328,8 +7328,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "232483595b88cd241f796f673f97d8f8f03969bfa6ffac2fc38d489ffc8c9414",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "9f0f649420e73c1356f2dbfd53cb1afd9b94e8283711af170f23fcfb42543cd5",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -9418,8 +9418,8 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "c3ac92d8a89ac6674132ab03011c23b208081923d64828126113ed34ed1b9c82",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "68710bb8929c28da00f8c1921b7fe05ba07c8ef395cf1018b7b74536aa297e75",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/acp/session.rs": {
       "status": "unproved",
@@ -10203,8 +10203,8 @@
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
-      "sha256": "69391cd1939caff33797efd355ffcb3a4082bce1db8826545048a978849a06d7",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "399ae508272367eef155b6f1261843357f0cf91b7ccb63de0bae198a929a814f",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/cart_price.rs": {
       "status": "unproved",
@@ -11023,13 +11023,13 @@
     },
     "src/modular_commerce/authority.rs": {
       "status": "unproved",
-      "sha256": "aa4fd41590a11f26208b20f903fea835a0f4cebfb10b0f4a352f92f966556247",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "782431ee7160a82edd9ea7e966f6304b0e587da1a3fadf0899ee7e2dbd08fb23",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "947eebae46cecbb14691e58500f69f26c01c2239f3fceaca5996559999e8e914",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "4d1250aebfabe65bc6a5acf1fa6d452cef89b4563ecea50ea4b21ed76ca26302",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
@@ -11043,8 +11043,8 @@
     },
     "src/modular_commerce/holds.rs": {
       "status": "unproved",
-      "sha256": "dbc94a393c8da8203d937bffea8639d2f0981c7c7dcbe3ab998e5f6d9eacecdb",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "2cbe6a415b05a4d4a152af7b4654382f6d2cce42a995876baee6c73925624782",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
@@ -11098,13 +11098,13 @@
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "b72e83ec46a6d89021bfdaa19ff563eb4c677ec0a9036a77f6db6dee4f5e5249",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "57da7afaa5816f1bc6d187e07fbbeca5be5a89b972cd79538da6f6c618ee5435",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
-      "sha256": "85d14d44309b9f283ff22f7a0e2de795750e5353066bda5c2fbef26b322d5c10",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "11aa7684cc409aafe6efb80e904538e8ce15e83708d36da6a7c53d3a8a88aef3",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
@@ -11578,8 +11578,8 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "7c7cba67f0e24632b26bf763e6be048ce52adb40ba84176440ca68351202fd9f",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "4b7b521a60cff5458ac385ba919402922c50995e34dc7f1cf2270184a6bc396c",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
@@ -11588,8 +11588,8 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "c35599ec6fcb07634e1b26782910a51a193f76d5dd1d3629b61a464351d144a5",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "fd9d65c94fd9e1b9764b65eecc0fbb38abdb3825c8f5926314db9439b93584c7",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
@@ -11928,8 +11928,8 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "50a98605a24027ef0992884a535c22a1df3ba7bc55288a7a25b0a7104428617f",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "bfa8c1c94dcb08ab54d2ceea15f946f446d8281601e109d890caa48de38471b4",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
@@ -12501,8 +12501,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "d89c01a91dcb39c3246e5193f8c0ef8e870789ad8e3fe7dad55b9697d58b2a31",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "296d9ccc1e5f274ab08606293f942a58b5501dd7446129adfaeb13adc2b6d3dc",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12565,8 +12565,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "0245262352ae74dcd20fad162781b8848f12a4b0c1a30ba059d35a8009bf96e6",
-      "review": "Agent review: a brief names the availability of an entry as the system index states it, and taking a build back settles the price rules after its commit; no proved rule and no caller of one changed"
+      "sha256": "1185d9c7d6a01dd08e0ff5bc11ec37c683958dc7e26f82b9beb6599641124880",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -12733,8 +12733,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "117b11ede6bd51ebbd74c70783d81e526d4422d35af6fff19e64860805223a34",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "e91ece5bab41395d1af0cb36293f2c297e90fcb9b2277f64b4082d049b066a67",
+      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

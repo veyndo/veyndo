@@ -1103,7 +1103,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "7694c9d50cee7972b27e100006ae9472baae4954b2664a693413fcd7ed4979bb",
+    "sourceHash": "cf3fb6c65d8187d3cbc3ef3718a5d2797a5a9099b626dc3b643958e417efe3bc",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1403,7 +1403,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "5d9b29472848a3a10824bd8f5fa71c1a13367eb504f4fdb394bc147c69b0d6d1",
+    "sourceHash": "03b380470d016059ab732803f49b0e104c770b57841928a5eed22a1f64a91139",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2005,7 +2005,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "109c68581a1b7c96b41f33ed9b46acc7a5c1bf492b474ae620b77c549f3b93a9",
+    "sourceHash": "596f83ac1590672220596536bb4c9644acf2089581e303328b4f383227eadb3d",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3091,7 +3091,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "bedd7f1d2f28740646dc57eac373fc34687299366b592a543c7e5c423d848038",
+    "sourceHash": "9d12ae3155420d28fdf22d279ab9d58a4e3cb6a3cbb5de385e6153a6df353ef0",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4577,7 +4577,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "a355cf867b60cec5010585a2709a47316ab1b377fe6037f2e91a8e26a3e23cce",
+    "sourceHash": "4e05e9a6e9503934136fab6c093a9605c980a5c299f16ed1785e5c50b045596f",
     "studio": [],
     "surfaces": [],
     "tables": [],
