@@ -3,6 +3,11 @@ use serde::{Deserialize, Serialize};
 use veyndo_core::{Result, bad, conflict};
 use veyndo_pricing::offer::SubjectRef;
 
+/// The ID of the right that a line of an offer grants in an order.
+pub fn right_of_line(order_id: &str, line_id: &str) -> String {
+    format!("ent_{order_id}_{line_id}")
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EntitlementState {

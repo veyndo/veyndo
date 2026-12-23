@@ -15,6 +15,7 @@ pub mod exchange_reads;
 pub mod export_pages;
 pub mod imports;
 pub mod machine;
+pub mod offer_names;
 pub mod order_list;
 pub mod order_mutation;
 pub mod order_reads;

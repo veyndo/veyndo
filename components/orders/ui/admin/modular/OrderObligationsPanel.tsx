@@ -41,7 +41,7 @@ export type OrderObligations = {
   orderId: string;
   /** Without an agreement nothing is recorded about what the order owes. */
   agreed: boolean;
-  model: { id: string; version: string } | null;
+  model: { id: string; version: string; title?: string } | null;
   open: number;
   obligations: Obligation[];
   create: Offer[];
@@ -186,7 +186,11 @@ export default function OrderObligationsPanel({
       title={r("owedTitle")}
       aria-label={r("owedTitle")}
       actions={
-        owed && steps(owed.create, owed.model ? modelName(owed.model.id) : "")
+        owed &&
+        steps(
+          owed.create,
+          owed.model ? owed.model.title || modelName(owed.model.id) : "",
+        )
       }
     >
       <Stack>

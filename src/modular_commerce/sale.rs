@@ -3,6 +3,7 @@
 //! A line names an offer and its version. What it promises, how it is charged, which product prices it, the resource, the
 //! time and the length of an access right come from the published version. A line that says anything else is refused with a
 //! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
+use super::offer_texts::TRANSLATIONS;
 use super::sold::{self, Sales};
 use super::{
     BusinessModelRef, build_custom_profile_version, internal, load_builtin_profile, map_kernel_err,
@@ -106,6 +107,11 @@ pub(super) fn admit_parameters<'a>(
         // A parameter of a part carries the name of that part in front.
         let own = name.rsplit("::").next().unwrap_or(name);
         let read = plain(own);
+        if own == TRANSLATIONS {
+            return Err(bad(
+                "The name and the description belong to the offer, not to its model; state them as translations when you publish or revise it",
+            ));
+        }
         if let Some(known) = TERMS
             .iter()
             .find(|term| plain(term) == read && **term != own)
@@ -189,6 +195,11 @@ impl OnSale {
             lines: profile.commitments,
             parameters: profile.parameters,
         }))
+    }
+
+    /// What the offer states beside its lines, the texts included.
+    pub(super) fn parameters(&self) -> &BTreeMap<String, Value> {
+        &self.parameters
     }
 
     fn text(&self, name: &str) -> Option<&str> {

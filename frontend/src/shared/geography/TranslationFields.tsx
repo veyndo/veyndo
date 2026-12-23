@@ -13,6 +13,7 @@ export default function TranslationFields({
   locales,
   mainLocale,
   nameOnly = false,
+  required = true,
   language,
   onLanguageChange,
   disabled = false,
@@ -23,6 +24,8 @@ export default function TranslationFields({
   locales: string[];
   mainLocale: string;
   nameOnly?: boolean;
+  /** Whether the main language has to state a name. */
+  required?: boolean;
   language?: string;
   onLanguageChange?: (locale: string) => void;
 }) {
@@ -39,7 +42,7 @@ export default function TranslationFields({
           key={field}
           disabled={disabled}
           label={i(field)}
-          required={field === "name"}
+          required={required && field === "name"}
           multiline={field === "description"}
           maxLength={field === "name" ? 200 : 4000}
           value={Object.fromEntries(

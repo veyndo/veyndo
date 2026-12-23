@@ -1,4 +1,5 @@
 //! Admission and rule checks required by checkout. Locked reads must use the caller's connection.
+use crate::domain::cart_quote::OfferNames;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
@@ -30,6 +31,16 @@ pub trait CheckoutPolicy: Send + Sync {
         stored: &'a [Item],
         items: &'a [Item],
     ) -> PortFuture<'a, ()>;
+    /// What the shop calls the offers these lines buy, in the language of the cart and otherwise in its main language. An
+    /// offer without a name is left out.
+    fn offer_names<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        items: &'a [Item],
+        locale: &'a str,
+        main: &'a str,
+    ) -> PortFuture<'a, OfferNames>;
     fn catalog_scope<'a>(
         &'a self,
         a: &'a State,
@@ -78,6 +89,19 @@ pub(crate) fn policy() -> Result<&'static dyn CheckoutPolicy> {
         .get()
         .map(Box::as_ref)
         .ok_or_else(|| conflict("Checkout policy is unavailable"))
+}
+/// The names of the offers in a cart, read only when it holds one.
+pub(crate) async fn offer_names(
+    conn: &mut PgConnection,
+    c: &StoredCart,
+    main: &str,
+) -> Result<OfferNames> {
+    if c.data.items.iter().all(|item| item.offer.is_none()) {
+        return Ok(OfferNames::new());
+    }
+    policy()?
+        .offer_names(conn, &c.tenant, &c.data.items, &c.data.locale, main)
+        .await
 }
 pub(crate) fn validate_condition(v: &Value) -> Result<()> {
     policy()?.validate_condition(v)

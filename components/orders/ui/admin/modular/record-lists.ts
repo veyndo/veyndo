@@ -64,7 +64,8 @@ export type Offer = {
 };
 
 type Listed = {
-  model: { id: string; version: string } | null;
+  /** The title is the name the offer had when the record was sold. */
+  model: { id: string; version: string; title?: string } | null;
   actions: Offer[];
 };
 export type RentalRow = Listed & {

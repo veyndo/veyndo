@@ -205,6 +205,7 @@ export function OfferPanel({
   const Part = offerBundle.Component;
   return (
     <>
+      {model.description && <p>{model.description}</p>}
       {offer.choosesProduct && offer.products.length > 1 && (
         <label className="vy-sf-flow-picker">
           <span>{t("catalogProductSelect")}</span>
@@ -442,7 +443,7 @@ export function EntitlementPanel({
         holderLabel={label}
         entitlements={data.entitlements.slice(0, 50).map((e) => ({
           id: e.id,
-          subjectLabel: subjectName(e.subjectId),
+          subjectLabel: e.title ?? subjectName(e.subjectId),
           state: e.state,
           usedCount: e.usedCount,
           maxUses: e.maxUses ?? undefined,

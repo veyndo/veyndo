@@ -6,10 +6,10 @@ type Words = Record<string, readonly [string, string, string, string]>;
 const words = {
   offers: ["Offers", "Angebote", "Offres", "Ofertas"],
   offersHint: [
-    "Buyers get exactly the version that is on sale. A new price or new terms make a new version; quotes and agreements keep theirs.",
-    "Käufer bekommen genau die Version, die im Verkauf ist. Ein neuer Preis oder neue Bedingungen ergeben eine neue Version; Angebotspreise und Vereinbarungen behalten ihre.",
-    "Les acheteurs reçoivent exactement la version en vente. Un nouveau prix ou de nouvelles conditions créent une version ; devis et accords gardent la leur.",
-    "Los compradores reciben exactamente la versión a la venta. Un precio o unas condiciones nuevas crean otra versión; los presupuestos y acuerdos conservan la suya.",
+    "Buyers get exactly the version that is on sale. A new name, a new price or new terms make a new version; quotes and agreements keep theirs.",
+    "Käufer bekommen genau die Version, die im Verkauf ist. Ein neuer Name, ein neuer Preis oder neue Bedingungen ergeben eine neue Version; Angebotspreise und Vereinbarungen behalten ihre.",
+    "Les acheteurs reçoivent exactement la version en vente. Un nouveau nom, un nouveau prix ou de nouvelles conditions créent une version ; devis et accords gardent la leur.",
+    "Los compradores reciben exactamente la versión a la venta. Un nombre, un precio o unas condiciones nuevas crean otra versión; los presupuestos y acuerdos conservan la suya.",
   ],
   offersEmpty: [
     "The shop has published no offer of its own yet.",
@@ -34,10 +34,22 @@ const words = {
   ],
   firstVersion: ["Version 1", "Version 1", "Version 1", "Versión 1"],
   change: [
-    "Change price or terms",
-    "Preis oder Bedingungen ändern",
-    "Modifier le prix ou les conditions",
-    "Cambiar precio o condiciones",
+    "Change name, price or terms",
+    "Name, Preis oder Bedingungen ändern",
+    "Modifier le nom, le prix ou les conditions",
+    "Cambiar nombre, precio o condiciones",
+  ],
+  shownToBuyers: [
+    "What buyers read",
+    "Was Käufer lesen",
+    "Ce que lisent les acheteurs",
+    "Lo que leen los compradores",
+  ],
+  shownToBuyersHint: [
+    "The name stands in the shop, in the cart, on the order and on its documents. Orders keep the name they were placed under.",
+    "Der Name steht im Shop, im Warenkorb, in der Bestellung und auf ihren Belegen. Bestellungen behalten den Namen, unter dem sie aufgegeben wurden.",
+    "Le nom figure dans la boutique, le panier, la commande et ses documents. Les commandes gardent le nom sous lequel elles ont été passées.",
+    "El nombre aparece en la tienda, en la cesta, en el pedido y en sus documentos. Los pedidos conservan el nombre con el que se hicieron.",
   ],
   withdraw: [
     "End the sale",

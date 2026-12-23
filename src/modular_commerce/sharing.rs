@@ -199,7 +199,7 @@ pub(crate) async fn take_over(
         .await?
         .contains(&(shared.root.id.clone(), shared.root.version.clone()));
     store_definitions(&mut tx, t, &registry, &shared.definitions).await?;
-    publish_model(&mut tx, t, &compiled).await?;
+    publish_model(&mut tx, t, &compiled, None).await?;
     tx.commit().await?;
     Ok(Taken {
         name: format!("{}@{}", shared.root.id, shared.root.version),

@@ -1,4 +1,4 @@
-/** The offers of the shop with the version on sale: a new version with other prices or access terms, the end of a sale and putting an offer back on sale. */
+/** The offers of the shop with the version on sale: a new version with another name, other prices or access terms, the end of a sale and putting an offer back on sale. */
 import { useState } from "react";
 import {
   Button,
@@ -8,32 +8,18 @@ import {
 } from "../../../../../frontend/src/kit/ui";
 import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
-import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import TranslationFields from "../../../../../frontend/src/shared/geography/TranslationFields";
+import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
 import { useOfferText } from "./offer-i18n";
-
-type AccessTerms = { days: number | null; maxUses: number | null };
-type OfferLine = {
-  lineId: string;
-  commitment: string;
-  resourceType: string;
-  /** The product that prices the line; none while the buyer chooses it or nobody has named one. */
-  product: string | null;
-  accessTerms: AccessTerms;
-};
-export type ShopOffer = {
-  id: string;
-  modelId: string;
-  composition: boolean;
-  /** `replaced`: the settings sell another version of this composition. */
-  state: "on_sale" | "replaced" | "withdrawn";
-  version: number;
-  currency: string | null;
-  unitMinor: number | null;
-  lines: OfferLine[];
-  versions: { version: number; model: string; onSale: boolean }[];
-};
+import {
+  changedTexts,
+  useShopOffers,
+  type AccessTerms,
+  type OfferLine,
+  type ShopOffer,
+} from "./shop-offers";
 
 const states = {
   on_sale: "onSale",
@@ -41,11 +27,14 @@ const states = {
   withdrawn: "withdrawn",
 } as const;
 
-/** What the merchant entered, by line. */
-type Draft = Record<
-  string,
-  { product: string; days: string; maxUses: string } | undefined
->;
+/** What the merchant entered: the texts by language, prices and terms by line. */
+type Draft = {
+  texts?: TextMap;
+  lines: Record<
+    string,
+    { product: string; days: string; maxUses: string } | undefined
+  >;
+};
 
 const entered = (line: OfferLine) => ({
   product: line.product ?? "",
@@ -59,7 +48,7 @@ function changes(offer: ShopOffer, draft: Draft) {
   const priceProducts: Record<string, string> = {};
   const accessTerms: Record<string, AccessTerms> = {};
   for (const line of offer.lines) {
-    const next = draft[line.lineId];
+    const next = draft.lines[line.lineId];
     if (!next) continue;
     const before = entered(line);
     if (next.product.trim() && next.product.trim() !== before.product)
@@ -70,7 +59,11 @@ function changes(offer: ShopOffer, draft: Draft) {
         maxUses: count(next.maxUses),
       };
   }
-  return { priceProducts, accessTerms };
+  const translations = changedTexts(
+    offer.translations,
+    draft.texts ?? offer.translations,
+  );
+  return { priceProducts, accessTerms, translations };
 }
 
 export default function OffersPanel({
@@ -88,18 +81,14 @@ export default function OffersPanel({
   const { o } = useOfferText();
   const { modelName } = useModularText();
   const { locale } = useLocale();
-  const read = useRead<{ offers: ShopOffer[] }>(
-    request,
-    "/api/merchant/commerce/offers",
-    { version: changed },
-  );
+  const read = useShopOffers(request, changed);
   const [open, setOpen] = useState<{ id: string; draft: Draft }>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{
     tone: "positive" | "danger";
     text: string;
   }>();
-  const name = (offer: ShopOffer) => modelName(offer.modelId);
+  const name = (offer: ShopOffer) => offer.name ?? modelName(offer.modelId);
 
   async function send(
     offer: ShopOffer,
@@ -123,7 +112,7 @@ export default function OffersPanel({
       setNotice({
         tone: "positive",
         text: o(step === "revise" ? "published" : "saleEnded", {
-          offer: name(offer),
+          offer: name(now),
           version: now.version,
         }),
       });
@@ -142,15 +131,21 @@ export default function OffersPanel({
 
   function editor(offer: ShopOffer, draft: Draft) {
     const fields = changes(offer, draft);
-    const nothing =
-      !Object.keys(fields.priceProducts).length &&
-      !Object.keys(fields.accessTerms).length;
+    const nothing = Object.values(fields).every(
+      (stated) => !Object.keys(stated).length,
+    );
     const set = (line: OfferLine, value: Partial<ReturnType<typeof entered>>) =>
       setOpen({
         id: offer.id,
         draft: {
           ...draft,
-          [line.lineId]: { ...(draft[line.lineId] ?? entered(line)), ...value },
+          lines: {
+            ...draft.lines,
+            [line.lineId]: {
+              ...(draft.lines[line.lineId] ?? entered(line)),
+              ...value,
+            },
+          },
         },
       });
     return (
@@ -160,8 +155,21 @@ export default function OffersPanel({
           void send(offer, "revise", fields);
         }}
       >
+        <fieldset disabled={busy}>
+          <legend>{o("shownToBuyers")}</legend>
+          <p>{o("shownToBuyersHint")}</p>
+          <TranslationFields
+            value={draft.texts ?? offer.translations}
+            onChange={(texts) =>
+              setOpen({ id: offer.id, draft: { ...draft, texts } })
+            }
+            locales={read.data?.locales ?? []}
+            mainLocale={read.data?.mainLocale ?? ""}
+            required={false}
+          />
+        </fieldset>
         {offer.lines.map((line) => {
-          const value = draft[line.lineId] ?? entered(line);
+          const value = draft.lines[line.lineId] ?? entered(line);
           return (
             <fieldset key={line.lineId} className="field-row" disabled={busy}>
               <legend>{line.lineId}</legend>
@@ -259,6 +267,7 @@ export default function OffersPanel({
                   offer.currency &&
                   ` · ${formatMinorUnits(offer.unitMinor, offer.currency, locale)}`}
               </small>
+              {offer.description && <p>{offer.description}</p>}
               <ul>
                 {offer.lines.map((line) => (
                   <li key={line.lineId}>
@@ -287,7 +296,9 @@ export default function OffersPanel({
                           type="button"
                           size="sm"
                           disabled={busy}
-                          onClick={() => setOpen({ id: offer.id, draft: {} })}
+                          onClick={() =>
+                            setOpen({ id: offer.id, draft: { lines: {} } })
+                          }
                           {...step("change")}
                         />
                         <Button

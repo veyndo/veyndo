@@ -88,6 +88,27 @@ fn a_model_shows_the_lines_it_declares_before_and_after_publishing() {
 }
 
 #[test]
+fn an_offer_goes_by_the_name_the_shop_gave_it() {
+    let named =
+        json!({"rootId":"two","offerName":"Machine day","offerPlan":{"lines":commitments()}});
+    let shown = part("commerce.models.compile", named).unwrap();
+    assert_eq!(
+        (&shown["props"]["bundleId"], &shown["props"]["title"]),
+        (&json!("two"), &json!("Machine day"))
+    );
+    let offer = |id: &str| {
+        json!({"offer":{"active":true,"id":id,"modelLockId":format!("{id}@1.0.0"),"offerVersion":1,
+        "parameters":{"commitments":commitments()}}})
+    };
+    let names = json!({"offer:hire":{"name":"Maschinentag","description":null}});
+    let answer =
+        receipt(json!({"offers":[offer("offer:hire"),offer("offer:yard")],"offerNames":names}));
+    let shown = part("commerce.eis.discover_offers", answer).unwrap();
+    let title = |at: usize| shown["items"][at]["title"].clone();
+    assert_eq!((title(0), title(1)), (json!("Maschinentag"), json!("yard")));
+}
+
+#[test]
 fn published_offers_open_their_page_in_the_shop() {
     let offer = |id: &str, active: bool| {
         json!({"modelLockDigest":"d","obligations":[],"offer":{"active":active,"id":format!("offer:{id}@1.0.0"),
@@ -257,6 +278,21 @@ fn a_list_of_records_takes_the_part_of_its_kind() {
     assert_eq!(
         shown["props"]["slots"],
         json!([{"id":"a","startsAt":10,"endsAt":20,"held":1,"selected":false}])
+    );
+    // A contract goes by the name its offer had when it was sold.
+    let deal = |id: &str, model: Value| json!({"agreementId":id,"status":"open","openObligations":1,"createdAt":10,"model":model});
+    let deals = json!([
+        deal(
+            "a",
+            json!({"id":"hire","version":"1.0.0","title":"Machine day"})
+        ),
+        deal("b", json!({"id":"hire","version":"1.0.0"}))
+    ]);
+    let shown = list("agreements", deals, json!([])).unwrap();
+    let rows = &shown["props"]["records"];
+    assert_eq!(
+        (&rows[0]["title"], &rows[1]["title"]),
+        (&json!("Machine day 1.0.0"), &json!("hire 1.0.0"))
     );
     let usage = json!([{"subscriptionId":"Z","periodKey":"2026-12","totalUnits":150,"meterUnit":"kWh",
         "includedUnits":100,"totalMinor":750,"currency":"EUR","state":"rated"},

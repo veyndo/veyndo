@@ -86,6 +86,33 @@ impl PgKernelStore {
         .collect())
     }
 
+    /// What the offer versions state that these agreements were made on, by the idempotency key of the agreement.
+    pub async fn offers_of_agreements_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_keys: &[String],
+    ) -> Result<Vec<(String, BTreeMap<String, Value>)>, KernelError> {
+        if agreement_keys.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(sqlx::query!(
+            r#"
+            SELECT a.idempotency_key AS "key!", o.parameters AS "parameters!"
+            FROM public.kernel_agreements a
+            JOIN public.kernel_offers o ON o.tenant = a.tenant AND o.id = a.offer_id AND o.offer_version = a.offer_version
+            WHERE a.tenant = $1 AND a.idempotency_key = ANY($2)
+            "#,
+            tenant,
+            agreement_keys
+        )
+        .fetch_all(conn)
+        .await
+        .map_err(|e| failed("read the offers of agreements", e))?
+        .into_iter()
+        .map(|row| (row.key, serde_json::from_value(row.parameters).unwrap_or_default()))
+        .collect())
+    }
+
     /// Take the version that is on sale off it. Quotes and agreements on it keep it.
     async fn end_sale_in_conn(
         conn: &mut PgConnection,

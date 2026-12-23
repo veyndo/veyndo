@@ -40,9 +40,11 @@ def after(first, then):
     return {'kind': 'depends_on', 'from': first, 'to': then}
 
 
-def publish(call, auth, model, parts, version='1.0.0', relations=()):
-    """Review and publish a composition with the order of its parts; returns its plan and digest."""
+def publish(call, auth, model, parts, version='1.0.0', relations=(), texts=None):
+    """Review and publish a composition with the order of its parts and what buyers read; returns its plan and digest."""
     body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts, 'relations': list(relations)}
+    if texts:
+        body['translations'] = texts
     preview = call(COMMERCE + 'models/compile', {**body, 'previewOnly': True}, auth)
     published = call(COMMERCE + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, auth)
     return {**published, 'id': f'offer:{model}@{version}', 'modelId': model, 'offerPlan': preview['offerPlan'], 'parts': parts}

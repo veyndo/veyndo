@@ -123,7 +123,7 @@ class Business:
     def meter(self):
         """An agreement on version 1 with readings in a period that has not been billed; the shop bills it by itself once the day is over."""
         call = self.host.call
-        self.metered = publish_tariff(call, self.owner, 'readings', FIRST, period='day')
+        self.metered = publish_tariff(call, self.owner, 'readings', FIRST, period='day', texts={'en': {'name': 'Meter readings'}, 'de': {'name': 'Zählerstände'}})
         published_sale.bind(call, self.owner, 'meter-7', {**self.metered, 'modelId': 'readings'})
         self.period = (datetime.now(timezone.utc).date() - timedelta(days=2)).isoformat()
         self.host.sql(f"UPDATE kernel_billing_schedule SET period_key='{self.period}', close_at=now()+interval '1 hour', available_at=now()+interval '1 hour' WHERE tenant='{self.name}'")

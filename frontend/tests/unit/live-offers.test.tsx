@@ -779,6 +779,13 @@ it("shows a guest the rights bought with the open cart, proven by its token", as
                 state: "active",
                 usedCount: 0,
               },
+              {
+                id: "ent-2",
+                subjectId: "orders:entitlement:ent-course-room-access",
+                title: "Course room – Lessons",
+                state: "active",
+                usedCount: 0,
+              },
             ],
           })
         : Response.json({ errors: [{ detail: "Not found" }] }, { status: 404 });
@@ -806,6 +813,8 @@ it("shows a guest the rights bought with the open cart, proven by its token", as
   );
   const view = render(page("cart-1"));
   expect(await screen.findByText(/course-pass/)).toBeInTheDocument();
+  // A right goes by the order line that grants it.
+  expect(screen.getByText("Course room – Lessons")).toBeInTheDocument();
   view.rerender(page("cart-2"));
   await waitFor(() => expect(screen.queryByText(/course-pass/)).toBeNull());
   // A guest never asks for an account's records.

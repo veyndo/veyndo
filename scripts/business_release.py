@@ -599,6 +599,38 @@ def verify_one_offer():
     stage.release(expected=409)
     assert shop.sold() == ('4.0.0', 9, 42)
     check('A sale that ends in the sandbox ends in the live shop with the release, and two changes of one offer are a conflict')
+    return shop
+
+
+def verify_names(shop):
+    """What buyers read about an offer is part of it: a sandbox has it, a release brings it and the manifest covers it."""
+    offer, texts = 'offer:offer:pass', {'de': {'name': 'Tageskarte', 'description': 'Gilt am Tag des Kaufs'}, 'en': {'name': 'Day ticket'}}
+
+    def called(headers, locale):
+        shown = next(m for m in req('/store-api/commerce/models', headers={**headers, 'x-commerce-locale': locale})['models'] if m['id'] == 'pass')
+        return shown['title'], shown['description']
+
+    unnamed = called(shop.public, 'de-DE')
+    stage = Sandbox(shop, 'A name')
+    shop.change(stage.owner, translations=texts)
+    changes = stage.comparison()
+    assert set(changes) == {offer}, changes.keys()
+    assert changes[offer]['after']['parameters']['translations'] == {'de': texts['de'], 'en': {'name': 'Day ticket', 'description': None}}, changes[offer]['after']
+    assert called(stage.public, 'de-DE') == ('Tageskarte', 'Gilt am Tag des Kaufs') and called(shop.public, 'de-DE') == unnamed
+    done = stage.release()
+    assert called(shop.public, 'de-DE') == ('Tageskarte', 'Gilt am Tag des Kaufs') and called(shop.public, 'fr-FR') == ('Day ticket', None)
+    assert stage.comparison() == {} and verify(shop, '--manifest', done['id'])['differences'] == []
+    # The next version of the model is sold under the same name, in a new sandbox as well.
+    stage = Sandbox(shop, 'Next version')
+    shop.publish_pass('6.0.0', 6, stage.owner)
+    shop.put_on_sale('6.0.0', stage.owner)
+    assert shop.sold(stage.public)[0] == '6.0.0' and called(stage.public, 'de-DE')[0] == 'Tageskarte'
+    # A name nobody released is found by the independent script.
+    sql("""BEGIN; SET LOCAL session_replication_role=replica; UPDATE kernel_offers SET parameters=jsonb_set(parameters,'{translations,de,name}','"Monatskarte"')
+        WHERE tenant='%s' AND id='offer:pass' AND active; COMMIT;""" % shop.id)
+    assert called(shop.public, 'de-DE')[0] == 'Monatskarte'
+    verify(shop, '--manifest', done['id'], differs=(offer,))
+    check('The name and the description of an offer are reviewed and released with it, stay with the next version of the model and are covered by the manifest')
 
 
 def verify_versions():
@@ -808,7 +840,7 @@ def main():
     verify_apps(shop)
     verify_app_of_model_on_sale()
     verify_agents()
-    verify_one_offer()
+    verify_names(verify_one_offer())
     verify_versions()
     verify_release_while_indexing()
     verify_earlier_sandbox(shop)

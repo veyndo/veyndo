@@ -1,11 +1,13 @@
-//! The offers a shop published: which version is on sale, a new version with other prices or terms, and the end of a sale.
+//! The offers a shop published: which version is on sale, a new version with other prices, terms or texts, and the end of a sale.
 //!
 //! The kernel keeps every version. A quote and an agreement stay on the version they were made on; the cart, the storefront
 //! and an agreement a merchant binds use the one that is on sale. HTTP, MCP and Studio call the same functions.
+use super::offer_texts::{self, Reader, TRANSLATIONS, Texts};
 use super::sale::{self, AccessTerms, OnSale};
 use super::sold::{self, Sales};
 use super::{BusinessModelRef, internal, map_kernel_err, publish_stored_model, shop_settings};
 use crate::foundation::{App, merchant};
+use crate::localization::language_context;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
@@ -19,6 +21,7 @@ use veyndo_kernel::binding::OfferVersion;
 use veyndo_kernel::eis::PRICE_KEYS;
 use veyndo_kernel::store::{OfferTerms, PgKernelStore};
 use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_definitions};
+use veyndo_shop::Settings;
 use veyndo_shop::store::settings;
 
 const MAX_DAYS: u32 = 36_500;
@@ -46,6 +49,9 @@ pub(super) struct ReviseOffer {
     /// How long access runs and how often it can be used, by line.
     #[serde(default)]
     access_terms: BTreeMap<String, AccessTerms>,
+    /// The name and the description, by content language.
+    #[serde(default)]
+    translations: Texts,
 }
 
 #[derive(Deserialize)]
@@ -100,13 +106,14 @@ async fn versions(
     Ok(found)
 }
 
-/// Give every model, listed in the version on sale, the offer a buyer has to name with the parameters it states. A model
-/// whose offer was withdrawn is left out.
+/// Give every model, listed in the version on sale, the offer a buyer has to name with the parameters it states and the
+/// name and description the reader understands. A model whose offer was withdrawn is left out.
 pub(super) async fn on_sale_only(
     conn: &mut PgConnection,
     tenant: &str,
     defs: &[StoredModelDefinition],
     models: Vec<Value>,
+    reader: Reader<'_>,
 ) -> Result<Vec<Value>> {
     let own: BTreeMap<(&str, &str), String> = defs
         .iter()
@@ -130,7 +137,14 @@ pub(super) async fn on_sale_only(
                     if let Some(shown) = model.get_mut("parameters").and_then(Value::as_object_mut)
                     {
                         shown.extend(offer.parameters.clone());
+                        shown.remove(TRANSLATIONS);
                     }
+                    let texts = offer_texts::shown(&offer.parameters, reader);
+                    let stated = model.as_object_mut()?;
+                    if let Some(name) = texts.name {
+                        stated.insert("title".into(), json!(name));
+                    }
+                    stated.insert("description".into(), json!(texts.description));
                     offer.offer_version
                 }
             };
@@ -141,7 +155,21 @@ pub(super) async fn on_sale_only(
         .collect())
 }
 
-fn summary(offer: &OnSale, versions: &[OfferVersion], active: &[BusinessModelRef]) -> Value {
+/// Who reads the offers: the settings of the shop with the language of the request.
+struct Shop<'a> {
+    settings: &'a Settings,
+    locale: &'a str,
+}
+
+fn summary(offer: &OnSale, versions: &[OfferVersion], shop: &Shop<'_>) -> Value {
+    let active = &shop.settings.active_business_models;
+    let texts = offer_texts::shown(
+        offer.parameters(),
+        Reader {
+            locale: shop.locale,
+            main: &shop.settings.main_locale,
+        },
+    );
     let on_sale = versions.is_empty() || versions.iter().any(|version| version.active);
     let composition = offer.composition.as_ref();
     let state = if !on_sale {
@@ -154,6 +182,9 @@ fn summary(offer: &OnSale, versions: &[OfferVersion], active: &[BusinessModelRef
     json!({
         "id": offer.id,
         "modelId": offer.model_id,
+        "name": texts.name,
+        "description": texts.description,
+        "translations": offer_texts::of(offer.parameters()),
         "composition": composition.is_some(),
         "state": state,
         "version": offer.version,
@@ -194,8 +225,13 @@ async fn newest(
     }
 }
 
-pub(super) async fn list(a: &App, tenant: &str) -> Result<Value> {
+pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Value> {
     let (settings, _) = shop_settings(&a.core, tenant).await?;
+    let (locale, _) = language_context(a, h).await?;
+    let shop = Shop {
+        settings: &settings,
+        locale: &locale,
+    };
     let active = &settings.active_business_models;
     let mut tx = a.core.db.begin().await?;
     let defs = list_model_definitions(&mut tx, tenant).await?;
@@ -207,11 +243,15 @@ pub(super) async fn list(a: &App, tenant: &str) -> Result<Value> {
     for (id, _) in &offers {
         let versions = published.get(id).map_or(&[][..], Vec::as_slice);
         if let Some(offer) = newest(&mut tx, tenant, (&defs, active), id, versions).await? {
-            listed.push(summary(&offer, versions, active));
+            listed.push(summary(&offer, versions, &shop));
         }
     }
     tx.commit().await?;
-    Ok(json!({"offers": listed}))
+    Ok(json!({
+        "offers": listed,
+        "mainLocale": settings.main_locale,
+        "locales": settings.locales,
+    }))
 }
 
 /// The offer a merchant wants to change, with all its versions. A definition of an earlier release is published first, so that
@@ -317,8 +357,14 @@ fn set(parameters: &mut BTreeMap<String, Value>, names: &[&str], usual: &str, va
     parameters.insert(name.into(), value);
 }
 
-/// Publish the next version of an offer with other prices or terms. Without a change it puts a withdrawn offer back on sale.
-pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Value> {
+/// Publish the next version of an offer with other prices, terms or texts. Without a change it puts a withdrawn offer back on sale.
+pub(super) async fn revise(
+    a: &App,
+    h: &RequestContext,
+    tenant: &str,
+    req: ReviseOffer,
+) -> Result<Value> {
+    let (locale, _) = language_context(a, h).await?;
     let mut tx = a.core.db.begin().await?;
     let settings = settings::shared(&mut tx, tenant).await?;
     let active = &settings.active_business_models;
@@ -362,6 +408,7 @@ pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Va
         let currency = &settings.currencies.selected(currency)?.code;
         parameters.insert("currency".into(), json!(currency));
     }
+    offer_texts::state(&mut parameters, &req.translations, settings.languages())?;
     if on_sale.is_some() && parameters == before.parameters {
         return Err(bad("The new version changes nothing"));
     }
@@ -378,11 +425,21 @@ pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Va
     )
     .await
     .map_err(map_kernel_err)?;
-    finish(tx, tenant, (&defs, active), &offer.id).await
+    let shop = Shop {
+        settings: &settings,
+        locale: &locale,
+    };
+    finish(tx, tenant, &defs, &shop, &offer.id).await
 }
 
 /// End the sale of an offer. Quotes on it stay valid until they lapse and agreements stay as they are.
-pub(super) async fn withdraw(a: &App, tenant: &str, req: WithdrawOffer) -> Result<Value> {
+pub(super) async fn withdraw(
+    a: &App,
+    h: &RequestContext,
+    tenant: &str,
+    req: WithdrawOffer,
+) -> Result<Value> {
+    let (locale, _) = language_context(a, h).await?;
     let mut tx = a.core.db.begin().await?;
     let settings = settings::shared(&mut tx, tenant).await?;
     let active = &settings.active_business_models;
@@ -391,16 +448,22 @@ pub(super) async fn withdraw(a: &App, tenant: &str, req: WithdrawOffer) -> Resul
     PgKernelStore::withdraw_offer_in_conn(&mut tx, tenant, &offer.id, req.expected_version)
         .await
         .map_err(map_kernel_err)?;
-    finish(tx, tenant, (&defs, active), &offer.id).await
+    let shop = Shop {
+        settings: &settings,
+        locale: &locale,
+    };
+    finish(tx, tenant, &defs, &shop, &offer.id).await
 }
 
 /// Answer with the offer as it is after the change.
 async fn finish(
     mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
     tenant: &str,
-    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
+    defs: &[StoredModelDefinition],
+    shop: &Shop<'_>,
     id: &str,
 ) -> Result<Value> {
+    let active = &shop.settings.active_business_models;
     let versions = PgKernelStore::offer_versions_in_conn(&mut tx, tenant, id)
         .await
         .map_err(map_kernel_err)?;
@@ -408,12 +471,12 @@ async fn finish(
         .await?
         .ok_or_else(|| internal("a changed offer sells nothing"))?;
     tx.commit().await?;
-    Ok(json!({"offer": summary(&offer, &versions, active)}))
+    Ok(json!({"offer": summary(&offer, &versions, shop)}))
 }
 
 pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let tenant = merchant(&a, &h)?;
-    Ok(Json(list(&a, &tenant).await?))
+    Ok(Json(list(&a, &h, &tenant).await?))
 }
 
 pub(super) async fn revise_http(
@@ -422,7 +485,7 @@ pub(super) async fn revise_http(
     Json(req): Json<ReviseOffer>,
 ) -> Result<Json<Value>> {
     let tenant = merchant(&a, &h)?;
-    Ok(Json(revise(&a, &tenant, req).await?))
+    Ok(Json(revise(&a, &h, &tenant, req).await?))
 }
 
 pub(super) async fn withdraw_http(
@@ -431,7 +494,7 @@ pub(super) async fn withdraw_http(
     Json(req): Json<WithdrawOffer>,
 ) -> Result<Json<Value>> {
     let tenant = merchant(&a, &h)?;
-    Ok(Json(withdraw(&a, &tenant, req).await?))
+    Ok(Json(withdraw(&a, &h, &tenant, req).await?))
 }
 
 /// The input of the native operations of published offers.
@@ -462,7 +525,8 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                         },
                         "additionalProperties": false
                     }
-                }
+                },
+                "translations": offer_texts::schema()
             },
             "required": ["offerId"],
             "additionalProperties": false
@@ -481,15 +545,21 @@ pub(super) fn schema(name: &str) -> Option<Value> {
 }
 
 /// Runs a native operation of published offers on the same functions as its route.
-pub(super) async fn invoke(a: &App, t: &str, name: &str, v: &Value) -> Result<Value> {
+pub(super) async fn invoke(
+    a: &App,
+    h: &RequestContext,
+    t: &str,
+    name: &str,
+    v: &Value,
+) -> Result<Value> {
     let read = |e: serde_json::Error| bad(e.to_string());
     match name {
-        "commerce.offers.list" => list(a, t).await,
+        "commerce.offers.list" => list(a, h, t).await,
         "commerce.offers.revise" => {
-            revise(a, t, serde_json::from_value(v.clone()).map_err(read)?).await
+            revise(a, h, t, serde_json::from_value(v.clone()).map_err(read)?).await
         }
         "commerce.offers.withdraw" => {
-            withdraw(a, t, serde_json::from_value(v.clone()).map_err(read)?).await
+            withdraw(a, h, t, serde_json::from_value(v.clone()).map_err(read)?).await
         }
         _ => Err(bad("Unknown modular commerce capability")),
     }

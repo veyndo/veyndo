@@ -1,6 +1,8 @@
 //! The records of the business models as paged lists: which records belong to an active model, how many there are, and what the signed-in member may do with each.
 use super::due_days::{self, DueDay};
+use super::offer_texts::Reader;
 use super::offers::{self, Offer};
+use super::sold_names::SoldNames;
 use super::{internal, permission, published_model};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::capacity;
@@ -15,6 +17,7 @@ use veyndo_core::record_page::{
     NO_MODEL, RecordFilter, RecordOrder, RecordPage, RecordSort, unknown_page,
 };
 use veyndo_core::request_context::RequestContext;
+use veyndo_core::shop_scope::header;
 use veyndo_core::store::planning::plan_for_values;
 use veyndo_core::{Result, State, bad, economic_time, uid};
 use veyndo_identity::permit;
@@ -212,6 +215,7 @@ impl ActiveModels {
         (!self.unnamed().any(|name| name == id)).then(|| ModelName {
             id: id.into(),
             version: version.into(),
+            title: None,
         })
     }
 
@@ -381,11 +385,14 @@ impl RecordQuery {
     }
 }
 
-/// The model of a record as its agreement names it.
+/// The model of a record as its agreement and the buyer's order name it.
 #[derive(Clone, Debug, Serialize)]
 pub(super) struct ModelName {
-    id: String,
+    pub(super) id: String,
     version: String,
+    /// What its offer was called when the record was sold; none for an offer without a name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) title: Option<String>,
 }
 
 /// A record with its model and what the member can do with it.
@@ -434,6 +441,43 @@ enum Elements {
 }
 
 impl Elements {
+    /// Every record that belongs to a model, with the order it was sold in or the agreement it stands for.
+    fn name_models(&mut self, names: &SoldNames) {
+        fn each<T>(
+            rows: &mut [Row<T>],
+            names: &SoldNames,
+            sold_in: impl Fn(&T) -> Option<&String>,
+        ) {
+            for row in rows {
+                if let (Some(model), Some(sold_in)) = (&mut row.model, sold_in(&row.record)) {
+                    model.title = names.name(sold_in, &model.id).map(ToString::to_string);
+                }
+            }
+        }
+        match self {
+            Self::Rentals(rows) => each(rows, names, |r| Some(&r.order_id)),
+            Self::Entitlements(rows) => each(rows, names, |r| Some(&r.order_id)),
+            Self::Reservations(rows) => each(rows, names, |r| r.order_id.as_ref()),
+            Self::Pools(_) => {}
+            Self::Usage(rows) => each(rows, names, |r| Some(&r.subscription_id)),
+            Self::Splits(rows) => each(rows, names, |r| Some(&r.order_id)),
+            Self::Agreements(rows) => each(rows, names, |r| {
+                Some(r.order_id.as_ref().unwrap_or(&r.agreement_id))
+            }),
+        }
+    }
+
+    /// The agreements on the page that no order stands for.
+    fn agreements_by_hand(&self) -> Vec<String> {
+        let Self::Agreements(rows) = self else {
+            return Vec::new();
+        };
+        rows.iter()
+            .filter(|row| row.record.order_id.is_none())
+            .map(|row| row.record.agreement_id.clone())
+            .collect()
+    }
+
     /// The orders the page names. A meter without an order names its subscription, which is no order then.
     fn orders(&self) -> Vec<String> {
         let mut orders: Vec<String> = match self {
@@ -550,13 +594,13 @@ async fn read(
     kind: Kind,
     filter: &RecordFilter,
     active: &ActiveModels,
-    h: &RequestContext,
+    (h, reader): (&RequestContext, Reader<'_>),
 ) -> Result<RecordListing> {
     let may = member(h);
     let may: offers::Member<'_> = &may;
     let (mut withheld, mut payout_provider, mut create) = (Vec::new(), None, Vec::new());
     let now = economic_time::seconds(&mut *conn, tenant).await?;
-    let (elements, total, next_cursor) = match kind {
+    let (mut elements, total, next_cursor) = match kind {
         Kind::Rentals => {
             let page = orders::rentals(&mut *conn, tenant, filter).await?;
             let model = |r: &orders::RentalRecord| active.model_name(r.model_lock.as_deref());
@@ -609,8 +653,14 @@ async fn read(
             (Elements::Agreements(list), total, next)
         }
     };
+    let orders = elements.orders();
+    let names = SoldNames::of_orders(&mut *conn, tenant, &orders)
+        .await?
+        .with_agreements(&mut *conn, tenant, &elements.agreements_by_hand(), reader)
+        .await?;
+    elements.name_models(&names);
     Ok(RecordListing {
-        order_numbers: order_numbers(conn, tenant, &elements.orders()).await?,
+        order_numbers: order_numbers(conn, tenant, &orders).await?,
         kind: kind.name(),
         model: None,
         includes_unassigned: false,
@@ -647,7 +697,11 @@ pub(super) async fn list_records(
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let now = economic_time::now(&mut *tx, tenant).await?;
     let filter = query.filter(kind, &active, now)?;
-    let mut listing = read(&mut tx, tenant, kind, &filter, &active, h).await?;
+    let reader = Reader {
+        locale: header(h, "x-commerce-locale").unwrap_or_default(),
+        main: &settings.main_locale,
+    };
+    let mut listing = read(&mut tx, tenant, kind, &filter, &active, (h, reader)).await?;
     tx.commit().await?;
     listing.model.clone_from(&query.model);
     listing.includes_unassigned = filter

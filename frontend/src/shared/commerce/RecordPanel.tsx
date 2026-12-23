@@ -48,7 +48,7 @@ export function recordRows(
 ): RecordListRow[] {
   const version = (model: RecordModel) =>
     model
-      ? `${models.find((m) => m.id === model.id)?.title || model.id} ${model.version}`
+      ? `${model.title || models.find((m) => m.id === model.id)?.title || model.id} ${model.version}`
       : undefined;
   const order = (id: string) => ({
     orderId: id,
