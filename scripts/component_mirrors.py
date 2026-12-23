@@ -43,9 +43,11 @@ TARGET = ROOT / 'target/mirror-build'
 RELEASE = ROOT / 'components.release.json'
 IGNORED = {'target', 'node_modules', '__pycache__', '.git'}
 INCLUDE = re.compile(r'include(?:_str|_bytes)?!\s*\(\s*"([^"]+)"')
+WIT = re.compile(r'bindgen!\(\{[^}]*?\bpath:\s*"([^"]+)"')
+HOOK_TOOLCHAIN = ROOT / 'components/apps/src/domain/hook_toolchain.json'
 # Files a test reads at run time from outside its crate (through CARGO_MANIFEST_DIR), which
 # no include! names. Each entry is a monorepo path copied into the mirror unchanged.
-RUNTIME_DATA = {'veyndo-app-platform': ['extensions/apps/assistant-examples']}
+RUNTIME_DATA = {'veyndo-app-platform': ['extensions/apps/assistant-examples', *json.loads(HOOK_TOOLCHAIN.read_text())['files']]}
 # Components without a crate of their own are not mirrored; the reason is part of the report.
 NOT_MIRRORED = {
     'host': 'the server binary itself (src/); it composes the components and is released as the Veyndo image',
@@ -121,7 +123,7 @@ def crate_files(crate):
 
 
 def outside_files(crates):
-    """Files the crates name outside themselves: include!/include_str!/include_bytes!, license-file, readme."""
+    """Files the crates name outside themselves: include!/include_str!/include_bytes!, bindgen!, license-file, readme."""
     inside = lambda path: any(path == c or path.startswith(c + '/') for c in crates)
     extra = set()
     for crate in crates:
@@ -134,6 +136,9 @@ def outside_files(crates):
                 text = (ROOT / file).read_text()
                 for target in INCLUDE.findall(text):
                     extra.add(rel((ROOT / file).parent / target))
+                # A WIT world is named from the folder of the crate, not from the source file.
+                for target in WIT.findall(text):
+                    extra.add(rel((ROOT / crate / target).resolve()))
         for path in RUNTIME_DATA.get(crate_name(crate), []):
             extra.add(path)
     return sorted(p for p in extra if not inside(p))

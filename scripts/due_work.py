@@ -11,13 +11,14 @@ import time
 import uuid
 
 import agreed_terms as base
-from agreed_terms import SUFFIX, check, metered_line, metered_plan, request, sql
+from agreed_terms import SUFFIX, check, metered_plan, request, sql
 from owed_flows import items, move, owed, publish
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 from testing.late_service import late_service
+from testing.published_sale import COMMERCE
 from testing.runtime import ROOT, artifact_path, serve, stop
-from testing.usage_agreement import COMMERCE, bind, publish_tariff
+from testing.usage_agreement import bind, publish_tariff
 
 WORKER = 'shop:worker'
 TARIFF = {'unit': 'reading', 'baseMinor': 2900, 'includedUnits': 1000, 'minorPerUnit': 2}
@@ -297,9 +298,8 @@ def verify_owed_only(shop):
     parts = [{'id': 'physical-goods', 'version': '1.0.0', 'products': {'goods-delivery': goods}},
              {'id': 'usage-billing', 'version': '1.0.0', 'products': {'usage-meter': meter}, 'tariffs': {'usage-meter': TARIFF},
               'billingPeriods': {'usage-meter': 'day'}}]
-    publish(shop, 'device', parts, [{'kind': 'depends_on', 'from': 'physical-goods', 'to': 'usage-billing'}])
-    device = items(shop, 'device', goods, meter)[0]
-    order = shop.buy([device, metered_line(shop, meter, 'device')], 'device')['id']
+    device = publish(shop, 'device', parts, [{'kind': 'depends_on', 'from': 'physical-goods', 'to': 'usage-billing'}])
+    order = shop.buy(items(shop, device), 'device')['id']
     agreement = kernel_id(shop, order)
     assert owed(shop, order)['usage-billing:usage-meter'] == 'pending', owed(shop, order)
     owe(shop, order, 3)
