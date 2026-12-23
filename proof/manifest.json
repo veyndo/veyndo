@@ -13519,8 +13519,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e245739a660d323cb99e1dac3ded075f34a82720d5a49a001a7bb931821f897d",
-      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
+      "sha256": "dc029ac1d6e09fc53662b612a15bf3c982178128b5a808dc3de76094a1aaec74",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, whose screen reads the names again each time it opens, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

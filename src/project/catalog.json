@@ -712,7 +712,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "5e50ee8261ad72f5094059b1e63724aafbb8339e0528c2dbc4743b3feaccebb0",
+    "sourceHash": "c9ab75f0f0f45182d5b1b3eab15ddc00a43773523a50b4c4326c5ee6429da1c2",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
