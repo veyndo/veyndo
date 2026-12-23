@@ -1,4 +1,5 @@
 /** Actor-private server autosaves serialize writes and preserve optimistic revisions across app switches. */
+import { requestScope } from "../../../../../frontend/src/admin/shell/requests";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -30,6 +31,9 @@ export function useDraftStorage(
     snapshots = useRef(new Map<string, string>()),
     writing = useRef<number | null>(null);
   const stored = useRead<{ drafts: Draft[] }>(request, "/api/developer/drafts");
+  // The drafts belong to a tenant. Another interface language only brings a new
+  // request function and keeps their answer, so it must not end the autosave.
+  const scope = requestScope(request);
   useEffect(() => {
     ++generation.current;
     revisions.current.clear();
@@ -39,7 +43,7 @@ export function useDraftStorage(
     return () => {
       generation.current++;
     };
-  }, [request]);
+  }, [scope]);
   // Each answer records revisions and snapshots; the newest draft is restored
   // unless the person already edited.
   useEffect(() => {
