@@ -32,31 +32,52 @@ pub(super) fn state(definition: &mut ModelDefinition, relations: &[ModelRelation
     Ok(())
 }
 
+/// Which part waits for which, as the beginnings of the names of their lines. A part can be a composition itself; its own
+/// order holds inside of it.
+fn order(
+    parts: Option<&Value>,
+    stated: Option<&Value>,
+    within: &str,
+    found: &mut Vec<(String, String)>,
+) -> Result<()> {
+    if let Some(stated) = stated {
+        let relations = serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))?;
+        let graph = checked(parts, relations)?;
+        let ordered = (graph.relations.iter()).filter(|one| one.kind == RelationKind::DependsOn);
+        found.extend(ordered.map(|one| {
+            let lines = |part: &str| format!("{within}{part}:");
+            (lines(&one.from), lines(&one.to))
+        }));
+    }
+    for (name, part) in parts.and_then(Value::as_object).into_iter().flatten() {
+        let own = |value: &str| part.get("parameters")?.get(value);
+        if own(PARTS).is_some() {
+            let within = format!("{within}{name}:");
+            order(own(PARTS), own(RELATIONS), &within, found)?;
+        }
+    }
+    Ok(())
+}
+
 /// The edges between the obligations of a composed model: a part that depends on another one waits for every line of it.
 pub(super) fn edges(
     parameters: &BTreeMap<String, Value>,
     obligations: &[ObligationNode],
 ) -> Result<Vec<ObligationEdge>> {
-    let Some(stated) = parameters.get(RELATIONS) else {
-        return Ok(Vec::new());
-    };
-    let relations = serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))?;
-    let graph = checked(parameters.get(PARTS), relations)?;
-    let lines = |part: &str| {
-        let prefix = format!("{part}:");
+    let mut ordered = Vec::new();
+    let (parts, stated) = (parameters.get(PARTS), parameters.get(RELATIONS));
+    order(parts, stated, "", &mut ordered)?;
+    let lines = |of: &str| {
+        let of = of.to_owned();
         obligations
             .iter()
             .map(|node| &node.node_key)
-            .filter(move |key| key.starts_with(&prefix))
+            .filter(move |key| key.starts_with(&of))
     };
     let mut edges = BTreeMap::new();
-    for relation in graph
-        .relations
-        .iter()
-        .filter(|relation| relation.kind == RelationKind::DependsOn)
-    {
-        for first in lines(&relation.from) {
-            for then in lines(&relation.to) {
+    for (from, to) in &ordered {
+        for first in lines(from) {
+            for then in lines(to) {
                 edges.insert(
                     (first, then),
                     ObligationEdge {
@@ -122,19 +143,15 @@ fn checked(parts: Option<&Value>, relations: Vec<ModelRelation>) -> Result<Relat
     Ok(graph)
 }
 
-/// Refuse a definition whose own relations cannot be published. A model without relations passes.
+/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
 pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
     let value = |name: &str| {
         let default = || definition.parameters.get(name)?.default.as_ref();
         definition.values.get(name).or_else(default)
     };
-    match (value(PARTS), value(RELATIONS)) {
-        (Some(parts), Some(stated)) => {
-            let relations =
-                serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))?;
-            checked(Some(parts), relations).map(drop)
-        }
-        _ => Ok(()),
+    match value(PARTS) {
+        Some(parts) => order(Some(parts), value(RELATIONS), "", &mut Vec::new()),
+        None => Ok(()),
     }
 }
 
@@ -279,6 +296,38 @@ mod tests {
                 ("goods:b".into(), "lesson:one".into())
             ]
         );
+    }
+
+    #[test]
+    fn the_order_of_a_composition_holds_where_it_is_a_part_of_another_one() {
+        let mut inner = definition();
+        let stated = |kind: &str| json!({"kind": kind, "from": "goods", "to": "lesson"});
+        state(&mut inner, &relations(json!([stated("depends_on")]))).unwrap();
+        let mut outer = definition();
+        let part = |inner: &ModelDefinition| json!({"day": {"version": "1.0.0", "parameters": inner.values}, "usage": {}});
+        outer.values.insert(PARTS.into(), part(&inner));
+        let nodes = ["day:goods:a", "day:lesson:one", "usage:meter", "goods:a"].map(node);
+        let order = |outer: &ModelDefinition| -> Vec<(String, String)> {
+            let edges = edges(&outer.values, &nodes).unwrap().into_iter();
+            edges.map(|edge| (edge.from_node, edge.to_node)).collect()
+        };
+        let own = ("day:goods:a".to_string(), "day:lesson:one".to_string());
+        assert_eq!(order(&outer), std::slice::from_ref(&own));
+        // The order of the parts applies to every line of the composition beside its own order.
+        let after = json!([{"kind": "depends_on", "from": "day", "to": "usage"}]);
+        state(&mut outer, &relations(after)).unwrap();
+        let usage = |first: &str| (first.to_string(), "usage:meter".to_string());
+        assert_eq!(
+            order(&outer),
+            [own, usage("day:goods:a"), usage("day:lesson:one")]
+        );
+        // A part with a contradiction from an earlier release cannot be used in a new model.
+        let both = json!([stated("depends_on"), stated("parallel")]);
+        inner.values.insert(RELATIONS.into(), both);
+        outer.values.insert(PARTS.into(), part(&inner));
+        let refused = admit_definition(&outer).unwrap_err().1;
+        assert!(refused.contains("(goods, lesson)"), "{refused}");
+        assert!(edges(&outer.values, &nodes).is_err());
     }
 
     #[test]

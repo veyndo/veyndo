@@ -105,6 +105,7 @@ def relations(shop):
     assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
     check('Goods that arrive before the payment give no access; the payment does')
     in_a_row(shop, parts[1])
+    within_another(shop, parts)
 
 
 PARALLEL, STARTS_AFTER = 'parallel', 'depends_on'
@@ -373,6 +374,16 @@ def in_a_row(shop, access):
     rights = request(f'{COMMERCE}records/entitlements?order={order}', headers=shop.auth)['elements']
     assert [row['state'] for row in rights] == ['active', 'active'], rights
     check('Confirming a service starts the access after it and the access after that one')
+
+
+def within_another(shop, parts):
+    """The order a composition states holds as well where it is a part of another composition."""
+    lines = {f"{one['id']}:{line}": product for one in parts for line, product in one['products'].items()}
+    evening = [{'id': 'school', 'version': '1.0.0', 'products': lines}, part(SERVICE, shop.product(60.0))]
+    order = shop.buy(items(shop, publish(shop, 'evening', evening, [])), 'evening')['id']
+    assert owed(shop, order) == {'school:physical-goods:goods-delivery': 'ready', 'school:digital-access:digital-unlock': 'pending',
+                                 'services:service-milestone': 'ready'}, owed(shop, order)
+    check('A composition keeps its own order where it is a part of another one')
 
 
 def step(node, action, config, following=None):
