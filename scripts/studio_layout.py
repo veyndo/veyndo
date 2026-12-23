@@ -2,21 +2,25 @@
 """Studio at desk and phone width in the browser: what belongs to one row shares a line, what stands below something else keeps a distance, and nothing is cut off.
 
 One installation of its own (`testing/installation.py`) holds a shop with variants, an order, an import with a refused row, a branching
-flow, a campaign, supplier links, two channels, a register and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
+flow, a campaign, supplier links, two channels, a register, the Email app and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
 measures them. Pictures stay in `artifacts/studio-layout/`.
 """
+import base64
+import contextlib
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
 
+from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.https_front import HttpsFront
-from testing.installation import Installation
-from testing.runtime import ROOT, artifact_path, browser_driver
+from testing.installation import Installation, until
+from testing.runtime import ROOT, artifact_path, browser_driver, free_port, stop
 
 MARK = uuid.uuid4().hex[:8]
 
@@ -95,13 +99,56 @@ def supplier_link(shop, scarf):
     shop.req('/api/merchant/commerce', settings, headers=shop.owner, method='PUT')
 
 
+@contextlib.contextmanager
+def app_service(host):
+    """The service behind the bundled apps, with keys of its own; the server learns its address when it starts again."""
+    port, token = free_port(), secrets.token_hex(32)
+    address = f'http://127.0.0.1:{port}'
+    with artifact_path('layout-connectors.log').open('w') as log:
+        service = subprocess.Popen([ROOT / 'target/debug/connectors'], cwd=ROOT, stdout=log, stderr=log, env={
+            **host.env, 'CONNECTOR_DATABASE_URL': host.url('connector'), 'DB_RLS_REQUIRED': 'true', 'CONNECTOR_PORT': str(port),
+            'CONNECTOR_GATEWAY_TOKEN': token, 'CONNECTOR_SECRET_KEY': base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()})
+        try:
+            host.env.update(CONNECTOR_SERVICE_URL=address, APP_SERVICE_PRIVATE_ORIGINS=address, CONNECTOR_GATEWAY_TOKEN=token)
+            host.stop()
+            host.start()
+            yield
+        finally:
+            stop(service)
+
+
+def mails(host, shop):
+    """The Email app, installed and never enabled: its page shows every field and sends nothing."""
+    shop.req('/api/apps', consent({'builtIn': 'email'}), headers=shop.owner)
+    until('the Email app answers', lambda: host.send('/api/apps/email/actions/status', {}, shop.owner)[0] == 200)
+
+
 def colleague(shop, password):
     invited = shop.req('/api/workspace/invitations', {'email': f'colleague-{MARK}@example.test', 'role': 'viewer'}, headers=shop.owner)
     shop.req('/api/auth/accept', {'name': 'Second Person', 'password': password, 'invitationToken': invited['token']})
 
 
+def measure(host, front, folder):
+    password, email = 'Synthetic-layout-' + uuid.uuid4().hex, f'layout-{MARK}@example.test'
+    shop = Shop(host.call, f'layout-{MARK}', host.call('/api/auth/register', {
+        'workspaceId': f'layout-{MARK}', 'workspaceName': 'Measured shop', 'name': 'First Person', 'email': email, 'password': password}))
+    goods = catalogue(shop)
+    order = shop.order([{'referencedId': goods['camel'], 'quantity': 1}, {'referencedId': goods['scarf'], 'quantity': 12}], 'measured-order')
+    refused_import(shop, goods['shelf'])
+    automation(shop)
+    supplier_link(shop, goods['scarf'])
+    mails(host, shop)
+    colleague(shop, password)
+    node, module = browser_driver()
+    fixture = f'{folder}/fixture.json'
+    with open(os.open(fixture, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as handle:
+        json.dump({'base': front.origin, 'shop': shop.id, 'email': email, 'password': password, 'order': order, **goods}, handle)
+    subprocess.run([node, str(ROOT / 'scripts/testing/studio_layout.mjs'), *sys.argv[1:]], cwd=ROOT, check=True, timeout=600,
+                   env={**os.environ, 'BROWSER_MODULE': module, 'LAYOUT_FIXTURE': fixture,
+                        'LAYOUT_ARTIFACTS': str(artifact_path('studio-layout/.keep').parent)})
+
+
 def main():
-    password = 'Synthetic-layout-' + uuid.uuid4().hex
     with tempfile.TemporaryDirectory() as folder:
         front = HttpsFront(folder)
         host = Installation('layout', '55' * 32, COMMERCE_PUBLIC_ORIGIN=front.origin)
@@ -109,22 +156,8 @@ def main():
         front.address = (address[0], int(address[1]))
         try:
             host.install()
-            email = f'layout-{MARK}@example.test'
-            shop = Shop(host.call, f'layout-{MARK}', host.call('/api/auth/register', {
-                'workspaceId': f'layout-{MARK}', 'workspaceName': 'Measured shop', 'name': 'First Person', 'email': email, 'password': password}))
-            goods = catalogue(shop)
-            order = shop.order([{'referencedId': goods['camel'], 'quantity': 1}, {'referencedId': goods['scarf'], 'quantity': 12}], 'measured-order')
-            refused_import(shop, goods['shelf'])
-            automation(shop)
-            supplier_link(shop, goods['scarf'])
-            colleague(shop, password)
-            node, module = browser_driver()
-            fixture = f'{folder}/fixture.json'
-            with open(os.open(fixture, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as handle:
-                json.dump({'base': front.origin, 'shop': shop.id, 'email': email, 'password': password, 'order': order, **goods}, handle)
-            subprocess.run([node, str(ROOT / 'scripts/testing/studio_layout.mjs'), *sys.argv[1:]], cwd=ROOT, check=True, timeout=600,
-                           env={**os.environ, 'BROWSER_MODULE': module, 'LAYOUT_FIXTURE': fixture,
-                                'LAYOUT_ARTIFACTS': str(artifact_path('studio-layout/.keep').parent)})
+            with app_service(host):
+                measure(host, front, folder)
         finally:
             host.remove()
             front.close()

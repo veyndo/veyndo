@@ -480,6 +480,19 @@ const checks = {
         );
     },
   },
+  email: {
+    area: "apps",
+    more: "&app=email",
+    run: async (page, size) => {
+      const options = page.locator(".email-notification-options label");
+      await options.first().waitFor();
+      if (size === SIZES.desk)
+        await fieldsShareLines("The sender", page.locator(".email-panel"), [
+          "Sender email",
+          "Sender name",
+        ]);
+    },
+  },
   team: {
     area: "users",
     run: async (page, size) => {
