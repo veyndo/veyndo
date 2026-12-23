@@ -813,13 +813,13 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "5cbf87da4db599d64b3803b7a39e9efbd2e033495b35c55dabfc3b835e661723",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "7036893e2a8b160c5868e7cdb1cca08baa95dda6543aa735544aadb3ae0f4c9d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
-      "sha256": "896dab087454a10d8334a1cba1afa306acf8a9fd2851438da20f813eefaf0d40",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "33cb80d8d9afb52c41908a20f29abc8f9b35e02eb42fd9c141752715d9db97f0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
@@ -878,8 +878,8 @@
     },
     "components/apps/src/domain/distribution.rs": {
       "status": "unproved",
-      "sha256": "b12aa3a6f0079bfc67d37510c1ccdc3dcdc15274e6456447ef2dc7d05f86dc8c",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+      "sha256": "7770a1d5b5f7b12107edacec3485eea4481ccd9638c50ede7a52d0493db8aeb5",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/domain/draft_document.rs": {
       "status": "unproved",
@@ -1013,8 +1013,8 @@
     },
     "components/apps/src/domain/package_contract.rs": {
       "status": "unproved",
-      "sha256": "66ffc4a631bced8d98ec51f21b55c7632e530fb1a38c899643bd8eb73522b5c7",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "b16a9a666503b05c800ca0d8ff19e58ffc06b83825a534ed6e8f40a8fba1746b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/domain/package_swap.rs": {
       "status": "unproved",
@@ -1243,8 +1243,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "76988af222fdd353dddfe58c364f79b8a09ae0fbcf9108e19877da5ff42ab78c",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "sha256": "e2bef9188070c6170d8a8e57d65c79a59dd3cb14b2553835862c3fe44694f68f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1333,8 +1333,8 @@
     },
     "components/apps/src/service/flow_apps.rs": {
       "status": "reviewed-binding",
-      "sha256": "6147ddf893147ce186da20e7be030420ddfdde6a1c224b7cf05863736215de0f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9f4040b0af97ea5ca1db5411fd9f00bc4cceee976bd4a15845efdd22a4b61395",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/service/frontend_bindings.rs": {
       "status": "unproved",
@@ -1348,8 +1348,8 @@
     },
     "components/apps/src/service/hook_builds.rs": {
       "status": "unproved",
-      "sha256": "202fc02d0b21c5a8e4034c0e31b88f63ecff0e879babf75d0ea4530de958454b",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "sha256": "db6e511a582699d55c02d595568df07f2843c5bd23494dd5d47d8dca7f689798",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/service/job_callbacks.rs": {
       "status": "reviewed-binding",
@@ -1533,8 +1533,8 @@
     },
     "components/apps/src/store/developer_jobs.rs": {
       "status": "unproved",
-      "sha256": "98795d4efd9e3ca04639995f3fdeda3e32f8294e8c21243fc9bb1b870aa116d6",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "aa75e83cd874ea05686fb4f963cae38cde15315a60e210c8bd702c93af71163c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/store/developer_modules.rs": {
       "status": "unproved",
@@ -1903,13 +1903,13 @@
     },
     "components/b2b/src/store/organization.rs": {
       "status": "unproved",
-      "sha256": "fabe203132dbac3c3d98f4714385cae37fc48a62a6252d1db400f7442a6bda9f",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "90caecbd7f8f36a75882bc37c37270aae16de89dfbabe85bbaf7ca63a65a65d0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
-      "sha256": "00df19e3298e19da935da65a5b9f1825a0612a94a3b74f488ae6e13be73290bd",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "64ca081ff74cad785d8a791bebf6c4b30b8ea8d5fe9b050c03639db448d27065",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
@@ -2268,8 +2268,8 @@
     },
     "components/catalog/src/store/feeds.rs": {
       "status": "unproved",
-      "sha256": "cc8cceb5bd1531f919c3e1aa5810e61281d03f5a49c851aee7cfcf8bb5cd43ef",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "bc1953214547fd32bf9f6b78312570cbaeb5795b308797e440769fec506f8769",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/catalog/src/store/imported_lines.rs": {
       "status": "unproved",
@@ -2288,8 +2288,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "de54b141ae50023756de23d3a185f735554922cb5568f7f71ad49ebfad58cc84",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "68cd043b60bb005b55abe3f8bd76efe1947dcf3efe5742009a9048dae0c76537",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -2473,8 +2473,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "31825965b8d5a05a688fe2120b007df62cb08910620bd30f5fdd43a6a0003f85",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "390efef108e053aba506e7f1b860c087ccfb3ac0b837b44f362b336584e39579",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
@@ -2558,8 +2558,8 @@
     },
     "components/checkout/src/ports/policy.rs": {
       "status": "unproved",
-      "sha256": "059f12dda7e85e4a9eeee0c91322ec4c7e9a8bf6908e078fe58a0bd6bafa1446",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "2b77a93bd70c60cc4211a231a46a02c8769fb1db6c87e9b2f3a7ce71401f91e2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
@@ -2568,8 +2568,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "7dd1edfe7b4e537b8e2b3fd5ddcdc451d98f9cc52d1890a745cbacca3ba2643a",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "2231337bfc70c7c4fd404be9bbddc6a26befb594884bbd124c1f888d911e50f1",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2578,8 +2578,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "5a8e7e380a307bb5e2c9dd54b4d0ad6ac18d758a9a9a0dab33416335a1c378f3",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "943a6ba165a96def66b22106a9917eff8f0d6002b0ac167e65785ef73d600fcf",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2598,8 +2598,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "aab89b069b324c1f076e9a59abf91260b7708d1f9b06772aa3df62f142e7dc15",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "e78c03489368e39877100ca5e82850a722ae5265c3ce7620013ac151c19af9c0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2608,8 +2608,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "cea6fdd31f14433b273686310844e6a1d4f005d37c941d17c93e4481c71a3ed1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e7fd23195ce6efbfe8ffcebcc94a705fe902fe4c8880ff452333c33d15d4800b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2643,8 +2643,8 @@
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
-      "sha256": "69231df250bd4649b2b87e6f848731b324fb90e7daab83c10b1704b3fcc09e3b",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "ca2deee5ee40cdc6786f9af0d86f609a49fb90c102688f7620edcd6ab5c70f7b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/store/cart_load.rs": {
       "status": "unproved",
@@ -2673,8 +2673,8 @@
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "f704fee2019e31d4dcb3fe5f208861efd9a6e7783029b5ca7c2356881aa3476e",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "feffa00b4c3574ea0fd1a5dddedc65bbffe0881da49ed091643a5b8c8c7833c2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2863,18 +2863,18 @@
     },
     "components/core/src/document_release/list.rs": {
       "status": "unproved",
-      "sha256": "c06e1203cc46d4f3aa415db8c5a8c2c60b914d457c2b0253ee8aa8620dab1157",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "8db072b4522c940e64b34ccdcda92b4826981bd8a4c36bab94c860527ae6e83d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/document_release/release_tests.rs": {
       "status": "unproved",
-      "sha256": "30a9aa8922df60e8c095a5a5a01798f57ce50e96172fd53f0304f0bc9bb24588",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "123d48154f97f4506644f8998401a55b743d331b0fad84e069fc4013c6d5a81c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/document_release.rs": {
       "status": "unproved",
-      "sha256": "be1f8733c9106abf6b969d89b4fa3568f72148bd0ef344215375999017a5b508",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "11123d0937546d0ba34419aba68c0567b214b1e40217430d786e9ef198a22b05",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/document_slot.rs": {
       "status": "unproved",
@@ -2913,8 +2913,8 @@
     },
     "components/core/src/localized.rs": {
       "status": "unproved",
-      "sha256": "2e075a23950d948bf48d1355935b0a50a275affa0f1cde8d0755be33306f5ad1",
-      "review": "delivery_split_admissible and carrier_booking_admissible bindings moved into components/shipping"
+      "sha256": "eeaac48cb3305ac83611410f04f0c30e860303bdaecc7a5b48cba29f2fe37953",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/model_contract/schema_tests.rs": {
       "status": "unproved",
@@ -3038,8 +3038,8 @@
     },
     "components/core/src/store/history_context.rs": {
       "status": "unproved",
-      "sha256": "87216e7595165d8e78c92f0b5898d4bc919a21b4ffb15963be0660be7ce3873f",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "92544d926a3b7fee4d65b0d9c360c1b1514bc2be6865c2662329ea47f99c4a30",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/store/idempotency.rs": {
       "status": "unproved",
@@ -3106,6 +3106,11 @@
       "sha256": "72e34b6bfadc1ad946bdd256a98433e6cb94b63fcd21587a1e66c0905c4bd702",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/core/src/store/purchase_limits.rs": {
+      "status": "unproved",
+      "sha256": "72febf3e90dce2925125fc956419baec23c79d303665f69c2da769ee1ce1d22f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "components/core/src/store/rate_limits.rs": {
       "status": "unproved",
       "sha256": "92fbf21048959d012f8c0c5d1ec445a156861853211fff23ebbf42cab595f375",
@@ -3138,8 +3143,8 @@
     },
     "components/core/src/store/shop_moves.rs": {
       "status": "unproved",
-      "sha256": "eaa307ad21e21d855a68ad68a96cfc1a5f71a55273c3b7e7f0bf9e2f2f354b71",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "8a9fc3fca650aba97c7e70e159b07fe8a6a8f50838f430165121a031e82fa2c6",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
@@ -3148,8 +3153,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "0cf126b4ec3578e1274cb5ac9cab2487d6f02ad03b873a3e61501ebf6aca8234",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c99907992434a49895ccf3e6afd614ea9ad1ee6d4022922328df2597aca0bb48",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -3158,8 +3163,8 @@
     },
     "components/core/src/value_traces.rs": {
       "status": "unproved",
-      "sha256": "1507e20faf1ea9166055d2702b067fd9e6163f458c7ad1eb1a32ba288a4a7b76",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "656fa2b9cf26a922247b5e0d61cae18f69b0ac21a99949d788110cce78b0475c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/work_signal.rs": {
       "status": "unproved",
@@ -3168,8 +3173,8 @@
     },
     "components/customers/src/domain/agent_links.rs": {
       "status": "unproved",
-      "sha256": "40adb425d8b0bf7588845341a69d53343f7b798cafec520f0cacf4a85d0a95a9",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "86f8743f13e946818aa1dff0ed5dfac74361414cb7483bc479083cf7b4d59df9",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/domain/profile.rs": {
       "status": "unproved",
@@ -3198,8 +3203,8 @@
     },
     "components/customers/src/http/agent_links.rs": {
       "status": "unproved",
-      "sha256": "9255faa0c39e505bb40e7547fde8dd4f128c05a434f67b4a420eedaba29799db",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d8b50581ad4b26713ec0b8031a3e6d707fe42bbe7d815da3e06180a77b3bc78f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/http/browser.rs": {
       "status": "unproved",
@@ -3243,8 +3248,8 @@
     },
     "components/customers/src/service/agent_links.rs": {
       "status": "unproved",
-      "sha256": "c19e9ff799c3cfed0aada0070c6a89e697f4fe939a3c7cca434f800d435575c9",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "7ec76b7e40ec284a4182bae031bba031cd4489b04a4c69a136de1f9d010aff76",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/service/directory.rs": {
       "status": "unproved",
@@ -3258,13 +3263,18 @@
     },
     "components/customers/src/service/sign_in.rs": {
       "status": "unproved",
-      "sha256": "6af5c91887bb30fcc228ef7f81c423059a82494a69f593c7cce51ccb9113c17b",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "7e469471ae67d5a467ef781c0d35b203e0170d4722b304037aff36559bf6e9af",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "components/customers/src/service/waiting_carts.rs": {
+      "status": "unproved",
+      "sha256": "7ad228c5751041ae20f6d564d8c57e9b6c99339fec5caa2ba81ad3b3b681ac04",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/service.rs": {
       "status": "unproved",
-      "sha256": "b1ef0dc918cb81d5d5307cfe4423324ea354b50b8dde707efa3a3ed24f0ffee2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "4969218f162db2d650bad43a5edea04b59925dafe8dc128eb0a19a934befcda9",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/store/accounts.rs": {
       "status": "unproved",
@@ -3283,8 +3293,8 @@
     },
     "components/customers/src/store/agent_links.rs": {
       "status": "unproved",
-      "sha256": "e305f2a784217e49b66da06a9eedd0eeebb6e09e165a08628e241bb3cda2fcba",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "cc34de6de36f07fdc3ac68d7be7adf85c52997cd2fc12d298d442689a825be93",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/customers/src/store/app_references.rs": {
       "status": "unproved",
@@ -3953,8 +3963,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "6edbff7d6b9a1b5d275575f717d3b90759de7f9979bd0a3ddc876465a5c07467",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "856c5e4c48dfad886010a7ebd8820b1253108dd12e36d774f9e6ff0d70f7b636",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3963,8 +3973,8 @@
     },
     "components/intelligence/src/service/agent_controls.rs": {
       "status": "reviewed-binding",
-      "sha256": "9c3101cc6fe6538ebfc816f0b307c85c78fbb41d12dc3d05bb3a8969bedf1309",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "24d5bc40dfe66e10aea377cf7af13e205cb70d2987dd52d0318f8d3e40f94327",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
@@ -4273,8 +4283,8 @@
     },
     "components/intelligence/src/service/supply_proposal.rs": {
       "status": "unproved",
-      "sha256": "b171fa5e952c2d5e0fbce4d5491628c6e83c5c6fe611f2b39a13d986ad5c98fa",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "409f58bb932ab039227cc4b5af269fc9c1d69c05d045d4d762f90d61acdee6c1",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
@@ -4753,8 +4763,8 @@
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "203dc5b7e409bd5f2a94b87e7801a0f77602b2ece292bdc932e7567cd86b7441",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "df8d8bb4314ca7cf697c2f19a9cd22f2307f20184493e11a86ca7bf859eaa389",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/marketing/src/service/coupons.rs": {
       "status": "unproved",
@@ -4833,8 +4843,8 @@
     },
     "components/marketing/src/store/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "a2f7345cc0813fd58f58460df9eb71d9708c837a655a6d1dd846c3304e51ad02",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "0908f6c43ef8ef8f30fcfe268af63e3a355e4be9e9f9b41d4afc50ab717ff5b1",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/marketing/src/store/customer_facts.rs": {
       "status": "unproved",
@@ -4953,8 +4963,8 @@
     },
     "components/marketing/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "f5a203cb9e20e877f8dafc6969174c13ebdfd3472288e1783582ba5922cf15b6",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0370bdec7ee782bc10f9b0b6bdfb9248f311fb3880d0fbff5d6bdbecd1253292",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/marketing/src/store.rs": {
       "status": "unproved",
@@ -5008,8 +5018,8 @@
     },
     "components/orders/src/domain/entitlements.rs": {
       "status": "unproved",
-      "sha256": "f28408f5afadc541cd56ff578b0e66376068ac3f82837a4bb27ff16c6c11e5fa",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "56115bd16ee6086a86cf494b45bc4ed5927726ce70651a9d80b6493bdb4eb1c2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
@@ -5063,13 +5073,13 @@
     },
     "components/orders/src/domain/order_transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "012df3eb14f4b32ac3af465ea03677c2d4abbca0538c6ed926f24d49c8f9a909",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "ef4f7b64acdec252dc091107deaa3abd69dd9b742ce461c1ab91c3485e3ff1fd",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "5639b8ff39e8703e83639eb7b41928e2aac86435a2be3713f0318fe8a778179f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1248c7b6a8d0fc7891807634c90a16fa5012d8d3189d3edb77445cd97dda37c3",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -5178,8 +5188,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "6f3c406d6abfcea8b7903645aaa343c96297044b43545b2f38c654520e57499b",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "8f77a99ac9ef7d43b4d7f3fa83d5a4ebf6827f27d2cad8f5788cad67ef9b1d6d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
@@ -5188,8 +5198,8 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "8088e30863300c66c977c8610de4723a09d232f797409ed057fce97f6cede2d6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "086a82231e84fddd113824b1201b80592070221b829f522dd7b827cf44b1d78e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5208,8 +5218,8 @@
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "20afbcce9eb98c0e2d866c70c7bc1e215c1d5313f57a1759f77dc61cb35f214e",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "629c2fb956fc37ad1a7ea6a8752ce6c6ec5c9e38667c55753b2be677132cb9e5",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
@@ -5300,6 +5310,11 @@
       "status": "unproved",
       "sha256": "07a3538114ad05bf7887b253a21255b979b541d5f0e1ccf7b927cf8177cb8216",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/orders/src/store/offer_names.rs": {
+      "status": "unproved",
+      "sha256": "395e2a62551a2f6c7ab08be67b1877896c0664d600c19206ec2c566ea1af532c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
@@ -5393,8 +5408,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "179992eb22e6e4211444cf5e511daff89c4fa27441393732c6bc5782767fa2e5",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "e2b55eb28c07ce074070a60350252939a56a773ba1ed6b8b6a49dea1405a982b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -5508,8 +5523,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "5bb43753ad2f42009eee91bf0da9abe430628d2cb77564c4053acda7c88927f1",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "58f2b4739e3fdfcc8b9ac6a818e090a16e0828fadd7d3a75409e9571b587f13d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5678,8 +5693,8 @@
     },
     "components/payments/src/service/risk.rs": {
       "status": "unproved",
-      "sha256": "eecd0c02b8a59fa7ab493ddbfa57c4bc5237e1b0a220989052f69f71ef45ed44",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "50f9bc34621fbd7be01a40ec6bf0f3a9e8f0e1a180f86e58d3914dc3955b98a5",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
@@ -5768,13 +5783,13 @@
     },
     "components/payments/src/store/kernel_ledger.rs": {
       "status": "unproved",
-      "sha256": "9f9ac7880710b9d8d8dfb5499b51b90e529970950e9c40fd6cebec54544b85a3",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "aab42c4a376149da108ca905120347afb76038ec875a06efdbf302e062bc2781",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "a3232c3e99cbcc691f617055c060fee8f9e5253d9abeb38613f49c245e71e4b7",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "dd1e271690dc4833bcd4cefc7a2f0f59be4dbcfc3310a0aed7f166a78313e5d9",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5828,8 +5843,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "6cb5ed5d57cd7ead4a3946ca0053016628b40065ccd91bc3f1ffa4fd6bdb4482",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "5ca9d05bd13a8ec911ef7c3acaa951a8bfeb06d71caa10f71605b86fddbc79d1",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -5888,8 +5903,8 @@
     },
     "components/pos/src/domain/input.rs": {
       "status": "unproved",
-      "sha256": "69ef24c1214560d628bef10ca4322b2d34d3e2078b7509bbc4cf7fc9374b123f",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "63e77a66b0d00abf989342468260c9bee3945b3b588bdc77c5e040472da9674b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/pos/src/domain/schema.rs": {
       "status": "unproved",
@@ -5928,8 +5943,8 @@
     },
     "components/pos/src/service/register.rs": {
       "status": "unproved",
-      "sha256": "48a1862509f742ac39b164b2aa5a8fa2933165c4e33c2409507797bc6d3e0c4a",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "ed462be3f4a21ceb05c4b436b2685f35aad2e74112cc51ede7f3dfc84afa85b4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/pos/src/service/settlement.rs": {
       "status": "reviewed-binding",
@@ -6288,8 +6303,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "15ca9fc77a4827a2109c632ab7d294c4eb2908ac0f90e0fee3ec16894ea0292b",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "f808811350f41a63601b47bbe4b62aa94fb803fa6baded99be29b5271eb2f94d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -6378,8 +6393,8 @@
     },
     "components/shop/src/http/operator_quotas.rs": {
       "status": "reviewed-binding",
-      "sha256": "969fd07d98f2398e9b7914abdc5c954d94977720bc917edfc6ecd52dc9b913c9",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "39f406436241970dcdf25fb0336f84ca46921d6cea2192aaaf1d6b3ed78bf09f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/shop/src/http/operator_rate_limits.rs": {
       "status": "unproved",
@@ -6488,8 +6503,8 @@
     },
     "components/shop/src/store/languages.rs": {
       "status": "unproved",
-      "sha256": "c40980193845f16b7e6f8591fb65bd9cca59159b2e86fe7a2c0df1b8d7d472a5",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "2b20dcfb2dfb6e732cd041cfd007fc0f94f9b83ebfe7dfa471bbbcab8abca1ec",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/shop/src/store/operator_control.rs": {
       "status": "unproved",
@@ -6663,8 +6678,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "5b1e72ffada9710b94bf8c66febe58f6a7068758666a4e2d7725d9fa17e9143b",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0c7f2c5e30c57eb6b9f1ea7235dc3f810e70505b7cc7b329276ca8d814505f38",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -6748,8 +6763,8 @@
     },
     "components/studio/src/http/saved_views.rs": {
       "status": "unproved",
-      "sha256": "6bbee047875f1b8d294bcee29f33a6ae541202664ee060f75f56252a2c81571c",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "3d8e3ea4bd311941c848c1052257e1a6dc3d543b7d3b8f01e9f2440f402775c0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/http/shop_health.rs": {
       "status": "unproved",
@@ -6778,8 +6793,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "f6a28567f94e85cc64c3f5b0512e6570dc9bc0f6ffa9b05ecb8832d7d87389c5",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "ca7fa7811ab20e6d0ca09d388b9e7aa6da7f7e6a3d93ade351553e4bf26fd094",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6788,8 +6803,8 @@
     },
     "components/studio/src/service/catalog_import.rs": {
       "status": "unproved",
-      "sha256": "db545af43862d51ed613878366562b1f777397cd632af8119e924721684c473b",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "2d9b7624efc424732e85eec6622c6c3d27be319cd3a283680a0fd5d7366d4b78",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
@@ -6898,8 +6913,8 @@
     },
     "components/studio/src/service/saved_views.rs": {
       "status": "unproved",
-      "sha256": "a1e701d402eb8e55fb6963a1183969563566ae8b240d65d7448a128026294cac",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "12e976bc7e71175ee57713eec69079e95e9d2ca7bf68712106d5dabbe17b6fca",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/saved_views_tests.rs": {
       "status": "unproved",
@@ -6908,8 +6923,8 @@
     },
     "components/studio/src/service/staging/clone.rs": {
       "status": "unproved",
-      "sha256": "e9654f202e0b4a77e70943a8075dce8a73b45f59f4ceffc018dc53a5857c479e",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "a41ab906b262b8546d337bc1fc14f84ffab14aeb71e9d04649ec61a75efefa27",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
@@ -6921,6 +6936,16 @@
       "sha256": "3e9fa0c9c3af629fd8bb66947d671295475d3a506d1a3f5e684c557fc6832fb6",
       "review": "Read the register row of a release in the system scope, after the shop's own manifest named it"
     },
+    "components/studio/src/service/staging/origins.rs": {
+      "status": "unproved",
+      "sha256": "a04899e170d11449c2c1ef7e2654e6d581fccef37aa9dab588aed2f3d3812155",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "components/studio/src/service/staging/package.rs": {
+      "status": "unproved",
+      "sha256": "cf4eaeb46f634d35e4fbb69ebffe4600f803ebb0cac9be1e2789eafa3232e861",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
       "sha256": "b212d9ef21315dd6fa12fed9461e69ad96498ee0c3fcd3b6bc9d3d392de278dd",
@@ -6928,18 +6953,18 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "d7ee2fd222f922080db4c33b3d93273c72a34f78f576b19a099ed94291965a86",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "4180eadc74a20c6f880404480ed4a1a398a09b20dae152e99f74b289f3f8fadd",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "081b7017281cb620fa0abed4504f0adb97f8cce3efab987ca8304c8f5b81db6a",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "26d0721b07f1428be27f65f5d15ad94a7f9c319820972cbb7765f38a749a34a8",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "0eb0207dfa84b38d56354b182cce110ef27d0ba70734763b09cb687e449b0d8d",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "cf2657d6b46c2c7ec1b9fd43ddbdd851c1c8b334a604e7bed457ea769df0dc60",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -6968,13 +6993,18 @@
     },
     "components/studio/src/store/bulk_exports.rs": {
       "status": "unproved",
-      "sha256": "b0ed41cac1acef74de1f1cef29e0f163784d9328dbe9f6abd129cbb0c50b8136",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "dec07633e553ecb2d7b483372020ca818c552020368bfa29dabe255cf70608df",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "components/studio/src/store/business_origins.rs": {
+      "status": "unproved",
+      "sha256": "f823261d3f4c6abe0f6b8854270ae67adfca980c7d3a78bb7ed22c5495e03234",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
-      "sha256": "4f3c8a2b40f8d11fbc7d0581d482ccd00fa372bc04378f583a7991014d36616c",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c0ca28b76abd2527736c4611fb8d22704df8663005a55dc6cd313d01fbf7e705",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/store/customer_directory.rs": {
       "status": "unproved",
@@ -6988,8 +7018,8 @@
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
-      "sha256": "1ff1e6332c0cba1acd1c73c939e089de918257a44175b6707179c8977cc8e645",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "cbcf8071019936e8da7d2977749147bcefc623ff4e74303e5742e66243db3960",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -7108,8 +7138,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "f1eab597a04b63df87e8ad5a6bb32019ad9f7765f25670d1ef139bc8c613e23f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "19c3af2ef09f2095f7f8e6a4b9de1f0f04f49c42bb947518ef3f60cf0d574cdd",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -7318,8 +7348,8 @@
     },
     "crates/host/src/action_space.rs": {
       "status": "unproved",
-      "sha256": "68ae879089f64b19047acc6189a21870079401b4b4fc83d9699db92905134336",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "b13c4fcccc6984fbe4caa419776007dd4b72c33c9764111fd0e5784573aa571e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/agent_surface.rs": {
       "status": "unproved",
@@ -7335,6 +7365,11 @@
       "status": "unproved",
       "sha256": "bdba1c54e7895ea91c5447d8a6e511e39ad957ba28135c871d8b161d664f89ab",
       "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+    },
+    "crates/host/src/business_package.rs": {
+      "status": "unproved",
+      "sha256": "cfafde2fc6e2d403a5ca6ce1a5a0f3d9cdbc8861b30406badcd4ac3a83d3ed6b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
@@ -7393,8 +7428,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "7646a811f78f909177317d1c22722b9c29639ffa4fe132ce5b20bc8a381613b1",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "ce1c27793e201412a28f5c571e73cf825654ba8bea591a5f3712b73b97bf0cc0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -7418,8 +7453,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "d24dae2922e592fd2a82514cca4ef40ddac4523ed512e9724d1b4efef701c092",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "3cf4e52ba7075a5868f3614061cb16d67464e92fcdeae96804bfb1d4ce42e7a2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -7538,8 +7573,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "e3ecce5f78640ca955953d703da184172970fea2a2596ff4188ef89da1c6b4c5",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "04bfe1f09e4159285e853fd3f89e4a0ca600c16e15b486b358f96f70f90cf2eb",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7558,8 +7593,8 @@
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
-      "sha256": "b37360a75f050dc49091c2a5245c104eb00002b911ef764a97a39cf588241c8d",
-      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
+      "sha256": "08b72d71d5a59c34014bc1639047f8362b067cfebdaf07be220b1bc71ed82119",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/references.rs": {
       "status": "unproved",
@@ -7593,8 +7628,8 @@
     },
     "crates/kernel/src/store/authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "35d968d808f904a2a2e249137a5cc19d85d45f6200abc4311247be9976399fee",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "a955b01c42bc6a41d9f667587acf37fae61ee354c2bf7aaf78e902a7ede35eff",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/deadlines.rs": {
       "status": "unproved",
@@ -7603,18 +7638,23 @@
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "0f0dbf544eb8cbcf3e6d54a0a95a54e0a55f52fecf262e35a101c84c97aff368",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "68f1033421b7de766353bd0c666a95800aec3e2ef48300146ea5cf0b8bdf9904",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
       "sha256": "8befd94a418560b950baebb1045216720d23da7e87ea2e0e393f8728b313155e",
       "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
     },
+    "crates/kernel/src/store/limits.rs": {
+      "status": "unproved",
+      "sha256": "a0bc222a62f89f7febb68286bf1257f18131910bc2b34da67d66fe4bcb952252",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "crates/kernel/src/store/mandates.rs": {
       "status": "unproved",
-      "sha256": "98bc66e7020af94dfbb274a354a39a5267669f89ee4d3f40865280547268e576",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "30b6fcade2e7ce67745235e168fe2757e89dadd89df665ad82b34785c9b122c9",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
@@ -7623,13 +7663,13 @@
     },
     "crates/kernel/src/store/offers.rs": {
       "status": "unproved",
-      "sha256": "1bf7a0ff9e29a31afb647546e64a43e4fb7ed6d7a166f06ef738116b2d2f97e2",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "6cf969ee727dfd0778ab075704b42a445c4edd50c0066c6577950834fc639f89",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "000cf3d0ab1cdf9207e8fa86f44acaed575899991c4506982ad026d6aa51bdb6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "2dbd8170ddfd44e9bd821be9a3f996bbddd845543268b249da428207c38f6aa2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/party_names.rs": {
       "status": "unproved",
@@ -7643,8 +7683,8 @@
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
-      "sha256": "d36f9ff776bab4b19d4a23aa44d09f0eca2cbf54bfd89c5a1347603ebf5a4541",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "c0bf155dae6caf581eff14c4a6e61432119cd5ed1d58191c95bf7558b1586e15",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/store/stock.rs": {
       "status": "unproved",
@@ -7658,8 +7698,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "ec95998094d973c84ea7785501885cabad68933efed390b09412268611d2866b",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "15f1026a0f2c376c03925ccbedf3a1ffa7869a30baff1d0cf06f88a0f9639c12",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7743,8 +7783,8 @@
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
-      "sha256": "ce17615dba963cdb0dcd12b6f4f8e5b247cd6a615db2ae15ec09b80936ac763e",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "53a6a9e0c2883fe570891dc7d606dddbc4905de1790eb193e39b0b7ea4a9d588",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/tests/pg_deadlines.rs": {
       "status": "unproved",
@@ -7753,13 +7793,13 @@
     },
     "crates/kernel/tests/pg_invariants.rs": {
       "status": "unproved",
-      "sha256": "b9ffd8865c45ee33f7e85ee9875888d4fad0a90c4f29120e52c8a82845369916",
-      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
+      "sha256": "a3d761a639202b5b8e44dff566bf372cd5a86efe6943067a998761c3dadaf51a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "40994fab035afadc00241937f0f34f8874efa4dd1427f9386a5438c87dfae040",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "46aa8087b98ccf3cd0e82d9a652696f6f8aba86c1049177486993170cd201d74",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
@@ -8583,8 +8623,8 @@
     },
     "extensions/apps/stripe/src/delegated.rs": {
       "status": "unproved",
-      "sha256": "1ef6739405c0686ff1b616ef87a71732f4692d0283e325ecdda57f847deae32e",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "09b00c69dddb8d61d50290b72ae89a2d5d2fd7a01c4d7493180dc0df40759db2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/disputes.rs": {
       "status": "unproved",
@@ -8593,13 +8633,13 @@
     },
     "extensions/apps/stripe/src/effects.rs": {
       "status": "unproved",
-      "sha256": "f0458044b171255cba173329d7af79dc20886b4b4835ac48d9ffec69a64425fc",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "385fd119e8fc4fa06a3b86e231ffe353dcfe5f37af4aff9367105d88536a27e8",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/failure.rs": {
       "status": "unproved",
-      "sha256": "af9781ae54f3f9f68a4117c2cd7ccf3deb9ad013bd51c17823c0ad1e05b7023a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "fb1898ccfbf6199b43043cd907e8568751534d75b2a8f5e0716bfdc0a1089baf",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/form.rs": {
       "status": "unproved",
@@ -8608,8 +8648,8 @@
     },
     "extensions/apps/stripe/src/intents.rs": {
       "status": "unproved",
-      "sha256": "e496b470378249b4f0d365fecd3fbd21154fab1cfeb02c6535b3415348ebeccb",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "e176a2e6cab018a19feaf78865af4ca56cb38609307ac4712270d1a825478ce8",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/lib.rs": {
       "status": "unproved",
@@ -8618,8 +8658,8 @@
     },
     "extensions/apps/stripe/src/methods.rs": {
       "status": "unproved",
-      "sha256": "7f38ef757989747121462292360db70471c748943a7703b3a6c61b1935787789",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "cec8c3b66b150256897a0db0d6780f492604ab34a650c8c2b2fa1a9cd0d2626c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/money.rs": {
       "status": "unproved",
@@ -8628,8 +8668,8 @@
     },
     "extensions/apps/stripe/src/onboarding.rs": {
       "status": "unproved",
-      "sha256": "4ce16151122b8d26d630e0b2dcb756a2bf17f18d52206fcd7d926324d1f47ff0",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "0b5b2adda9ee8de75084f5e84249a8757f5daa2a4e767fa3d86355d8aad9c802",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/operations.rs": {
       "status": "unproved",
@@ -8638,8 +8678,8 @@
     },
     "extensions/apps/stripe/src/receipts.rs": {
       "status": "unproved",
-      "sha256": "a754fd3eb9305fefc1b7ae25acf836bb7def0b71812c65aac5cae5e95406e559",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "608f464b1d862ab10d909e4ce68955552c7e7010b6e53863033cd3079483ad1a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/rpc.rs": {
       "status": "unproved",
@@ -8653,8 +8693,8 @@
     },
     "extensions/apps/stripe/src/terminal.rs": {
       "status": "unproved",
-      "sha256": "238eaa7fa95c37cee25f6fffd125f6af12662eb111890194c2c628be0679904a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "04398b1296db0e1a3ceeadd8f9e43337c26fd7ff598042329b0dd9d227403dc4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/stripe/src/test_mode.rs": {
       "status": "unproved",
@@ -9753,8 +9793,8 @@
     },
     "src/accounts/mod.rs": {
       "status": "unproved",
-      "sha256": "88116aa1550c4d35ccf25edef54de020337bad27b8858f9db5453fbab25b78ac",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "f460cd0de7fac75ffba6c1df3c403b7989b46b046ac8e471daaed2180ccc3b99",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/accounts/orders.rs": {
       "status": "unproved",
@@ -9768,8 +9808,8 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "68710bb8929c28da00f8c1921b7fe05ba07c8ef395cf1018b7b74536aa297e75",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "a85209cd05b19db7285a80144cb2ab96c285c4a183ab1ece80784681572e4dd1",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/acp/session.rs": {
       "status": "unproved",
@@ -9798,8 +9838,8 @@
     },
     "src/agent_gateway/mod.rs": {
       "status": "unproved",
-      "sha256": "06d110ac9c7a55f33b7bec1fd3bf361ceb89dd120e0c2ad3b5c81bcb76625c32",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "22e1989b0f2db22df83eac5a5527f5bea7ac1d588a562adfa9d353237c9ed3da",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/agent_gateway/oauth.rs": {
       "status": "unproved",
@@ -9808,8 +9848,8 @@
     },
     "src/agent_gateway/tools.rs": {
       "status": "unproved",
-      "sha256": "70265b9c3e70a0cba89ded03723d7098e2ce010f0b7f7033ea6f1bf4a421492e",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "25f8981f127ffde05ffe1d14a959460d0ac141fa39dfbdabcc9782b14dcbf210",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/agent_host.rs": {
       "status": "unproved",
@@ -9878,13 +9918,13 @@
     },
     "src/api_v1/mod.rs": {
       "status": "unproved",
-      "sha256": "50de5853277532605c6844eaa0a6c6e28586a5c83eab8c9b05f4e22e7eef5cb5",
-      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+      "sha256": "ff14cee1a7ec9c54091980e6c247c410ed4c823c82184129b0c26aebc158b28e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/api_v1/replay.rs": {
       "status": "unproved",
-      "sha256": "5f16fcaaed78ff261001efd03b0e067ca75b43a6df5fdb017a1c0255011e8141",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "a6a0c33ffc8ae02a4556f1ac8fd7803f5b173c23ac705dbacb0ba1988867f521",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/api_v1/request.rs": {
       "status": "unproved",
@@ -9893,8 +9933,8 @@
     },
     "src/api_v1/response.rs": {
       "status": "unproved",
-      "sha256": "403a3465128363cc6e4c3883291449bd52764a922a6f0cedff0d748b7e5128d1",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "e5f6ce3637c7148cdb58c4d3f6459ea545db98f7067f4bb1f5b00278f35cf118",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/api_v1/table.rs": {
       "status": "unproved",
@@ -10483,8 +10523,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "c817a371352c0de3290c7d36de8ec3e963879d97ef67976b34c0b9722f4cc473",
-      "review": "Agent review: the setup waits for a lock for a bounded time, tries the same migration, step, fence or grant again, grants new tables in the transaction of their migration and ends with one message; no reviewed rule of prices, amounts, stock or states changed"
+      "sha256": "478466aa635454563269e08a0c344e8393e67b9518f0d1e93ff757422a153701",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -10496,10 +10536,60 @@
       "sha256": "618d81197e9e80decdbccd0807b22800b4da95f75a88589aa3c5be80b647a838",
       "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
+    "src/business_packages/export.rs": {
+      "status": "unproved",
+      "sha256": "2b5914faebd53590cdb95caf072381e73a57edefc3316ef2d2b2e029714435da",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/import.rs": {
+      "status": "unproved",
+      "sha256": "f55cf314de8d5a723795189e34d097c7650e674a0a55470fb7e8b640dd079854",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/leaving.rs": {
+      "status": "unproved",
+      "sha256": "2b15e97d750b8de788e6280cd5bc4a16d447cf868a1a35231a8ff251dce1f985",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/mod.rs": {
+      "status": "unproved",
+      "sha256": "c87ed10b6eee8851b7d56b13fe2c964016469bbe2545ce22cbb5fcad67c65add",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/origin.rs": {
+      "status": "unproved",
+      "sha256": "1ea8edee9f56be0fefc4838f6fe46b44216495e01e0d55e95a1dd66b28dad6b2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/review.rs": {
+      "status": "unproved",
+      "sha256": "d781d6c69301eb0cb83adb6c8763ff72c86f699a17d9e76dabc3e4b43ed6f18d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/selection.rs": {
+      "status": "unproved",
+      "sha256": "c1e6e480b984d6b3c169162863a8a20cbc6de13b71c6c72570c9559cd25ac804",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/signing.rs": {
+      "status": "unproved",
+      "sha256": "45eb6e993561ee622317de7482557ff304de88c7165e0b40ca582c19b71ce866",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/tools.rs": {
+      "status": "unproved",
+      "sha256": "807dfa21b25792b4dc295c0c0571ba3430070ed9568de181476dfc5683b23ae8",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "src/business_packages/units.rs": {
+      "status": "unproved",
+      "sha256": "c68d83e0155cb915fcff3b7b6547805004210352f95d47df709456ab67c98cd4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "919aa7c7f88b26c7ff26abd3131c8afb3e437f06084cdad30be50ee0fef915da",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "cf95814810c647215fa0c26b89a4525610a5330e8f2b0020d1f5c8213a94d3ad",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -10508,18 +10598,18 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "8b3a73372cce37a455c4948ad6a0f706eb6ba3a826893784819618cdd29d773e",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "8d4b06fa1786cba1b418731a6c657bf573669203a2400bb52a79f16dd483917f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "c803de1f6d8bfe34f59c5b306dfdff7e653ab33603c5d98e99a76a444b6b58e9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "16be14417e58554072b6a0a73810449324d790a65478b4e70802a2bf3a82f171",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "865360dac9bd6b4edb2564ed3eccaf4722c168ec44555b09d99da72f5be81868",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "fbc0dad6cbbd1a58bbfc113392f68f3eb3f115ea4b13a7570451ce3cee433d1f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10538,8 +10628,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "fecba31989caab7fd92035045bff574e9ad11cd3cfff968e4e0857b8a9a188fc",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "979b604b2a03f4fa3537dde843c20ae1e66c580e04133b88c4c7a8f60402958a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -10553,8 +10643,8 @@
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
-      "sha256": "399ae508272367eef155b6f1261843357f0cf91b7ccb63de0bae198a929a814f",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "fb5cd455da3476071069bcb4670ae9f2f88c9f4e22c3cc97af3dadc99a9c93ba",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/cart_price.rs": {
       "status": "unproved",
@@ -10563,13 +10653,13 @@
     },
     "src/cart_routes.rs": {
       "status": "unproved",
-      "sha256": "afeda861b6483746e5ada5dc00b81e0d2b58a40177cdb9c6c980d6f1cc6d20d4",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "3fbeb72b35f5a62712c72be5667e0cc98fbd8bad781a065f20b9cfca2c401057",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/cart_storage.rs": {
       "status": "unproved",
-      "sha256": "e04832b0fcd6be5ed2914c61df3456a9001a506a5513e91ed9488f7331fc3657",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "bc0b60943e70888a63444c674177f2f8aefd2a6ff9cebfbbfe91bed6c9269462",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/catalog_model.rs": {
       "status": "unproved",
@@ -10883,8 +10973,8 @@
     },
     "src/currencies/jobs.rs": {
       "status": "unproved",
-      "sha256": "6b44c13cb91ee8d8a613128af5fc9b6b6c6546f8b8e6d0cda57d7121b04d0d81",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "5393431f02d511627d3c37d5e318418b1de0ce0f3606e97182ef23fd8d4d544f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/currencies/mod.rs": {
       "status": "unproved",
@@ -11203,8 +11293,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "de8a7203f2f65276e33bb583652e9ecfb63dd01978fad2ff9bd67901cbc13af1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c5f542e66bd9df5601e42ef9192e0199e8b1646f025e78c354cb7d51ba1288c5",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -11328,18 +11418,18 @@
     },
     "src/mcp/business_parts.rs": {
       "status": "unproved",
-      "sha256": "23441bff78d8ff82c8e39395485ef595742a6cf32980ef5f57bd729cfc0cabd5",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "afeefc57361ec7ff8880308203490a1dfec49095c7c571030fdebd9ec55ba606",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/mcp/business_views.rs": {
       "status": "unproved",
-      "sha256": "dd49a1ccbc54eac16608579fefb738bcc0c13930a11af64ca26b31fb8e8c39e6",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "c77d0a0233a643df4c2d8581c7c15d1d203918ff1eb4cf0c2bf0b99438fdcbf4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/mcp/business_views_tests.rs": {
       "status": "unproved",
-      "sha256": "8ffb2a9b6c6dea1bcf3974c391afe770a2801d73261449833b4a796aa2f6feb1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "fc0ec4ee86b8328f0af5fd6d66c55ca62d29d10f8c66cd31b811c1c3c4a150db",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
@@ -11358,8 +11448,8 @@
     },
     "src/mcp/record_views.rs": {
       "status": "unproved",
-      "sha256": "8b20180e29a01eac82eae8cca2ad0dd9f9ea78b256e91bc0f375df347f5e2044",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "9ff40239bc0c840f01ae9534d0c41c5facad580471851b4616ab6e1f580b9053",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
@@ -11383,8 +11473,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "9593307cc4ec451c1964ce313b205663be69149b8d8ad2ff73414eec5807f754",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1c01f0fa996e25f124a3e1ffb50a0d7ed3a1d3ce267571e89949272d51a14717",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11403,13 +11493,13 @@
     },
     "src/modular_commerce/buyer_records.rs": {
       "status": "unproved",
-      "sha256": "6e2dc277afe03d7ebdbd4754ed26a4bc071b62f9db1bba28cba408482398a16e",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "5ee4abddcbc80c8a4ff9ed252cc6f038b61cf147c9314d7c75f55db36095f62e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "d353c1ba4fa1d6f843f559ca6127081286003d3de6af9837be78e738b1268685",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "a72cb4d23f183bf033b9cf87b9bd507546de8029a1bcf570a06fcb0c4c4b0d60",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11423,8 +11513,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "a4c899f9cf0e5ba4fd6d06d08796e508996ec035112b856b566373eaf2ecf131",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "ff85d256e6db777005f287ce17fa4a29fe4747a9b5e281a23c6546bfa2f7d4db",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -11438,23 +11528,28 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "d71ac3617ba6b842f5003d33ff2d2520880efae9447d44739242d818eec65b7d",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "9f0c2500cbe5569e94e41917861015b3e3df5044f98c4f9c975375c3eca35de4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
-      "sha256": "187676ecca7723c25831d4b3337f9e2a5209dda1faa5e62b3e748ba01a7217fd",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "709f00781a585a2403020b1c67da26a1f5590c31a1236e02a5ebf8c3e1afb4df",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
       "sha256": "dd91aed87a12e988aecd61d8611e2a744c6a88876da9bea0b72140fff9ac0997",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
+    "src/modular_commerce/offer_texts.rs": {
+      "status": "unproved",
+      "sha256": "183164a47e0f6006153d02078579de84701770da1ad51b6173510dc02ca7e742",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
-      "sha256": "c4397425f62a002de917b0bb0ce79063bd50b8bd9f2a915a2ac3e979d5e71100",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "e46593090a22d127261d0c11457cfcc21390781a5a3f8238248fbf92bb6fe6bb",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -11468,8 +11563,8 @@
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
-      "sha256": "54671267b66c3b79e7d0d682044b8fd0af8eb3d39efd4cf593e08238943611c4",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "b9747e4f29a827503ed98f2e87fcaaea888dfb9311f04b2b12a3718f5d0c94e2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/plans_tests.rs": {
       "status": "unproved",
@@ -11478,23 +11573,23 @@
     },
     "src/modular_commerce/playable.rs": {
       "status": "unproved",
-      "sha256": "6797b0c0bd72da9018236ce9775aeba7b7ce4f5e78bf884997301ffb3909e7c8",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "8d5eaca0d3ac1e2fbed9fc01c7f93905e9f13e430f1d87718c2076ae312d818e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/published.rs": {
       "status": "unproved",
-      "sha256": "6feb797f6e7708cc68caf10b5f9897d50e1b6876806ae57445fe96eee6bc78fa",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "be71224a18ea6ca32640dda78ab35c283a185688cb4b1a9db6f0b4fea6794627",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/published_tests.rs": {
       "status": "unproved",
-      "sha256": "507c9bdc660f23cff602c6231aeb97f78395c3bd0b0ccf2fcfcf2f9429b670bc",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+      "sha256": "8e4ca21b4a8c5a51822e46a82abcd0781e762161f15ad44eb72cb4d6c9e0decc",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "f6b3aba3ba98e0a3bc5fa61af968e1300ebddf35d209b03ec760256ee1c1f5ff",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "4c5ec21d3e378a3ec02ca7c6c92ae6a09ea62509f09fce1acc309434fe0b78a2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11503,18 +11598,18 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "91df7396a35c65798550371e6c5c79307791e2ec39d5fc2f34be5e54a27dd000",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "b14d50eaf96b666327260454b783056b883a9a42c0af16b75154e3d3c746d768",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "25652f1ece7b5196290731ada9939633293091c07465f892e7a6c2e18e31ed67",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "734d87c77462dbdf7d3f5813d052738c8ed3bc8031681d09887666f0b9704a84",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0cb4d4603ea998bf5c9e1935eda69e82406d1daa562a0e6d1a35e2f5056bd669",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
@@ -11523,13 +11618,18 @@
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
-      "sha256": "2cdd3a318e868d2b51a3a477bf5e3d8b4bc366fc253c37409458d18c8d1dcf37",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "e69dd216bd5b3a514b90d0570b775ec7bb09890651cfa69151b3196044ca311e",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
       "sha256": "994c5ae056435052f56f333f2426c2a5b5f6d8495a13548437ba58c5cc985ec7",
       "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+    },
+    "src/modular_commerce/sold_names.rs": {
+      "status": "unproved",
+      "sha256": "d88629dd9db6ce703d94ebaea1c41f9ccb7ae4a5ff8b15c0a27ba9376bf05177",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce/view_sources.rs": {
       "status": "unproved",
@@ -11543,13 +11643,13 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "de11fadd0221bafb4b31728022b231982f6c842afe74a2b5f3cdc9e1ecb08ee1",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "88a635b784a9212c375c9970c6706d89e1db64db667156194d1dbbb284af9069",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "590a4a7eda689e42fe8571fb8dfbd0556c82648da7d80954e83009d244048b56",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "f7ac70bc1cd6a08b44eba22ab438fcbfa60a0436a7520505b004fc7f2723507a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11973,8 +12073,8 @@
     },
     "src/ports/apps.rs": {
       "status": "unproved",
-      "sha256": "0705d35e1007578913cc8eb0763921880f2d1ea8a3f53aec5dab7c71abdd0adc",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "80ff2ebddd233eebc7d2143ebbdfd36812773d9605ecd87790e637f42f4c030a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/b2b.rs": {
       "status": "unproved",
@@ -11993,8 +12093,8 @@
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
-      "sha256": "37c7e88a263ba81267d39a14ed4e7747c8274492712b1b17debf0e23b1845d5b",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "d941fa502e6124a3ebef69915482c8a07d271bff17d22874cb38cedd4937ab00",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -12003,8 +12103,8 @@
     },
     "src/ports/goals.rs": {
       "status": "unproved",
-      "sha256": "d440ac8ca38a27a6e8c3107bb845358548e7f56da28f64c4b2229790d8e5eb6b",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "0c2be5069b044adcf79b159a03cdf103f487aefa2a1381e7e6444f589fed2367",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -12038,8 +12138,8 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "87418f6483192770516082b47efdc803d96e4e226b30d28106f2bb37b679a59c",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "df1d32a809b5897f4768d74544be487613d6228f23d2a516351fbde7b27bfc88",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -12073,8 +12173,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "1c4d699ec24e9c759f8e7e945d677f29f20066a0ff1899f0579d7b232f5f939b",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "374cb17d00555a2196eba422387e8303f7bff81b6614e3b90c0d4220df93750a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -12093,8 +12193,8 @@
     },
     "src/ports/purchase_payments.rs": {
       "status": "unproved",
-      "sha256": "705e28a88fff3d4d399976ff9d4055c11d7891dc1f51bb49914c0abe79208f62",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "e8db2c89f10f6729c89c29f605c7c5a00344ff834f18679bf6902a498b285802",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ports/shipping.rs": {
       "status": "unproved",
@@ -12248,8 +12348,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "524ca72006304da0203f5a28cbc353004ac83caeee40f8ca96f448599754bc28",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "2995206a6f8f1c5a3f7bfc177f9135992953b963db2f7c37650bf84e260d8468",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -12276,20 +12376,25 @@
       "sha256": "2c7b2e410dd618dcfaff3b9ea17b085d975ce589c9e72958eae70b46c9583d23",
       "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
     },
+    "src/sharing/languages.rs": {
+      "status": "unproved",
+      "sha256": "a6acfd246f12ca86d7e27bea4fbde0e52f46829494406696dc16c7c83a3805c6",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "src/sharing/mod.rs": {
       "status": "unproved",
-      "sha256": "0b49b5070a28fca62a752f1baacdb0b1ae11d47050227169d30f47cb5da870a4",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "5b2f26a910d2804957e6cab7d22f35316b381ab5da5f5930b3a629e2ec39bc02",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/sharing/offers.rs": {
       "status": "unproved",
-      "sha256": "744bcd38556f7d5a73239bfab6df3a0586dd8b6576d5e7d484254fd2292bc856",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "0ef789ae142cc133971b0cc4511681cb2602fc2d4f67b21e50fe1ce1c8cf84cf",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/sharing/own_values.rs": {
       "status": "unproved",
-      "sha256": "745e6663d56f6dde67a8e0f0330a831ad08919ea2a96382bd7155573585a1b58",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "bc5df64b47cc7cfbc5c52853c3f7854bbaa35109b091719a5c951ebd0c0f5c41",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/sharing/search.rs": {
       "status": "unproved",
@@ -12298,13 +12403,13 @@
     },
     "src/sharing/sources.rs": {
       "status": "unproved",
-      "sha256": "6f34b6f60855e0aec3bd0bebd81d301de6d8855866ebd6a247a3efc4a1e435d6",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "e1e95f8ff90f563f653f2d872bd2fa696e3339ccc303c0978dbc3b48bb99d249",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/sharing/takeover.rs": {
       "status": "unproved",
-      "sha256": "d3b2681db64534955cd10e2b24c8891fcfc38f3b2806ee489b992b46b92164dc",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "d4217f7520a16be978a54d0bf5d1b6a057847c923828cb5bafed4adb6bf739bb",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/shop_domains/frontend_bindings.rs": {
       "status": "unproved",
@@ -12333,8 +12438,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "f142a9273bda867906042d0ef99d40baf8a28ca6e178f9703cbbe3317ef4f658",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "564dbc4b56cb21e4e28d9410cf712358428d877847c8b8e04d6024cbb2718a4c",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/store/kernel_events.rs": {
       "status": "unproved",
@@ -12468,8 +12573,8 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "bfa8c1c94dcb08ab54d2ceea15f946f446d8281601e109d890caa48de38471b4",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "da55c8dd8be160f8f1a52cb7382f88c96df5630206a07407ca429fdea956ab54",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
@@ -12501,10 +12606,15 @@
       "sha256": "2101901bd0fb7331a4c5916d58a32fbf43bc57fd0958e0e253f183e0ec9a646a",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/workers/jobs.rs": {
+      "status": "unproved",
+      "sha256": "919b17a6b13ec6d0837d2e331ff2d15329bdea8203f4cc8968cfb8f3e4441596",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "e03462f166577d6f6eeb53fc411f2f4cc12f03123196757e6f031ea3c30a63c6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1517e348abad1f26cfdf1190afe1f30bbb38d1b4f08b3a661bddf6294e1469a9",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     }
   },
   "inputs": {
@@ -12513,8 +12623,8 @@
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "Cargo.lock": {
-      "sha256": "62c2fd7142b9d2fc3efb7e7731c14a27c2b519f5615e14647856e8d6dae4be21",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "cfbd83b96de02b9629fa4b44dea646b55890a85d54e79e004984c9901bb9cacd",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "Cargo.toml": {
       "sha256": "abab45f5a399b1e099d905899929d9f144ebd7a4cc17caff34cdd48a1b0e4bd2",
@@ -12563,6 +12673,10 @@
     "components/b2b/migrations/0039-economic-defaults.sql": {
       "sha256": "6af5913fd4531afc6d44a05637aef4647cf9fd7defb988810bd40171fe1d1bee",
       "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+    },
+    "components/b2b/migrations/0046-unit-budgets.sql": {
+      "sha256": "877af686a5937e6e4600272dc9c42c1d8a269c5f975e01d645c84bacf25e2ed5",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/catalog/migrations/0001-baseline.sql": {
       "sha256": "7b1f1d7cf8a957082f7d8cb8e8ba868b437103f40a2b120e6f83345813cea786",
@@ -12696,6 +12810,10 @@
       "sha256": "81ed0956c60decd15f923b551621c197459e9f821b42212472042cda112dbbbc",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
+    "components/core/migrations/0046-purchase-limits.sql": {
+      "sha256": "b080fed06c33db08e35641778fb9ac83662addd8ef0b991e0672816dec4ad9d4",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -12711,6 +12829,10 @@
     "components/customers/migrations/0013-custom-fields.sql": {
       "sha256": "a10e9826dedb3625a433bec1b695d9701296fce13b93de38d63e4423c5a6ea6e",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
+    "components/customers/migrations/0046-agent-link-limits.sql": {
+      "sha256": "7d0150a4165bf555c7f36bdbae37636f5cc7da8a65f6ff77ace19f7057557acf",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -12944,9 +13066,17 @@
       "sha256": "8b11d63a92523670d61932c5ecd1b28855461bb6371868ae8759339b23be81bd",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
+    "components/studio/migrations/0042-import-attempts.sql": {
+      "sha256": "1fdc1db329e8d5a4afa7a6df8b505af0d602463ac5fbe7ac94503ddebf17ca7f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
+    "components/studio/migrations/0043-business-origins.sql": {
+      "sha256": "927b4368756ace27e71eddc88b81b7310797c0c9ebce3acd604b21f284f2642f",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+    },
     "components.json": {
-      "sha256": "d860349cd25e39bb23de63e02194302dfeb0df35c03419ece3fd86658fcf5ade",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "d56bf9bc720b54ecf848a0ebf09cbc1adacbcd2fd8dbb05368fab765d2795830",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -13149,8 +13279,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "9a9ac24af0178220708acd70fa05f319face324525099297b5d171121fb814e8",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "35bc5e3aa8bf52f93a4d4d0b35523aea6103133fcc20d1026e8d61834dd5956a",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13165,8 +13295,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "eed2ce8660139943df5cd4b179ae379b30750606016ea322ab2a50ce6300afc9",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "88d93694c8487d6e0e3a8c5886042b853250e26a25edbf22f20b1be90c0f5cc0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -13213,8 +13343,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "c344d07eb1f28c80fda038ebef7ddde5e41bfba3714061bc6d8cd55e9a021bc1",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "f0d24a3da6d345f77007bc50e8c43d70f75db60cf1969bfcb91728cab7ec8131",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13245,8 +13375,8 @@
       "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
     },
     "fixtures/document-release.json": {
-      "sha256": "ec266f87e1b4485ecd4f1f9d577ad087ba35a89763a99bbd06866e10fbea0512",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "93a5edcfb563e49109d07aeab85042cb8e51c7f7d1c81f555404b2780c889b8d",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "fixtures/fashion-artwork.json": {
       "sha256": "9e0f479d0ee6f6b55ebb22f61d5f5195e57d125becc25b2b8e255c24d7b9583e",
@@ -13305,8 +13435,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "60c653405ea7be8c49c7047006c1984d3ee9f72480fed0a1e17991b210c0dbd8",
-      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
+      "sha256": "c8ecbd0bf7b8ff64f383bb686e8786b80c91df175824f0373637f512b667dddd",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13389,8 +13519,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "5f9787f2a3396cbb5efd7eb880ddf73dcd4a64565a89da959d06ffeafcc456a6",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "a5db86b7395878f473ace9b14b178ca176d01507bdbdf428b5a7e18dc4e214ef",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
