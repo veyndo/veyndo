@@ -17,8 +17,10 @@ from testing.database import psql
 from testing.runtime import ROOT, artifact_path, free_port, serve, stop
 
 BINARY = str(ROOT / 'target/debug/veyndo')
-# Settings of the surrounding run that would make two installations one.
-FOREIGN = ('DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL', 'DATABASE_LISTENER_URL', 'DB_RLS_REQUIRED', 'DB_SCOPE_REQUIRED', 'DB_SCOPE_STAGED',
+# Settings of the surrounding run that would make two installations one, or send their visitors from loopback to a public address.
+# A suite that wants shops with an address of their own states SHOP_DOMAIN_SUFFIX itself.
+FOREIGN = ('SHOP_DOMAIN_SUFFIX', 'CANONICAL_DOMAIN', 'LEGACY_DOMAINS',
+           'DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL', 'DATABASE_LISTENER_URL', 'DB_RLS_REQUIRED', 'DB_SCOPE_REQUIRED', 'DB_SCOPE_STAGED',
            'MERCHANT_TOKEN', 'PAYPAL_ACCOUNTS', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'PLATFORM_ADMIN_EMAIL', 'PLATFORM_ADMIN_PASSWORD',
            'DB_SYSTEM_LOGIN', 'DB_TENANT_LOGIN', 'DB_RUNTIME_ROLE', 'DB_CONNECTOR_LOGIN', 'HOSTED_FRONTEND_ORIGIN', 'HOSTED_FRONTEND_KEY')
 
