@@ -36,4 +36,10 @@ export const appStudioErrors: Record<string, readonly string[]> = {
     "Aucun vérificateur de pages ne travaille pour cette boutique ; le programme n’a pas pu être construit. Demandez à l’exploitant de le lancer, puis réessayez.",
     "Ningún verificador de páginas trabaja para esta tienda, así que no se pudo compilar el programa. Pide al operador que lo inicie y vuelve a intentarlo.",
   ],
+  "temporarily_unavailable /commerceHooks/program/build": [
+    "The page verifier is still building this program. Build it again in a moment to get the result.",
+    "Der Seitenprüfer baut dieses Programm noch. Baue es gleich noch einmal, um das Ergebnis zu bekommen.",
+    "Le vérificateur de pages construit encore ce programme. Relancez la construction dans un instant pour obtenir le résultat.",
+    "El verificador de páginas aún está compilando este programa. Vuelve a compilarlo en un momento para obtener el resultado.",
+  ],
 };

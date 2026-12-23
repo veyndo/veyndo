@@ -1,6 +1,7 @@
 //! Builds of hook programs: the server only queues them, the signed runner compiles them in the locked container.
 //! A stored package may name a program only when its component is the measured result of exactly that program.
 use crate::domain::hook_program::{self, Problem};
+use crate::ports;
 use crate::store::developer_jobs::{self, Job, Kind};
 use serde::Serialize;
 use serde_json::json;
@@ -9,12 +10,16 @@ use std::time::Duration;
 use tokio::time::{Instant, sleep};
 use veyndo_app_model::commerce_hooks::{Contract, Program};
 use veyndo_core::{Error, Result, State, bad};
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 
-/// How long a caller waits for the container.
+/// How long a caller waits for the container once the runner took the program.
 const DEADLINE: Duration = Duration::from_secs(120);
-/// After this time without any runner the caller is told that none is working.
+/// A runner that is idle asks for work every few seconds. When none held any work for this long while the program
+/// waited, none is working.
 const UNCLAIMED: Duration = Duration::from_secs(30);
 const PAUSE: Duration = Duration::from_millis(400);
+/// How often a waiting caller looks whether the runner is busy with other work.
+const LOOK: Duration = Duration::from_secs(3);
 
 /// A build as its author sees it.
 #[derive(Clone, Serialize)]
@@ -72,17 +77,72 @@ pub async fn request(a: &State, t: &str, program: &Program, actor: &str) -> Resu
     Ok(HookBuild::of(&job))
 }
 
-/// Builds a program and waits for the measured result.
-pub async fn build(a: &State, t: &str, program: &Program, actor: &str) -> Result<HookBuild> {
-    let mut current = request(a, t, program, actor).await?;
-    let started = Instant::now();
-    while matches!(current.state.as_str(), "queued" | "running") {
-        let waited = started.elapsed();
-        if waited > DEADLINE || (current.state == "queued" && waited > UNCLAIMED) {
-            return Err(Error::unavailable_at(
+/// Whether a runner holds work of any shop right now. It does one piece at a time, so everything else waits for it.
+async fn runner_at_work(a: &State) -> Result<bool> {
+    scoped(Scope::System, async {
+        let mut tx = a.db.begin().await?;
+        let at_work = developer_jobs::in_hand(&mut tx).await?
+            || ports::directory()?.page_check_in_hand(&mut tx).await?;
+        tx.commit().await?;
+        Ok(at_work)
+    })
+    .await
+}
+
+/// How long the caller of an unfinished build has waited for a runner to show up, and for the one that took it.
+struct Patience {
+    /// The last moment a runner was seen at work, or the start of the wait.
+    seen: Instant,
+    taken: Option<Instant>,
+}
+
+impl Patience {
+    fn new(now: Instant) -> Self {
+        Patience {
+            seen: now,
+            taken: None,
+        }
+    }
+
+    /// A program the runner has taken is a runner at work.
+    fn note(&mut self, now: Instant, state: &str, at_work: bool) {
+        self.taken = (state == "running").then(|| self.taken.unwrap_or(now));
+        if at_work || self.taken.is_some() {
+            self.seen = now;
+        }
+    }
+
+    fn ended(&self, now: Instant) -> Option<Error> {
+        match self.taken {
+            Some(taken) if now.duration_since(taken) > DEADLINE => Some(Error::unavailable_at(
+                "/commerceHooks/program/build",
+                "The page verifier has the hook program and has not finished it yet; build again in a moment to get its result".into(),
+            )),
+            None if now.duration_since(self.seen) > UNCLAIMED => Some(Error::unavailable_at(
                 "/commerceHooks/program",
                 "No page verifier took the hook program; start the page verifier of this installation, or scripts/glass_qa_runner.py when it runs from source, and build again".into(),
-            ));
+            )),
+            _ => None,
+        }
+    }
+}
+
+/// Builds a program and waits for the measured result: in the queue as long as a runner is at work, and a limited time
+/// once it took the program.
+pub async fn build(a: &State, t: &str, program: &Program, actor: &str) -> Result<HookBuild> {
+    let mut current = request(a, t, program, actor).await?;
+    let mut patience = Patience::new(Instant::now());
+    let mut looked = Instant::now();
+    while matches!(current.state.as_str(), "queued" | "running") {
+        let look = current.state == "queued" && looked.elapsed() > LOOK;
+        let at_work = look && runner_at_work(a).await?;
+        let now = Instant::now();
+        if look {
+            looked = now;
+        }
+        patience.note(now, &current.state, at_work);
+        if let Some(reason) = patience.ended(now) {
+            return Err(reason);
         }
         sleep(PAUSE).await;
         let mut tx = a.db.begin().await?;
@@ -112,5 +172,44 @@ pub async fn admit(conn: &mut PgConnection, t: &str, hooks: Option<&Contract>) -
             "/commerceHooks/program",
             "The component is not the build of this program; build the program again".into(),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(start: Instant, seconds: u64) -> Instant {
+        start + Duration::from_secs(seconds)
+    }
+
+    #[test]
+    fn a_program_waits_as_long_as_a_runner_is_at_work() {
+        let start = Instant::now();
+        let mut patience = Patience::new(start);
+        for second in (0..600).step_by(3) {
+            patience.note(at(start, second), "queued", true);
+            assert!(patience.ended(at(start, second)).is_none(), "{second}");
+        }
+        patience.note(at(start, 620), "queued", false);
+        assert!(patience.ended(at(start, 620)).is_none());
+        patience.note(at(start, 630), "queued", false);
+        let none = patience.ended(at(start, 630)).unwrap();
+        assert!(none.1.starts_with("No page verifier took"), "{}", none.1);
+    }
+
+    #[test]
+    fn a_program_the_runner_took_has_its_own_time() {
+        let start = Instant::now();
+        let mut patience = Patience::new(start);
+        patience.note(at(start, 25), "queued", false);
+        patience.note(at(start, 200), "running", false);
+        patience.note(at(start, 319), "running", false);
+        assert!(patience.ended(at(start, 319)).is_none());
+        let slow = patience.ended(at(start, 321)).unwrap();
+        assert!(slow.1.starts_with("The page verifier has"), "{}", slow.1);
+        // A lease that ran out puts the program back into the queue; the runner was there until now.
+        patience.note(at(start, 322), "queued", false);
+        assert!(patience.ended(at(start, 322)).is_none());
     }
 }

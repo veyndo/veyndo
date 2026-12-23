@@ -155,6 +155,11 @@ pub trait Directory: Send + Sync {
         conn: &'a mut sqlx::PgConnection,
         environment: &'a str,
     ) -> veyndo_core::PortFuture<'a, ()>;
+    /// Whether the page verifier builds or measures a designed page of any shop; it does one piece of work at a time.
+    fn page_check_in_hand<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+    ) -> veyndo_core::PortFuture<'a, bool>;
 }
 
 static DIRECTORY: std::sync::OnceLock<Box<dyn Directory>> = std::sync::OnceLock::new();
