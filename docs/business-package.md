@@ -79,11 +79,11 @@ The files go into a [private sandbox](modular-business-models.md#release-a-model
 
 For an input the review suggests the value the shop has under the same name, if the caller has `automation.read`.
 
-The import repeats the `digest`, sends `"approve": true`, the ids of all approved `asks` and a value for every input. It is one transaction. If anything is missing, no row is written.
+The import repeats the `digest`, sends `"approve": true`, the ids of all approved `asks` and a value for every input. Where the shop has some of the parts already, it also repeats `upgrade.digest` of the review. It is one transaction. If anything is missing, no row is written.
 
 What arrives:
 
-- Units that are not there yet. A unit that is there with the same content stays as it is, with the values the shop gave its inputs. One with the same key and other content stops the import.
+- Units that are not there yet. A unit that is there with the same content stays as it is, with the values the shop gave its inputs. One with other content is [compared place by place](#a-new-version).
 - Only what the editors of the shop could save. A signature does not make up for a promotion of 500 percent.
 - Flows, switched off. A flow calls or writes to nobody before a person of the shop switched it on.
 - Products without stock. Enter it after the release.
@@ -96,9 +96,33 @@ Test the sandbox and release it like any other change. Price rules and the origi
 
 A package states the main language it was written in and the languages every text exists in. It can be taken over by a shop whose main language is one of them and whose currency is the same. Prices are never converted. The shop keeps the texts in its own languages, and additional prices of a product in the currencies it has. An export of the unchanged business states all of them again.
 
-### Take it over again
+### A new version
 
-The same version a second time answers with `"replayed": true` and changes no row. Another version of a business that is already there is refused with `/package/version`: it has to be merged, because the shop may have changed its copy.
+The same version a second time answers with `"replayed": true` and changes no row. A higher version goes the same way as the first one: check, decide, import into a sandbox, release. What your shop changed itself stays.
+
+Every unit is compared with the signed version the shop took over before. The review names for each one in `state` what becomes of it:
+
+| `state` | Meaning |
+| --- | --- |
+| `taken` | Only the publisher changed it. The new content arrives. |
+| `kept` | Only the shop changed it, or a person left it as it is. |
+| `merged` | Both changed it at different places. Both changes stand together. |
+| `waits` | Both changed the same place, or a price, a tax or a term changed. A person chooses. |
+| `new`, `same` | The shop did not have it, or has it already |
+| `dropped` | The publisher left it out. It stays in the shop. |
+| `gone` | The shop deleted it, and the publisher left it as it was. It stays deleted. |
+| `refused` | This installation cannot take it; `against` says why. |
+
+- **A price, a tax and a term always wait**, also when only the publisher changed them. No two sides are ever put together there.
+- **The choice.** `decisions` names a side for each place, as in `{"promotion:first_day": {"revision": 0, "decisions": {"/amount": "mine"}}}`: `mine` is the shop, `ai` the version that arrives. `keep` lists units that stay as they are. Ask for the review with the same choices again. Its `upgrade.digest` stands for the shop, the package and the choices, and the import repeats all three. If somebody changed one of these parts in the sandbox since, the answer is `409` with `/package/looked`.
+- **A model is one choice.** The version on sale, its price rules, its offer and the settings that name it belong together. If the publisher sells another version, `sells:<model>` waits as a whole. An offer the shop has goes on under its next number.
+- **A published version never changes.** If both sides published other content under one number, only the one of the shop can stay (`sameNumber`). Ask the publisher for a higher number.
+- **Inputs keep their value.** The shop is asked only for new ones. What was approved with the version before is not asked again.
+- **Where nothing is known.** A shop that has parts of a business and never took a version over has no common state to compare with. So every difference waits.
+
+Release everything that arrived together. The entry *Imported business* names the parts it needs, and a release of it that leaves a changed part out is refused with `/release/business/<unit>`: the next version would take the old part for a wish of your shop.
+
+If the new version does not work out, [take the release back](modular-business-models.md#take-a-release-back). The shop is at the version before again, and you can take the next one over from there.
 
 ## Where a business came from
 
@@ -116,7 +140,11 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `unsigned`, `publisher`, `key`, `revoked`, `signature` | No valid signature of a publisher this installation knows |
 | `unknownField` and the other reasons of the table in [What may leave](shared-capabilities.md#what-may-leave) | A unit holds something a package may not have |
 | `review`, `permission`, `price`, `address`, `input` | Something was not looked at, approved or stated |
-| `version`, `exists`, `number`, `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit. `number` names a product number another product of the shop has. |
+| `older`, `version`, `behind` | The version does not follow the one that is there. The sandbox has a higher one, the same number with other content, or an earlier one than the live shop. In the last case use a new sandbox. |
+| `number`, `slug` | Another product of the shop has the product number, or another page the address |
+| `sameNumber` | The shop published this version of a model or a price rule with other content |
+| `waits`, `looked` | A choice waits that the caller may not see, or the sandbox is another one than the review showed. A place that waits for a choice is no reason here: the `409` carries it in `documents` with both values. |
+| `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit |
 | `invalid` | The shop could not save this product, rule or promotion as it is |
 | `surface` | A storefront generated with [Glass](glass-experiences.md) cannot be built from a package. Pages and the interfaces of apps can. An export never contains one. |
 | `title` | The business has no title in its main language or no licence |
@@ -124,4 +152,6 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 
 ## Checks
 
-The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `exists`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
+The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
+
+The suite `business_upgrade` packs three versions. The receiving shop changes a page and an amount, lends a tool on an agreement and sells. It takes the second version over and [takes the release back](modular-business-models.md#take-a-release-back) and forth while an order, a payment, stock, a flow run, an open cart and the rental stay as they are. It compares every unit and the rows of every table that holds a value. A third version meets a model version of the shop, also in a shop whose settings name none, and the last release goes back after the shop moved to a third installation. The suite `business_upgrade_screens` takes two versions over and back in Studio: once in German with the mouse, once in Spanish on a phone with the keyboard alone.

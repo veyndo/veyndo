@@ -259,6 +259,7 @@ veyndo package export bench-day --publisher werkstatt --name bench-day --release
 veyndo package export bench-day --prices --texts --yes
 veyndo package check bench-day --sandbox <id>
 veyndo package import bench-day --input mail=office@example.com
+veyndo package import bench-day --sandbox <id> --mine promotion:first_day
 veyndo package list
 ```
 
@@ -268,11 +269,16 @@ veyndo package list
   A folder that already holds a package keeps its publisher, name, version and card, and every
   file that is no part of the package, such as `.git` or a README.
 - Sign the folder with the server binary: `veyndo --sign-package <folder> <key id> < seed`.
-- `check` lists every permission, price and address, and every reason against the package. With a
-  reason against it the exit code is 10.
+- `check` lists every permission, price and address, what becomes of each part the shop has already,
+  and every reason against the package. With a reason against it the exit code is 10, while a place
+  waits for a choice it is 7.
 - `import` lists the same, asks for confirmation and writes into the sandbox. `--yes` approves
   exactly what is listed. Without `--sandbox` it makes a new one. A missing `--input` ends with
   exit code 2 and writes nothing. Release the sandbox to publish the business.
+- Over [an earlier version](business-package.md#a-new-version) what your shop changed stays. Answer
+  each place both sides changed, and every changed price, tax and term, with `--mine
+  <unit>#<pointer>` for your shop or `--other <unit>#<pointer>` for the publisher. `--keep <unit>`
+  leaves a whole part as it is. `--yes` answers none of them.
 
 All of them need `environments.manage`, `list` needs `environments.read`.
 

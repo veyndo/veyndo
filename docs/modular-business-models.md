@@ -474,7 +474,27 @@ One release publishes at most 2,000 changes. Every unit of a release goes live t
 
 A price rule you registered is a change of its own. A model that is priced by one names it as needed, and one release publishes both.
 
-A whole business can come from another installation as [signed files](business-package.md). It arrives in a sandbox and goes live with the same release.
+A whole business can come from another installation as [signed files](business-package.md). It arrives in a sandbox and goes live with the same release. So does [a new version of it](business-package.md#a-new-version).
+
+### When the live shop changed meanwhile
+
+A release takes only what the sandbox changed. What somebody changed in the live shop since the sandbox was made stays, also in the same product or page. Where both changed the same place, the change shows both values and the live one stays until you choose. A price, a tax or a term is never put together from two sides. If the live shop changes between your look and the release, the answer is `409`, nothing is published, and you compare again.
+
+A product number that belongs to another product of the live shop is named in the comparison, and the release is refused until one of the two has another number.
+
+### Take a release back
+
+**Take back** under **Release history** returns the shop to what it was before a release, in one step. It first shows what would happen:
+
+- What the release changed comes back. What you changed since then stays, and a place that was changed twice waits for you.
+- What the release added is switched off, not deleted. What has no switch stays as it is.
+- The version of a model that was sold before is sold again, with its offer under the next number. A cart with the other version is asked to add the offer again.
+- Orders, payments, stock, bookings and agreements stay. The review counts the open carts, the runs of a flow and the open agreements this concerns.
+- An app goes back with its records. If its earlier version does not know a value somebody entered since, the review counts these values, and you choose between losing them and keeping the app.
+
+You approve exactly what is shown. If the shop changes before that, the answer is `409`, and you look again. **Leave this as it is** keeps a single part. Taking back is a release of its own, so it can be taken back too. The sandbox keeps its changes; correct them there and release them again.
+
+It needs `environments.manage` and the right to write every unit that changes. A release of an earlier version of Veyndo without [recorded contents](model-digests.md#release-manifests) cannot be taken back. The routes are `POST /api/releases/{id}/take-back/review` and `POST /api/releases/{id}/take-back`, the command is [`veyndo sandbox take-back`](cli.md#review-and-release). An agent can read the review with `merchant.release.review_take_back` and leaves the approval to a person.
 
 A release can be opened later under **Release history** in the same view: which parts the shop consisted of, what was new, changed or removed, which software ran and what the models on sale needed. [Release manifests](model-digests.md#release-manifests) describes the record and a script that checks it independently. The command line shows the same with [`veyndo sandbox`](cli.md#review-and-release).
 

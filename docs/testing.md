@@ -22,7 +22,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 | Payments and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `risk` |
 | Business models and agreements | `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `published_offers`, `agreed_terms`, `mandate_authority`, `kernel_order_lifecycle`, `due_work`, `owed_flows`, `testing/model_algebra`, `testing/kernel_invariants`, `testing/eis_contract_suite`, `testing/recovery_and_release` |
 | Rules and flows | `automation`, `automation_lifecycle` |
-| Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `release_merge`, `release_take_back`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
+| Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `release_merge`, `release_take_back`, `business_upgrade`, `business_upgrade_screens`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
 | Move of a shop | `shop_move`, `shop_move_screens` |
 | Agents, knowledge and AI | `intelligence`, `providers`, `durable_agents`, `agent_authorities`, `agent_gateway`, `agentic_commerce`, `proposal_simulation`, `need_verdicts`, `capability_reuse`, `knowledge_workspace`, `knowledge_domains`, `managed_search`, `lexical_search`, `developer_documents`, `behavior_intelligence`, `cognitive_experiments`, `agent_evaluation`, `unknown_models_check`, `testing/agent_eval_tests` |
 | Simulated customers and businesses | `agentic_scenarios`, `business_simulator`, `simulated_year` |
