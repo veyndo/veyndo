@@ -126,7 +126,8 @@ async fn terms_page(
     .await
 }
 
-/// What a mandate has bound follows from its reservations alone, whatever the row says.
+/// What a mandate has bound follows from its reservations alone, whatever the row says. One with a period keeps no sum:
+/// what it has bound depends on the time and is read from the reservations.
 async fn mandate_page(
     conn: &mut PgConnection,
     tenant: &str,
@@ -142,7 +143,7 @@ async fn mandate_page(
         "kernel_mandates",
         "false",
         "false",
-        " || (SELECT jsonb_build_object('spent_minor', COALESCE(SUM(s.amount_minor), 0)::bigint) FROM public.kernel_mandate_spend s JOIN public.kernel_mandates m ON m.tenant = s.tenant AND m.id = s.mandate_id AND m.budget_unit = s.unit WHERE s.tenant = $1 AND s.mandate_id = ids.id)"
+        " || (SELECT jsonb_build_object('spent_minor', COALESCE(SUM(s.amount_minor), 0)::bigint) FROM public.kernel_mandate_spend s JOIN public.kernel_mandates m ON m.tenant = s.tenant AND m.id = s.mandate_id AND m.budget_unit = s.unit AND m.budget_period IS NULL WHERE s.tenant = $1 AND s.mandate_id = ids.id)"
     )
 }
 

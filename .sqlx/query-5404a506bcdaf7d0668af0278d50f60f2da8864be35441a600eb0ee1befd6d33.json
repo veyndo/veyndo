@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH ids AS (SELECT t.id FROM public.kernel_mandates t WHERE t.tenant = $1 AND t.id > $3 AND ($2::text IS NULL OR false) UNION SELECT e.entity_id FROM public.kernel_state_events e WHERE e.tenant = $1 AND e.entity_kind = 'mandate' AND e.entity_id > $3 AND ($2::text IS NULL OR e.agreement_id = $2) ORDER BY 1 LIMIT $4) SELECT ids.id AS \"id!\", (SELECT to_jsonb(t) FROM public.kernel_mandates t WHERE t.tenant = $1 AND t.id = ids.id) AS stored, (SELECT to_jsonb(jsonb_populate_record(NULL::public.kernel_mandates, jsonb_object_agg(f.key, f.value ORDER BY e.seq))) || (SELECT jsonb_build_object('spent_minor', COALESCE(SUM(s.amount_minor), 0)::bigint) FROM public.kernel_mandate_spend s JOIN public.kernel_mandates m ON m.tenant = s.tenant AND m.id = s.mandate_id AND m.budget_unit = s.unit AND m.budget_period IS NULL WHERE s.tenant = $1 AND s.mandate_id = ids.id) FROM public.kernel_state_events e CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = $1 AND e.entity_kind = 'mandate' AND e.entity_id = ids.id HAVING count(*) > 0) AS replayed, false AS \"settled!\", (SELECT count(*) FROM public.kernel_state_events e WHERE e.tenant = $1 AND e.entity_kind = 'mandate' AND e.entity_id = ids.id) AS \"events!\" FROM ids ORDER BY ids.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "stored",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "replayed",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "settled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5404a506bcdaf7d0668af0278d50f60f2da8864be35441a600eb0ee1befd6d33"
+}

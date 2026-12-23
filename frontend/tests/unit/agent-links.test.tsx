@@ -26,6 +26,7 @@ const link = {
   revokedAt: null,
   purchases: 2,
   spentMinor: 12345,
+  leftMinor: 7655,
   orderLimitMinor: 5000,
   period: "month",
   periodLimitMinor: null,
@@ -39,6 +40,10 @@ const revoked = {
   status: "revoked",
   lastUsedAt: null,
   currency: null,
+  period: "day",
+  purchases: 1,
+  spentMinor: null,
+  leftMinor: null,
 };
 const purchases = [
   {
@@ -65,6 +70,18 @@ const purchases = [
     orderId: "o1",
     createdAt: 1764400000,
   },
+  {
+    id: "p3",
+    linkId: "l1",
+    agentName: "Trip planner",
+    status: "released",
+    reason: null,
+    amountMinor: 3300,
+    currency: "EUR",
+    summary: [],
+    orderId: "o2",
+    createdAt: 1764300000,
+  },
 ];
 
 function view() {
@@ -90,6 +107,13 @@ it("saves limits, revokes and deletes links and decides a waiting purchase", asy
   expect(screen.getByText(/Last used/)).toBeTruthy();
   expect(screen.getByText("1 × Tent")).toBeTruthy();
   expect(screen.getByText("Ordered")).toBeTruthy();
+  expect(screen.getByText("Order ended, amount free again")).toBeTruthy();
+  expect(screen.getByText("Spent this month: €123.45")).toBeTruthy();
+  expect(screen.getByText("€76.55 left")).toBeTruthy();
+  // A link without a currency has no sum to name.
+  expect(screen.getByText("Purchases: 1")).toBeTruthy();
+  expect(screen.queryByText(/^Spent today/)).toBeNull();
+  expect(screen.getAllByText(/ left$/)).toHaveLength(1);
 
   await user.click(
     screen.getByRole("radio", { name: "Ask me before every purchase" }),

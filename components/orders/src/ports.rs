@@ -358,8 +358,9 @@ pub trait OrderKernel: Send + Sync {
         order: &'a str,
     ) -> PortFuture<'a, Vec<BookedMoney>>;
 
-    /// Give back the time windows an order holds and that nobody uses yet, and return how many there were.
-    /// A window that belongs to a handed over rental stays until the rental comes back.
+    /// Free what an ended order holds, and return how many time windows that nobody uses yet there were.
+    /// A window that belongs to a handed over rental stays until the rental comes back. What the order counted against
+    /// the limit of a personal agent and the budget of a purchasing unit is given back once.
     fn release_windows<'a>(
         &'a self,
         conn: &'a mut PgConnection,

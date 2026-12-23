@@ -50,13 +50,12 @@ REAL = {
 }
 # Column of a table of value whose default is the system clock, and why.
 COLUMNS = {
-    'agent_link_purchases': 'purchases of a personal agent count within real days',
+    'agent_link_purchases': 'when a purchase was asked for and decided; its limit counts on the clock of the shop',
     'agent_payment_approvals': 'approvals bind a person or an agent in real time',
     'agent_payments': 'a credential to pay with lives in real time',
     'b2b_approvals.created_at': 'approvals bind a person in real time',
     'capacity_pools.updated_at': CHANGED,
     'kernel_mandate_approvals': 'approvals bind a person or an agent in real time',
-    'kernel_mandate_spend': 'the limits of a mandate count within real days',
     'kernel_mandates': 'a mandate binds a person or an agent in real time',
     'kernel_offers.created_at': 'when an offer version was published; no term is counted from it',
     'kernel_outbox_effects': 'the state of an effect in the outbox',

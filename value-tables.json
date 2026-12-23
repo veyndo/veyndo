@@ -3,8 +3,9 @@
   "carries": {
     "agent_link_purchases": {
       "holds": "money",
-      "kernel": "without",
-      "note": "The limit a customer gives a personal agent is counted here and not as a kernel mandate; the order it leads to has its agreement.",
+      "kernel": "with",
+      "path": "components/customers/src/service/agent_links.rs::count",
+      "note": "The consent and the approval of single purchases. A purchase counts in the kernel mandate of its link, in the transaction that places the order.",
       "writers": [
         "components/customers/src/store/agent_links.rs"
       ]
@@ -39,8 +40,9 @@
     },
     "b2b_budget_allocations": {
       "holds": "money",
-      "kernel": "without",
-      "note": "What an order takes from the budget of a company unit is counted here and not as a kernel mandate; the order has its agreement.",
+      "kernel": "with",
+      "path": "components/b2b/src/store/purchase.rs::record",
+      "note": "The order counts in the kernel mandate of its unit in the same transaction; these rows stay for the previous release.",
       "writers": [
         "components/b2b/src/store/purchase.rs"
       ]
@@ -159,7 +161,8 @@
       "holds": "money",
       "kernel": "kernel",
       "writers": [
-        "crates/kernel/src/store/authority.rs"
+        "crates/kernel/src/store/authority.rs",
+        "crates/kernel/src/store/limits.rs"
       ]
     },
     "kernel_mandates": {
@@ -229,7 +232,7 @@
     "order_downloads": {
       "holds": "rights",
       "kernel": "without",
-      "note": "The files of a bought product are granted per order and open only while the order is paid; the agreement records the payment, not each file.",
+      "note": "The agreement of a digital article has a delivery and no access right: that right names one subject, a holder, a period and uses, and only what is sold as access gets one. The files open while the order is paid and not withdrawn, and the kernel has both facts.",
       "writers": [
         "components/catalog/src/store/order_downloads.rs",
         "components/catalog/src/store/rule_products.rs"
@@ -386,9 +389,10 @@
     }
   },
   "counts": {
-    "agent_links": "Limits a customer sets for a personal agent; purchases are counted in agent_link_purchases.",
+    "agent_links": "Limits a customer sets for a personal agent; the kernel mandate they keep counts the purchases.",
     "agent_payment_policies": "Limits a merchant sets for payments of agents; it moves nothing.",
     "ai_price_budget": "The price a product had in the morning, to limit how far automatic changes go.",
+    "b2b_units": "The budget a shop gives a purchasing unit; the kernel mandate it keeps counts the orders.",
     "business_model_definitions": "Models as they were compiled; the kernel keeps their locks and the versions of their offers.",
     "carts": "What a buyer has chosen; nothing is owed before the order, and held times are kernel allocations.",
     "commerce_promotions": "Discounts the price calculation applies; an order keeps the result in its agreement.",
@@ -454,8 +458,7 @@
       "b2b_catalog",
       "b2b_companies",
       "b2b_lists",
-      "b2b_members",
-      "b2b_units"
+      "b2b_members"
     ],
     "catalog": [
       "categories",

@@ -58,7 +58,7 @@ async fn open_accounts(
     .await
 }
 
-/// A reservation is written once and never changes.
+/// A reservation, and the row that gives one back, is written once and never changes.
 async fn reserved(
     conn: &mut PgConnection,
     tenant: &str,
@@ -196,7 +196,7 @@ pub(super) async fn record_by(
             "mandate",
             "kernel_mandates",
             "NULL::text",
-            "'role', t.role, 'scope', t.scope, 'delegated_from', t.delegated_from, 'approval_threshold_minor', t.approval_threshold_minor, 'budget_ceiling_minor', t.budget_ceiling_minor, 'budget_unit', t.budget_unit, 'spent_minor', t.spent_minor, 'expires_at', t.expires_at, 'active', t.active, 'revision', t.revision"
+            "'role', t.role, 'scope', t.scope, 'delegated_from', t.delegated_from, 'approval_threshold_minor', t.approval_threshold_minor, 'budget_ceiling_minor', t.budget_ceiling_minor, 'budget_unit', t.budget_unit, 'action_ceiling_minor', t.action_ceiling_minor, 'budget_period', t.budget_period, 'spent_minor', t.spent_minor, 'expires_at', t.expires_at, 'active', t.active, 'revision', t.revision"
         ),
         EntityKind::MandateSpend => reserved(conn, tenant, ids, event, actor).await,
         EntityKind::MandateApproval => approved(conn, tenant, ids, event, actor).await,

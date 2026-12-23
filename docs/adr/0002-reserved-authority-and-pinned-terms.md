@@ -22,6 +22,14 @@ Die Atome und Verben bleiben dieselben; diese ADR legt fest, was sie im Verlauf 
 - Eine Wiederholung mit demselben Schlüssel reserviert nichts Zweites. Eine abgelehnte Handlung reserviert nichts.
 - Ein Budget wird nicht von selbst wieder frei, auch nicht durch Storno oder Rückzahlung. Wer mehr erlauben will,
   hebt die Grenze ausdrücklich an. So kann niemand durch Bestellen und Stornieren über die Grenze kommen.
+- **Ergänzung (2026-12-23, Vorschlag mit Migration `0046`, vom Eigentümer noch zu bestätigen):** Zwei Mandate begrenzen,
+  was jemand im Shop einkauft: das Limit eines persönlichen Agenten und das Budget einer Einkaufseinheit. Sie haben eine
+  Periode (`budget_period`) und keine gespeicherte Summe; `kernel_mandate_bound` zählt die Zeilen der laufenden Periode.
+  Eine Bestellung, die storniert wird, deren Zahlungsfrist abläuft oder die ganz widerrufen wird, gibt ihren Betrag
+  genau einmal zurück, als eigene Zeile (`returns_id`) und in der Periode, in der sie gezählt hat. Eine Erstattung oder
+  Teilrückgabe gibt nichts zurück. Der Grund des Verbots trifft hier nicht zu: Eine stornierte Bestellung bindet kein
+  Geld, und der Betrag aller gleichzeitig offenen Bestellungen bleibt unter der Grenze. Für alle anderen Mandate gilt der
+  Satz davor unverändert.
 - Ein Mandat mit `delegated_from` ist nie stärker als sein Ursprung: Der Betrag zählt auf jeder Stufe, und ein
   widerrufener, abgelaufener oder fehlender Ursprung sperrt auch das abgeleitete Mandat.
 

@@ -1,12 +1,15 @@
 //! The personal-agent gateway's account linking: OAuth 2.1 authorization requests with PKCE for registered personal agents, the shopper's explicit consent per scope with spending controls, token exchange and rotation, revocation and profile deletion, the admission of a link token and the spending gate a purchase under a link passes. Business checks stay with checkout, payments and the merchant's agent policy.
 use crate::domain::agent_links::{
-    self as rules, ACCESS_PREFIX, CODE_PREFIX, Controls, Purchase, REFRESH_PREFIX, Verdict,
+    self as rules, ACCESS_PREFIX, Asked, CODE_PREFIX, Controls, REFRESH_PREFIX, Verdict,
 };
 use crate::store::agent_links::{self as store, Agent, Grant};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use veyndo_core::document::lenient;
-use veyndo_core::{Error, Result, State, StatusCode, bad, hash, uid};
+use veyndo_core::store::history_context::agent_context;
+use veyndo_core::store::purchase_limits::{self, CountedPurchase, agent_link_limit};
+use veyndo_core::{Error, Result, State, StatusCode, bad, conflict, hash, uid};
 
 /// An OAuth error the token and authorization endpoints return as `{"error": code}`.
 pub fn oauth_error(code: &'static str, description: &str) -> Error {
@@ -292,6 +295,7 @@ pub async fn token(a: &State, t: &str, r: &TokenRequest) -> Result<Value> {
 pub async fn revoke_token(a: &State, t: &str, token: &str) -> Result<()> {
     if let Some(link) = store::by_token(&a.db, t, &hash(token)).await? {
         let mut tx = a.db.begin().await?;
+        agent_context(&mut tx, &agent_link_limit(&link)).await?;
         store::revoke(&mut tx, t, &link, None).await?;
         tx.commit().await?;
     }
@@ -384,8 +388,8 @@ pub async fn decide(a: &State, t: &str, customer: &str, id: &str, approve: bool)
 /// What the spending gate says about a purchase under a link.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Gate {
-    /// Proceed; the purchase record is reserved and is settled after checkout.
-    Admit(String),
+    /// Proceed; [`count`] judges it again and counts it in the transaction that places the order.
+    Admit,
     /// The shopper must approve this cart revision first.
     Approval {
         id: String,
@@ -394,116 +398,116 @@ pub enum Gate {
     Refuse(String),
 }
 
-/// Judges a purchase under a link under the link's lock: an approved or already reserved record of this cart revision admits, otherwise the controls decide and the result is recorded.
-pub async fn gate(
-    a: &State,
-    t: &str,
-    link: &str,
-    cart: (&str, i64),
-    amount: (i64, &str),
-    summary: &Value,
-) -> Result<Gate> {
-    let mut tx = a.db.begin().await?;
-    let controls = store::lock_controls(&mut tx, t, link).await?.ok_or(Error(
+/// What starts the refusal of [`count`] when the limits no longer admit a purchase the gate admitted.
+pub const PASSED: &str = "link_limits_passed";
+
+/// Holds an active link and answers its approval mode.
+async fn hold(tx: &mut PgConnection, t: &str, link: &str) -> Result<String> {
+    store::lock_active(tx, t, link).await?.ok_or(Error(
         StatusCode::UNAUTHORIZED,
         "agent_link_revoked: the shopper revoked this link".into(),
-    ))?;
-    let existing = store::purchase_for_cart(&mut tx, t, link, cart).await?;
-    let gate = match existing {
-        Some((id, status, amount_minor, currency))
-            if amount_minor == amount.0 && currency == amount.1 =>
-        {
-            match status.as_str() {
-                "approved" => {
-                    store::transition(&mut *tx, t, &id, &["approved"], ("reserved", None)).await?;
-                    Gate::Admit(id)
+    ))
+}
+
+/// Judges a purchase under a link: what the shopper decided about this cart revision stands, otherwise the limits decide. Only a purchase that waits for the shopper is recorded.
+pub async fn gate(a: &State, t: &str, link: &str, asked: Asked<'_>) -> Result<Gate> {
+    let mut tx = a.db.begin().await?;
+    let mode = hold(&mut tx, t, link).await?;
+    let known = store::purchase_for_cart(&mut tx, t, link, asked.cart).await?;
+    let gate = match known {
+        Some(p) if p.stands(&asked, &mode) => match p.status.as_str() {
+            "awaiting_approval" => Gate::Approval {
+                id: p.id,
+                reason: "link_approval_pending".into(),
+            },
+            "declined" => Gate::Refuse("link_purchase_declined".into()),
+            _ => Gate::Admit,
+        },
+        // A decision about another amount says nothing about this one, and neither does an approval the shopper no longer gives.
+        known => {
+            if let Some(stale) = known {
+                store::forget(&mut tx, t, &stale.id).await?;
+            }
+            let limit = store::limit(&mut tx, t, link).await?;
+            match rules::decide(&mode, &limit, asked.amount_minor, asked.currency) {
+                Verdict::Admit => Gate::Admit,
+                Verdict::Refuse(reason) => Gate::Refuse(reason.into()),
+                Verdict::Approval(reason) => {
+                    let id = uid();
+                    store::insert_purchase(
+                        &mut tx,
+                        t,
+                        &id,
+                        link,
+                        &asked,
+                        store::Purchased::Waits(reason),
+                    )
+                    .await?;
+                    Gate::Approval {
+                        id,
+                        reason: reason.into(),
+                    }
                 }
-                "reserved" | "placed" => Gate::Admit(id),
-                "awaiting_approval" => Gate::Approval {
-                    id,
-                    reason: "link_approval_pending".into(),
-                },
-                "declined" => Gate::Refuse("link_purchase_declined".into()),
-                _ => fresh(&mut tx, t, link, cart, amount, summary, &controls, Some(id)).await?,
             }
         }
-        // Another amount on the same revision cannot reuse the earlier decision.
-        Some((id, ..)) => {
-            fresh(&mut tx, t, link, cart, amount, summary, &controls, Some(id)).await?
-        }
-        None => fresh(&mut tx, t, link, cart, amount, summary, &controls, None).await?,
     };
     tx.commit().await?;
     Ok(gate)
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn fresh(
-    tx: &mut sqlx::PgConnection,
+/// Counts a purchase against the limit of its link, in the transaction that places the order. A purchase the shopper approved may pass the limits; any other is judged again, because another one may have used them since the gate.
+pub async fn count(
+    tx: &mut PgConnection,
     t: &str,
     link: &str,
-    cart: (&str, i64),
-    amount: (i64, &str),
-    summary: &Value,
-    controls: &Controls,
-    stale: Option<String>,
-) -> Result<Gate> {
-    if let Some(id) = stale {
-        store::forget(tx, t, &id).await?;
+    order: &str,
+    asked: Asked<'_>,
+) -> Result<()> {
+    let mode = hold(tx, t, link).await?;
+    let limit = store::limit(tx, t, link).await?;
+    let known = store::purchase_for_cart(tx, t, link, asked.cart).await?;
+    let decided = known.as_ref().filter(|p| {
+        p.stands(&asked, &mode) && matches!(p.status.as_str(), "approved" | "reserved")
+    });
+    if decided.is_none()
+        && (known.as_ref().is_some_and(|p| p.stands(&asked, &mode))
+            || rules::decide(&mode, &limit, asked.amount_minor, asked.currency) != Verdict::Admit)
+    {
+        return Err(conflict(&format!(
+            "{PASSED}: the shopper's limits for this agent no longer admit this purchase"
+        )));
     }
-    let spent = store::spent(tx, t, link, amount.1, &controls.period).await?;
-    let verdict = rules::decide(
-        controls,
-        &Purchase {
-            amount_minor: amount.0,
-            currency: amount.1,
-            spent_minor: spent,
+    let id = decided.map_or_else(uid, |p| p.id.clone());
+    purchase_limits::count(
+        tx,
+        t,
+        &limit.id,
+        CountedPurchase {
+            order,
+            reference: &id,
+            amount_minor: asked.amount_minor,
+            unit: asked.currency,
+            approved: decided.is_some(),
         },
-    );
-    let id = uid();
-    Ok(match verdict {
-        Verdict::Admit => {
-            store::insert_purchase(tx, t, &id, link, cart, amount, ("reserved", None, summary))
-                .await?;
-            Gate::Admit(id)
-        }
-        Verdict::Approval(reason) => {
-            store::insert_purchase(
-                tx,
-                t,
-                &id,
-                link,
-                cart,
-                amount,
-                ("awaiting_approval", Some(reason), summary),
-            )
-            .await?;
-            Gate::Approval {
-                id,
-                reason: reason.into(),
-            }
-        }
-        Verdict::Refuse(reason) => Gate::Refuse(reason.into()),
-    })
+    )
+    .await?;
+    if decided.is_some() {
+        return store::place(tx, t, &id, order).await;
+    }
+    if let Some(stale) = known {
+        store::forget(tx, t, &stale.id).await?;
+    }
+    store::insert_purchase(tx, t, &id, link, &asked, store::Purchased::Placed(order)).await
 }
 
-/// Settles a reserved purchase after checkout: placed with its order, or released when checkout definitively refused it. An uncertain outcome stays reserved and keeps counting against the limit.
-pub async fn settle(
-    a: &State,
-    t: &str,
-    id: &str,
-    outcome: std::result::Result<&str, bool>,
-) -> Result<()> {
-    match outcome {
-        Ok(order) => {
-            store::transition(&a.db, t, id, &["reserved"], ("placed", Some(order))).await?;
-        }
-        Err(true) => {
-            store::transition(&a.db, t, id, &["reserved"], ("released", None)).await?;
-        }
-        Err(false) => {}
+/// Gives back, once, what an ended order counted against any limit: its link's and, by the name of the order, every other.
+pub async fn returned(tx: &mut PgConnection, t: &str, order: &str) -> Result<()> {
+    let counted = store::counted(tx, t, order).await?;
+    purchase_limits::give_back(tx, t, order, counted.as_slice()).await?;
+    match &counted {
+        Some((_, id)) => store::release(tx, t, id).await,
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The registered personal agents of a shop.

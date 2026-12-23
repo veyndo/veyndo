@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_mandate_spend (\n                tenant, id, mandate_id, acting_mandate_id, verb, reference, subject, unit, amount_minor, returns_id\n            )\n            SELECT s.tenant, gen_random_uuid()::text, s.mandate_id, s.acting_mandate_id, $5, s.reference, s.subject, s.unit,\n                   -s.amount_minor, s.id\n            FROM public.kernel_mandate_spend s\n            WHERE s.tenant = $1 AND s.returns_id IS NULL AND s.verb = ANY($6) AND (\n                s.subject = 'order:' || $2::text\n                OR (s.mandate_id, s.reference) IN (SELECT * FROM unnest($3::text[], $4::text[]))\n            )\n            ON CONFLICT DO NOTHING\n            RETURNING id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b71e9b14f4f1b630720a12bc3c4d05ff0092146cffd8082ddae5648e245630e9"
+}

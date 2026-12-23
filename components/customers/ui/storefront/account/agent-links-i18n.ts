@@ -138,10 +138,34 @@ export const agentLinkWords = {
     "{quantity} × {label}",
   ],
   purchases: [
-    "{count} purchases, {amount}",
-    "{count} Käufe, {amount}",
-    "{count} achats, {amount}",
-    "{count} compras, {amount}",
+    "Purchases: {count}",
+    "Käufe: {count}",
+    "Achats : {count}",
+    "Compras: {count}",
+  ],
+  spentDay: [
+    "Spent today: {amount}",
+    "Heute ausgegeben: {amount}",
+    "Dépensé aujourd'hui : {amount}",
+    "Gastado hoy: {amount}",
+  ],
+  spentWeek: [
+    "Spent this week: {amount}",
+    "Diese Woche ausgegeben: {amount}",
+    "Dépensé cette semaine : {amount}",
+    "Gastado esta semana: {amount}",
+  ],
+  spentMonth: [
+    "Spent this month: {amount}",
+    "Diesen Monat ausgegeben: {amount}",
+    "Dépensé ce mois-ci : {amount}",
+    "Gastado este mes: {amount}",
+  ],
+  left: [
+    "{amount} left",
+    "{amount} noch frei",
+    "Reste {amount}",
+    "Quedan {amount}",
   ],
   save: ["Save limits", "Grenzen speichern", "Enregistrer", "Guardar límites"],
   revoke: [
@@ -177,6 +201,12 @@ export const agentLinkWords = {
   approved: ["Approved", "Freigegeben", "Validé", "Aprobada"],
   declined: ["Declined", "Abgelehnt", "Refusé", "Rechazada"],
   placed: ["Ordered", "Bestellt", "Commandé", "Pedida"],
+  released: [
+    "Order ended, amount free again",
+    "Bestellung beendet, Betrag wieder frei",
+    "Commande terminée, montant de nouveau disponible",
+    "Pedido terminado, importe disponible de nuevo",
+  ],
   approve: ["Approve", "Freigeben", "Valider", "Aprobar"],
   decline: ["Decline", "Ablehnen", "Refuser", "Rechazar"],
   failed: [

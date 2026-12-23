@@ -87,6 +87,8 @@ class Provider:
                   'reference': body.get('reference') or 'REF-' + attempt, 'status': 'ready', 'approvalUrl': APPROVAL + '/pay', 'confirmed': True}
         if operation == 'authorize' or operation == 'reconcile' and attempt in self.approved:
             answer['status'] = 'approved' if operation == 'reconcile' else 'authorized'
+        if operation == 'cancel':
+            answer['status'] = 'cancelled'
         if operation == 'authorize':
             answer.update(authorizationId='AUTH-' + attempt, authorizedAmountMinor=body['amountMinor'])
         if operation == 'capture':

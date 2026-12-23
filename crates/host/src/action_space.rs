@@ -330,6 +330,8 @@ mod tests {
             approval_threshold_minor: None,
             budget_ceiling_minor: None,
             budget_unit: None,
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: 0,
             expires_at_epoch_secs: None,
             active: true,

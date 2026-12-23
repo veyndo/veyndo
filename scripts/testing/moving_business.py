@@ -1,7 +1,8 @@
 """A shop in the middle of its business, and how that business goes on after the shop has moved.
 
 `Business` owes and holds one of everything: a rental with a deposit, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
-a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
+a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, a personal agent and a purchasing unit with a part of their limits used,
+an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -20,12 +21,15 @@ from testing.business_records import COMMERCE, Shop
 from testing.installation import until
 from testing.move_provider import DESK, TOKEN, payment_app
 from testing.runtime import ROOT
+from testing.spending import Desk, Shopper
 from testing.usage_agreement import publish_tariff
 
 PASSWORD = 'Synthetic-records-password-2026!'
 METHOD = 'example-payments-wallet'
 DAY = 86400
 DEPOSIT, UNITS = 5000, 1300
+# What one pencil costs; the agent may spend three in a month, its unit four.
+PENCIL = 2500
 FIRST = {'unit': 'reading', 'baseMinor': 2900, 'includedUnits': 1000, 'minorPerUnit': 2}
 SECOND = {**FIRST, 'baseMinor': 9900, 'minorPerUnit': 7}
 GLASS = COMMERCE + '/glass/'
@@ -79,6 +83,7 @@ class Business:
     def at(self, host, headers):
         """The same business, continued at another installation."""
         self.host, self.shop.req, self.shop.owner = host, host.call, {**headers, 'x-tenant': self.name}
+        self.desk.base, self.desk.owner = host.base, self.shop.owner
 
     def run(self):
         """Everything the shop owes and holds when it leaves."""
@@ -90,6 +95,7 @@ class Business:
         self.partners()
         self.price_rule()
         self.change_terms()
+        self.spend()
         self.try_out()
         self.attach_file()
         self.page = self.generate_page()
@@ -243,6 +249,22 @@ class Business:
         [change] = self.host.call(f'/api/environments/{self.trial}/diff', headers=self.owner)['changes']
         self.host.call(f'/api/environments/{self.trial}/release', {'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]}, self.owner)
         self.host.call('/api/agent/scenario-clock', {'at': int(time.time()) + DAY}, {**self.owner, 'x-tenant': self.trial})
+
+    def spend(self):
+        """The agent of a customer buys twice for the unit they work for; one of the orders is cancelled."""
+        self.desk = Desk(self.host.base, self.owner)
+        self.desk.register_agent()
+        self.pencil, self.shopper = self.shop.product('Pencil'), Shopper(self.desk, 'ada')
+        self.desk.unit('north', budgetMinor=4 * PENCIL)
+        self.desk.employ('north', self.shopper)
+        self.agent = self.shopper.link(approvalMode='never', periodLimitMinor=3 * PENCIL)
+        cancelled, self.orders['spent'] = (self.agent.buy(self.agent.cart(self.pencil, unit='north')) for _ in range(2))
+        self.desk.cancel(cancelled)
+
+    def limits(self):
+        """What the customer reads: bound and left of the agent, bound of the unit."""
+        link = self.shopper.links()[self.agent.link]
+        return link['spentMinor'], link['leftMinor'], self.shopper.cart(self.pencil, unit='north').company['spentMinor']
 
     def attach_file(self):
         self.content = b'%PDF-1.4\n% synthetic instructions ' + uuid.uuid4().hex.encode() + b'\n%%EOF\n'

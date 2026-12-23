@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id,p.link_id,a.name AS agent_name,p.status,p.reason,p.amount_minor,p.currency,p.summary,p.order_id,extract(epoch FROM p.created_at)::bigint AS \"created_at!\" FROM agent_link_purchases p JOIN agent_links l ON l.tenant=p.tenant AND l.id=p.link_id JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE p.tenant=$1 AND l.customer_id=$2 AND p.status IN ('awaiting_approval','approved','declined','placed') ORDER BY (p.status='awaiting_approval') DESC,p.created_at DESC LIMIT 100",
+  "query": "SELECT p.id,p.link_id,a.name AS agent_name,p.status,p.reason,p.amount_minor,p.currency,p.summary,p.order_id,extract(epoch FROM p.created_at)::bigint AS \"created_at!\" FROM agent_link_purchases p JOIN agent_links l ON l.tenant=p.tenant AND l.id=p.link_id JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE p.tenant=$1 AND l.customer_id=$2 AND (p.status IN ('awaiting_approval','approved','declined','placed') OR (p.status='released' AND p.order_id IS NOT NULL)) ORDER BY (p.status='awaiting_approval') DESC,p.created_at DESC LIMIT 100",
   "describe": {
     "columns": [
       {
@@ -128,5 +128,5 @@
       null
     ]
   },
-  "hash": "c35f8fd0610bcc6a58f15afec780ccced2345dfd7280c29819410d9b73a0a8c7"
+  "hash": "8470ce97d7b89a4dfae9d796565eb98a60c46ac945114df0573dad0d64588df8"
 }

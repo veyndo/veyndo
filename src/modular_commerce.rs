@@ -3240,6 +3240,8 @@ async fn eis_setup_http(
             approval_threshold_minor: m.approval_threshold_minor,
             budget_ceiling_minor: m.budget_ceiling_minor,
             budget_unit: m.budget_unit.clone(),
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: 0,
             expires_at_epoch_secs: m.expires_at_epoch_secs,
             active: m.active,

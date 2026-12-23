@@ -1,9 +1,10 @@
-//! Registered personal agents, the shopper's agent links (codes and tokens by digest only), the link customer session and the purchases made under a link. Columns checked at compile time.
-use crate::domain::agent_links::Controls;
+//! Registered personal agents, the shopper's agent links (codes and tokens by digest only), the link customer session, and the consent and approval of purchases made under a link. What a link may still spend is counted by the kernel. Columns checked at compile time.
+use crate::domain::agent_links::{Asked, Controls};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::{Executor, PgConnection, Postgres};
-use veyndo_core::Result;
+use veyndo_core::store::purchase_limits::{self, Mandate, agent_link_limit};
+use veyndo_core::{Result, conflict};
 
 /// Whether the shop lets shoppers link personal agents (off until the merchant turns it on) and the setting's revision.
 pub async fn linking<'e>(
@@ -423,7 +424,10 @@ pub struct Link {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub customer_email: Option<String>,
     pub purchases: i64,
-    pub spent_minor: i64,
+    /// What the limit has bound in the current period, in the currency of the limits. None for a link without a currency, and until its limit stands in the kernel.
+    pub spent_minor: Option<i64>,
+    /// What is left of the limit per period, if there is one.
+    pub left_minor: Option<i64>,
 }
 
 /// The customer's linked agents, newest first.
@@ -434,7 +438,7 @@ pub async fn customer_links<'e>(
 ) -> Result<Vec<Link>> {
     Ok(sqlx::query_as!(
         Link,
-        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",(SELECT COALESCE(sum(amount_minor),0)::bigint FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "spent_minor!" FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100"#,
+        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",b.bound AS "spent_minor?",CASE WHEN l.period_limit_minor IS NOT NULL AND b.bound IS NOT NULL THEN GREATEST(l.period_limit_minor-b.bound,0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT CASE WHEN l.currency IS NOT NULL THEN public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) END AS bound) b WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100"#,
         t,
         customer
     )
@@ -449,7 +453,7 @@ pub async fn merchant_links<'e>(
 ) -> Result<Vec<Link>> {
     Ok(sqlx::query_as!(
         Link,
-        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,l.customer_id,c.email AS "customer_email?",(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",(SELECT COALESCE(sum(amount_minor),0)::bigint FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "spent_minor!" FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id LEFT JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 200"#,
+        r#"SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS "agent_bound!",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,l.customer_id,c.email AS "customer_email?",(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS "purchases!",b.bound AS "spent_minor?",CASE WHEN l.period_limit_minor IS NOT NULL AND b.bound IS NOT NULL THEN GREATEST(l.period_limit_minor-b.bound,0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT CASE WHEN l.currency IS NOT NULL THEN public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) END AS bound) b LEFT JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 200"#,
         t
     )
     .fetch_all(db)
@@ -481,11 +485,10 @@ pub async fn save_controls(
     .await?)
 }
 
-/// Locks an active link and reads its controls before a purchase is judged.
-pub async fn lock_controls(tx: &mut PgConnection, t: &str, id: &str) -> Result<Option<Controls>> {
-    Ok(sqlx::query_as!(
-        Controls,
-        "SELECT order_limit_minor,period,period_limit_minor,currency,approval_mode FROM agent_links WHERE tenant=$1 AND id=$2 AND status='active' FOR UPDATE",
+/// Locks an active link and reads its approval mode before a purchase is judged; none when it was revoked.
+pub async fn lock_active(tx: &mut PgConnection, t: &str, id: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT approval_mode FROM agent_links WHERE tenant=$1 AND id=$2 AND status='active' FOR UPDATE",
         t,
         id
     )
@@ -493,23 +496,40 @@ pub async fn lock_controls(tx: &mut PgConnection, t: &str, id: &str) -> Result<O
     .await?)
 }
 
-/// What purchases under the link reserved or placed since the start of the period, in this currency.
-pub async fn spent(
-    tx: &mut PgConnection,
-    t: &str,
-    link: &str,
-    currency: &str,
-    period: &str,
-) -> Result<i64> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT COALESCE(sum(amount_minor),0)::bigint AS "spent!" FROM agent_link_purchases WHERE tenant=$1 AND link_id=$2 AND currency=$3 AND status IN ('reserved','placed') AND created_at>=date_trunc($4,now())"#,
+/// The kernel's limit of a link with what it has bound in the current period, held until the transaction ends. The link of a shop that was moving while the limits were taken over gets it here.
+pub async fn limit(tx: &mut PgConnection, t: &str, link: &str) -> Result<Mandate> {
+    let name = agent_link_limit(link);
+    if let Some(limit) = purchase_limits::standing(tx, t, &name, true).await? {
+        return Ok(limit);
+    }
+    sqlx::query!(
+        "SELECT public.customers_keep_link_limit(l, l.status='active') FROM agent_links l WHERE l.tenant=$1 AND l.id=$2",
         t,
-        link,
-        currency,
-        period
+        link
     )
-    .fetch_one(tx)
-    .await?)
+    .fetch_optional(&mut *tx)
+    .await?;
+    purchase_limits::standing(tx, t, &name, true)
+        .await?
+        .ok_or(conflict("The limit of this link is not available"))
+}
+
+/// What is recorded about the purchase of a cart revision.
+#[derive(Debug)]
+pub struct Known {
+    pub id: String,
+    pub status: String,
+    pub amount_minor: i64,
+    pub currency: String,
+}
+
+impl Known {
+    /// Whether it still answers what is asked now: it is about this amount, its order did not end, and it is no approval of a shopper who meanwhile chose never to be asked.
+    pub fn stands(&self, asked: &Asked<'_>, mode: &str) -> bool {
+        (self.amount_minor, self.currency.as_str()) == (asked.amount_minor, asked.currency)
+            && self.status != "released"
+            && !(self.status == "approved" && mode == "never")
+    }
 }
 
 /// The purchase record of a cart revision under a link, if any.
@@ -518,8 +538,9 @@ pub async fn purchase_for_cart(
     t: &str,
     link: &str,
     cart: (&str, i64),
-) -> Result<Option<(String, String, i64, String)>> {
-    Ok(sqlx::query!(
+) -> Result<Option<Known>> {
+    Ok(sqlx::query_as!(
+        Known,
         "SELECT id,status,amount_minor,currency FROM agent_link_purchases WHERE tenant=$1 AND link_id=$2 AND cart_id=$3 AND cart_revision=$4 FOR UPDATE",
         t,
         link,
@@ -527,33 +548,44 @@ pub async fn purchase_for_cart(
         cart.1
     )
     .fetch_optional(tx)
-    .await?
-    .map(|r| (r.id, r.status, r.amount_minor, r.currency)))
+    .await?)
 }
 
-/// Records a purchase under a link in its first state.
+/// The state a purchase under a link is recorded in.
+#[derive(Clone, Copy, Debug)]
+pub enum Purchased<'a> {
+    /// The shopper has to approve it, for this reason.
+    Waits(&'a str),
+    /// It counts against the limit, for this order.
+    Placed(&'a str),
+}
+
+/// Records a purchase under a link: waiting for approval with its reason, or placed with its order.
 pub async fn insert_purchase(
     tx: &mut PgConnection,
     t: &str,
     id: &str,
     link: &str,
-    cart: (&str, i64),
-    amount: (i64, &str),
-    state: (&str, Option<&str>, &Value),
+    asked: &Asked<'_>,
+    state: Purchased<'_>,
 ) -> Result<()> {
-    let (status, reason, summary) = state;
+    let (status, reason, order) = match state {
+        Purchased::Waits(reason) => ("awaiting_approval", Some(reason), None),
+        Purchased::Placed(order) => ("placed", None, Some(order)),
+    };
     sqlx::query!(
-        "INSERT INTO agent_link_purchases(tenant,id,link_id,cart_id,cart_revision,amount_minor,currency,status,reason,summary) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+        "INSERT INTO agent_link_purchases(tenant,id,link_id,cart_id,cart_revision,amount_minor,currency,status,reason,summary,order_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
         t,
         id,
         link,
-        cart.0,
-        cart.1,
-        amount.0,
-        amount.1,
+        asked.cart.0,
+        asked.cart.1,
+        asked.amount_minor,
+        asked.currency,
         status,
         reason,
-        summary
+        asked.summary,
+        order
     )
     .execute(tx)
     .await?;
@@ -572,27 +604,45 @@ pub async fn forget(tx: &mut PgConnection, t: &str, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Moves a purchase from one of `from` to `to`, recording the order once it exists; false when it was elsewhere.
-pub async fn transition<'e>(
-    db: impl Executor<'e, Database = Postgres>,
-    t: &str,
-    id: &str,
-    from: &[&str],
-    to: (&str, Option<&str>),
-) -> Result<bool> {
-    let from: Vec<String> = from.iter().map(|s| s.to_string()).collect();
-    Ok(sqlx::query!(
-        "UPDATE agent_link_purchases SET status=$4,order_id=COALESCE($5,order_id),updated_at=now() WHERE tenant=$1 AND id=$2 AND status=ANY($3)",
+/// Notes the order of an approved purchase, or of one the previous release reserved.
+pub async fn place(tx: &mut PgConnection, t: &str, id: &str, order: &str) -> Result<()> {
+    sqlx::query!(
+        "UPDATE agent_link_purchases SET status='placed',order_id=$3,updated_at=now() WHERE tenant=$1 AND id=$2 AND status IN ('approved','reserved')",
         t,
         id,
-        &from,
-        to.0,
-        to.1
+        order
     )
-    .execute(db)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// The purchase of an order that still counts, as the limit and the reference it counts under.
+pub async fn counted(
+    tx: &mut PgConnection,
+    t: &str,
+    order: &str,
+) -> Result<Option<(String, String)>> {
+    Ok(sqlx::query!(
+        "SELECT link_id,id FROM agent_link_purchases WHERE tenant=$1 AND order_id=$2 AND status IN ('reserved','placed') FOR UPDATE",
+        t,
+        order
+    )
+    .fetch_optional(tx)
     .await?
-    .rows_affected()
-        == 1)
+    .map(|r| (agent_link_limit(&r.link_id), r.id)))
+}
+
+/// Notes that the purchase of an ended order no longer counts.
+pub async fn release(tx: &mut PgConnection, t: &str, id: &str) -> Result<()> {
+    sqlx::query!(
+        "UPDATE agent_link_purchases SET status='released',updated_at=now() WHERE tenant=$1 AND id=$2",
+        t,
+        id
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
 }
 
 /// One purchase under a link, for the shopper's review and approval.
@@ -611,7 +661,7 @@ pub struct LinkPurchase {
     pub created_at: i64,
 }
 
-/// The customer's recent purchases under their links, pending approvals first.
+/// The customer's recent purchases under their links, pending approvals first. One whose order ended stays in the list as `released`.
 pub async fn customer_purchases<'e>(
     db: impl Executor<'e, Database = Postgres>,
     t: &str,
@@ -619,7 +669,7 @@ pub async fn customer_purchases<'e>(
 ) -> Result<Vec<LinkPurchase>> {
     Ok(sqlx::query_as!(
         LinkPurchase,
-        r#"SELECT p.id,p.link_id,a.name AS agent_name,p.status,p.reason,p.amount_minor,p.currency,p.summary,p.order_id,extract(epoch FROM p.created_at)::bigint AS "created_at!" FROM agent_link_purchases p JOIN agent_links l ON l.tenant=p.tenant AND l.id=p.link_id JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE p.tenant=$1 AND l.customer_id=$2 AND p.status IN ('awaiting_approval','approved','declined','placed') ORDER BY (p.status='awaiting_approval') DESC,p.created_at DESC LIMIT 100"#,
+        r#"SELECT p.id,p.link_id,a.name AS agent_name,p.status,p.reason,p.amount_minor,p.currency,p.summary,p.order_id,extract(epoch FROM p.created_at)::bigint AS "created_at!" FROM agent_link_purchases p JOIN agent_links l ON l.tenant=p.tenant AND l.id=p.link_id JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE p.tenant=$1 AND l.customer_id=$2 AND (p.status IN ('awaiting_approval','approved','declined','placed') OR (p.status='released' AND p.order_id IS NOT NULL)) ORDER BY (p.status='awaiting_approval') DESC,p.created_at DESC LIMIT 100"#,
         t,
         customer
     )

@@ -32,7 +32,7 @@ approvals, lists, quick order, EDI or private catalogs; limits and approvals of 
 | --- | --- |
 | Organization | Companies, VAT/external IDs, purchasing-unit hierarchy and cost centers. Names use one content-language editor and shop-main-language inheritance. |
 | Employees | Assign existing customer identities to units, enable/pause access, choose buying/approval/list/RFQ/unit-order rights and an individual approval threshold. |
-| Budgets | Optional unit budget in exact minor currency units, UTC week/month/quarter/year period and unit currency. Parallel orders serialize against the same unit; retries allocate once. |
+| Budgets | Optional unit budget in exact minor currency units, UTC week/month/quarter/year period and unit currency. The budget is a [mandate of the kernel](kernel-authority.md#limits-for-purchases) that people and their agents share. Parallel orders serialize against the same unit; retries count once. |
 | Approval | Optional unit and/or employee threshold. Another currently authorized employee approves the exact cart, prices, methods and current policy. Changes invalidate it; self-approval is denied. |
 | Catalog | Optional private product selection, searched/paged by native SQL before results leave the server. Parent selection admits native variants; the cart rechecks selection. |
 | Checkout policy | Optional required purchase-order reference and allowed shipping/payment methods, selected by their translated native names. Native destination rules still apply. |
@@ -152,9 +152,10 @@ approval chains, aggregate parent budgets, negotiated contract catalogs,
 credit limits and dunning, customer-company addresses, PunchOut,
 buyer-specific bulk import wizards, and partner-specific EDI/network certification.
 Parent hierarchy organizes units; it does not imply role inheritance.
-Budgets measure placed orders (including pending payment), not financial settlement;
-only admitted order cancellation releases their allocation. Currency/period changes
-are denied while unreleased allocations exist, preventing edits from erasing spending.
+Budgets measure placed orders (including pending payment), not financial settlement.
+An order that is cancelled, runs out of time to pay or is withdrawn as a whole gives its amount back once;
+a partial return or a refund does not. Currency/period changes
+are denied while purchases count, preventing edits from erasing spending.
 
 ## Evidence and limits
 

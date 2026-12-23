@@ -58,6 +58,6 @@
   border-radius: var(--radius-sm, 0.5rem);
   background: var(--vy-color-warning-soft);
 }
-.agent-link-used::before {
+.agent-link-facts > * + *::before {
   content: " · ";
 }

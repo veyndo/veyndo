@@ -4219,6 +4219,7 @@ dependencies = [
  "sqlx",
  "veyndo-core",
  "veyndo-identity",
+ "veyndo-kernel",
  "veyndo-marketing",
  "veyndo-pricing",
  "veyndo-runtime",
