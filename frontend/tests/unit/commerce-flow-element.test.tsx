@@ -150,6 +150,7 @@ describe("<veyndo-commerce-flow>", () => {
     [{ tenant: "demo" }, "profile"],
     [{ profile: "studio-day" }, "tenant"],
     [{ tenant: "../demo", profile: "studio-day" }, "tenant"],
+    [{ tenant: "demo", profile: ".." }, "profile"],
     [{ ...offer, shop: "javascript:alert(1)" }, "shop"],
     [{ ...offer, shop: "https://shop.example.test/path" }, "shop"],
   ])("names what is missing in %j and asks no shop", async (given, name) => {
@@ -161,6 +162,12 @@ describe("<veyndo-commerce-flow>", () => {
     );
     expect(element).toHaveAttribute("data-invalid");
     expect(calls).toEqual([]);
+  });
+
+  it("takes every offer ID the shop gives out in its tag", async () => {
+    const element = embed({ tenant: "demo", profile: "_summer.sale-1" });
+    await within(element).findByText("This offer is currently unavailable.");
+    expect(element).not.toHaveAttribute("data-invalid");
   });
 
   it("shows the offer of the named shop once both attributes are there", async () => {

@@ -8,6 +8,7 @@ import {
   Select,
   TextArea,
 } from "../../../kit/ui";
+import { useOrderEventText } from "../../i18n/order-event-text";
 import {
   changesSomething,
   isComplete,
@@ -247,7 +248,7 @@ export function CommentThread() {
               <ol className="vy-pat-rail">
                 {notes.map((note) => (
                   <li key={note.id}>
-                    {note.text}
+                    {note.data.text}
                     <br />
                     <small>
                       {time(Date.parse(note.at) / 1000)} · {note.actor}
@@ -296,6 +297,7 @@ export function CommentThread() {
 
 export function AuditHistory() {
   const { t, time } = usePatternFormat();
+  const eventText = useOrderEventText();
   const { data } = usePatternView();
   return (
     <Shown
@@ -310,8 +312,8 @@ export function AuditHistory() {
           <ol className="vy-pat-rail" aria-label={t("pat_audit_history")}>
             {order!.events.map((event) => (
               <li key={event.id}>
-                {time(Date.parse(event.at) / 1000)} · {event.text} ·{" "}
-                {event.actor}
+                {time(Date.parse(event.at) / 1000)} ·{" "}
+                {eventText(event, order!.workflow)} · {event.actor}
               </li>
             ))}
           </ol>

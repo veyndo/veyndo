@@ -18,6 +18,7 @@ import type {
 } from "../../commerce/offer-summary";
 import { usePatternText } from "../../i18n/pattern-i18n";
 import { tierOf } from "../pattern-data";
+import { usePositionText } from "./agreements";
 import { quoteAction, quoteArgs, withQuantity } from "../pattern-input";
 import {
   Empty,
@@ -190,6 +191,7 @@ export function AlternativePicker() {
     <Shown source={data.offers} empty="noOffers">
       {() => {
         const quote = offer && quoteAction(actions, offer);
+        const asked = quote && quoteArgs(quote, offer);
         return (
           <div className="vy-pat-list">
             <div
@@ -211,16 +213,14 @@ export function AlternativePicker() {
                 </button>
               ))}
             </div>
-            {offer && quote && (
+            {asked && "problem" in asked && <Empty text={asked.problem} />}
+            {asked && "args" in asked && (
               <Button
                 type="button"
                 tone="secondary"
                 disabled={busy}
                 onClick={() =>
-                  void run(
-                    quote,
-                    withQuantity(quote, quoteArgs(quote, offer), quantity),
-                  )
+                  void run(quote!, withQuantity(quote!, asked.args, quantity))
                 }
               >
                 {t("requestQuote")}
@@ -349,28 +349,25 @@ export function PriceBreakdown() {
   const { t, money } = usePatternFormat();
   const { data, offer } = usePatternView();
   const words = useOfferWords();
-  const agreed =
-    data.agreement.state === "ready"
-      ? (data.agreement.value.terms.at(-1) ?? []).filter(
-          (position) => position.total,
-        )
-      : [];
-  if (agreed.length)
+  const position = usePositionText();
+  if (data.agreement.state !== "unchosen")
     return (
-      <>
-        <strong>{t("agreedPrice")}</strong>
-        <PatternValues
-          rows={agreed.map((position) => ({
-            label: `${position.quantity} × ${position.key}`,
-            value: (
-              <>
-                {money(position.total!)}{" "}
-                <small>{t("withTax", { tax: money(position.tax!) })}</small>
-              </>
-            ),
-          }))}
-        />
-      </>
+      <Shown
+        source={data.agreement}
+        empty="noTerms"
+        isEmpty={({ terms }) => !terms.at(-1)?.length}
+      >
+        {({ terms }) => (
+          <>
+            <strong>{t("agreedPrice")}</strong>
+            <PatternValues
+              rows={terms
+                .at(-1)!
+                .map((one) => ({ label: one.key, value: position(one) }))}
+            />
+          </>
+        )}
+      </Shown>
     );
   return (
     <Shown source={data.offers} empty="noOffers">

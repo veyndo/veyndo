@@ -1,7 +1,6 @@
 /** Order workspace: server actions, exact-once commands, provider progress and visible event history. */
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 
-import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import CoreExtensions from "../../../../../frontend/src/shared/apps/CoreExtensions";
 import { useCrmText } from "../../../../../frontend/src/shared/i18n/crm-i18n";
 import EntityHistory from "../../../../../frontend/src/shared/history/EntityHistory";
@@ -17,7 +16,7 @@ import OrderWorkflow, {
   type OpenObligation,
   type OrderAction,
 } from "./OrderWorkflow";
-import { useShipmentText } from "../../../../../frontend/src/shared/i18n/shipment-i18n";
+import { useOrderEventText } from "../../../../../frontend/src/shared/i18n/order-event-text";
 import type { ShipmentPosition } from "./ShipmentSplit";
 import ReceiptPanel from "./ReceiptPanel";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
@@ -54,7 +53,7 @@ export default function OrderDetail({
 }) {
   const { o, locale } = useOperationsText();
   const { r } = useCrmText();
-  const shipmentText = useShipmentText();
+  const eventText = useOrderEventText();
   const { c } = useCustomerText();
   const [order, setOrder] = useState<any>(),
     [error, setError] = useState(""),
@@ -361,15 +360,7 @@ export default function OrderDetail({
                   {new Date(event.createdAt).toLocaleString(locale)} ·{" "}
                   {event.actor}
                 </small>
-                <p>
-                  {["note", "flow"].includes(event.kind)
-                    ? event.data.text
-                    : event.kind === "delivery.split"
-                      ? shipmentText("splitEvent")
-                      : event.kind === "receipt"
-                        ? `${o(event.data.kind)} ${event.data.number}`
-                        : `${o(event.data.kind)} → ${contentText(order.workflow.states.find((s: any) => s.id === event.data.state)?.label ?? {}, locale, order.workflow.mainLocale ?? "en-GB") || o(event.data.state)}`}
-                </p>
+                <p>{eventText(event, order.workflow)}</p>
                 {event.kind === "flow" && (
                   <Badge>
                     {o("flow")} · {event.data.event}

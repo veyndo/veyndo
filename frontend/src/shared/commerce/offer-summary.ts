@@ -2,6 +2,7 @@
 import { minorUnitDigits } from "../../kit/api";
 import {
   bookableResources,
+  needsProduct,
   offerLines,
   productIsChoice,
   readSlots,
@@ -33,8 +34,10 @@ export type OfferSummary = {
   version: string;
   title: string;
   lines: OfferLineSummary[];
-  /** The sum of the priced lines; left out when none has a price or they differ in currency. */
+  /** The sum of the priced lines; left out when none has a price, a product is missing or they differ in currency. */
   total?: Amount;
+  /** The tax rates the prices of the lines contain, in percent. */
+  taxRates: number[];
   slots: DeclaredSlot[];
   pools: string[];
   /** The product whose variants and quantity prices belong to the offer. */
@@ -69,12 +72,16 @@ export function summarizeOffer(
   products: OfferProduct[],
   chosen = "",
 ): OfferSummary {
+  const taxRates = new Set<number>();
+  let incomplete = false;
   const lines = offerLines(model).map((line): OfferLineSummary => {
     const open = productIsChoice(model, line);
     const product =
       open && !chosen
         ? undefined
         : resolveLineProduct(model, line, products, chosen);
+    if (product?.tax_rate !== undefined) taxRates.add(product.tax_rate);
+    if (!product && needsProduct(model, line)) incomplete = true;
     return {
       id: line.lineId,
       label: product?.name ?? line.resourceKey ?? line.lineId,
@@ -91,7 +98,10 @@ export function summarizeOffer(
     version: model.version ?? "",
     title: model.title || model.id,
     lines,
-    total: sumOf(lines.flatMap((line) => line.price ?? [])),
+    total: incomplete
+      ? undefined
+      : sumOf(lines.flatMap((line) => line.price ?? [])),
+    taxRates: [...taxRates],
     slots: readSlots(model),
     pools: bookableResources(model),
     productId: lines.find((line) => line.productId)?.productId,

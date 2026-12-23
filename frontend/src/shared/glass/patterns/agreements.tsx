@@ -9,6 +9,8 @@ import {
   TextArea,
   TextInput,
 } from "../../../kit/ui";
+import { storefrontText } from "../../../kit/storefront";
+import { tariffText } from "../../commerce/OfferPanels";
 import { useOperationsText } from "../../i18n/operations-i18n";
 import {
   RECORD_KINDS,
@@ -25,6 +27,7 @@ import {
   Meter,
   PatternTable,
   PatternValues,
+  Remainder,
   Shown,
   usePatternFormat,
   usePatternView,
@@ -184,20 +187,29 @@ export function AmendmentEditor() {
   );
 }
 
+/** An agreed position with everything that can differ between two versions of it. */
+export function usePositionText() {
+  const { t, money, locale } = usePatternFormat();
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  return ({ quantity, unit, total, tax, tariff, taxBps }: TermPosition) =>
+    tariff
+      ? [
+          tariffText(tariff, locale, storefrontText(locale)),
+          taxBps !== undefined &&
+            t("taxRate", { rate: percent.format(taxBps / 10_000) }),
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : `${quantity} × ${money(unit!)} = ${money(total!)}, ${t("withTax", { tax: money(tax!) })}`;
+}
+
 export function DiffSummary() {
-  const { t, money } = usePatternFormat();
+  const { t } = usePatternFormat();
   const { data } = usePatternView();
-  const text = (position?: TermPosition) =>
-    !position
-      ? "–"
-      : position.total
-        ? money(position.total)
-        : position.tariff
-          ? `${money({
-              minor: position.tariff.minorPerUnit,
-              unit: position.tariff.currency ?? "",
-            })} / ${position.tariff.unit ?? ""}`
-          : "–";
+  const text = usePositionText();
   return (
     <Shown source={data.agreement} empty="noRecords">
       {(agreement) => {
@@ -214,8 +226,8 @@ export function DiffSummary() {
               id: position.key,
               cells: [
                 position.key,
-                text(position.before),
-                text(position.after),
+                position.before ? text(position.before) : "–",
+                position.after ? text(position.after) : "–",
               ],
             }))}
           />
@@ -299,11 +311,7 @@ export function RecordTable() {
                 ],
               }))}
             />
-            {total > rows.length && (
-              <p className="vy-glass-action-desc">
-                {t("latest", { shown: rows.length, total })}
-              </p>
-            )}
+            <Remainder shown={rows.length} total={total} />
           </>
         )}
       </Shown>
@@ -390,11 +398,7 @@ export function AgreementBoard() {
               );
             })}
           </div>
-          {total > rows.length && (
-            <p className="vy-glass-action-desc">
-              {t("latest", { shown: rows.length, total })}
-            </p>
-          )}
+          <Remainder shown={rows.length} total={total} />
         </div>
       )}
     </Shown>
@@ -402,7 +406,8 @@ export function AgreementBoard() {
 }
 
 export function LifecycleTimeline() {
-  const { t, time } = usePatternFormat();
+  const { t, time, eventName } = usePatternFormat();
+  const dutyName = useDutyName();
   const { data } = usePatternView();
   return (
     <Shown source={data.agreement} empty="noRecords">
@@ -413,8 +418,10 @@ export function LifecycleTimeline() {
           <ol className="vy-pat-rail" aria-label={t("pat_lifecycle_timeline")}>
             {agreement.events.map((event) => (
               <li key={event.id}>
-                {time(Date.parse(event.at) / 1000)} · {event.type} ·{" "}
-                {event.duty}
+                {time(Date.parse(event.at) / 1000)} · {dutyName(event.duty)} ·{" "}
+                {event.type === event.duty.key
+                  ? t("confirmed")
+                  : eventName(event.type)}
               </li>
             ))}
           </ol>

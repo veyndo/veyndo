@@ -53,9 +53,21 @@ export function optionsOf(action: HeadlessActionEntry): ActionOption[] {
   );
 }
 
-/** Whether the action runs with what it already carries. */
+/** Whether a value has every field its schema requires, also inside nested objects. */
+const carries = (schema: Json | undefined, value: unknown): boolean => {
+  const fields = (schema?.required as string[] | undefined) ?? [];
+  if (fields.length === 0) return true;
+  const inner = (schema?.properties as Record<string, Json> | undefined) ?? {};
+  const given = (value ?? {}) as Json;
+  return fields.every(
+    (field) =>
+      given[field] !== undefined && carries(inner[field], given[field]),
+  );
+};
+
+/** Whether the action runs with what it already carries; a quote without a published price does not. */
 export const isComplete = (action: HeadlessActionEntry) =>
-  required(action).every((field) => action.defaults[field] !== undefined);
+  carries(action.inputSchema, action.defaults);
 
 /** Reading the shop's records changes nothing, so such an action is not offered as a step. */
 export const changesSomething = (action: HeadlessActionEntry) =>
@@ -73,19 +85,38 @@ export const quoteAction = (
       action.modelLockId === `${offer.id}@${offer.version}`,
   );
 
-/** A quote at the price the shop publishes for the offer; an offer without a price asks with what the model states. */
+/** The host's rule for amounts that contain their tax, and its rule for amounts without. */
+const GROSS_RULE = "veyndo.order.valuation@";
+const NET_RULE = "eval.linear@";
+
+/** Why an offer cannot be quoted at its published price. */
+export type QuoteProblem = "noPrice" | "quoteTaxRates" | "quoteOwnRule";
+
+/** A quote at the price the shop publishes for the offer, with the tax that price contains, or why there is none. */
 export function quoteArgs(
   action: HeadlessActionEntry,
   offer: OfferSummary,
-): Json {
-  if (!offer.total) return {};
+): { args: Json } | { problem: QuoteProblem } {
+  if (!offer.total) return { problem: "noPrice" };
+  const [taxRate, ...others] = offer.taxRates;
+  // One quote states one rate; the agreement would name a wrong tax for the other lines.
+  if (taxRate === undefined || others.length)
+    return { problem: "quoteTaxRates" };
+  const rules = properties(action).valuationPortId?.enum as
+    string[] | undefined;
+  const gross = rules?.find((rule) => rule.startsWith(GROSS_RULE));
+  const stated = String(action.defaults.valuationPortId ?? NET_RULE);
+  if (!gross || !(stated.startsWith(NET_RULE) || stated.startsWith(GROSS_RULE)))
+    return { problem: "quoteOwnRule" };
   return {
-    valuationInput: {
-      ...(action.defaults.valuationInput as Json | undefined),
-      unitMinor: offer.total.minor,
-      currency: offer.total.unit,
-      // The published price already contains the tax.
-      taxBps: 0,
+    args: {
+      valuationPortId: gross,
+      valuationInput: {
+        ...(action.defaults.valuationInput as Json | undefined),
+        unitMinor: offer.total.minor,
+        currency: offer.total.unit,
+        taxBps: Math.round(taxRate * 100),
+      },
     },
   };
 }

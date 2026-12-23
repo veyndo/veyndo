@@ -104,7 +104,11 @@ function PlacedCapacity({
   if (!models) return <p role="status">{t("loading")}</p>;
   const model = models.find((m) => m.id === modelId);
   const line = offerLines(model).find((l) => l.lineId === lineId);
-  const resource = model && line ? lineResource(model, line) : resourceKey;
+  // A section bound to an offer line never shows another pool when that line is gone.
+  const resource =
+    modelId && lineId
+      ? model && line && lineResource(model, line)
+      : resourceKey;
   if (!resource)
     return (
       <Unmatched

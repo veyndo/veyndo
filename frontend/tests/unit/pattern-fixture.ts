@@ -110,8 +110,20 @@ export const answers: Record<string, unknown> = {
   "GET /api/merchant/commerce/models/active": { models: [] },
   "POST /store-api/product": {
     elements: [
-      { id: "bag", name: "Excavator 7", price: 169, currency: "EUR" },
-      { id: "bag-l", name: "Excavator 9", price: 189, currency: "EUR" },
+      {
+        id: "bag",
+        name: "Excavator 7",
+        price: 169,
+        currency: "EUR",
+        tax_rate: 19,
+      },
+      {
+        id: "bag-l",
+        name: "Excavator 9",
+        price: 189,
+        currency: "EUR",
+        tax_rate: 19,
+      },
     ],
   },
   "GET /store-api/product/bag": {
@@ -257,7 +269,7 @@ export const answers: Record<string, unknown> = {
       attestations: [
         {
           id: "att-1",
-          attestationType: "deposit.held",
+          attestationType: "rental.deposit_held",
           obligationId: "ob-1",
           attesterPrincipalId: "@self",
           recordedAt: "2026-12-21T09:00:00Z",
@@ -275,9 +287,9 @@ export const answers: Record<string, unknown> = {
     activity: [
       {
         id: 1,
-        kind: "event",
+        kind: "transition",
         actor: "system",
-        data: { event: "order.created" },
+        data: { kind: "payment", state: "paid" },
         createdAt: "2026-12-21T08:00:00Z",
       },
       {
@@ -298,6 +310,7 @@ export const answers: Record<string, unknown> = {
       includedUnits: 100,
       totalMinor: 750,
       currency: "EUR",
+      state: "rated",
     },
     {
       subscriptionId: "meter-1",
@@ -307,6 +320,7 @@ export const answers: Record<string, unknown> = {
       includedUnits: 100,
       totalMinor: null,
       currency: null,
+      state: "open",
     },
   ]),
   "GET /api/merchant/commerce/overview": {
@@ -398,8 +412,13 @@ export const actions: HeadlessActionEntry[] = [
     inputSchema: {
       properties: {
         offerId: { const: "offer:machine-hire@1.0.0", type: "string" },
+        valuationPortId: {
+          type: "string",
+          enum: ["eval.linear@1.0.0", "veyndo.order.valuation@1.0.0"],
+        },
         valuationInput: {
           type: "object",
+          required: ["selectionKey", "unitMinor", "quantity", "currency"],
           properties: {
             quantity: { type: "integer" },
             unitMinor: { type: "integer" },
@@ -411,12 +430,13 @@ export const actions: HeadlessActionEntry[] = [
     defaults: {
       offerId: "offer:machine-hire@1.0.0",
       offerVersion: 1,
+      valuationPortId: "eval.linear@1.0.0",
+      // The model states no price: its products have one.
       valuationInput: {
         currency: "EUR",
         quantity: 1,
         selectionKey: "offer:machine-hire@1.0.0",
         taxBps: 0,
-        unitMinor: 2500,
         usageUnits: 0,
       },
     },

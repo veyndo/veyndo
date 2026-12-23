@@ -1,15 +1,20 @@
 /** Interface patterns with figures: counts of the business, consumption, and the ledger of an agreement. */
+import type { ReactNode } from "react";
 import { usageMeter } from "../../../kit/storefront";
 import { minorUnitDigits } from "../../../kit/api";
 import {
   usageTrend,
   type CountedKind,
   type LedgerAccount,
+  type UsageList,
+  type UsageRow,
 } from "../pattern-data";
 import {
+  Empty,
   Meter,
   PatternTable,
   PatternValues,
+  Remainder,
   Shown,
   usePatternFormat,
   usePatternView,
@@ -48,48 +53,82 @@ export function KeyFigures() {
   );
 }
 
+/** Rows of a list of metered periods; a trend may have read more. */
+const LISTED = 100;
+const noRows = ({ rows }: UsageList) => rows.length === 0;
+
+/** The newest metered periods, and what the list leaves out. */
+function Periods({
+  children,
+}: {
+  children: (rows: UsageRow[], chargesWithheld: boolean) => ReactNode;
+}) {
+  const { t } = usePatternFormat();
+  const { data } = usePatternView();
+  return (
+    <Shown source={data.usage} empty="noUsage" isEmpty={noRows}>
+      {({ rows, total, chargesWithheld }) => {
+        const listed = rows.slice(0, LISTED);
+        return (
+          <>
+            {children(listed, chargesWithheld)}
+            {chargesWithheld && (
+              <p className="vy-glass-action-desc">{t("chargesWithheld")}</p>
+            )}
+            <Remainder shown={listed.length} total={total} />
+          </>
+        );
+      }}
+    </Shown>
+  );
+}
+
 export function TrendChart() {
   const { t } = usePatternFormat();
   const { data } = usePatternView();
   return (
-    <Shown source={data.usage} empty="noUsage">
-      {(rows) => (
-        <div className="vy-pat-list">
-          {usageTrend(rows).map(({ unit, periods }) => {
-            const most = Math.max(...periods.map((one) => one.consumed));
-            return (
-              <section
-                key={unit}
-                className="vy-pat-bars"
-                aria-label={`${t("pat_trend_chart")} · ${unit}`}
-              >
-                {periods.map(({ period, consumed }) => (
-                  <div key={period} className="vy-pat-bar-row">
-                    <span>{period}</span>
-                    <Meter
-                      label={`${period} · ${unit}`}
-                      value={consumed}
-                      max={most}
-                    />
-                    <strong>
-                      {consumed} {unit}
-                    </strong>
-                  </div>
-                ))}
-              </section>
-            );
-          })}
-        </div>
-      )}
+    <Shown source={data.usage} empty="noUsage" isEmpty={noRows}>
+      {(usage) => {
+        const trend = usageTrend(usage);
+        return (
+          <div className="vy-pat-list">
+            {trend.length === 0 && <Empty text="trendTooLong" />}
+            {trend.map(({ unit, periods }) => {
+              const most = Math.max(...periods.map((one) => one.consumed));
+              return (
+                <section
+                  key={unit}
+                  className="vy-pat-bars"
+                  aria-label={`${t("pat_trend_chart")} · ${unit}`}
+                >
+                  {periods.map(({ period, consumed }) => (
+                    <div key={period} className="vy-pat-bar-row">
+                      <span>{period}</span>
+                      <Meter
+                        label={`${period} · ${unit}`}
+                        value={consumed}
+                        max={most}
+                      />
+                      <strong>
+                        {consumed} {unit}
+                      </strong>
+                    </div>
+                  ))}
+                </section>
+              );
+            })}
+            <Remainder shown={usage.rows.length} total={usage.total} />
+          </div>
+        );
+      }}
     </Shown>
   );
 }
 
 export function VarianceReport() {
   const { t, money } = usePatternFormat();
-  const { data } = usePatternView();
   return (
-    <Shown source={data.usage} empty="noUsage">
+    <Periods>
       {(rows) => (
         <PatternTable
           label={t("pat_variance_report")}
@@ -124,16 +163,15 @@ export function VarianceReport() {
           })}
         />
       )}
-    </Shown>
+    </Periods>
   );
 }
 
 export function UsageMeters() {
   const { locale } = usePatternFormat();
-  const { data } = usePatternView();
   return (
-    <Shown source={data.usage} empty="noUsage">
-      {(rows) => (
+    <Periods>
+      {(rows, chargesWithheld) => (
         <div className="vy-pat-list">
           {rows.map((row) => (
             <usageMeter.Component
@@ -144,6 +182,7 @@ export function UsageMeters() {
               unit={row.unit}
               consumed={row.consumed}
               included={row.included}
+              chargeWithheld={chargesWithheld && row.billed}
               {...(row.charge
                 ? {
                     ratedCharge:
@@ -155,7 +194,7 @@ export function UsageMeters() {
           ))}
         </div>
       )}
-    </Shown>
+    </Periods>
   );
 }
 

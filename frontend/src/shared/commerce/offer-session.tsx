@@ -13,6 +13,7 @@ import { freeUnits, type Allocation, type Period } from "./capacity";
 import {
   bookableResources,
   buildOfferCartItems,
+  needsProduct,
   offerLines,
   priceProduct,
   productIsChoice,
@@ -236,13 +237,8 @@ export function useOffer(
     resolveLineProduct(model, line, products, productId);
   const windowOf = (resource: string): ChosenWindow | undefined =>
     shop.windows.get(resource) ?? (slots[0] && { slot: slots[0] });
-  const composed = !!model?.parameters?.composedOf;
   const missingProduct = lines.some(
-    (line) =>
-      (composed ||
-        line.resourceType === "catalog_product" ||
-        !!priceProduct(model, line)) &&
-      !productOf(line),
+    (line) => needsProduct(model, line) && !productOf(line),
   );
   const build = (): OfferBuildResult => {
     if (missingProduct)
@@ -256,7 +252,7 @@ export function useOffer(
       first?.id ?? "",
       statedMetering(model),
       // Several pools, or a reviewed composition, need their own reservation each.
-      resources.length > 1 || composed
+      resources.length > 1 || model?.parameters?.composedOf
         ? new Map(
             resources.flatMap((resource) => {
               const window = shop.windows.get(resource);
@@ -375,6 +371,7 @@ export function useBuyerCommerce() {
   return {
     buyer,
     data: enabled ? query.data : undefined,
-    error: buyer === "customer" && query.status === "error",
+    loading: enabled && !query.data && query.status !== "error",
+    error: enabled && query.status === "error",
   };
 }

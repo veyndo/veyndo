@@ -437,15 +437,20 @@ def metered_offer(shop):
 
 
 def used_studio(shop):
-    """The metered offer with one room booked from tomorrow noon for a day and one billed month of 150 kWh."""
+    """The metered offer with a room booked tomorrow morning, one from tomorrow noon for a day, and one billed month of 150 kWh."""
     studio_offer(shop, METERED_POWER)
     path, owner = '/api/merchant/commerce/', merchant(shop)
     noon = (int(time.time()) // 86400 + 1) * 86400 + 43200
-    call(path + 'capacity/reserve', {'resourceKey': 'studio-room', 'startsAt': noon, 'endsAt': noon + 86400, 'quantity': 1}, owner)
+    for start, end in ((noon - 14400, noon - 7200), (noon, noon + 86400)):
+        call(path + 'capacity/reserve', {'resourceKey': 'studio-room', 'startsAt': start, 'endsAt': end, 'quantity': 1}, owner)
     period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12'}
     call(path + 'metering/record', {**period, 'meterUnit': 'kWh', 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
     usage_agreement(call, owner, period['subscriptionId'], POWER)
     call(path + 'metering/rate', period, owner)
+    # The owner may quote; without a mandate the kernel offers no action.
+    person = call(path + 'eis/action-space', headers=owner)['actor']
+    call(path + 'eis/setup', {'principals': [{'id': person, 'partyRef': person, 'displayKind': 'person', 'active': True}], 'mandates': [
+        {'id': 'm-owner', 'principalId': person, 'role': 'operator', 'allowedActions': ['*'], 'active': True}]}, owner)
 
 
 class Magazine(BaseHTTPRequestHandler):

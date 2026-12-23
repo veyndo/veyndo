@@ -3,6 +3,7 @@ import type { HeadlessApproval } from "../../kit/api";
 import type { Allocation } from "../commerce/capacity";
 import type { UsageTariff } from "../commerce/offer-model";
 import type { Amount, OfferSummary } from "../commerce/offer-summary";
+import type { OrderEvent, OrderStates } from "../i18n/order-event-text";
 
 /** What is known about one source of records. Only `ready` has a value; nothing is shown in place of the others. */
 export type Source<T> =
@@ -57,8 +58,19 @@ export type UsageRow = {
   unit: string;
   consumed: number;
   included?: number;
+  /** The period is closed and has a charge, whether or not the reader may see it. */
+  billed: boolean;
   charge?: Amount;
 };
+/** Metered periods, newest first. */
+export type UsageList = {
+  rows: UsageRow[];
+  total: number;
+  /** The rights of the reader leave the charges out. */
+  chargesWithheld: boolean;
+};
+/** The first pools by name. */
+export type PoolList = { pools: PoolWindows[]; total: number };
 
 export type Duty = {
   id: string;
@@ -75,6 +87,8 @@ export type TermPosition = {
   tax?: Amount;
   total?: Amount;
   tariff?: UsageTariff;
+  /** The rate in hundredths of a percent. */
+  taxBps?: number;
 };
 export type AgreementView = {
   id: string;
@@ -87,7 +101,13 @@ export type AgreementView = {
   duties: Duty[];
   /** The agreed positions, oldest version first. */
   terms: TermPosition[][];
-  events: { id: string; type: string; duty: string; at: string; by: string }[];
+  events: {
+    id: string;
+    type: string;
+    duty: Pick<Duty, "key" | "type">;
+    at: string;
+    by: string;
+  }[];
 };
 
 export type LedgerAccount = {
@@ -109,13 +129,9 @@ export type Statement = {
 export type OrderHistory = {
   id: string;
   revision: number;
-  events: {
-    id: number;
-    kind: string;
-    actor: string;
-    text: string;
-    at: string;
-  }[];
+  events: (OrderEvent & { id: number; actor: string; at: string })[];
+  /** The states the merchant gave this kind of order. */
+  workflow: OrderStates;
 };
 
 export type ProductDetail = {
@@ -141,7 +157,7 @@ export type PatternData = {
   product: Source<ProductDetail | null>;
   /** Products to choose from for an offer that names none. */
   choices: { id: string; name: string }[];
-  windows: Source<PoolWindows[]>;
+  windows: Source<PoolList>;
   reservations: Source<RecordList>;
   records: Source<RecordList>;
   agreements: Source<RecordList>;
@@ -149,7 +165,7 @@ export type PatternData = {
   statement: Source<Statement>;
   /** `null` when the agreement belongs to no order. */
   order: Source<OrderHistory | null>;
-  usage: Source<UsageRow[]>;
+  usage: Source<UsageList>;
   totals: Source<Partial<Record<CountedKind, number>>>;
   approvals: Source<readonly HeadlessApproval[]>;
   quote: Source<Quote | null>;
@@ -164,10 +180,15 @@ export function laneOf(row: RecordRow): "ready" | "waiting" | "done" {
   return row.ready ? "ready" : "waiting";
 }
 
-/** Consumption per unit and period, oldest period first. Units are never added to each other. */
-export function usageTrend(rows: readonly UsageRow[]) {
+/**
+ * Consumption per unit and period, oldest period first. Units are never added to each other. When more records exist
+ * than were read, the oldest period read may lack some of them and is left out.
+ */
+export function usageTrend({ rows, total }: UsageList) {
+  const cut = rows.length < total ? rows.at(-1)?.periodKey : undefined;
   const units = new Map<string, Map<string, number>>();
   for (const row of rows) {
+    if (row.periodKey === cut) continue;
     const periods = units.get(row.unit) ?? new Map<string, number>();
     periods.set(
       row.periodKey,
@@ -270,19 +291,25 @@ export function readRecords(kind: RecordKind, page: Json): RecordList {
   return { rows: (page.elements ?? []).map(row), total: page.total ?? 0 };
 }
 
-export const readUsage = (page: Json): UsageRow[] =>
-  (page.elements ?? []).map((r: Json) => ({
-    subscriptionId: r.subscriptionId,
-    periodKey: r.periodKey,
-    unit: r.meterUnit ?? "",
-    consumed: r.totalUnits,
-    ...(r.includedUnits === null || r.includedUnits === undefined
-      ? {}
-      : { included: r.includedUnits }),
-    ...(r.totalMinor !== null && r.totalMinor !== undefined && r.currency
-      ? { charge: amount(r.totalMinor, r.currency) }
-      : {}),
-  }));
+export const readUsage = (pages: Json[]): UsageList => ({
+  total: pages[0]?.total ?? 0,
+  chargesWithheld: !!pages[0]?.withheld?.includes("amounts"),
+  rows: pages
+    .flatMap((page) => page.elements ?? [])
+    .map((r: Json) => ({
+      subscriptionId: r.subscriptionId,
+      periodKey: r.periodKey,
+      unit: r.meterUnit ?? "",
+      consumed: r.totalUnits,
+      billed: r.state === "rated",
+      ...(r.includedUnits === null || r.includedUnits === undefined
+        ? {}
+        : { included: r.includedUnits }),
+      ...(r.totalMinor !== null && r.totalMinor !== undefined && r.currency
+        ? { charge: amount(r.totalMinor, r.currency) }
+        : {}),
+    })),
+});
 
 /** The answer of `/api/merchant/commerce/agreements/{id}`, whose facts live in the projection of the kernel. */
 export function readAgreement(answer: Json): AgreementView {
@@ -290,8 +317,11 @@ export function readAgreement(answer: Json): AgreementView {
   const agreement: Json | undefined = projection.agreement;
   if (!agreement) throw Error(`Agreement ${answer.agreementId} has no terms`);
   const nodes = (projection.obligations ?? []) as [string, Json][];
-  const keyOf = (id: string) =>
-    nodes.find(([node]) => node === id)?.[1].nodeKey ?? id;
+  const dutyOf = (id: string) => {
+    const node = nodes.find(([key]) => key === id)?.[1];
+    return { key: node?.nodeKey ?? id, type: node?.typeUri ?? id };
+  };
+  const keyOf = (id: string) => dutyOf(id).key;
   const open = (key: string) =>
     nodes.some(
       ([id, node]) =>
@@ -320,12 +350,17 @@ export function readAgreement(answer: Json): AgreementView {
       ...(due[node.nodeKey] ? { dueAt: due[node.nodeKey] } : {}),
     })),
     terms: ((projection.agreed?.terms ?? []) as Json[]).map((version) => {
-      const { currency, positions } = version.terms as Json;
+      const { currency, positions, taxBasis } = version.terms as Json;
       return (positions as Json[]).map((position): TermPosition =>
         position.tariff
           ? {
               key: position.key,
-              tariff: { currency: currency.code, ...position.tariff },
+              taxBps: position.taxBps,
+              tariff: {
+                currency: currency.code,
+                taxBasis,
+                ...position.tariff,
+              },
             }
           : {
               key: position.key,
@@ -340,7 +375,7 @@ export function readAgreement(answer: Json): AgreementView {
       .map((event) => ({
         id: event.id,
         type: event.attestationType,
-        duty: keyOf(event.obligationId),
+        duty: dutyOf(event.obligationId),
         at: event.recordedAt,
         by: event.attesterPrincipalId,
       }))
@@ -391,9 +426,10 @@ export const readOrder = (order: Json): OrderHistory => ({
     id: event.id,
     kind: event.kind,
     actor: event.actor,
-    text: event.data?.text ?? event.data?.event ?? event.kind,
+    data: event.data ?? {},
     at: event.createdAt,
   })),
+  workflow: order.workflow ?? {},
 });
 
 /** The quote a receipt of `request_quote` carries; every other receipt has none. */

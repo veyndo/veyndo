@@ -128,6 +128,8 @@ export type CatalogProductOption = {
   product_number?: string;
   name: string;
   price: number;
+  /** Percent of tax the price of a shopper without an account contains. */
+  tax_rate?: number;
 };
 
 /** The complete lines of a published offer; an undeclared plan has none. */
@@ -185,6 +187,15 @@ export function resolveLineProduct<T extends CatalogProductOption>(
     );
   return chosen ? products.find((p) => p.id === chosen) : products[0];
 }
+
+/** Whether a line is sold only with a catalogue product: checkout refuses a composed offer that leaves one out. */
+export const needsProduct = (
+  model: ModelSummary | undefined,
+  line: CommitmentSpec,
+) =>
+  !!model?.parameters?.composedOf ||
+  line.resourceType === "catalog_product" ||
+  !!priceProduct(model, line);
 
 /** Whether a line needs a time window. */
 export const needsWindow = (line: CommitmentSpec) =>

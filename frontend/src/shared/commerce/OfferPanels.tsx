@@ -426,7 +426,7 @@ export function EntitlementPanel({
   holderLabel?: string;
 }) {
   const t = storefrontText(locale);
-  const { buyer, data, error } = useBuyerCommerce();
+  const { buyer, data, loading, error } = useBuyerCommerce();
   const { models } = useOfferModels();
   const label = holderLabel || t("yourAccount");
   if (data?.entitlements.length) {
@@ -461,17 +461,17 @@ export function EntitlementPanel({
       : [];
   return (
     <BuyerSection label={label} heading={t("entitlements")}>
-      {buyer === "customer" && !data && !error ? (
+      {loading ? (
         <Loading t={t} />
       ) : (
         <p role="status">
           {t(
             buyer === "preview"
               ? "entitlementsPreview"
-              : buyer === "guest"
-                ? "entitlementsSignIn"
-                : error
-                  ? "liveDataFailed"
+              : error
+                ? "liveDataFailed"
+                : buyer === "guest"
+                  ? "entitlementsSignIn"
                   : "entitlementsEmpty",
           )}
         </p>
@@ -494,7 +494,7 @@ export function UsagePanel({
   periodKey?: string;
 }) {
   const t = storefrontText(locale);
-  const { buyer, data, error } = useBuyerCommerce();
+  const { buyer, data, loading, error } = useBuyerCommerce();
   const { models } = useOfferModels();
   const model = models?.find((m) => m.id === modelId);
   const terms = readMetering(model);
@@ -534,7 +534,7 @@ export function UsagePanel({
   }
   return (
     <BuyerSection label={t("usageMeter")} heading={title}>
-      {buyer === "customer" && !data && !error ? (
+      {buyer === "customer" && loading ? (
         <Loading t={t} />
       ) : (
         <p role="status">

@@ -554,6 +554,12 @@ describe("placed offer sections", () => {
 
   it("say what is missing instead of vanishing or showing something else", async () => {
     published([
+      // The pool next to a line that is gone does not take its place.
+      place("capacity-slot", {
+        modelId: "fleet",
+        lineId: "boat",
+        resourceKey: "truck-pool",
+      }),
       place("offer-bundle", { modelId: "withdrawn" }),
       place("offer-bundle", { productId: "gone" }),
       place("capacity-slot", { resourceKey: "no-such-pool" }),
@@ -561,9 +567,10 @@ describe("placed offer sections", () => {
     await waitFor(() =>
       expect(
         screen.getAllByText("This offer is currently unavailable."),
-      ).toHaveLength(2),
+      ).toHaveLength(3),
     );
     await screen.findByText("Nothing can be booked here at the moment.");
+    expect(screen.queryByText(/of 3 free/)).toBeNull();
   });
 
   it("show the same live offers in the designer preview without buying or reading records", async () => {
@@ -645,3 +652,45 @@ it("shows a guest the rights bought with the open cart, proven by its token", as
     "/store-api/account/commerce",
   );
 });
+
+it.each([
+  ["This information cannot be loaded right now.", 503],
+  ["Loading", undefined],
+])(
+  "never asks a guest to sign in for rights the open cart may hold: %s",
+  async (text, status) => {
+    vi.stubGlobal("fetch", (path: string) =>
+      !path.includes("/commerce/entitlements/")
+        ? Promise.resolve(Response.json({ models }))
+        : status
+          ? Promise.resolve(
+              Response.json({ errors: [{ detail: "Busy" }] }, { status }),
+            )
+          : new Promise(() => {}),
+    );
+    render(
+      <StorefrontContext.Provider
+        value={
+          {
+            shopTenant: "demo",
+            salesChannel: "default",
+            products: [],
+            cart: {
+              id: "cart-1",
+              token: "cart-proof",
+              price: { currency: "EUR" },
+            },
+          } as never
+        }
+      >
+        <StorefrontOffers>
+          <EntitlementPanel locale="en-GB" />
+        </StorefrontOffers>
+      </StorefrontContext.Provider>,
+    );
+    expect(
+      await screen.findByText((shown) => shown.startsWith(text)),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Sign in to see/)).toBeNull();
+  },
+);

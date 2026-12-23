@@ -139,6 +139,24 @@ export function Shown<T>({
   }
 }
 
+/** Says that a list shows only some of the records; nothing when it shows them all. */
+export function Remainder({
+  shown,
+  total,
+  text = "latest",
+}: {
+  shown: number;
+  total: number;
+  text?: "latest" | "firstByName";
+}) {
+  const { t } = usePatternText();
+  return total > shown ? (
+    <p className="vy-glass-action-desc" data-pattern-state="part">
+      {t(text, { shown, total })}
+    </p>
+  ) : null;
+}
+
 /** A table whose first column names the row. */
 export function PatternTable({
   label,

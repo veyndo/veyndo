@@ -15,6 +15,8 @@ export const usageMeter = definePart({
     included: z.number().min(0).optional(),
     /** Left out until the server has rated the period; it is never shown as zero. */
     ratedCharge: amount.optional(),
+    /** The period is billed, but the reader has no right to see its charge. */
+    chargeWithheld: z.boolean().optional(),
     currency: currency.optional(),
   }),
   config: z
@@ -33,6 +35,7 @@ export const usageMeter = definePart({
     consumed,
     included,
     ratedCharge,
+    chargeWithheld,
     currency: curr,
   }) {
     const t = storefrontText(language);
@@ -55,7 +58,7 @@ export const usageMeter = definePart({
             <span>
               {ratedCharge !== undefined && curr
                 ? money(language, curr, ratedCharge)
-                : t("usageUnrated")}
+                : t(chargeWithheld ? "usageChargeWithheld" : "usageUnrated")}
             </span>
           </div>
         </div>

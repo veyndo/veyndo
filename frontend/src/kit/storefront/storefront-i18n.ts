@@ -478,6 +478,12 @@ const words = {
     "Pas encore facturé",
     "Aún sin facturar",
   ],
+  usageChargeWithheld: [
+    "Billed, amount not shown to you",
+    "Abgerechnet, Betrag für dich nicht sichtbar",
+    "Facturé, montant non visible pour vous",
+    "Facturado, importe no visible para ti",
+  ],
   offerAddedStatus: [
     "{title} is in your cart.",
     "{title} liegt im Warenkorb.",

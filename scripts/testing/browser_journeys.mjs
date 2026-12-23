@@ -2470,14 +2470,14 @@ const priceOf = (shop, products) =>
       `SELECT sum(price_decimal) FROM products WHERE tenant=:'shop' AND id IN (${products.map((id) => `'${id}'`).join(",")});`,
     )[0][0],
   );
-/** The free rooms of a window, as PostgreSQL holds them: the pool without every booking that overlaps it. */
+/** The free rooms of a window, as PostgreSQL holds them: what the busiest moment of the window leaves of the pool. */
 const freeRooms = (shop, window) => {
   const [[total, taken]] = stored(
     shop,
-    `SELECT p.total_capacity,
-        (SELECT coalesce(sum(a.quantity),0) FROM capacity_allocations a WHERE a.tenant=p.tenant AND a.resource_key=p.resource_key
-          AND a.state<>'released' AND a.starts_at<${window.end} AND a.ends_at>${window.start})
-      FROM capacity_pools p WHERE p.tenant=:'shop' AND p.resource_key='studio-room';`,
+    `WITH held AS (SELECT greatest(starts_at, ${window.start}) AS begins, ends_at, quantity FROM capacity_allocations
+        WHERE tenant=:'shop' AND resource_key='studio-room' AND state<>'released' AND starts_at<${window.end} AND ends_at>${window.start})
+      SELECT total_capacity, coalesce((SELECT max((SELECT sum(b.quantity) FROM held b WHERE b.begins<=a.begins AND b.ends_at>a.begins)) FROM held a),0)
+      FROM capacity_pools WHERE tenant=:'shop' AND resource_key='studio-room';`,
   );
   return `${total - taken} von ${total} frei`;
 };
@@ -2638,6 +2638,8 @@ await journey("interface-patterns", "de-DE", async (page) => {
   );
   const free = days.map((day) => freeRooms(shop, day));
   assert.ok(new Set(free).size > 1, "The fixture books a room in this fortnight");
+  // Tomorrow has two bookings, one after the other: they take one room, not two.
+  assert.equal(free[1], "2 von 3 frei");
   await pattern("availability_calendar").getByText(free[0]).first().waitFor();
   assert.deepEqual(
     (await pattern("availability_calendar").innerText()).match(/\d+ von \d+ frei/g),
@@ -2655,6 +2657,15 @@ await journey("interface-patterns", "de-DE", async (page) => {
   await pattern("usage_meter").getByText(`${units} ${unit}`, { exact: true }).waitFor();
   await pattern("usage_meter").getByText(euro(billed / 100), { exact: true }).waitFor();
   await pattern("quote_review").getByText("Es wurde noch kein Angebot angefragt.").waitFor();
+  // A quote carries the published price and the tax it contains.
+  await pattern("alternative_picker").getByRole("button", { name: "Angebot anfragen" }).click();
+  await pattern("quote_review").getByText(priceOf(shop, ["bag", "coat", "shirt"])).first().waitFor();
+  const [[quoted, tax]] = stored(
+    shop,
+    "SELECT total_minor, valuation_output->'taxBreakdown'->0->>'taxMinor' FROM kernel_quotes WHERE tenant=:'shop';",
+  );
+  assert.equal(euro(quoted / 100), priceOf(shop, ["bag", "coat", "shirt"]));
+  assert.equal(Number(tax), Math.round((quoted * 19) / 119));
   // Every kind of task the server plans for this business has a view.
   assert.equal(await surface.getByText(/^Für diese Aufgabenarten gibt es keine Ansicht/).count(), 0);
 });

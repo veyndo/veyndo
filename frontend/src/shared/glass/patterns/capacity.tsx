@@ -1,5 +1,5 @@
 /** Interface patterns over the shop's bookable capacity: free days, time slots, occupancy and who booked what. */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Badge, Button, Field, TextInput } from "../../../kit/ui";
 import { freeUnits, nextDays, type Period } from "../../commerce/capacity";
 import { CALENDAR_DAYS, type PoolWindows } from "../pattern-data";
@@ -12,6 +12,7 @@ import {
 import {
   Empty,
   Meter,
+  Remainder,
   Shown,
   usePatternFormat,
   usePatternView,
@@ -61,9 +62,27 @@ export function QuantityStepper() {
   );
 }
 
+/** Every shown pool, or why there is none. */
+function Pools({ children }: { children: (pool: PoolWindows) => ReactNode }) {
+  const { data } = usePatternView();
+  return (
+    <Shown
+      source={data.windows}
+      empty="noPools"
+      isEmpty={({ pools }) => pools.length === 0}
+    >
+      {({ pools, total }) => (
+        <div className="vy-pat-list">
+          {pools.map(children)}
+          <Remainder shown={pools.length} total={total} text="firstByName" />
+        </div>
+      )}
+    </Shown>
+  );
+}
+
 export function AvailabilityCalendar() {
   const { t, locale } = usePatternFormat();
-  const { data } = usePatternView();
   const days = nextDays(nowSeconds(), CALENDAR_DAYS);
   const name = new Intl.DateTimeFormat(locale, {
     weekday: "short",
@@ -71,30 +90,26 @@ export function AvailabilityCalendar() {
     month: "2-digit",
   });
   return (
-    <Shown source={data.windows} empty="noPools">
-      {(pools) => (
-        <div className="vy-pat-list">
-          {pools.map((pool) => (
-            <section key={pool.resourceKey} aria-label={pool.resourceKey}>
-              <strong>{pool.resourceKey}</strong>
-              <ol className="vy-pat-days">
-                {days.map((day) => {
-                  const free = freeUnits(pool.total, pool.windows, day);
-                  return (
-                    <li key={day.startsAt} data-free={free}>
-                      <small>{name.format(day.startsAt * 1000)}</small>
-                      <Badge tone={free ? "positive" : "warning"}>
-                        {t("free", { free, total: pool.total })}
-                      </Badge>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ))}
-        </div>
+    <Pools>
+      {(pool) => (
+        <section key={pool.resourceKey} aria-label={pool.resourceKey}>
+          <strong>{pool.resourceKey}</strong>
+          <ol className="vy-pat-days">
+            {days.map((day) => {
+              const free = freeUnits(pool.total, pool.windows, day);
+              return (
+                <li key={day.startsAt} data-free={free}>
+                  <small>{name.format(day.startsAt * 1000)}</small>
+                  <Badge tone={free ? "positive" : "warning"}>
+                    {t("free", { free, total: pool.total })}
+                  </Badge>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
-    </Shown>
+    </Pools>
   );
 }
 
@@ -211,73 +226,55 @@ function PoolSlots({ pool }: { pool: PoolWindows }) {
 }
 
 export function TimeSlotPicker() {
-  const { data } = usePatternView();
   return (
-    <Shown source={data.windows} empty="noPools">
-      {(pools) => (
-        <div className="vy-pat-list">
-          {pools.map((pool) => (
-            <PoolSlots key={pool.resourceKey} pool={pool} />
-          ))}
-        </div>
-      )}
-    </Shown>
+    <Pools>{(pool) => <PoolSlots key={pool.resourceKey} pool={pool} />}</Pools>
   );
 }
 
 export function OccupancySchedule() {
   const { t, span } = usePatternFormat();
-  const { data } = usePatternView();
   const now = nowSeconds();
   return (
-    <Shown source={data.windows} empty="noPools">
-      {(pools) => (
-        <div className="vy-pat-list">
-          {pools.map((pool) => {
-            const taken =
-              pool.total -
-              freeUnits(pool.total, pool.windows, {
-                startsAt: now,
-                endsAt: now + 1,
-              });
-            const next = pool.windows
-              .filter((window) => window.endsAt > now)
-              .sort((a, b) => a.startsAt - b.startsAt);
-            return (
-              <section
-                key={pool.resourceKey}
-                aria-label={pool.resourceKey}
-                className="vy-pat-list"
-              >
-                <strong>{pool.resourceKey}</strong>
-                <span>{t("takenNow", { taken, total: pool.total })}</span>
-                <Meter
-                  label={pool.resourceKey}
-                  value={taken}
-                  max={pool.total}
-                />
-                {next.length === 0 ? (
-                  <Empty text="noReservations" />
-                ) : (
-                  <ol className="vy-pat-rail">
-                    {next.map((window, i) => (
-                      <li key={i}>
-                        {window.quantity} × {span(window)}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
-    </Shown>
+    <Pools>
+      {(pool) => {
+        const taken =
+          pool.total -
+          freeUnits(pool.total, pool.windows, {
+            startsAt: now,
+            endsAt: now + 1,
+          });
+        const next = pool.windows
+          .filter((window) => window.endsAt > now)
+          .sort((a, b) => a.startsAt - b.startsAt);
+        return (
+          <section
+            key={pool.resourceKey}
+            aria-label={pool.resourceKey}
+            className="vy-pat-list"
+          >
+            <strong>{pool.resourceKey}</strong>
+            <span>{t("takenNow", { taken, total: pool.total })}</span>
+            <Meter label={pool.resourceKey} value={taken} max={pool.total} />
+            {next.length === 0 ? (
+              <Empty text="noReservations" />
+            ) : (
+              <ol className="vy-pat-rail">
+                {next.map((window, i) => (
+                  <li key={i}>
+                    {window.quantity} × {span(window)}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        );
+      }}
+    </Pools>
   );
 }
 
 export function ResourcePlanner() {
-  const { t, span, stateName } = usePatternFormat();
+  const { span, stateName } = usePatternFormat();
   const { data } = usePatternView();
   return (
     <Shown
@@ -307,11 +304,7 @@ export function ResourcePlanner() {
               </ol>
             </section>
           ))}
-          {total > rows.length && (
-            <p className="vy-glass-action-desc">
-              {t("latest", { shown: rows.length, total })}
-            </p>
-          )}
+          <Remainder shown={rows.length} total={total} />
         </div>
       )}
     </Shown>

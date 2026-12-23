@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { useState } from "react";
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -19,7 +20,7 @@ import {
   type UniversalPatternId,
 } from "../../src/shared/glass";
 import type { HeadlessActionEntry } from "../../src/kit/api";
-import { readQuote } from "../../src/shared/glass/pattern-data";
+import { readQuote, usageTrend } from "../../src/shared/glass/pattern-data";
 import { resetFallbackQueryCache } from "../../src/kit/query";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import * as fixture from "./pattern-fixture";
@@ -117,7 +118,10 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   card_grid: ["Excavator hire€169.00", "Excavator 7", "Power by the hour"],
   comparison_table: ["Excavator hire", "€169.00", "No price"],
   alternative_picker: ["Excavator hire€169.00", "Request a quote"],
-  diff_summary: ["rental:asset-loan€169.00€159.00"],
+  diff_summary: [
+    "1 × €169.00 = €169.00, incl. €26.98 tax",
+    "1 × €159.00 = €159.00, incl. €25.39 tax",
+  ],
   variant_selector: [
     "Small · €169.00 · 4 in stock",
     "Part of the offer",
@@ -142,7 +146,7 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   detail_drawer: [KERNEL_ID, "machine-hire@1.0.0", ORDER_ID, "customer:7"],
   bulk_action_bar: ["Bill a period", "0 selected"],
   kanban_board: ["Ready (1)", "Waiting (1)", "Finished (1)"],
-  lifecycle_timeline: ["deposit.held · deposit"],
+  lifecycle_timeline: ["Hold the deposit · Deposit held"],
   resource_planner: ["Bagger 7", `2 × ${at(hour(1, 8))}`, "Booked · 10042"],
   kpi_stat_strip: ["Agreements12", "Rentals4", "Usage periods9"],
   trend_chart: ["2026-1160 kWh", "2026-12150 kWh"],
@@ -159,7 +163,7 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   credit_balance: ["Owed by the customer€169.00", "Owed to partner€90.00"],
   usage_meter: ["meter-1", "150 kWh", "€7.50"],
   comment_thread: ["Bring the trailer", "Ada"],
-  audit_history: ["order.created · system", "Bring the trailer · Ada"],
+  audit_history: ["Payment → Paid · system", "Bring the trailer · Ada"],
 };
 
 describe("interface patterns", () => {
@@ -223,6 +227,95 @@ describe("interface patterns", () => {
     await shows("kpi_stat_strip", "The database does not answer");
   });
 
+  it("says that charges are withheld instead of calling a billed period unbilled", async () => {
+    const usage = "GET /api/merchant/commerce/records/usage?limit=100";
+    const page = answers[usage] as { elements: object[] };
+    answers[usage] = {
+      ...page,
+      withheld: ["amounts"],
+      elements: page.elements.map((row) => ({ ...row, totalMinor: null })),
+    };
+    show(["usage_meter", "variance_report"]);
+    await shows("usage_meter", "Your role does not include the amounts.");
+    const [billed, open] = card("usage_meter").querySelectorAll("section");
+    expect(billed.textContent).toContain("Billed, amount not shown to you");
+    expect(open.textContent).toContain("Not billed yet");
+    await shows("variance_report", "Your role does not include the amounts.");
+  });
+
+  it("reads a trend over every page and names what a list leaves out", async () => {
+    const path = "GET /api/merchant/commerce/records/usage?limit=100";
+    const row = (periodKey: string, subscriptionId: string) => ({
+      subscriptionId,
+      periodKey,
+      totalUnits: 10,
+      meterUnit: "kWh",
+      state: "open",
+    });
+    answers[path] = {
+      total: 3,
+      nextCursor: "2",
+      elements: [row("2026-12", "b"), row("2026-12", "a")],
+    };
+    answers[`${path}&after=2`] = {
+      total: 3,
+      nextCursor: null,
+      elements: [row("2026-11", "a")],
+    };
+    show(["trend_chart"]);
+    await shows("trend_chart", "2026-1110 kWh", "2026-1220 kWh");
+    cleanup();
+    show(["usage_meter"]);
+    await shows("usage_meter", "The latest 2 of 3.");
+  });
+
+  it("leaves the oldest period out of a trend that did not read all of it", () => {
+    const row = (periodKey: string, consumed: number) => ({
+      subscriptionId: periodKey,
+      periodKey,
+      unit: "kWh",
+      consumed,
+      billed: false,
+    });
+    const rows = [row("2026-12", 5), row("2026-12", 7), row("2026-11", 1)];
+    const periods = (total: number) =>
+      usageTrend({ rows, total, chargesWithheld: false })[0].periods;
+    expect(periods(4)).toEqual([{ period: "2026-12", consumed: 12 }]);
+    expect(periods(3)).toHaveLength(2);
+  });
+
+  it("says that more pools exist than it shows", async () => {
+    const path = "GET /api/merchant/commerce/records/pools?limit=12";
+    answers[path] = { ...(answers[path] as object), total: 30 };
+    show("availability_calendar");
+    await shows("availability_calendar", "The first 1 of 30 by name.");
+  });
+
+  it("shows every part of an agreed tariff, and the agreement instead of an offer", async () => {
+    const path = `GET /api/merchant/commerce/agreements/${KERNEL_ID}`;
+    const answer = structuredClone(answers[path]) as any;
+    const tariff = { baseMinor: 500, minorPerUnit: 5, unit: "kWh" };
+    const version = (seq: number, change: object) => ({
+      seq,
+      terms: {
+        currency: { code: "EUR", minorDigits: 2 },
+        taxBasis: "net",
+        positions: [
+          { key: "power", taxBps: 1900, tariff: { ...tariff, ...change } },
+        ],
+      },
+    });
+    answer.kernelProjection.agreed.terms = [
+      version(0, { includedUnits: 100 }),
+      version(1, { includedUnits: 50, baseMinor: 900, capMinor: 5000 }),
+    ];
+    answers[path] = answer;
+    show(["diff_summary", "price_breakdown"]);
+    await shows("diff_summary", "€5.00", "100", "€9.00", "50", "€50.00", "19%");
+    await shows("price_breakdown", "Agreed price", "€9.00");
+    expect(card("price_breakdown").textContent).not.toContain("€169.00");
+  });
+
   it("reads only what the shown patterns need", async () => {
     show("kpi_stat_strip");
     await shows("kpi_stat_strip", "Agreements12");
@@ -254,11 +347,13 @@ describe("controls of the interface patterns", () => {
     press("alternative_picker", "Request a quote");
     await waitFor(() => expect(onExecute).toHaveBeenCalledOnce());
     expect(onExecute.mock.calls[0][1]).toEqual({
+      // The price contains 19 percent of tax, and the agreement says so.
+      valuationPortId: "veyndo.order.valuation@1.0.0",
       valuationInput: {
         currency: "EUR",
         quantity: 2,
         selectionKey: "offer:machine-hire@1.0.0",
-        taxBps: 0,
+        taxBps: 1900,
         unitMinor: 16900,
         usageUnits: 0,
       },
@@ -266,6 +361,66 @@ describe("controls of the interface patterns", () => {
     expect(
       await screen.findByText("Request a quote: carried out."),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["This offer has no price yet.", { products: [] }],
+    [
+      "The products of this offer do not share one tax rate",
+      { products: [{ tax_rate: 19 }, { tax_rate: 7 }] },
+    ],
+    [
+      "This offer is priced by a rule of its own.",
+      { products: [{ tax_rate: 19 }], rule: "app.surcharge@1.0.0" },
+    ],
+  ])("asks for no quote it cannot state: %s", async (reason, given) => {
+    const { products, rule }: { products: object[]; rule?: string } = given;
+    answers["POST /store-api/product"] = {
+      elements: products.map((product, i) => ({
+        id: `p-${i}`,
+        name: `Product ${i}`,
+        price: 100,
+        currency: "EUR",
+        ...product,
+      })),
+    };
+    answers["GET /store-api/commerce/models"] = {
+      models: [
+        {
+          id: "machine-hire",
+          version: "1.0.0",
+          title: "Set",
+          source: "custom",
+          parameters: {
+            composedOf: ["a"],
+            priceProducts: { "line-0": "p-0", "line-1": "p-1" },
+          },
+          offerPlan: {
+            authority: "declared_model",
+            lines: (products.length ? products : [{}]).map((_, i) => ({
+              lineId: `line-${i}`,
+              commitment: "provide_service",
+              charge: "once",
+            })),
+          },
+        },
+      ],
+    };
+    show(["alternative_picker", "bulk_action_bar"], {
+      agreement: "",
+      actions: fixture.actions.map((action) =>
+        action.verb === "request_quote" && rule
+          ? {
+              ...action,
+              defaults: { ...action.defaults, valuationPortId: rule },
+            }
+          : action,
+      ),
+    });
+    await shows("alternative_picker", reason);
+    expect(within(card("alternative_picker")).queryByRole("button")).toBeNull();
+    // Without a price in its input the action is not one that runs as it is either.
+    expect(card("bulk_action_bar").textContent).not.toContain("quote");
   });
 
   it("prices an offer that leaves the product open by the product somebody picks", async () => {

@@ -298,7 +298,13 @@ export function ControlledWorkspaceRenderer({
                 <div className="vy-glass-grid">
                   {space.actions.map((entry) => {
                     const draft = readDraftObject(entry);
-                    const fieldEntries = Object.entries(entry.defaults ?? {});
+                    // A nested value has no single field; it is edited as JSON below.
+                    const fieldEntries = Object.entries(
+                      entry.defaults ?? {},
+                    ).filter(
+                      ([, value]) =>
+                        value === null || typeof value !== "object",
+                    );
                     return (
                       <article
                         key={entry.actionId}

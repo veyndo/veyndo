@@ -31,19 +31,21 @@ import {
   type CountedKind,
   type OrderHistory,
   type PatternData,
-  type PoolWindows,
+  type PoolList,
   type ProductDetail,
   type Quote,
   type RecordKind,
   type RecordList,
   type Source,
   type Statement,
-  type UsageRow,
+  type UsageList,
 } from "./pattern-data";
 
 const ROOT = "patterns";
 /** More pools than this are not laid out side by side. */
 const POOLS = 12;
+/** Pages of usage a trend reads at most; the lists show the first one. */
+const TREND_PAGES = 10;
 const statusOf = (error: unknown) => (error as { status?: number })?.status;
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -141,8 +143,17 @@ export function usePatternData({
   );
   const get = (path: ApiPath) =>
     request(path, undefined, "GET") as Promise<any>;
-  const list = (kind: RecordKind | "usage" | "pools", limit = 100) =>
-    get(withQuery(`/api/merchant/commerce/records/${kind}`, { limit }));
+  const list = (
+    kind: RecordKind | "usage" | "pools",
+    limit = 100,
+    after?: string,
+  ) =>
+    get(
+      withQuery(`/api/merchant/commerce/records/${kind}`, {
+        limit,
+        ...(after ? { after } : {}),
+      }),
+    );
 
   const active = useSource<string[]>(
     ["active"],
@@ -197,13 +208,13 @@ export function usePatternData({
     async () =>
       (await products({ limit: 50 })).map(({ id, name }) => ({ id, name })),
   );
-  const windows = useSource<PoolWindows[]>(
+  const windows = useSource<PoolList>(
     ["windows"],
     needs.has("windows"),
     async () => {
-      const pools = ((await list("pools", POOLS)) as Json).elements as Json[];
-      return Promise.all(
-        pools.map(async (pool) => {
+      const page = (await list("pools", POOLS)) as Json;
+      const pools = await Promise.all(
+        (page.elements as Json[]).map(async (pool) => {
           const held = (await get(
             `/store-api/commerce/capacity/${encodeURIComponent(pool.resourceKey)}`,
           )) as Json;
@@ -215,6 +226,7 @@ export function usePatternData({
           };
         }),
       );
+      return { pools, total: page.total ?? pools.length };
     },
   );
   const useRecords = (kind: RecordKind, wanted: boolean) =>
@@ -261,8 +273,16 @@ export function usePatternData({
       }
     },
   );
-  const usage = useSource<UsageRow[]>(["usage"], needs.has("usage"), async () =>
-    readUsage(await list("usage")),
+  const usagePages = patterns.includes("trend_chart") ? TREND_PAGES : 1;
+  const usage = useSource<UsageList>(
+    ["usage", usagePages],
+    needs.has("usage"),
+    async () => {
+      const pages = [(await list("usage")) as Json];
+      while (pages.length < usagePages && pages.at(-1)!.nextCursor)
+        pages.push(await list("usage", 100, pages.at(-1)!.nextCursor));
+      return readUsage(pages);
+    },
   );
   const totals = useSource<Partial<Record<CountedKind, number>>>(
     ["totals"],

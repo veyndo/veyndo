@@ -113,6 +113,25 @@ const words = {
     "Cette offre n’a pas encore de prix.",
     "Esta oferta aún no tiene precio.",
   ],
+  quoteTaxRates: [
+    "The products of this offer do not share one tax rate, so no single quote covers it.",
+    "Die Produkte dieses Angebots haben nicht denselben Steuersatz; ein einzelnes Preisangebot deckt es deshalb nicht ab.",
+    "Les produits de cette offre n’ont pas le même taux de taxe ; un seul devis ne la couvre donc pas.",
+    "Los productos de esta oferta no comparten un mismo tipo de impuesto, por lo que un solo presupuesto no la cubre.",
+  ],
+  quoteOwnRule: [
+    "This offer is priced by a rule of its own. Request the quote in the list of actions with the values that rule needs.",
+    "Dieses Angebot hat eine eigene Preisregel. Fordere das Preisangebot in der Liste der Aktionen mit den Werten an, die diese Regel braucht.",
+    "Cette offre a sa propre règle de prix. Demandez le devis dans la liste des actions avec les valeurs dont cette règle a besoin.",
+    "Esta oferta tiene su propia regla de precio. Solicita el presupuesto en la lista de acciones con los valores que necesita esa regla.",
+  ],
+  taxRate: [
+    "{rate} tax",
+    "{rate} Steuer",
+    "{rate} de taxe",
+    "{rate} de impuesto",
+  ],
+  confirmed: ["Confirmed", "Bestätigt", "Confirmé", "Confirmado"],
   noTariff: [
     "No published offer bills by usage.",
     "Kein veröffentlichtes Angebot rechnet nach Verbrauch ab.",
@@ -222,7 +241,13 @@ const words = {
   contents: ["Contents", "Inhalt", "Contenu", "Contenido"],
   price: ["Price", "Preis", "Prix", "Precio"],
   total: ["Total", "Gesamt", "Total", "Total"],
-  tax: ["Tax", "Steuer", "Taxe", "Impuesto"],
+  // The totals of a quote contain it.
+  tax: [
+    "Included tax",
+    "Enthaltene Steuer",
+    "Taxe comprise",
+    "Impuesto incluido",
+  ],
   withTax: [
     "incl. {tax} tax",
     "inkl. {tax} Steuer",
@@ -397,6 +422,24 @@ const words = {
     "Die neuesten {shown} von {total}.",
     "Les {shown} plus récents sur {total}.",
     "Los {shown} más recientes de {total}.",
+  ],
+  firstByName: [
+    "The first {shown} of {total} by name.",
+    "Die ersten {shown} von {total} nach Namen.",
+    "Les {shown} premiers sur {total} par nom.",
+    "Los primeros {shown} de {total} por nombre.",
+  ],
+  trendTooLong: [
+    "One period alone has more records than a trend reads.",
+    "Schon ein einzelner Zeitraum hat mehr Einträge, als ein Verlauf liest.",
+    "Une seule période compte déjà plus d’entrées qu’une courbe n’en lit.",
+    "Un solo periodo ya tiene más registros de los que lee una evolución.",
+  ],
+  chargesWithheld: [
+    "Your role does not include the amounts.",
+    "Deine Rolle umfasst die Beträge nicht.",
+    "Votre rôle n’inclut pas les montants.",
+    "Tu rol no incluye los importes.",
   ],
   // Records and agreements.
   records: ["Records", "Datensätze", "Données", "Registros"],
@@ -825,6 +868,154 @@ const states: Record<string, readonly [string, string, string, string]> = {
   approved: ["Approved", "Freigegeben", "Approuvé", "Aprobado"],
 };
 
+/** What the server records about a step of an agreement; an event of an app or an agent keeps its own name. */
+const events: Record<string, readonly [string, string, string, string]> = {
+  "access.granted": [
+    "Access granted",
+    "Zugang gewährt",
+    "Accès accordé",
+    "Acceso concedido",
+  ],
+  "capacity.reserved": [
+    "Time reserved",
+    "Zeit reserviert",
+    "Créneau réservé",
+    "Horario reservado",
+  ],
+  "checkout.stock_reserved": [
+    "Stock reserved",
+    "Bestand reserviert",
+    "Stock réservé",
+    "Existencias reservadas",
+  ],
+  "delivery.nothing_to_ship": [
+    "Nothing to ship",
+    "Nichts zu versenden",
+    "Rien à expédier",
+    "Nada que enviar",
+  ],
+  "ledger.receivable_booked": [
+    "Amount booked",
+    "Betrag gebucht",
+    "Montant comptabilisé",
+    "Importe contabilizado",
+  ],
+  "line.claimed": [
+    "Item claimed",
+    "Artikel reklamiert",
+    "Article réclamé",
+    "Artículo reclamado",
+  ],
+  merchant_settlement: [
+    "Settled by the shop",
+    "Vom Shop abgerechnet",
+    "Réglé par la boutique",
+    "Liquidado por la tienda",
+  ],
+  "order.imported_as_history": [
+    "Imported from an earlier system",
+    "Aus einem früheren System übernommen",
+    "Repris d’un ancien système",
+    "Importado de un sistema anterior",
+  ],
+  "order.recorded": [
+    "Order recorded",
+    "Bestellung erfasst",
+    "Commande enregistrée",
+    "Pedido registrado",
+  ],
+  "parcel.delivered": [
+    "Parcel delivered",
+    "Paket zugestellt",
+    "Colis livré",
+    "Paquete entregado",
+  ],
+  "parcel.lost": [
+    "Parcel lost",
+    "Paket verloren",
+    "Colis perdu",
+    "Paquete perdido",
+  ],
+  "parcel.shipped": [
+    "Parcel shipped",
+    "Paket versendet",
+    "Colis expédié",
+    "Paquete enviado",
+  ],
+  "payment.captured": [
+    "Payment received",
+    "Zahlung eingegangen",
+    "Paiement reçu",
+    "Pago recibido",
+  ],
+  "payment.nothing_due": [
+    "Nothing to pay",
+    "Nichts zu zahlen",
+    "Rien à payer",
+    "Nada que pagar",
+  ],
+  "payment.refunded": [
+    "Payment refunded",
+    "Zahlung erstattet",
+    "Paiement remboursé",
+    "Pago reembolsado",
+  ],
+  "rental.damage_claimed": [
+    "Damage reported",
+    "Schaden gemeldet",
+    "Dommage signalé",
+    "Daño comunicado",
+  ],
+  "rental.deposit_held": [
+    "Deposit held",
+    "Kaution einbehalten",
+    "Caution retenue",
+    "Fianza retenida",
+  ],
+  "rental.deposit_settled": [
+    "Deposit settled",
+    "Kaution abgerechnet",
+    "Caution soldée",
+    "Fianza liquidada",
+  ],
+  "rental.handed_over": [
+    "Item handed over",
+    "Mietsache übergeben",
+    "Bien remis",
+    "Artículo entregado",
+  ],
+  "rental.reserved": [
+    "Item reserved",
+    "Mietsache reserviert",
+    "Bien réservé",
+    "Artículo reservado",
+  ],
+  "rental.returned": [
+    "Item returned",
+    "Mietsache zurückgegeben",
+    "Bien rendu",
+    "Artículo devuelto",
+  ],
+  "return.received": [
+    "Return received",
+    "Rücksendung eingegangen",
+    "Retour reçu",
+    "Devolución recibida",
+  ],
+  "return.refunded": [
+    "Return refunded",
+    "Rücksendung erstattet",
+    "Retour remboursé",
+    "Devolución reembolsada",
+  ],
+  "usage.period_billed": [
+    "Usage billed",
+    "Verbrauch abgerechnet",
+    "Consommation facturée",
+    "Consumo facturado",
+  ],
+};
+
 export type PatternTextKey = keyof typeof words;
 
 export function usePatternText() {
@@ -841,6 +1032,8 @@ export function usePatternText() {
       ),
     /** The word for a state of a record. */
     stateName: (state: string) => states[state]?.[index] ?? state,
+    /** What was recorded about a step. */
+    eventName: (event: string) => events[event]?.[index] ?? event,
     /** What an action does, by its verb. */
     verbName: (verb: string) => named(`verb_${verb}`) ?? verb,
     /** A setting of an action by its field. */
