@@ -33,6 +33,7 @@ import tempfile
 
 from shop_move_screens import public
 from testing.app_studio_server import runner
+from testing.business_files import Publisher
 from testing.handbook.answers import Answers
 from testing.runtime import ROOT, browser_driver, require_fresh_binary
 
@@ -41,9 +42,13 @@ TOURS = ('catalogue', 'selling', 'settings', 'design', 'motion', 'apps', 'intell
 
 
 def installation(answers, folder, name):
-    """One host behind HTTPS whose model is a recording."""
+    """One host behind HTTPS whose model is a recording, and which knows the key of one publisher of signed files."""
     os.environ['GLASS_QA_SIGNING_KEY'] = secrets.token_hex(32)
-    return public(name, '51' * 32, folder, DEMO_CATALOG='fashion', OLLAMA_URL=answers.url, INFERENCE_ALLOW_LOOPBACK='true')
+    publisher = Publisher('studio-fjord', '2026')
+    host = public(name, '51' * 32, folder, DEMO_CATALOG='fashion', OLLAMA_URL=answers.url, INFERENCE_ALLOW_LOOPBACK='true',
+                  APP_PUBLISHERS=json.dumps({publisher.name: {publisher.key_id: publisher.public}}))
+    host.publisher = publisher
+    return host
 
 
 def open_shops(host, answers, tours):

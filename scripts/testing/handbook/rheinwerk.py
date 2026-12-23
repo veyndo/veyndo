@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from testing import published_sale as sale
 from testing.app_approval import consent
+from testing.handbook import repair_evening
 from testing.handbook.people import BUYERS, COMPANY, Shopkeeper, address, mail
 from testing.installation import until
 from testing.runtime import ROOT
@@ -35,6 +36,11 @@ PRODUCTS = [
     ('course_room_slot', 48, 'Course room, two hours', 'Kursraum, zwei Stunden', 'Twelve seats, workbench and screen.', 'Zwölf Plätze, Werkbank und Bildschirm.'),
     ('power_connection', 9.5, 'Power connection 400 V', 'Stromanschluss 400 V', 'The connection; the power itself is metered.', 'Der Anschluss; der Strom selbst wird gemessen.'),
     ('partner_handling', 6, 'Partner delivery', 'Lieferung durch den Partner', 'Our partner brings the goods to your site.', 'Unser Partner bringt die Ware auf die Baustelle.'),
+    ('chipper_day', 95, 'Wood chipper, one day', 'Holzhäcksler, ein Tag', 'For branches up to 12 cm.', 'Für Äste bis 12 cm.'),
+    ('chipper_briefing', 25, 'Briefing on the machine', 'Einweisung an der Maschine', 'Half an hour in our yard before you start.', 'Eine halbe Stunde auf unserem Hof, bevor du anfängst.'),
+    ('visor_set', 24, 'Visor and gloves', 'Visier und Handschuhe', 'The least you need, to keep.', 'Das Nötigste, zum Behalten.'),
+    ('protective_set', 79, 'Full protective clothing', 'Vollständige Schutzkleidung', 'Helmet, visor, gloves, jacket and boots, to keep.', 'Helm, Visier, Handschuhe, Jacke und Stiefel, zum Behalten.'),
+    ('compactor_winter', 36, 'Plate compactor, one winter day', 'Rüttelplatte, ein Wintertag', '90 kg, from December to February.', '90 kg, von Dezember bis Februar.'),
 ]
 # Each machine is an offer of its own: the model, the product that prices a day, the pool and how many there are.
 HIRE = [('excavator-hire', 'excavator_day', 'Mini excavator', 1), ('generator-hire', 'generator_day', 'Generator 6 kVA', 3),
@@ -47,7 +53,11 @@ OFFERS = {
     'mixer-hire': ('Concrete mixer by the day', 'Betonmischer für Tage', 'Collected and returned at our yard.', 'Abholung und Rückgabe auf unserem Hof.'),
     'course-room': ('Course room', 'Kursraum', 'Twelve seats, a workbench and a screen.', 'Zwölf Plätze, eine Werkbank und ein Bildschirm.'),
     'workshop-power': ('Power for your unit', 'Strom für deine Einheit', 'Read every month and billed by the kilowatt hour.', 'Monatlich abgelesen und nach Kilowattstunden abgerechnet.'),
+    'garden-day': ('Garden day', 'Gartentag', 'A wood chipper for the day, a briefing and what you wear for it.', 'Ein Holzhäcksler für den Tag, eine Einweisung und was du dafür anziehst.'),
     'workshop-day': ('A day in our workshop', 'Ein Tag in unserer Werkstatt', 'Lift, course room, power and a tool case to keep, brought to your place by a partner.', 'Scherenbühne, Kursraum, Strom und ein Werkzeugkoffer zum Behalten, von einem Partner zu dir gebracht.')}
+# The two sets the buyer of a garden day chooses from: each is a model of its own, with its product and its English and German name.
+CHOICE = {'visor-and-gloves': ('visor_set', 'Visor and gloves', 'Visier und Handschuhe'),
+          'protective-clothing': ('protective_set', 'Full protective clothing', 'Vollständige Schutzkleidung')}
 UNITS = [('Workshop unit 3', (388, 412)), ('Workshop unit 7', (84, 96)), ('Workshop unit 12', (960, 1050))]
 POWER = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 20, 'minorPerUnit': 38, 'capMinor': 25000}
 NEIGHBOUR = '''<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Harbour Quarter</title>
@@ -60,21 +70,34 @@ body>header b{font-size:26px}body>header span{font:15px system-ui;opacity:.85}ma
 class Workshop(Shopkeeper):
     """The shop with its machines, the offers it publishes and the customers who take them."""
 
+    def __init__(self, host, shop, name, owner, numbers='RW'):
+        super().__init__(host, shop, name, owner)
+        self.numbers, self.products = numbers, []
+
     def post(self, path, body, headers=None):
         return self.call(COMMERCE + path, body, headers)
 
     def product(self, key, price, en, de, about, about_de):
         self.call('/api/merchant/products', {
             'id': key, 'revision': 0, 'extra': {}, 'translations': {'en': {'name': en, 'description': about}, 'de': {'name': de, 'description': about_de}},
-            'catalog': {'active': True, 'parentId': None, 'productNumber': f'RW-{100 + len(self.products)}', 'options': {}, 'categoryIds': []},
+            'catalog': {'active': True, 'parentId': None, 'productNumber': f'{self.numbers}-{100 + len(self.products)}', 'options': {}, 'categoryIds': []},
             'commerce': {'price': price, 'taxRate': 19, 'stock': 40, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
                          'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}}})
         self.products.append(key)
 
-    def publish(self, model, *parts, version='1.0.0', headers=None):
+    def describe(self, key, headers=None, **texts):
+        """Another description of a product in the languages of `texts`, as its editor saves it."""
+        path = f'/api/merchant/products/{key}'
+        product = self.call(path, headers=headers)
+        product['commerce'].pop('stock')
+        for language, text in texts.items():
+            product['translations'][language]['description'] = text
+        self.call(path, product, headers, method='PUT')
+
+    def publish(self, model, *parts, version='1.0.0', headers=None, relations=()):
         name, name_de, about, about_de = OFFERS[model]
         texts = {'en-GB': {'name': name, 'description': about}, 'de-DE': {'name': name_de, 'description': about_de}}
-        return sale.publish(self.call, headers or self.owner, model, parts, version, texts=texts)
+        return sale.publish(self.call, headers or self.owner, model, parts, version, relations, texts)
 
     def visitor(self, login=None):
         """An open cart, of a guest or of a customer who signed in."""
@@ -92,14 +115,23 @@ class Workshop(Shopkeeper):
         profile = self.call('/store-api/account/profile', headers={**self.public, 'x-customer-token': made['customerToken']})
         return {**login, 'id': profile['id']}
 
-    def take(self, person, sold, term=None, login=None):
-        """Orders a published offer for a time, or plain products, the way the storefront does."""
-        visitor, home = self.visitor(login), address(person)
-        items = sold if isinstance(sold, list) else sale.cart_lines(self.call, visitor, self.id, sold, term)
-        cart = self.call('/store-api/checkout/cart/line-item', {'items': items}, visitor)
+    def fill(self, sold, term=None, login=None, taken=()):
+        """A cart with a published offer for a time, or with plain products; `taken` are the parts the buyer chose."""
+        visitor = self.visitor(login)
+        items = sold if isinstance(sold, list) else sale.cart_lines(self.call, visitor, self.id, sold, term, taken=taken)
+        return visitor, self.call('/store-api/checkout/cart/line-item', {'items': items}, visitor)
+
+    def take(self, person, sold, term=None, login=None, taken=()):
+        """Orders the way the storefront does."""
+        (visitor, cart), home = self.fill(sold, term, login, taken), address(person)
         chosen = {**cart['checkout'], 'paymentMethodId': 'demo-card', 'customerEmail': mail(person), 'address': home, 'billingAddress': home}
         self.call('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, visitor, method='PUT')
         return self.call('/store-api/checkout/order', {}, {**visitor, 'Idempotency-Key': uuid.uuid4().hex})
+
+    def paid(self, order):
+        """The payment provider reports the money of an order."""
+        path = f'/api/merchant/orders/{order}'
+        self.call(f'{path}/transition', {'kind': 'payment', 'state': 'paid', 'revision': self.call(path)['revision'], 'requestKey': uuid.uuid4().hex})
 
     def step(self, order, *steps):
         """Moves the rental of an order on, step by step, as its list offers it."""
@@ -143,8 +175,28 @@ def on_sale(shop, versions, headers=None):
     shop.call(COMMERCE, saved, headers, method='PUT')
 
 
+def garden_day(shop):
+    """A wood chipper with what belongs to it: a briefing in the time of the machine, one of two sets to wear, and engine hours from the handover
+    to the return. Without the machine there is no briefing and nothing to measure."""
+    machine = 'Wood chipper'
+    shop.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 2, 'unit': 'pcs'})
+    hours = {**sale.part(sale.USAGE, 'engine_hours', tariff={'unit': 'h', 'includedUnits': 6, 'minorPerUnit': 800}), 'billingPeriods': {'usage-meter': 'month'}}
+    parts = [sale.part(sale.LOAN, 'chipper_day', machine), sale.part(sale.SLOT, 'chipper_briefing', machine), hours]
+    for model, (product, name, name_de) in CHOICE.items():
+        sale.one_line_model(shop.call, shop.owner, sale.GOODS, model, {'en-GB': {'name': name}, 'de-DE': {'name': name_de}})
+        parts.append(sale.named_part(model, sale.GOODS, product))
+
+    def says(kind, first, then, **more):
+        return {'kind': kind, 'from': first, 'to': then, **more}
+    return shop.publish('garden-day', *parts, relations=[
+        says('shared_resource', sale.LOAN, sale.SLOT, resourceKey=machine), says('alternative', *CHOICE),
+        says('temporal_coupling', sale.LOAN, sale.USAGE, temporalAnchor='after_start', offsetSecs=0),
+        says('compensates_with', sale.LOAN, sale.USAGE, compensationPolicy='terminate'),
+        says('compensates_with', sale.LOAN, sale.SLOT, compensationPolicy='cascade')])
+
+
 def publish_offers(shop):
-    offers = {}
+    offers = {'garden-day': garden_day(shop)}
     for model, product, machine, count in HIRE:
         shop.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': count, 'unit': 'pcs'})
         offers[model] = hire(shop, model, product, machine)
@@ -165,6 +217,8 @@ def take_orders(shop, offers, people):
         order = shop.take(person, offers[model], (start, end))
         shop.step(order['id'], 'handover', *steps)
         return order['id']
+    garden = shop.take(CLARA, offers['garden-day'], (moment(8, 8), moment(8, 17)), taken=('protective-clothing',))
+    shop.paid(garden['id'])
     out(FELIX, 'compactor-hire', moment(-6, 8), moment(-5, 17), 'return_clean')
     shop.take(FELIX, offers['excavator-hire'], (moment(1, 8), moment(3, 17)))
     shop.take(JONAS, offers['mixer-hire'], (moment(1, 8), moment(2, 17)))
@@ -178,7 +232,7 @@ def take_orders(shop, offers, people):
     out(NOEMI, 'generator-hire', moment(-2, 8), recent())
     out(LUKAS, 'mixer-hire', moment(-1, 8), min(moment(0, 23), max(moment(0, 17), recent() + 2 * HOUR)))
     late = out(CLARA, 'excavator-hire', moment(-4, 8), moment(-1, 17))
-    return {'late': late, 'whole': whole['id'], 'second': second['id']}
+    return {'late': late, 'whole': whole['id'], 'second': second['id'], 'garden': garden['id']}
 
 
 def read_meter(shop, meter, period, unit, quantity):
@@ -240,6 +294,22 @@ def release(shop, stage):
     changes = shop.call(f'/api/environments/{stage}/diff')['changes']
     shop.call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [
         {'key': change['key'], 'digest': change['digest']} for change in changes]})
+
+
+def winter_prices(shop, models):
+    """A release the owner takes back later: a plate compactor for less, a code and a text. The shop worded that text once more after it, somebody
+    hired the compactor at the new price and somebody else has it in the cart."""
+    private = sandbox(shop, 'Winter prices')
+    cheaper = shop.publish('compactor-hire', sale.part(sale.LOAN, 'compactor_winter', 'Plate compactor'), version='2.0.0', headers=private)
+    on_sale(shop, {**models, 'compactor-hire': '2.0.0'}, private)
+    shop.describe('safety_helmet', private, en='Adjustable helmet with chin strap and a warm lining.', de='Verstellbarer Helm mit Kinnriemen und warmem Futter.')
+    shop.call('/api/automation/promotions/winter_tools', {'revision': 0, 'data': {
+        'name': {'en-GB': 'Winter code for tools', 'de-DE': 'Wintercode für Werkzeug'}, 'active': True, 'code': 'WINTER10', 'kind': 'percentage', 'amount': 10,
+        'rule': {'type': 'alwaysValid'}, 'exclusive': False, 'priority': 0, 'maxUses': None, 'start': None, 'end': None}}, private, method='PUT')
+    release(shop, private['x-tenant'])
+    shop.describe('safety_helmet', en='Adjustable helmet with chin strap. The warm lining can be washed.')
+    shop.take(FELIX, cheaper, (moment(10, 8), moment(11, 17)))
+    shop.fill(cheaper, (moment(12, 8), moment(12, 17)))
 
 
 def new_power_price(shop, models):
@@ -332,7 +402,6 @@ def todays_view(shop, answers):
 
 def open_shop(host, answers):
     shop = Workshop(host, 'rheinwerk', 'Rheinwerk', 'Tomas Berger')
-    shop.products = []
     shop.call('/api/settings/master-data', {'revision': 0, 'data': {**COMPANY, 'name': 'Rheinwerk GmbH', 'brandName': {'en-GB': 'Rheinwerk', 'de-DE': 'Rheinwerk'}}}, method='PUT')
     for product in PRODUCTS:
         shop.product(*product)
@@ -347,8 +416,13 @@ def open_shop(host, answers):
     share(shop, people['partner'], [orders['second'], orders['whole']])
     models = dict.fromkeys(['physical-goods', *offers], '1.0.0')
     new_power_price(shop, models)
-    stages = {'spring': spring_prices(shop, {**models, 'workshop-power': '2.0.0'}), 'page': offer_page(shop), 'year': years[0][0]['x-tenant']}
+    models['workshop-power'] = '2.0.0'
+    winter_prices(shop, models)
+    models['compactor-hire'] = '2.0.0'
+    evening = repair_evening.taken_over(shop, sandbox(shop, repair_evening.TITLE), Workshop(host, 'studio-fjord-files', 'Studio Fjord', 'Ole Fjeld', 'SF'), host.publisher)
+    stages = {'spring': spring_prices(shop, models), 'page': offer_page(shop), 'year': years[0][0]['x-tenant']}
     sentence = todays_view(shop, answers)
     for private, year in years:
         finished(shop, private, year)
-    return {'id': shop.id, 'members': members, 'people': people, 'orders': orders, 'stages': stages, 'neighbour': neighbour(shop), 'sentence': sentence, 'march': next_march()}
+    return {'id': shop.id, 'members': members, 'people': people, 'orders': orders, 'stages': stages, 'neighbour': neighbour(shop), 'sentence': sentence, 'march': next_march(),
+            'evening': evening}

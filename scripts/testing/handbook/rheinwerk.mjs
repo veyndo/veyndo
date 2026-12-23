@@ -46,6 +46,14 @@ export default async function take({ base, shop, studio, storefront }) {
     await held.waitFor();
     return held;
   };
+  /** Takes one of the two parts an offer leaves open and holds the time of the machine, `days` from today. */
+  const choice = async (page, days) => {
+    const parts = page.getByRole("group", { name: "Choose one" });
+    await parts.getByRole("radio", { name: /^Full protective/ }).check();
+    await reserve(page.getByRole("main"), days, "08:00", "17:00");
+    await blur(page);
+    return parts;
+  };
   const account = async (page, person) => {
     await page.getByRole("button", { name: "My account" }).click();
     const own = page.getByRole("dialog");
@@ -54,6 +62,27 @@ export default async function take({ base, shop, studio, storefront }) {
     await own.locator("form").getByRole("button", { name: "Sign in" }).click();
     await own.getByRole("button", { name: "Sign out" }).waitFor();
     return own;
+  };
+  const history = (page) =>
+    page.locator("section.vy-card", {
+      has: page.getByRole("heading", { name: "Release history" }),
+    });
+  /** The entry of the release history that names `model`. */
+  const released = (page, model) =>
+    page.getByRole("article").filter({
+      hasText: `Business model: ${model}`,
+      has: page.getByRole("button", { name: "Show contents" }),
+    });
+  /** Asks what comes back when the release that brought `model` is taken back. */
+  const takeBack = async (page, model) => {
+    await released(page, model)
+      .getByRole("button", { name: "Take back" })
+      .click();
+    const review = page.getByRole("region", {
+      name: /^Take back the release of/,
+    });
+    await review.getByText(/is sold in version 1.0.0 again/).waitFor();
+    return review;
   };
   const simulator = "knowledge&knowledgeSection=scenarios";
 
@@ -69,14 +98,14 @@ export default async function take({ base, shop, studio, storefront }) {
       { more: "&view=reservations" },
     ),
     studio("business-models", "modularCommerce", async (page) => {
-      await region(page, "Offers").getByText("Replaced").waitFor();
+      await region(page, "Offers").getByText("Replaced").first().waitFor();
     }),
     studio("business-figures", "overview", (page) =>
       page.getByText("Payouts due to partners").waitFor(),
     ),
     studio("offer-versions", "modularCommerce", async (page) => {
       const offers = region(page, "Offers");
-      await offers.getByText("Replaced").waitFor();
+      await offers.getByText("Replaced").first().waitFor();
       await top(offers);
     }),
     studio("compose-offer", "modularCommerce", async (page) => {
@@ -97,6 +126,61 @@ export default async function take({ base, shop, studio, storefront }) {
       await compose.getByLabel("Model ID").fill("concrete-weekend");
       await blur(page);
       await top(prices, 45);
+    }),
+    studio("offer-relations", "modularCommerce", async (page) => {
+      const compose = region(page, "Combine business models");
+      const [hire, briefing, hours] = [
+        "Rental & handover",
+        "Booking & time-slot capacity",
+        "Metered usage billing",
+      ];
+      const [visor, clothing] = [
+        "Visor and gloves",
+        "Full protective clothing",
+      ];
+      const check = "Services & SLA";
+      for (const model of [hire, briefing, hours, visor, clothing, check])
+        await compose
+          .getByRole("checkbox", { name: new RegExp(`^${model}`) })
+          .check();
+      const pools = compose.getByRole("group", { name: "Capacity pool" });
+      for (const part of [hire, briefing])
+        await pools.getByLabel(new RegExp(`^${part}`)).fill("Wood chipper");
+      const relations = compose.getByRole("group", {
+        name: "How the parts belong together",
+      });
+      const rows = relations.locator(":scope > * > fieldset");
+      const stated = [
+        [hire, "shares its booking with", briefing],
+        [visor, "is the alternative to", clothing],
+        [hire, "sets the time of", hours],
+        [hire, "decides at its end about", briefing, "What happens then"],
+        [hire, "can add later", check, "Condition"],
+      ];
+      const details = {
+        "What happens then": "It ends, and a withdrawal refunds it",
+        Condition: "damaged",
+      };
+      for (const [at, [first, relation, second, detail]] of stated.entries()) {
+        await relations.getByRole("button", { name: "Add a relation" }).click();
+        const choose = (field, label) =>
+          rows
+            .nth(at)
+            .getByLabel(field, { exact: true })
+            .selectOption({ label });
+        await choose("Relation", relation);
+        await choose("First part", first);
+        await choose("Second part", second);
+        if (detail) await choose(detail, details[detail]);
+      }
+      await relations
+        .getByText("Carried out by this shop")
+        .nth(stated.length - 1)
+        .waitFor();
+      await blur(page);
+      await page.setViewportSize({ width: 1440, height: 1600 });
+      await top(relations);
+      return relations;
     }),
     studio("usage-tariff", "modularCommerce", async (page) => {
       const compose = region(page, "Combine business models");
@@ -142,6 +226,23 @@ export default async function take({ base, shop, studio, storefront }) {
       },
       { more: `&entity=${shop.orders.whole}` },
     ),
+    studio(
+      "end-part-preview",
+      "orders",
+      async (page) => {
+        const owed = region(page, "What is still owed");
+        const part = owed
+          .getByRole("table", { name: "Parts of the offer" })
+          .getByRole("row")
+          .filter({ hasText: "Wood chipper, one day" });
+        await part.getByRole("button", { name: /^End this part/ }).click();
+        await page
+          .getByRole("dialog")
+          .getByText(/^You owe the customer/)
+          .waitFor();
+      },
+      { more: `&entity=${shop.orders.garden}` },
+    ),
     studio("mandates", "mandates", (page) =>
       page.getByText("Ida Sommer").first().waitFor(),
     ),
@@ -157,12 +258,39 @@ export default async function take({ base, shop, studio, storefront }) {
       await top(page.getByRole("button", { name: "Select all" }));
     }),
     studio("release-contents", "environments", async (page) => {
-      await page.getByRole("button", { name: "Show contents" }).first().click();
+      await released(page, "workshop-power")
+        .getByRole("button", { name: "Show contents" })
+        .click();
       const contents = page.getByRole("region", {
         name: /^Contents of the release/,
       });
       await contents.getByRole("listitem").first().waitFor();
-      await top(contents);
+      await top(history(page));
+      return history(page);
+    }),
+    studio("release-take-back", "environments", async (page) => {
+      const review = await takeBack(page, "compactor-hire");
+      await page.setViewportSize({ width: 1440, height: 1590 });
+      await top(review, 8);
+    }),
+    studio("business-new-version", "environments", async (page) => {
+      const files = page.locator("section.vy-card", {
+        has: page.getByRole("heading", { name: "Business as files" }),
+      });
+      await files.getByRole("tab", { name: "Take over" }).click();
+      await files.getByLabel("ZIP file").setInputFiles({
+        name: "repair-evening-1.1.0.zip",
+        mimeType: "application/zip",
+        buffer: Buffer.from(shop.evening.archive, "base64"),
+      });
+      await files.getByLabel("Sandbox").selectOption(shop.evening.sandbox);
+      await files.getByRole("button", { name: "Check the package" }).click();
+      const heading = files.getByRole("heading", {
+        name: "repair-evening: from version 1.0.0 to 1.1.0",
+      });
+      await heading.waitFor();
+      await page.setViewportSize({ width: 1440, height: 1240 });
+      await top(heading);
     }),
     studio(
       "saved-view-shared",
@@ -243,6 +371,23 @@ export default async function take({ base, shop, studio, storefront }) {
       },
       { size: "phone" },
     ),
+    storefront("offer-choice", "/#booking/garden-day", async (page) => {
+      await choice(page, 11);
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    }),
+    storefront(
+      "offer-choice-phone",
+      "/#booking/garden-day",
+      async (page) => {
+        await (
+          await choice(page, 12)
+        ).evaluate((node) => {
+          node.scrollIntoView({ block: "start" });
+          scrollBy({ top: -70, behavior: "instant" });
+        });
+      },
+      { size: "phone" },
+    ),
     storefront("customer-portal", "/", async (page) => {
       const own = await account(page, shop.people.customer);
       const rentals = own.getByRole("heading", { name: "Rentals and returns" });
@@ -265,6 +410,20 @@ export default async function take({ base, shop, studio, storefront }) {
     }),
   ]);
 
+  // A release is taken back once, and the shop sells the earlier version from then on: after the pictures that show it before.
+  await studio("release-taken-back", "environments", async (page) => {
+    const review = await takeBack(page, "compactor-hire");
+    await review
+      .getByRole("button", { name: "Check with these choices" })
+      .click();
+    await review
+      .getByRole("button", { name: /^Approve and take back/ })
+      .click();
+    await page.getByText(/^The release was taken back/).waitFor();
+    await page.getByText(/^Taken back on .* by Tomas Berger$/).waitFor();
+    await top(history(page));
+    return history(page);
+  });
   // The question stays in the list of conversations, so it is asked after the other pictures.
   await studio("saved-view-editor", "savedViews", async (page) => {
     await page.getByLabel("Describe what you want to see").fill(shop.sentence);
