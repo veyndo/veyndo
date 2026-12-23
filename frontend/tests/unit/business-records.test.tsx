@@ -527,6 +527,23 @@ describe("payouts", () => {
             { ...seller, partyId: "own-shop", role: "platform", actions: [] },
           ],
         },
+        // Refunds after the payout took the whole amount: nothing of it stays.
+        {
+          ...split,
+          orderId: "o-3",
+          state: "released",
+          refundedMinor: split.grossMinor,
+          shares: [
+            { ...seller, released: true, actions: [] },
+            {
+              ...seller,
+              partyId: "own-shop",
+              role: "platform",
+              refundedMinor: seller.shareMinor,
+              actions: [],
+            },
+          ],
+        },
       ]),
     );
     const parts = await screen.findAllByRole("listitem");
@@ -535,6 +552,8 @@ describe("payouts", () => {
       expect.stringMatching(/Stays with the shop$/),
       expect.stringMatching(/Open$/),
       expect.stringMatching(/Stays with the shop$/),
+      expect.stringMatching(/Released$/),
+      expect.stringMatching(/Refunded$/),
     ]);
   });
 

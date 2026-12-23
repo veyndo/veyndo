@@ -348,7 +348,9 @@ export function useRecordColumns(tools: RecordTools): {
                   <span className="agent-grid-tag">
                     {share.released
                       ? m("payoutReleased")
-                      : row.state === "refunded"
+                      : row.state === "refunded" ||
+                          (share.shareMinor > 0 &&
+                            share.refundedMinor >= share.shareMinor)
                         ? stateName("refunded")
                         : share.role === "platform"
                           ? r("ownShare")
