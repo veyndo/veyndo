@@ -8,6 +8,8 @@ from testing.reuse_shops import BASE, CARD, Shop, decided
 COMPILE = '/api/merchant/commerce/models/compile'
 HANDOVER = '/api/merchant/commerce/handover'
 AT_ONCE = 8
+# Requests that meet do not collide every time.
+RUNS = 5
 
 
 def together(work):
@@ -44,19 +46,21 @@ def one_offer(north, build, passed):
     """A version has one running offer, and its owner is never told that a change was made which others do not see."""
     bench_build, decisions, digest = bench(north, build['manifest'])
     offer = {'id': bench_build['id'], 'version': '1.0.0', 'seen': digest}
-    answers = together(lambda: north.offer('app', **offer, decisions=decisions))
-    assert len({answer['id'] for answer in answers}) == 1, answers
-    made = answers[0]
     stored = f"SELECT count(*) FROM shared_capabilities WHERE tenant='{north.id}' AND source_id='{bench_build['id']}'"
-    assert north.server.sql(stored) == '1'
+    for run in range(1, RUNS + 1):
+        answers = together(lambda: north.offer('app', **offer, decisions=decisions))
+        assert len({answer['id'] for answer in answers}) == 1 and north.server.sql(stored) == str(run), answers
+        made = answers[0]
+        if run < RUNS:
+            north.call(f"{BASE}/{made['id']}/withdraw", {'approve': True})
     # A decision holds for its place, whatever the order they come in.
     assert len(decisions) > 1 and north.offer('app', **offer, decisions=decisions[::-1])['id'] == made['id']
     other = {**CARD, 'publisher': 'Werkstatt West', 'title': {'de-DE': 'Prüfung am Tisch'}}
     seen = north.preview('app', offer['id'], '1.0.0', other, decisions)['offer']
     refused = north.offer('app', offer['id'], '1.0.0', seen['offerDigest'], other, decisions, expected=409)
     assert 'withdraw that offer first' in refused['detail'], refused
-    running = [o for o in north.call(BASE)['offers'] if o['sourceId'] == offer['id']]
-    assert [(o['id'], o['publisher'], o['state']) for o in running] == [(made['id'], CARD['publisher'], 'shared')], running
+    running = [o for o in north.call(BASE)['offers'] if o['sourceId'] == offer['id'] and o['state'] == 'shared']
+    assert [(o['id'], o['publisher']) for o in running] == [(made['id'], CARD['publisher'])], running
     north.call(f"{BASE}/{made['id']}/withdraw", {'approve': True})
     changed = north.offer('app', offer['id'], '1.0.0', seen['offerDigest'], other, decisions)
     assert changed['id'] != made['id'], changed

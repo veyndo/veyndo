@@ -11,6 +11,7 @@ GROUP = {'id': 'trade_tier_2', 'priceBasis': 'business', 'translations': {
 
 # A product only the offering shop has, by its number and its id.
 NUMBER, METER = 'NW-4711', str(uuid.uuid4())
+INVOICE = 'RG-2026-0815'
 
 
 def token():
@@ -38,12 +39,15 @@ def values(shop, person):
     issued = shop.call('/api/workspace/integrations', {'name': 'Import', 'expiresInDays': 1, 'permissions': ['catalog.read']})['key']
     buyer = 'Gustav Gastbesteller'
     order = shop.server.sql(f"SELECT data->>'orderNumber' FROM orders WHERE tenant='{shop.id}' LIMIT 1") or guest(shop, buyer)
+    # A document of that order, with a number no customer or order has.
+    shop.server.sql(f"INSERT INTO order_receipts(id,tenant,order_id,kind,number,locale,snapshot,request_key,fingerprint) SELECT 'reuse-receipt',tenant,id,"
+                    f"'invoice','{INVOICE}','de-DE','{{}}'::jsonb,'reuse-receipt','reuse' FROM orders WHERE tenant='{shop.id}' LIMIT 1 ON CONFLICT DO NOTHING")
     first, last = person.split(' ')
     return [('mailAddress', 'Fragen an anna@werkstatt.example.test', None), ('secret', 'Schlüssel ' + token(), token()),
             ('secret', 'Import mit ' + issued, issued), ('phoneNumber', 'Rückfragen unter 0255512345', None),
             ('person', f'Wie bei {person} besprochen', None), ('person', f'Wie bei {last}, {first}', None),
             ('person', f'Wie bei {buyer} besprochen', None), ('ownRecord', f'Zuerst für {NUMBER} gebaut', None),
-            ('ownRecord', f'Zuerst für {order} gebaut', None)]
+            ('ownRecord', f'Zuerst für {order} gebaut', None), ('ownRecord', f'Siehe {INVOICE}', None)]
 
 
 def refused(shop, kind, id, version, pointer, reason, decisions=(), hidden=None):
