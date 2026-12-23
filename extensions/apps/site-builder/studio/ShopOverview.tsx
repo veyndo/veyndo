@@ -303,7 +303,15 @@ export default function ShopOverview(props: OverviewProps) {
       onOpen: () => props.onOpen(page),
     });
   return (
-    <VisualCanvas scenes={scenes} selected={d.draft?.id} label={t("overview")}>
+    <VisualCanvas
+      // Until the saved pages are read, a page that exists would open as a new one.
+      scenes={scenes.map((scene) => ({
+        ...scene,
+        disabled: scene.disabled || !d.loaded,
+      }))}
+      selected={d.draft?.id}
+      label={t("overview")}
+    >
       {d.more && (
         <button type="button" onClick={() => void d.loadMore()}>
           {t("more")}

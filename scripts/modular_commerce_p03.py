@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 from decimal import Decimal
 
-from testing import business_records, published_sale
+from testing import business_records, buyer_portals, published_sale
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, GOODS, LOAN, SLOT, builtin_line, number, part, publish
@@ -1260,7 +1260,8 @@ def main():
     req("/store-api/account/commerce", headers=auth, expected=401)
     req("/store-api/account/commerce", headers={**first, "x-tenant": other_ws["workspace"]}, expected=401)
     abroad = register(f"first-{suffix}@example.test", foreign_public)
-    assert req("/store-api/account/commerce", headers=abroad) == {"entitlements": [], "usage": []}
+    nothing = req("/store-api/account/commerce", headers=abroad)
+    assert nothing == {"entitlements": [], "usage": [], "rentals": [], "reservations": [], "agreements": [], "orderNumbers": {}, "more": []}, nothing
     check("Signed-in customers read only their own entitlements and usage across customers, guests and shops")
 
     # 10. Live /mcp tools/list and tools/call for native modular commerce capabilities
@@ -1286,6 +1287,9 @@ def main():
 
     # The merchant's lists, steps and payouts in shops of their own
     business_records.verify(req, database, check)
+
+    # What a buyer, an employee and a partner read of the same records
+    buyer_portals.verify(req, check)
 
     # 12. Cancelling any instance of a composed offer has exactly one outcome for every other instance.
     def effect(source, target, policy):

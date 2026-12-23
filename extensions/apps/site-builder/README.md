@@ -36,8 +36,8 @@ The Studio entry is preview-first: the existing native home is visible before a 
 store references, resolve through the public app registry and use read-only preview
 grants; `elements.rs` validates their tenant, active package and public native surface.
 
-Storefront-kit parts (`kind: "part"`: the product card, the buy box and the four offer
-parts for bundles, bookable times, entitlements and metered usage) are placed from the
+Storefront-kit parts (`kind: "part"`: the product card, the buy box, the four offer
+parts for bundles, bookable times, entitlements and metered usage, and the record list) are placed from the
 same palette. `site-parts.tsx` lists the placeable kit
 contracts, resolves their product from the page products and renders the kit
 component; the inspector form is the kit `PartForm` generated from the part's
@@ -55,6 +55,12 @@ commitments it has no section for; `studio/OfferReference.tsx` picks offers and 
 lines. A section names its offer: when that offer, line or product is gone it says so and
 never shows another one. `tests/offer-sections.json` holds what the palette writes for
 every commitment; `scripts/site_commands.py` saves it on the real server.
+Every commerce surface is a page document of its own: `commerce-layouts.json` lists the
+built-in controls of the product and category pages, account, company and partner portal,
+booking, marketplace, counter and staff app (`layout-<kind>`). The server requires each control
+exactly once, so a design can move but not lose it; `storefront/SurfaceLayout.tsx` renders the
+document for the shop, `storefront/StudioSurface.tsx` for the counter and the staff app.
+`scripts/document_merge.py` changes every one of them by hand and by an AI design.
 `protection.rs` owns protected sections (`protected: true` on a block): `keep` puts them
 back in a page a machine wrote, `admits` refuses typed machine commands on them. Every
 machine writer calls one of the two: `proposals.rs` (designs, coding agents), `edits.rs`

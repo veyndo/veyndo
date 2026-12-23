@@ -332,5 +332,213 @@
       "Dieses Angebot in den Warenkorb legen",
       "Weiter zur Kasse"
     ]
+  },
+  {
+    "tool": "commerce.records.list",
+    "answer": {
+      "kind": "rentals",
+      "elements": [
+        {
+          "id": "r7",
+          "orderId": "o7",
+          "resourceKey": "Bagger 7",
+          "state": "handed_over",
+          "startsAt": 1900000000,
+          "dueAt": 1900086400,
+          "depositMinor": 25000,
+          "depositCapturedMinor": 4000,
+          "currency": "EUR",
+          "model": {
+            "id": "machine-hire",
+            "version": "1.0.0"
+          },
+          "actions": []
+        },
+        {
+          "id": "r8",
+          "orderId": "o7",
+          "resourceKey": "Bagger 8",
+          "state": "unheard_of"
+        }
+      ],
+      "nextCursor": null,
+      "orderNumbers": {
+        "o7": "M-10007"
+      },
+      "withheld": []
+    },
+    "payload": {
+      "part": "record-list",
+      "locale": "de-DE",
+      "links": {},
+      "props": {
+        "kind": "rentals",
+        "records": [
+          {
+            "id": "r7",
+            "title": "Bagger 7",
+            "state": "handed_over",
+            "startsAt": 1900000000,
+            "endsAt": 1900086400,
+            "orderNumber": "M-10007",
+            "model": "machine-hire 1.0.0",
+            "amounts": [
+              {
+                "kind": "deposit",
+                "amount": 250.0,
+                "currency": "EUR"
+              },
+              {
+                "kind": "kept",
+                "amount": 40.0,
+                "currency": "EUR"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "shows": [
+      "Bagger 7",
+      "M-10007",
+      "250,00 €",
+      "40,00 €",
+      "machine-hire 1.0.0"
+    ]
+  },
+  {
+    "tool": "commerce.records.list",
+    "answer": {
+      "kind": "agreements",
+      "elements": [
+        {
+          "agreementId": "a7",
+          "orderId": "o7",
+          "modelId": "machine-hire",
+          "modelVersion": "1.0.0",
+          "openObligations": 2,
+          "status": "open",
+          "createdAt": 1900000000,
+          "model": {
+            "id": "machine-hire",
+            "version": "1.0.0"
+          }
+        }
+      ],
+      "nextCursor": "more",
+      "orderNumbers": {
+        "o7": "M-10007"
+      },
+      "withheld": []
+    },
+    "payload": {
+      "part": "record-list",
+      "locale": "de-DE",
+      "links": {},
+      "props": {
+        "kind": "agreements",
+        "records": [
+          {
+            "id": "a7",
+            "title": "machine-hire 1.0.0",
+            "state": "open",
+            "since": 1900000000,
+            "open": 2,
+            "orderNumber": "M-10007"
+          }
+        ],
+        "more": true
+      }
+    },
+    "shows": ["machine-hire 1.0.0", "Offene Zusagen: 2", "M-10007"]
+  },
+  {
+    "tool": "commerce.records.list",
+    "answer": {
+      "kind": "splits",
+      "elements": [
+        {
+          "orderId": "o7",
+          "currency": "EUR",
+          "currencyScale": 2,
+          "grossMinor": 10000,
+          "state": "open",
+          "createdAt": 1900000000,
+          "model": {
+            "id": "market",
+            "version": "2.0.0"
+          },
+          "shares": [
+            {
+              "partyId": "hofladen",
+              "role": "executor",
+              "shareMinor": 7500,
+              "refundedMinor": 0,
+              "released": true
+            },
+            {
+              "partyId": "imker",
+              "role": "service",
+              "shareMinor": 2500,
+              "refundedMinor": 2500,
+              "released": false
+            }
+          ]
+        }
+      ],
+      "nextCursor": null,
+      "orderNumbers": {
+        "o7": "M-10007"
+      },
+      "withheld": []
+    },
+    "payload": {
+      "part": "record-list",
+      "locale": "de-DE",
+      "links": {},
+      "props": {
+        "kind": "payouts",
+        "records": [
+          {
+            "id": "0:hofladen:o7",
+            "title": "hofladen",
+            "state": "released",
+            "since": 1900000000,
+            "role": "executor",
+            "orderNumber": "M-10007",
+            "model": "market 2.0.0",
+            "amounts": [
+              {
+                "kind": "share",
+                "amount": 75.0,
+                "currency": "EUR"
+              }
+            ]
+          },
+          {
+            "id": "1:imker:o7",
+            "title": "imker",
+            "state": "refunded",
+            "since": 1900000000,
+            "role": "service",
+            "orderNumber": "M-10007",
+            "model": "market 2.0.0",
+            "amounts": [
+              {
+                "kind": "share",
+                "amount": 25.0,
+                "currency": "EUR"
+              },
+              {
+                "kind": "refunded",
+                "amount": 25.0,
+                "currency": "EUR"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "shows": ["hofladen", "75,00 €", "imker", "25,00 €"]
   }
 ]

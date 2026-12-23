@@ -311,7 +311,7 @@ fn the_view_shows_the_payloads_the_server_sends() {
         "../../frontend/tests/unit/business-tool-views.json"
     ))
     .unwrap();
-    assert_eq!(cases.len(), 8);
+    assert_eq!(cases.len(), 11);
     let reader = Reader {
         shop: "s",
         ..reader(Some("de-DE"))

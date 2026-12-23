@@ -57,7 +57,7 @@ def call(path, body=None, h=None, status=200, method=None):
             code, result = response.status, json.load(response)
     except urllib.error.HTTPError as error:
         code, result = error.code, json.load(error)
-    assert code == status, (path, code, status, json.dumps(result)[:3000])
+    assert code in (status if isinstance(status, tuple) else (status,)), (path, code, status, json.dumps(result)[:3000])
     return result
 
 
@@ -102,6 +102,8 @@ def page(id='home'):
     return next(p for p in call('/api/apps/site_builder/actions/editor_pages', {}, private)['elements'] if p['id'] == id)
 
 
+# The built-in controls of each commerce page, as the server and the designer read them.
+LAYOUTS = json.loads((ROOT / 'extensions/apps/site-builder/commerce-layouts.json').read_text())
 blocks = lambda id='home': {b['id']: b for b in page(id)['content']['blocks']}
 fields_of = lambda value: {k: v for k, v in value.items() if k not in ('id', 'revision')}
 
@@ -115,14 +117,15 @@ def text(target, value):
     return {'op': 'setText', 'target': target, 'language': LANGUAGE, 'value': value}
 
 
-def design(sections, theme):
-    """The task of a proposed whole design (a provider always returns two alternatives; the other one is not used)."""
+def design(sections, theme, id='home', kept=(), status=200):
+    """The task of a proposed whole design (a provider always returns two alternatives; the other one is not used). `kept` are
+    sections every alternative needs."""
     state['proposal'] = {'interpretation': 'A fresher page', 'variants': [
         {'summary': summary, 'content_json': json.dumps({'blocks': b}), 'theme_json': json.dumps(t)}
-        for summary, b, t in (('Asked for', sections, theme), ('Other', [section('other', 'Another idea')], {}))]}
-    plan = call('/api/merchant/site/plan', {'id': 'home', 'revision': page()['revision'], 'instruction': 'Fresher', 'selected': '', 'style': True,
-                                            'structure': True, 'content': True}, private)
-    return plan['variants'][0]['taskId']
+        for summary, b, t in (('Asked for', sections, theme), ('Other', [section('other', 'Another idea'), *kept], {}))]}
+    plan = call('/api/merchant/site/plan', {'id': id, 'revision': page(id)['revision'], 'instruction': 'Fresher', 'selected': '', 'style': True,
+                                            'structure': True, 'content': True}, private, status)
+    return plan['variants'][0]['taskId'] if status == 200 else plan
 
 
 def pages():
@@ -276,6 +279,32 @@ def pages():
         assert problem['kind'] == 'revision_conflict' and problem['currentRevision'] == page()['revision'], problem
     assert blocks()['hero']['text'] == {LANGUAGE: 'Last word'} and before['revision'] < page()['revision']
     print('PASS page: without the version a proposal started from a changed page is refused', flush=True)
+
+
+def surfaces():
+    """Account, portals, offer pages, counter and staff view are page documents too: each keeps what a person changed and all of its
+    built-in controls when a design proposed before is accepted."""
+    part = {'id': 'mine', 'kind': 'part', 'part': {'id': 'record-list', 'version': 1, 'config': {'recordKind': 'rentals'}}}
+    for kind, controls in LAYOUTS.items():
+        id, native = f'surface-{kind}', [{'id': control, 'kind': 'native'} for control in controls]
+        start = {'channel': 'default', 'slug': f'layout-{kind}', 'title': {LANGUAGE: kind.title()}, 'kind': 'page', 'status': 'published', 'starts_at': None,
+                 'content': {'blocks': [section('welcome', 'Welcome'), *native, part]}, 'theme': {}, 'seo': None, 'author': None, 'category': None}
+        call('/api/apps/site_builder/actions/save_page', {'id': id, 'revision': 0, 'fields': start}, private)
+        # The model puts its new section first and the part before the controls; the person meanwhile writes a heading and turns the part to payouts.
+        task = design([section('news', 'New this week'), section('welcome', 'Welcome'), part, *native], {'accent': '#224466'}, id, native)
+        person(text('welcome', 'Written by a person'), {'op': 'setPart', 'target': 'mine', 'config': {'recordKind': 'payouts'}}, id=id)
+        done = call('/api/merchant/site/apply', {'taskId': task, 'approve': True}, private)
+        assert done['applied'] and done['merged'][0]['conflicts'] == [], (kind, done)
+        now = blocks(id)
+        assert list(now) == ['news', 'welcome', 'mine', *controls], (kind, list(now))
+        assert now['welcome']['text'] == {LANGUAGE: 'Written by a person'} and now['mine']['part']['config'] == {'recordKind': 'payouts'}, (kind, now)
+        assert [b['id'] for b in page(id)['content']['blocks'] if b['kind'] == 'native'] == controls and page(id)['theme']['accent'] == '#224466', kind
+        # A design without a control of the surface is no design of it, and nothing changes.
+        before = page(id)
+        design([section('news', 'New this week'), *native[1:], section('last', 'Last')] if native[1:] else [section('news', 'New'), {'id': 'foreign', 'kind': 'native'}],
+               {}, id, status=(400, 422, 502))
+        assert page(id) == before, kind
+    print(f'PASS surfaces: {len(LAYOUTS)} page documents keep the heading and part a person changed and every built-in control when an AI design is accepted', flush=True)
 
 
 def drafts():
@@ -478,6 +507,7 @@ def automation():
 
 try:
     pages()
+    surfaces()
     drafts()
     publish()
     automation()

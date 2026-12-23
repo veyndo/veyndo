@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real isolated PostgreSQL/HTTP POS sales reuse catalog, checkout, receipts, events and permissions; no PSP or mail calls."""
 import concurrent.futures, copy, json, os, time, urllib.error, urllib.request, uuid
+from testing import counter_offers
 from testing.app_approval import consent
 BASE=os.environ['BASE_URL']; suffix=uuid.uuid4().hex[:8]
 def call(path,body=None,h=None,method=None,status=200,raw=False):
@@ -155,4 +156,6 @@ assert 'pos.sale_completed' in call('/api/automation/catalog',h=h)['events']
 # A generic native app can mount all POS slots; owned models stay in its canonical package.
 manifest={'id':'pos_helper','version':'0.1.0','name':{'en-GB':'POS helper','de-DE':'Kassenhelfer'},'runtime':'declarative','coreApi':'1','permissions':['data.read','data.write','admin.slot'],'events':[],'entities':[],'surfaces':[{'id':'catalog','location':'admin.pos.catalog','label':{'en-GB':'POS help'},'uiPath':'native/catalog','actions':[]}],'views':[{'id':'catalog','layout':'stack','blocks':[{'id':'hint','kind':'text','title':{'en-GB':'POS help'},'text':{'en-GB':'Gift wrapping is available'}}]}]}
 call('/api/apps',{'manifest':manifest},h)
+# The published business at the counter, sold by the member who may only sell.
+counter_offers.verify(call,command,h,sh,bh)
 print('PASS native POS channel/cash/location, catalog/barcode, held carts, cashier roles/foreign denial, paused sale, reviewed total, double submission, shared stock/order/receipt/PDF, MCP and app slot/event contracts')

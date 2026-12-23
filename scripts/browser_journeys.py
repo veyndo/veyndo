@@ -98,7 +98,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'patterns', 'records', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -585,6 +585,14 @@ def every_surface(shop):
     return {**made, 'order': order}
 
 
+def designed_surfaces(shop):
+    """The same workshop with a sandbox in which nobody designed a surface yet."""
+    made = every_surface(shop)
+    stage = call('/api/environments', {'name': 'Surfaces'}, merchant(shop))['id']
+    call('/api/apps', consent({'builtIn': 'site_builder'}), {**merchant(shop), 'x-tenant': stage})
+    return {**made, 'stage': stage}
+
+
 def as_owner(tenant, statement):
     """Runs a statement as the owner of this isolated test database; `:'shop'` names the shop."""
     subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1', '-v', f'shop={tenant}'),
@@ -683,6 +691,7 @@ try:
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
     prepare('one-business', lambda: shops['portals'].update(workshop_day(shops['portals'])))
     prepare('portal-surfaces', lambda: shops['surfaces'].update(every_surface(shops['surfaces'])))
+    prepare('surface-design', lambda: shops['designed'].update(designed_surfaces(shops['designed'])))
     prepare('interface-patterns', lambda: used_studio(shops['patterns']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
@@ -706,7 +715,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, every portal designed by a person and an AI and released to a partner, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

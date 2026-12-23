@@ -3396,7 +3396,103 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
   assert.equal(orders(), before + 2);
 });
 
-// 32. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
+// 32. The designer opens every surface of the business as a page: its built-in controls and the records its offers leave behind.
+//     A person words the partner portal while the design of an AI waits; both reach the partner after the release.
+await journey("surface-design", "de-DE", async (page) => {
+  const shop = shops.designed;
+  await signIn(page, shop);
+  await page.evaluate(
+    ([key, value]) => sessionStorage.setItem(key, value),
+    [`veyndo-studio-environment:${shop.id}`, shop.stage],
+  );
+  const design = async (name) => {
+    await page.goto("about:blank");
+    await openArea(page, shop, "design");
+    const scene = page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await page.locator(".visual-canvas-scene").first().waitFor();
+    while (!(await scene.count())) await page.locator(".visual-canvas-paging button").last().click();
+    await scene.getByText(`„${name}“ gestalten`).click();
+    return page.locator(".designer-layout iframe").contentFrame();
+  };
+  const offer = "Hebebühne für einen Tag";
+  const surfaces = {
+    Kundenkonto: ["Bestellungen, Adressen und Zahlungsarten"],
+    Firmenportal: ["Einkauf, Freigaben und Firmenbestellungen", offer],
+    Partnerportal: ["Angebote, Bestellungen und Auszahlungen des Partners"],
+    Buchung: [offer],
+    Marktplatz: [offer],
+    Kasse: [offer, "Produkte der Kasse"],
+    "Mitarbeiter-App": ["Aufgaben des Tages"],
+  };
+  for (const [name, shown] of Object.entries(surfaces)) {
+    const canvas = await design(name);
+    for (const text of shown) await canvas.getByText(text).first().waitFor();
+    await page.screenshot({ path: path.join(screens, `design-${name}.png`) });
+  }
+
+  // The person puts a heading of their own under the payouts.
+  const staged = (route, data) => api(page, shop, route, { method: "POST", data }, shop.stage);
+  const portal = async () =>
+    (await staged("/api/apps/site_builder/actions/editor_pages", {})).elements.find(
+      ({ slug }) => slug === "layout-partner",
+    );
+  const headings = (document) =>
+    document.content.blocks.map(({ id, kind, text }) => (kind === "native" ? id : text["de-DE"]));
+  const reads = (expected) =>
+    eventually(page, portal, (saved) => saved && headings(saved).join() === expected.join(), `never saved: ${expected}`);
+  await design("Partnerportal");
+  await page.getByRole("button", { name: "Einführung überspringen" }).click();
+  await page.getByRole("tab", { name: "Bausteine" }).click();
+  await page.getByRole("button", { name: /^Formatierter Text/ }).click();
+  await page.getByRole("tab", { name: "Bearbeiten" }).click();
+  const title = page.locator(".designer-block-properties").getByLabel("Titel");
+  await title.fill("Fragen zur Auszahlung");
+  const started = await reads(["payouts", "Fragen zur Auszahlung"]);
+  // An AI answers with a design of the whole page; before anybody reads it, the person words the heading anew.
+  const news = { id: "news", kind: "text", text: { "en-GB": "New payout day", "de-DE": "Neuer Zahltag" } };
+  const proposed = await staged("/api/merchant/site/propose", {
+    id: started.id,
+    revision: started.revision,
+    instruction: "Announce the new payout day",
+    summary: "The new payout day comes first",
+    fields: {
+      content: { blocks: [news, ...[...started.content.blocks].reverse()] },
+      theme: { ...started.theme, accent: "#224466" },
+    },
+  });
+  await title.fill("Ruf uns an: 040 123");
+  await reads(["payouts", "Ruf uns an: 040 123"]);
+  const done = await staged("/api/merchant/site/apply", { taskId: proposed.variants[0].taskId, approve: true });
+  assert.deepEqual(done.merged[0].conflicts, []);
+  const merged = await reads(["Neuer Zahltag", "Ruf uns an: 040 123", "payouts"]);
+  assert.equal(merged.theme.accent, "#224466");
+  const canvas = await design("Partnerportal");
+  for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123", surfaces.Partnerportal[0]])
+    await canvas.getByText(text).first().waitFor();
+  await page.screenshot({ path: path.join(screens, "design-merged.png") });
+
+  const { changes } = await api(page, shop, `/api/environments/${shop.stage}/diff`);
+  await api(page, shop, `/api/environments/${shop.stage}/release`, {
+    method: "POST",
+    data: {
+      approve: true,
+      selections: changes.filter(({ key }) => key.includes("site_builder")).map(({ key, digest }) => ({ key, digest })),
+    },
+  });
+  await apart(async (partner) => {
+    await openAccount(partner, shop, shop.people.buyer);
+    const account = partner.getByRole("dialog");
+    await account.getByRole("button", { name: "Partnerportal" }).click();
+    await account.getByText("75,00 €").first().waitFor();
+    const shown = await account.locator("[data-block-id]").evaluateAll((all) => all.map((one) => one.dataset.blockId));
+    assert.deepEqual(shown, merged.content.blocks.map(({ id }) => id));
+    for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123"])
+      await account.getByRole("heading", { name: text }).waitFor();
+    await partner.screenshot({ path: path.join(screens, "designed-partner-portal.png") });
+  });
+});
+
+// 33. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
 //     stored ones, and a pattern without records says so.
 await journey("interface-patterns", "de-DE", async (page) => {
   const shop = shops.patterns;
