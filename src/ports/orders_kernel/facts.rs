@@ -514,7 +514,7 @@ async fn write(
 }
 
 /// Bring the mirror row of an agreement in line with what is still open, and say how much that is.
-pub(super) async fn count_open(
+pub(crate) async fn count_open(
     conn: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,

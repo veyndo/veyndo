@@ -1146,24 +1146,40 @@ async fn records_do_not_settle(
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct AttestedObligation {
-    #[serde(alias = "agreement_id")]
-    agreement_id: String,
     #[serde(alias = "obligation_id")]
     obligation_id: String,
 }
 
+/// The agreement an operation on one names.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NamedAgreement {
+    #[serde(alias = "agreement_id")]
+    agreement_id: String,
+}
+
+/// The agreement of the shop that the arguments of an operation name; what is unnamed or unknown is refused by the kernel.
+async fn named_agreement(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    args: &Value,
+) -> Result<Option<KernelAgreement>> {
+    match NamedAgreement::deserialize(args) {
+        Ok(named) => {
+            let kernel = veyndo_orders::ports::kernel()?;
+            (kernel.find_agreement(conn, tenant, &named.agreement_id)).await
+        }
+        Err(_) => Ok(None),
+    }
+}
+
 /// An attestation is held to the same rule as a settlement. What it leaves unnamed or unknown is refused by the kernel.
-/// Gives back the order the attestation is about.
-async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<Option<String>> {
+async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<()> {
     let Ok(named) = AttestedObligation::deserialize(args) else {
-        return Ok(None);
+        return Ok(());
     };
-    let mut order = None;
     let mut tx = a.core.db.begin().await?;
-    if let Some(agreement) = veyndo_orders::ports::kernel()?
-        .find_agreement(&mut tx, tenant, &named.agreement_id)
-        .await?
-    {
+    if let Some(agreement) = named_agreement(&mut tx, tenant, args).await? {
         let obligations = PgKernelStore::list_obligations_in_conn(&mut tx, tenant, &agreement.id)
             .await
             .map_err(map_kernel_err)?;
@@ -1175,24 +1191,24 @@ async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<Optio
             partners_are_paid(&mut tx, tenant, &agreement, step).await?;
             records_do_not_settle(&mut tx, tenant, &agreement, step).await?;
         }
-        order = Some(order_of(&agreement).to_owned());
     }
-    tx.commit().await?;
-    Ok(order)
+    Ok(tx.commit().await?)
 }
 
-/// Bring an order in line with an attestation the kernel has recorded: access rights whose turn came with it start, and the
-/// other parts follow.
-async fn turns_after_attestation(a: &App, tenant: &str, order: &str) -> Result<()> {
+/// Bring an order in line with a step the kernel has settled or both sides have left out: access rights whose turn came
+/// with it start, one whose own step is left out is taken back, and the other parts follow.
+async fn turns_after_step(a: &App, tenant: &str, args: &Value) -> Result<()> {
     let mut tx = a.core.db.begin().await?;
-    if lock_data(&mut tx, tenant, order).await?.is_some() {
-        access::take_turns(&mut tx, tenant, order).await?;
-        if let Some(agreement) = agreement_for(&mut tx, tenant, order).await? {
+    if let Some(agreement) = named_agreement(&mut tx, tenant, args).await? {
+        let order = order_of(&agreement);
+        if lock_data(&mut tx, tenant, order).await?.is_some() {
+            access::left_out(&mut tx, tenant, order).await?;
+            access::take_turns(&mut tx, tenant, order).await?;
             parts::follow(&mut tx, tenant, &agreement).await?;
+            facts::count_open(&mut tx, tenant, &agreement).await?;
         }
     }
-    tx.commit().await?;
-    Ok(())
+    Ok(tx.commit().await?)
 }
 
 async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
@@ -3113,11 +3129,14 @@ async fn eis_execute_core(
     };
     let scope = actor.scope(tenant_id.clone());
     // The kernel itself keeps a buyer to the obligations of the buyer side.
-    let attested = if resolved_canon == Some("submit_attestation") && !is_storefront(&scope) {
-        attestation_is_due(a, &tenant_id, &args).await?
-    } else {
-        None
-    };
+    if resolved_canon == Some("submit_attestation") && !is_storefront(&scope) {
+        attestation_is_due(a, &tenant_id, &args).await?;
+    }
+    let step = matches!(
+        resolved_canon,
+        Some("submit_attestation" | "accept_amendment")
+    )
+    .then(|| args.clone());
     let lock = host_project_lock_from_registry(registry);
     let trace_tenant = tenant_id;
     let req_started = std::time::Instant::now();
@@ -3151,8 +3170,8 @@ async fn eis_execute_core(
     )
     .await
     .map_err(map_kernel_err)?;
-    if let Some(order) = attested {
-        turns_after_attestation(a, &trace_tenant, &order).await?;
+    if let Some(named) = step {
+        turns_after_step(a, &trace_tenant, &named).await?;
     }
     let (settings, _) = shop_settings(&a.core, &trace_tenant).await?;
     let reader = offer_texts::Reader {

@@ -550,7 +550,7 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
         .await;
     assert_eq!(elsewhere.unwrap_err(), "conflict");
 
-    // An added step behind a satisfied one opens with the amendment.
+    // An added step behind a satisfied one opens with the amendment, and so does one behind a step that is left out.
     let proposed = shop
         .store
         .propose_amendment(&Amendment {
@@ -559,8 +559,8 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
             agreement_id: shop.agreement.clone(),
             amendment_seq: 1,
             delta_dag: json!({
-                "addNodes": [node("inspect")],
-                "addEdges": [edge("hand_over", "inspect")],
+                "addNodes": [node("inspect"), node("invoice")],
+                "addEdges": [edge("hand_over", "inspect"), edge("return", "invoice")],
                 "cancelNodeKeys": ["return"],
             }),
             delta_ledger: json!({}),
@@ -591,7 +591,7 @@ async fn attestation_modes_and_amendments_drive_the_graph() {
         assert_eq!(agreement.revision, 2);
     }
     let states = shop.states().await;
-    assert_eq!(states["inspect"], Ready);
+    assert_eq!((states["inspect"], states["invoice"]), (Ready, Ready));
     assert_eq!(states["return"], ObligationState::Cancelled);
     let report = shop.store.replay_tenant(&shop.tenant).await.unwrap();
     assert!(report.matches, "{:?}", report.differences);

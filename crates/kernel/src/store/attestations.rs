@@ -238,7 +238,7 @@ impl PgKernelStore {
     }
 
     /// Settle every ready obligation that has a settling attestation and open every pending one whose
-    /// preconditions are all satisfied, until nothing moves. Needs the agreement lock.
+    /// preconditions are all satisfied or left out, until nothing moves. Needs the agreement lock.
     pub(super) async fn advance_obligations(
         conn: &mut PgConnection,
         tenant: &str,
@@ -286,7 +286,7 @@ impl PgKernelStore {
                       WHERE e.tenant = o.tenant
                         AND e.agreement_id = o.agreement_id
                         AND e.to_node_id = o.id
-                        AND upstream.state <> 'satisfied'
+                        AND upstream.state NOT IN ('satisfied', 'cancelled')
                   )
                 RETURNING o.id AS "id!"
                 "#,

@@ -4,10 +4,13 @@ use crate::domain::access_unlock::unlocks;
 use crate::domain::kernel_steps::{GRANT_ACCESS, LINE_CLAIMED};
 use crate::domain::shown_facts::over;
 use crate::ports::{OrderFact, OrderRecord, kernel};
-use crate::store::commerce_models::{AccessTime, lock_waiting_access, transition_entitlement};
+use crate::store::commerce_models::{
+    AccessTime, lock_waiting_access, revoke_entitlements, transition_entitlement,
+};
 use crate::store::payment_ledger::find_order_document;
 use chrono::DateTime;
 use serde::Deserialize;
+use serde_json::json;
 use sqlx::PgConnection;
 use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
@@ -188,6 +191,66 @@ pub async fn take_turns(conn: &mut PgConnection, tenant: &str, order: &str) -> R
         })
     })
     .await
+}
+
+/// End the access an order gave or promised, or the one right of it that is named: each is revoked and its step says so.
+pub async fn take_back(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    only: Option<&str>,
+) -> Result<()> {
+    for revoked in revoke_entitlements(&mut *conn, tenant, order, only).await? {
+        let evidence = json!({
+            "entitlementId": revoked.id,
+            "subjectId": revoked.subject_id,
+            "action": "revoke",
+            "state": revoked.state,
+            "usedCount": revoked.used_count,
+            "revision": revoked.revision,
+        });
+        kernel()?
+            .attest(
+                &mut *conn,
+                tenant,
+                order,
+                OrderFact {
+                    obligation: GRANT_ACCESS,
+                    record: Some(OrderRecord {
+                        id: &revoked.id,
+                        line: None,
+                        may_add: true,
+                    }),
+                    mode: AttestationMode::Evidence,
+                    event: "access.revoke",
+                    evidence,
+                    key: &format!("access:{}:revoke:{}", revoked.id, revoked.revision),
+                },
+            )
+            .await?;
+    }
+    Ok(())
+}
+
+/// Take back the promised rights whose step both sides have left out: they can never start. The caller holds the order.
+pub async fn left_out(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+    let waiting = lock_waiting_access(&mut *conn, tenant, order).await?;
+    if waiting.is_empty() {
+        return Ok(());
+    }
+    let agreement = kernel()?
+        .rebuild_order_projection(&mut *conn, tenant, order)
+        .await?;
+    let Some(agreement) = agreement else {
+        return Ok(());
+    };
+    for right in waiting {
+        let step = step_of(&agreement, &right.id);
+        if step.is_some_and(|step| step.state == ObligationState::Cancelled) {
+            take_back(&mut *conn, tenant, order, Some(&right.id)).await?;
+        }
+    }
+    Ok(())
 }
 
 /// Activate the waiting rights whose turn has come and attest each on the agreement of the order. One that starts can be
