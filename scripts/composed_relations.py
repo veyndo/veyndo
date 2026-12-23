@@ -12,7 +12,7 @@ from due_work import WORKER, closes, day, kernel_id, owe, waiting, work_off
 from owed_flows import move, owed, right_of, withdraw
 from testing.business_records import connect_payout_provider
 from testing.kernel_replay import differences, rebuild
-from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, SLOT, USAGE, cart_lines, part, publish
+from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, SLOT, USAGE, bind, cart_lines, named_part, one_line_model, part, publish
 
 MODELS = ['b2b-contract', SLOT, 'combined-messdienst', ACCESS, 'marketplace', 'membership-access', 'negotiated-deal', GOODS, LOAN, SERVICE, 'subscription', USAGE]
 
@@ -316,10 +316,153 @@ def one_bill(shop):
     proven(shop)
 
 
+CART = '/store-api/checkout/cart/line-item'
+KIT, START = 'starter-kit', 'guided-start'
+
+
+def said(refused):
+    return refused['errors'][0]['detail']
+
+
+def visitor(shop):
+    cart = request('/store-api/checkout/cart', {}, shop.public)
+    return {**shop.public, 'sw-context-token': cart['token']}
+
+
+def refusal(call):
+    """What the shop says when it refuses one of the steps of `call`."""
+    try:
+        call()
+    except AssertionError as problem:
+        return json.dumps(problem.args[0][3])
+    raise AssertionError('nothing was refused')
+
+
+def a_choice(shop):
+    """One part of a choice is bought with everything else, and a part that comes later is nobody's to order."""
+    pool(shop, 'drill', 20)
+    for name, profile in ((KIT, GOODS), (START, SERVICE), ('handbook', ACCESS)):
+        one_line_model(request, shop.auth, profile, name)
+    kit, foreign = shop.product(15.0), shop.product(3.0)
+    parts = [part(LOAN, shop.product(150.0), 'drill'), named_part(KIT, GOODS, kit), named_part(START, SERVICE, shop.product(15.0)),
+             {'id': SERVICE, 'version': '1.0.0'}, named_part('handbook', ACCESS)]
+    says = [plain('alternative', KIT, START), when(LOAN, 'damaged', SERVICE), when(LOAN, 'started', 'handbook')]
+    preview = compose(shop, 'drill-hire', parts, says, previewOnly=True)
+    assert (preview['choices'], sorted(preview['later'])) == ([[START, KIT]], ['handbook', SERVICE]), preview
+    sold = publish(request, shop.auth, 'drill-hire', parts, relations=says)
+    plan = sold['offerPlan']
+    assert (plan['choices'], sorted(plan['later'])) == ([[START, KIT]], ['handbook', SERVICE]), plan
+    window = slot(2)
+    buyer = visitor(shop)
+    items = cart_lines(request, buyer, shop.tenant, sold, window, taken=(KIT, START))
+    by_part = {item['offer']['lineId'].split(':')[0]: item for item in items}
+    assert set(by_part) == {LOAN, KIT, START}, by_part
+    in_cart = request(CART, {'items': [by_part[LOAN]]}, buyer)
+    assert len(in_cart['lineItems']) == 1
+    request(CART, {'items': [by_part[KIT]]}, buyer)
+    assert 'holds two of them' in said(request(CART, {'items': [by_part[START]]}, buyer, 409))
+    assert 'ordered on its own' in said(request(CART, {'items': [{'referencedId': foreign, 'quantity': 1}]}, buyer, 409))
+    later = {**by_part[START], 'offer': {**by_part[START]['offer'], 'lineId': f'{SERVICE}:service-milestone'}}
+    assert 'added later by itself' in said(request(CART, {'items': [later]}, buyer, 409))
+    now = request('/store-api/checkout/cart', headers=buyer)
+    answer = request('/store-api/checkout/cart', {'revision': now['revision'], 'items': []}, buyer, method='PUT')
+    assert answer['lineItems'] == [], answer
+    request(CART, {'items': [{'referencedId': foreign, 'quantity': 1}]}, buyer)
+    assert 'ordered on its own' in said(request(CART, {'items': [by_part[LOAN]]}, buyer, 409))
+    check('A cart holds one part of a choice beside the other parts of the offer; the second one, a part that comes later and another article are refused, and what is in can be taken out')
+
+    neither = refusal(lambda: order_of(shop, sold, 'no-choice', window))
+    assert 'Choose one of the parts before ordering' in neither, neither
+    before = stock(shop, kit)
+    order = order_of(shop, sold, 'with-start', window, taken=(START,))
+    assert set(owed(shop, order)) == {LENT, f'{START}:service-milestone'}, owed(shop, order)
+    agreement = shop.projection(order)['agreement']
+    assert agreement['modelLockId'].startswith(f"{sold['modelId']}@1.0.0+parts.1."), agreement
+    assert stock(shop, kit) == before, (before, stock(shop, kit))
+    other = order_of(shop, sold, 'with-kit', window, taken=(KIT,))
+    assert set(owed(shop, other)) == {LENT, f'{KIT}:goods-delivery'}, owed(shop, other)
+    assert stock(shop, kit) == before - 1 and shop.projection(other)['agreement']['modelLockId'] != agreement['modelLockId']
+    again = order_of(shop, sold, 'with-start-too', window, taken=(START,))
+    assert shop.projection(again)['agreement']['modelLockId'] == agreement['modelLockId']
+    check('Without a choice nothing is ordered; an order and its agreement know the chosen part alone, and the goods of the other one stay in stock')
+
+    lend(shop, order, 'handover')
+    opened = right_of(shop, order)
+    assert opened['state'] == 'active' and owed(shop, order)['handbook:digital-unlock'] == 'satisfied', (opened, owed(shop, order))
+    holder = right_of(shop, order)['holderId']
+    assert holder == shop.projection(order)['agreement']['parties'][0].removeprefix('principal:'), opened
+    revision = rental_of(shop, order)['revision']
+    with ThreadPoolExecutor(2) as pair:
+        ask = {'id': rental_of(shop, order)['id'], 'action': 'claim_damage', 'revision': revision, 'claimMinor': 0}
+        answers = [pair.submit(tried, COMMERCE + 'rentals/transition', ask, shop.auth) for _ in range(2)]
+        assert sorted(answer.result() for answer in answers) == [200, 409]
+    inspection = f'{SERVICE}:service-milestone'
+    assert owed(shop, order)[inspection] == 'ready', owed(shop, order)
+    lend(shop, order, 'close')
+    assert added(shop, order) == {'handbook': 1, SERVICE: 1}, added(shop, order)
+    lend(shop, other, 'handover')
+    lend(shop, other, 'return_clean')
+    lend(shop, other, 'close')
+    assert added(shop, other) == {'handbook': 1} and inspection not in owed(shop, other), added(shop, other)
+    check('The handover opens the free handbook for the buyer; a damaged machine brings the inspection once, a clean return never')
+
+    settle(shop, order, inspection)
+    assert owed(shop, order)[inspection] == 'satisfied', owed(shop, order)
+    late = order_of(shop, sold, 'late-money', window, paid=False, taken=(KIT,))
+    lend(shop, late, 'handover')
+    assert right_of(shop, late)['state'] == 'pending', right_of(shop, late)
+    move(shop, late, 'payment', 'paid')
+    assert right_of(shop, late)['state'] == 'active', right_of(shop, late)
+    gone = order_of(shop, sold, 'gone', window, paid=False, taken=(KIT,))
+    move(shop, gone, 'order', 'cancelled')
+    assert added(shop, gone) == {} and set(owed(shop, gone).values()) == {'cancelled'}, owed(shop, gone)
+    check('What comes later is confirmed like any other part, waits for the payment as well, and never comes to a cancelled order')
+    by_order_only(shop, sold, parts, says)
+    proven(shop)
+
+
+def by_order_only(shop, sold, parts, says):
+    """No other way to an agreement leaves the choice open, and no price covers parts that are not all bought."""
+    closed = 'sell it through an order'
+    assert closed in json.dumps(bind(request, shop.auth, 'by-hand', sold, expected=409))
+    [listed] = [one for one in request(COMMERCE + 'offers', headers=shop.auth)['offers'] if one['id'] == sold['id']]
+    named = {'offerId': sold['id'], 'offerVersion': listed['version'], 'valuationInput': {'selectionKey': sold['id'], 'quantity': 1, 'unitMinor': 100, 'taxBps': 1900, 'currency': 'EUR'}}
+    allowed = {'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True}],
+               'mandates': [{'id': 'm-self', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True}]}
+    shop.setup(allowed)
+    assert closed in json.dumps(shop.execute('request_quote', named, 409))
+    overall = {'id': sold['id'], 'modelLockId': 'drill-hire@1.0.0', 'offerVersion': listed['version'] + 1, 'parameters': {'unitMinor': 100, 'currency': 'EUR'}, 'active': True}
+    assert 'price each part' in json.dumps(request(base.EIS + 'setup', {**allowed, 'offers': [overall]}, shop.auth, 400))
+    assert 'price each part' in json.dumps(request(COMMERCE + 'offers/revise', {'offerId': sold['id'], 'expectedVersion': listed['version'], 'unitMinor': 16500}, shop.auth, 400))
+    free = {'offerId': sold['id'], 'expectedVersion': listed['version'], 'priceProducts': {f'{SERVICE}:service-milestone': parts[0]['products']['asset-loan']}}
+    assert 'it has no price' in json.dumps(request(COMMERCE + 'offers/revise', free, shop.auth, 400))
+    priced = [*parts[:3], part(SERVICE, shop.product(9.0)), parts[4]]
+    said_so = compose(shop, 'priced-later', priced, says, 400, previewOnly=True)
+    assert [one['code'] for one in said_so['errors'][0]['reasons']] == ['later_priced'], said_so
+    check('An offer with a choice is sold by orders alone: a quote, an agreement by hand, an overall price and a price for a later part are refused')
+
+
+def stock(shop, sku):
+    return int(sql(f"SELECT stock FROM products WHERE tenant='{shop.tenant}' AND id='{sku}'"))
+
+
+def added(shop, order):
+    """How often each part came to the agreement of an order after it was placed."""
+    keys = json.loads(sql(f"SELECT coalesce(jsonb_agg(idempotency_key), '[]') FROM kernel_amendments WHERE tenant='{shop.tenant}' AND agreement_id='{kernel_id(shop, order)}' AND idempotency_key LIKE '%:added'"))
+    parts = [key.split(':')[-2] for key in keys]
+    return {one: parts.count(one) for one in parts}
+
+
+def settle(shop, order, node, expected=200):
+    """The merchant confirms a step no record of the shop reports."""
+    listed = request(f'{COMMERCE}records/agreements?order={order}', headers=shop.auth)['elements'][0]
+    return request(COMMERCE + 'agreements/settle', {'agreementId': kernel_id(shop, order), 'obligation': node, 'revision': listed['revision']}, shop.auth, expected)
+
+
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

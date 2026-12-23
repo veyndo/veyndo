@@ -96,6 +96,49 @@ function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
   }
 }
 
+/** The part of an offer the shopper takes instead of the others of its group. */
+function PartChoice({
+  offer,
+  locale,
+  t,
+}: {
+  offer: Offer;
+  locale: string;
+  t: Text;
+}) {
+  const name = useId();
+  return offer.choices.map((group, i) => (
+    <fieldset key={i} className="vy-sf-flow-step">
+      <legend>{t("chooseOne")}</legend>
+      {group.map(({ part, lines, taken, take }) => {
+        const products = lines.map((line) => offer.productOf(line));
+        const known = products.filter((product) => product !== undefined);
+        const label = lines.map((line) => lineLabel(offer, line, t)).join(", ");
+        const price = money(
+          locale,
+          known[0]?.currency ?? "EUR",
+          known.reduce((sum, product) => sum + product.price, 0),
+        );
+        // A part without a product has no price, so nobody can take it.
+        const sold = known.length === products.length;
+        return (
+          <label key={part}>
+            <input
+              type="radio"
+              name={`${name}-${i}`}
+              value={part}
+              checked={taken}
+              disabled={!sold}
+              onChange={take}
+            />
+            <span>{sold ? t("partPrice", { part: label, price }) : label}</span>
+          </label>
+        );
+      })}
+    </fieldset>
+  ));
+}
+
 /** Adds an offer and reports the outcome in the buyer's language. */
 export async function addOffer(
   offer: Offer,
@@ -167,7 +210,8 @@ export function OfferPanel({
         merchant={t("modelUnmatched", { model: offer.modelId })}
       />
     );
-  if (!lines.length) return <Notice>{t("undeclaredOffer")}</Notice>;
+  if (!lines.length && !offer.choices.length)
+    return <Notice>{t("undeclaredOffer")}</Notice>;
   const unknown = unknownCommitments(model);
   if (unknown.length)
     return (
@@ -204,8 +248,10 @@ export function OfferPanel({
     })),
   });
   const Part = offerBundle.Component;
+  const later = offer.later.map((line) => lineLabel(offer, line, t));
   return (
     <>
+      <PartChoice offer={offer} locale={locale} t={t} />
       {offer.choosesProduct && offer.products.length > 1 && (
         <label className="vy-sf-flow-picker">
           <span>{t("catalogProductSelect")}</span>
@@ -233,7 +279,7 @@ export function OfferPanel({
               : ""
           }
         />
-      ) : !props.ok ? (
+      ) : !lines.length ? null : !props.ok ? (
         <Notice>{t("offerUnavailable")}</Notice>
       ) : (
         <Part
@@ -250,6 +296,9 @@ export function OfferPanel({
               : undefined
           }
         />
+      )}
+      {later.length > 0 && (
+        <p>{t("comesLater", { parts: later.join(", ") })}</p>
       )}
       {notice &&
         (!notice.blocked || offer.build().blockedReason === notice.blocked) && (

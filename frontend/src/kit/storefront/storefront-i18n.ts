@@ -561,6 +561,25 @@ const words = {
     "La boutique ne publie aucune offre {model}.",
     "La tienda no publica ninguna oferta {model}.",
   ],
+  choiceRequired: [
+    "Choose one of the parts before adding this offer.",
+    "Bitte wähle zuerst einen der Teile, bevor du dieses Angebot hinzufügst.",
+    "Choisis une des parties avant d’ajouter cette offre.",
+    "Elige una de las partes antes de añadir esta oferta.",
+  ],
+  chooseOne: ["Choose one", "Wähle eines", "Choisis une option", "Elige una"],
+  partPrice: [
+    "{part} for {price}",
+    "{part} für {price}",
+    "{part} pour {price}",
+    "{part} por {price}",
+  ],
+  comesLater: [
+    "The shop adds this later without a charge, if it is needed: {parts}",
+    "Das ergänzt der Shop später ohne Berechnung, falls es nötig wird: {parts}",
+    "La boutique ajoute ceci plus tard sans frais, si nécessaire : {parts}",
+    "La tienda añade esto más tarde sin cargo, si hace falta: {parts}",
+  ],
   slotRequiredForCart: [
     "Select a time window before adding this offer.",
     "Bitte wähle zuerst ein Zeitfenster, bevor du dieses Angebot hinzufügst.",

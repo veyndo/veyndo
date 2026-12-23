@@ -30,6 +30,21 @@ def part(profile, product, resource=None, tariff=None):
     return made
 
 
+def one_line_model(call, auth, profile, name):
+    """Publish a model of the shop that promises what a built-in model does, under a name of its own."""
+    line, promise, resource = BUILTIN[profile][0]
+    stated = {'lineId': line, 'commitment': promise, 'charge': 'milestone' if promise == 'provide_service' else 'once', 'resourceType': resource, 'requiresSlot': False}
+    definition = {'id': name, 'version': '1.0.0', 'parameters': {'commitments': {'valueType': 'array', 'required': True}}, 'values': {'commitments': [stated]},
+                  'entries': [{'kind': 'capability', 'entryId': 'orders', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}], 'exports': []}
+    call(COMMERCE + 'models/compile', {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [definition]}, auth)
+    return name
+
+
+def named_part(name, profile, product=None):
+    """A model of the shop as a part of a composition; `profile` is the built-in model it promises the same as."""
+    return {'id': name, 'version': '1.0.0', **({'products': {LINES[profile]: product}} if product else {})}
+
+
 def shared_part(goods, service):
     """The marketplace model of a composition: a partner delivers and the price is divided."""
     return {'id': MARKET, 'version': '1.0.0', 'products': {'partner-delivery': goods, 'partner-split': service}}
@@ -98,12 +113,18 @@ def cart_line(tenant, offer, model, line, product, version=1, window=None, held=
     return {'referencedId': product, 'quantity': quantity, 'offer': stated}
 
 
-def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1, hold=hold):
-    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first. A register passes
-    its own `hold`, because a cashier holds a time for the open sale."""
-    products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one['products'].items()}
+def bought_lines(plan, taken=()):
+    """The lines of an offer plan a buyer orders: what comes later is left out, and of each choice all but the parts `taken`."""
+    absent = [*plan.get('later', []), *(one for group in plan.get('choices', []) for one in group if one not in taken)]
+    return [line for line in plan['lines'] if not any(line['lineId'].startswith(one + ':') for one in absent)]
+
+
+def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1, hold=hold, taken=()):
+    """Every line of a composition for the cart of `buyer`, with the parts `taken` where it leaves a choice; the times it books
+    are held for that cart first. A register passes its own `hold`, because a cashier holds a time for the open sale."""
+    products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one.get('products', {}).items()}
     items = []
-    for line in sold['offerPlan']['lines']:
+    for line in bought_lines(sold['offerPlan'], taken):
         timed = line['resourceType'] == 'capacity_window'
         held = hold(call, buyer, line['resourceKey'], window, quantity)['id'] if timed else None
         items.append(cart_line(tenant, sold['id'], sold['modelId'], line, products[line['lineId']], version, window if timed else None, held, quantity))

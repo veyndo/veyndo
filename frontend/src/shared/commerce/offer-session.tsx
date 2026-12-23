@@ -15,12 +15,17 @@ import { freeUnits, type Allocation, type Period } from "./capacity";
 import {
   bookableResources,
   buildOfferCartItems,
+  isIn,
+  laterLines,
+  offerChoices,
   offerLines,
   pricedBy,
   productIsChoice,
   statedMetering,
   readSlots,
   resolveLineProduct,
+  sellableLines,
+  takenLines,
   type CatalogProductOption,
   type CommitmentSpec,
   type DeclaredSlot,
@@ -28,6 +33,8 @@ import {
   type OfferBuildResult,
   type OfferCartItemPayload,
 } from "./offer-model";
+
+const NONE: ReadonlySet<string> = new Set();
 
 export type OfferProduct = CatalogProductOption & { currency?: string };
 
@@ -169,6 +176,10 @@ type OfferShop = {
   chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
   /** Reservations no cart line stands for yet, by pool. */
   reserved: Map<string, string>;
+  /** The parts taken where an offer leaves a choice, by offer. */
+  taken: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Takes one part of a group in place of the one taken before. */
+  takePart: (model: string, group: readonly string[], part: string) => void;
 };
 const Shop = createContext<OfferShop | null>(null);
 
@@ -186,7 +197,10 @@ export function OfferSession({
   guestRights,
   accountHref,
   children,
-}: Omit<OfferShop, "windows" | "chooseWindow" | "reserved"> & {
+}: Omit<
+  OfferShop,
+  "windows" | "chooseWindow" | "reserved" | "taken" | "takePart"
+> & {
   children: ReactNode;
 }) {
   const reserved = useRef(new Map<string, string>()).current;
@@ -203,6 +217,19 @@ export function OfferSession({
       }),
     [tenant],
   );
+  const [taken, setTaken] = useState<ReadonlyMap<string, ReadonlySet<string>>>(
+    new Map(),
+  );
+  const takePart = useCallback(
+    (model: string, group: readonly string[], part: string) =>
+      setTaken((before) => {
+        const others = [...(before.get(model) ?? [])].filter(
+          (one) => !group.includes(one),
+        );
+        return new Map(before).set(model, new Set([...others, part]));
+      }),
+    [],
+  );
   const windows = chosen.get(tenant);
   const value = useMemo(
     () => ({
@@ -217,6 +244,8 @@ export function OfferSession({
       windows: windows ?? new Map(),
       chooseWindow,
       reserved,
+      taken,
+      takePart,
     }),
     [
       scope,
@@ -230,6 +259,8 @@ export function OfferSession({
       windows,
       chooseWindow,
       reserved,
+      taken,
+      takePart,
     ],
   );
   return <Shop.Provider value={value}>{children}</Shop.Provider>;
@@ -301,7 +332,7 @@ function useLineProducts(models: ModelSummary[], known: OfferProduct[]) {
   const wanted = [
     ...new Set(
       models.flatMap((model) =>
-        offerLines(model).flatMap((line) => {
+        sellableLines(model).flatMap((line) => {
           const key = pricedBy(model, line);
           return key && !has(known, key) ? [key] : [];
         }),
@@ -368,8 +399,9 @@ export function useOffer(
     model ? [model] : [],
     pageProducts,
   );
-  const lines = offerLines(model);
-  const resources = bookableResources(model);
+  const taken = shop.taken.get(modelId) ?? NONE;
+  const lines = takenLines(model, taken);
+  const resources = bookableResources(model, lines);
   const slots = readSlots(model);
   const productOf = (line: CommitmentSpec) =>
     resolveLineProduct(model, line, products, productId);
@@ -399,6 +431,7 @@ export function useOffer(
             }),
           )
         : undefined,
+      taken,
     );
   };
   return {
@@ -413,7 +446,19 @@ export function useOffer(
             : ("missing" as const),
     modelId,
     model,
+    /** What the buyer gets with the purchase: every line outside the choices and those of the parts taken. */
     lines,
+    /** The parts of which the buyer takes one, each with its lines. */
+    choices: offerChoices(model).map((group) =>
+      group.map((part) => ({
+        part,
+        lines: offerLines(model).filter((line) => isIn(line, part)),
+        taken: taken.has(part),
+        take: () => shop.takePart(modelId, group, part),
+      })),
+    ),
+    /** What the shop adds by itself after the purchase. */
+    later: laterLines(model),
     products,
     productOf,
     choosesProduct: lines.some((line) => productIsChoice(model, line)),

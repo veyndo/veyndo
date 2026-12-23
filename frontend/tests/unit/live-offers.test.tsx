@@ -14,6 +14,7 @@ import {
   OfferSession,
   type BuyerCommerce,
 } from "../../src/shared/commerce/offer-session";
+import { summarizeOffer } from "../../src/shared/commerce/offer-summary";
 import { EntitlementPanel } from "../../src/shared/commerce/OfferPanels";
 import { resetFallbackQueryCache } from "../../src/kit/query/hooks";
 import { SitePart } from "../../../extensions/apps/site-builder/site-parts";
@@ -55,6 +56,33 @@ const model = (
     })),
   },
 });
+const starter = model("starter", [
+  {
+    lineId: "guide:goods",
+    commitment: "deliver",
+    resourceType: "catalog_product",
+    resourceKey: "SKU-GUIDE",
+  },
+  {
+    lineId: "kit:goods",
+    commitment: "deliver",
+    resourceType: "catalog_product",
+    resourceKey: "SKU-KIT",
+  },
+  {
+    lineId: "lesson:hour",
+    commitment: "provide_service",
+    charge: "milestone",
+    resourceType: "service_milestone",
+    resourceKey: "SKU-HOUR",
+  },
+  {
+    lineId: "check:visit",
+    commitment: "provide_service",
+    charge: "milestone",
+    resourceType: "service_milestone",
+  },
+]);
 const slot = { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 };
 const models = [
   {
@@ -101,6 +129,14 @@ const models = [
     ],
     { metering: { unit: "kWh", included: 10 } },
   ),
+  {
+    ...starter,
+    offerPlan: {
+      ...starter.offerPlan,
+      choices: [["kit", "lesson"]],
+      later: ["check"],
+    },
+  },
   model("future", [
     {
       lineId: "swap",
@@ -301,6 +337,66 @@ describe("business-model page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
     await screen.findByText("Offer retail is in your cart.");
     expect(add.mock.calls).toMatchObject([[[{ referencedId: "p-9" }]]]);
+  });
+
+  it("asks for one part of a choice, prices it alone and names what comes later", async () => {
+    shop.products = [
+      product("p-guide", "SKU-GUIDE", "Guide", 10),
+      product("p-kit", "SKU-KIT", "Starter kit", 15),
+      product("p-hour", "SKU-HOUR", "First lesson", 40),
+    ];
+    const add = hub("starter");
+    const kit = await screen.findByRole("radio", {
+      name: "Starter kit for €15.00",
+    });
+    const lesson = screen.getByRole("radio", {
+      name: "First lesson for €40.00",
+    });
+    expect([kit, lesson].some((one) => (one as HTMLInputElement).checked)).toBe(
+      false,
+    );
+    expect(screen.getByText(/The shop adds this later/)).toHaveTextContent(
+      "Service",
+    );
+    const bundle = () => screen.getByRole("region", { name: "Offer starter" });
+    expect(bundle()).toHaveTextContent("€10.00");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText(
+      "Choose one of the parts before adding this offer.",
+    );
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(lesson);
+    expect(bundle()).toHaveTextContent("€50.00");
+    expect(
+      screen.queryByText("Choose one of the parts before adding this offer."),
+    ).toBeNull();
+    fireEvent.click(kit);
+    expect(bundle()).toHaveTextContent("€25.00");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Offer starter is in your cart.");
+    expect(
+      add.mock.calls[0][0].map((item: any) => [
+        item.referencedId,
+        item.offer.lineId,
+      ]),
+    ).toEqual([
+      ["p-guide", "guide:goods"],
+      ["p-kit", "kit:goods"],
+    ]);
+  });
+
+  it("names the smallest price of an offer with a choice in lists", () => {
+    const listed = models.find((one) => one.id === "starter")!;
+    const summary = summarizeOffer(listed as never, [
+      product("p-guide", "SKU-GUIDE", "Guide", 10),
+      product("p-kit", "SKU-KIT", "Starter kit", 15),
+      product("p-hour", "SKU-HOUR", "First lesson", 40),
+    ]);
+    expect([summary.total, summary.choice]).toEqual([
+      { minor: 2500, unit: "EUR" },
+      true,
+    ]);
+    expect(summary.lines.map((line) => line.id)).not.toContain("check:visit");
   });
 
   it("says so when the shop refuses the offer", async () => {

@@ -47,7 +47,11 @@ export function useOfferWords() {
           ? t("byUsage")
           : t("unpriced"),
     total: (offer: OfferSummary) =>
-      offer.total ? money(offer.total) : t("unpriced"),
+      !offer.total
+        ? t("unpriced")
+        : offer.choice
+          ? t("fromPrice", { price: money(offer.total) })
+          : money(offer.total),
   };
 }
 
@@ -346,7 +350,7 @@ export function DiscountPreview() {
 }
 
 export function PriceBreakdown() {
-  const { t, money } = usePatternFormat();
+  const { t } = usePatternFormat();
   const { data, offer } = usePatternView();
   const words = useOfferWords();
   const position = usePositionText();
@@ -389,7 +393,7 @@ export function PriceBreakdown() {
                   ? [
                       {
                         label: <strong>{t("total")}</strong>,
-                        value: <strong>{money(offer.total)}</strong>,
+                        value: <strong>{words.total(offer)}</strong>,
                       },
                     ]
                   : []),
