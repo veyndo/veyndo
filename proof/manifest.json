@@ -6053,8 +6053,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "2eca0ad754923cab08d3c82eeba730a2a14bac3e886c7c35aecb2efd238d8f83",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "a00fd29134082878b1a7046fe08ebe1cdaa6b885b43b54fe31163d8369f9e746",
+      "review": "Agent review: the generated operations and module contracts of saved views, mandates, payment terms and metering match the merged code"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -13061,8 +13061,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "b02cedb1f1104cda726f6969b03483d62a0bab2db8992e0b73f6d176f029625a",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "0dd637d453c72506ce38eba343d49c03e947bbabd17425f65ab9e2bb94862dbf",
+      "review": "Agent review: the generated operations and module contracts of saved views, mandates, payment terms and metering match the merged code"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

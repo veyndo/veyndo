@@ -15,7 +15,8 @@
 - A payment method that the shop confirms itself can state a [payment term](docs/checkout.md#payment-terms) of 1 to 365 days
   (`netDays`), a company its own (`paymentNetDays`). The order, its agreement and the invoice state the last day to pay.
   Set these two fields once every process runs this release: an earlier one refuses settings with a field it does not know.
-- Record lists filter by business model in less than 100 ms for 50,000 records of one kind. `records/pools` returns pages.
+- Record lists filter by business model in less than 100 ms for 50,000 records of one kind.
+- `GET /api/merchant/commerce/usage/units` lists every unit the open periods counted, page by page.
 - A period of a subscription takes readings of several meters and bills each by its line in one bill.
 - The terms an accepted change puts in force are part of the history of the agreement.
 
