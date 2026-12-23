@@ -13,6 +13,7 @@ use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::effects::AttestationMode;
 use veyndo_kernel::obligation_dag::ObligationNode;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::access_unlock::unlocks;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
     BOOK_RECEIVABLE, CAPTURE_PAYMENT, RESERVE_STOCK, delivery_lines,
@@ -22,6 +23,7 @@ use veyndo_orders::domain::shown_facts::shown;
 use veyndo_orders::ports::{
     EnsuredAgreement, OrderFact, OrderPosting, OrderRecord, agreement_key, booked_total,
 };
+use veyndo_orders::service::access::unlock;
 use veyndo_orders::store::app_orders;
 
 #[derive(Deserialize, Default)]
@@ -104,6 +106,7 @@ impl OrderView {
 
 /// Record what the document of an order shows and its agreement does not know yet: the end of the order,
 /// captured and refunded money, and parcels that are on their way or arrived. `key` names the occasion.
+/// Access that waited for money the document shows starts with it.
 async fn catch_up(
     conn: &mut PgConnection,
     tenant: &str,
@@ -165,7 +168,12 @@ async fn catch_up(
         "parcels": shown.parcels,
     });
     placed_before(&mut *conn, tenant, agreement, &view.id, price.minor).await?;
-    record(conn, tenant, agreement, &shown.done, &evidence, key).await
+    let paid_meanwhile = settling.is_some() && unlocks(order);
+    record(&mut *conn, tenant, agreement, &shown.done, &evidence, key).await?;
+    if paid_meanwhile {
+        unlock(conn, tenant, &view.id).await?;
+    }
+    Ok(())
 }
 
 /// Attest what placing the order already did, for an agreement whose release did not record it: the stock is reserved,

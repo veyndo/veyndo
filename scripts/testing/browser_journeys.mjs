@@ -3210,10 +3210,13 @@ await journey("interface-patterns", "de-DE", async (page) => {
   // A quote carries the published price and the tax it contains.
   await pattern("alternative_picker").getByRole("button", { name: "Angebot anfragen" }).click();
   await pattern("quote_review").getByText(priceOf(shop, ["bag", "coat", "shirt"])).first().waitFor();
-  const [[quoted, tax]] = stored(
+  // The agreement about electricity was quoted as well, for an offer of its own.
+  const quotes = stored(
     shop,
-    "SELECT total_minor, valuation_output->'taxBreakdown'->0->>'taxMinor' FROM kernel_quotes WHERE tenant=:'shop';",
+    "SELECT total_minor, valuation_output->'taxBreakdown'->0->>'taxMinor' FROM kernel_quotes WHERE tenant=:'shop' AND offer_id LIKE 'offer:studio-day@%';",
   );
+  assert.equal(quotes.length, 1, "One request, one quote");
+  const [[quoted, tax]] = quotes;
   assert.equal(euro(quoted / 100), priceOf(shop, ["bag", "coat", "shirt"]));
   assert.equal(Number(tax), Math.round((quoted * 19) / 119));
   // Every kind of task the server plans for this business has a view.

@@ -13,7 +13,8 @@ import uuid
 import agreed_terms as base
 from agreed_terms import SUFFIX, check, metered_plan, request, sql
 from owed_flows import items, move, owed, publish
-from testing.database import psql, target
+from testing.database import target
+from testing.held_lock import Held
 from testing.kernel_replay import differences, rebuild
 from testing.late_service import late_service
 from testing.published_sale import COMMERCE
@@ -60,28 +61,6 @@ class Worker:
     def stop(self):
         stop(self.process)
         self.log.close()
-
-
-class Held:
-    """A database session that keeps a lock until it is released."""
-
-    def __init__(self, statement):
-        self.name = f'held-{uuid.uuid4().hex[:8]}'
-        self.session = subprocess.Popen(psql(*target(), '-XqAt', '-v', 'ON_ERROR_STOP=1'), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.session.stdin.write(f"SET application_name='{self.name}';BEGIN;{statement};\nSELECT 'held';\n")
-        self.session.stdin.flush()
-        while self.session.stdout.readline().strip() != 'held':
-            assert self.session.poll() is None, statement
-
-    def waits(self):
-        """Whether another session waits for this one."""
-        return sql(f"SELECT count(*) FROM pg_stat_activity w WHERE EXISTS (SELECT 1 FROM pg_stat_activity h WHERE h.application_name='{self.name}' "
-                   "AND h.pid = ANY(pg_blocking_pids(w.pid)))") != '0'
-
-    def release(self):
-        self.session.stdin.write('ROLLBACK;\n')
-        self.session.stdin.close()
-        self.session.wait(timeout=10)
 
 
 def offer_usage(shop, plan):

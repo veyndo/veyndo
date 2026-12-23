@@ -261,7 +261,7 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
 | Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel. |
 | Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
-| Cancel an order | Open obligations are cancelled, the open receivable and its revenue are reversed, and unused windows are free again |
+| Cancel an order | Its access rights are revoked, open obligations are cancelled, the open receivable and its revenue are reversed, and unused windows are free again |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
 
 A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
@@ -290,7 +290,21 @@ An offer is published with its model. It names the product that prices each line
 
 A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
 
-An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once.
+An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once and counts from the day the access starts. An access right the merchant grants with `validFrom` and `validUntil` keeps those dates.
+
+The access starts once and by itself:
+
+| What happens to the order | The waiting access |
+|---|---|
+| The payment is confirmed by a provider, by the merchant or as a deposit and its rest | Starts when nothing is owed any more. |
+| The part before it is delivered or confirmed | Starts with the last parcel, if the order is paid or sold on invoice. |
+| Goods of the part before it are withdrawn before they leave | They need not arrive or be paid. Without other goods the access starts as soon as the rest is paid. |
+| The goods come back, or a part of the money, after the start | Stays active. Suspend or revoke it if it should end. |
+| The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
+| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Keeps waiting. Leave out the access step in the same change, revoke the promise and grant the access anew. |
+| The money is paid back in full and the order goes on | Waiting access stays a promise. Access that has started stays active until the order is cancelled or you revoke it. |
+
+Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. A subscription renewal is an order of its own and grants no access by itself: its access step stays open until the merchant grants the right for the new period with `POST /api/merchant/commerce/entitlements` and the ID of the renewal order.
 
 ### Holding a time
 

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE order_entitlements\n           SET state='active', revision=revision+1,\n               valid_until = valid_until + greatest(0, $3::bigint - valid_from),\n               valid_from = greatest(valid_from, $3::bigint)\n           WHERE tenant=$1 AND id=$2 AND state='pending'\n           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision",
+  "query": "UPDATE order_entitlements\n           SET state=$4, used_count=$5, valid_from=$6, valid_until=$7, revision=revision+1\n           WHERE tenant=$1 AND id=$2 AND revision=$3\n           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision",
   "describe": {
     "columns": [
       {
@@ -118,6 +118,10 @@
       "Left": [
         "Text",
         "Text",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
         "Int8"
       ]
     },
@@ -134,5 +138,5 @@
       false
     ]
   },
-  "hash": "526493a95ee842749fa29edeb7649512951b0b5bc28c049f3f8f79d027428c54"
+  "hash": "c909448ed067cdae115dc0258ac86c3657a6550214e14340167b0b8d55f1991d"
 }

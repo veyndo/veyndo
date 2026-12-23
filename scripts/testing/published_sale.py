@@ -35,9 +35,14 @@ def shared_part(goods, service):
     return {'id': MARKET, 'version': '1.0.0', 'products': {'partner-delivery': goods, 'partner-split': service}}
 
 
-def publish(call, auth, model, parts, version='1.0.0'):
-    """Review and publish a composition; returns its plan and digest."""
-    body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts}
+def after(first, then):
+    """The relation that lets the part `then` wait for the part `first`."""
+    return {'kind': 'depends_on', 'from': first, 'to': then}
+
+
+def publish(call, auth, model, parts, version='1.0.0', relations=()):
+    """Review and publish a composition with the order of its parts; returns its plan and digest."""
+    body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts, 'relations': list(relations)}
     preview = call(COMMERCE + 'models/compile', {**body, 'previewOnly': True}, auth)
     published = call(COMMERCE + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, auth)
     return {**published, 'id': f'offer:{model}@{version}', 'modelId': model, 'offerPlan': preview['offerPlan'], 'parts': parts}

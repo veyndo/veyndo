@@ -4,7 +4,7 @@ use super::kernel_steps::{
     BOOK_RECEIVABLE, CAPTURE_PAYMENT, CONFIRM_DELIVERY, LineKind, RECEIVE_RETURN, REFUND_RETURN,
     RESERVE_STOCK, SHIP_PARCEL,
 };
-use super::returns::{WITHDRAWN, credited_minor, settled_parcel};
+use super::returns::{WITHDRAWN, credited_minor, goods_parcels, settled_parcel};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document::{lenient, view};
@@ -106,10 +106,14 @@ impl Shown {
     }
 }
 
-fn parcels(parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
+fn parcels(order: &Value, parcels: Option<&[Parcel]>) -> Vec<(&'static str, &'static str)> {
     let Some(parcels) = parcels else {
         return Vec::new();
     };
+    let parcels: Vec<&Parcel> = goods_parcels(order)
+        .into_iter()
+        .filter_map(|index| parcels.get(index))
+        .collect();
     if parcels.iter().all(|p| p.state == WITHDRAWN) {
         let nothing = "delivery.nothing_to_ship";
         return vec![(SHIP_PARCEL, nothing), (CONFIRM_DELIVERY, nothing)];
@@ -133,7 +137,7 @@ pub fn shown(order: &Value) -> Shown {
     let credited_minor = credited_minor(order);
     let due_minor = document.money.minor.saturating_sub(credited_minor);
     let (captured_minor, refunded_minor) = document.payment.settled(due_minor);
-    let mut done = parcels(document.deliveries.as_deref());
+    let mut done = parcels(order, document.deliveries.as_deref());
     if captured_minor.max(credited_minor) > 0 && captured_minor >= due_minor {
         done.insert(0, (CAPTURE_PAYMENT, "payment.captured"));
     }
@@ -217,6 +221,26 @@ mod tests {
         part["payment"] = json!({"state": "paid"});
         assert_eq!(shown(&part).captured_minor, 600);
         assert!(shown(&part).settles(CAPTURE_PAYMENT));
+    }
+
+    #[test]
+    fn a_parcel_that_lists_only_access_holds_no_delivery_back() {
+        let of = |line: &str| json!({"id": line, "quantity": 1, "offer": {"lineId": line}});
+        let mut sold = order("placed", json!({"state": "paid"}), &["withdrawn", "open"]);
+        sold["obligations"] = json!([
+            {"lineId": "kit", "fulfilment": {"kind": "shipment"}},
+            {"lineId": "course", "fulfilment": {"kind": "entitlement"}}]);
+        sold["deliveries"][0]["positions"] = json!([of("kit")]);
+        sold["deliveries"][1]["positions"] = json!([of("course")]);
+        assert!(shown(&sold).settles(SHIP_PARCEL) && shown(&sold).settles(CONFIRM_DELIVERY));
+        sold["deliveries"][1]["positions"] = json!([of("course"), of("kit")]);
+        assert!(!shown(&sold).settles(CONFIRM_DELIVERY));
+        // An order without goods is delivered with its parcel, and so is one whose lines nobody names.
+        sold["deliveries"] = json!([{"state": "open", "positions": [of("course")]}]);
+        assert!(!shown(&sold).settles(CONFIRM_DELIVERY));
+        sold["deliveries"] =
+            json!([{"state": "withdrawn", "positions": [of("kit")]}, {"state": "open"}]);
+        assert!(!shown(&sold).settles(CONFIRM_DELIVERY));
     }
 
     #[test]

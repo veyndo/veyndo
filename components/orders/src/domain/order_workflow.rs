@@ -1,7 +1,7 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
 use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
-use crate::domain::returns::{returns, settled_parcel};
+use crate::domain::returns::{goods_parcels, returns, settled_parcel};
 use crate::domain::shown_facts::shown;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -66,9 +66,13 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let deliveries_open = deliveries
         .as_ref()
         .is_none_or(|ds| ds.iter().all(|d| d.state == "open" || d.settled()));
-    let delivered = deliveries
-        .as_ref()
-        .is_none_or(|ds| ds.iter().all(|d| d.state == "delivered" || d.settled()));
+    let with_goods = goods_parcels(o);
+    let delivered = deliveries.as_ref().is_none_or(|ds| {
+        let parcels = with_goods.iter().filter_map(|index| ds.get(*index));
+        parcels
+            .into_iter()
+            .all(|d| d.state == "delivered" || d.settled())
+    });
     let payment_ready =
         ["paid", "captured"].contains(&ps) || settles_payment(o) || paid_back(o, ps) || waived(o);
     match (kind, target) {

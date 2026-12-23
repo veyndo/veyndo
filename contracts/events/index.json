@@ -710,7 +710,7 @@
         "apps",
         "flows"
       ],
-      "description": "An access right was granted, used, renewed, suspended or revoked. Its holder is not published.",
+      "description": "An access right was granted, started, used, renewed, suspended or revoked. Its holder is not published.",
       "file": "entitlement.changed.v1.json",
       "kind": "entitlement.changed",
       "producers": [
