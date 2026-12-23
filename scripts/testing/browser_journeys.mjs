@@ -3992,7 +3992,15 @@ async function composedHire(page, shop, locale) {
   const buy = async (buyer, choice, days) => {
     await visit(buyer, "#booking");
     const offer = buyer.getByRole("region", { name: w.buy[0], exact: true });
-    await offer.getByRole("group", { name: w.buy[5] }).getByRole("radio", { name: new RegExp(`^${choice}`) }).check();
+    const parts = offer.getByRole("group", { name: w.buy[5] });
+    await parts.getByRole("radio", { name: new RegExp(`^${choice}`) }).check();
+    const apartBy = await parts.locator("label").evaluateAll((labels) =>
+      labels.map(({ children: [button, words] }) => {
+        const [one, other] = [button, words].map((part) => part.getBoundingClientRect());
+        return Math.abs(one.top + one.bottom - other.top - other.bottom) / 2;
+      }),
+    );
+    assert.ok(apartBy.length === 2 && apartBy.every((pixels) => pixels <= 2), `Each part stands beside its button: ${apartBy}`);
     assert.equal(await offer.getByLabel(w.buy[1], { exact: true }).count(), 1, "Machine and briefing have one time");
     await offer.getByLabel(w.buy[1], { exact: true }).fill(`2027-06-${days[0]}T09:00`);
     await offer.getByLabel(w.buy[2], { exact: true }).fill(`2027-06-${days[1]}T17:00`);
