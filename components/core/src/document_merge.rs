@@ -89,7 +89,7 @@ pub fn merge(
     levels.extend(shape.coarse().map(|coarse| at(&coarse)));
     // Without a proposal that is valid by itself there is nothing to choose; the save names what is wrong with it.
     if valid(ai) {
-        levels.push(at(&Shape::undivided()));
+        levels.push(at(&shape.undivided()));
     }
     let asked = decisions
         .keys()
@@ -325,7 +325,13 @@ impl Merger<'_> {
             return s.human.cloned();
         }
         let person = member.contested || s.human != s.base || s.human != s.input;
-        if !person && !self.keep_removed {
+        // What only the other side changed is taken, unless a price, a tax or an agreement in it has to wait.
+        let sides = [s.human, s.ai];
+        let terms = member.terms
+            || self.shape.terms_wait()
+                && (sides.into_iter().flatten()).any(|v| self.shape.holds_term(v));
+        let waits = !person && terms && self.shape.terms_wait();
+        if !person && !waits && !self.keep_removed {
             return s.ai.cloned();
         }
         if let (Some(human), Some(ai)) = (s.human, s.ai) {
@@ -339,15 +345,16 @@ impl Merger<'_> {
                 return Some(self.list(member, s, &human, &ai));
             }
         }
-        if !person && s.ai.is_some() {
+        if !person && !waits && s.ai.is_some() {
             return s.ai.cloned();
         }
         let kind = match (s.human, s.ai) {
             (_, None) => Kind::Removed,
+            (None, _) if waits => Kind::Changed,
             (None, _) if s.base.is_some() || !member.contested => Kind::Restored,
             _ => Kind::Changed,
         };
-        if self.decide(kind, member.terms, s.human, s.ai) {
+        if self.decide(kind, terms, s.human, s.ai) {
             s.ai.cloned()
         } else {
             s.human.cloned()

@@ -2,7 +2,18 @@
 import tables from "../../../../fixtures/document-identity.json";
 /** The kinds of document the shared identity table describes. */
 export type DocumentKind =
-  "app" | "page" | "flow" | "rule" | "promotion" | "channel" | "record";
+  | "app"
+  | "page"
+  | "flow"
+  | "rule"
+  | "promotion"
+  | "channel"
+  | "record"
+  | "product"
+  | "category"
+  | "settings"
+  | "company"
+  | "whole";
 /** A place both sides changed. The person's value stays unless `accepted` gives it to the proposal. */
 export type Conflict = {
   pointer: string;
@@ -10,6 +21,8 @@ export type Conflict = {
   human: unknown;
   ai: unknown;
   accepted: boolean;
+  /** A price, a tax or an agreement: such a place is never put together from two sides. */
+  terms?: boolean;
 };
 /** One document of a proposal as it meets the version that is saved now. */
 export type Met = {

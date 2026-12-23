@@ -132,6 +132,16 @@ const documentWords: Record<
     "Canal de venta",
   ],
   record: ["Record", "Eintrag", "Entrée", "Registro"],
+  product: ["Product", "Produkt", "Produit", "Producto"],
+  category: ["Category", "Kategorie", "Catégorie", "Categoría"],
+  settings: [
+    "Shop settings",
+    "Shop-Einstellungen",
+    "Réglages de la boutique",
+    "Ajustes de la tienda",
+  ],
+  company: ["Company", "Unternehmen", "Entreprise", "Empresa"],
+  whole: ["Everything", "Alles", "Tout", "Todo"],
 };
 type Words = Record<string, readonly [string, string, string, string]>;
 /** Members that read the same wherever they appear. */
@@ -253,6 +263,112 @@ const memberWords: Record<DocumentKind, Words> = {
     locales: ["Languages", "Sprachen", "Langues", "Idiomas"],
   },
   record: {},
+  product: {
+    price_decimal: ["Price", "Preis", "Prix", "Precio"],
+    tax_rate_decimal: [
+      "Tax rate",
+      "Steuersatz",
+      "Taux de taxe",
+      "Tipo impositivo",
+    ],
+    list_price_decimal: [
+      "List price",
+      "Streichpreis",
+      "Prix barré",
+      "Precio de lista",
+    ],
+    regulation_price_decimal: [
+      "Lowest price of the last 30 days",
+      "Niedrigster Preis der letzten 30 Tage",
+      "Prix le plus bas des 30 derniers jours",
+      "Precio más bajo de los últimos 30 días",
+    ],
+    reference_price: [
+      "Unit price",
+      "Grundpreis",
+      "Prix de référence",
+      "Precio por unidad de medida",
+    ],
+    advanced_prices: [
+      "Tiered prices",
+      "Staffelpreise",
+      "Prix échelonnés",
+      "Precios escalonados",
+    ],
+    currencyPrices: [
+      "Prices in other currencies",
+      "Preise in anderen Währungen",
+      "Prix dans d’autres devises",
+      "Precios en otras monedas",
+    ],
+    translations: ["Texts", "Texte", "Textes", "Textos"],
+    media: ["Images", "Bilder", "Images", "Imágenes"],
+    options: ["Options", "Optionen", "Options", "Opciones"],
+    properties: ["Properties", "Eigenschaften", "Propriétés", "Propiedades"],
+    categoryIds: ["Categories", "Kategorien", "Catégories", "Categorías"],
+    channelVisibility: [
+      "Visible in",
+      "Sichtbar in",
+      "Visible dans",
+      "Visible en",
+    ],
+  },
+  category: {
+    data: ["Category", "Kategorie", "Catégorie", "Categoría"],
+    position: ["Position", "Position", "Position", "Posición"],
+    parent_id: [
+      "Parent category",
+      "Übergeordnete Kategorie",
+      "Catégorie parente",
+      "Categoría superior",
+    ],
+  },
+  settings: {
+    shipping: [
+      "Shipping methods",
+      "Versandarten",
+      "Modes de livraison",
+      "Métodos de envío",
+    ],
+    payments: [
+      "Payment methods",
+      "Zahlungsarten",
+      "Modes de paiement",
+      "Métodos de pago",
+    ],
+    price: ["Price", "Preis", "Prix", "Precio"],
+    freeAbove: ["Free from", "Kostenlos ab", "Gratuit dès", "Gratis desde"],
+    taxes: ["Taxes", "Steuern", "Taxes", "Impuestos"],
+    currencies: ["Currencies", "Währungen", "Devises", "Monedas"],
+    activeBusinessModels: [
+      "Active business models",
+      "Aktive Geschäftsmodelle",
+      "Modèles commerciaux actifs",
+      "Modelos de negocio activos",
+    ],
+    customerGroups: [
+      "Customer groups",
+      "Kundengruppen",
+      "Groupes de clients",
+      "Grupos de clientes",
+    ],
+    legal: [
+      "Legal rules",
+      "Rechtliche Regeln",
+      "Règles juridiques",
+      "Reglas legales",
+    ],
+  },
+  company: {
+    data: ["Details", "Angaben", "Informations", "Datos"],
+    paymentNetDays: [
+      "Payment term in days",
+      "Zahlungsziel in Tagen",
+      "Délai de paiement en jours",
+      "Plazo de pago en días",
+    ],
+  },
+  whole: {},
 };
 export type MergeKey = keyof typeof mergeWords;
 const index = (locale: string) =>
