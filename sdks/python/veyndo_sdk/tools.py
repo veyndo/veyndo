@@ -4368,6 +4368,7 @@ class PosCatalogInput:
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     barcode: Optional[str] = field(default=None, metadata={"json": "barcode"})
     cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
+    product_ids: Optional[list[str]] = field(default=None, metadata={"json": "productIds"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
 
 
@@ -4508,10 +4509,113 @@ class PosCartOutput:
 
 
 @dataclass
+class PosReplaceInputAddItemOfferCharge:
+    """Part of the `PosReplaceInputAddItemOfferCharge` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    included: Optional[int] = field(default=None, metadata={"json": "included"})
+    period: Optional[str] = field(default=None, metadata={"json": "period"})
+    schedule: Optional[str] = field(default=None, metadata={"json": "schedule"})
+    timing: Optional[str] = field(default=None, metadata={"json": "timing"})
+    unit: Optional[str] = field(default=None, metadata={"json": "unit"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferCommitment:
+    """Part of the `PosReplaceInputAddItemOfferCommitment` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    code: Optional[str] = field(default=None, metadata={"json": "code"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferSubject:
+    """Part of the `PosReplaceInputAddItemOfferSubject` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    resource_type: str = field(metadata={"json": "resourceType"})
+    source: str = field(metadata={"json": "source"})
+    tenant: str = field(metadata={"json": "tenant"})
+    version: str = field(metadata={"json": "version"})
+
+
+@dataclass
+class PosReplaceInputAddItemOfferTerm:
+    """Part of the `PosReplaceInputAddItemOfferTerm` tool contract."""
+    end_epoch_secs: int = field(metadata={"json": "endEpochSecs"})
+    start_epoch_secs: int = field(metadata={"json": "startEpochSecs"})
+
+
+@dataclass
+class PosReplaceInputAddItemOffer:
+    """Part of the `PosReplaceInputAddItemOffer` tool contract."""
+    charge: PosReplaceInputAddItemOfferCharge = field(metadata={"json": "charge"})
+    commitment: PosReplaceInputAddItemOfferCommitment = field(metadata={"json": "commitment"})
+    line_id: str = field(metadata={"json": "lineId"})
+    offer_id: str = field(metadata={"json": "offerId"})
+    offer_version: int = field(metadata={"json": "offerVersion"})
+    subject: PosReplaceInputAddItemOfferSubject = field(metadata={"json": "subject"})
+    term: Optional[PosReplaceInputAddItemOfferTerm] = field(default=None, metadata={"json": "term"})
+
+
+@dataclass
+class PosReplaceInputAddItem:
+    """Part of the `PosReplaceInputAddItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+    offer: Optional[PosReplaceInputAddItemOffer] = field(default=None, metadata={"json": "offer"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferCharge:
+    """Part of the `PosReplaceInputItemsItemOfferCharge` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    included: Optional[int] = field(default=None, metadata={"json": "included"})
+    period: Optional[str] = field(default=None, metadata={"json": "period"})
+    schedule: Optional[str] = field(default=None, metadata={"json": "schedule"})
+    timing: Optional[str] = field(default=None, metadata={"json": "timing"})
+    unit: Optional[str] = field(default=None, metadata={"json": "unit"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferCommitment:
+    """Part of the `PosReplaceInputItemsItemOfferCommitment` tool contract."""
+    kind: str = field(metadata={"json": "kind"})
+    code: Optional[str] = field(default=None, metadata={"json": "code"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferSubject:
+    """Part of the `PosReplaceInputItemsItemOfferSubject` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    resource_type: str = field(metadata={"json": "resourceType"})
+    source: str = field(metadata={"json": "source"})
+    tenant: str = field(metadata={"json": "tenant"})
+    version: str = field(metadata={"json": "version"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOfferTerm:
+    """Part of the `PosReplaceInputItemsItemOfferTerm` tool contract."""
+    end_epoch_secs: int = field(metadata={"json": "endEpochSecs"})
+    start_epoch_secs: int = field(metadata={"json": "startEpochSecs"})
+
+
+@dataclass
+class PosReplaceInputItemsItemOffer:
+    """Part of the `PosReplaceInputItemsItemOffer` tool contract."""
+    charge: PosReplaceInputItemsItemOfferCharge = field(metadata={"json": "charge"})
+    commitment: PosReplaceInputItemsItemOfferCommitment = field(metadata={"json": "commitment"})
+    line_id: str = field(metadata={"json": "lineId"})
+    offer_id: str = field(metadata={"json": "offerId"})
+    offer_version: int = field(metadata={"json": "offerVersion"})
+    subject: PosReplaceInputItemsItemOfferSubject = field(metadata={"json": "subject"})
+    term: Optional[PosReplaceInputItemsItemOfferTerm] = field(default=None, metadata={"json": "term"})
+
+
+@dataclass
 class PosReplaceInputItemsItem:
     """Part of the `PosReplaceInputItemsItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     quantity: int = field(metadata={"json": "quantity"})
+    offer: Optional[PosReplaceInputItemsItemOffer] = field(default=None, metadata={"json": "offer"})
 
 
 @dataclass
@@ -4520,8 +4624,9 @@ class PosReplaceInput:
     TOOL: ClassVar[str] = "pos.replace"
     cart_token: str = field(metadata={"json": "cartToken"})
     channel_id: str = field(metadata={"json": "channelId"})
-    items: list[PosReplaceInputItemsItem] = field(metadata={"json": "items"})
     revision: int = field(metadata={"json": "revision"})
+    add: Optional[list[PosReplaceInputAddItem]] = field(default=None, metadata={"json": "add"})
+    items: Optional[list[PosReplaceInputItemsItem]] = field(default=None, metadata={"json": "items"})
 
 
 @dataclass

@@ -3851,6 +3851,7 @@ export interface PosCatalogInput {
   "barcode"?: string;
   "cartToken"?: string;
   "channelId": string;
+  "productIds"?: Array<string>;
   "query"?: string;
 }
 
@@ -3972,16 +3973,113 @@ export interface PosCartOutput {
 }
 
 /** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferCharge {
+  "included"?: number;
+  "kind": string;
+  "period"?: string;
+  "schedule"?: string;
+  "timing"?: string;
+  "unit"?: string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferCommitment {
+  "code"?: string;
+  "kind": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferSubject {
+  "id": string;
+  "resourceType": string;
+  "source": string;
+  "tenant": string;
+  "version": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOfferTerm {
+  "endEpochSecs": number;
+  "startEpochSecs": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItemOffer {
+  "charge": PosReplaceInputAddItemOfferCharge;
+  "commitment": PosReplaceInputAddItemOfferCommitment;
+  "lineId": string;
+  "offerId": string;
+  "offerVersion": number;
+  "subject": PosReplaceInputAddItemOfferSubject;
+  "term"?: PosReplaceInputAddItemOfferTerm;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputAddItem {
+  "id": string;
+  /** A line of a published offer exactly as the shop publishes it. All lines of an offer are added together. */
+  "offer"?: PosReplaceInputAddItemOffer;
+  "quantity": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferCharge {
+  "included"?: number;
+  "kind": string;
+  "period"?: string;
+  "schedule"?: string;
+  "timing"?: string;
+  "unit"?: string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferCommitment {
+  "code"?: string;
+  "kind": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferSubject {
+  "id": string;
+  "resourceType": string;
+  "source": string;
+  "tenant": string;
+  "version": string;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOfferTerm {
+  "endEpochSecs": number;
+  "startEpochSecs": number;
+}
+
+/** Input of `pos.replace`. */
+export interface PosReplaceInputItemsItemOffer {
+  "charge": PosReplaceInputItemsItemOfferCharge;
+  "commitment": PosReplaceInputItemsItemOfferCommitment;
+  "lineId": string;
+  "offerId": string;
+  "offerVersion": number;
+  "subject": PosReplaceInputItemsItemOfferSubject;
+  "term"?: PosReplaceInputItemsItemOfferTerm;
+}
+
+/** Input of `pos.replace`. */
 export interface PosReplaceInputItemsItem {
   "id": string;
+  /** A line of a published offer exactly as the shop publishes it. All lines of an offer are added together. */
+  "offer"?: PosReplaceInputItemsItemOffer;
   "quantity": number;
 }
 
 /** Input of `pos.replace`. */
 export interface PosReplaceInput {
+  /** Lines that join the cart instead, such as all lines of a published offer. */
+  "add"?: Array<PosReplaceInputAddItem>;
   "cartToken": string;
   "channelId": string;
-  "items": Array<PosReplaceInputItemsItem>;
+  /** The whole cart. A line that names only its product and quantity stays the offer it was added with. */
+  "items"?: Array<PosReplaceInputItemsItem>;
   "revision": number;
 }
 

@@ -1918,8 +1918,8 @@
     },
     "components/b2b/src/types/model.rs": {
       "status": "unproved",
-      "sha256": "986ab0f3d72b038a707c362e63cf2e6ceac69f58a791495f5fec5f19f6c33e64",
-      "review": "B2B approvals, quick order and offer contract moved behind the shop cart port"
+      "sha256": "73bb573128e2f025087b06eff2060de49b7171ea0608fa900709afbeb945ecc1",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/b2b/src/types.rs": {
       "status": "unproved",
@@ -2448,8 +2448,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "58bea939d0f956b0eded775402bca2c5eb61bf914829b40950fbb892b74556dc",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "31825965b8d5a05a688fe2120b007df62cb08910620bd30f5fdd43a6a0003f85",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
@@ -2928,8 +2928,8 @@
     },
     "components/core/src/record_page.rs": {
       "status": "unproved",
-      "sha256": "bb617deb004c1cbfa89e678e5f0e52fea34b51f9cf7a849e8a5a267230a948e9",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "33b474d9112753dd9e53fe3f16aca4b016555844a5d79457a6b96ba718786b3d",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
@@ -4428,8 +4428,8 @@
     },
     "components/inventory/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "b93537d335f6b71f9bfb17acdc6d5be1f0d0b5d6e393ca67599cfe6fbe500157",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "2b87a90e65b32b50288010e736b186c8adbee3aacfa993efa0f17940dd334109",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
@@ -5203,8 +5203,8 @@
     },
     "components/orders/src/store/payment_ledger.rs": {
       "status": "unproved",
-      "sha256": "f198381e158d53ce60423b22aed6034b28b65ee5e210106447df1358650633d3",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "59ddfdd2621aaeda80e79ab86910e278638bf91cd74fcdc2c9fa082dc7888564",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
@@ -5223,8 +5223,8 @@
     },
     "components/orders/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "c0c387dcb87449688e69c18048233bdd58bd2d561e5d3c9f54c4dec24b30b34a",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "369d1db07698b9f804322afea35b53b1074bd470c364c0e2072a72df70f0b015",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/orders/src/store/redacted_reads.rs": {
       "status": "unproved",
@@ -5253,8 +5253,8 @@
     },
     "components/orders/src/store/unit_orders.rs": {
       "status": "unproved",
-      "sha256": "e6a583a797cd85af6dde0c56c3cfa5c4ecfebb37d88045a34fc2b4a89f55dffb",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c3ca5fcc2e49cdffd39543d86158be350d9beb41320d921bedaea6d9de59983b",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/orders/src/store/workflow.rs": {
       "status": "unproved",
@@ -5693,8 +5693,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "734d90c0af547d152b51971eb0ed5223174f83878ac5fa81ca6b66bb41607a3d",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "7024e6b046d32909fc59f694d79326e8539efed6aa996daee809f4f3e647ff6f",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -5703,8 +5703,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "19b734b11f13e75f26874abfe0fc15623fdf244f7feb4217cd40eac10e992692",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "c6a62adbd51d931247e945f415897347e9ad1931b0d4a36619baffe2930a7666",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -5763,13 +5763,13 @@
     },
     "components/pos/src/domain/input.rs": {
       "status": "unproved",
-      "sha256": "7121a5878c70684f7834cd946aa1dc521d1b7a7d1f74aff66d3efd8a49342194",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "69ef24c1214560d628bef10ca4322b2d34d3e2078b7509bbc4cf7fc9374b123f",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/pos/src/domain/schema.rs": {
       "status": "unproved",
-      "sha256": "257190bfb89c2b6d056592b0a7a1042d78d4a2b61d968ca2604b10b4145f6072",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "75613cb2adfce7be72e1760a89c0baa6a3d75f0f539e38476d61306529b5e1c7",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/pos/src/domain.rs": {
       "status": "unproved",
@@ -5803,8 +5803,8 @@
     },
     "components/pos/src/service/register.rs": {
       "status": "unproved",
-      "sha256": "bf90dbaeb370b62778bfd836ae7bf9da87f1a49d949a63fae508501ccfff8efd",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "48a1862509f742ac39b164b2aa5a8fa2933165c4e33c2409507797bc6d3e0c4a",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/pos/src/service/settlement.rs": {
       "status": "reviewed-binding",
@@ -6038,8 +6038,8 @@
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
-      "sha256": "4adc355b257207b686cec3cfda7b34b9de50713a033af7372a0b317d81c15fa5",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "1097ffb806774f9447fe78473369921c356a49e8797231719fa2bb2f6afdbe93",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
@@ -6163,8 +6163,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "f98d0efa6b86fadfdedfbfd26329dda0a3edea5ee6bd174010f28a5e6136adfd",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "15ca9fc77a4827a2109c632ab7d294c4eb2908ac0f90e0fee3ec16894ea0292b",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -8298,8 +8298,8 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "1b7abbbad1bc5b34af8c1ed397895a95c937d560bbbadb73a7c346a7d41fcd40",
-      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
+      "sha256": "09343424eb6beeb27009745f07ffa94b0770f02d7780a8ae0bbf721619d356c9",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
@@ -8353,8 +8353,8 @@
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",
-      "sha256": "0c92ded230edbb2096f9f4380017536040dbb7df6c704e53b3472c1bd21b6f1c",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "41a2292736ff565cd600d6b466db547d9544de0aca418cbd5c5c2e7c7e12c0f5",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
@@ -10388,13 +10388,13 @@
     },
     "src/cart_routes.rs": {
       "status": "unproved",
-      "sha256": "af44287737e1fa1fda93beef27320fb9b68dee3756976a5d13efd2641adf86b4",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "afeda861b6483746e5ada5dc00b81e0d2b58a40177cdb9c6c980d6f1cc6d20d4",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/cart_storage.rs": {
       "status": "unproved",
-      "sha256": "37adb2c4fe19081ab543a0634f5bf829d0975441127f2556606ce3304ca0f478",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "e04832b0fcd6be5ed2914c61df3456a9001a506a5513e91ed9488f7331fc3657",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/catalog_model.rs": {
       "status": "unproved",
@@ -10863,8 +10863,8 @@
     },
     "src/eis_access/company.rs": {
       "status": "unproved",
-      "sha256": "efc1c37dee8ae783b56ccc87f5338281cfc25893e7d8fbf3daba93e215f017c8",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c71700be7145c82e5e2c70bfc2bec4d3dd4465d64aad9552fb91cd2d4ea9e29d",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/eis_access/own_orders.rs": {
       "status": "unproved",
@@ -10873,8 +10873,8 @@
     },
     "src/eis_access.rs": {
       "status": "unproved",
-      "sha256": "de21fce1e5a59afff6a3a8a3a93be2aa54153c05748863e9f0d7ab4e4e398581",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "f32751b2ae7431877a53fd225bf3e5add36eb84d0a8bcdd560cc5ea896e69e68",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/events.rs": {
       "status": "unproved",
@@ -11153,18 +11153,18 @@
     },
     "src/mcp/business_parts.rs": {
       "status": "unproved",
-      "sha256": "3b0bd9e21232cdf40bed06dc32e2f5701cb9645d18b4e30a67bdfef0e5068642",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "23441bff78d8ff82c8e39395485ef595742a6cf32980ef5f57bd729cfc0cabd5",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/mcp/business_views.rs": {
       "status": "unproved",
-      "sha256": "63c591eb48e2c40aded35a7fe5de8a12d771d276801304a93aa876de507a40c8",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "dd49a1ccbc54eac16608579fefb738bcc0c13930a11af64ca26b31fb8e8c39e6",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/mcp/business_views_tests.rs": {
       "status": "unproved",
-      "sha256": "e148ca93f9bdf9a3449d2e6cd5744877cce2ab2fd2ff5e1086007c64d3063f36",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "bfe3e708ada53908e087c5295209eeec597a60f916e34445506359ac3fe232d0",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
@@ -11181,6 +11181,11 @@
       "sha256": "5aaf34e5c93acfe1412139f7521b8dbba7a28124fdc69888807892296f9ce5ba",
       "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
     },
+    "src/mcp/record_views.rs": {
+      "status": "unproved",
+      "sha256": "8b20180e29a01eac82eae8cca2ad0dd9f9ea78b256e91bc0f375df347f5e2044",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+    },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
       "sha256": "308bc5344a54aa07b35650a5a8548f92a3fe0ad1e8aa96ddcea4170e6fdb7d2f",
@@ -11193,13 +11198,13 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "e18d05a2718894e6e453d12ee7a1480602bbf322c407d7c226ea1e89ca6fc49c",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "7dd28dd39891326fd7963d4196680cf857195bb53fbf4e910073f7dca9408c88",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "fd754215cb426db6a1553c0c7a98e5e4a967830305244c34db750f4e5587967d",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "4a951d8a0324bd5407242ac62e53307319f0d1c8d46bb69fcefd3158ab225712",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11216,6 +11221,11 @@
       "sha256": "782431ee7160a82edd9ea7e966f6304b0e587da1a3fadf0899ee7e2dbd08fb23",
       "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
     },
+    "src/modular_commerce/buyer_records.rs": {
+      "status": "unproved",
+      "sha256": "69ed2021738018941a8c700975c0565f5cf5a184da34a4fd8edf95f9ae06297a",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+    },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
       "sha256": "0f9fcb6a02faeabcaa4a8ff53e71385f2c159ffb4e015a1d76f146d3f1b17e81",
@@ -11228,8 +11238,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "78fe94a086ed3863a7ef39dc50722ecce16bde620af670d311effacc2c4c78b5",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "94c83f33ff58786b9fd99f68266b5441408090c090b91db25976b18cb6bc58a1",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -11243,8 +11253,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "ffa9c80b2dcb610d7a02663322c81d3db4f90d39ba09422a28a90f5916333e4d",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "eab671d7f6acfa39be149d5a67358927215baee4a83cb5fd47e2a7857203dd84",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -11258,8 +11268,8 @@
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
-      "sha256": "24a8edff61df2593188457a34e6f25527d4bbbf4ae1af367fec01ed489c6ac80",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "d6cf36e0057de13498a5440f900e41f77b5cf2ff56849d762df0529fb0c185e9",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/modular_commerce/partner_accounts.rs": {
       "status": "unproved",
@@ -11323,8 +11333,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "152a8213bfe7543144f895188b1cc4573d6c6d1ec8bf33e991bf724ceab05398",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "8a7a40186c5f54ead31225f3900010f3d10e0699f46abcf304f7266f19489a83",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12522,6 +12532,10 @@
       "sha256": "f3b4ec89a9538d811d0fa1832856e038f2558093569c4fd63028fd2b95e68f2f",
       "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
     },
+    "components/payments/migrations/0040-partner-shares.sql": {
+      "sha256": "074a1f51bb0f5bec115f1ca83fe395097ecee278512a8fc666d7692d458f4b1b",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -13003,8 +13017,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "197fdec64b704a8b36be31122322d42cc3393fc4e48f980117570f7e83ece79a",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "sha256": "c83e5bfd4d977e7267d0357e5d106c53f3f2c6cc0acbc04d6426756690c1c093",
+      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -24,6 +24,7 @@ export interface Inputs15 {
     barcode?: string;
     cartToken?: string;
     channelId: string;
+    productIds?: Array<string>;
     query?: string;
   };
   "pos.context": { channelId: string };
