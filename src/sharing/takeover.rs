@@ -198,7 +198,7 @@ async fn free_id(a: &App, live: &str, asked: &Take, found: &Owned, known: &[Take
         .collect();
     let used = match kind(offer)? {
         // A flow is named after its digest.
-        Kind::Flow | Kind::Card => false,
+        Kind::Flow => false,
         _ if ties_again => false,
         _ if !earlier.is_empty() => {
             scoped(Scope::System, async {
@@ -211,6 +211,7 @@ async fn free_id(a: &App, live: &str, asked: &Take, found: &Owned, known: &[Take
         }
         Kind::App => own_app(a, live, offer).await?,
         Kind::Model => own_model(a, &[live, &asked.environment], offer, known).await?,
+        _ => return Err(catalogue::unavailable()),
     };
     if !used {
         return Ok(());
@@ -288,7 +289,8 @@ pub(super) async fn take(
     let arrived = match kind(offer)? {
         Kind::App => app(&a, &h, &live, &asked, offer, document).await?,
         Kind::Flow => flow(&a, &h, &asked, offer, document).await?,
-        Kind::Model | Kind::Card => model(&a, &h, &asked, offer, document).await?,
+        Kind::Model => model(&a, &h, &asked, offer, document).await?,
+        _ => return Err(catalogue::unavailable()),
     };
     let mut used = Use {
         id: uid(),

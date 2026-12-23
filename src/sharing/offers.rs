@@ -44,12 +44,13 @@ pub(super) struct Asked {
     approve: bool,
 }
 
-/// The right to change the document an offer is made from; nobody shares what they may not even edit.
+/// The right to change the document an offer is made from; nobody shares what they may not even edit. Other kinds leave
+/// in the package of a whole business only and are refused where the document is read.
 fn right(kind: Kind) -> &'static str {
     match kind {
         Kind::Flow => "automation.manage",
         Kind::Model => "settings.write",
-        Kind::App | Kind::Card => "developer.manage",
+        _ => "developer.manage",
     }
 }
 
@@ -130,7 +131,7 @@ async fn concluded(
             let found = facts(a, h, t, &source.document).await?;
             Ok(shared_review::model(&source.id, &source.document, &found))
         }
-        Kind::App | Kind::Card => Err(bad(
+        _ => Err(bad(
             "The reviews of an app belong to its build; run them in App Studio",
         )),
     }
