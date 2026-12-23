@@ -1,7 +1,6 @@
 /** Embeddable web elements from part contracts: validated `props` attributes, buyer intents as DOM events. */
 import { createRoot, type Root } from "react-dom/client";
 import type { AnyPart, PartEvents } from "./contract";
-import { CommerceFlow } from "./CommerceFlow";
 
 export const addToCartEvent = "veyndo:add-to-cart";
 export const checkoutEvent = "veyndo:checkout";
@@ -88,55 +87,4 @@ export function registerPartElements(
       },
     );
   }
-}
-
-/** Defines `<veyndo-commerce-flow>` for embedding any deterministic business-model flow cleanly into host pages. */
-export function registerFlowElement(
-  registry: CustomElementRegistry = customElements,
-) {
-  if (registry.get("veyndo-commerce-flow")) return;
-  registry.define(
-    "veyndo-commerce-flow",
-    class extends HTMLElement {
-      static observedAttributes = ["profile", "tenant", "locale"];
-      private root?: Root;
-      connectedCallback() {
-        this.render();
-      }
-      attributeChangedCallback() {
-        if (this.isConnected) this.render();
-      }
-      disconnectedCallback() {
-        const root = this.root;
-        this.root = undefined;
-        if (root) queueMicrotask(() => root.unmount());
-      }
-      private render() {
-        const profile = this.getAttribute("profile") ?? "combined-messdienst";
-        const tenant = this.getAttribute("tenant") ?? "demo";
-        const locale = this.getAttribute("locale") ?? "en-GB";
-        this.root ??= createRoot(this);
-        this.root.render(
-          <CommerceFlow
-            profileId={profile}
-            tenant={tenant}
-            locale={locale}
-            onSelectAction={(task, action) =>
-              this.dispatchEvent(
-                new CustomEvent(openEvent, {
-                  detail: {
-                    kind: "line",
-                    id: `${task.id}:${action.id}`,
-                    operation: action.operation,
-                  },
-                  bubbles: true,
-                  composed: true,
-                }),
-              )
-            }
-          />,
-        );
-      }
-    },
-  );
 }

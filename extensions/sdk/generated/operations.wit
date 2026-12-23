@@ -2020,7 +2020,7 @@ interface inputs {
     %quantity: s64,
     %selection-key: string,
     %tax-bps: s64,
-    %time-epoch-secs: s64,
+    %time-epoch-secs: option<s64>,
     %unit-minor: s64,
     %usage-units: s64,
   }

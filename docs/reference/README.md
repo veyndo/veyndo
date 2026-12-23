@@ -6,7 +6,7 @@ Every HTTP route and MCP tool of Veyndo, per component, generated from the same 
 
 ## Try it from this page
 
-Public reads have a **Try it** panel. It calls the shop you enter below directly from your browser, with no credential. The server admits exactly 11 anonymous reads from other origins ([`contracts/browser-reads.json`](../../contracts/browser-reads.json)); everything else shows the request instead:
+Public reads have a **Try it** panel. It calls the shop you enter below directly from your browser, with no credential. The server admits exactly 14 anonymous reads from other origins ([`contracts/browser-reads.json`](../../contracts/browser-reads.json)); everything else shows the request instead:
 
 - **Writes** are never executed from the docs. Use a [private sandbox](../build-your-first-app.md#deploy-to-a-private-sandbox).
 - **Merchant reads** need your credential; the docs never ask for it.
@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 63 | 53 | 0 |
 | [Studio](studio.md) | 45 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
-| [Host](host.md) | 62 | 22 | 1 |
+| [Host](host.md) | 62 | 22 | 4 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 

@@ -452,6 +452,91 @@ def verify_history(shop, agreement):
     check("M16 sums, reservations and approvals are rebuilt from a history that holds references and no names")
 
 
+def verify_places(shop):
+    """A place an agent reserves in the kernel is taken for shoppers too, until the reservation ends."""
+    public, room = {"x-tenant": shop.tenant}, f"room-{shop.suffix}"
+    req("/api/merchant/commerce/capacity/pools", {"resourceKey": room, "totalCapacity": 3, "unit": "room"}, headers=shop.owner)
+    shop.setup(mandates=[shop.mandate("m-chief", "chief")])
+    window = {"slotStartSecs": 4_000_000_000, "slotEndSecs": 4_000_086_400}
+    seen = lambda: req(f"/store-api/commerce/capacity/{room}", headers=public)["allocations"]
+    assert seen() == []
+    held = shop.run(shop.chief, "reserve_allocation", {"poolId": f"pool:{room}", "quantity": 2, "ttlSeconds": 300, **window})["allocation"]
+    taken = {"startsAt": window["slotStartSecs"], "endsAt": window["slotEndSecs"], "quantity": 2}
+    assert seen() == [taken], seen()
+    booked = {"resourceKey": room, "startsAt": taken["startsAt"], "endsAt": taken["endsAt"], "quantity": 1}
+    own = req("/store-api/commerce/capacity/reserve", booked, headers=public)
+    assert sorted(seen(), key=lambda one: one["quantity"]) == [{**taken, "quantity": 1}, taken], (own, seen())
+    req("/store-api/commerce/capacity/reserve", booked, headers=public, expected=409)
+    assert shop.rows("kernel_allocations", f"id='{held['id']}' AND state='held'") == 1
+    shop.value(f"UPDATE kernel_allocations SET expires_at=now()-interval '1 second' WHERE tenant=:'shop' AND id='{held['id']}';")
+    assert seen() == [{**taken, "quantity": 1}], seen()
+    check("M a place an agent reserves is taken in the shop's own answer to shoppers and free again when the reservation ends")
+    # Two bookings that follow each other take one place, so a longer window over both still finds one.
+    hour, whole = 3_600, {"startsAt": 4_200_000_000, "endsAt": 4_200_086_400}
+    for start in (whole["startsAt"] + 8 * hour, whole["startsAt"] + 14 * hour):
+        req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "startsAt": start, "endsAt": start + hour, "quantity": 2}, headers=public)
+    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 2, **whole}, headers=public, expected=409)
+    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 1, **whole}, headers=public)
+    check("M a window has as many free places as its busiest moment leaves")
+
+
+def verify_agent_views(shop):
+    """An agent's client gets the kit part of a kernel answer with the numbers PostgreSQL holds, next to the answer itself."""
+    room, view = f"room-{shop.suffix}", "ui://veyndo/kit/storefront"
+    ask = lambda method, params: req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                                     headers={**shop.chief, "Idempotency-Key": uuid.uuid4().hex})["result"]
+    linked = {tool["name"] for tool in ask("tools/list", {})["tools"] if tool.get("_meta", {}).get("ui", {}).get("resourceUri") == view}
+    assert {"eis.request_quote", "eis.reserve_allocation", "eis.discover_offers", "commerce.eis.request_quote", "commerce.records.list"} <= linked, linked
+    assert "eis.submit_attestation" not in linked
+
+    def part(name, arguments):
+        answer = ask("tools/call", {"name": name, "arguments": arguments})
+        assert not answer["isError"], answer
+        return answer["_meta"]["ai.veyndo/part"]
+
+    quoted = part("eis.request_quote", {"offerId": "offer-m", "offerVersion": 1, "valuationInput": {
+        "selectionKey": "offer-m", "unitMinor": 10000, "quantity": 3, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 0}})
+    stored = shop.value("SELECT total_minor||' '||extract(epoch FROM expires_at)::bigint FROM kernel_quotes WHERE tenant=:'shop' ORDER BY created_at DESC LIMIT 1;").split()
+    assert [quoted["props"]["totalPrice"], quoted["props"]["validUntil"]] == [int(stored[0]) / 100, int(stored[1])] == [300, int(stored[1])], (quoted, stored)
+    assert (quoted["part"], quoted["props"]["stage"], quoted["props"]["currency"]) == ("offer-bundle", "quote", "EUR"), quoted
+    window = {"slotStartSecs": 4_100_000_000, "slotEndSecs": 4_100_086_400}
+    held = part("eis.reserve_allocation", {"poolId": f"pool:{room}", "quantity": 2, "ttlSeconds": 300, **window})["props"]
+    slot = held["slots"][0]
+    assert (held["resourceKey"], slot["startsAt"], slot["endsAt"], slot["held"]) == (room, window["slotStartSecs"], window["slotEndSecs"], 2), held
+    assert shop.rows("kernel_allocations", f"id='{slot['id']}' AND state='held' AND quantity=2") == 1
+
+    def free():
+        """What the agent's client and the merchant's list say about the room at this moment."""
+        pools = part("commerce.records.list", {"kind": "pools"})
+        slot = next(one for one in pools.get("items", [pools.get("props")]) if one["resourceKey"] == room)["slots"][0]
+        listed = next(one for one in req("/api/merchant/commerce/records/pools?limit=100", headers=shop.owner)["elements"] if one["resourceKey"] == room)
+        assert slot["total"] == listed["totalCapacity"] == int(shop.value(f"SELECT total_capacity FROM capacity_pools WHERE tenant=:'shop' AND resource_key='{room}';")), (slot, listed)
+        assert slot["remaining"] == slot["total"] - listed["taken"], (slot, listed)
+        return slot["remaining"], listed["upcoming"]
+
+    places, upcoming = free()
+    # Every window so far lies in the future, so every place is free now.
+    assert places == 3, places
+    now = int(time.time())
+    shop.run(shop.chief, "reserve_allocation", {"poolId": f"pool:{room}", "quantity": 2, "ttlSeconds": 300, "slotStartSecs": now - 60, "slotEndSecs": now + 3_600})
+    assert free() == (1, upcoming + 1), (free(), upcoming)
+    check("M an agent's client shows the quote, the held window and the free places PostgreSQL holds, those only the kernel holds included")
+
+
+def verify_open_price(shop):
+    """An offer whose model states no price starts a quote without one: the server never fills in an amount of its own."""
+    shop.setup(offers=[{"id": "offer-open", "modelLockId": "mandate-plan@1.0.0", "offerVersion": 1, "parameters": {}, "active": True}])
+    defaults = next(a["defaults"] for a in shop.space(shop.chief)["actions"] if a["actionId"].startswith("request_quote:offer-open"))
+    assert "unitMinor" not in defaults["valuationInput"], defaults
+    quotes = shop.rows("kernel_quotes", "offer_id='offer-open'")
+    shop.run(shop.chief, "request_quote", defaults, expected=400)
+    assert shop.rows("kernel_quotes", "offer_id='offer-open'") == quotes == 0
+    priced = {**defaults, "valuationPortId": "veyndo.order.valuation@1.0.0", "valuationInput": {**defaults["valuationInput"], "unitMinor": 11_900, "taxBps": 1_900}}
+    quote = shop.run(shop.chief, "request_quote", priced)["quote"]
+    assert [quote["totalMinor"], quote["valuationOutput"]["taxBreakdown"][0]["taxMinor"]] == [11_900, 1_900], quote
+    check("M an offer without a published price is quoted only with a price somebody names")
+
+
 def verify_other_shop(shop):
     other = Shop(uuid.uuid4().hex[:10])
     other.setup(mandates=[other.mandate("m-chief", "chief")])
@@ -472,6 +557,9 @@ def main():
     verify_approving_commands(shop, amended)
     verify_every_route(shop, amended)
     verify_history(shop, amended)
+    verify_places(shop)
+    verify_agent_views(shop)
+    verify_open_price(shop)
     verify_other_shop(shop)
     print(json.dumps({"passed": len(checks), "checks": checks}, indent=2))
 

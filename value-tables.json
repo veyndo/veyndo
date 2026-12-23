@@ -407,6 +407,7 @@
     "payment_risk_assessments": "The amount a risk check looked at, copied from the payment attempt.",
     "payment_subscription_plans": "What a merchant offers as a subscription; each sign-up opens an agreement with its terms.",
     "promotion_uses": "Counts which orders used a promotion, to limit how often it applies.",
+    "release_unit_values": "What the models, offers and pools of a shop were at a release, as text to read and compare; a release writes the live tables through their owners.",
     "storefront_listing": "Prices of products as the storefront filters them; the cart prices each line anew.",
     "storefront_listing_sales": "How often a product was sold, for sorting the storefront."
   },
@@ -554,6 +555,7 @@
       "knowledge_documents",
       "knowledge_hypotheses",
       "knowledge_index_deltas",
+      "knowledge_index_error_deltas",
       "knowledge_index_status",
       "knowledge_nodes",
       "knowledge_product_lexemes",
@@ -626,6 +628,7 @@
       "glass_build_runs",
       "glass_deployments",
       "glass_experience_artifacts",
+      "release_manifests",
       "shop_releases",
       "studio_workspace_versions",
       "studio_workspaces"

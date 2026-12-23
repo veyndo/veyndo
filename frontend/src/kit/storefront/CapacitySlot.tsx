@@ -2,13 +2,22 @@
 import { z } from "zod";
 import { Button } from "../ui";
 import { definePart, locale, modelId } from "./contract";
-import { storefrontText } from "./storefront-i18n";
+import { storefrontText, windowText } from "./storefront-i18n";
 
 const slotSchema = z.object({
   id: z.string().min(1).max(200),
-  label: z.string().min(1).max(200),
-  remaining: z.number().int().min(0),
-  total: z.number().int().min(1),
+  /**
+   * Without a label the window names itself by its times, in the reader's
+   * language; without times either, the numbers are the ones of this moment.
+   */
+  label: z.string().min(1).max(200).optional(),
+  startsAt: z.number().int().min(0).optional(),
+  endsAt: z.number().int().min(0).optional(),
+  /** How much is free; both numbers are left out when the source states none. */
+  remaining: z.number().int().min(0).optional(),
+  total: z.number().int().min(1).optional(),
+  /** How much of the pool the shown booking takes. */
+  held: z.number().int().min(1).optional(),
   selected: z.boolean().default(false),
 });
 
@@ -56,13 +65,23 @@ export const capacitySlot = definePart({
               className="vy-sf-slot-card"
               data-selected={slot.selected || undefined}
             >
-              <strong>{slot.label}</strong>
-              <small>
-                {t("slotsRemaining", {
-                  remaining: slot.remaining,
-                  total: slot.total,
-                })}
-              </small>
+              <strong>
+                {slot.label ??
+                  (slot.startsAt !== undefined && slot.endsAt !== undefined
+                    ? windowText(language, slot.startsAt, slot.endsAt)
+                    : t("rightNow"))}
+              </strong>
+              {slot.remaining !== undefined && slot.total !== undefined && (
+                <small>
+                  {t("slotsRemaining", {
+                    remaining: slot.remaining,
+                    total: slot.total,
+                  })}
+                </small>
+              )}
+              {slot.held !== undefined && (
+                <small>{t("slotHeld", { count: slot.held })}</small>
+              )}
               {onSelect && (
                 <Button
                   type="button"

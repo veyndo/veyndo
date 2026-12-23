@@ -230,7 +230,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": validity::QUOTE.max_secs },
                     "valuationInput": {
                         "type": "object",
-                        "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency", "timeEpochSecs"],
+                        "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency"],
                         "properties": {
                             "selectionKey": { "type": "string" },
                             "unitMinor": { "type": "integer" },
@@ -514,6 +514,8 @@ fn published_unit_minor(params: &BTreeMap<String, Value>) -> Option<i64> {
         .filter(|v| *v > 0)
 }
 
+/// What an offer states for its quote. Without a published price the input has no `unitMinor`: whoever asks names one,
+/// and a quote without a price is refused.
 fn default_valuation_input(
     offer: Option<&OfferVersion>,
     model_locks: &[ModelLock],
@@ -523,8 +525,7 @@ fn default_valuation_input(
     let model_lock = offer.and_then(|o| model_locks.iter().find(|m| m.id == o.model_lock_id));
     let unit_minor = offer
         .and_then(|o| published_unit_minor(&o.parameters))
-        .or_else(|| model_lock.and_then(|m| published_unit_minor(&m.definition.parameters)))
-        .unwrap_or(2500);
+        .or_else(|| model_lock.and_then(|m| published_unit_minor(&m.definition.parameters)));
     let currency = offer
         .and_then(|o| published_currency(&o.parameters))
         .or_else(|| model_lock.and_then(|m| published_currency(&m.definition.parameters)))
@@ -539,14 +540,17 @@ fn default_valuation_input(
         .and_then(|o| published_tax_bps(&o.parameters))
         .or_else(|| model_lock.and_then(|m| published_tax_bps(&m.definition.parameters)))
         .unwrap_or(0);
-    json!({
+    let mut input = json!({
         "selectionKey": selection,
-        "unitMinor": unit_minor,
         "quantity": 1,
         "usageUnits": 0,
         "taxBps": tax_bps,
         "currency": currency,
-    })
+    });
+    if let (Some(price), Some(fields)) = (unit_minor, input.as_object_mut()) {
+        fields.insert("unitMinor".into(), json!(price));
+    }
+    input
 }
 
 /// Name and version of the native rule for a model without a pin of its own. Amounts that include tax need the rule that takes it out.
@@ -2576,5 +2580,27 @@ mod tests {
                 .iter()
                 .any(|t| t["name"] == "eis.port.thirdparty_surcharge_1_0_0")
         );
+    }
+
+    #[test]
+    fn a_quote_starts_with_the_published_price_or_with_none() {
+        let mut f = action_space_test_fixture();
+        let locks = [f.model_lock];
+        let open = default_valuation_input(Some(&f.offer), &locks, &[]);
+        assert!(open.get("unitMinor").is_none(), "{open}");
+        assert!(serde_json::from_value::<ValuationInput>(open).is_err());
+        f.offer.parameters.insert("unitMinor".into(), json!(4_500));
+        let priced = default_valuation_input(Some(&f.offer), &locks, &[]);
+        assert_eq!(priced["unitMinor"], 4_500);
+        // Everything the schema asks for is there; the time of a price is the server's.
+        let quote = &binding_eis_verbs()
+            .into_iter()
+            .find(|verb| verb.verb == "request_quote")
+            .unwrap()
+            .input_schema["properties"]["valuationInput"];
+        for field in quote["required"].as_array().unwrap() {
+            assert!(priced.get(field.as_str().unwrap()).is_some(), "{field}");
+        }
+        assert!(serde_json::from_value::<ValuationInput>(priced).is_ok());
     }
 }

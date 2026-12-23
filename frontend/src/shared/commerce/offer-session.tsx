@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useQuery, useQueryCache } from "../../kit/query";
 import type { RequestFn } from "../api/types";
+import { freeUnits, type Allocation, type Period } from "./capacity";
 import {
   bookableResources,
   buildOfferCartItems,
@@ -80,6 +81,8 @@ type OfferShop = {
   holds?: CapacityHolds;
   /** Reads what a guest bought with the open cart; the caller proves the cart with its token. */
   guestRights?: { cart: string; read: () => Promise<BuyerEntitlement[]> };
+  /** Where the shopper signs in for steps a page on another origin cannot do; the storefront itself does them. */
+  accountHref?: (profile: string) => string;
   windows: ReadonlyMap<string, ChosenWindow>;
   chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
   /** Reservations no cart line stands for yet, by pool. */
@@ -99,6 +102,7 @@ export function OfferSession({
   addToCart,
   holds,
   guestRights,
+  accountHref,
   children,
 }: Omit<OfferShop, "windows" | "chooseWindow" | "reserved"> & {
   children: ReactNode;
@@ -127,6 +131,7 @@ export function OfferSession({
       addToCart,
       holds,
       guestRights,
+      accountHref,
       windows: windows ?? new Map(),
       chooseWindow,
       reserved,
@@ -139,6 +144,7 @@ export function OfferSession({
       addToCart,
       holds,
       guestRights,
+      accountHref,
       windows,
       chooseWindow,
       reserved,
@@ -154,7 +160,7 @@ export function useOfferShop(): OfferShop {
 }
 
 /** The published offers of the shop. */
-export function useOfferModels() {
+export function useOfferModels(enabled = true) {
   const { scope, request } = useOfferShop();
   const query = useQuery<ModelSummary[]>(
     ["offers", scope, "models"],
@@ -164,25 +170,24 @@ export function useOfferModels() {
       } | null;
       return Array.isArray(answer?.models) ? answer.models : [];
     },
-    { staleMs: 15_000 },
+    { staleMs: 15_000, enabled },
   );
   return { models: query.data, error: query.status === "error" };
 }
 
 /** Products the lines name but the page has not loaded: by ID first, then by exact product number. */
-function useLineProducts(
-  model: ModelSummary | undefined,
-  known: OfferProduct[],
-) {
+function useLineProducts(models: ModelSummary[], known: OfferProduct[]) {
   const { scope, request } = useOfferShop();
   const has = (list: OfferProduct[], key: string) =>
     list.some((p) => p.id === key || p.product_number === key);
   const wanted = [
     ...new Set(
-      offerLines(model).flatMap((line) => {
-        const key = pricedBy(model, line);
-        return key && !has(known, key) ? [key] : [];
-      }),
+      models.flatMap((model) =>
+        offerLines(model).flatMap((line) => {
+          const key = pricedBy(model, line);
+          return key && !has(known, key) ? [key] : [];
+        }),
+      ),
     ),
   ];
   const query = useQuery<OfferProduct[]>(
@@ -209,6 +214,25 @@ function useLineProducts(
   return {
     products: wanted.length ? [...known, ...(query.data ?? [])] : known,
     loading: wanted.length > 0 && !query.data && query.status !== "error",
+    /** The shop did not answer; that is not the same as a product it does not carry. */
+    error: wanted.length > 0 && !query.data && query.status === "error",
+  };
+}
+
+/** The offers `wanted` accepts together with the products that price their lines, for lists and comparisons. */
+export function useOfferList(
+  wanted: (model: ModelSummary) => boolean,
+  enabled = true,
+) {
+  const { models, error } = useOfferModels(enabled);
+  const offers = (models ?? []).filter(wanted);
+  const lines = useLineProducts(offers, []);
+  const failed = error || lines.error;
+  return {
+    offers,
+    products: lines.products,
+    loading: !failed && (!models || lines.loading),
+    error: failed,
   };
 }
 
@@ -222,7 +246,10 @@ export function useOffer(
   const shop = useOfferShop();
   const { models, error } = useOfferModels();
   const model = models?.find((m) => m.id === modelId);
-  const { products, loading } = useLineProducts(model, pageProducts);
+  const { products, loading, ...found } = useLineProducts(
+    model ? [model] : [],
+    pageProducts,
+  );
   const lines = offerLines(model);
   const resources = bookableResources(model);
   const slots = readSlots(model);
@@ -230,7 +257,6 @@ export function useOffer(
     resolveLineProduct(model, line, products, productId);
   const windowOf = (resource: string): ChosenWindow | undefined =>
     shop.windows.get(resource) ?? (slots[0] && { slot: slots[0] });
-  const composed = !!model?.parameters?.composedOf;
   // Every line is sold at the price of a product; the shop cannot sell an offer that lacks one.
   const missingProduct = lines.some((line) => !productOf(line));
   const build = (): OfferBuildResult => {
@@ -245,7 +271,7 @@ export function useOffer(
       first?.id ?? "",
       statedMetering(model),
       // Several pools, or a reviewed composition, need their own reservation each.
-      resources.length > 1 || composed
+      resources.length > 1 || model?.parameters?.composedOf
         ? new Map(
             resources.flatMap((resource) => {
               const window = shop.windows.get(resource);
@@ -259,13 +285,15 @@ export function useOffer(
   };
   return {
     /** `missing`: the shop no longer publishes this offer. */
-    status: error
-      ? ("error" as const)
-      : !models || loading
-        ? ("loading" as const)
-        : model
-          ? ("ready" as const)
-          : ("missing" as const),
+    status:
+      error || found.error
+        ? ("error" as const)
+        : !models || loading
+          ? ("loading" as const)
+          : model
+            ? ("ready" as const)
+            : ("missing" as const),
+    modelId,
     model,
     lines,
     products,
@@ -295,7 +323,7 @@ export type Offer = ReturnType<typeof useOffer>;
 
 type Capacity = {
   pool: { totalCapacity: number; unit: string } | null;
-  allocations: { startsAt: number; endsAt: number; quantity: number }[];
+  allocations: Allocation[];
 };
 /** Live capacity of exactly one pool; `pool` is null when the shop has none under this key. */
 export function useCapacity(resource: string) {
@@ -321,14 +349,8 @@ export function useCapacity(resource: string) {
     error: query.status === "error",
     loading: !!resource && !query.data && query.status !== "error",
     pool: query.data?.pool ?? null,
-    remaining: (slot: DeclaredSlot) =>
-      Math.max(
-        0,
-        total -
-          (query.data?.allocations ?? [])
-            .filter((a) => a.startsAt < slot.endsAt && a.endsAt > slot.startsAt)
-            .reduce((sum, a) => sum + a.quantity, 0),
-      ),
+    remaining: (period: Period) =>
+      freeUnits(total, query.data?.allocations ?? [], period),
     /** Reserves one unit for the cart in place of the time chosen before; the server decides and refuses a full window. */
     reserve: holds
       ? async (slot: DeclaredSlot) => {
@@ -378,6 +400,7 @@ export function useBuyerCommerce() {
   return {
     buyer,
     data: enabled ? query.data : undefined,
-    error: buyer === "customer" && query.status === "error",
+    loading: enabled && !query.data && query.status !== "error",
+    error: enabled && query.status === "error",
   };
 }

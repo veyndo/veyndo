@@ -1,6 +1,6 @@
 //! The HTML document of the native interface, with the public addresses of this installation. The browser code has no built-in host names; without configured addresses it stays on the origin that served it.
 use axum::extract::Request;
-use axum::http::{Method, StatusCode, header};
+use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use tower::ServiceExt;
 use veyndo_core::host_names::{domain, valid_origin};
@@ -95,13 +95,23 @@ pub(crate) async fn assets(request: Request) -> Response {
             Err(_) => StatusCode::NOT_FOUND.into_response(),
         };
     }
-    match crate::performance::delivery::assets()
+    // The built files hold no data and no credential. Another website loads the embeddable elements from here, and
+    // a browser runs a module script of another origin only when that origin admits it.
+    let embeddable = request.uri().path().starts_with("/assets/");
+    let mut response = match crate::performance::delivery::assets()
         .oneshot(request)
         .await
     {
         Ok(response) => response.into_response(),
         Err(never) => match never {},
+    };
+    if embeddable && response.status().is_success() {
+        response.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
     }
+    response
 }
 
 #[cfg(test)]

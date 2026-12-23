@@ -9,11 +9,18 @@ import {
   modelId,
   productId,
 } from "./contract";
-import { money, storefrontText } from "./storefront-i18n";
+import {
+  chargeText,
+  commitmentText,
+  momentText,
+  money,
+  storefrontText,
+} from "./storefront-i18n";
 
 const offerLine = z.object({
   id: z.string().min(1).max(200),
   label: z.string().min(1).max(300),
+  /** Left out when the source names none; a line never claims a promise nobody stated. */
   commitment: z
     .enum([
       "deliver",
@@ -26,13 +33,14 @@ const offerLine = z.object({
       "split_settlement",
       "quote_agreement",
     ])
-    .default("deliver"),
+    .optional(),
   charge: z
     .enum(["once", "recurring", "metered", "usage", "milestone"])
-    .default("once"),
+    .optional(),
   /** Left out when the price is not known; it is never shown as zero. */
   price: amount.optional(),
-  currency,
+  /** The currency of the price; a price without one is not shown. */
+  currency: currency.optional(),
 });
 
 export const offerBundle = definePart({
@@ -44,7 +52,11 @@ export const offerBundle = definePart({
     title: z.string().min(1).max(300),
     lines: z.array(offerLine).min(1).max(20),
     totalPrice: amount.optional(),
-    currency,
+    currency: currency.optional(),
+    /** Left out while the lines are only offered; otherwise they are quoted to somebody or already agreed. */
+    stage: z.enum(["quote", "agreement"]).optional(),
+    /** Until when a quote binds the shop, in seconds since 1970. */
+    validUntil: z.number().int().min(0).optional(),
   }),
   config: z
     .object({
@@ -62,36 +74,32 @@ export const offerBundle = definePart({
     lines,
     totalPrice,
     currency: curr,
+    stage,
+    validUntil,
     onAddToCart,
     onOpen,
   }) {
     const t = storefrontText(language);
-    const commitmentLabel = (c: z.infer<typeof offerLine>["commitment"]) => {
-      if (c === "grant_access") return t("digitalKind");
-      if (c === "loan_and_return" || c === "reserve_window")
-        return t("rentalKind");
-      if (c === "process_usage" || c === "meter_usage") return t("meteredKind");
-      if (c === "provide_service") return t("serviceKind");
-      if (c === "split_settlement") return t("splitKind");
-      if (c === "quote_agreement") return t("quoteKind");
-      return t("physicalKind");
-    };
-    const chargeLabel = (ch: z.infer<typeof offerLine>["charge"]) =>
-      ch === "recurring"
-        ? t("recurring")
-        : ch === "metered" || ch === "usage"
-          ? t("meteredKind")
-          : ch === "milestone"
-            ? t("milestoneCharge")
-            : t("oneTime");
-
     return (
       <section className="vy-sf-bundle" aria-label={title}>
         <div className="vy-sf-bundle-head">
-          <span className="vy-sf-kicker">{t("offerBundle")}</span>
+          <span className="vy-sf-kicker">
+            {t(
+              stage === "quote"
+                ? "offerQuote"
+                : stage === "agreement"
+                  ? "offerAgreement"
+                  : "offerBundle",
+            )}
+          </span>
           <h3>{title}</h3>
-          {totalPrice !== undefined && (
+          {totalPrice !== undefined && curr && (
             <strong>{money(language, curr, totalPrice)}</strong>
+          )}
+          {validUntil !== undefined && (
+            <small>
+              {t("validUntil", { time: momentText(language, validUntil) })}
+            </small>
           )}
         </div>
         <ul className="vy-sf-bundle-lines">
@@ -108,10 +116,17 @@ export const offerBundle = definePart({
               ) : (
                 <span>{line.label}</span>
               )}
-              <span className="vy-sf-badge">
-                {commitmentLabel(line.commitment)} · {chargeLabel(line.charge)}
-              </span>
-              {line.price !== undefined && (
+              {(line.commitment || line.charge) && (
+                <span className="vy-sf-badge">
+                  {[
+                    line.commitment && commitmentText(t, line.commitment),
+                    line.charge && chargeText(t, line.charge),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+              {line.price !== undefined && line.currency && (
                 <strong>{money(language, line.currency, line.price)}</strong>
               )}
             </li>

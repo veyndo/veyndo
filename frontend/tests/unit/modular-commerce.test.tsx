@@ -14,7 +14,6 @@ import {
   entitlementList,
   offerBundle,
   parts,
-  registerFlowElement,
   registerPartElements,
   selectEvent,
   storefrontText,
@@ -134,9 +133,8 @@ describe("modular commerce UI surfaces", () => {
     });
   });
 
-  it("mounts embeddable custom web elements and <veyndo-commerce-flow>", async () => {
+  it("mounts embeddable custom web elements", async () => {
     registerPartElements(parts);
-    registerFlowElement();
 
     const bundleEl = document.createElement("veyndo-offer-bundle");
     bundleEl.setAttribute("locale", "en-GB");
@@ -200,10 +198,8 @@ describe("modular commerce UI surfaces", () => {
     render(
       <div>
         <CommerceFlow
-          profileId="combined-messdienst"
-          tenant="demo"
           locale="en-GB"
-          initialBundle={{
+          bundle={{
             profileId: "combined-messdienst",
             requiresAiSession: false,
             preservesHostChrome: true,
@@ -211,7 +207,7 @@ describe("modular commerce UI surfaces", () => {
               {
                 blockId: "blk-1",
                 taskId: "catalog.browse",
-                pattern: "OfferBundle",
+                pattern: "discovery",
                 operation: "catalog.search",
                 slotIndex: 0,
               },
@@ -220,10 +216,8 @@ describe("modular commerce UI surfaces", () => {
           onSelectAction={onSelectAction}
         />
         <CommerceFlow
-          profileId="combined-messdienst"
-          tenant="demo"
           locale="de-DE"
-          initialBundle={{
+          bundle={{
             profileId: "combined-messdienst",
             requiresAiSession: false,
             preservesHostChrome: true,
@@ -243,8 +237,12 @@ describe("modular commerce UI surfaces", () => {
         />
       </div>,
     );
-    expect(screen.getByText("catalog.search")).toBeTruthy();
-    expect(screen.getByText("Deterministischer Geschäftsablauf")).toBeTruthy();
+    expect(screen.getByText("Find the right product")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Search products" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Deine Schritte")).toBeTruthy();
+    // An operation without a name for shoppers keeps its own.
     fireEvent.click(screen.getByText("commerce.metering.rate"));
     expect(onSelectAction).toHaveBeenCalled();
   });

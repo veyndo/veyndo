@@ -7,14 +7,19 @@ use std::collections::BTreeSet;
 use veyndo_core::party::PartyRef;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_inventory::store::allocations::{
-    self as windows, AllocationRow, CapacityPoolRow, CartHold, NewWindow,
+    self as windows, AllocationRow, CapacityPoolRow, CartHold, NewWindow, TakenWindow,
 };
+use veyndo_inventory::store::record_lists::PoolRecord;
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
 use veyndo_kernel::references::reference;
-use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::store::{LiveAllocation, PgKernelStore};
 use veyndo_kernel::validity::{HOLD, PER_HOLDER, PER_VISITOR};
 use veyndo_orders::store::commerce_models::list_rentals_for_order;
 
+/// How many allocations of the kernel one answer about a pool reads.
+const LIVE_LIMIT: i64 = 1_000;
+/// The end of a taken place that has no window: it is never free.
+const NO_END: i64 = 253_402_300_799;
 /// How the kernel starts its answer when a pool has no place left. A merchant reads the words of the window table.
 const POOL_FULL: &str = "insufficient pool";
 
@@ -258,6 +263,68 @@ pub(crate) async fn book(
         },
     )
     .await
+}
+
+/// What only the kernel holds of the given resources, such as a reservation an agent made: it has no window in the shop.
+async fn kernel_only(
+    conn: &mut PgConnection,
+    tenant: &str,
+    pools: &[String],
+) -> Result<Vec<LiveAllocation>> {
+    let mut live = PgKernelStore::live_allocations_in_conn(&mut *conn, tenant, pools, LIVE_LIMIT)
+        .await
+        .map_err(kernel_error)?;
+    let ids: Vec<String> = live.iter().map(|one| one.id.clone()).collect();
+    let unmatched: BTreeSet<String> = windows::without_window(conn, tenant, &ids)
+        .await?
+        .into_iter()
+        .collect();
+    live.retain(|one| unmatched.contains(&one.id));
+    Ok(live)
+}
+
+/// The times at which places of a resource are taken: the windows of the shop, and what only the kernel holds.
+/// The kernel counts both when it gives away the last place, so shoppers see both.
+pub(crate) async fn taken(
+    conn: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Vec<TakenWindow>> {
+    let mut taken = windows::taken_windows(&mut *conn, tenant, resource_key).await?;
+    let held = kernel_only(conn, tenant, &[pool_id(resource_key)]).await?;
+    taken.extend(held.into_iter().map(|one| TakenWindow {
+        starts_at: one.starts_at.unwrap_or(0),
+        ends_at: one.ends_at.unwrap_or(NO_END),
+        quantity: i32::try_from(one.quantity).unwrap_or(i32::MAX),
+    }));
+    Ok(taken)
+}
+
+/// Add what only the kernel holds to the listed pools, which count the windows of the shop: the list says the same
+/// about a pool as the answer to shoppers.
+pub(crate) async fn count_kernel_only(
+    conn: &mut PgConnection,
+    tenant: &str,
+    pools: &mut [PoolRecord],
+) -> Result<()> {
+    let ids: Vec<String> = pools
+        .iter()
+        .map(|pool| pool_id(&pool.resource_key))
+        .collect();
+    let held = kernel_only(conn, tenant, &ids).await?;
+    let now = chrono::Utc::now().timestamp();
+    for (pool, id) in pools.iter_mut().zip(&ids) {
+        for one in held.iter().filter(|one| &one.pool_id == id) {
+            if one.ends_at.unwrap_or(NO_END) <= now {
+                continue;
+            }
+            pool.upcoming += 1;
+            if one.starts_at.unwrap_or(0) <= now {
+                pool.taken += one.quantity;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Give a window to an order: the one its cart holds, or for the merchant (`cart` is none) one the shop blocked itself.

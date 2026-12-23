@@ -358,6 +358,7 @@ a.vy-button {
   color: var(--vy-color-danger);
 }
 .vy-input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 40px;
   padding: var(--vy-space-2) var(--vy-space-3);
@@ -1260,6 +1261,19 @@ a.vy-button {
   padding: 0.75rem;
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
+}
+.vy-sf-offer-flow {
+  display: grid;
+  gap: var(--vy-space-4);
+}
+.vy-sf-slot-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--vy-space-3);
+}
+.vy-sf-slot-fields > .vy-field {
+  flex: 1 1 200px;
 }
 .vy-sf-flow-step {
   padding: 0.75rem;
@@ -2633,7 +2647,9 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 | `title` (host data) | string | yes |  |
 | `lines` (host data) | object[] | yes |  |
 | `totalPrice` (host data) | number | no |  |
-| `currency` (host data) | string | yes |  |
+| `currency` (host data) | string | no |  |
+| `stage` | "quote" \| "agreement" | no |  |
+| `validUntil` | number | no |  |
 
 - Event `addToCart`: The buyer added the combined offer bundle.
 - Event `open`: The buyer inspected a component line.
@@ -2773,6 +2789,7 @@ Verified metered consumption readout with free quota allowance and rated charge.
 | `consumed` (host data) | number | yes |  |
 | `included` (host data) | number | no |  |
 | `ratedCharge` (host data) | number | no |  |
+| `chargeWithheld` | boolean | no |  |
 | `currency` (host data) | string | no |  |
 
 - Accessibility: role `region`; Meter totals are read-only server projections.

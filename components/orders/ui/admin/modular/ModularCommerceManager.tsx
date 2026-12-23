@@ -882,6 +882,7 @@ export default function ModularCommerceManager({
       <ControlledWorkspaceRenderer
         request={(path, body, method) => request(path as never, body, method)}
         patterns={derivePatternsFromTasks(tasks?.tasks ?? [])}
+        modelId={profile}
       />
 
       <TrustedHostShell

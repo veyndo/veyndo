@@ -20179,8 +20179,7 @@
                                   "quantity",
                                   "usageUnits",
                                   "taxBps",
-                                  "currency",
-                                  "timeEpochSecs"
+                                  "currency"
                                 ],
                                 "type": "object"
                               },

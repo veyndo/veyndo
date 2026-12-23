@@ -1,13 +1,16 @@
 /** Compiled offers as every storefront surface reads them: line products, capacity windows, usage terms and exact cart payloads, without filling in a missing term or product. */
-export type CommitmentKindName =
-  | "deliver"
-  | "loan_and_return"
-  | "reserve_window"
-  | "grant_access"
-  | "provide_service"
-  | "meter_usage"
-  | "split_settlement"
-  | "quote_agreement";
+/** Every kind of commitment a surface can show and sell. */
+export const COMMITMENT_KINDS = [
+  "deliver",
+  "loan_and_return",
+  "reserve_window",
+  "grant_access",
+  "provide_service",
+  "meter_usage",
+  "split_settlement",
+  "quote_agreement",
+] as const;
+export type CommitmentKindName = (typeof COMMITMENT_KINDS)[number];
 
 export type CommitmentChargeName = "once" | "recurring" | "usage" | "milestone";
 
@@ -116,7 +119,10 @@ export type OfferCartItemPayload = {
 export type OfferBuildResult = {
   items: OfferCartItemPayload[];
   blockedReason?:
-    "undeclaredOffer" | "slotRequiredForCart" | "catalogProductRequired";
+    | "undeclaredOffer"
+    | "commitmentUnknown"
+    | "slotRequiredForCart"
+    | "catalogProductRequired";
 };
 
 export type CatalogProductOption = {
@@ -124,6 +130,8 @@ export type CatalogProductOption = {
   product_number?: string;
   name: string;
   price: number;
+  /** Percent of tax the price of a shopper without an account contains. */
+  tax_rate?: number;
 };
 
 /** The complete lines of a published offer; an undeclared plan has none. */
@@ -131,6 +139,15 @@ export const offerLines = (
   model: ModelSummary | undefined,
 ): CommitmentSpec[] =>
   model?.offerPlan?.authority === "declared_model" ? model.offerPlan.lines : [];
+
+/** The commitments of an offer that no surface knows; such an offer is neither shown as another kind nor sold. */
+export const unknownCommitments = (model: ModelSummary | undefined) => [
+  ...new Set(
+    offerLines(model)
+      .map((line): string => line.commitment)
+      .filter((kind) => !COMMITMENT_KINDS.some((known) => known === kind)),
+  ),
+];
 
 /** The price product a composed model binds to a line. */
 export function priceProduct(
@@ -325,6 +342,8 @@ export function buildOfferCartItems(
   ) {
     return { items: [], blockedReason: "undeclaredOffer" };
   }
+  if (unknownCommitments(model).length)
+    return { items: [], blockedReason: "commitmentUnknown" };
   const items: OfferCartItemPayload[] = [];
   for (const line of plan.lines) {
     const needsCatalog = line.resourceType === "catalog_product";

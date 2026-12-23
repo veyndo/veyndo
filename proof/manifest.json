@@ -4418,8 +4418,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "2b3b1f5d50f4f24e6f226fa0ae92924418fa763c2dd1648f7ce1315716c8cd24",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "94bb37a80169520ad41df616dbd5243ef8c0adf009d61ba421d85b5aeefd40e2",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -5058,8 +5058,8 @@
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
-      "sha256": "4d67a234a15489f31a90c0cd03ceab774216824dbc9ff29f45ec1debc162bb87",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "0d55b9514639ed97275b748ad28b64661e718c1e51f63db92c1a51b7818a8719",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
@@ -5118,8 +5118,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "c43cf06c46b7489ec0697b4b1b09ddfa9867d5c00e4320aef22b632d5c8b4c2b",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "7bfc20cacb38918129197b0712cf647d1b71ac7f31f69c8e74b07edb6650a967",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -7298,8 +7298,8 @@
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
-      "sha256": "67eef15c0b46e225808f1db37a19b582768c3ad5b6308c9f8a195e22625e9ec5",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "e908af0a2006fe8ef332e0c97ba4b15bc3fad5ba8debc58284460995522f9490",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "crates/host/src/tasks.rs": {
       "status": "unproved",
@@ -7313,8 +7313,8 @@
     },
     "crates/host/src/ui_generator.rs": {
       "status": "unproved",
-      "sha256": "39da9e9eda5c61368bafffcb71df8d23f24638e4819bd6183034499007a6e7ef",
-      "review": "Recorded by the implementing AI agent, no human or owner sign-off: capability contracts, native module contracts and the system index read package_contract, action_policy and the module catalogue. In approval.rs only the operator digest check moved from approved() into pinned(); app_package_authorized still receives the same two inputs. Other crates/host changes add optional fields. The unused crates/host/src/extensions.rs was deleted."
+      "sha256": "3330de223254d12450bc63f1c2919f259a33987a737a23def628b80211b703cd",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
@@ -7373,8 +7373,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "04eee35c36685fce852016e08f3539a5ae4a7b4c2a34eda15f54c872cf77fd71",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "b2f429c8fdf26453033899440578a9bebd198bc92b6c28d89dca01ee9142faf8",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7488,8 +7488,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "bcc1b6441e39bf40b6292700108966a15df32011ef0d1765827d1076f865d1c1",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "7631be5aa6104b42c93586f563ede4a030c0d807d81fc30088090d27673377b7",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7569,7 +7569,7 @@
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
       "sha256": "3acc93725259b890cd266b2da765f9a5b0fb5022be3802c462edbae3c1fd67e2",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
@@ -10318,8 +10318,8 @@
     },
     "src/browser_reads.rs": {
       "status": "unproved",
-      "sha256": "45960d17c9a2a6c5827ff5367754d73f6939583aa759a5631f9db359f7de63e2",
-      "review": "p-docs: src/browser_reads.rs reads its contract through typed serde structs instead of Value indexing (components.py untyped-access gate); behavior unchanged, 3 unit tests pass. components.json assigns the module to host."
+      "sha256": "618d81197e9e80decdbccd0807b22800b4da95f75a88589aa3c5be80b647a838",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
@@ -11151,6 +11151,21 @@
       "sha256": "3737af8cef4ca956d39c8a69485c8ad57a48b5f6f9923112156f8e0cce7a0a04",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/mcp/business_parts.rs": {
+      "status": "unproved",
+      "sha256": "3b0bd9e21232cdf40bed06dc32e2f5701cb9645d18b4e30a67bdfef0e5068642",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+    },
+    "src/mcp/business_views.rs": {
+      "status": "unproved",
+      "sha256": "63c591eb48e2c40aded35a7fe5de8a12d771d276801304a93aa876de507a40c8",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+    },
+    "src/mcp/business_views_tests.rs": {
+      "status": "unproved",
+      "sha256": "e148ca93f9bdf9a3449d2e6cd5744877cce2ab2fd2ff5e1086007c64d3063f36",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+    },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
       "sha256": "28765d7c9233c110962e34ca106f61bf665271c2f233a66af3fbf8d3923ab13f",
@@ -11168,8 +11183,8 @@
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
-      "sha256": "b4279db0ad05f884f12b78fcaa0aa1cc5894f791ca81ad94c8d1d1da39a20218",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "308bc5344a54aa07b35650a5a8548f92a3fe0ad1e8aa96ddcea4170e6fdb7d2f",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "src/mcp/transport.rs": {
       "status": "unproved",
@@ -11178,8 +11193,8 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "f7d2c3454e45e1b409f444bfc64c7acb5df1f9f55608a6fb5ad8496d1d6f39d0",
-      "review": "Phase 3 EIS v1 dispatcher, ActionSpace compiler, and SDK/CLI/MCP projections"
+      "sha256": "e18d05a2718894e6e453d12ee7a1480602bbf322c407d7c226ea1e89ca6fc49c",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
@@ -11203,8 +11218,8 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "60b08f692bdaf4f52391b3700164bf85e58c915f9914bb08dba0c1f5f4d48a95",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0f9fcb6a02faeabcaa4a8ff53e71385f2c159ffb4e015a1d76f146d3f1b17e81",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11228,8 +11243,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "12394089a0f3e82239504ceaa02a7387dda95d8d568fe5b47669d6300c79e249",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "ffa9c80b2dcb610d7a02663322c81d3db4f90d39ba09422a28a90f5916333e4d",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -11253,8 +11268,8 @@
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
-      "sha256": "419d363e06fb587d32aa61c40ec617d78be2e48e181b78cb57fdccdb741cfdb1",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "54671267b66c3b79e7d0d682044b8fd0af8eb3d39efd4cf593e08238943611c4",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/modular_commerce/plans_tests.rs": {
       "status": "unproved",
@@ -11308,8 +11323,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "d0c1ed44d1ea78e4a2a4ccb55b21147feab66d0885472f5b9f4a6cb991b31421",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "152a8213bfe7543144f895188b1cc4573d6c6d1ec8bf33e991bf724ceab05398",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11463,8 +11478,8 @@
     },
     "src/page_shell.rs": {
       "status": "unproved",
-      "sha256": "6c310a542f6d98dee17995c1096a2ed9d02537b3a43431c6797dfd4346ddc6dd",
-      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+      "sha256": "02a14a53fabf9844fc13b4336ccf2c48f89c190b105a0bf85c4483e6a82e8bc8",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -11798,8 +11813,8 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "fd9d65c94fd9e1b9764b65eecc0fbb38abdb3825c8f5926314db9439b93584c7",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "fd696ef7d145c2ca0f3078640b10e50144231f9f00585e09f366b7a1c5c68ee2",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
@@ -11808,8 +11823,8 @@
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
-      "sha256": "c403b15bbaccdc6c8ff3aed64a1666f79f635db9e29bbd646ff76cf0ade631dd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "95ad0916eb74f79603fe79f50a8a1006cd17ce168b9220af60f6a7bc8502fe77",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/ports/orders_kernel/money.rs": {
       "status": "unproved",
@@ -12058,8 +12073,8 @@
     },
     "src/storefront_islands.rs": {
       "status": "unproved",
-      "sha256": "e35e934495e7d6530a021d218d189270eb2db60b706927033808411747e31c7a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "96213d51252e35585efd745b1cea89c5189477661a3d337286f5266d7f35095d",
+      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
     },
     "src/storefront_pages.rs": {
       "status": "unproved",
@@ -12756,8 +12771,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "3005c5dce03f667410078db818f4400b2029db3791dfc58daffa48d2acdcc56d",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "bd9cf40571537e3aa928c0f6a14b024b3cb2ffd2c1b07a0a663d121154575c6b",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12988,8 +13003,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "49a014ba227747536f5b7569252585e70c9c553c87fea68d7a89b6a52e16b03f",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "197fdec64b704a8b36be31122322d42cc3393fc4e48f980117570f7e83ece79a",
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

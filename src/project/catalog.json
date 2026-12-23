@@ -1406,7 +1406,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "6b09e5421034ec1ca11f52cda340c551f6e70d1c77e3ee833ac6e179db83ff3d",
+    "sourceHash": "bee3b4a879cb13978ab04cc0e26dba8ec816c0f8d977deecf65e4ac85932ced4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1751,7 +1751,7 @@
         }
       ]
     },
-    "contractHash": "366e3a8e87c8b31b47b67d1efba8ba0b0450c884797c47ba9f61c1f7f606c284",
+    "contractHash": "4e163bbabb79620d3517aa907e63ad0ed5b3af6f037eb2e020b8c2a7b6958fa8",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1862,7 +1862,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6103f2575ab5859c8e6bc2e91cd9519f25c9078d832b72604bed2bf3f71bd131"
+        "schemaHash": "432191e07aa6c0e5500de3edb6a502f625481a7895a6c34ecadb2381467b99c4"
       },
       "commerce.eis.reserve_allocation": {
         "hasOutput": true,
@@ -2012,7 +2012,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "cb0831f4d50092c8155a2e25bb7bb9a4653a77c4d6bb4af667c2bc9f2b7a67f1",
+    "sourceHash": "a4b45cce2f3e437a8f4f087b61f8db1a18fcc37ee9daaa349e3b179d944976d1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3145,7 +3145,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "690451f2eae25c4acbf65e3ceaf5bd3d082a5eb1ca9ccaf5fe46d7684becf574",
+    "sourceHash": "ec1ce203659cdff6aabd7dbedd7c2ec2878088d6d5b8e43b82298120d4627aaa",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3771,7 +3771,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "6f1cf2dda0301f7295d6db0af4b7e4bd4367dcaace60cc5e507694290e463429",
+    "sourceHash": "bdf387622bc99a4ae68006316ed4af5622327ee054d99d9390c50daf86929c43",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4647,7 +4647,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "a1df5b3d7fef5d810fbce17df697968e76b1d7abbe73d48e8b4c7ef9d159b088",
+    "sourceHash": "b1a801d182ea6a558ff7f30e26f73271c7e861a7a9369afcd386d58ca2d696a4",
     "studio": [],
     "surfaces": [],
     "tables": [],

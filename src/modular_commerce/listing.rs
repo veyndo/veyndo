@@ -2,6 +2,7 @@
 use super::offers::{self, Offer};
 use super::{internal, permission, published_model};
 use crate::foundation::{App, merchant};
+use crate::ports::orders_kernel::capacity;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use serde::{Deserialize, Serialize};
@@ -455,7 +456,8 @@ async fn read(
         }
         Kind::Pools => {
             create = offers::new_pool(may);
-            let page = windows::pools(&mut *conn, tenant, filter).await?;
+            let mut page = windows::pools(&mut *conn, tenant, filter).await?;
+            capacity::count_kernel_only(&mut *conn, tenant, &mut page.elements).await?;
             let (list, total, next) = rows(page, |_| None, |r| offers::pool(may, r));
             (Elements::Pools(list), total, next)
         }

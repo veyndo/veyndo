@@ -8,13 +8,15 @@ import {
   storefrontText,
   usageMeter,
 } from "../../kit/storefront";
-import { Notice } from "../../kit/ui";
+import { Button, Field, Notice, TextInput } from "../../kit/ui";
 import {
   lineResource,
   offerLines,
   parseCustomTimeWindow,
+  pricedBy,
   productIsChoice,
   readMetering,
+  unknownCommitments,
   type CommitmentSpec,
   type DeclaredSlot,
   type OfferBuildResult,
@@ -32,6 +34,8 @@ type Text = ReturnType<typeof storefrontText>;
 export type PanelNotice = {
   tone: "neutral" | "danger";
   text: string;
+  /** Where the shopper goes on when this page cannot do the step. */
+  link?: { href: string; label: string };
   /** What the shopper still has to do; the notice is over once it is done. */
   blocked?: OfferBuildResult["blockedReason"];
 };
@@ -108,13 +112,36 @@ export async function addOffer(
         }),
       };
     const blocked = built.blockedReason ?? "undeclaredOffer";
-    return { tone: "neutral", text: t(blocked), blocked };
+    return {
+      tone: "neutral",
+      text: t(blocked, {
+        commitment: unknownCommitments(offer.model).join(", "),
+      }),
+      blocked,
+    };
   } catch (error) {
     return {
       tone: "danger",
       text: t("offerAddFailed", { reason: reason(error) }),
     };
   }
+}
+
+/** What a shopper cannot get, and for the merchant in the designer also the key that led nowhere. */
+export function Unmatched({
+  shopper,
+  merchant,
+}: {
+  shopper: string;
+  merchant: string;
+}) {
+  const { buyer } = useOfferShop();
+  return (
+    <Notice>
+      {shopper}
+      {buyer === "preview" && ` ${merchant}`}
+    </Notice>
+  );
 }
 
 /** One published offer: its product choice, lines, known prices and the purchase of the whole offer. */
@@ -133,8 +160,24 @@ export function OfferPanel({
   if (offer.status === "loading") return <Loading t={t} />;
   if (offer.status === "error") return <Notice>{t("liveDataFailed")}</Notice>;
   const { model, lines } = offer;
-  if (!model) return <Notice>{t("offerUnavailable")}</Notice>;
+  if (!model)
+    return (
+      <Unmatched
+        shopper={t("offerUnavailable")}
+        merchant={t("modelUnmatched", { model: offer.modelId })}
+      />
+    );
   if (!lines.length) return <Notice>{t("undeclaredOffer")}</Notice>;
+  const unknown = unknownCommitments(model);
+  if (unknown.length)
+    return (
+      <Notice>
+        {t("commitmentUnknown", { commitment: unknown.join(", ") })}
+      </Notice>
+    );
+  const unmatched = lines
+    .filter((line) => !offer.productOf(line))
+    .flatMap((line) => pricedBy(model, line) ?? []);
   const priced = lines.map((line) => offer.productOf(line));
   const chosen = lines.find((line) => productIsChoice(model, line));
   const product = chosen && offer.productOf(chosen);
@@ -179,7 +222,16 @@ export function OfferPanel({
         </label>
       )}
       {offer.missingProduct ? (
-        <Notice>{t("catalogProductRequired")}</Notice>
+        <Unmatched
+          shopper={t("catalogProductRequired")}
+          merchant={
+            unmatched.length
+              ? t("productUnmatched", {
+                  key: [...new Set(unmatched)].join(", "),
+                })
+              : ""
+          }
+        />
       ) : !props.ok ? (
         <Notice>{t("offerUnavailable")}</Notice>
       ) : (
@@ -226,7 +278,13 @@ export function CapacityPanel({
   const [custom, setCustom] = useState({ start: "", end: "" });
   if (capacity.loading) return <Loading t={t} />;
   if (capacity.error) return <Notice>{t("liveDataFailed")}</Notice>;
-  if (!capacity.pool) return <Notice>{t("capacityUnavailable")}</Notice>;
+  if (!capacity.pool)
+    return (
+      <Unmatched
+        shopper={t("capacityUnavailable")}
+        merchant={t("poolUnmatched", { key: resource })}
+      />
+    );
   const chosen = windows.get(resource);
   const heading = title || t("reserveSlot");
   const reserve = capacity.reserve;
@@ -287,38 +345,42 @@ export function CapacityPanel({
   };
   const slot = parseCustomTimeWindow(custom.start, custom.end, locale);
   return (
-    <section aria-label={heading} className="modular-custom-slot">
-      <h3>{heading}</h3>
-      {slot && (
-        <small>
-          {t("slotsRemaining", {
-            remaining: capacity.remaining(slot),
-            total: capacity.pool.totalCapacity,
-          })}
-        </small>
-      )}
-      <div className="modular-custom-slot-fields">
-        <label>
-          <span>{t("customSlotStart")}</span>
-          <input
+    <section
+      aria-label={heading}
+      className="vy-sf-slots vy-sf-slot-form modular-custom-slot"
+    >
+      <div className="vy-sf-slots-head">
+        <h3>{heading}</h3>
+        {slot && (
+          <small>
+            {t("slotsRemaining", {
+              remaining: capacity.remaining(slot),
+              total: capacity.pool.totalCapacity,
+            })}
+          </small>
+        )}
+      </div>
+      <div className="vy-sf-slot-fields">
+        <Field label={t("customSlotStart")}>
+          <TextInput
             type="datetime-local"
             value={custom.start}
             disabled={!hold}
             onChange={(e) => enter({ ...custom, start: e.target.value })}
           />
-        </label>
-        <label>
-          <span>{t("customSlotEnd")}</span>
-          <input
+        </Field>
+        <Field label={t("customSlotEnd")}>
+          <TextInput
             type="datetime-local"
             value={custom.end}
             disabled={!hold}
             onChange={(e) => enter({ ...custom, end: e.target.value })}
           />
-        </label>
+        </Field>
         {hold && (
-          <button
+          <Button
             type="button"
+            tone="secondary"
             disabled={busy}
             onClick={() => {
               if (slot) void hold(slot);
@@ -326,7 +388,7 @@ export function CapacityPanel({
             }}
           >
             {t("customSlotReserve")}
-          </button>
+          </Button>
         )}
       </div>
       {status}
@@ -364,7 +426,7 @@ export function EntitlementPanel({
   holderLabel?: string;
 }) {
   const t = storefrontText(locale);
-  const { buyer, data, error } = useBuyerCommerce();
+  const { buyer, data, loading, error } = useBuyerCommerce();
   const { models } = useOfferModels();
   const label = holderLabel || t("yourAccount");
   if (data?.entitlements.length) {
@@ -399,17 +461,17 @@ export function EntitlementPanel({
       : [];
   return (
     <BuyerSection label={label} heading={t("entitlements")}>
-      {buyer === "customer" && !data && !error ? (
+      {loading ? (
         <Loading t={t} />
       ) : (
         <p role="status">
           {t(
             buyer === "preview"
               ? "entitlementsPreview"
-              : buyer === "guest"
-                ? "entitlementsSignIn"
-                : error
-                  ? "liveDataFailed"
+              : error
+                ? "liveDataFailed"
+                : buyer === "guest"
+                  ? "entitlementsSignIn"
                   : "entitlementsEmpty",
           )}
         </p>
@@ -432,7 +494,7 @@ export function UsagePanel({
   periodKey?: string;
 }) {
   const t = storefrontText(locale);
-  const { buyer, data, error } = useBuyerCommerce();
+  const { buyer, data, loading, error } = useBuyerCommerce();
   const { models } = useOfferModels();
   const model = models?.find((m) => m.id === modelId);
   const terms = readMetering(model);
@@ -472,7 +534,7 @@ export function UsagePanel({
   }
   return (
     <BuyerSection label={t("usageMeter")} heading={title}>
-      {buyer === "customer" && !data && !error ? (
+      {buyer === "customer" && loading ? (
         <Loading t={t} />
       ) : (
         <p role="status">

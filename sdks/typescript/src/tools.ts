@@ -6263,7 +6263,7 @@ export interface CommerceEisRequestQuoteInputValuationInput {
   "quantity": number;
   "selectionKey": string;
   "taxBps": number;
-  "timeEpochSecs": number;
+  "timeEpochSecs"?: number;
   "unitMinor": number;
   "usageUnits": number;
   [key: string]: unknown;

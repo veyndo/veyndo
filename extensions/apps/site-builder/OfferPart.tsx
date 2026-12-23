@@ -19,6 +19,7 @@ import {
   CapacityPanel,
   EntitlementPanel,
   OfferPanel,
+  Unmatched,
   UsagePanel,
 } from "../../../frontend/src/shared/commerce/OfferPanels";
 import type { SiteProduct } from "./Renderer";
@@ -57,7 +58,13 @@ function PlacedProduct({
 }) {
   const t = storefrontText(language);
   const p = products.find((product) => product.id === productId);
-  if (!p) return <Notice>{t("offerUnavailable")}</Notice>;
+  if (!p)
+    return (
+      <Unmatched
+        shopper={t("offerUnavailable")}
+        merchant={t("productUnmatched", { key: productId })}
+      />
+    );
   const currency = p.currency ?? "EUR";
   const Part = offerBundle.Component;
   return (
@@ -97,8 +104,22 @@ function PlacedCapacity({
   if (!models) return <p role="status">{t("loading")}</p>;
   const model = models.find((m) => m.id === modelId);
   const line = offerLines(model).find((l) => l.lineId === lineId);
-  const resource = model && line ? lineResource(model, line) : resourceKey;
-  if (!resource) return <Notice>{t("offerUnavailable")}</Notice>;
+  // A section bound to an offer line never shows another pool when that line is gone.
+  const resource =
+    modelId && lineId
+      ? model && line && lineResource(model, line)
+      : resourceKey;
+  if (!resource)
+    return (
+      <Unmatched
+        shopper={t("offerUnavailable")}
+        merchant={
+          model
+            ? t("lineUnmatched", { line: lineId ?? "" })
+            : t("modelUnmatched", { model: modelId ?? "" })
+        }
+      />
+    );
   const offers = model
     ? [model]
     : models.filter((m) => bookableResources(m).includes(resource));

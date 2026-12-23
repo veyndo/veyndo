@@ -226,19 +226,21 @@ pub(crate) struct CardProduct {
     pub image: Option<String>,
 }
 
+/// A name as one part of an address.
+pub(crate) fn encoded(name: &str) -> String {
+    name.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
 /// The storefront path of a product page in a shop.
 pub(crate) fn product_path(tenant: &str, id: &str) -> String {
-    let encode = |s: &str| {
-        s.bytes()
-            .map(|b| match b {
-                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                    (b as char).to_string()
-                }
-                _ => format!("%{b:02X}"),
-            })
-            .collect::<String>()
-    };
-    format!("/products/{}?shop={}", encode(id), encode(tenant))
+    format!("/products/{}?shop={}", encoded(id), encoded(tenant))
 }
 
 /// Product cards from a `catalog.search` answer: at most 24, with shop links under `origin`.

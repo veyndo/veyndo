@@ -1,6 +1,6 @@
 {
-  "description": "Anonymous Store API reads a browser on any origin may call (CORS). The server (src/browser_reads.rs) admits exactly these method/path templates, only without credentials, cart or buyer tokens and cookies, and only with the request headers listed here. The handbook's Try-it panels (scripts/api_reference.py) execute exactly these operations; every entry must exist in contracts/http as a public route. MCP is not listed: POST /mcp keeps its own origin policy.",
-  "headers": ["accept", "content-type", "x-tenant", "sw-sales-channel-id"],
+  "description": "What a browser on any origin may call (CORS). The server (src/browser_reads.rs) admits exactly these method/path templates, never with a bearer or buyer credential or cookies, and only with the request headers listed here. `reads` are anonymous Store API reads; the handbook's Try-it panels (scripts/api_reference.py) execute exactly these. `cart` is what <veyndo-commerce-flow> needs to sell on another origin: open a guest cart, reserve a time or give it back, add an offer and hand the cart to the shop's own checkout; only these also take the cart's token in sw-context-token. No order is placed, no payment made and no account read from another origin. Every entry must exist in contracts/http as a public route. MCP is not listed: POST /mcp keeps its own origin policy.",
+  "headers": ["accept", "content-type", "x-tenant", "sw-sales-channel-id", "x-commerce-locale"],
   "reads": [
     {"method": "GET", "path": "/health"},
     {"method": "GET", "path": "/.well-known/ucp"},
@@ -12,6 +12,16 @@
     {"method": "GET", "path": "/store-api/countries"},
     {"method": "GET", "path": "/store-api/currencies"},
     {"method": "GET", "path": "/store-api/legal"},
-    {"method": "GET", "path": "/store-api/apps/surfaces"}
+    {"method": "GET", "path": "/store-api/apps/surfaces"},
+    {"method": "GET", "path": "/store-api/commerce/models"},
+    {"method": "GET", "path": "/store-api/commerce/tasks/{profile}"},
+    {"method": "GET", "path": "/store-api/commerce/capacity/{resourceKey}"}
+  ],
+  "cart": [
+    {"method": "POST", "path": "/store-api/checkout/cart"},
+    {"method": "POST", "path": "/store-api/checkout/cart/line-item"},
+    {"method": "POST", "path": "/store-api/commerce/capacity/reserve"},
+    {"method": "POST", "path": "/store-api/commerce/capacity/release"},
+    {"method": "POST", "path": "/store-api/checkout/handoff"}
   ]
 }

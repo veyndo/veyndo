@@ -184,6 +184,21 @@ const words = {
     "Offre combinée",
     "Oferta combinada",
   ],
+  offerQuote: ["Your quote", "Dein Angebot", "Votre devis", "Tu presupuesto"],
+  offerAgreement: ["Agreed", "Vereinbart", "Convenu", "Acordado"],
+  validUntil: [
+    "Valid until {time}",
+    "Gültig bis {time}",
+    "Valable jusqu’au {time}",
+    "Válido hasta el {time}",
+  ],
+  rightNow: ["Now", "Jetzt", "Maintenant", "Ahora"],
+  slotHeld: [
+    "{count} booked",
+    "{count} gebucht",
+    "{count} réservé(s)",
+    "{count} reservado(s)",
+  ],
   oneTime: ["One-time", "Einmalig", "Unique", "Único"],
   recurring: ["Recurring", "Wiederkehrend", "Récurrent", "Recurrente"],
   rentalKind: ["Rental", "Miete", "Location", "Alquiler"],
@@ -247,10 +262,112 @@ const words = {
   revokedState: ["Revoked", "Widerrufen", "Révoqué", "Revocado"],
   expiredState: ["Expired", "Abgelaufen", "Expiré", "Caducado"],
   commerceFlowTitle: [
-    "Deterministic commerce flow",
-    "Deterministischer Geschäftsablauf",
-    "Parcours commercial déterministe",
-    "Flujo comercial determinista",
+    "Your steps",
+    "Deine Schritte",
+    "Vos étapes",
+    "Tus pasos",
+  ],
+  stepDiscovery: [
+    "Find the right product",
+    "Das passende Produkt finden",
+    "Trouver le bon produit",
+    "Encontrar el producto adecuado",
+  ],
+  stepAllocation: [
+    "Choose your time",
+    "Zeit wählen",
+    "Choisir votre créneau",
+    "Elegir tu horario",
+  ],
+  stepValuation: [
+    "Know your price",
+    "Preis erfahren",
+    "Connaître votre prix",
+    "Conocer tu precio",
+  ],
+  stepSettlement: ["Order", "Bestellen", "Commander", "Pedir"],
+  stepApproval: ["Approval", "Freigabe", "Approbation", "Aprobación"],
+  stepFulfillment: ["Delivery", "Lieferung", "Livraison", "Entrega"],
+  stepMetering: [
+    "Billing by usage",
+    "Abrechnung nach Verbrauch",
+    "Facturation à l’usage",
+    "Facturación por consumo",
+  ],
+  stepEntitlement: ["Your access", "Dein Zugang", "Votre accès", "Tu acceso"],
+  stepIdentity: ["Your account", "Dein Konto", "Votre compte", "Tu cuenta"],
+  stepProcess: ["Service", "Leistung", "Prestation", "Servicio"],
+  actionSearch: [
+    "Search products",
+    "Produkte suchen",
+    "Rechercher des produits",
+    "Buscar productos",
+  ],
+  actionCart: [
+    "Put this offer in the cart",
+    "Dieses Angebot in den Warenkorb legen",
+    "Mettre cette offre au panier",
+    "Poner esta oferta en el carrito",
+  ],
+  actionSelect: [
+    "Choose delivery and payment",
+    "Lieferung und Zahlung wählen",
+    "Choisir livraison et paiement",
+    "Elegir entrega y pago",
+  ],
+  actionComplete: [
+    "Continue to checkout",
+    "Weiter zur Kasse",
+    "Passer à la caisse",
+    "Ir a la caja",
+  ],
+  actionReserve: [
+    "Reserve the chosen time",
+    "Gewählte Zeit reservieren",
+    "Réserver le créneau choisi",
+    "Reservar el horario elegido",
+  ],
+  actionQuote: [
+    "Ask for a quote",
+    "Angebot anfordern",
+    "Demander un devis",
+    "Pedir un presupuesto",
+  ],
+  actionCommit: [
+    "Accept the agreement",
+    "Vereinbarung annehmen",
+    "Accepter l’accord",
+    "Aceptar el acuerdo",
+  ],
+  productsFound: [
+    "Products for sale in this shop: {count}",
+    "Produkte in diesem Shop: {count}",
+    "Produits en vente dans cette boutique : {count}",
+    "Productos a la venta en esta tienda: {count}",
+  ],
+  continueInShop: [
+    "“{action}” needs your account with this shop. Continue there:",
+    "„{action}“ braucht dein Konto bei diesem Shop. Dort geht es weiter:",
+    "« {action} » nécessite votre compte dans cette boutique. Continuez là-bas :",
+    "«{action}» necesita tu cuenta en esta tienda. Continúa allí:",
+  ],
+  openShop: [
+    "Open the shop",
+    "Shop öffnen",
+    "Ouvrir la boutique",
+    "Abrir la tienda",
+  ],
+  checkoutFailed: [
+    "The checkout did not open: {reason}",
+    "Die Kasse hat sich nicht geöffnet: {reason}",
+    "Le paiement ne s’est pas ouvert : {reason}",
+    "El pago no se ha abierto: {reason}",
+  ],
+  flowAttribute: [
+    "This offer cannot be shown: “{name}” is missing or not valid.",
+    "Dieses Angebot kann nicht gezeigt werden: „{name}“ fehlt oder ist ungültig.",
+    "Cette offre ne peut pas être affichée : « {name} » est absent ou non valide.",
+    "Esta oferta no se puede mostrar: falta «{name}» o no es válido.",
   ],
   taskActions: [
     "Allowed actions",
@@ -361,6 +478,12 @@ const words = {
     "Pas encore facturé",
     "Aún sin facturar",
   ],
+  usageChargeWithheld: [
+    "Billed, amount not shown to you",
+    "Abgerechnet, Betrag für dich nicht sichtbar",
+    "Facturé, montant non visible pour vous",
+    "Facturado, importe no visible para ti",
+  ],
   offerAddedStatus: [
     "{title} is in your cart.",
     "{title} liegt im Warenkorb.",
@@ -406,6 +529,36 @@ const words = {
     "Für dieses Modell ist noch kein vollständiger Angebotsplan deklariert.",
     "Ce modèle n’a pas encore de plan d’offre complet déclaré.",
     "Este modelo aún no tiene un plan de oferta completo declarado.",
+  ],
+  commitmentUnknown: [
+    "This offer promises something this page cannot show ({commitment}), so it is not sold here.",
+    "Dieses Angebot sagt etwas zu, das diese Seite nicht darstellen kann ({commitment}); deshalb wird es hier nicht verkauft.",
+    "Cette offre promet quelque chose que cette page ne sait pas afficher ({commitment}) ; elle n’est donc pas vendue ici.",
+    "Esta oferta promete algo que esta página no puede mostrar ({commitment}), por eso no se vende aquí.",
+  ],
+  productUnmatched: [
+    "The shop has no product with the ID or number {key}.",
+    "Der Shop hat kein Produkt mit der ID oder Nummer {key}.",
+    "La boutique n’a pas de produit avec l’identifiant ou le numéro {key}.",
+    "La tienda no tiene ningún producto con el ID o número {key}.",
+  ],
+  poolUnmatched: [
+    "The shop has no capacity under the key {key}.",
+    "Der Shop hat unter dem Schlüssel {key} keine Kapazität.",
+    "La boutique n’a pas de capacité sous la clé {key}.",
+    "La tienda no tiene capacidad con la clave {key}.",
+  ],
+  lineUnmatched: [
+    "The offer has no line {line}.",
+    "Das Angebot hat keine Zeile {line}.",
+    "L’offre n’a pas de ligne {line}.",
+    "La oferta no tiene la línea {line}.",
+  ],
+  modelUnmatched: [
+    "The shop publishes no offer {model}.",
+    "Der Shop veröffentlicht kein Angebot {model}.",
+    "La boutique ne publie aucune offre {model}.",
+    "La tienda no publica ninguna oferta {model}.",
   ],
   slotRequiredForCart: [
     "Select a time window before adding this offer.",
@@ -463,9 +616,80 @@ export function storefrontText(locale: string) {
       String(values[name] ?? ""),
     );
 }
+type StorefrontText = ReturnType<typeof storefrontText>;
+const commitmentWords = {
+  deliver: "physicalKind",
+  grant_access: "digitalKind",
+  loan_and_return: "rentalKind",
+  reserve_window: "rentalKind",
+  meter_usage: "meteredKind",
+  process_usage: "meteredKind",
+  provide_service: "serviceKind",
+  split_settlement: "splitKind",
+  quote_agreement: "quoteKind",
+} as const satisfies Record<string, StorefrontWord>;
+/** What an offer line promises, in the reader's language. */
+export const commitmentText = (
+  t: StorefrontText,
+  kind: keyof typeof commitmentWords,
+) => t(commitmentWords[kind]);
+const chargeWords = {
+  once: "oneTime",
+  recurring: "recurring",
+  metered: "meteredKind",
+  usage: "meteredKind",
+  milestone: "milestoneCharge",
+} as const satisfies Record<string, StorefrontWord>;
+/** How an offer line is charged, in the reader's language. */
+export const chargeText = (t: StorefrontText, kind: keyof typeof chargeWords) =>
+  t(chargeWords[kind]);
+const stepWords = {
+  discovery: "stepDiscovery",
+  allocation: "stepAllocation",
+  valuation: "stepValuation",
+  settlement: "stepSettlement",
+  approval: "stepApproval",
+  fulfillment: "stepFulfillment",
+  metering: "stepMetering",
+  entitlement: "stepEntitlement",
+  identity: "stepIdentity",
+  process: "stepProcess",
+} as const;
+const actionWords = {
+  "catalog.search": "actionSearch",
+  "cart.create": "actionCart",
+  "checkout.select": "actionSelect",
+  "checkout.complete": "actionComplete",
+  "commerce.capacity.reserve": "actionReserve",
+  "commerce.eis.reserve_allocation": "actionReserve",
+  "commerce.eis.request_quote": "actionQuote",
+  "commerce.eis.commit_agreement": "actionCommit",
+} as const;
+const named = (words: object, key: string): key is keyof typeof words =>
+  Object.hasOwn(words, key);
+/** What a shopper does in a step of this pattern; a pattern without a name keeps its own. */
+export const stepText = (t: StorefrontText, pattern: string) => {
+  const token = pattern.toLowerCase();
+  return named(stepWords, token) ? t(stepWords[token]) : pattern;
+};
+/** The name of an operation for shoppers; an operation without one keeps its own. */
+export const actionText = (t: StorefrontText, operation: string) =>
+  named(actionWords, operation) ? t(actionWords[operation]) : operation;
 /** Money in the shop's currency, formatted for `locale`. */
 export const money = (locale: string, currency: string, amount: number) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
+/** A moment in seconds since 1970, in the reader's language and time. */
+export const momentText = (locale: string, seconds: number) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(seconds * 1000);
+/** The window from one moment to another, in the reader's language and time. */
+export const windowText = (locale: string, start: number, end: number) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).formatRange(start * 1000, end * 1000);
 /** A calendar day such as `2026-11-29`, formatted for `locale`; other values are shown unchanged. */
 export const day = (locale: string, value: string) => {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value)

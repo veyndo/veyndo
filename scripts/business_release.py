@@ -462,7 +462,7 @@ def verify_agents():
     assert offered() == {'plan@1.0.0'} and quotable() == {'offer:plan'} and promised['totalMinor'] == 1190
     sell('2.0.0')
     assert offered() == {'plan@2.0.0'} and quotable() == {'offer:plan'}
-    assert quote(4)['result']['quote']['totalMinor'] == 2380 and told(quote(3, 409))
+    assert quote(4)['result']['quote']['totalMinor'] == 2380 and 'not found' in told(quote(3, 400))
     assert ask('commit_agreement', {'quoteId': promised['id']}, path=f'{COMMERCE}/eis/execute', headers=shop.owner)['result']['agreement']['modelLockId'] == 'plan@1.0.0'
     tool = req('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'eis.discover_offers', 'arguments': {}}}, shop.public)
     assert 'plan@1.0.0' not in json.dumps(tool) and 'error' not in tool, tool

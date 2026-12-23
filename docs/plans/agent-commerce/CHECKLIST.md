@@ -36,7 +36,7 @@ Deklarative App-Manifeste, lokale Wasm-Komponenten, externe App Services und nat
 
 ## P3 · Experience Designer (Visual Store Builder + Glass + Shared Canvas) (Gate V5_G3)
 
-`onStudioProposal` ist produktiv zwischen `TrustedHostShell` und `ShopDesigner`/`StudioRoutes` verdrahtet und arbeitet über strukturierte Seitendokumente statt nur über markierten Quelltext; `AppElement.tsx` und `PatternSurfaceRenderer.tsx` (alle 36 Muster ohne `default:`-Fallback) speisen Storefront, Booking, Marketplace, Kunden-/Partnerportal, Admin, Mitarbeiter-App, POS, Embed und Agentic UI ohne hartcodierte Fallback-Slots/Warenkorbzeilen in `ModularStorefrontPage.tsx`; Glass kapselt die sichere Ausführung mit `@veyndo:locked`-Schutz, Pflichtaktions-Prüfung und echter hash-gebundener Playwright-/Axe-/Tastatur-Prüfung; importierte Oberflächen werden am Ziel neu gebaut und geprüft. Die Einzelabnahmen in Abschnitt 5 sind Teil dieses Gates.
+`onStudioProposal` ist produktiv zwischen `TrustedHostShell` und `ShopDesigner`/`StudioRoutes` verdrahtet und arbeitet über strukturierte Seitendokumente statt nur über markierten Quelltext; `AppElement.tsx` und `PatternSurfaceRenderer.tsx` (alle 35 Muster ohne `default:`-Fallback) speisen Storefront, Booking, Marketplace, Kunden-/Partnerportal, Admin, Mitarbeiter-App, POS, Embed und Agentic UI ohne hartcodierte Fallback-Slots/Warenkorbzeilen in `ModularStorefrontPage.tsx`; Glass kapselt die sichere Ausführung mit `@veyndo:locked`-Schutz, Pflichtaktions-Prüfung und echter hash-gebundener Playwright-/Axe-/Tastatur-Prüfung; importierte Oberflächen werden am Ziel neu gebaut und geprüft. Die Einzelabnahmen in Abschnitt 5 sind Teil dieses Gates.
 
 - [ ] EXP1_CONNECT_STUDIO_PROPOSAL_AND_CANVAS
 - [ ] EXP2_MODEL_DRIVEN_COMPONENT_PALETTE

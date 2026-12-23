@@ -468,6 +468,22 @@ pub async fn taken_windows(
     .await?)
 }
 
+/// Those of the given IDs that no window of the shop has, whatever its state.
+pub async fn without_window(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT wanted.id AS "id!" FROM unnest($2::text[]) AS wanted(id)
+           WHERE NOT EXISTS (SELECT 1 FROM capacity_allocations a WHERE a.tenant=$1 AND a.id=wanted.id)"#,
+        tenant,
+        ids
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List recent capacity pools configured for `tenant`.
 pub async fn list_pools(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
     Ok(sqlx::query_as!(
