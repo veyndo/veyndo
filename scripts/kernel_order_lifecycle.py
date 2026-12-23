@@ -22,7 +22,7 @@ from testing import kernel_ledger, published_sale
 from testing.app_approval import consent
 from testing.checkout_paypal_fixture import paypal_fixture
 from testing.payment_merchant_fixture import Fixture
-from testing.published_sale import LOAN, SERVICE, SLOT
+from testing.published_sale import GOODS, LOAN, SERVICE, SLOT
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 BASE = os.environ['BASE_URL']
@@ -592,6 +592,18 @@ def rental(gear):
     assert not {'ready', 'pending'} & set(order.states().values()) and order.balances() == {}
     order.balanced()
     passed('an order with lent goods is neither completed nor cancelled before the goods are back')
+
+
+def same_article(provider):
+    """One article is sold twice in the same order, alone and as an offer, beside a service that takes no stock."""
+    offered, service = bought(GOODS), bought(SERVICE)
+    sku, before = CARRIERS[GOODS], stock(CARRIERS[GOODS])
+    order = paid(provider, [sku, offered, service])
+    held = [json.loads(sql(f"SELECT coalesce(jsonb_object_agg(product_id, quantity), '{{}}') FROM {table} WHERE tenant=:'shop' AND {column}=:'id';", id=id))
+            for table, column, id in (('inventory_reservations', 'attempt_id', order.attempt()), ('order_inventory_reservations', 'order_id', order.id))]
+    assert held == [{sku: 2}, {sku: 2}] and before - stock(sku) == 2, (held, before, stock(sku))
+    order.balanced()
+    passed('an order that sells an article alone and as an offer is paid through a provider and holds both pieces once')
 
 
 def generic_provider(provider, goods):
@@ -1285,7 +1297,7 @@ def same_books(provider, goods):
 
 def nothing_leaves(provider, gear):
     """Withdrawn goods that are not in a parcel stay as well: what is lent is not handed over, and access ends."""
-    order = paid(provider, [window(product('Lifecycle withdrawn loan'), gear, 7000, 7500, 'loan_and_return')])
+    order = paid(provider, [bought(LOAN, 14000, 14500)])
     course = call(COMMERCE + '/entitlements', {'orderId': order.id, 'subjectId': 'course', 'holderId': 'student', 'paid': True}, AH)
     lent = json.loads(sql("SELECT jsonb_build_object('id',id,'revision',revision) FROM order_rentals WHERE tenant=:'shop' AND order_id=:'id';", id=order.id))
     request, loan = file(order), order.read()['lineItems'][0]['id']
@@ -1301,7 +1313,7 @@ def nothing_leaves(provider, gear):
                        ('/rentals', {'id': 'late-' + key(), 'orderId': order.id, 'resourceKey': gear, 'depositMinor': 5000}),
                        ('/entitlements', {'orderId': order.id, 'subjectId': 'late', 'holderId': 'late', 'paid': True}),
                        ('/entitlements/transition', {'id': course['id'], 'action': 'redeem', 'revision': access()['revision']}),
-                       ('/capacity/reserve', {'orderId': order.id, 'resourceKey': gear, 'startsAt': 7000, 'endsAt': 7500, 'quantity': 1})):
+                       ('/capacity/reserve', {'orderId': order.id, 'resourceKey': gear, 'startsAt': 14000, 'endsAt': 14500, 'quantity': 1})):
         assert call(COMMERCE + path, body, AH, expected=409)['errors'][0]['detail'] == 'terminalOrder', path
     assert order.everything() == before
     refund(order, entry['refundMinor'], 'refunded')
@@ -1505,6 +1517,7 @@ def verify(provider, paypal_url):
     cancelled(goods, room)
     earlier_release(goods)
     rental(gear)
+    same_article(provider)
     generic_provider(provider, goods)
     person_decides(provider, unheard_operations(provider, goods))
     broken_kernel(provider, goods)
