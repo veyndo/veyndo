@@ -2,6 +2,7 @@
 """Local model wire fixtures verify app generation, provenance and document privacy, without paid providers."""
 from testing.app_approval import consent
 from testing.database import psql
+from testing.runtime import READY_SECONDS
 import os,json,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid,socket
 from testing.native_tools import response as native_response
 from testing.app_brief_checks import RECORDS,is_triage
@@ -91,10 +92,11 @@ def hold_embedding_slot(tenant,lease):
   time.sleep(.1)
  raise AssertionError('Fixture could not acquire embedding admission: '+fixture_sql(f"SELECT id,expires_at FROM resource_leases WHERE tenant='{tenant}' AND class='embedding'"))
 try:
- for _ in range(100):
+ ready=time.monotonic()+READY_SECONDS
+ while True:
   try:call('/health');break
   except OSError:
-   if proc.poll() is not None:raise RuntimeError('Fixture service failed')
+   if proc.poll() is not None or time.monotonic()>ready:raise RuntimeError('Fixture service failed')
    time.sleep(.2)
  slug='docs-'+uuid.uuid4().hex[:12];a=call('/api/auth/register',{'workspaceId':slug,'workspaceName':'Docs test','name':'Owner','email':slug+'@example.test','password':'Synthetic-tests-2026!'})
  e=call('/api/environments',{'name':'AI build sandbox'},a)
