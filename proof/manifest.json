@@ -928,8 +928,8 @@
     },
     "components/apps/src/domain/generation_brief.rs": {
       "status": "unproved",
-      "sha256": "81ec14f8346361b1e95051ff7c921ddff8ed13a4856619608356498cf5fec958",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "2d0591e091c9fa5a91053f2d36ecd794bba46d16cbc5cf1daa5c97439ffa08ae",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/apps/src/domain/generation_contract.rs": {
       "status": "unproved",
@@ -4433,8 +4433,8 @@
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
-      "sha256": "4355785f7a7e5dd63ef2cea9534f7c903df3c79049f23df1e56304b370ce9a7c",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "4021c8d3a3e7e95c88b82c7e857f68250ac62b0953e8f16f16a9b7efb20d0f14",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/inventory/src/store/test_stock.rs": {
       "status": "unproved",
@@ -5028,8 +5028,8 @@
     },
     "components/orders/src/http/downloads.rs": {
       "status": "unproved",
-      "sha256": "b82f122a138b4d006cf2265fed652ce67cdb2975e1b348f8823116229234a8c4",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "6a8708204ccee4ddfdf2a2ddd299b5178c1a2d46e8ebeb2e737e23d476871bb3",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/orders/src/http/transitions.rs": {
       "status": "unproved",
@@ -5063,8 +5063,8 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "d92eab5f87856cfbbbe6440c69f50cc1689657be261f45d2b8c4ad80b49dae14",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "3895caffd165ad081724365fcabe5c526e75f288f2614ac9c542c53351dbcf31",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5118,8 +5118,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "4a12bee40ecfbfe9aa490c16975ee07e4f3c434498dff0038582cba028662ee5",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "c43cf06c46b7489ec0697b4b1b09ddfa9867d5c00e4320aef22b632d5c8b4c2b",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5708,8 +5708,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "d7c718dc3864ac16bf53d6dde4f2d9a2b44497036a3b529fae7d931c651e4f9a",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "2a6cced3e64d30b69f424a918f0a27799d761b5eb8dcc17f0cfc2ca88ae901de",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -7348,8 +7348,8 @@
     },
     "crates/kernel/src/eis/buyer.rs": {
       "status": "unproved",
-      "sha256": "392e89392eaf15c4688d697d3a09c4743b250a595371a611c842212e0e139d1a",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "5685aa0232826258ed7496171fde3526bc7006d56117720df11ae19b300a7750",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/kernel/src/eis/caller.rs": {
       "status": "unproved",
@@ -7363,8 +7363,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "21efd066f9622b3ef83d420ea6ee6845b9d8798cd47438721625722d675c5508",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "11e2b81dae2f0e3bf193bd08b296140b9367c625977f990099b388ddbea1ec05",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7448,8 +7448,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "683a938fbb73f712f04c0cb4df3b3ea9b7a73b2102e154324d9b0c47cecbdaa2",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "64e8e15bfb6140ce7c689664e66ed44834c827eb8349f58be0fff3655d29d0cb",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/kernel/src/store/party_names.rs": {
       "status": "unproved",
@@ -7463,8 +7463,8 @@
     },
     "crates/kernel/src/store/stock.rs": {
       "status": "unproved",
-      "sha256": "4a7c18b43508142c0113806b7ea340b12a05b767639edd63ff483cb1bf4fcaf6",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "bb81dfa78e670e66b1bf6cd8e6b23d09363d491cc98cdbc6a33bb6b96428358d",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/kernel/src/store/terms.rs": {
       "status": "unproved",
@@ -7473,8 +7473,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "644782ad6849ce4b27f57f8ed6dacdbb932ca65bfdbf21ee08674650b316010e",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "deef9759a0082ca6c88ed7d1d779642a30a850d0dde5ffded63c75c33ae19c0f",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -11188,8 +11188,8 @@
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "edbe73e25a1b674b96aa22c6441f84917dc93daa032517e5d26d96fe25e804dd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "00492c7c77cc39b257da4925b7df9dc008e066d299cee283b3095a5e320c508d",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11263,8 +11263,8 @@
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
-      "sha256": "7dbe1dc2733441ed7ef732a98264d2acbec8644b8b50e68f4816bcffeb29cf9c",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "ec359cad9032678dc6d8df7cea1dacfc5e6c7d19d1d16c8cd6f785666cb10ca4",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
@@ -11283,8 +11283,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "72574c8190fc5f75208947d075ebd3d26b609e24eb3e66879baedec845a5a86c",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "49894026c7715fa034ea943c9cb9d3643f393587a1d56b44d6ed962fd43a7688",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11758,8 +11758,8 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "d8464ada57d39d4060e17eea8a04bc14f3f1e02783dab22f733e3aa01cd4e2a4",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "42ef4c0218926d0f6c49c339b85d0bcca9b662ae6c54aee3fa7f8238457f9d5c",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
@@ -12719,8 +12719,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "2335bee9788d62333e2f8b2de05d6650faa5a79aa3cce3ca3b22a6c79ca991cd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "7feec7efcdfec8b7e144f6abc4c2b0f70c2c81efe9a3631ea702a482986e79f1",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12783,8 +12783,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "1185d9c7d6a01dd08e0ff5bc11ec37c683958dc7e26f82b9beb6599641124880",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "163f41566a0e99f7ecbd4be1815c037c8e0aba89b7fd55ec0c97e945d4313ade",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -12867,8 +12867,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "c5ccc070af7d2e67d64c7b1ed179b78e26755fee6805c4deab57f39fabc050fb",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "f26c0b10286e37b9a6b384a2103b1681de21f326398a6120cd74503a4bf3714a",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -12951,8 +12951,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0087fac771ddb73a78907c8f405ee96b062d1f6e3af95a19e5db454f5f580da1",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof; Agent review: the end of a run and its event now share one transaction in an asynchronous SQL adapter outside the proved subset; no extracted pure rule changed.; Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "0e323f4db627ce75af8153a9e75cbfdac0a5b36579a341da5d3cd6c2add19a11",
+      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

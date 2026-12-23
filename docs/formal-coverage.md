@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 30 | 3 | 27 |
 | payments | 148 | 3 | 145 |
-| orders | 132 | 5 | 127 |
-| **all** | **445** | **21** | **424** |
+| orders | 139 | 5 | 134 |
+| **all** | **452** | **21** | **431** |
 
 ## Functions that bind proved rules
 
@@ -142,7 +142,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (126)
+### decision-outside-subset (129)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
