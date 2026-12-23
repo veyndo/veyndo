@@ -1,17 +1,14 @@
 /** Preview-only controls decorate the actual storefront renderer (selection, toolbar, spacing handle, tracked-change and override badges); the published renderer has no editor UI. */
 import { useEffect, useRef, type DragEvent, type ReactNode } from "react";
 import type { Block, Page } from "../model";
-import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { useDesignText } from "./design-i18n";
-import { blockWord } from "../site-parts";
 import { useInteractionText } from "./interaction-i18n";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useCanvasText } from "../../../../frontend/src/shared/canvas/canvas-i18n";
 import { useBlocks } from "./useBlockEditing";
 import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
 import { useCanvas } from "./canvas-context";
-import { useCinematicLabel } from "../cinematic/cinematic-i18n";
+import { useSectionName } from "./section-name";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { uploadPageImage } from "./usePageMedia";
 import { sectionStyle } from "../section-style";
@@ -67,8 +64,7 @@ export default function EditableSection({
   const c = useCanvasText(),
     canvas = useCanvas(),
     x = useWysiwygText();
-  const { language, mainLocale } = useContentLanguage();
-  const cine = useCinematicLabel();
+  const named = useSectionName();
   const editing = useBlocks(),
     t = useDesignText(),
     i = useInteractionText();
@@ -78,10 +74,7 @@ export default function EditableSection({
       tools.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [selected, editing?.dragging]);
   if (!editing?.enabled) return children;
-  const label =
-    cine(block.part, (m) => contentText(m, language, mainLocale)) ||
-    contentText(block.text, language, mainLocale) ||
-    (block.kind === "columns" ? x("columnsKind") : t(blockWord(block)));
+  const label = named(block);
   const boundary = (e: DragEvent) =>
     index +
     (e.clientY >
@@ -279,16 +272,12 @@ export default function EditableSection({
 export function PlacementStatus({ page }: { page?: Page }) {
   const editing = useBlocks(),
     i = useInteractionText(),
-    t = useDesignText(),
-    { language, mainLocale } = useContentLanguage();
+    named = useSectionName();
   if (!editing?.dragging || editing.target === null) return null;
   const next = page?.content.blocks[editing.target];
   return (
     <span className="designer-placement-status" role="status">
-      {i("dropHere")} ·{" "}
-      {next
-        ? `${i("before")} ${contentText(next.text, language, mainLocale) || t(blockWord(next))}`
-        : i("atEnd")}
+      {i("dropHere")} · {next ? `${i("before")} ${named(next)}` : i("atEnd")}
     </span>
   );
 }

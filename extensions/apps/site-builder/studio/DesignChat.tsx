@@ -5,7 +5,8 @@ import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { applyCommands, protection } from "../commands";
 import { newPage, type Breakpoint, type Page, type Theme } from "../model";
-import SiteRenderer, { type SiteProduct } from "../Renderer";
+import type { SiteProduct } from "../Renderer";
+import PageMiniature from "./PageMiniature";
 import MergeReview from "../../../../frontend/src/shared/merge/MergeReview";
 import { useMergeDecision } from "../../../../frontend/src/shared/merge/useMergeDecision";
 import type {
@@ -403,20 +404,14 @@ export default function DesignChat({
                 <article key={index} className="designer-variant">
                   <h3>{w("variant", { n: index + 1 })}</h3>
                   {page && plan.changes.length > 0 ? (
-                    <div
-                      className="designer-variant-preview"
-                      aria-hidden="true"
-                    >
-                      <SiteRenderer
-                        page={page}
-                        products={products}
-                        theme={{ ...theme, ...page.theme }}
-                        language={language}
-                        mainLocale={mainLocale}
-                        request={request}
-                        channel={d.channel}
-                      />
-                    </div>
+                    <PageMiniature
+                      page={page}
+                      theme={theme}
+                      products={products}
+                      language={language}
+                      mainLocale={mainLocale}
+                      request={request}
+                    />
                   ) : (
                     <p>{w("noChanges")}</p>
                   )}

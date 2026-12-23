@@ -1,4 +1,4 @@
-/* Cinematic storefront elements on the shop's theme and motion tokens. Every media box reserves its space (no layout shift); motion only runs inside a shop with an intensity and without reduced motion. */
+/* Cinematic storefront elements on the shop's theme and motion tokens. Every media box reserves its space (no layout shift); motion only runs inside a shop with an intensity and without reduced motion. A section measured by the screen reads `--site-vh`, one hundredth of the screen's height: a preview frame is as tall as its page and names the height of the screen it shows. */
 .site-section:has(.cine-hero),
 .site-section:has(.cine-parallax) {
   margin-inline: calc(-1 * var(--site-gutter, 0px));
@@ -9,16 +9,27 @@
   object-fit: cover;
   display: block;
 }
-.cine-cta {
+.site-document .cine-cta {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   padding: 0.8em 1.4em;
   border-radius: var(--site-radius, 18px);
   background: var(--site-accent, #0877e8);
-  color: #fff;
+  color: var(--site-accent-text, #fff);
   font-weight: 600;
   text-decoration: none;
+}
+.site-document button.cine-cta {
+  justify-content: center;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.site-document button.cine-cta:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 /* Hero: image or video with overlay text. */
@@ -26,15 +37,15 @@
   position: relative;
   display: grid;
   overflow: hidden;
-  min-height: 70vh;
+  min-height: calc(70 * var(--site-vh, 1vh));
   border-radius: var(--site-radius, 18px);
   color: #fff;
 }
 .cine-hero.is-screen {
-  min-height: min(100vh, 980px);
+  min-height: min(calc(100 * var(--site-vh, 1vh)), 980px);
 }
 .cine-hero.is-medium {
-  min-height: 48vh;
+  min-height: calc(48 * var(--site-vh, 1vh));
 }
 .cine-hero > .cine-cover {
   position: absolute;
@@ -88,8 +99,8 @@
 }
 .cine-story-media {
   position: sticky;
-  top: 10vh;
-  height: 80vh;
+  top: calc(10 * var(--site-vh, 1vh));
+  height: calc(80 * var(--site-vh, 1vh));
   border-radius: var(--site-radius, 18px);
   overflow: hidden;
 }
@@ -105,9 +116,9 @@
 .cine-story-steps {
   list-style: none;
   margin: 0;
-  padding: 30vh 0;
+  padding: calc(30 * var(--site-vh, 1vh)) 0;
   display: grid;
-  gap: 50vh;
+  gap: calc(50 * var(--site-vh, 1vh));
 }
 .cine-story-steps li {
   opacity: 0.35;
@@ -131,7 +142,7 @@
 /* Parallax: layers move by depth with the section's pass through the viewport. */
 .cine-parallax {
   position: relative;
-  height: 80vh;
+  height: calc(80 * var(--site-vh, 1vh));
   overflow: hidden;
   border-radius: var(--site-radius, 18px);
 }
@@ -149,8 +160,11 @@
   );
   will-change: transform;
 }
-.cine-parallax-title {
+.cine-parallax .cine-parallax-title {
   position: absolute;
+  max-width: none;
+  margin: 0;
+  padding-inline: clamp(16px, 4vw, 64px);
   inset: auto 0 10% 0;
   text-align: center;
   color: #fff;
@@ -274,6 +288,15 @@
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
   z-index: 2;
 }
+.cine-hotspot-card > a {
+  color: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.cine-hotspot-card > a:hover {
+  text-decoration: underline;
+}
 
 /* Slider. */
 .cine-slider {
@@ -378,7 +401,7 @@
 }
 .cine-countdown.is-accent {
   background: var(--site-accent, #0877e8);
-  color: #fff;
+  color: var(--site-accent-text, #fff);
 }
 .cine-countdown.is-inverted {
   background: var(--site-foreground, #14283d);
@@ -438,7 +461,7 @@
   position: relative;
   display: grid;
   overflow: hidden;
-  min-height: 60vh;
+  min-height: calc(60 * var(--site-vh, 1vh));
   border-radius: var(--site-radius, 18px);
   color: #fff;
 }
@@ -525,7 +548,7 @@
   .cine-story-media {
     position: relative;
     top: 0;
-    height: 50vh;
+    height: calc(50 * var(--site-vh, 1vh));
   }
   .cine-story-steps {
     padding: 0;

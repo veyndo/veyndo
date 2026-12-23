@@ -289,7 +289,7 @@ it("runs the shopper check on the draft, pins findings to sections and fixes the
   const blockers = await screen.findByRole("region", {
     name: "Conversion blockers",
   });
-  expect(blockers).toHaveTextContent("1 products here cannot be bought");
+  expect(blockers).toHaveTextContent("One product here cannot be bought");
   expect(
     screen.getByRole("region", { name: "Attack findings" }),
   ).toHaveTextContent("price_injection · total_changed · Canvas bag");

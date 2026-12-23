@@ -13,6 +13,7 @@ import { isPlaceholder } from "../cinematic/template-copy";
 import { useCanvas } from "./canvas-context";
 import ShopperPanel from "./ShopperPanel";
 import ExperimentPanel from "./ExperimentPanel";
+import { useSectionName, type SectionName } from "./section-name";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
 export type Issue = {
@@ -46,6 +47,7 @@ export function checkPage(
   language: string,
   mainLocale: string,
   catalogue: number,
+  named: SectionName,
 ): Issue[] {
   const issues: Issue[] = [];
   const t = { ...defaultTheme, ...explicitTheme(theme) };
@@ -75,7 +77,6 @@ export function checkPage(
     .filter((b) => b.kind !== "native" && b.kind !== "columns");
   for (const b of blocks) {
     const heading = text(b.text).trim();
-    const name = heading || b.kind;
     if (
       ["hero", "image"].includes(b.kind) &&
       (b.image || b.kind === "hero") &&
@@ -85,7 +86,7 @@ export function checkPage(
         id: `alt-${b.id}`,
         area: "a11y",
         word: "altMissing",
-        values: { section: name },
+        values: { section: named(b) },
         target: b.id,
         fix: heading
           ? [
@@ -103,7 +104,7 @@ export function checkPage(
         id: `heading-${b.id}`,
         area: "a11y",
         word: "headingEmpty",
-        values: { section: b.kind },
+        values: { section: named(b) },
         target: b.id,
       });
     if (heading) {
@@ -209,7 +210,7 @@ export function checkPage(
       word: "sectionsMany",
       values: { count: page.content.blocks.length },
     });
-  issues.push(...cinematicIssues(page, theme, language, mainLocale));
+  issues.push(...cinematicIssues(page, theme, language, mainLocale, named));
   return issues;
 }
 
@@ -219,6 +220,7 @@ export function cinematicIssues(
   theme: Theme,
   language: string,
   mainLocale: string,
+  named: SectionName,
   now = Date.now(),
 ): Issue[] {
   const issues: Issue[] = [];
@@ -265,7 +267,7 @@ export function cinematicIssues(
         id: `motion-big-${b.id}`,
         area: "motion",
         word: "cineMovementLarge",
-        values: { section: text(b.text) || b.id },
+        values: { section: named(b) },
         target: b.id,
         fix: [
           {
@@ -290,7 +292,6 @@ export function cinematicIssues(
     const id = b.part!.id,
       config = b.part!.config as Record<string, any>;
     weight += cinematicElement(id)?.weight(config) ?? 0;
-    const name = text(config.headline) || b.id;
     if (
       id === "cinema-quote" &&
       (isPlaceholder(text(config.quote)) ||
@@ -319,7 +320,7 @@ export function cinematicIssues(
         id: `ended-${b.id}`,
         area: "motion",
         word: "cineCountdownEnded",
-        values: { section: name },
+        values: { section: named(b) },
         target: b.id,
         fix: [{ op: "removeSection", target: b.id }],
       });
@@ -359,6 +360,7 @@ export default function QualityPanel({
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
+    named = useSectionName(),
     { language, mainLocale } = useContentLanguage();
   if (!canvas) return null;
   const issues = checkPage(
@@ -367,6 +369,7 @@ export default function QualityPanel({
     language,
     mainLocale,
     canvas.products.length,
+    named,
   );
   return (
     <section

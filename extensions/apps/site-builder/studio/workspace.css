@@ -129,7 +129,8 @@
   font-size: 12px;
   gap: 7px;
 }
-.designer-inspector input:not([type="checkbox"], [type="color"]),
+.designer-inspector
+  input:not([type="checkbox"], [type="color"], [type="radio"]),
 .designer-inspector select {
   min-height: 38px;
   padding: 9px 11px;

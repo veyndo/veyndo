@@ -1,6 +1,12 @@
 /** Visible edit, element, agent and history modes share the same native draft and approval path. */
 import { Button } from "../../../../frontend/src/kit/ui";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AppPanelHandle } from "../../../../components/apps/ui/admin/developer/AppPanelSizing";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import ContentLanguagePicker from "../../../../frontend/src/shared/i18n/ContentLanguagePicker";
@@ -86,8 +92,13 @@ export default function DesignerInspector({
   }, [mode, d.selected, d.draft?.id]);
   const block = d.draft?.content.blocks.find((b) => b.id === d.selected);
   const editing = useBlocks();
-  // Stays open when the request that opened it is done: its result says what was merged.
-  const [alternatives, setAlternatives] = useState(false);
+  // Until somebody decides, the alternatives are open only while no page is. A request or work inside keeps them open: the result says what was merged.
+  const [alternatives, setAlternatives] = useState<boolean>();
+  const requested = !!initialReference || !!proposal;
+  useEffect(() => {
+    if (requested) setAlternatives(true);
+  }, [requested]);
+  const keepOpen = () => setAlternatives(true);
   return (
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
@@ -170,31 +181,39 @@ export default function DesignerInspector({
           <details
             className="designer-alternatives"
             hidden={mode !== "agent"}
-            open={alternatives || !d.draft || !!initialReference || !!proposal}
-            onToggle={(event) => {
-              if (event.target === event.currentTarget)
-                setAlternatives(event.currentTarget.open);
-            }}
+            open={alternatives ?? (requested || !d.draft)}
           >
-            <summary>{x("alternatives")}</summary>
-            <DesignAgent
-              initialReference={initialReference}
-              proposal={proposal}
-              proposalNotice={proposalNotice}
-              key={scopeKey}
-              request={request}
-              page={d.draft}
-              selected={d.selected}
-              disabled={!writable || !rights.includes("assistant.use")}
-              onViewport={onViewport}
-              onPreview={onPreview}
-              onPrepare={onPrepare}
-              onApplied={async () => {
-                onPreview(null);
-                onProposalDone?.();
-                await d.adopt();
+            <summary
+              onClick={(event) => {
+                event.preventDefault();
+                setAlternatives(
+                  !(event.currentTarget.parentElement as HTMLDetailsElement)
+                    .open,
+                );
               }}
-            />
+            >
+              {x("alternatives")}
+            </summary>
+            <div onFocus={keepOpen} onClick={keepOpen}>
+              <DesignAgent
+                initialReference={initialReference}
+                proposal={proposal}
+                proposalNotice={proposalNotice}
+                key={scopeKey}
+                request={request}
+                page={d.draft}
+                selected={d.selected}
+                disabled={!writable || !rights.includes("assistant.use")}
+                onViewport={onViewport}
+                onPreview={onPreview}
+                onPrepare={onPrepare}
+                onApplied={async () => {
+                  onPreview(null);
+                  onProposalDone?.();
+                  await d.adopt();
+                }}
+              />
+            </div>
           </details>
         )}
         {!setup && mode === "edit" && !d.draft && (
