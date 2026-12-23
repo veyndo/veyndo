@@ -7,5 +7,5 @@ CROSS JOIN LATERAL (SELECT count(*) AS shares, sum((h->>'shareMinor')::bigint) A
   WHERE (h->>'shareMinor')::bigint>0 AND NOT s.released_parties ? (h->>'partyId')) w
 LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=s.order_id AND m.rank<=1
 WHERE s.tenant=$1 AND w.shares>0 AND s.refunded_minor<s.gross_minor AND (s.refunded_minor=0 OR s.released_parties='[]'::jsonb)
-  AND ($2::text[] IS NULL OR coalesce(m.model_id,'')=ANY($2))
+  AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
 GROUP BY s.currency ORDER BY s.currency

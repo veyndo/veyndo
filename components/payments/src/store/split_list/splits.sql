@@ -15,7 +15,7 @@ WITH matching AS MATERIALIZED (
    FROM order_settlement_splits s
    LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=s.order_id AND m.rank<=1
    WHERE NOT $7::boolean AND s.tenant=$1
-     AND ($2::text[] IS NULL OR coalesce(m.model_id,'')=ANY($2))
+     AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
      AND ($3::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h
        WHERE (h->>'shareMinor')::bigint>0 AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'
        WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END)=ANY($3))
