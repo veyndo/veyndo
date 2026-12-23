@@ -138,7 +138,7 @@ impl PgKernelStore {
         Ok(added)
     }
 
-    /// Admits a principal by its names: references without a person in them.
+    /// Admits a principal by its names: references without a person in them, and none of a limit whose owner keeps it.
     pub(super) fn admit_principal(principal: &Principal) -> Result<(), KernelError> {
         reference("principalId", &principal.id)?;
         if principal.id == SHOP_WORKER {
@@ -146,7 +146,9 @@ impl PgKernelStore {
                 "principalId '{SHOP_WORKER}' names the shop itself in the history"
             )));
         }
-        limits::kept_by_no_owner(&principal.id)?;
+        for name in [&principal.id, &principal.party_ref] {
+            limits::kept_by_no_owner(name)?;
+        }
         reference("partyRef", &principal.party_ref)?;
         reference("displayKind", &principal.display_kind)
     }

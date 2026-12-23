@@ -1121,22 +1121,25 @@ async fn the_limit_of_a_link_or_a_unit_is_changed_only_by_its_owner() {
                 .code,
             "conflict"
         );
-        let principal = Principal {
-            tenant: shop.tenant.clone(),
-            id: id.clone(),
-            party_ref: id,
-            display_kind: "external".into(),
-            active: true,
-            revision: 1,
-        };
-        assert_eq!(
-            shop.store
-                .upsert_principal(&principal)
-                .await
-                .unwrap_err()
-                .code,
-            "conflict"
-        );
+        for (name, party) in [(id.as_str(), "somebody"), ("somebody", id.as_str())] {
+            let principal = Principal {
+                tenant: shop.tenant.clone(),
+                id: name.into(),
+                party_ref: party.into(),
+                display_kind: "external".into(),
+                active: true,
+                revision: 1,
+            };
+            assert_eq!(
+                shop.store
+                    .upsert_principal(&principal)
+                    .await
+                    .unwrap_err()
+                    .code,
+                "conflict",
+                "'{name}' for '{party}'"
+            );
+        }
     }
     let wrong = Mandate {
         budget_period: Some("fortnight".into()),
