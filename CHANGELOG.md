@@ -44,6 +44,8 @@
 - The operator's activity says what a created shop, changed AI settings and each step of a move were about.
 - Studio names people, products, resources and partners in words, and writes numbers, units and times in the language of the interface.
   The catalogue of a business unit shows name and number of every chosen product.
+- Histories and order activities name the person behind each step, also in a sandbox. A divided payment counts as open only while a partner
+  waits for a share; the share of the shop itself is shown as staying with it.
 - The handover of a model states what its format leaves out. Values in texts and parameters are not examined.
 
 ## A business as signed files · 23 December 2026

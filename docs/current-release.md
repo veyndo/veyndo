@@ -139,8 +139,11 @@ This release contains breaking changes. The changelog names them under each head
   rates run in `translation-worker`; a role that is missing leaves its jobs undone.
 - **Stripe package 1.1.0.** It adds card payments at the register, disputes, payouts and agent payments. Add an entry `stripe` `1.1.0` with
   the same values to `PAYMENT_SERVICES` before a shop installs it, and keep the one for `1.0.0` while shops or open payments use it.
-- **Offers with the new relations.** Publish a model whose relations count the start of a loan, and state what becomes of access after a full
-  refund, only when every server runs this release. An earlier one cannot sell such an offer.
+- **Offers with the new relations.** Publish an offer that states more than *depends on* and *parallel*, or what becomes of access after a full
+  refund, only when every server runs this release. An earlier server refuses to sell an offer with a choice, a later part, one booking for
+  several parts or a stated end of access after a refund. It sells an offer with shares for partners, but pays them only when a server of this
+  release handles the next payment or step. If a relation counts the start of a loan, it answers the whole list of offers of that shop with an
+  error.
 - **Agreements with a step both sides left out** open what waits behind that step with their next fact or change.
 - **Changing the limits of a shop** needs a reason: `PUT /api/platform/shops/{id}/quotas` answers `400` without one.
 - **Kernel server.** `veyndo-kernel` on its own applies nine new migrations when it starts. On an address other than the
