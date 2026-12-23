@@ -228,6 +228,12 @@ const messages: Record<string, readonly string[]> = {
     "La boutique est occupée. Veuillez réessayer dans un instant.",
     "La tienda está ocupada. Inténtalo de nuevo en un momento.",
   ],
+  "Another change of this shop is still being written; retry in a moment": [
+    "Another change is still being saved. Try again in a moment.",
+    "Eine andere Änderung wird noch gespeichert. Versuche es gleich noch einmal.",
+    "Une autre modification est encore en cours d’enregistrement. Réessayez dans un instant.",
+    "Otro cambio se está guardando todavía. Inténtalo de nuevo en un momento.",
+  ],
   "Customer group is assigned to customers": [
     "Assign the customers to another group before removing this group.",
     "Ordne die Kunden einer anderen Gruppe zu, bevor du diese Gruppe entfernst.",

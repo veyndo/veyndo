@@ -80,10 +80,10 @@ struct ChannelUnit {
 /// An app package unit.
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct AppUnit {
+pub(super) struct AppUnit {
     manifest: Value,
     #[serde(deserialize_with = "lenient")]
-    active: Option<bool>,
+    pub(super) active: Option<bool>,
 }
 /// A record's revision.
 #[derive(Deserialize, Default)]
@@ -615,7 +615,14 @@ pub(super) async fn write<H: ReleaseHost>(
         t,
         actual.get("settings").unwrap_or(&Value::Null),
     )
-    .await?;
+    .await
+    .map_err(|refusal| {
+        if keys.iter().any(|key| key == "settings") {
+            named(refusal, shops, "settings")
+        } else {
+            refusal
+        }
+    })?;
     validate_company_release(&mut *tx, t).await
 }
 /// Publishes the selected, approved sandbox units to the live shop in one transaction.

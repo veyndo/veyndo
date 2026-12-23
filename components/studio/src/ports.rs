@@ -45,6 +45,14 @@ pub(crate) fn business_records() -> veyndo_core::Result<&'static dyn BusinessRec
         .ok_or_else(|| veyndo_core::conflict("Business records unavailable"))
 }
 
+/// A model whose sale changes: the version somebody can order now and then, or none.
+#[derive(Serialize)]
+pub struct Sale {
+    pub model: String,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
 /// One native operation as its contract describes it; planning, review and execution read the same description.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -205,12 +213,8 @@ pub trait ReleaseHost: Send + Sync {
         own: &Value,
         after: &Value,
     ) -> veyndo_core::Result<Vec<(String, String)>>;
-    /// The models a shop sells in another version with the units `after`: name, version now and version then.
-    fn sales(
-        &self,
-        own: &Value,
-        after: &Value,
-    ) -> veyndo_core::Result<Vec<(String, String, String)>>;
+    /// The models a shop sells in another version with the units `after`, or on one of both sides only.
+    fn sales(&self, own: &Value, after: &Value) -> veyndo_core::Result<Vec<Sale>>;
     /// The models a shop with these units sells, each with the units it sells them with.
     fn sold_with<'a>(
         &'a self,
@@ -239,6 +243,15 @@ pub trait ReleaseHost: Send + Sync {
         t: &'a str,
         manifest: veyndo_app_model::manifest::Manifest,
     ) -> PortFuture<'a, Value>;
+    /// Asks for an app that got another switch what is asked of a person who switches it, when every app has its switch.
+    fn admit_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        h: &'a RequestContext,
+        app: &'a str,
+        active: bool,
+    ) -> PortFuture<'a, ()>;
     /// Brings what an app registers outside of its package (price rules) in line with the released state of the app.
     fn settle_app<'a, 'c: 'a>(
         &'a self,

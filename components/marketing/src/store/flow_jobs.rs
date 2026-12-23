@@ -15,9 +15,9 @@ pub struct Claim {
 /// What a flow did with the events since a time.
 pub struct FlowRuns {
     pub flow: String,
-    /// FlowRuns that ended; what they did stays done.
+    /// Runs that ended; what they did stays done.
     pub done: i64,
-    /// FlowRuns that finish with the definition they started with.
+    /// Runs that finish with the definition they started with.
     pub waiting: i64,
 }
 

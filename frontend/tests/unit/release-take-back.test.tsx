@@ -1,4 +1,6 @@
 /** A change both shops made is released after its places were decided, and a past release goes back after a person read what that does and approved exactly it. */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import EnvironmentManager from "../../../components/studio/ui/admin/environments/EnvironmentManager";
@@ -200,6 +202,21 @@ describe("a change both shops made", () => {
   });
 });
 
+describe("a change that waits for another one", () => {
+  it.each(["en-GB", "de-DE", "fr-FR", "es-ES"])(
+    "says so in %s and not that the service failed",
+    (locale) => {
+      localStorage.setItem("rac-locale", locale);
+      const text = (detail: string) => responseError(detail, 503).message;
+      const waits = readFileSync(
+        resolve("..", "components/core/src/conversions.rs"),
+        "utf8",
+      ).match(/"(Another change [^"]+)"/)![1]!;
+      expect(text(waits)).not.toBe(text("Anything else"));
+    },
+  );
+});
+
 describe("taking a release back", () => {
   const start = async (answer: Answer) => {
     const request = open(answer);
@@ -250,6 +267,30 @@ describe("taking a release back", () => {
       keep: [],
       apps: {},
     });
+  });
+
+  it("offers to leave the settings that name an earlier version, and says that the model is not on sale then", async () => {
+    const settings = { ...units.back, key: "settings", facts: null };
+    const { request, region } = await start((path, ask) =>
+      path.endsWith("/review")
+        ? looked(
+            ask.keep.length
+              ? {
+                  units: [{ ...settings, state: "left" }],
+                  sells: [{ model: "fleet", from: "2.0.0", to: null }],
+                }
+              : { units: [{ ...settings, state: "sells" }] },
+          )
+        : undefined,
+    );
+    fireEvent.click(
+      await region.findByRole("button", { name: /^Leave this as it is/ }),
+    );
+    expect(await region.findByText("fleet is no longer on sale")).toBeVisible();
+    expect(request).toHaveBeenLastCalledWith(
+      "/api/releases/abc~1/take-back/review",
+      { decisions: {}, keep: ["settings"], apps: {} },
+    );
   });
 
   it("asks again with every choice before it can be approved", async () => {

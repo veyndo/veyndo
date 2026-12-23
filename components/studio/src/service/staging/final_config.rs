@@ -1,10 +1,11 @@
 //! Validate the final published channel/automation aggregate and initialize native POS defaults.
 use super::Baseline;
-use super::release::named;
+use super::release::{AppUnit, named};
 use super::snapshot::Tx;
 use crate::ports::{ReleaseHost, ReleasePath};
 use crate::store::staging_release as db;
 use serde_json::Value;
+use veyndo_core::document::view;
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_marketing::ports::ConfigurationHost;
 use veyndo_marketing::service::configuration_writes::authorize_input;
@@ -38,7 +39,7 @@ pub async fn validate<H: ReleaseHost>(
     Ok(())
 }
 
-/// Checks one channel, rule, promotion, flow or input beside everything it refers to.
+/// Checks one app, channel, rule, promotion, flow or input beside everything it refers to and everything that needs it.
 async fn fits<H: ReleaseHost>(
     host: &H,
     tx: &mut Tx<'_>,
@@ -60,6 +61,14 @@ async fn fits<H: ReleaseHost>(
             &current[key],
         )
         .await?;
+    }
+    if kind == "app" {
+        let active = |shop: &Value| view::<AppUnit>(shop.get(key)?).active;
+        if let (Some(before), Some(after)) = (active(actual), active(current))
+            && before != after
+        {
+            host.admit_app(tx, t, h, unit, after).await?;
+        }
     }
     if kind == "input" {
         authorize_input(tx, t, h, unit).await?;

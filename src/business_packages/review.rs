@@ -520,7 +520,7 @@ async fn requirements(
     Ok(lacks)
 }
 
-/// The values this shop would most likely state: the only record of a kind it has, or the input of the same name.
+/// The value this shop would most likely state: the one its own input of the same name and kind has.
 fn suggested(shop: &Value, name: &str, kind: &str) -> Option<String> {
     #[derive(Default, Deserialize)]
     #[serde(default)]

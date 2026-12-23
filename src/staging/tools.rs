@@ -3,6 +3,7 @@ use super::Releases;
 use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_studio::service::staging;
 
@@ -62,7 +63,9 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
 pub(crate) async fn call(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     if name == LIST {
         let live = staging::live(a, h).await?;
-        return Ok(json!({"releases": staging::history(a, &live).await?}));
+        // A release names the person who made it, and people belong to no shop.
+        let releases = scoped(Scope::System, staging::history(a, &live)).await?;
+        return Ok(json!({ "releases": releases }));
     }
     #[derive(Deserialize)]
     struct Named {

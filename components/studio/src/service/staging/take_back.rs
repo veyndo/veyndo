@@ -5,7 +5,7 @@ use super::release::{actor, admit_channels, admit_numbers, lock_units, write};
 use super::snapshot::{Tx, live_asset_urls, snapshot};
 use super::{Baseline, Reading, live, origins, products, reading};
 use crate::domain::staging_access as access;
-use crate::ports::{ReleaseHost, ReleasePath, Source};
+use crate::ports::{ReleaseHost, ReleasePath, Sale, Source};
 use crate::store::staging_documents::limit_waiting;
 use crate::store::{release_manifests as records, staging_clone as clone, staging_release as db};
 use crate::types::events::ReleasePublished;
@@ -225,9 +225,6 @@ async fn decide<H: ReleaseHost>(
     own: &Value,
     ask: &Ask,
 ) -> Result<Plan> {
-    if let Some(other) = ask.keep.iter().find(|key| !past.keys.contains(*key)) {
-        return Err(bad(format!("{other} is no change of this release")));
-    }
     let unit = |key| Unit {
         key,
         before: past.before.get(key),
@@ -244,7 +241,7 @@ async fn decide<H: ReleaseHost>(
     };
     let (apps, others): (Vec<&String>, Vec<&String>) =
         past.keys.iter().partition(|key| key.starts_with("app:"));
-    // The packages the shop runs then. One it uninstalled since still says what its records were made of.
+    // The packages the shop runs then.
     let mut packages: Map<String, Value> = [&past.released, own]
         .into_iter()
         .filter_map(Value::as_object)
@@ -281,6 +278,10 @@ async fn decide<H: ReleaseHost>(
         });
     }
     name_earlier_versions(host, past, own, ask, (&mut steps, &mut values))?;
+    let listed: BTreeSet<&String> = steps.iter().map(|step| &step.key).collect();
+    if let Some(other) = ask.keep.iter().find(|key| !listed.contains(key)) {
+        return Err(bad(format!("{other} is no change of this release")));
+    }
     let changes = |step: &&Step| {
         matches!(
             step.state,
@@ -301,7 +302,7 @@ async fn decide<H: ReleaseHost>(
 }
 
 /// A model no setting names is sold in its highest version, which stays published. Its earlier version is on sale again
-/// only when the settings name it.
+/// only when the settings name it, unless a person leaves the settings as they are.
 fn name_earlier_versions<H: ReleaseHost>(
     host: &H,
     past: &Past,
@@ -310,7 +311,17 @@ fn name_earlier_versions<H: ReleaseHost>(
     (steps, values): (&mut Vec<Step>, &mut Value),
 ) -> Result<()> {
     let again = host.sold_again((&past.before, &past.released), own, values)?;
-    if again.is_empty() || ask.keep.contains("settings") {
+    if again.is_empty() {
+        return Ok(());
+    }
+    if ask.keep.contains("settings") {
+        if !steps.iter().any(|step| step.key == "settings") {
+            steps.push(Step::new(
+                "settings",
+                State::Left,
+                own.get("settings").cloned(),
+            ));
+        }
         return Ok(());
     }
     let named = again
@@ -570,7 +581,7 @@ struct Looked<'a> {
     units: Vec<Shown<'a>>,
     /// Inputs of the release that keep their present value.
     inputs: &'a [String],
-    sells: Value,
+    sells: Vec<Sale>,
     written: usize,
     #[serde(flatten)]
     reading: Reading,
@@ -679,7 +690,7 @@ async fn look<H: ReleaseHost>(
         open,
         units,
         inputs: &past.inputs,
-        sells: facts::sales(host, own, &plan.values)?,
+        sells: host.sales(own, &plan.values)?,
         written: plan.changed().len(),
         reading,
         blocked: refusal.as_ref().map(blocked),

@@ -111,7 +111,8 @@ fn validate_contract(f: &Flow, m: &Manifest) -> Result<()> {
     Ok(())
 }
 
-/// Every app step of a flow names an installed, active package whose action the actor may publish; `lock` fences concurrent installs.
+/// Every app step of a flow names an installed package whose action the actor may publish, and the app of a flow that is
+/// switched on is active; `lock` fences concurrent installs.
 pub async fn validate_installed(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
@@ -132,7 +133,7 @@ pub async fn validate_installed(
             None => of_live_shop(tx, t, &target.app).await?,
         }
         .ok_or(bad("Flow app is not installed"))?;
-        if !row.active {
+        if f.active && !row.active {
             return Err(conflict("Flow app is inactive"));
         }
         let m: Manifest =
