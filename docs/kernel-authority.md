@@ -49,6 +49,7 @@ the shop.
 - **The sum belongs to the kernel.** Saving a mandate neither sets nor resets
   what it has bound. Nothing is released automatically: a cancelled agreement
   does not give the amount back. Raise the ceiling if the person should spend more.
+  Only the [limits for purchases](#limits-for-purchases) give back.
 - **A delegated mandate is never stronger than its origin.** Its actions count
   against every level above it. When an origin is revoked, expired or missing, the
   delegated mandate permits nothing.
@@ -61,6 +62,27 @@ the shop.
   Anyone may narrow or end their own.
 - **A change starts from what the person saw.** If someone else saved the mandate
   meanwhile, the answer is `409` and nothing changes.
+
+## Limits for purchases
+
+Two mandates are not made on this page. They limit what somebody may buy in the shop:
+
+| Limit | Who sets it, and where | Mandate | Period |
+| --- | --- | --- | --- |
+| Of a [personal agent](personal-agents.md) | The customer, in their account | `agent-link:<link>` | Day, week or month |
+| Of a [purchasing unit](b2b-commerce.md) | The shop, in Studio | `company-unit:<unit>` | Week, month, quarter or year |
+
+- **One count.** An order counts in the transaction that places it. The check, the cart, the
+  account and Studio read the same function, `kernel_mandate_bound`, and the history of the
+  kernel rebuilds what it answers.
+- **A limit starts afresh with its period**, at 00:00 UTC on the [clock of the shop](adr/0004-economic-time.md).
+- **An order that ends gives its amount back once.** That is an order that was cancelled, whose time to pay
+  ran out, or that the customer withdrew as a whole. A partial return or a refund gives nothing back.
+  The amount is free in the period the order was placed in.
+- **Both limits hold at once** when the agent of an employee buys for a unit. The limit that is
+  too low refuses the order and names itself; the other one counts nothing.
+- **They change where they were set.** The list of mandates leaves them out, and
+  `eis/setup` refuses their names. A link that is revoked ends its mandate at once.
 
 ## Which actions count
 
