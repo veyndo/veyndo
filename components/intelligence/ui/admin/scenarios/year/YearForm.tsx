@@ -46,7 +46,7 @@ export default function YearForm({
 }) {
   const t = useYearText();
   const word = useYearName();
-  const { amount, day, number } = useYearFormat();
+  const { amount, day, number, units } = useYearFormat();
   const change = (part: Partial<YearWish>) => onChange({ ...value, ...part });
   const chosen = plan.offers.find((entry) => entry.offer.offer === value.offer);
   const assumed = (name: string) =>
@@ -62,15 +62,17 @@ export default function YearForm({
     value.seed <= MOST_SEED &&
     complete(value.assumptions, plan.bounds);
   const facts = chosen && [
-    t("offerFacts", {
+    t(chosen.offer.loan.capacity === 1 ? "offerFactsOne" : "offerFacts", {
       capacity: number(chosen.offer.loan.capacity),
       price: amount(money, chosen.offer.loan.priceMinor),
     }),
     chosen.offer.usage &&
       t("usageFacts", {
         base: amount(money, chosen.offer.usage.baseMinor),
-        included: number(chosen.offer.usage.includedUnits),
-        unit: chosen.offer.usage.unit,
+        included: units(
+          chosen.offer.usage.includedUnits,
+          chosen.offer.usage.unit,
+        ),
         each: amount(money, chosen.offer.usage.minorPerUnit),
       }),
   ];

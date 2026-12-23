@@ -86,7 +86,7 @@ function Line({
   unit: string;
 }) {
   const t = useYearText();
-  const { amount, day, number } = useYearFormat();
+  const { amount, day, units } = useYearFormat();
   const { arrival, outcome, order, refusal } = booking;
   const facts = [
     order &&
@@ -140,8 +140,7 @@ function Line({
             <li key={bill.period}>
               {t("bill", {
                 period: bill.period,
-                units: number(bill.units),
-                unit,
+                units: units(bill.units, unit),
                 amount: amount(money, bill.totalMinor),
               })}
             </li>
