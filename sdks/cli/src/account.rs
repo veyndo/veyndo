@@ -85,12 +85,12 @@ fn prompt(text: &str) -> Outcome<String> {
     Ok(first_line()?.trim().to_string())
 }
 
-fn stored(run: &Run, shop: Option<String>, credential: Credential) -> Profile {
-    Profile {
-        server: Some(run.context.server.clone()),
+fn stored(run: &Run, shop: Option<String>, credential: Credential) -> Outcome<Profile> {
+    Ok(Profile {
+        server: Some(run.context.server()?),
         shop,
         credential: Some(credential),
-    }
+    })
 }
 
 /// `veyndo login`
@@ -107,7 +107,7 @@ pub async fn login(run: &Run, login: Login) -> Outcome {
     } else {
         secret("Password: ")?
     };
-    let anonymous = run.context.anonymous();
+    let anonymous = run.context.anonymous()?;
     let mut session = anonymous
         .identity()
         .post_auth_login(RequestOptions::json(
@@ -140,8 +140,8 @@ pub async fn login(run: &Run, login: Login) -> Outcome {
         secret: token.to_string(),
         email: Some(email.clone()),
     };
-    let path = profile::save(&stored(run, shop.clone(), credential))?;
-    let summary = json!({"signedIn": true, "kind": "session", "email": email, "shop": shop, "server": run.context.server});
+    let path = profile::save(&stored(run, shop.clone(), credential)?)?;
+    let summary = json!({"signedIn": true, "kind": "session", "email": email, "shop": shop, "server": run.context.server()?});
     report(run, &summary, &path);
     Ok(())
 }
@@ -163,8 +163,8 @@ async fn login_key(run: &Run) -> Outcome {
         .identity()
         .get_auth_access(RequestOptions::default())
         .await?;
-    let path = profile::save(&stored(run, Some(shop.clone()), credential))?;
-    let summary = json!({"signedIn": true, "kind": "integration-key", "shop": shop, "server": run.context.server, "permissions": access["permissions"]});
+    let path = profile::save(&stored(run, Some(shop.clone()), credential)?)?;
+    let summary = json!({"signedIn": true, "kind": "integration-key", "shop": shop, "server": run.context.server()?, "permissions": access["permissions"]});
     report(run, &summary, &path);
     Ok(())
 }
@@ -180,7 +180,7 @@ fn report(run: &Run, summary: &Value, path: &std::path::Path) {
     );
     println!(
         "Signed in {who} on {}{}",
-        run.context.server,
+        output::cell(summary.get("server")),
         summary["shop"]
             .as_str()
             .map(|s| format!(", shop {s}"))
@@ -205,12 +205,13 @@ pub async fn logout(run: &Run) -> Outcome {
         context.credential = Some(credential.clone());
         let shop = context.shop.clone().unwrap_or_default();
         // An expired session is already gone on the server; forgetting it locally is the point.
-        ended = context
-            .client_for(&shop)?
-            .identity()
-            .post_auth_logout(RequestOptions::json(json!({})))
-            .await
-            .is_ok();
+        ended = match context.client_for(&shop) {
+            Ok(client) => {
+                let end = RequestOptions::json(json!({}));
+                client.identity().post_auth_logout(end).await.is_ok()
+            }
+            Err(_) => false,
+        };
     }
     let removed = profile::remove()?;
     if run.json() {
@@ -232,15 +233,16 @@ pub async fn logout(run: &Run) -> Outcome {
 /// `veyndo status`: never fails on a missing credential, so it is safe in scripts and prompts.
 pub async fn status(run: &Run) -> Outcome {
     let context = &run.context;
+    let server = context.server()?;
     let health = context
-        .anonymous()
+        .anonymous()?
         .host()
         .get_health(RequestOptions::default())
         .await;
     let reachable = health.as_ref().is_ok_and(|h| h["status"] == "ok");
     let kind = context.credential.as_ref().map(|c| c.kind);
     let mut summary = json!({
-        "server": context.server, "reachable": reachable, "shop": context.shop,
+        "server": server, "reachable": reachable, "shop": context.shop,
         "signedIn": false, "credential": kind.map(|k| match k { Kind::Session => "session", Kind::IntegrationKey => "integration-key" }),
         "credentialSource": if context.from_environment { "VEYNDO_API_KEY" } else { "profile" },
         "profile": profile::directory()?.join("credentials.json"),
@@ -386,7 +388,7 @@ async fn use_shop(run: &Run, shop: String) -> Outcome {
         _ => {}
     }
     stored.shop = Some(shop.clone());
-    stored.server.get_or_insert(run.context.server.clone());
+    stored.server.get_or_insert(run.context.server()?);
     profile::save(&stored)?;
     if run.json() {
         output::json(&json!({"shop": shop}));

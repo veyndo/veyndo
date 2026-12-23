@@ -491,7 +491,7 @@ veyndo model discover splits
 # Compile a custom recursive business-model definition JSON
 veyndo model compile ./my-combined-model.json
 
-# Inspect live server readiness & four-tier verification status
+# Show what the shop runs and whether the release evidence is verified, unverified or blocked
 veyndo model release-status
 ```
 

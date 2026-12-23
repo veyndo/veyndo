@@ -84,7 +84,8 @@ export interface MandateApproval {
 
 export interface ActionSpaceReport {
   tenant: string;
-  principalId: string;
+  /** The principal these actions are for. */
+  actor: string;
   agreementId?: string | null;
   projectLockDigest: string;
   actions: ActionSpaceEntry[];
