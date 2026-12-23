@@ -126,15 +126,15 @@ class Shop:
             'extra': {}, 'translations': {'en': {'name': 'Meter plan', 'description': 'Reading service'}}}, self.auth)
         return sku
 
-    def buy(self, items, label):
-        """A guest buys the items in the shop."""
+    def buy(self, items, label, **chosen):
+        """A guest buys the items in the shop, with the choices the test states for the checkout."""
         cart = request('/store-api/checkout/cart', {}, self.public)
         buyer = {**self.public, 'sw-context-token': cart['token']}
         policy = request('/store-api/legal', headers=buyer)
         request('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, buyer, method='PUT')
         cart = request('/store-api/checkout/cart/line-item', {'items': items}, buyer)
         address = {'name': 'Terms Buyer', 'firstName': 'Terms', 'lastName': 'Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
-        chosen = {**cart['checkout'], 'customerEmail': f'buyer-{SUFFIX}@example.test', 'address': address, 'billingAddress': address}
+        chosen = {**cart['checkout'], 'customerEmail': f'buyer-{SUFFIX}@example.test', 'address': address, 'billingAddress': address, **chosen}
         cart = request('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, buyer, method='PUT')
         return request('/store-api/checkout/order', {}, {
             **buyer, 'Idempotency-Key': f'{label}-{SUFFIX}', 'x-commerce-cart-revision': str(cart['revision']),

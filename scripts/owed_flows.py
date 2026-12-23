@@ -10,7 +10,7 @@ import agreed_terms as base
 from agreed_terms import READING, SUFFIX, check, request, sql
 from testing.app_approval import consent
 from testing.late_service import late_service
-from testing.published_sale import ACCESS, COMMERCE, GOODS, cart_lines, part
+from testing.published_sale import ACCESS, COMMERCE, GOODS, SERVICE, cart_lines, part
 from testing.usage_agreement import bind, publish_tariff
 
 LANGUAGES = ('en', 'de', 'es', 'fr')
@@ -72,18 +72,52 @@ def relations(shop):
     assert owed(shop, at_once) == {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'satisfied'}
     order = shop.buy(items(shop, school), 'school')['id']
     assert owed(shop, order) == {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'pending'}
-    rights = {row['orderId']: row for row in request(COMMERCE + 'records/entitlements', headers=shop.auth)['elements']}
-    assert rights[at_once]['state'] == 'active' and rights[order]['state'] == 'pending', rights
-    right = {'id': rights[order]['id'], 'action': 'activate', 'revision': rights[order]['revision']}
-    refused = request(COMMERCE + 'entitlements/transition', right, shop.auth, 409)
-    assert 'waits for an earlier one' in json.dumps(refused), refused
+    assert right_of(shop, at_once)['state'] == 'active'
+    right = right_of(shop, order)
+    asked = {'id': right['id'], 'action': 'activate', 'revision': right['revision']}
+    refused = request(COMMERCE + 'entitlements/transition', asked, shop.auth, 409)
+    assert right['state'] == 'pending' and 'waits for an earlier one' in json.dumps(refused), refused
     move(shop, order, 'payment', 'paid')
+    move(shop, order, 'delivery', 'shipped')
+    assert owed(shop, order)['digital-access:digital-unlock'] == 'pending' and right_of(shop, order) == right
+    move(shop, order, 'delivery', 'delivered')
+    assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
+    check('An order of the model waits as the relation says: access starts by itself once the paid goods are delivered, and at once without a relation')
+
+    order = shop.buy(items(shop, school), 'unpaid', paymentMethodId='bank-transfer')['id']
     for state in ('shipped', 'delivered'):
         move(shop, order, 'delivery', state)
-    assert owed(shop, order) == {'physical-goods:goods-delivery': 'satisfied', 'digital-access:digital-unlock': 'ready'}
-    assert request(COMMERCE + 'entitlements/transition', right, shop.auth)['state'] == 'active'
-    assert owed(shop, order)['digital-access:digital-unlock'] == 'satisfied'
-    check('An order of the model waits as the relation says: access starts once the goods are delivered, and at once without a relation')
+    assert owed(shop, order)['digital-access:digital-unlock'] == 'ready' and right_of(shop, order)['state'] == 'pending'
+    move(shop, order, 'payment', 'paid')
+    assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
+    check('Goods that arrive before the payment give no access; the payment does')
+    in_a_row(shop, parts[1])
+
+
+def right_of(shop, order, subject=''):
+    """The access right of an order, or the one of several whose subject names the part."""
+    listed = request(f'{COMMERCE}records/entitlements?order={order}', headers=shop.auth)['elements']
+    [found] = [row for row in listed if subject in row['subjectId']]
+    return found
+
+
+def in_a_row(shop, access):
+    """Access follows access that follows a service the merchant confirms: one confirmation starts both."""
+    member = part('membership-access', shop.product(15.0))
+    parts = [part(SERVICE, shop.product(60.0)), access, member]
+    after = [{'kind': 'depends_on', 'from': SERVICE, 'to': ACCESS}, {'kind': 'depends_on', 'from': ACCESS, 'to': 'membership-access'}]
+    sold = publish(shop, 'club', parts, after)
+    order = shop.buy(items(shop, sold), 'club')['id']
+    states = owed(shop, order)
+    waiting = [node for node, state in states.items() if state == 'pending']
+    assert len(waiting) == 2 and states['services:service-milestone'] == 'ready', states
+    agreement = shop.projection(order)['agreement']['id']
+    listed = request(f'{COMMERCE}records/agreements?order={order}', headers=shop.auth)['elements'][0]
+    request(COMMERCE + 'agreements/settle', {'agreementId': agreement, 'obligation': 'services:service-milestone', 'revision': listed['revision']}, shop.auth)
+    assert set(owed(shop, order).values()) == {'satisfied'}, owed(shop, order)
+    rights = request(f'{COMMERCE}records/entitlements?order={order}', headers=shop.auth)['elements']
+    assert [row['state'] for row in rights] == ['active', 'active'], rights
+    check('Confirming a service starts the access after it and the access after that one')
 
 
 def step(node, action, config, following=None):
