@@ -1406,7 +1406,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "31a230c02b72979f975dabf08707188a2de28f514aaef7d319ad45cc826089b4",
+    "sourceHash": "44cc99ed169d75752a053b9bca09c6951f9eb26f46029905c6a0439dcd90448a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4530,7 +4530,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "41861ff636b8a86f726e9c3d6da68617f8229ec05118e985abc4b62c31508af0",
+    "sourceHash": "b51ca2b268ceef80e537743dc029efda86f82c32285e3e61af75675bb02788e7",
     "studio": [],
     "surfaces": [],
     "tables": [

@@ -6053,8 +6053,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "a00fd29134082878b1a7046fe08ebe1cdaa6b885b43b54fe31163d8369f9e746",
-      "review": "Agent review: the generated operations and module contracts of saved views, mandates, payment terms and metering match the merged code"
+      "sha256": "189dafd413d814a9a40552363ca25f14a19cd841267c3441ac886fe3b6319cd7",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -7448,8 +7448,8 @@
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
-      "sha256": "1e92c146bec2b175d3916bdc60b1d2565c16f4642fac30805fb5823fb2fb6f7e",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "b37360a75f050dc49091c2a5245c104eb00002b911ef764a97a39cf588241c8d",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "crates/kernel/src/references.rs": {
       "status": "unproved",
@@ -12829,8 +12829,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "19e3236c92a3acdf2165842d04758bc8ccf7661214587e9b1ec3fdaff886f7b3",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "00ec788b62b65acce4e00dc5a030b810c21968766efa7a0bb54a5f24aa0bc791",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12893,8 +12893,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "163f41566a0e99f7ecbd4be1815c037c8e0aba89b7fd55ec0c97e945d4313ade",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "f573e76fd355265353a717557888d9a17fea3c4bb74df18f37ebf50be69cd037",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13061,8 +13061,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "69b1b515f1f5a8d7caafbc2fdb3898056833f660ba477c6662d5ef7ba307c12a",
-      "review": "Agent review: the quote workflow offers only the steps the rights of the member cover; the generated contracts match"
+      "sha256": "6338074664ef67c3664cc20f40a790ab8f212d405a5387c82bc10c380f1c629e",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
