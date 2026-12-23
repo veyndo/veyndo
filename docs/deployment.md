@@ -132,7 +132,7 @@ Create the dedicated `veyndo` Vercel project from this GitHub repository.
 Select `frontend` as root, Vite, `npm run build`, and `dist`. **Enable including
 source files outside the root directory**: the frontend imports the shared
 `extensions/sdk/analytics` module. This is also covered by the corrected Docker
-build. Keep the generated `extensions/apps/vercel/frontend/vercel.json` in the deployment checkout or
+build. Keep the generated `frontend/vercel.json` in the deployment checkout or
 configure the same rewrites in the deployment's committed environment-specific
 configuration; it is ignored by this generic source repository and must be
 supplied before a Git-based build. Do not import a project with placeholder
@@ -142,8 +142,11 @@ Set `COMMERCE_PUBLIC_ORIGIN` on Rust to the HTTPS origin of the Studio browser.
 MCP validates this configured origin; a proxy Host header cannot grant browser access.
 For a separate Vercel Studio, use its real public origin rather than the internal Rust host.
 
-Generated configuration proxies `/api`, `/store-api`, `/mcp`, `/ucp`,
-`/.well-known`, `/media` and `/health` to the backend and serves the SPA. It contains
+The generated configuration sends every path the backend serves there, from the APIs, MCP and
+sign-in of agents to product pages, feeds and health, and everything else to the SPA. The list comes from
+the server's own routes; generate the file again after an update. Build the frontend from the
+commit the backend runs: the backend writes the product pages and the checkout page, and they load the
+scripts of the interface by the names of its build. The file contains
 no credentials. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
 and [Vite deployments](https://vercel.com/docs/frameworks/frontend/vite). Private
 API responses are marked non-cacheable. Authenticated/personalized results must
