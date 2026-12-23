@@ -12,6 +12,7 @@ use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash, uid};
 use veyndo_identity::permit;
 use veyndo_marketing::domain::inputs::lasting;
 use veyndo_orders::store::company::lock as lock_company;
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 
 /// The shape of the manifest document; a change of its shape raises it.
 pub const FORMAT: u32 = 1;
@@ -260,7 +261,6 @@ pub async fn contents(
         .map(|stored| decode(&stored.document))
         .transpose()?
         .map(|m| m.units.into_iter().map(|u| (u.key.clone(), u)).collect());
-    let release = db::release(&mut tx, &t, &id).await?;
     let changed: BTreeMap<&str, &'static str> = manifest
         .units
         .iter()
@@ -281,6 +281,14 @@ pub async fn contents(
         values.insert(digest, value);
     }
     tx.commit().await?;
+    // The register of releases is a system table; this shop's manifest above names the row.
+    let release = scoped(Scope::System, async {
+        let mut tx = a.db.begin().await?;
+        let row = db::release(&mut tx, &t, &id).await?;
+        tx.commit().await?;
+        Ok::<_, Error>(row)
+    })
+    .await?;
     let known: Map<String, Value> = manifest
         .units
         .iter()

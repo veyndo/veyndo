@@ -5412,7 +5412,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "5a3e77c3915bed1555f56228d76aa6bdbe6de16b498dc315d1b28cecf07105b1",
+    "sourceHash": "cc7efcdd80b291cdb6d3d1c06cf86f6a8e20d371d1ef1b8096e8bf0cdd072bed",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
