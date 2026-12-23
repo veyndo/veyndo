@@ -813,13 +813,13 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "5cbf87da4db599d64b3803b7a39e9efbd2e033495b35c55dabfc3b835e661723",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed; Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "7036893e2a8b160c5868e7cdb1cca08baa95dda6543aa735544aadb3ae0f4c9d",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
-      "sha256": "896dab087454a10d8334a1cba1afa306acf8a9fd2851438da20f813eefaf0d40",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "33cb80d8d9afb52c41908a20f29abc8f9b35e02eb42fd9c141752715d9db97f0",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
@@ -1243,8 +1243,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "76988af222fdd353dddfe58c364f79b8a09ae0fbcf9108e19877da5ff42ab78c",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "sha256": "e2bef9188070c6170d8a8e57d65c79a59dd3cb14b2553835862c3fe44694f68f",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1348,8 +1348,8 @@
     },
     "components/apps/src/service/hook_builds.rs": {
       "status": "unproved",
-      "sha256": "202fc02d0b21c5a8e4034c0e31b88f63ecff0e879babf75d0ea4530de958454b",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "sha256": "db6e511a582699d55c02d595568df07f2843c5bd23494dd5d47d8dca7f689798",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/apps/src/service/job_callbacks.rs": {
       "status": "reviewed-binding",
@@ -1533,8 +1533,8 @@
     },
     "components/apps/src/store/developer_jobs.rs": {
       "status": "unproved",
-      "sha256": "98795d4efd9e3ca04639995f3fdeda3e32f8294e8c21243fc9bb1b870aa116d6",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "aa75e83cd874ea05686fb4f963cae38cde15315a60e210c8bd702c93af71163c",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/apps/src/store/developer_modules.rs": {
       "status": "unproved",
@@ -2268,8 +2268,8 @@
     },
     "components/catalog/src/store/feeds.rs": {
       "status": "unproved",
-      "sha256": "cc8cceb5bd1531f919c3e1aa5810e61281d03f5a49c851aee7cfcf8bb5cd43ef",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "bc1953214547fd32bf9f6b78312570cbaeb5795b308797e440769fec506f8769",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/catalog/src/store/imported_lines.rs": {
       "status": "unproved",
@@ -2288,8 +2288,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "de54b141ae50023756de23d3a185f735554922cb5568f7f71ad49ebfad58cc84",
-      "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
+      "sha256": "68cd043b60bb005b55abe3f8bd76efe1947dcf3efe5742009a9048dae0c76537",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -2598,8 +2598,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "aab89b069b324c1f076e9a59abf91260b7708d1f9b06772aa3df62f142e7dc15",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "e78c03489368e39877100ca5e82850a722ae5265c3ce7620013ac151c19af9c0",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -3138,8 +3138,8 @@
     },
     "components/core/src/store/shop_moves.rs": {
       "status": "unproved",
-      "sha256": "eaa307ad21e21d855a68ad68a96cfc1a5f71a55273c3b7e7f0bf9e2f2f354b71",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "8a9fc3fca650aba97c7e70e159b07fe8a6a8f50838f430165121a031e82fa2c6",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
@@ -3953,8 +3953,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "6edbff7d6b9a1b5d275575f717d3b90759de7f9979bd0a3ddc876465a5c07467",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "856c5e4c48dfad886010a7ebd8820b1253108dd12e36d774f9e6ff0d70f7b636",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3963,8 +3963,8 @@
     },
     "components/intelligence/src/service/agent_controls.rs": {
       "status": "reviewed-binding",
-      "sha256": "9c3101cc6fe6538ebfc816f0b307c85c78fbb41d12dc3d05bb3a8969bedf1309",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "24d5bc40dfe66e10aea377cf7af13e205cb70d2987dd52d0318f8d3e40f94327",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
@@ -4273,8 +4273,8 @@
     },
     "components/intelligence/src/service/supply_proposal.rs": {
       "status": "unproved",
-      "sha256": "b171fa5e952c2d5e0fbce4d5491628c6e83c5c6fe611f2b39a13d986ad5c98fa",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "409f58bb932ab039227cc4b5af269fc9c1d69c05d045d4d762f90d61acdee6c1",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/intelligence/src/service.rs": {
       "status": "unproved",
@@ -5063,13 +5063,13 @@
     },
     "components/orders/src/domain/order_transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "012df3eb14f4b32ac3af465ea03677c2d4abbca0538c6ed926f24d49c8f9a909",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "ef4f7b64acdec252dc091107deaa3abd69dd9b742ce461c1ab91c3485e3ff1fd",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "5639b8ff39e8703e83639eb7b41928e2aac86435a2be3713f0318fe8a778179f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1248c7b6a8d0fc7891807634c90a16fa5012d8d3189d3edb77445cd97dda37c3",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -5188,8 +5188,8 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "8088e30863300c66c977c8610de4723a09d232f797409ed057fce97f6cede2d6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "086a82231e84fddd113824b1201b80592070221b829f522dd7b827cf44b1d78e",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5208,8 +5208,8 @@
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "20afbcce9eb98c0e2d866c70c7bc1e215c1d5313f57a1759f77dc61cb35f214e",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "629c2fb956fc37ad1a7ea6a8752ce6c6ec5c9e38667c55753b2be677132cb9e5",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
@@ -5508,8 +5508,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "5bb43753ad2f42009eee91bf0da9abe430628d2cb77564c4053acda7c88927f1",
-      "review": "Agent review of the rework of package v5/records (2026-12-22), not a human review: SettlementSplit::release_payout pays every share of a partner less its part of the refunds (refunded_parts, monotone and exact, covered by unit tests, not proved), settlement_splits refuses a second different division, the payout obligation is settled by hand only when no share waits, a rental with a time books its window, redeem needs the agreed time. No migration changed. Nothing new is claimed as proved."
+      "sha256": "58f2b4739e3fdfcc8b9ac6a818e090a16e0828fadd7d3a75409e9571b587f13d",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5678,8 +5678,8 @@
     },
     "components/payments/src/service/risk.rs": {
       "status": "unproved",
-      "sha256": "eecd0c02b8a59fa7ab493ddbfa57c4bc5237e1b0a220989052f69f71ef45ed44",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "50f9bc34621fbd7be01a40ec6bf0f3a9e8f0e1a180f86e58d3914dc3955b98a5",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
@@ -5768,13 +5768,13 @@
     },
     "components/payments/src/store/kernel_ledger.rs": {
       "status": "unproved",
-      "sha256": "9f9ac7880710b9d8d8dfb5499b51b90e529970950e9c40fd6cebec54544b85a3",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "aab42c4a376149da108ca905120347afb76038ec875a06efdbf302e062bc2781",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "a3232c3e99cbcc691f617055c060fee8f9e5253d9abeb38613f49c245e71e4b7",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "dd1e271690dc4833bcd4cefc7a2f0f59be4dbcfc3310a0aed7f166a78313e5d9",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -5828,8 +5828,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "6cb5ed5d57cd7ead4a3946ca0053016628b40065ccd91bc3f1ffa4fd6bdb4482",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "5ca9d05bd13a8ec911ef7c3acaa951a8bfeb06d71caa10f71605b86fddbc79d1",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -6378,8 +6378,8 @@
     },
     "components/shop/src/http/operator_quotas.rs": {
       "status": "reviewed-binding",
-      "sha256": "969fd07d98f2398e9b7914abdc5c954d94977720bc917edfc6ecd52dc9b913c9",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "39f406436241970dcdf25fb0336f84ca46921d6cea2192aaaf1d6b3ed78bf09f",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/shop/src/http/operator_rate_limits.rs": {
       "status": "unproved",
@@ -6748,8 +6748,8 @@
     },
     "components/studio/src/http/saved_views.rs": {
       "status": "unproved",
-      "sha256": "6bbee047875f1b8d294bcee29f33a6ae541202664ee060f75f56252a2c81571c",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "3d8e3ea4bd311941c848c1052257e1a6dc3d543b7d3b8f01e9f2440f402775c0",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/http/shop_health.rs": {
       "status": "unproved",
@@ -6788,8 +6788,8 @@
     },
     "components/studio/src/service/catalog_import.rs": {
       "status": "unproved",
-      "sha256": "db545af43862d51ed613878366562b1f777397cd632af8119e924721684c473b",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "2d9b7624efc424732e85eec6622c6c3d27be319cd3a283680a0fd5d7366d4b78",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
@@ -6898,8 +6898,8 @@
     },
     "components/studio/src/service/saved_views.rs": {
       "status": "unproved",
-      "sha256": "a1e701d402eb8e55fb6963a1183969563566ae8b240d65d7448a128026294cac",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "12e976bc7e71175ee57713eec69079e95e9d2ca7bf68712106d5dabbe17b6fca",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/service/saved_views_tests.rs": {
       "status": "unproved",
@@ -6968,13 +6968,13 @@
     },
     "components/studio/src/store/bulk_exports.rs": {
       "status": "unproved",
-      "sha256": "b0ed41cac1acef74de1f1cef29e0f163784d9328dbe9f6abd129cbb0c50b8136",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "dec07633e553ecb2d7b483372020ca818c552020368bfa29dabe255cf70608df",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
-      "sha256": "4f3c8a2b40f8d11fbc7d0581d482ccd00fa372bc04378f583a7991014d36616c",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "24259c640233ca2b90409d33102c3e3196936589a048b8559d7948f5dcc48997",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/store/customer_directory.rs": {
       "status": "unproved",
@@ -6988,8 +6988,8 @@
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
-      "sha256": "1ff1e6332c0cba1acd1c73c939e089de918257a44175b6707179c8977cc8e645",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "cbcf8071019936e8da7d2977749147bcefc623ff4e74303e5742e66243db3960",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
@@ -8583,8 +8583,8 @@
     },
     "extensions/apps/stripe/src/delegated.rs": {
       "status": "unproved",
-      "sha256": "1ef6739405c0686ff1b616ef87a71732f4692d0283e325ecdda57f847deae32e",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "09b00c69dddb8d61d50290b72ae89a2d5d2fd7a01c4d7493180dc0df40759db2",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/disputes.rs": {
       "status": "unproved",
@@ -8593,13 +8593,13 @@
     },
     "extensions/apps/stripe/src/effects.rs": {
       "status": "unproved",
-      "sha256": "f0458044b171255cba173329d7af79dc20886b4b4835ac48d9ffec69a64425fc",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "385fd119e8fc4fa06a3b86e231ffe353dcfe5f37af4aff9367105d88536a27e8",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/failure.rs": {
       "status": "unproved",
-      "sha256": "af9781ae54f3f9f68a4117c2cd7ccf3deb9ad013bd51c17823c0ad1e05b7023a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "fb1898ccfbf6199b43043cd907e8568751534d75b2a8f5e0716bfdc0a1089baf",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/form.rs": {
       "status": "unproved",
@@ -8608,8 +8608,8 @@
     },
     "extensions/apps/stripe/src/intents.rs": {
       "status": "unproved",
-      "sha256": "e496b470378249b4f0d365fecd3fbd21154fab1cfeb02c6535b3415348ebeccb",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "e176a2e6cab018a19feaf78865af4ca56cb38609307ac4712270d1a825478ce8",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/lib.rs": {
       "status": "unproved",
@@ -8618,8 +8618,8 @@
     },
     "extensions/apps/stripe/src/methods.rs": {
       "status": "unproved",
-      "sha256": "7f38ef757989747121462292360db70471c748943a7703b3a6c61b1935787789",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "cec8c3b66b150256897a0db0d6780f492604ab34a650c8c2b2fa1a9cd0d2626c",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/money.rs": {
       "status": "unproved",
@@ -8628,8 +8628,8 @@
     },
     "extensions/apps/stripe/src/onboarding.rs": {
       "status": "unproved",
-      "sha256": "4ce16151122b8d26d630e0b2dcb756a2bf17f18d52206fcd7d926324d1f47ff0",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "0b5b2adda9ee8de75084f5e84249a8757f5daa2a4e767fa3d86355d8aad9c802",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/operations.rs": {
       "status": "unproved",
@@ -8638,8 +8638,8 @@
     },
     "extensions/apps/stripe/src/receipts.rs": {
       "status": "unproved",
-      "sha256": "a754fd3eb9305fefc1b7ae25acf836bb7def0b71812c65aac5cae5e95406e559",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "608f464b1d862ab10d909e4ce68955552c7e7010b6e53863033cd3079483ad1a",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/rpc.rs": {
       "status": "unproved",
@@ -8653,8 +8653,8 @@
     },
     "extensions/apps/stripe/src/terminal.rs": {
       "status": "unproved",
-      "sha256": "238eaa7fa95c37cee25f6fffd125f6af12662eb111890194c2c628be0679904a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "04398b1296db0e1a3ceeadd8f9e43337c26fd7ff598042329b0dd9d227403dc4",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/stripe/src/test_mode.rs": {
       "status": "unproved",
@@ -9878,13 +9878,13 @@
     },
     "src/api_v1/mod.rs": {
       "status": "unproved",
-      "sha256": "50de5853277532605c6844eaa0a6c6e28586a5c83eab8c9b05f4e22e7eef5cb5",
-      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+      "sha256": "ff14cee1a7ec9c54091980e6c247c410ed4c823c82184129b0c26aebc158b28e",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/api_v1/replay.rs": {
       "status": "unproved",
-      "sha256": "5f16fcaaed78ff261001efd03b0e067ca75b43a6df5fdb017a1c0255011e8141",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "a6a0c33ffc8ae02a4556f1ac8fd7803f5b173c23ac705dbacb0ba1988867f521",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/api_v1/request.rs": {
       "status": "unproved",
@@ -9893,8 +9893,8 @@
     },
     "src/api_v1/response.rs": {
       "status": "unproved",
-      "sha256": "403a3465128363cc6e4c3883291449bd52764a922a6f0cedff0d748b7e5128d1",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "e5f6ce3637c7148cdb58c4d3f6459ea545db98f7067f4bb1f5b00278f35cf118",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/api_v1/table.rs": {
       "status": "unproved",
@@ -10483,8 +10483,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "9e147c05549d1d06f22864ddcee64ed6815ccfae75a1a2c71633734282a14b37",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "16b994ae4865ae272d3547275e969c887c537d2adec9d5a65f91f024169eb368",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -10883,8 +10883,8 @@
     },
     "src/currencies/jobs.rs": {
       "status": "unproved",
-      "sha256": "6b44c13cb91ee8d8a613128af5fc9b6b6c6546f8b8e6d0cda57d7121b04d0d81",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "5393431f02d511627d3c37d5e318418b1de0ce0f3606e97182ef23fd8d4d544f",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/currencies/mod.rs": {
       "status": "unproved",
@@ -11378,8 +11378,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "9593307cc4ec451c1964ce313b205663be69149b8d8ad2ff73414eec5807f754",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "50d807883632eda26db7b61724be217e1e7db14d48285627f8fbbec56bfc5fe4",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11438,8 +11438,8 @@
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
-      "sha256": "187676ecca7723c25831d4b3337f9e2a5209dda1faa5e62b3e748ba01a7217fd",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "aa7497c09616fadea47a1f5dbee2071a81acbc7b2e286bc77fab00d0b1ad141c",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -11968,8 +11968,8 @@
     },
     "src/ports/apps.rs": {
       "status": "unproved",
-      "sha256": "0705d35e1007578913cc8eb0763921880f2d1ea8a3f53aec5dab7c71abdd0adc",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "80ff2ebddd233eebc7d2143ebbdfd36812773d9605ecd87790e637f42f4c030a",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/ports/b2b.rs": {
       "status": "unproved",
@@ -11998,8 +11998,8 @@
     },
     "src/ports/goals.rs": {
       "status": "unproved",
-      "sha256": "d440ac8ca38a27a6e8c3107bb845358548e7f56da28f64c4b2229790d8e5eb6b",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "18408f50077d690051123f7cc71e8b4f0325d4acefd4fb0d1df47642031ac1c7",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/ports/identity.rs": {
       "status": "unproved",
@@ -12496,10 +12496,15 @@
       "sha256": "2101901bd0fb7331a4c5916d58a32fbf43bc57fd0958e0e253f183e0ec9a646a",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/workers/jobs.rs": {
+      "status": "unproved",
+      "sha256": "919b17a6b13ec6d0837d2e331ff2d15329bdea8203f4cc8968cfb8f3e4441596",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
+    },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "e03462f166577d6f6eeb53fc411f2f4cc12f03123196757e6f031ea3c30a63c6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1517e348abad1f26cfdf1190afe1f30bbb38d1b4f08b3a661bddf6294e1469a9",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     }
   },
   "inputs": {
@@ -12939,6 +12944,10 @@
       "sha256": "8b11d63a92523670d61932c5ecd1b28855461bb6371868ae8759339b23be81bd",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
+    "components/studio/migrations/0042-import-attempts.sql": {
+      "sha256": "1fdc1db329e8d5a4afa7a6df8b505af0d602463ac5fbe7ac94503ddebf17ca7f",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
+    },
     "components.json": {
       "sha256": "683abfa9ff8690e18972052bb1e77c5a8f96ad9805868bcda095cdafd1801ebf",
       "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
@@ -13160,8 +13169,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "eed2ce8660139943df5cd4b179ae379b30750606016ea322ab2a50ce6300afc9",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "88d93694c8487d6e0e3a8c5886042b853250e26a25edbf22f20b1be90c0f5cc0",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -13300,8 +13309,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "5be0cd890bd23c49fd62120ddcfe27cb7131337d666e172fade488d76aa5ace4",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "7094fbf0325393cd866c1685aebeff008d0c62c901752ab178a3f660ee4672cd",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13384,8 +13393,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dea9c34c8009d9114075ad717d52032b493ad6177402dfec07d5f466ba974428",
-      "review": "Read the register row of a release in the system scope, after the shop's own manifest named it"
+      "sha256": "89768141dac9113c426ca4b24020b948130d53e3e63c4d0dd5345eb67008e7c3",
+      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

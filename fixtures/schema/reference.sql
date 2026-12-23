@@ -7347,6 +7347,7 @@ CREATE TABLE public.catalog_imports (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     finished_at timestamp with time zone,
+    attempts integer DEFAULT 0 NOT NULL,
     CONSTRAINT catalog_imports_counts_check CHECK (((rows_total >= 0) AND (rows_valid >= 0) AND (rows_invalid >= 0) AND (rows_published >= 0))),
     CONSTRAINT catalog_imports_state_check CHECK ((state = ANY (ARRAY['uploading'::text, 'validating'::text, 'prepared'::text, 'publishing'::text, 'published'::text, 'failed'::text, 'cancelled'::text])))
 );
@@ -11019,7 +11020,7 @@ COPY public.carts (id, tenant, token, data, revision, status, created_at, custom
 COPY public.catalog_import_rows (tenant, import_id, row_no, product_id, product_number, parent_id, payload, state, errors) FROM stdin;
 
 
-COPY public.catalog_imports (tenant, id, state, source, actor, approved_by, rows_total, rows_valid, rows_invalid, rows_published, reported_percent, lease, lease_until, error, created_at, updated_at, finished_at) FROM stdin;
+COPY public.catalog_imports (tenant, id, state, source, actor, approved_by, rows_total, rows_valid, rows_invalid, rows_published, reported_percent, lease, lease_until, error, created_at, updated_at, finished_at, attempts) FROM stdin;
 
 
 COPY public.categories (tenant, id, parent_id, "position", data, revision, custom) FROM stdin;

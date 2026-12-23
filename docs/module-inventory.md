@@ -560,6 +560,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ucp/views.rs](../src/ucp/views.rs) | Typed views of the JSON the UCP adapter reads: protocol requests, the priced native cart, stored order and consent snapshots, shop links and handoffs. |
 | [src/workers/app_lane/queue_health.rs](../src/workers/app_lane/queue_health.rs) | Private queue age diagnostics using the existing ready indexes. |
 | [src/workers/app_lane.rs](../src/workers/app_lane.rs) | App jobs stop claiming work before shutdown and get a bounded window to save receipts. |
+| [src/workers/jobs.rs](../src/workers/jobs.rs) | Every background job of the server with the one worker role that runs it. `all` runs each of them in one process; with |
 | [src/workers.rs](../src/workers.rs) | Independently deployable worker roles; leases and durable receipts coordinate replicas. |
 
 ## Compiler-enforced domain crates
@@ -2453,8 +2454,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/payments/src/store/saved_instruments.rs](../components/payments/src/store/saved_instruments.rs) | Customer-owned saved instruments expose only redacted metadata; immediate revocation and provider cleanup share payment jobs. |
 | [components/payments/src/store/settlement_splits.rs](../components/payments/src/store/settlement_splits.rs) | Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09). |
 | [components/payments/src/store/settlements.rs](../components/payments/src/store/settlements.rs) | Capture settlement admission: receipt claims, native job matching and the captured total in one transaction. |
-| [components/payments/src/store/split_list/due.sql](../components/payments/src/store/split_list/due.sql) | The shares that wait to be paid out and what they still get, per currency. A split of which some partners were paid |
-| [components/payments/src/store/split_list/due_partly.sql](../components/payments/src/store/split_list/due_partly.sql) | Splits with a refund of which some partners were paid and others still wait. |
+| [components/payments/src/store/split_list/due.sql](../components/payments/src/store/split_list/due.sql) | The shares that wait to be paid out to others and what they still get, per currency; the marketplace's share is the |
+| [components/payments/src/store/split_list/due_partly.sql](../components/payments/src/store/split_list/due_partly.sql) | Splits with a refund that not everyone bears who still waits: some partners were paid, or the marketplace has a share. |
 | [components/payments/src/store/split_list/splits.sql](../components/payments/src/store/split_list/splits.sql) | One page of splits with the model of the order each belongs to. A split is open while a share waits to be paid out; |
 | [components/payments/src/store/split_list/splits_total.sql](../components/payments/src/store/split_list/splits_total.sql) | How many splits the filter of splits.sql matches on all pages. |
 | [components/payments/src/store/split_list.rs](../components/payments/src/store/split_list.rs) | Pages of settlement splits with the exact number of matches, and the shares that wait to be paid out. |
@@ -2623,7 +2624,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/shop/src/http/operator_lifecycle.rs](../components/shop/src/http/operator_lifecycle.rs) | Audited, reversible shop lifecycle; preserved commerce records and the current revision prevent accidental overwrites. |
 | [components/shop/src/http/operator_metrics.rs](../components/shop/src/http/operator_metrics.rs) | Aggregate-only control-plane reads: real tenants, bounded pages, explicit currencies and simulated/confirmed amounts. |
 | [components/shop/src/http/operator_operations.rs](../components/shop/src/http/operator_operations.rs) | Operator platform overview: every live shop by size (products, categories, orders) with its measured traffic, error rate and status light of a window, sorted on the server. |
-| [components/shop/src/http/operator_quotas.rs](../components/shop/src/http/operator_quotas.rs) | Operator-only per-shop daily interactive AI limits and catalogue import sizes, optimistic revisions and durable audit. |
+| [components/shop/src/http/operator_quotas.rs](../components/shop/src/http/operator_quotas.rs) | Operator-only per-shop daily interactive AI limits and catalogue import sizes, optimistic revisions and a durable audit with the reason. |
 | [components/shop/src/http/operator_rate_limits.rs](../components/shop/src/http/operator_rate_limits.rs) | Operator-only per-shop request rate plan and overrides for the Store API, Admin API and MCP, with an optional override expiry (incident throttles), optimistic revisions and durable audit. |
 | [components/shop/src/http/operator_session.rs](../components/shop/src/http/operator_session.rs) | The operator's own session and the control-plane audit trail. |
 | [components/shop/src/http/operator_shop.rs](../components/shop/src/http/operator_shop.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
@@ -2719,6 +2720,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/migrations/0029-input-history.sql](../components/studio/migrations/0029-input-history.sql) | Expand migration 0029 (studio): versions of the named inputs of flows and rules. |
 | [components/studio/migrations/0033-release-manifests.sql](../components/studio/migrations/0033-release-manifests.sql) | What the live shop consisted of at each release: one manifest per release or recorded state, and the content of its |
 | [components/studio/migrations/0036-saved-views.sql](../components/studio/migrations/0036-saved-views.sql) | Saved Studio views (expand): a list a person described once, kept as typed data and opened without a model call. |
+| [components/studio/migrations/0042-import-attempts.sql](../components/studio/migrations/0042-import-attempts.sql) | How many steps of a catalogue import failed in a row (expand): a worker that counts them can end an import that never |
 | [components/studio/src/domain/business_figures.rs](../components/studio/src/domain/business_figures.rs) | The figures of the active business models on a dashboard: what comes back, what is still counted, who has access and what has to be paid out. |
 | [components/studio/src/domain/decisions.rs](../components/studio/src/domain/decisions.rs) | The decisions a person sends with an approval: which side stays at each place a proposal and a person both changed. |
 | [components/studio/src/domain/described_view.rs](../components/studio/src/domain/described_view.rs) | A view a person describes in a sentence: the words the planner may answer with, taken from the lists the person can read now. |
@@ -3316,6 +3318,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/locales/shop-es.ts](../frontend/src/shared/i18n/locales/shop-es.ts) | Storefront and operational interface strings: es. |
 | [frontend/src/shared/i18n/locales/shop-fr.ts](../frontend/src/shared/i18n/locales/shop-fr.ts) | Storefront and operational interface strings: fr. |
 | [frontend/src/shared/i18n/merge-i18n.ts](../frontend/src/shared/i18n/merge-i18n.ts) | Review of merged edits for every kind of document: decisions between a person and a proposal, names of documents and of their parts. |
+| [frontend/src/shared/i18n/meter-units-i18n.ts](../frontend/src/shared/i18n/meter-units-i18n.ts) | Names of metered units next to a number, in the singular or the plural its language asks for. A unit that is a symbol |
 | [frontend/src/shared/i18n/move-errors-i18n.ts](../frontend/src/shared/i18n/move-errors-i18n.ts) | What the server answers the owner of a moving shop, in the language of the screen: EN/DE/FR/ES. |
 | [frontend/src/shared/i18n/move-i18n.ts](../frontend/src/shared/i18n/move-i18n.ts) | Moving a shop between two installations, for its owner and for the operator: EN/DE/FR/ES. |
 | [frontend/src/shared/i18n/native-lifecycle-i18n.ts](../frontend/src/shared/i18n/native-lifecycle-i18n.ts) | Shared native lifecycle editor vocabulary; state labels remain merchant content. |
@@ -4390,6 +4393,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/glass_proposal_suite.py](../scripts/testing/glass_proposal_suite.py) | From a Glass proposal to the published page in a real browser, with a person's edits in between (synthetic model). |
 | [scripts/testing/guest_erasure.py](../scripts/testing/guest_erasure.py) | Erasing a guest: they prove their address with the link of a mail, or the shop erases them; what their orders owe stays verifiable. |
 | [scripts/testing/held_lock.py](../scripts/testing/held_lock.py) | A second database session that keeps row locks, so that a suite can see who waits for whom. |
+| [scripts/testing/hook_waiting.py](../scripts/testing/hook_waiting.py) | A hook program in the queue of App Studio: it waits as long as a runner works on something else, and says when none works. The suite's own runner answers, so no container is started. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
@@ -4494,6 +4498,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/workspace_boundary_tests.py](../scripts/testing/workspace_boundary_tests.py) | Mutation controls against real Cargo metadata: aliases, hidden helpers, build scripts and source-owner escapes. |
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |
 | [scripts/testing/year_run.py](../scripts/testing/year_run.py) | A shop with private sandboxes in which a year of its offer is run, and what the year suites ask it. |
+| [scripts/trade_network.py](../scripts/trade_network.py) | Reorder between two shops of one installation: the supplier answers as its own open storefront, in its own database scope, and the buying shop reads nothing the link does not grant. No real order, money or provider. |
 | [scripts/transaction_pooler.py](../scripts/transaction_pooler.py) | Repeat the real strict-runtime and multi-replica regressions through a one-backend transaction pooler. |
 | [scripts/translations.py](../scripts/translations.py) | Durable translation jobs against a local provider fixture, real SQL, native MCP and a cold restart; no paid calls. |
 | [scripts/ui_documents.py](../scripts/ui_documents.py) | Server-emitted catalog UI documents end to end: MCP tool results, app view documents at install and delivery, Studio working views. |
