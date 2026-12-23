@@ -29,6 +29,7 @@ COPY components/ components/
 COPY extensions/ extensions/
 COPY fixtures/ fixtures/
 COPY contracts/browser-reads.json contracts/browser-reads.json
+COPY contracts/http/v1.openapi.json contracts/http/v1.openapi.json
 COPY reference/app-manifests/ reference/app-manifests/
 # Non-secret source commit reported by /health; Northflank supplies NF_GIT_SHA, other builds may pass it.
 ARG NF_GIT_SHA=

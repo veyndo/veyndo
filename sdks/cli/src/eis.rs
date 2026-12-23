@@ -25,7 +25,10 @@ pub enum EisCommand {
 
 #[derive(Subcommand, Debug)]
 pub enum HandoverCommand {
-    /// Export a signed, secret-free & PII-free portable handover archive
+    /// Export a signed portable handover archive
+    ///
+    /// Fields whose names stand for a secret or for personal data are left out. Text in other fields is exported
+    /// as it is, so read the archive before you pass it on.
     Export(HandoverExportArgs),
     /// Import and promote a signed portable handover archive onto the target tenant
     Import(HandoverImportArgs),

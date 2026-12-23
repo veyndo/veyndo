@@ -232,7 +232,8 @@ Request rates per shop and per client (Store API, Admin API, MCP) are token buck
 plan defaults and operator overrides at `GET/PUT /api/platform/shops/{id}/rate-limits`;
 see [capacity and rate limits](capacity.md#rate-limits-per-shop-and-client).
 Platform operators configure a shop through `GET/PUT /api/platform/shops/{id}/quotas`:
-`{ "revision": 1, "dailyAi": 200 }`. Revisions reject lost updates; changes are audited.
+`{ "revision": 1, "dailyAi": 200, "reason": "launch week" }`. Revisions reject lost updates;
+every change needs a reason, which the audit trail keeps.
 This quota counts `/api/concierge`, agent chat and plan runs when they are queued, and the
 product `/questions` and `/ask` HTTP routes, not tokens, actual provider spend, every MCP-derived AI action, background translation/image jobs or
 identity-broker usage on behalf of another shop. The actual model boundary also has shared concurrency leases for translation, image, developer and broker work; these limit concurrent calls, not tokens or spend. [Dedicated planning-agent keys](agent-authority-controls.md) add persistent per-key token and USD allocation envelopes at an explicit provider/model/tariff, plus a personal live-shop stop shared with its sandboxes. Cognition uses the pure kernel allowance guard; it does not import commerce handlers. This is not actual invoice reconciliation or a complete tenant AI cost cap.

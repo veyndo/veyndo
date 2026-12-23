@@ -8,8 +8,11 @@ use serde_json::{Map, Value, json};
 
 /// Largest existing answer the adapter reshapes; v1 pages and documents are far smaller.
 const MAX_ANSWER: usize = 16 * 1024 * 1024;
-/// The problem `type` URI prefix; the kind is a stable machine-readable name (docs/api-style.md#errors).
+/// The problem `type` URI prefix; the kind is a stable machine-readable name (docs/api-style.md#errors-problem-json).
 const PROBLEM_TYPE: &str = "urn:veyndo:problem:";
+/// Where a client finds the OpenAPI contract the server was built with.
+pub(crate) const CONTRACT_PATH: &str = "/v1/openapi.json";
+const CONTRACT: &str = include_str!("../../contracts/http/v1.openapi.json");
 
 /// One adapter-level failure before or instead of the existing route.
 #[derive(Debug)]
@@ -158,15 +161,36 @@ pub(crate) fn index(method: &axum::http::Method) -> Response {
         .collect::<Map<_, _>>();
     let mut response = axum::Json(
         json!({"version":TABLE.version,"headers":headers,"routes":routes,
-        "openapi":"/contracts/http/v1.openapi.json"}),
+        "openapi":CONTRACT_PATH}),
     )
     .into_response();
+    discovery(&mut response);
+    response
+}
+
+/// `GET /v1/openapi.json`: the OpenAPI contract of this version, as `scripts/sdks/generate.py` renders it from the route
+/// table.
+pub(crate) fn contract(method: &axum::http::Method) -> Response {
+    if method != axum::http::Method::GET && method != axum::http::Method::HEAD {
+        return not_allowed(CONTRACT_PATH, &["GET"]);
+    }
+    let mut response = CONTRACT.into_response();
     response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    discovery(&mut response);
+    response
+}
+
+/// What describes the API is the same for every shop and caller of one release.
+fn discovery(response: &mut Response) {
+    let headers = response.headers_mut();
+    headers.insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("public, max-age=300"),
     );
-    finish(response.headers_mut());
-    response
+    finish(headers);
 }
 
 pub(crate) fn missing(instance: &str) -> Response {

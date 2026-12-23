@@ -116,6 +116,7 @@ pub async fn update_order(
     veyndo_core::events::emit_as(&mut **tx, &p.tenant, kind, &recorded).await?;
     if state == "captured" {
         host.reward_capture(tx, &p.tenant, cart).await?;
+        kernel_ledger::taken_along(tx, &current).await?;
     }
     kernel_ledger::conclude(tx, &current).await
 }

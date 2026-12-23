@@ -129,6 +129,19 @@ for _ in range(100):
     if completed:break
     time.sleep(.1)
 assert completed and completed['result']['orderId']==o['id'] and completed['result']['note']=='Kasse abgeschlossen'
+# The buyer took the goods along: the order is done, no parcel waits and no step is open, and the history says how.
+def owes(order):return {step['nodeKey']:step['state'] for step in call(f'/api/merchant/commerce/orders/{order}/obligations',h=h)['obligations']}
+def parcels(order):return [d['state'] for d in call('/api/merchant/orders/'+order,h=h)['deliveries']]
+o=call('/api/merchant/orders/'+o['id'],h=h)
+assert o['state']=='completed' and parcels(o['id'])==['delivered'],(o['state'],o['deliveries'])
+assert owes(o['id']) and not {'ready','pending'}&set(owes(o['id']).values()),owes(o['id'])
+# A sale on account keeps its goods and its open steps until the money is there; then the same step ends it.
+later=next(p for p in context['options']['payments'] if p['mode']=='manual')
+wc=command('create')['cart'];wc=command('replace',{'cartToken':wc['token'],'revision':wc['revision'],'items':[{'id':p['id'],'quantity':1}]})
+wc=command('select',{'cartToken':wc['token'],'revision':wc['revision'],'checkout':{**wc['checkout'],'paymentMethodId':later['id'],'customerEmail':'account'+suffix+'@example.test','billingAddress':address}})
+waiting=command('complete',{'cartToken':wc['token'],'revision':wc['revision'],'requestKey':'account-'+wc['id'],'totalMinor':wc['price']['totalMinor']})
+assert waiting['state']=='placed' and parcels(waiting['id'])==['open'] and {'ready','pending'}&set(owes(waiting['id']).values()),waiting['state']
+print('PASS a paid register sale hands its goods over and is completed; a sale on account waits for its money')
 # Receipt uses the existing immutable invoice/PDF owner; presentation is an order snapshot.
 call('/api/settings/master-data',{'revision':0,'data':{'name':'POS Test Seller','address':'Fixture street','taxId':'TEST'}},h,'PUT')
 receipt=call('/api/merchant/orders/'+o['id']+'/receipts',{'revision':o['revision'],'kind':'invoice','locale':'de','requestKey':'pos-receipt-'+o['id']},h)

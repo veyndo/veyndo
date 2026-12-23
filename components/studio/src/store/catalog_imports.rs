@@ -123,7 +123,8 @@ UPDATE catalog_imports SET rows_total=rows_total+(SELECT count(*) FILTER (WHERE 
     Ok(Some(added))
 }
 
-/// Moves a job from one of `from` to `to`; `false` when it is in another state.
+/// Moves a job from one of `from` to `to`; `false` when it is in another state. The new stage counts its failures from
+/// the start; only a cancelled job keeps the reason of its last one.
 pub async fn transition(
     a: &State,
     tenant: &str,
@@ -134,7 +135,7 @@ pub async fn transition(
 ) -> Result<bool> {
     let from: Vec<String> = from.iter().map(|s| (*s).to_owned()).collect();
     Ok(sqlx::query!(
-        "UPDATE catalog_imports SET state=$4,approved_by=coalesce($5,approved_by),lease=NULL,lease_until=NULL,updated_at=now(),finished_at=CASE WHEN $4 IN ('published','cancelled','failed') THEN now() END WHERE tenant=$1 AND id=$2 AND state=ANY($3) AND ($4<>'validating' OR rows_total>0)",
+        "UPDATE catalog_imports SET state=$4,approved_by=coalesce($5,approved_by),lease=NULL,lease_until=NULL,attempts=0,error=CASE WHEN $4='cancelled' THEN error END,updated_at=now(),finished_at=CASE WHEN $4 IN ('published','cancelled','failed') THEN now() END WHERE tenant=$1 AND id=$2 AND state=ANY($3) AND ($4<>'validating' OR rows_total>0)",
         tenant,
         id,
         &from,
@@ -147,32 +148,90 @@ pub async fn transition(
         == 1)
 }
 
-/// Leases the runnable job that advanced least recently, so every shop's import takes turns.
-pub async fn lease(a: &State, lease: &str) -> Result<Option<Job>> {
-    Ok(sqlx::query_as!(Job, r#"UPDATE catalog_imports j SET lease=$1,lease_until=now()+interval '5 minutes',updated_at=now() FROM (SELECT tenant,id FROM catalog_imports WHERE state IN ('validating','publishing') AND (lease_until IS NULL OR lease_until<now()) AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id
-RETURNING j.tenant,j.id,j.state,j.source,j.actor,j.approved_by,j.rows_total,j.rows_valid,j.rows_invalid,j.rows_published,j.reported_percent,j.error,j.created_at::text AS "created_at!",j.updated_at::text AS "updated_at!",j.finished_at::text AS finished_at"#, lease)
+/// Leases the runnable job that advanced least recently, so every shop's import takes turns, and counts the attempt.
+/// Returns how many steps of the job began without one that worked, this one included.
+pub async fn lease(a: &State, lease: &str) -> Result<Option<(Job, i32)>> {
+    let row = sqlx::query!(r#"WITH next AS MATERIALIZED (SELECT tenant,id FROM catalog_imports WHERE state IN ('validating','publishing') AND (lease_until IS NULL OR lease_until<now()) AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+UPDATE catalog_imports j SET lease=$1,lease_until=now()+interval '5 minutes',attempts=j.attempts+1,updated_at=now() FROM next WHERE j.tenant=next.tenant AND j.id=next.id
+RETURNING j.tenant,j.id,j.state,j.source,j.actor,j.approved_by,j.rows_total,j.rows_valid,j.rows_invalid,j.rows_published,j.reported_percent,j.error,j.created_at::text AS "created_at!",j.updated_at::text AS "updated_at!",j.finished_at::text AS finished_at,j.attempts"#, lease)
         .fetch_optional(&a.db)
-        .await?)
+        .await?;
+    Ok(row.map(|r| {
+        let job = Job {
+            tenant: r.tenant,
+            id: r.id,
+            state: r.state,
+            source: r.source,
+            actor: r.actor,
+            approved_by: r.approved_by,
+            rows_total: r.rows_total,
+            rows_valid: r.rows_valid,
+            rows_invalid: r.rows_invalid,
+            rows_published: r.rows_published,
+            reported_percent: r.reported_percent,
+            error: r.error,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+            finished_at: r.finished_at,
+        };
+        (job, r.attempts)
+    }))
 }
 
-/// Releases a lease; an error delays the next attempt by half a minute.
-pub async fn release(
-    a: &State,
-    tenant: &str,
-    id: &str,
-    lease: &str,
-    error: Option<&str>,
-) -> Result<()> {
+/// Releases the lease of a step that worked; the next one may follow at once.
+pub async fn release(a: &State, tenant: &str, id: &str, lease: &str) -> Result<()> {
     sqlx::query!(
-        "UPDATE catalog_imports SET lease=NULL,lease_until=CASE WHEN $4::text IS NULL THEN NULL ELSE now()+interval '30 seconds' END,error=coalesce($4,error) WHERE tenant=$1 AND id=$2 AND lease=$3",
+        "UPDATE catalog_imports SET lease=NULL,lease_until=NULL,attempts=0,error=NULL WHERE tenant=$1 AND id=$2 AND lease=$3",
         tenant,
         id,
-        lease,
-        error
+        lease
     )
     .execute(&a.db)
     .await?;
     Ok(())
+}
+
+/// Releases the lease of a step that failed: the job keeps the reason and waits `seconds` for its next attempt.
+pub async fn retry_later(
+    a: &State,
+    tenant: &str,
+    id: &str,
+    lease: &str,
+    reason: &str,
+    seconds: f64,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE catalog_imports SET lease=NULL,lease_until=now()+make_interval(secs=>$5),error=$4 WHERE tenant=$1 AND id=$2 AND lease=$3",
+        tenant,
+        id,
+        lease,
+        reason,
+        seconds
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
+}
+
+/// Ends a job for good with its reason; `false` when the lease was lost or the job ended meanwhile.
+pub async fn fail(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    lease: &str,
+    reason: &str,
+) -> Result<bool> {
+    Ok(sqlx::query!(
+        "UPDATE catalog_imports SET state='failed',error=$4,lease=NULL,lease_until=NULL,updated_at=now(),finished_at=now() WHERE tenant=$1 AND id=$2 AND lease=$3 AND state IN ('validating','publishing')",
+        tenant,
+        id,
+        lease,
+        reason
+    )
+    .execute(tx)
+    .await?
+    .rows_affected()
+        == 1)
 }
 
 /// Locks the job for a step under the worker's lease; `false` when the lease was lost.

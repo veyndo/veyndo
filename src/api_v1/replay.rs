@@ -30,7 +30,7 @@ pub(crate) async fn layer(State(a): State<App>, request: Request, next: Next) ->
     if !veyndo_cognition::inference::settings::encryption_ready() {
         return refusal(
             StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
+            "temporarily_unavailable",
             "Idempotent writes require configured response encryption",
             true,
         );

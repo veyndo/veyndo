@@ -319,6 +319,7 @@ export default function PlatformShopControls({
                     dailyAi: Number(dailyAi),
                     importRows: importRows.trim() ? Number(importRows) : null,
                     revision: quotas.data!.revision,
+                    reason: c.reason,
                   },
                   "PUT",
                 );

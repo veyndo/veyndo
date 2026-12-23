@@ -68,6 +68,9 @@ who changes a shared view needs `team.manage`.
 ![A saved view opened by a colleague at the counter: two rentals due today, with their risk and next steps](assets/screens/saved-view-shared.jpg)
 
 *A shared view in the navigation of a colleague at the counter, with the steps that person may take.*
+In a private sandbox a person has the same views as in the shop. They show the records of the
+sandbox, and a view changed there is changed in the shop too: a sandbox release has nothing to
+publish for them.
 
 A view stores no records and no names from them. Its title is free text of the person who
 saves it, so it should name the list and not a customer.

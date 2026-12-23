@@ -104,7 +104,7 @@ written to the service log at startup.
 ```json
 {
   "stripe": {
-    "1.0.0": {
+    "1.1.0": {
       "defaultEnvironment": "sandbox",
       "sandbox": {"url": "https://pay.example.com/payments/stripe", "token": "SAME_AS_sandbox.serviceToken", "environment": "sandbox", "approvalOrigins": ["https://pay.example.com"]},
       "live": {"url": "https://pay.example.com/payments/stripe", "token": "SAME_AS_live.serviceToken", "environment": "live", "approvalOrigins": ["https://pay.example.com"]}
@@ -112,6 +112,9 @@ written to the service log at startup.
   }
 }
 ```
+
+The key is the version of the installed package. Shops that installed 1.0.0 keep it with its methods until they
+install 1.1.0; keep an entry for each version while shops or open payments use it, with the same values.
 
 `approvalOrigins` only needs the connector's public origin. Onboarding links, the buyer frame and
 approval links all start there and redirect server-side to Stripe (`connect.stripe.com`,
@@ -168,6 +171,7 @@ stay refundable through their original account.
 | `ideal`, `bancontact`, `eps`, `p24`, `blik` | the bank method | EUR / PLN | automatic | Redirect to the bank |
 | `klarna`, `affirm`, `afterpay_clearpay` | the BNPL method | per provider | authorize | Capture at shipment |
 | `bank_transfer` | customer_balance | EUR, GBP, USD, JPY, MXN | automatic | The order shows IBAN, BIC and reference; settles when Stripe matches the transfer |
+| `terminal` | card_present | EUR, GBP, USD, CHF, Nordic, CZK, AUD, NZD, SGD, MYR | automatic | Only at a register with a paired reader |
 
 Apple Pay and Google Pay appear automatically. When it creates a checkout session, the service
 registers the shop's domain and its own public domain as payment method domains on the connected
@@ -244,18 +248,20 @@ For each delivery the service:
 (inactive) and `payment_method.detached` revoke saved-method handles. `payout.*` and
 `setup_intent.*` are recorded; the core has no notification for them.
 
-## Sibling contracts (agent payments and merchant operations)
+## Agent payments and merchant operations
 
-The service implements the optional parts of the [provider contract](payment-provider-api.md) below. The core
-calls an operation only for a method whose package declares the capability. The bundled package `stripe` 1.0.0
-declares `vault` and, for `card` and `sepa_debit`, `recurring`. It declares neither `delegated_credential`,
-`disputes`, `payouts` nor `terminal`, so those operations run in the tests of the service and not in a shop:
+The package declares `disputes` and `payouts` on every method, `delegated_credential` on `card` and
+`checkout`, and the method `terminal`, which only a register offers. The core calls the service for them
+([disputes](disputes.md), [payouts and fees](payments.md), [agent payments](agent-payments.md),
+[register](pos.md)):
 
 - **Shared Payment Tokens** (`input.delegatedCredential`, kind `shared_payment_token`): the service
   checks digest, seller, account, currency, amount and expiry, then confirms with
   `payment_method_data[shared_payment_granted_token]` (no `setup_future_usage`). It stores only
-  `credentialId` and `tokenDigest`, echoes `{credentialId, tokenDigest, consumed, providerRef}`, and
-  answers a refusal with a contract refusal code.
+  `credentialId` and `tokenDigest` and echoes `{credentialId, tokenDigest, consumed, providerRef}`.
+  A credential that does not cover the payment, or that Stripe declines, answers with
+  `status: cancelled`, `confirmed: true`, `consumed: false` and the contract's `refusal`; the
+  PaymentIntent of a declined one is cancelled, so nothing charges it later.
 - **Disputes**: `dispute_sync`, `dispute_evidence` (text fields map to Stripe's text evidence; texts for
   Stripe's file-only fields are kept as labelled sections in `uncategorized_text`) and `dispute_accept`
   (close).
@@ -266,8 +272,10 @@ declares `vault` and, for `card` and `sepa_debit`, `recurring`. It declares neit
   declines answer `failed` with `declineCode` and `retryable`. Recurring schedules stay in the core;
   Stripe Billing is not used.
 - **Terminal**: `POST /v1/terminal` (`register_reader`, `list_readers`, `remove_reader`,
-  `connection_token`) and the execute operations `terminal_collect` and `terminal_cancel`. Card-present
-  receipts add `cardPresent {brand, last4, entryMode}`.
+  `connection_token`) and the execute operations `terminal_collect` and `terminal_cancel`. A reader stands
+  at a Terminal location of the connected account. The register sends only the pairing code and the name, so
+  the service uses the account's only location; an account with none or with several needs the location named in the
+  call. Card-present receipts add `cardPresent {brand, last4, entryMode}`. Interac cards are not offered.
 - **Incremental authorization**: the execute operation `increment_authorization` is implemented. The
   core has no operation that raises an attempt's amount.
 

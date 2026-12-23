@@ -139,11 +139,12 @@ Set `COMMERCE_PUBLIC_ORIGIN` on Rust to the HTTPS origin of the Studio browser.
 MCP validates this configured origin; a proxy Host header cannot grant browser access.
 For a separate Vercel Studio, use its real public origin rather than the internal Rust host.
 
-Generated configuration proxies `/api`, `/store-api`, `/mcp`, `/ucp`,
-`/.well-known`, `/media` and `/health` to the backend and serves the SPA. It contains
-no credentials. It does not proxy `/v1`, `/graphql`, `/onx/mcp`, `/oauth/agent`, `/feeds`,
-`/app-ui`, `/channel-preview` and the server-rendered `/products` pages. Add rewrites for
-the ones you use, or call them on the backend domain. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
+The generated configuration sends every path the backend serves there, from the APIs, MCP and
+sign-in of agents to product pages, feeds and health, and everything else to the SPA. The list comes from
+the server's own routes; generate the file again after an update. Build the frontend from the
+commit the backend runs: the backend writes the product pages and the checkout page, and they load the
+scripts of the interface by the names of its build. The file contains
+no credentials. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
 and [Vite deployments](https://vercel.com/docs/frameworks/frontend/vite). Private
 API responses are marked non-cacheable. Authenticated/personalized results must
 never be shared across tenants by CDN rules. Run the HTTPS check against the

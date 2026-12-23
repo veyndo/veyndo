@@ -219,6 +219,35 @@ it("reports a revision conflict instead of overwriting", async () => {
   ).toBeTruthy();
 });
 
+it("sends the reason with the limits and with the quotas", async () => {
+  const answers = transport([
+    [/rate-limits/, limits],
+    [/quotas/, quotas],
+    [/\/api\/platform\/outbox\?/, { quarantined: [] }],
+  ]);
+  const u = userEvent.setup();
+  render(<PlatformShopControls token="fixture" shop="big-shop" />, {
+    wrapper: LocaleProvider,
+  });
+  await u.click(await screen.findByTestId("save-limits"));
+  await u.type(screen.getByLabelText(/Reason/), "launch week");
+  await u.type(screen.getByLabelText(/Type the shop ID/), "big-shop");
+  await u.click(screen.getByTestId("confirm-action"));
+  await waitFor(() =>
+    expect(
+      answers.mock.calls
+        .filter(([, init]) => init?.method === "PUT")
+        .map(([path, init]) => [
+          String(path).split("/").at(-1),
+          JSON.parse(String(init?.body)).reason,
+        ]),
+    ).toEqual([
+      ["rate-limits", "launch week"],
+      ["quotas", "launch week"],
+    ]),
+  );
+});
+
 it("states missing quality and cost sources instead of inventing them", async () => {
   transport([
     [/quality/, { configured: false, deployedCommit: null }],

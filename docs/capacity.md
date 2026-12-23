@@ -210,15 +210,16 @@ and never receive HTTP traffic.
 
 ### Separate worker role
 
-`PROCESS_ROLE=http` serves HTTP only. Background work runs in these roles; run each one at
-least once when you separate them:
+`PROCESS_ROLE=http` serves HTTP only; background work runs in six worker roles. Every
+background job belongs to exactly one of them (`src/workers/jobs.rs`), so leaving a role
+out leaves its jobs undone. Run each one at least once when you separate them:
 
 | Role | Work |
 | --- | --- |
 | `memory-worker` | Outbox delivery, search index, storefront listing, product feeds, order totals, billing periods and late obligations, expired reservations, compaction of completed carts, shop moves |
 | `app-worker` | App deliveries, app schedules and flows |
 | `payment-worker` | Payment operations and reconciliation |
-| `translation-worker` | Translation jobs, catalogue imports and bulk exports |
+| `translation-worker` | Translation jobs, catalogue imports and bulk exports, price jobs and the hourly refresh of exchange rates |
 | `media-worker` | Product image jobs |
 | `agent-worker` | Saved agent runs; the limits of the autopilot and of experiments |
 

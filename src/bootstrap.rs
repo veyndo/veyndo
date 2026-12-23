@@ -2,8 +2,8 @@
 use crate::foundation::App;
 use crate::routes::router;
 use crate::{
-    apps, currencies, demo_catalog, marketing, migrations, performance, platform, provision,
-    runtime_config, workers,
+    apps, demo_catalog, marketing, migrations, performance, platform, provision, runtime_config,
+    workers,
 };
 use crate::{capabilities, documents, events};
 use std::env;
@@ -176,15 +176,7 @@ pub(crate) async fn run() {
     let app_enabled = workers::app_enabled(&role);
     let a = bootstrap().await;
     let app_workers = workers::start(&a, &role, app_enabled);
-    if crate::project::process_includes("pricing") {
-        currencies::worker(&a);
-    }
     performance::start_invalidations();
-    if matches!(role.as_str(), "all" | "memory-worker")
-        && crate::project::process_includes("intelligence")
-    {
-        knowledge::vectors::start(a.db.clone());
-    }
     if role.ends_with("-worker") {
         veyndo_host::process::shutdown().await;
         veyndo_core::store::capacity::start_draining();

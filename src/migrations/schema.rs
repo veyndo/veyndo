@@ -437,6 +437,10 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/payments/migrations/0040-partner-shares.sql"),
     ),
     (
+        "studio/0042-import-attempts",
+        include_str!("../../components/studio/migrations/0042-import-attempts.sql"),
+    ),
+    (
         "core/0046-purchase-limits",
         include_str!("../../components/core/migrations/0046-purchase-limits.sql"),
     ),

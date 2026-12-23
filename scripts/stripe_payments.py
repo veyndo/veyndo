@@ -50,7 +50,8 @@ stripe_config = {'app': 'stripe', 'environments': {'contract-fixture': {
     'serviceToken': token, 'secretKey': 'sk_fixture_synthetic', 'publishableKey': 'pk_fixture_synthetic', 'webhookSecrets': [whsec],
     'coreUrl': core, 'publicUrl': conn + '/payments/stripe', 'apiBase': state.base, 'onboarding': 'express',
     'applicationFee': {'basisPoints': 100, 'fixedMinor': {}}, 'refundApplicationFee': True, 'cardFeatures': ['multicapture']}}}
-services = {'stripe': {'1.0.0': {'url': conn + '/payments/stripe', 'token': token, 'environment': 'contract-fixture', 'approvalOrigins': [conn]}}}
+VERSION = json.loads((ROOT / 'extensions/apps/stripe/manifest.json').read_text())['version']
+services = {'stripe': {VERSION: {'url': conn + '/payments/stripe', 'token': token, 'environment': 'contract-fixture', 'approvalOrigins': [conn]}}}
 core_env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{core_port}', 'BASE_URL': core, 'PAYMENT_SERVICES': json.dumps(services), 'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
 connector_env = {**os.environ, 'CONNECTOR_GATEWAY_TOKEN': 'fixture-gateway-' + uuid.uuid4().hex, 'CONNECTOR_SECRET_KEY': base64.urlsafe_b64encode(bytes([9]) * 32).decode(),
                  'CONNECTOR_DATABASE_URL': os.environ['DATABASE_URL'], 'CONNECTOR_PORT': str(connector_port), 'CONNECTOR_PUBLIC_URL': conn, 'STRIPE_PAYMENTS': json.dumps(stripe_config)}
@@ -204,7 +205,7 @@ def refunds(attempt, h, pi, v, ids):
     made = [r for r in state.refunds.values() if r['payment_intent'] == pi['id']]
     assert len(made) == 1 and made[0]['amount'] == 100 and made[0]['refund_application_fee'] == 'true' and made[0]['metadata']['veyndo_attempt'] == attempt
     call(f'/api/payments/{attempt}/refund', {'approve': True, 'amountMinor': v['amountMinor']}, {**ah, 'Idempotency-Key': uuid.uuid4().hex}, expected=409)
-    body = {'apiVersion': '1', 'provider': 'stripe', 'adapterVersion': '1.0.0', 'tenant': 'workshop', 'attemptId': attempt, 'orderId': v.get('orderId') or sql(f"SELECT order_id FROM payment_attempts WHERE tenant='workshop' AND id='{attempt}';"),
+    body = {'apiVersion': '1', 'provider': 'stripe', 'adapterVersion': VERSION, 'tenant': 'workshop', 'attemptId': attempt, 'orderId': v.get('orderId') or sql(f"SELECT order_id FROM payment_attempts WHERE tenant='workshop' AND id='{attempt}';"),
             'environment': 'contract-fixture', 'accountRef': ids['accountRef'], 'method': 'card', 'intent': 'capture', 'amountMinor': v['amountMinor'], 'currency': v['currency'], 'currencyScale': v['currencyScale'],
             'reference': pi['id'], 'context': {'channel': 'default'}, 'operation': 'refund', 'requestKey': 'lost-refund-' + uuid.uuid4().hex[:8], 'input': {'amountMinor': 50}}
     state.behavior['lose:/v1/refunds'] = True
@@ -361,7 +362,7 @@ def merchant_contracts(body, ids, pi):
     submitted = rpc('payments/execute', {**body, 'operation': 'dispute_evidence', 'requestKey': 'dev-' + uuid.uuid4().hex[:8], 'input': {'disputeId': d['id'], 'submit': True, 'evidence': {'productDescription': 'Notebook', 'customerCommunication': 'Synthetic mail'}}})
     assert submitted['dispute']['status'] == 'under_review' and submitted['dispute']['evidenceSubmittedAt']
     rpc('payments/execute', {**body, 'operation': 'dispute_evidence', 'requestKey': 'dev2-' + uuid.uuid4().hex[:8], 'input': {'disputeId': d['id'], 'submit': True, 'evidence': {}}}, expected=409)
-    account = {'apiVersion': '1', 'provider': 'stripe', 'adapterVersion': '1.0.0', 'tenant': 'workshop', 'channel': 'default', 'environment': 'contract-fixture', 'accountRef': ids['accountRef'], 'requestKey': uuid.uuid4().hex, 'input': {}}
+    account = {'apiVersion': '1', 'provider': 'stripe', 'adapterVersion': VERSION, 'tenant': 'workshop', 'channel': 'default', 'environment': 'contract-fixture', 'accountRef': ids['accountRef'], 'requestKey': uuid.uuid4().hex, 'input': {}}
     assert rpc('payments/account', {**account, 'operation': 'balances'})['balances'][0] == {'currency': 'EUR', 'currencyScale': 2, 'availableMinor': 120000, 'pendingMinor': 3400, 'reservedMinor': 0}
     assert rpc('payments/account', {**account, 'operation': 'payouts'})['payouts'][0]['status'] == 'paid'
     detail = rpc('payments/account', {**account, 'operation': 'payout', 'input': {'payoutId': 'po_fixture1'}})
@@ -385,10 +386,122 @@ def delegated(body, ids):
     assert spt not in sql(f"SELECT data::text FROM connector_stripe_intents WHERE tenant='workshop' AND attempt_id='{attempt}';")
     declined = 'spt_declined_' + uuid.uuid4().hex[:6]
     refused = rpc('payments/execute', {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': {**credential, 'token': declined, 'tokenDigest': 'sha256:' + hashlib.sha256(declined.encode()).hexdigest()}}})
-    assert refused['status'] == 'failed' and refused['delegatedCredential']['consumed'] is False and refused['delegatedCredential']['refusal'] == 'credential_declined'
+    refusal = lambda v: (v['status'], v['confirmed'], v['delegatedCredential']['consumed'], v['delegatedCredential']['refusal'])
+    assert refusal(refused) == ('cancelled', True, False, 'credential_declined'), refused
+    assert state.intents[refused['reference']]['status'] == 'canceled', 'nothing can charge the refused payment later'
+    # The notice about it changes nothing: asked again, the payment says the same.
+    again = rpc('payments/execute', {**create, 'attemptId': refused['attemptId'], 'operation': 'reconcile', 'requestKey': 'again-' + uuid.uuid4().hex[:8], 'input': {}})
+    assert refusal(again) == refusal(refused), again
+    before = len(state.intents)
+    for change, reason in (({'maxAmountMinor': body['amountMinor'] - 1}, 'credential_amount_exceeded'), ({'expiresAt': 1}, 'credential_expired'),
+                           ({'currency': 'USD'}, 'credential_currency_mismatch'), ({'seller': 'atelier'}, 'credential_seller_mismatch')):
+        short = {**credential, 'constraints': {**credential['constraints'], **change}}
+        v = rpc('payments/execute', {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': short}})
+        assert refusal(v) == ('cancelled', True, False, reason) and v['reference'].startswith('unissued:'), v
+    assert len(state.intents) == before, 'a credential that does not reach never gets to Stripe'
+    # The method that offers everything the account has takes the credential as well.
+    any_method = 'spt_fixture_' + uuid.uuid4().hex[:8]
+    given = {**credential, 'token': any_method, 'tokenDigest': 'sha256:' + hashlib.sha256(any_method.encode()).hexdigest()}
+    v = rpc('payments/execute', {**create, 'method': 'checkout', 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': given}})
+    assert v['status'] == 'captured' and v['delegatedCredential']['consumed'], v
     rpc('payments/execute', {**create, 'attemptId': 'agent-' + uuid.uuid4().hex[:10], 'input': {'delegatedCredential': {**credential, 'tokenDigest': 'sha256:' + '0' * 64}}}, expected=400)
     unheard_creation(create, credential)
-    print('PASS Shared Payment Tokens: confirmed once with exact echo, token never stored, declined and forged credentials refused')
+    print('PASS Shared Payment Tokens: confirmed once with exact echo, token never stored; a refused credential cancels the payment and names its reason, a forged one is invalid')
+
+
+def address():
+    return {'name': 'Fixture Buyer', 'firstName': 'Fixture', 'lastName': 'Buyer', 'street': 'Fixture Street 1', 'postalCode': '12345', 'city': 'Test', 'country': 'DE'}
+
+
+def declared(ids):
+    """What the package declares works from the shop: the bank's dispute, the account's payouts and an agent's token."""
+    _, h, attempt = purchase()
+    state_of(attempt, h, 'ready')
+    pi = stripe_intent(attempt)
+    stripe_fixture.settle(pi)
+    deliver('payment_intent.succeeded', public(pi), ids['account'])
+    state_of(attempt, h, 'captured')
+    dispute = stripe_fixture.dispute(state, pi['id'])
+    deliver('charge.dispute.created', dispute, ids['account'])
+    listed = wait(lambda: call('/api/payments/disputes?attemptId=' + attempt, h=ah)['disputes'], 'the dispute in the shop')
+    assert len(listed) == 1 and listed[0]['status'] == 'needs_response' and listed[0]['canRespond'], listed
+    where = '/api/payments/disputes/' + listed[0]['id']
+    evidence = {**call(where, h=ah)['suggestedEvidence'], 'customerCommunication': 'Synthetic mail'}
+    revision = call(where + '/evidence', {'revision': 0, 'evidence': evidence}, ah, 'PUT')['evidenceRevision']
+    call(where + '/submit', {'approve': True, 'requestKey': uuid.uuid4().hex, 'revision': revision}, ah)
+    wait(lambda: call(where, h=ah)['status'] == 'under_review', 'the submitted evidence')
+    assert dispute['status'] == 'under_review' and 'Synthetic mail' in dispute['evidence']['evidence[uncategorized_text]'], dispute
+    balances = next(a for a in call('/api/payments/balances', h=ah)['accounts'] if a['account']['provider'] == 'stripe')
+    assert balances['balances'][0]['availableMinor'] == 120000, balances
+    assert [p['id'] for p in call('/api/payments/payouts?provider=stripe&channel=default', h=ah)['payouts']] == ['po_fixture1']
+    paid = call('/api/payments/payouts/po_fixture1?provider=stripe&channel=default', h=ah)
+    assert paid['totals']['netMinor'] == 1895 and paid['transactions'][0]['orderNumber'], paid
+    print('PASS Declared for the shop: a dispute notice opens the dispute and its evidence reaches Stripe; balances, payouts and the orders behind them are read')
+
+
+def agent_order(token):
+    shop = {'x-tenant': 'workshop'}
+    s = call('/store-api/acp/checkout_sessions', {'line_items': [{'id': 'notebook', 'quantity': 1}], 'currency': 'eur',
+             'buyer': {'email': 'agent-buyer@example.test', 'first_name': 'Agent', 'last_name': 'Buyer'},
+             'fulfillment_details': {'name': 'Agent Buyer', 'address': {'name': 'Agent Buyer', 'line_one': 'Fixture Street 1', 'city': 'Berlin', 'state': 'BE', 'country': 'DE', 'postal_code': '10115'}}}, shop, expected=201)
+    done = call(f"/store-api/acp/checkout_sessions/{s['id']}/complete", {'payment_data': {'token': token, 'provider': 'stripe'}},
+                {**shop, 'Idempotency-Key': uuid.uuid4().hex, 'API-Version': '2026-04-17'})
+    order = done['order']['id']
+    ended = lambda: sql(f"SELECT state FROM payment_attempts WHERE tenant='workshop' AND order_id='{order}' AND state IN ('captured','cancelled');")
+    result = wait(ended, 'the payment of the agent')
+    return result, sql(f"SELECT state||'|'||coalesce(refusal,'') FROM agent_payments WHERE tenant='workshop' AND order_id='{order}';")
+
+
+def agent_purchase():
+    assert 'veyndo.stripe.card' in call('/.well-known/ucp', h={'x-tenant': 'workshop'})['ucp']['payment_handlers']
+    assert agent_order('spt_fixture_' + uuid.uuid4().hex[:8]) == ('captured', 'consumed|')
+    assert agent_order('spt_declined_' + uuid.uuid4().hex[:8]) == ('cancelled', 'refused|credential_declined')
+    print('PASS Agent purchase: a Shared Payment Token pays the order through Stripe, and a declined one cancels the payment with its reason')
+
+
+def at_the_till(ids):
+    """A card sale of a register: the reader is paired with its code alone and the sale is collected on it."""
+    channel = {'name': {'en-GB': 'Stripe register'}, 'kind': 'pos', 'active': True, 'locales': ['en-GB'], 'productIds': [],
+               'pos': {'country': 'DE', 'columns': 4, 'compact': False, 'receiptMessage': {}}}
+    call('/api/automation/channels/stripe_pos', {'revision': 0, 'data': channel}, ah, 'PUT')
+    start = {'operation': 'start', 'channel': 'stripe_pos', 'country': 'DE', 'requestKey': uuid.uuid4().hex, 'approve': True}
+    pending = call('/api/payment-providers/stripe/onboarding', start, ah)
+    _, head = http(pending['onboardingUrl'], expected=303, raw=True)
+    http(head['Location'])
+    ready = call('/api/payment-providers/stripe/onboarding', {**start, 'operation': 'status', 'requestKey': uuid.uuid4().hex}, ah)
+    assert ready['ready'] and 'terminal' in ready['methods'], ready
+    account = list(state.accounts)[-1]
+    activate({'stripe-terminal'})
+    assert not any(m['id'] == 'stripe-terminal' for m in call('/store-api/checkout/options', h={'x-tenant': 'workshop'})['payments'])
+    pos = lambda op, body=None, expected=200: call('/api/pos/stripe_pos/' + op, body or {}, ah, expected=expected)
+    pair = lambda: {'registrationCode': 'simulated-wpe', 'label': 'Front desk', 'requestKey': uuid.uuid4().hex}
+    for places in ([], ['tml_one', 'tml_two']):
+        state.locations[account] = places
+        pos('reader_register', pair(), expected=502)
+    state.locations[account] = ['tml_one']
+    reader = pos('reader_register', pair())
+    assert next(r for r in state.readers.values() if r['_account'] == account)['location'] == 'tml_one'
+    cart = pos('create')['cart']
+    cart = pos('replace', {'cartToken': cart['token'], 'revision': cart['revision'], 'items': [{'id': 'mug', 'quantity': 1}]})
+    cart = pos('select', {'cartToken': cart['token'], 'revision': cart['revision'], 'checkout': {**cart['checkout'], 'paymentMethodId': 'stripe-terminal', 'customerEmail': 'till@example.test', 'billingAddress': address()}})
+    order = pos('complete', {'cartToken': cart['token'], 'revision': cart['revision'], 'requestKey': uuid.uuid4().hex, 'totalMinor': cart['price']['totalMinor']})
+    attempt = order['payment']['attemptId']
+    pi = stripe_intent(attempt)
+    assert pi['payment_method_types'] == ['card_present'] and pi['_account'] == account
+    at = lambda wanted: wait(lambda: sql(f"SELECT state FROM payment_attempts WHERE tenant='workshop' AND id='{attempt}' AND state='{wanted}';"), 'the sale ' + wanted)
+    at('ready')
+    pos('terminal_collect', {'cartToken': cart['token'], 'readerId': reader['id'], 'requestKey': uuid.uuid4().hex})
+    wait(lambda: any(c['path'].endswith('/process_payment_intent') and c['params'].get('payment_intent') == pi['id'] for c in state.calls), 'the reader')
+    stripe_fixture.settle(pi)
+    deliver('terminal.reader.action_succeeded', {'object': 'terminal.reader', 'action': {'process_payment_intent': {'payment_intent': pi['id']}}}, account)
+    at('captured')
+    # The buyer left with the goods: nothing waits for a parcel once the card was charged.
+    taken = wait(lambda: sql(f"SELECT o.data->>'state' FROM orders o JOIN payment_attempts p ON p.tenant=o.tenant AND p.order_id=o.id WHERE p.tenant='workshop' AND p.id='{attempt}' AND o.data->>'state'='completed';"), 'the completed sale')
+    assert taken == 'completed'
+    pos('reader_remove', {'readerId': reader['id'], 'requestKey': uuid.uuid4().hex})
+    ended = call('/api/payment-providers/stripe/onboarding', {**start, 'operation': 'disconnect', 'requestKey': uuid.uuid4().hex}, ah)
+    assert not ended['ready'], ended
+    print('PASS Card at the till: a reader is paired with its code where the account has one location, and collects a sale that Stripe confirms')
 
 
 started = kernel_ledger.started()
@@ -422,6 +535,9 @@ try:
     unheard(ids)
     merchant_contracts(body, ids, pi)
     delegated(body, ids)
+    declared(ids)
+    agent_purchase()
+    at_the_till(ids)
     gone = call('/api/payment-providers/stripe/onboarding', {'operation': 'disconnect', 'channel': 'default', 'requestKey': uuid.uuid4().hex, 'approve': True}, ah)
     assert not gone['ready'] and not any(m['id'] == 'stripe-card' for m in call('/store-api/checkout/options', h={'x-tenant': 'workshop'})['payments'])
     pays_out(False)

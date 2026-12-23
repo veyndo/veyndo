@@ -49,10 +49,11 @@ def http(path, body=None, token=None, tenant=None, status=200):
         return json.loads(payload) if payload else None
 
 
-def cli(*args, code=0, stdin=None, env=None, cwd=None):
+def cli(*args, code=0, stdin=None, env=None, cwd=None, server=True):
     """Runs the client and checks its exit code; no stored secret may ever be printed."""
+    named = ENV if server else {k: v for k, v in ENV.items() if k != 'VEYNDO_SERVER'}
     done = subprocess.run([str(BINARY), *args], input=stdin, capture_output=True, text=True,
-                          env={**ENV, **(env or {})}, cwd=cwd or WORK, timeout=120)
+                          env={**named, **(env or {})}, cwd=cwd or WORK, timeout=120)
     for secret in SECRETS:
         assert secret not in done.stdout and secret not in done.stderr, ('secret printed by', args)
     assert done.returncode == code, (args, done.returncode, done.stdout[-2000:], done.stderr[-2000:])
@@ -76,6 +77,17 @@ assert cli_json('status')['signedIn'] is False
 cli('products', 'list', '--shop', shop, code=3)
 cli('products', code=2)
 cli('--server', 'http://example.test', 'status', code=2)
+
+# A command that talks to no server needs none; the others say that none was chosen.
+assert 'advisor' in cli('app', 'new', server=False).stdout
+cli('app', 'new', 'advisor', 'offline-app', '--id', 'offline_app', server=False)
+assert cli_json('app', 'validate', 'offline-app', '--offline', server=False) == {'valid': True, 'reviewed': False}
+assert '--check' in cli('agent', 'eval', '--repo', str(ROOT), '--', '--help', server=False).stdout
+assert cli_json('logout', server=False)['removed'] is False
+for command in (['status'], ['app', 'validate', 'offline-app', '--shop', shop], ['login', '--email', email, '--password-stdin']):
+    assert 'No server chosen' in cli(*command, code=2, server=False, stdin='unused\n').stderr, command
+# The loopback address of IPv6 is one: the client tries it instead of refusing plain HTTP.
+assert cli_json('status', '--server', 'http://[::1]:9')['reachable'] is False
 
 # Personal sign-in: the password comes from stdin and the profile file is owner-only.
 login = cli_json('login', '--email', email, '--password-stdin', stdin=password + '\n')
@@ -244,6 +256,26 @@ replies = [json.loads(line) for line in bridge]
 assert [r.get('id') for r in replies] == [1, 2, None], replies
 assert any(t['name'] == 'merchant.products' for t in replies[1]['result']['tools'])
 assert replies[2]['error']['code'] == -32700
+
+# What the shop runs, and whether its release evidence holds. Blocked evidence is said with its reasons and ends as a conflict.
+
+
+def release_status():
+    request = Request(BASE + '/api/merchant/commerce/release/status', headers={'Authorization': 'Bearer ' + key, 'x-tenant': shop})
+    try:
+        answer = urlopen(request, timeout=60)
+    except HTTPError as error:
+        answer = error
+    with answer:
+        assert answer.status in (200, 409), answer.status
+        return json.load(answer)['release'], 7 if answer.status == 409 else 0
+
+
+evidence, ends = release_status()
+assert evidence['status'] in ('Unverified', 'Verified', 'Blocked') and (evidence['status'] == 'Blocked') == (ends == 7), evidence['status']
+told = cli('model', 'release-status', code=ends)
+assert f"release={evidence['status']}" in told.stdout and all(reason in told.stderr for reason in evidence['rejectionReasons']), (told.stdout, told.stderr)
+assert cli_json('model', 'release-status', code=ends)['release']['status'] == evidence['status']
 
 # Shell completions and help.
 for shell in ('bash', 'zsh', 'fish'):

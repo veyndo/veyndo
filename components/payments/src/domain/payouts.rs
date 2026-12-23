@@ -276,6 +276,13 @@ pub struct BeneficiaryShare {
     pub provider_verified: bool,
 }
 
+impl BeneficiaryShare {
+    /// The marketplace's part of the money is the shop's own; every other role is owed to somebody else.
+    pub fn is_shops_own(&self) -> bool {
+        self.role == "platform"
+    }
+}
+
 /// Currency-scoped split of a transaction across multiple executing/beneficiary providers (C08/C09).
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

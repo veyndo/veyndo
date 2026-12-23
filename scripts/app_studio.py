@@ -2,7 +2,7 @@
 """Native App Studio exercised through real HTTP/PostgreSQL: shared IR, version isolation, data, routes, MCP and selective release."""
 from testing.app_approval import consent
 from testing.app_reviews import reviewed
-from testing import native_module_checks
+from testing import hook_waiting,native_module_checks
 import copy,json,os,pathlib,subprocess,time,urllib.request,urllib.error,uuid
 base=os.getenv('BASE_URL','http://127.0.0.1:8787');checks=[]
 def call(path,body=None,session=None,tenant=None,expected=200,method=None):
@@ -162,4 +162,6 @@ invited=call('/api/workspace/invitations',{'email':seat,'role':'viewer'},a)
 reader=call('/api/auth/accept',{'name':'Studio reader','password':'Synthetic-app-studio-2026!','invitationToken':invited['token']})
 call('/api/workspace/members/'+reader['user']['id'],{'role':'viewer','active':True,'permissions':['developer.read']},a,method='PUT');reader['workspace']=a['workspace']
 passed(native_module_checks.verify(lambda path,body=None,session=None,expected=200:call(path,body,session,expected=expected),a,reader,other))
+own=lambda s:{'x-tenant':s['workspace'],'Authorization':'Bearer '+s['token']}
+passed(hook_waiting.verify(base,own(a),own(other)))
 print(json.dumps({'passed':len(checks),'checks':checks,'paidInference':False},indent=2))

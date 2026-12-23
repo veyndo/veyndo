@@ -10,7 +10,7 @@ import {
 import { withQuery } from "../../../../../frontend/src/kit/api";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import type { ApiRequestFn } from "../../../../../frontend/src/shared/api/types";
-import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeteredAmount } from "../../../../../frontend/src/shared/i18n/meter-units-i18n";
 import { useReportText } from "./report-i18n";
 
 type Units = {
@@ -27,7 +27,7 @@ function UnitsPage({
   after?: string;
 }) {
   const t = useReportText();
-  const { number } = useLocale();
+  const metered = useMeteredAmount();
   const [further, setFurther] = useState(false);
   const page = useRead<Units>(
     request,
@@ -53,9 +53,7 @@ function UnitsPage({
     <>
       <ul>
         {elements.map(({ meterUnit, units }) => (
-          <li key={meterUnit}>
-            {number(units)} {meterUnit}
-          </li>
+          <li key={meterUnit}>{metered(units, meterUnit)}</li>
         ))}
       </ul>
       {nextCursor &&

@@ -2,6 +2,7 @@
 use super::workspace::identity;
 use crate::service::saved_views::{Person, Views};
 use serde_json::{Value, json};
+use veyndo_core::store::environments;
 use veyndo_core::{RequestContext, Result};
 
 /// The operations a view is listed, read, changed and removed with.
@@ -36,10 +37,13 @@ pub fn owns(name: &str) -> bool {
 
 /// Runs one operation for the person of the session.
 pub async fn invoke(views: &Views<'_>, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
-    let (tenant, user) = identity(&views.catalog.core, h).await?;
+    let a = &views.catalog.core;
+    let (tenant, user) = identity(a, h).await?;
+    let live = environments::parent(a, &tenant).await?;
     let person = Person {
         h,
         tenant: &tenant,
+        home: live.as_deref().unwrap_or(&tenant),
         user: &user,
     };
     views.invoke(&person, name, v).await

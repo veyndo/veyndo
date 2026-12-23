@@ -416,6 +416,18 @@ const verbs = {
     "Clarifier l’issue d’un paiement",
     "Aclarar el resultado de un pago",
   ],
+  start_experiment: [
+    "Start an experiment",
+    "Ein Experiment starten",
+    "Lancer une expérience",
+    "Iniciar un experimento",
+  ],
+  publish_experiment: [
+    "Publish what an experiment proved",
+    "Das Ergebnis eines Experiments veröffentlichen",
+    "Publier le résultat d’une expérience",
+    "Publicar el resultado de un experimento",
+  ],
   discover_offers: [
     "See offers",
     "Angebote ansehen",

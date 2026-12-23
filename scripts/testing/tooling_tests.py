@@ -344,6 +344,84 @@ class BuildProjectServerFlags(unittest.TestCase):
             self.assertNotIn('b2b', features)
 
 
+class DerivedLists(unittest.TestCase):
+    """A list of what the server or the connector offers is read from its source and never kept a second time."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+    def test_a_static_host_sends_every_path_of_the_server_to_it(self):
+        import prepare_vercel
+        origin = 'https://commerce.example.test'
+        config = prepare_vercel.configuration(origin)
+
+        def destination(path):
+            for rule in config['rewrites']:
+                source = rule['source']
+                below = source.removesuffix('/:path*')
+                if path == source or source != below and path.startswith(below + '/'):
+                    return rule['destination'].split('/:path*')[0]
+            return None
+
+        for path in ('/v1/storefront/products', '/v1/openapi.json', '/graphql', '/onx/mcp', '/oauth/agent/token', '/feeds/shop/id/token',
+                     '/app-ui/mcp-view', '/channel-preview/end', '/products/mug', '/products/mug/blue-mug', '/api', '/store-api/product',
+                     '/mcp', '/ucp/checkout-sessions', '/.well-known/oauth-protected-resource/mcp', '/media/mug-front.svg', '/health'):
+            with self.subTest(path=path):
+                self.assertEqual(destination(path), origin + '/' + path.split('/')[1])
+        for path in ('/', '/studio', '/apiary', '/collection/mugs'):
+            with self.subTest(path=path):
+                self.assertEqual(destination(path), '/index.html')
+        for path in prepare_vercel.served():
+            with self.subTest(path=path):
+                self.assertTrue(destination(path).startswith(origin))
+
+    def test_the_local_service_map_names_every_app_the_connector_hosts(self):
+        import connectors
+        apps = connectors.hosted()
+        self.assertEqual(len(apps), len(set(apps)))
+        self.assertTrue({'email', 'webhooks', 'slack'} <= set(apps))
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory)
+            with patch.object(connectors, 'RUNTIME', run), patch.object(connectors, 'STATE', run / 'connector-env.json'):
+                connectors.configuration()
+            written = json.loads((run / 'connector-services.json').read_text())
+        self.assertEqual(set(written), set(apps))
+        self.assertTrue(all(row['url'].endswith('/' + app) and row['token'] for app, row in written.items()))
+
+
+def loose_claims(sql):
+    """Row-locking selections with a limit that stand beside the changed table. The planner may run such a selection once per
+    row it compares, and each run locks rows of its own."""
+    import re
+    return re.findall(r'\b(?:FROM|USING|JOIN|,)\s*\(\s*SELECT\b(?:(?!\bSELECT\b)[^;"])*?\bLIMIT\b(?:(?!\bSELECT\b)[^;"])*?\bFOR\s+(?:NO\s+KEY\s+)?UPDATE\b', sql, re.S | re.I)
+
+
+class QueueClaims(unittest.TestCase):
+    def test_a_claim_locks_only_the_jobs_it_returns(self):
+        loose = 'UPDATE q SET s=1 FROM (SELECT id FROM q WHERE s=0 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) n WHERE q.id=n.id'
+        kept = 'WITH n AS MATERIALIZED (SELECT id FROM q WHERE s=0 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE q SET s=1 FROM n WHERE q.id=n.id'
+        self.assertEqual(len(loose_claims(loose)), 1)
+        self.assertEqual(len(loose_claims(loose.replace('UPDATE q SET s=1 FROM', 'DELETE FROM q USING'))), 1)
+        self.assertEqual(loose_claims(kept), [])
+        root = Path(__file__).resolve().parents[2]
+        files = [p for folder in ('src', 'components', 'crates', 'extensions') for kind in ('*.rs', '*.sql')
+                 for p in (root / folder).rglob(kind) if not {'node_modules', 'target'} & set(p.parts)]
+        self.assertGreater(len(files), 1000)
+        found = [str(p.relative_to(root)) for p in files if loose_claims(p.read_text())]
+        self.assertEqual(found, [], 'Write the selection as WITH next AS MATERIALIZED (...)')
+
+
+class WorkerRoles(unittest.TestCase):
+    def test_no_background_job_decides_by_itself_which_role_runs_it(self):
+        root = Path(__file__).resolve().parents[2]
+        readers = [str(p.relative_to(root)) for folder in ('src', 'components', 'crates') for p in (root / folder).rglob('*.rs')
+                   if '"PROCESS_ROLE"' in p.read_text()]
+        # The start of the process reads its role; an empty project asks whether one was set and then refuses to start.
+        self.assertEqual(sorted(readers), ['crates/host/src/process.rs', 'src/bootstrap.rs'],
+                         'src/workers/jobs.rs names the role of every background job')
+
+
 class DatabaseClient(unittest.TestCase):
     def test_a_url_of_another_server_never_reaches_the_test_container(self):
         from database import client

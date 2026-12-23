@@ -339,6 +339,8 @@ pub trait IntakeHost: Send + Sync {
 pub const START_EXPERIMENT: &str = "start_experiment";
 /// The kernel verb that publishes a proved layout of a goal.
 pub const PUBLISH_EXPERIMENT: &str = "publish_experiment";
+/// The verbs of an experiment. The kernel does not run them itself, but a mandate names them and counts their amount.
+pub const EXPERIMENT_VERBS: [&str; 2] = [START_EXPERIMENT, PUBLISH_EXPERIMENT];
 
 /// The budget a new goal gets: a mandate of the goal's own principal, limited by the mandate of the person who gives it.
 pub struct BudgetTerms<'a> {

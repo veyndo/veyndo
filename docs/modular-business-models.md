@@ -467,7 +467,7 @@ veyndo model discover entitlement
 # Compile and publish a definition from a file
 veyndo model compile ./my-combined-model.json
 
-# What the server knows about its own release checks
+# Show what the shop runs and whether the release evidence is verified, unverified or blocked
 veyndo model release-status
 ```
 

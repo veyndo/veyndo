@@ -24,7 +24,7 @@ pub struct SplitRecord {
     pub place: i64,
 }
 
-/// What waits to be paid out in one currency.
+/// What waits to be paid out to others in one currency.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DuePayouts {
@@ -77,7 +77,7 @@ pub async fn splits(
     }))
 }
 
-/// What waits to be paid out per currency, less what refunds took back.
+/// What waits to be paid out to others per currency, less what refunds took back; the shop's own share is not owed.
 pub async fn due(
     conn: &mut PgConnection,
     tenant: &str,
@@ -90,7 +90,7 @@ pub async fn due(
             .into_iter()
             .map(|row| (row.currency.clone(), row))
             .collect();
-    // Where some partners were paid before a refund, only the exact parts of the refund tell what the others get.
+    // Where a refund is borne by more than those who still wait, only its exact parts tell what they get.
     let partly = sqlx::query_file!("src/store/split_list/due_partly.sql", tenant, models)
         .fetch_all(conn)
         .await?;
@@ -113,7 +113,7 @@ pub async fn due(
                 amount_minor: 0,
             });
         for (share, back) in split.shares.iter().zip(refunded) {
-            if share.share_minor > 0 && !paid.contains(&share.party_id) {
+            if share.share_minor > 0 && !share.is_shops_own() && !paid.contains(&share.party_id) {
                 sum.shares += 1;
                 sum.amount_minor += share.share_minor - back;
             }

@@ -1,4 +1,5 @@
 //! Reorder proposals: a signed offer from the supplier shop's public checkout on this installation, checked against the ceiling; approval hands over to that checkout and orders nothing.
+//! Everything at the supplier runs in the supplier's own database scope, as a visitor of its open storefront; the link and the ceiling stay in the scope of the buying shop.
 use crate::service::signed_offer;
 use crate::store::product_reads::stock as product_stock;
 use crate::types::events::ReorderApproved;
@@ -7,17 +8,25 @@ use axum::extract::State as Shared;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::future::Future;
 use veyndo_checkout::http::handoff;
 use veyndo_checkout::store::cart_create::new_cart_context;
 use veyndo_core::document::{lenient, lenient_list, merge, view};
-use veyndo_core::shop_scope::header;
-use veyndo_core::{RequestContext, Result, State, bad, conflict, uid};
+use veyndo_core::shop_scope::{channel, header};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, uid};
 use veyndo_identity::{merchant, permit};
 use veyndo_inventory::domain::{reorder, supply};
+use veyndo_marketing::service::channel_access;
 use veyndo_pricing::types::currency::scale;
+use veyndo_runtime::tenant_scope::{Scope, scoped};
 use veyndo_shop::ports::Carts;
+use veyndo_shop::service::availability;
 use veyndo_shop::service::read_cache::settings;
+use veyndo_shop::store::access_snapshot;
 use veyndo_shop::types::cart::Item;
+
+/// The storefront request a visitor fills a basket with.
+const BASKET: (&str, &str) = ("/store-api/checkout/cart", "POST");
 
 /// A guest at the supplier shop, exactly as any visitor: no merchant authority crosses the shop boundary.
 fn guest(shop: &str, token: Option<&str>) -> Result<RequestContext> {
@@ -35,11 +44,48 @@ fn guest(shop: &str, token: Option<&str>) -> Result<RequestContext> {
     Ok(h)
 }
 
-/// A fresh guest cart at the supplier holding the reorder quantity, and its signed offer.
+/// Lets a visitor into the supplier's storefront by the rules of its front door: no private sandbox, an open shop and a
+/// public sales channel.
+async fn admitted(a: &State, shop: &str) -> Result<()> {
+    let mut visitor = guest(shop, None)?;
+    let access = access_snapshot::load(a, None, shop, channel(&visitor)).await?;
+    if access.parent.is_some() {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Merchant login required".into(),
+        ));
+    }
+    visitor.access = Some(access);
+    let (path, method) = BASKET;
+    availability::admit(a, &visitor, path, method).await?;
+    channel_access::admit(a, &visitor, path, method, None).await?;
+    Ok(())
+}
+
+/// Runs a visit at the supplier in the supplier's scope, so it reads and writes what a visitor there does and nothing
+/// of the buying shop.
+async fn at_supplier<T>(
+    a: &State,
+    shop: &str,
+    visit: impl Future<Output = Result<T>>,
+) -> Result<T> {
+    scoped(Scope::Tenant(shop.into()), async {
+        admitted(a, shop).await?;
+        visit.await
+    })
+    .await
+}
+
+/// The signed offer of the supplier for one link; a shop never buys from itself.
 async fn offer(a: &State, carts: &dyn Carts, buyer: &str, link: &supply::Link) -> Result<Value> {
     if link.supplier_shop == buyer {
         return Err(bad("A shop cannot be its own supplier"));
     }
+    at_supplier(a, &link.supplier_shop, quoted(a, carts, link)).await
+}
+
+/// A fresh guest cart at the supplier holding the reorder quantity, and its signed offer.
+async fn quoted(a: &State, carts: &dyn Carts, link: &supply::Link) -> Result<Value> {
     let visitor = guest(&link.supplier_shop, None)?;
     let cart = new_cart_context(a, &visitor, &format!("supply-{}", uid()), "mcp").await?;
     let holder = guest(&link.supplier_shop, Some(&cart.token))?;
@@ -170,10 +216,11 @@ pub async fn approve(a: &State, carts: &dyn Carts, h: &RequestContext, v: &Value
         .max_order_minor
         .ok_or(conflict("Set a ceiling per reorder before approving one"))?;
     let holder = guest(&link.supplier_shop, Some(token))?;
-    let checked = signed_offer::verify(
-        carts,
-        &holder,
-        &json!({"payloadBase64":encoded,"signature":signature}),
+    let shown = json!({"payloadBase64":encoded,"signature":signature});
+    let checked = at_supplier(
+        a,
+        &link.supplier_shop,
+        signed_offer::verify(carts, &holder, &shown),
     )
     .await?;
     if view::<Verification>(&checked).honoured != true {
@@ -192,10 +239,11 @@ pub async fn approve(a: &State, carts: &dyn Carts, h: &RequestContext, v: &Value
         &settings.currencies.pricing_currency,
         ceiling,
     )?;
-    let handoff = handoff::issue(
-        Shared(a.clone()),
-        holder,
-        Json(json!({"revision":view::<OfferPayload>(&signed).cart_revision})),
+    let ask = json!({"revision":view::<OfferPayload>(&signed).cart_revision});
+    let handoff = at_supplier(
+        a,
+        &link.supplier_shop,
+        handoff::issue(Shared(a.clone()), holder, Json(ask)),
     )
     .await?
     .0;

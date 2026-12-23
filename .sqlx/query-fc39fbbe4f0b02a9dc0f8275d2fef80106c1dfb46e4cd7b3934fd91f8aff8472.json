@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE public.developer_jobs job\n        SET state = 'running', lease_owner = $1, lease_until = now() + interval '15 minutes',\n            attempts = job.attempts + 1, updated_at = now()\n        FROM (\n            SELECT tenant, id\n            FROM public.developer_jobs\n            WHERE (state = 'queued' OR (state = 'running' AND lease_until <= now()))\n              AND ($2::text IS NULL OR tenant = $2)\n            ORDER BY created_at, id\n            LIMIT 1\n            FOR UPDATE SKIP LOCKED\n        ) next\n        WHERE job.tenant = next.tenant AND job.id = next.id\n        RETURNING job.tenant, job.id, job.kind, job.subject, job.request, job.state, job.attempts,\n                  job.lease_owner, job.result, job.error, job.runner_id, job.created_by\n        ",
+  "query": "\n        WITH next AS MATERIALIZED (\n            SELECT tenant, id\n            FROM public.developer_jobs\n            WHERE (state = 'queued' OR (state = 'running' AND lease_until <= now()))\n              AND ($2::text IS NULL OR tenant = $2)\n            ORDER BY created_at, id\n            LIMIT 1\n            FOR UPDATE SKIP LOCKED\n        )\n        UPDATE public.developer_jobs job\n        SET state = 'running', lease_owner = $1, lease_until = now() + interval '15 minutes',\n            attempts = job.attempts + 1, updated_at = now()\n        FROM next\n        WHERE job.tenant = next.tenant AND job.id = next.id\n        RETURNING job.tenant, job.id, job.kind, job.subject, job.request, job.state, job.attempts,\n                  job.lease_owner, job.result, job.error, job.runner_id, job.created_by\n        ",
   "describe": {
     "columns": [
       {
@@ -157,5 +157,5 @@
       false
     ]
   },
-  "hash": "c1b0bd6590a2a5778855a83ce2177c30cc69391e4c09a42a9faf813379266441"
+  "hash": "fc39fbbe4f0b02a9dc0f8275d2fef80106c1dfb46e4cd7b3934fd91f8aff8472"
 }

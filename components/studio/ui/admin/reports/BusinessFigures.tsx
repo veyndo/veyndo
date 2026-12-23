@@ -12,6 +12,7 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import type { ApiRequestFn } from "../../../../../frontend/src/shared/api/types";
 import type { GridCriteria } from "../../../../../frontend/src/shared/grid/types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeteredAmount } from "../../../../../frontend/src/shared/i18n/meter-units-i18n";
 import type { RecordKind } from "../../../../orders/ui/admin/modular/record-lists";
 import { openRecords } from "../../../../orders/ui/admin/modular/record-view";
 import OpenUnits from "./OpenUnits";
@@ -109,6 +110,7 @@ export default function BusinessFigures({
 }) {
   const t = useReportText();
   const { locale, number, date } = useLocale();
+  const metered = useMeteredAmount();
   const selectTab = useContext(StudioContext)?.selectTab;
   const [allUnits, setAllUnits] = useState(false);
   const read = useRead<BusinessFigureData>(
@@ -178,9 +180,7 @@ export default function BusinessFigures({
             value={
               openUsage.units.length
                 ? openUsage.units
-                    .map(
-                      ({ meterUnit, units }) => `${number(units)} ${meterUnit}`,
-                    )
+                    .map(({ meterUnit, units }) => metered(units, meterUnit))
                     .join(" · ")
                 : number(0)
             }

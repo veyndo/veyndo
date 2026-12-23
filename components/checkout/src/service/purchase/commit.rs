@@ -413,6 +413,13 @@ pub(super) async fn run<P: Purchase>(
         total_minor: minor,
     };
     veyndo_core::events::emit(&mut *tx, &c.tenant, &placed).await?;
+    if h.pos.is_some() {
+        // The buyer stands at the till: what is paid leaves with them.
+        let taken =
+            veyndo_orders::service::transitions::taken_along(&mut tx, h, (&c.tenant, &id)).await?;
+        order = taken.unwrap_or(order);
+        c.data.order = Some(order.clone());
+    }
     port.fence(&mut tx).await?;
     take_stock(&mut tx, h, &c, &priced, &id).await?;
     tx.commit().await?;

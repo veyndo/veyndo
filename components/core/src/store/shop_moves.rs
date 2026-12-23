@@ -120,10 +120,10 @@ pub async fn all(conn: &mut PgConnection) -> Result<Vec<Move>> {
 pub async fn claim(conn: &mut PgConnection, lease: Uuid, seconds: f64) -> Result<Option<Move>> {
     Ok(sqlx::query_as!(
         Move,
-        r#"UPDATE shop_moves m SET lease=$1,lease_until=clock_timestamp()+make_interval(secs=>$2),updated_at=now()
-           FROM (SELECT tenant,id,direction FROM shop_moves WHERE state IN ('freezing','packing','checking','confirmed','deleting')
+        r#"WITH due AS MATERIALIZED (SELECT tenant,id,direction FROM shop_moves WHERE state IN ('freezing','packing','checking','confirmed','deleting')
              AND available_at<=now() AND (state<>'confirmed' OR delete_after<=now()) AND (lease_until IS NULL OR lease_until<now())
-             ORDER BY available_at,tenant,id LIMIT 1 FOR UPDATE SKIP LOCKED) due
+             ORDER BY available_at,tenant,id LIMIT 1 FOR UPDATE SKIP LOCKED)
+           UPDATE shop_moves m SET lease=$1,lease_until=clock_timestamp()+make_interval(secs=>$2),updated_at=now() FROM due
            WHERE m.tenant=due.tenant AND m.id=due.id AND m.direction=due.direction
            RETURNING m.tenant,m.id,m.direction,m.state,m.target_key,m.digest,m.size,m.fence,m.status_before,m.owner_account,m.retention_days,m.report,m.error,m.created_by,
            m.created_at::text AS "created_at!",m.confirmed_at::text,m.opened_at::text,m.delete_after::text,m.deleted_at::text,m.attempts"#,

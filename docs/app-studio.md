@@ -219,7 +219,9 @@ export GLASS_QA_SIGNING_KEY="<the same random value as on the server>"
 python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 2
 ```
 
-Without one of them a build ends after 30 seconds and says what to start.
+The runner does one piece of work at a time. A build waits in the queue as long as a runner works on
+something else, of this shop or another one. When no runner held any work for 30 seconds, the build ends and
+says what to start; the program stays in the queue. Once a runner took the program it has two minutes.
 
 ## Five reviews before a release
 

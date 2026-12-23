@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE shop_moves m SET lease=$1,lease_until=clock_timestamp()+make_interval(secs=>$2),updated_at=now()\n           FROM (SELECT tenant,id,direction FROM shop_moves WHERE state IN ('freezing','packing','checking','confirmed','deleting')\n             AND available_at<=now() AND (state<>'confirmed' OR delete_after<=now()) AND (lease_until IS NULL OR lease_until<now())\n             ORDER BY available_at,tenant,id LIMIT 1 FOR UPDATE SKIP LOCKED) due\n           WHERE m.tenant=due.tenant AND m.id=due.id AND m.direction=due.direction\n           RETURNING m.tenant,m.id,m.direction,m.state,m.target_key,m.digest,m.size,m.fence,m.status_before,m.owner_account,m.retention_days,m.report,m.error,m.created_by,\n           m.created_at::text AS \"created_at!\",m.confirmed_at::text,m.opened_at::text,m.delete_after::text,m.deleted_at::text,m.attempts",
+  "query": "WITH due AS MATERIALIZED (SELECT tenant,id,direction FROM shop_moves WHERE state IN ('freezing','packing','checking','confirmed','deleting')\n             AND available_at<=now() AND (state<>'confirmed' OR delete_after<=now()) AND (lease_until IS NULL OR lease_until<now())\n             ORDER BY available_at,tenant,id LIMIT 1 FOR UPDATE SKIP LOCKED)\n           UPDATE shop_moves m SET lease=$1,lease_until=clock_timestamp()+make_interval(secs=>$2),updated_at=now() FROM due\n           WHERE m.tenant=due.tenant AND m.id=due.id AND m.direction=due.direction\n           RETURNING m.tenant,m.id,m.direction,m.state,m.target_key,m.digest,m.size,m.fence,m.status_before,m.owner_account,m.retention_days,m.report,m.error,m.created_by,\n           m.created_at::text AS \"created_at!\",m.confirmed_at::text,m.opened_at::text,m.delete_after::text,m.deleted_at::text,m.attempts",
   "describe": {
     "columns": [
       {
@@ -228,5 +228,5 @@
       false
     ]
   },
-  "hash": "09027b13effea7a9788711b8240f2a7dd3682de7a13da6aabac92d5e27874a31"
+  "hash": "1abe4fb8c716b1c9970045ba0f1e65d62b1a55b7dc7deac643b70652cd57510b"
 }

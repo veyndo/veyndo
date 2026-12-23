@@ -94,7 +94,7 @@ enum Command {
     /// Ring-0 Economic Instruction Set (EIS v1) verbs, ActionSpace, and Wasm evaluator discovery
     #[command(subcommand)]
     Eis(eis::EisCommand),
-    /// Portable secret-free & PII-free handover bundle export and import across instances
+    /// Export and import signed handover bundles across instances
     #[command(subcommand)]
     Handover(eis::HandoverCommand),
     /// Move a running shop to another installation with everything it owes

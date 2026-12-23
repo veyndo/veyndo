@@ -68,7 +68,9 @@ describe("BusinessFigures", () => {
     expect(returns).toHaveTextContent("1 overdue.");
     expect(returns).toHaveTextContent("30 with customers in total.");
     const usage = await figure("Usage not billed yet");
-    expect(usage).toHaveTextContent("1,500 kWh · 12 call");
+    expect(usage).toHaveTextContent("1,500 kWh · 12 calls");
+    // A number never loses its unit at the end of a line.
+    expect(usage.textContent).toContain("1,500\u00a0kWh · 12\u00a0calls");
     expect(usage).toHaveTextContent(
       "4 more belong to models that are no longer active.",
     );

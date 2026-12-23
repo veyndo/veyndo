@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_identity::service::people::people;
+use veyndo_intelligence::ports::EXPERIMENT_VERBS;
 use veyndo_kernel::eis::{MONEY_VERBS, all_eis_verbs};
 use veyndo_kernel::principal::{Mandate, Principal};
 use veyndo_kernel::store::{MandateSaving, MandateStanding, MandateUse, PgKernelStore};
@@ -103,6 +104,18 @@ struct Permittable {
     binds_money: bool,
 }
 
+/// Every action a mandate can name: the verbs of the kernel and the steps of an experiment, which spend a goal's budget.
+fn permittable() -> impl Iterator<Item = Permittable> {
+    let kernel = all_eis_verbs().into_iter().map(|verb| Permittable {
+        verb: verb.verb,
+        binds_money: MONEY_VERBS.contains(&verb.verb),
+    });
+    kernel.chain(EXPERIMENT_VERBS.map(|verb| Permittable {
+        verb,
+        binds_money: true,
+    }))
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MandatePage {
@@ -147,7 +160,7 @@ struct Terms {
 
 impl Terms {
     fn check(&self) -> Result<()> {
-        let known: BTreeSet<&str> = all_eis_verbs().iter().map(|verb| verb.verb).collect();
+        let known: BTreeSet<&str> = permittable().map(|action| action.verb).collect();
         if self.allowed_actions.is_empty() {
             return Err(bad("A mandate permits at least one action"));
         }
@@ -208,13 +221,7 @@ async fn list_http(
         elements: elements.into_iter().map(|one| team.admit(one)).collect(),
         next_cursor,
         holders: team.holders,
-        actions: all_eis_verbs()
-            .iter()
-            .map(|verb| Permittable {
-                verb: verb.verb,
-                binds_money: MONEY_VERBS.contains(&verb.verb),
-            })
-            .collect(),
+        actions: permittable().collect(),
         you: you.into(),
     }))
 }

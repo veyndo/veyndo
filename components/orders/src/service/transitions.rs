@@ -1,10 +1,14 @@
 //! The one way an order, its payment or a delivery changes state: the accepted lifecycle and the business guards decide, and the kernel agreement records it in the same transaction.
-use crate::domain::open_obligations::{is_unfinished, refusal};
+use crate::domain::open_obligations::{COMPLETED, is_unfinished, refusal};
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
 use crate::domain::order_patches::{Revised, Stated, strip_cart_token};
-use crate::domain::order_transitions::{cancellation_blocker, delivery, payment, refund};
-use crate::domain::order_workflow::{admitted_edge, finishes, guard, settles_payment};
+use crate::domain::order_transitions::{
+    cancellation_blocker, delivery, payment, refund, take_along,
+};
+use crate::domain::order_workflow::{
+    admitted_edge, finishes, guard, open_way, settles_payment, terminal,
+};
 use crate::domain::returns::{at_home, receive};
 use crate::domain::shown_facts::shown;
 use crate::ports::kernel;
@@ -199,6 +203,62 @@ pub(crate) async fn cancel_withdrawn(
     let revision = view::<OrderControl>(order).revision;
     let body = json!({"kind":"order","state":"cancelled","revision":revision});
     change(tx, h, (t, id), &body, None, Ending::Withdrawn).await
+}
+
+/// Hands the goods of a paid register sale to the buyer, who stands at the till, and completes the order when it then
+/// owes nothing any more and its lifecycle leads there without a rule of an app. The changed order, or `None` when nothing
+/// changed: the order is no register sale, is not paid, waits for a risk review or was handed over before.
+pub async fn taken_along(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (t, id): (&str, &str),
+) -> Result<Option<Value>> {
+    let Some(from) = order_mutation::lock_data(&mut *tx, t, id).await? else {
+        return Ok(None);
+    };
+    let (machine, revision) = machine_conn(&mut *tx, t).await?;
+    let (machine, _) = accepted_machine(&from, machine, revision)?;
+    let before: OrderControl = view(&from);
+    let state = before.state.as_str().unwrap_or("placed").to_owned();
+    let mut o = from.clone();
+    if terminal(&machine, &state) || !take_along(&mut o)? {
+        return Ok(None);
+    }
+    let revision = before.revision.as_i64().unwrap_or(1) + 1;
+    kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
+    lifecycle::taken_along(&mut *tx, t, id, &o, revision).await?;
+    merge(&mut o, Revised { revision })?;
+    order_fields(&mut o);
+    let mut event_order = o.clone();
+    strip_cart_token(&mut event_order)?;
+    let audit = order_mutation::Audit {
+        kind: "transition",
+        data: json!({"kind":"delivery","state":"delivered","revision":revision,"takenAlong":true}),
+        event_kind: "delivery.state_changed",
+        event: StateChanged {
+            order_id: id,
+            kind: "delivery",
+            from: Some("open"),
+            state: "delivered",
+            revision,
+            request_key: None,
+            order: event_order,
+        },
+    };
+    order_mutation::persist(&mut *tx, t, h, &mut o, audit).await?;
+    let ready = guard(&o, &machine, "order", COMPLETED).is_none()
+        && lifecycle::open_obligations(&mut *tx, t, id)
+            .await?
+            .is_empty();
+    let way = open_way(&machine, &state, COMPLETED).filter(|_| ready);
+    for edge in way.unwrap_or_default() {
+        let revision = view::<OrderControl>(&o).revision;
+        let step = json!({"kind":"order","state":edge.to,"action":edge.id,"revision":revision});
+        o = change(tx, h, (t, id), &step, None, Ending::Asked)
+            .await?
+            .order;
+    }
+    Ok(Some(o))
 }
 
 async fn change(

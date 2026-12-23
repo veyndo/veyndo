@@ -471,6 +471,9 @@ def verify_editor(shop):
     assert people[shop.id["chief"]] == "Mandate Chief" and people["operator"] is None and seen["you"] == shop.id["editor"], seen["holders"]
     assert "@example.test" not in json.dumps(seen), "the list names people and no address"
     assert {a["verb"] for a in seen["actions"]} >= {"commit_agreement", "close_billing_period", "approve_mandate_action"}, seen["actions"]
+    # The two steps of an experiment, which spend a goal's budget, can be named like every action on a record.
+    experiments = ["publish_experiment", "start_experiment"]
+    assert [a for a in seen["actions"] if a["verb"] in experiments] == [{"verb": verb, "bindsMoney": True} for verb in ["start_experiment", "publish_experiment"]], seen["actions"]
     check("M26 only settings.write opens the mandates; the people are named without their address")
 
     # The newcomer has no principal yet; the editor names them by the shop's member id.
@@ -508,6 +511,8 @@ def verify_editor(shop):
                   {"budgetCeilingMinor": 5, "budgetUnit": "euro"}, {"delegatedFrom": "m-none"}, {"delegatedFrom": "m-new"}, {"spentMinor": 0}):
         req(f"{MANDATES}/m-new", {"revision": revision + 1, "principalId": shop.id["newcomer"], "allowedActions": ["*"], "active": True, **wrong}, headers=editor, method="PUT", expected=(400, 422))
     save(editor, "m-lost", "nobody", 0, 400)
+    tried = save(editor, "m-tried", "newcomer", 0, allowedActions=experiments)
+    assert tried["allowedActions"] == experiments, tried
     check("M29 a change names the revision it was made from, and terms the kernel cannot hold are refused")
 
     # The editor's own mandate comes from somebody else and rests on another person's.

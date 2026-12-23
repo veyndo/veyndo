@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Start the local connector apps with private generated keys; preserve all existing app services."""
 
-import json, os, pathlib, signal, subprocess, sys, time, urllib.request, urllib.error
+import json, os, pathlib, re, signal, subprocess, sys, time, urllib.request, urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / ".run"
@@ -9,6 +9,15 @@ STATE = RUNTIME / "connector-env.json"
 PID = RUNTIME / "connector.pid"
 SERVER = ROOT / "target/debug/connectors"
 
+HOSTED = ROOT / "extensions/services/connectors/src/lib.rs"
+
+
+def hosted():
+    """The apps the connector hosts, from its own list."""
+    listed = re.search(r"pub const APPS: \[&str; (\d+)\] = \[(.*?)\];", HOSTED.read_text(), re.S)
+    apps = re.findall(r'"(\w+)"', listed[2])
+    assert len(apps) == int(listed[1]), "The connector's list of apps cannot be read"
+    return apps
 
 
 def configuration():
@@ -31,7 +40,7 @@ def configuration():
             "url": values["CONNECTOR_PUBLIC_URL"] + "/" + a,
             "token": values["CONNECTOR_GATEWAY_TOKEN"],
         }
-        for a in ["gmail", "google_analytics", "slack", "email", "vercel", "klaviyo", "hubspot", "contentful", "algolia", "google_merchant", "meta_catalog", "openai_feed"]
+        for a in hosted()
     }
     path = RUNTIME / "connector-services.json"
     existing = json.loads(path.read_text()) if path.exists() else {}
