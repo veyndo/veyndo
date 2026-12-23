@@ -713,7 +713,7 @@ await check("page-buttons", {}, async (page) => {
 for (const title of ["Product launch", "Our story", "Lookbook"])
   await check(
     `designer-heights-${title.split(" ").at(-1).toLowerCase()}`,
-    {},
+    { motion: "no-preference" },
     async (page, picture) => {
       const { canvas } = await designer(page, title);
       const frame = page.locator(".designer-canvas iframe");
@@ -838,9 +838,7 @@ await check("designer-versions", {}, async (page) => {
     .last()
     .click();
   const before = panel
-    .locator(".designer-history article")
-    .last()
-    .locator(".designer-version-compare figure")
+    .locator(".designer-version-compare:visible figure")
     .first();
   await before.scrollIntoViewIfNeeded();
   const inner = (await before.locator("iframe").count())
