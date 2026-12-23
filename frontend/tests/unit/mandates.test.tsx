@@ -54,6 +54,8 @@ const list = (elements: Mandate[], more: object = {}): MandateList => ({
     { verb: "request_quote", bindsMoney: false },
     { verb: "commit_agreement", bindsMoney: true },
     { verb: "approve_mandate_action", bindsMoney: false },
+    { verb: "start_experiment", bindsMoney: true },
+    { verb: "publish_experiment", bindsMoney: true },
   ],
   you: "u-me",
   ...more,
@@ -295,6 +297,30 @@ describe("the form", () => {
       allowedActions: ["commit_agreement"],
       budgetCeilingMinor: null,
       delegatedFrom: "m-lena",
+    });
+  });
+
+  it("names the steps of an experiment without giving everything", async () => {
+    const { saved } = open(list([mandate()]), "m-lena");
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const money = screen
+      .getByRole("checkbox", { name: "Make a quote binding" })
+      .closest("fieldset")!;
+    for (const name of [
+      "Start an experiment",
+      "Publish what an experiment proved",
+    ])
+      fireEvent.click(within(money).getByRole("checkbox", { name }));
+    fireEvent.click(screen.getByRole("button", { name: "Check the change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0][1]).toMatchObject({
+      allowedActions: [
+        "commit_agreement",
+        "request_quote",
+        "start_experiment",
+        "publish_experiment",
+      ],
     });
   });
 

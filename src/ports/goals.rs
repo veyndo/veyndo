@@ -3,17 +3,13 @@ use crate::{eis_access, modular_commerce};
 use veyndo_core::{PortFuture, RequestContext, State};
 use veyndo_intelligence::domain::experiment_outcome::RefusalReason;
 use veyndo_intelligence::ports::{
-    Admission, BudgetState, BudgetTerms, GoalBudgets, OpenStep, PUBLISH_EXPERIMENT,
-    START_EXPERIMENT, StepTerms,
+    Admission, BudgetState, BudgetTerms, EXPERIMENT_VERBS, GoalBudgets, OpenStep, StepTerms,
 };
 use veyndo_kernel::principal::{Mandate, Principal};
 use veyndo_kernel::store::{Binding, BoundAction, PgKernelStore};
 use veyndo_kernel::traits::KernelError;
 
 pub(super) struct Goals;
-
-/// What the mandate of a goal permits, and nothing else.
-const VERBS: [&str; 2] = [START_EXPERIMENT, PUBLISH_EXPERIMENT];
 
 /// The principal and the mandate of a goal carry the same reference; neither names a person or the goal's words.
 fn reference(goal: &str) -> String {
@@ -87,7 +83,9 @@ impl GoalBudgets for Goals {
             let permits = |m: &Mandate| {
                 m.active
                     && (m.allowed_actions.contains("*")
-                        || VERBS.iter().all(|verb| m.allowed_actions.contains(*verb)))
+                        || EXPERIMENT_VERBS
+                            .iter()
+                            .all(|verb| m.allowed_actions.contains(*verb)))
             };
             let origin = match held.iter().find(|m| permits(m)) {
                 Some(mandate) => Some(mandate.id.clone()),
@@ -116,7 +114,8 @@ impl GoalBudgets for Goals {
                     id: id.clone(),
                     principal_id: id.clone(),
                     role: "goal".into(),
-                    allowed_actions: VERBS.iter().map(|verb| (*verb).to_owned()).collect(),
+                    // What the mandate of a goal permits, and nothing else.
+                    allowed_actions: EXPERIMENT_VERBS.map(str::to_owned).into(),
                     delegated_from: origin,
                     approval_threshold_minor: None,
                     budget_ceiling_minor: Some(terms.total_minor),
