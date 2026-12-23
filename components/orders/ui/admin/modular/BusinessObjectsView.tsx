@@ -66,7 +66,12 @@ export default function BusinessObjectsView({
       <div className="page-intro">
         <h1>{viewName(view)}</h1>
         <p>{viewHint(view)}</p>
-        <Button type="button" tone="secondary" onClick={onOpenWorkspace}>
+        <Button
+          type="button"
+          tone="secondary"
+          style={{ marginTop: "var(--vy-space-4)" }}
+          onClick={onOpenWorkspace}
+        >
           {m("openWorkspace")}
         </Button>
       </div>

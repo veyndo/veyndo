@@ -1,0 +1,57 @@
+/* Business models: lists whose entries stand apart without bullets, and fields side by side as far as the screen allows. */
+.model-list {
+  display: grid;
+  gap: 0;
+  margin: var(--vy-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.model-list > li {
+  display: grid;
+  gap: var(--vy-space-2);
+  justify-items: start;
+  min-width: 0;
+  padding: var(--vy-space-4) 0;
+  border-top: 1px solid var(--vy-color-border);
+  overflow-wrap: anywhere;
+}
+.model-list > li:last-child {
+  padding-bottom: 0;
+}
+.model-list > li > form {
+  width: 100%;
+}
+.model-list-row,
+.model-list > .model-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vy-space-2) var(--vy-space-3);
+}
+/* The box stands beside the first line of a choice that explains itself below. */
+.vy-check.model-choice {
+  align-items: start;
+}
+.model-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vy-space-1) var(--vy-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--vy-color-muted);
+}
+.model-facts strong {
+  color: var(--vy-color-text);
+  font-weight: 600;
+}
+.model-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--vy-space-4);
+  align-items: start;
+}
+/* A sentence above a group of fields or boxes keeps its distance. */
+.model-group > p {
+  margin: 0 0 var(--vy-space-4);
+}

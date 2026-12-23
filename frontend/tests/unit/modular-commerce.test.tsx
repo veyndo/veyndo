@@ -790,7 +790,9 @@ it("reviews generated surfaces before publishing a version and switching Studio 
   fireEvent.click(box);
   fireEvent.click(screen.getByRole("checkbox", { name: /fleet-b/ }));
   fireEvent.change(
-    screen.getByLabelText(/(?:Capacity pool|Kapazitätspool).*fleet-a:fleet-a/),
+    within(screen.getByRole("group", { name: "Capacity pool" })).getByLabelText(
+      "fleet-a · Reserve and provide the slot",
+    ),
     {
       target: { value: "pool-a" },
     },
@@ -825,70 +827,88 @@ it("reviews generated surfaces before publishing a version and switching Studio 
   );
 });
 
-it("publishes the tariff of a usage line and names no price when a period is billed", async () => {
-  const request = vi.fn(async (path: string) =>
-    path === "/store-api/commerce/models"
-      ? {
-          models: [
-            {
-              id: "usage-billing",
-              version: "1.0.0",
-              offerPlan: {
-                authority: "declared_model",
-                lines: [
-                  {
-                    lineId: "usage-meter",
-                    commitment: "meter_usage",
-                    charge: "usage",
-                    resourceType: "meter",
-                  },
-                  {
-                    lineId: "setup",
-                    commitment: "provide_service",
-                    charge: "once",
-                    resourceType: "service_milestone",
-                  },
-                ],
-              },
+/** A shop that calculates in `baseCurrency` and offers one model with a metered line. */
+const meteredShop = (baseCurrency: string) =>
+  vi.fn(async (path: string, body?: { previewOnly?: boolean }) => {
+    if (path === "/store-api/currencies") return { baseCurrency };
+    if (path === "/store-api/commerce/models")
+      return {
+        models: [
+          {
+            id: "usage-billing",
+            version: "1.0.0",
+            offerPlan: {
+              authority: "declared_model",
+              lines: [
+                {
+                  lineId: "usage-meter",
+                  commitment: "meter_usage",
+                  charge: "usage",
+                  resourceType: "meter",
+                },
+                {
+                  lineId: "setup",
+                  commitment: "provide_service",
+                  charge: "once",
+                  resourceType: "service_milestone",
+                },
+              ],
             },
-          ],
-        }
-      : { reviewedDigest: "reviewed", surfaces: [] },
+          },
+        ],
+      };
+    return body?.previewOnly
+      ? { reviewedDigest: "reviewed", surfaces: [] }
+      : { rootId: "messdienst", digest: "published" };
+  });
+/** Chooses the metered model and waits until its tariff can be typed. */
+async function chooseMetered() {
+  fireEvent.click(
+    await screen.findByRole("checkbox", {
+      name: /Measure and bill the usage · Perform the service$/,
+    }),
   );
+  // Only the line that charges for usage takes a tariff.
+  const tariff = screen.getByRole("group", { name: /^Usage tariff/ });
+  expect(tariff).toHaveAccessibleName(
+    "Usage tariff · Metered usage billing · Measure and bill the usage",
+  );
+  await waitFor(() => expect(tariff).toBeEnabled());
+  return within(tariff);
+}
+
+it("publishes the tariff of a usage line and names no price when a period is billed", async () => {
+  const request = meteredShop("EUR");
   render(
     <LocaleProvider>
       <ModularCommerceManager request={request as never} />
     </LocaleProvider>,
   );
-  fireEvent.click(
-    await screen.findByRole("checkbox", { name: /meter_usage \+ provide/ }),
-  );
-  // Only the line that charges for usage takes a tariff.
-  const fields = within(
-    screen.getByRole("group", { name: /usage-billing:usage-meter/ }),
-  );
-  expect(
-    screen.queryByRole("group", { name: /usage-billing:setup/ }),
-  ).toBeNull();
+  const fields = await chooseMetered();
   for (const [label, value] of [
-    [/Metered unit|Gemessene Einheit/, "reading"],
-    [/Base fee|Grundgebühr/, "2900"],
-    [/Included units|Enthaltene Einheiten/, "1000"],
-    [/further unit|weitere Einheit/, "2"],
+    ["Metered unit", "reading"],
+    ["Base fee per period (EUR)", "29"],
+    ["Included units", "1000"],
+    ["Price per further unit (EUR)", "0,02"],
   ] as const)
     fireEvent.change(fields.getByLabelText(label), { target: { value } });
-  fireEvent.change(
-    fields.getByLabelText(/Billing period|Abrechnungszeitraum/),
-    { target: { value: "month" } },
-  );
+  fireEvent.change(fields.getByLabelText("Billing period"), {
+    target: { value: "month" },
+  });
   fireEvent.change(screen.getByLabelText(/Model ID|Modell-ID/i), {
     target: { value: "messdienst" },
   });
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: /Generate and review|Erstellen und prüfen/i,
-    }),
+  const review = screen.getByRole("button", { name: "Generate and review" });
+  // An amount the currency cannot state exactly is refused, never rounded.
+  const price = fields.getByLabelText("Price per further unit (EUR)");
+  fireEvent.change(price, { target: { value: "0.025" } });
+  expect(price).toBeInvalid();
+  expect(price).toHaveAccessibleDescription(
+    "Enter an exact amount in EUR, for example 12.50.",
   );
+  expect(review).toBeDisabled();
+  fireEvent.change(price, { target: { value: "0,02" } });
+  fireEvent.click(review);
   await waitFor(() =>
     expect(request).toHaveBeenCalledWith(
       "/api/merchant/commerce/models/compile",
@@ -897,6 +917,7 @@ it("publishes the tariff of a usage line and names no price when a period is bil
           expect.objectContaining({
             tariffs: {
               "usage-meter": {
+                currency: "EUR",
                 unit: "reading",
                 baseMinor: 2900,
                 includedUnits: 1000,
@@ -909,6 +930,90 @@ it("publishes the tariff of a usage line and names no price when a period is bil
         ],
       }),
     ),
+  );
+});
+
+it("starts the next composition without the tariff and billing period of the published one", async () => {
+  const request = meteredShop("JPY");
+  render(
+    <LocaleProvider>
+      <ModularCommerceManager request={request as never} />
+    </LocaleProvider>,
+  );
+  let fields = await chooseMetered();
+  // A currency without decimals takes the amount as it is typed.
+  fireEvent.change(fields.getByLabelText("Metered unit"), {
+    target: { value: "reading" },
+  });
+  fireEvent.change(fields.getByLabelText("Price per further unit (JPY)"), {
+    target: { value: "120" },
+  });
+  fireEvent.change(fields.getByLabelText("Billing period"), {
+    target: { value: "year" },
+  });
+  fireEvent.change(screen.getByLabelText("Model ID"), {
+    target: { value: "messdienst" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Generate and review" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Publish combined offer" }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("group", { name: /^Usage tariff/ })).toBeNull(),
+  );
+  expect(
+    request.mock.calls
+      .map(([, body]) => body as Record<string, any> | undefined)
+      .find((body) => body?.reviewedDigest),
+  ).toMatchObject({
+    composeProfiles: [
+      {
+        tariffs: { "usage-meter": { currency: "JPY", minorPerUnit: 120 } },
+        billingPeriods: { "usage-meter": "year" },
+      },
+    ],
+  });
+  fields = await chooseMetered();
+  expect(fields.getByLabelText("Metered unit")).toHaveValue("");
+  expect(fields.getByLabelText("Price per further unit (JPY)")).toHaveValue("");
+  expect(fields.getByLabelText("Billing period")).toHaveValue("");
+});
+
+it("tells a design direction that did not pass its check from one that is ready", async () => {
+  const direction = (id: string, label: string) => ({
+    id,
+    label,
+    rhythm: "even",
+    tokens: { displayFont: "Inter", contrastRatioBody: 4 },
+  });
+  const request = vi.fn(async (path: string) =>
+    path === "/api/merchant/commerce/design/plan"
+      ? {
+          directions: [direction("a", "Calm"), direction("b", "Loud")],
+          audits: [
+            { passed: true, findings: [] },
+            { passed: false, findings: ["body contrast is below 4.5"] },
+          ],
+        }
+      : {},
+  );
+  render(
+    <LocaleProvider>
+      <ModularCommerceManager request={request as never} />
+    </LocaleProvider>,
+  );
+  fireEvent.change(screen.getByLabelText("Brand name"), {
+    target: { value: "Own brand" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate 3 brand directions" }),
+  );
+  const rows = within(
+    await screen.findByRole("region", { name: "Design & WCAG audit" }),
+  ).getAllByRole("listitem");
+  expect(rows[0]).toHaveTextContent(/Calm.*Ready$/);
+  expect(rows[1]).toHaveTextContent(
+    /Loud.*Check not passedbody contrast is below 4\.5$/,
   );
 });
 
@@ -934,10 +1039,10 @@ it("states which part of a composition starts after another and drops it with th
       <ModularCommerceManager request={request as never} />
     </LocaleProvider>,
   );
-  const goods = await screen.findByRole("checkbox", { name: /deliver/ });
+  const goods = await screen.findByRole("checkbox", { name: /Deliver/ });
   fireEvent.click(goods);
   expect(screen.queryByRole("group", { name: /starts after/ })).toBeNull();
-  fireEvent.click(screen.getByRole("checkbox", { name: /grant_access/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Grant access/ }));
   const course = within(
     screen.getByRole("group", { name: "course starts after" }),
   );

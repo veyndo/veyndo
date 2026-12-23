@@ -15,10 +15,10 @@ const text = {
     es: "Selecciona las prestaciones que se publicarán juntas en este espacio.",
   },
   composeProduct: {
-    en: "Storefront price product ID",
-    de: "Produkt-ID für den Verkaufspreis",
-    fr: "Identifiant du produit tarifaire",
-    es: "ID del producto para el precio",
+    en: "Product that sets the price (ID or number)",
+    de: "Produkt, das den Preis bestimmt (ID oder Nummer)",
+    fr: "Produit qui fixe le prix (ID ou référence)",
+    es: "Producto que fija el precio (ID o número)",
   },
   composeResource: {
     en: "Capacity pool",
@@ -33,10 +33,28 @@ const text = {
     es: "Tarifa de consumo",
   },
   composeTariffHint: {
-    en: "Amounts are in the smallest currency unit, such as cents, and include tax. Agreements on this version keep the tariff.",
-    de: "Beträge stehen in der kleinsten Währungseinheit, etwa Cent, und enthalten die Steuer. Verträge auf diese Version behalten den Tarif.",
-    fr: "Les montants sont dans la plus petite unité monétaire, par exemple en centimes, taxe comprise. Les contrats sur cette version gardent le tarif.",
-    es: "Los importes están en la unidad monetaria más pequeña, como céntimos, con impuestos incluidos. Los contratos de esta versión conservan la tarifa.",
+    en: "Amounts are in {currency} and include tax. Agreements on this version keep the tariff.",
+    de: "Beträge stehen in {currency} und enthalten die Steuer. Verträge auf diese Version behalten den Tarif.",
+    fr: "Les montants sont en {currency}, taxe comprise. Les contrats sur cette version gardent le tarif.",
+    es: "Los importes están en {currency}, con impuestos incluidos. Los contratos de esta versión conservan la tarifa.",
+  },
+  tariffAmountInvalid: {
+    en: "Enter an exact amount in {currency}, for example {example}.",
+    de: "Gib einen genauen Betrag in {currency} ein, zum Beispiel {example}.",
+    fr: "Saisissez un montant exact en {currency}, par exemple {example}.",
+    es: "Introduce un importe exacto en {currency}, por ejemplo {example}.",
+  },
+  tariffCountInvalid: {
+    en: "Enter a whole number.",
+    de: "Gib eine ganze Zahl ein.",
+    fr: "Saisissez un nombre entier.",
+    es: "Introduce un número entero.",
+  },
+  currencyUnread: {
+    en: "The currency of the shop could not be read, so no tariff can be entered.",
+    de: "Die Währung des Shops konnte nicht gelesen werden, deshalb lässt sich kein Tarif eingeben.",
+    fr: "La devise de la boutique n’a pas pu être lue ; aucun tarif ne peut être saisi.",
+    es: "No se pudo leer la moneda de la tienda, por eso no se puede introducir ninguna tarifa.",
   },
   tariffUnit: {
     en: "Metered unit",
@@ -218,12 +236,6 @@ const text = {
     fr: "Ce modèle n’a pas encore d’offre publiée.",
     es: "Este modelo aún no tiene una oferta publicada.",
   },
-  workspaceCommitment: {
-    en: "Commitment",
-    de: "Verpflichtung",
-    fr: "Engagement",
-    es: "Compromiso",
-  },
   workspaceCharge: {
     en: "Billing",
     de: "Abrechnung",
@@ -259,6 +271,12 @@ const text = {
     de: "Bereit",
     fr: "Prêt",
     es: "Listo",
+  },
+  statusFailed: {
+    en: "Check not passed",
+    de: "Prüfung nicht bestanden",
+    fr: "Contrôle non réussi",
+    es: "Comprobación no superada",
   },
   statusBusy: {
     en: "Executing …",
@@ -734,10 +752,10 @@ const text = {
       es: "Facturación por consumo",
     },
     "combined-messdienst": {
-      en: "Combined business model (Hardware + Sub + Usage + Splits)",
-      de: "Kombiniertes Geschäftsmodell (Hardware + Abo + Verbrauch + Splits)",
-      fr: "Modèle combiné",
-      es: "Modelo combinado",
+      en: "Combined business model (device, installation, usage and access)",
+      de: "Kombiniertes Geschäftsmodell (Gerät, Einbau, Verbrauch und Zugang)",
+      fr: "Modèle combiné (appareil, installation, consommation et accès)",
+      es: "Modelo combinado (equipo, instalación, consumo y acceso)",
     },
     "booking-capacity": {
       en: "Booking & time-slot capacity",

@@ -1,4 +1,5 @@
 /** Which part of a composition starts only once another part is fulfilled. */
+import { Checkbox, Stack } from "../../../../../frontend/src/kit/ui";
 import { useModularText } from "./modular-i18n";
 
 export type ModelRelation = { kind: "depends_on"; from: string; to: string };
@@ -25,17 +26,18 @@ export default function ModelRelations({
   const same = (relation: ModelRelation, from: string, to: string) =>
     relation.from === from && relation.to === to;
   return (
-    <div className="model-relations">
+    <div>
       <p>{m("relationsHint")}</p>
       {parts.map((part) => (
-        <fieldset key={part.id} className="field-row">
+        <fieldset key={part.id}>
           <legend>{m("startsAfter", { model: part.label })}</legend>
-          {parts
-            .filter((other) => other.id !== part.id)
-            .map((other) => (
-              <label key={other.id}>
-                <input
-                  type="checkbox"
+          <Stack gap="2">
+            {parts
+              .filter((other) => other.id !== part.id)
+              .map((other) => (
+                <Checkbox
+                  key={other.id}
+                  label={other.label}
                   disabled={
                     disabled ||
                     relations.some((r) => same(r, part.id, other.id))
@@ -52,9 +54,8 @@ export default function ModelRelations({
                     )
                   }
                 />
-                {other.label}
-              </label>
-            ))}
+              ))}
+          </Stack>
         </fieldset>
       ))}
     </div>

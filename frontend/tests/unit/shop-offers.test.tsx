@@ -89,16 +89,19 @@ describe("offers of the shop", () => {
     show(<OffersPanel request={request} canWrite />);
     const entry = await screen.findByRole("listitem", { name: studio.id });
     expect(entry).toHaveTextContent("On sale");
-    expect(entry).toHaveTextContent("Version 2 of 2 · €42.02");
     expect(entry).toHaveTextContent(
-      "course:access: PASS-1 · 30 days of access · 5 uses",
+      "studio-day 1.0.0On sale€42.02Price and terms: version 2 of 2",
     );
+    expect(entry).toHaveTextContent(
+      "Grant access: PASS-1 · 30 days of access · 5 uses",
+    );
+    expect(entry).not.toHaveTextContent(/course:access|offer:/);
     fireEvent.click(
       within(entry).getByRole("button", { name: /^Change price or terms/ }),
     );
     const publish = screen.getByRole("button", { name: "Publish version 3" });
     expect(publish).toBeDisabled();
-    const access = screen.getByRole("group", { name: "course:access" });
+    const access = screen.getByRole("group", { name: "Grant access" });
     fireEvent.change(within(access).getByLabelText(/^Product that sets/), {
       target: { value: "PASS-2" },
     });
@@ -106,7 +109,9 @@ describe("offers of the shop", () => {
       target: { value: "" },
     });
     fireEvent.click(publish);
-    await screen.findByText(/version 3 is on sale\./);
+    await screen.findByText(
+      "studio-day 1.0.0: version 3 of price and terms is on sale.",
+    );
     expect(sent(request, `${OFFERS}/revise`)).toEqual([
       [
         `${OFFERS}/revise`,
@@ -118,9 +123,32 @@ describe("offers of the shop", () => {
         },
       ],
     ]);
-    expect(await screen.findByText(/Version 3 of 3/)).toBeInTheDocument();
+    expect(await screen.findByText(/version 3 of 3/)).toBeInTheDocument();
     // Only access can run for a time; a booked time has no such field.
     expect(screen.queryByLabelText(/^Access in days/)).toBeNull();
+  });
+
+  it("tells the versions of a model apart and counts price and terms only once there are several", async () => {
+    const offer = (version: string, state: ShopOffer["state"]) => ({
+      ...studio,
+      id: `offer:studio-day@${version}`,
+      state,
+      version: 1,
+      versions: [{ version: 1, model: `studio-day@${version}`, onSale: true }],
+    });
+    const request = shop({
+      [OFFERS]: () => ({
+        offers: [offer("2.0.0", "on_sale"), offer("1.0.0", "replaced")],
+      }),
+    });
+    show(<OffersPanel request={request} canWrite={false} />);
+    expect(
+      await screen.findByRole("listitem", { name: "offer:studio-day@2.0.0" }),
+    ).toHaveTextContent("studio-day 2.0.0On sale");
+    expect(
+      screen.getByRole("listitem", { name: "offer:studio-day@1.0.0" }),
+    ).toHaveTextContent("studio-day 1.0.0Replaced");
+    expect(screen.queryByText(/version 1 of/i)).toBeNull();
   });
 
   it("ends a sale and sells again without naming a version nobody sells", async () => {

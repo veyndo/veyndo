@@ -58,6 +58,11 @@ function show(
   );
   return request;
 }
+const [loan, usage, care] = [
+  "Lend the item and take it back",
+  "Measure and bill the usage",
+  "Perform the service",
+];
 const card = (line: string) =>
   screen
     .getAllByRole("listitem")
@@ -68,16 +73,19 @@ describe("DynamicModelWorkspace", () => {
     const onOpen = vi.fn();
     const request = show([fleet], undefined, { onOpen });
     expect(await screen.findByText("30")).toBeInTheDocument();
-    expect(card("fleet-unit")).toHaveTextContent("30");
-    expect(card("fleet-unit")).toHaveTextContent("capacity_window:crane-alpha");
-    expect(card("kwh-usage")).toHaveTextContent("usage · month · arrears");
-    expect(card("care")).toHaveTextContent("Contracts: 0");
+    expect(card(loan)).toHaveTextContent("30");
+    expect(card(loan)).toHaveTextContent("Billing: Once");
+    expect(card(loan)).toHaveTextContent("Resource: Booked time: crane-alpha");
+    expect(card(usage)).toHaveTextContent(
+      "Billing: By usage, monthly, after the period",
+    );
+    expect(card(care)).toHaveTextContent("Contracts: 0");
     expect(request.mock.calls.map(([path]) => path).sort()).toEqual([
       "/api/merchant/commerce/records/agreements?model=energy-fleet&limit=1",
       "/api/merchant/commerce/records/rentals?model=energy-fleet&limit=1",
       "/api/merchant/commerce/records/usage?model=energy-fleet&limit=1",
     ]);
-    fireEvent.click(within(card("fleet-unit")).getByRole("button"));
+    fireEvent.click(within(card(loan)).getByRole("button"));
     expect(onOpen).toHaveBeenCalledWith("rentals", "energy-fleet");
   });
 
@@ -91,9 +99,9 @@ describe("DynamicModelWorkspace", () => {
     expect(
       await screen.findByText("Not visible to your role"),
     ).toBeInTheDocument();
-    expect(card("kwh-usage")).toHaveTextContent("Not visible to your role");
-    expect(card("fleet-unit")).toHaveTextContent("Not loaded");
-    expect(card("care")).toHaveTextContent("4");
+    expect(card(usage)).toHaveTextContent("Not visible to your role");
+    expect(card(loan)).toHaveTextContent("Not loaded");
+    expect(card(care)).toHaveTextContent("4");
     expect(screen.queryByText("0")).toBeNull();
   });
 
@@ -106,10 +114,26 @@ describe("DynamicModelWorkspace", () => {
       },
     );
     expect(
-      await screen.findByText("energy-fleet: kwh-usage"),
+      await screen.findByText(`energy-fleet: ${usage}`),
     ).toBeInTheDocument();
-    expect(screen.getByText("Second fleet: kwh-usage")).toBeInTheDocument();
-    expect(screen.queryByText(/fleet-unit/)).toBeNull();
+    expect(screen.getByText(`Second fleet: ${usage}`)).toBeInTheDocument();
+    expect(screen.queryByText(loan)).toBeNull();
+  });
+
+  it("adds the ID of a line only where two lines promise the same", () => {
+    const lines = fleet.offerPlan!.lines!;
+    show([
+      {
+        ...fleet,
+        offerPlan: {
+          ...fleet.offerPlan,
+          lines: [...lines, { ...lines[2]!, lineId: "training" }],
+        },
+      },
+    ]);
+    expect(screen.getByText(`${care} (care)`)).toBeInTheDocument();
+    expect(screen.getByText(`${care} (training)`)).toBeInTheDocument();
+    expect(screen.getByText(loan)).toBeInTheDocument();
   });
 
   it("says that a model without a declared offer has none", () => {

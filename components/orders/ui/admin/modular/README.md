@@ -19,6 +19,10 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`OffersPanel.tsx`](OffersPanel.tsx): The offers of the shop with the version on sale. A changed product or access term publishes the next version; ending a sale and selling again are the other two steps.
 - [`WriteAuthorityPanel.tsx`](WriteAuthorityPanel.tsx): Whether records are written on agreements only, the records that have none yet, and taking them over.
 - [`offer-i18n.ts`](offer-i18n.ts): The words of both panels.
+- [`promise-i18n.ts`](promise-i18n.ts): The lines of an offer in words: promise, billing and resource. The ID of a line appears only where two lines promise the same.
+- [`tariff-draft.ts`](tariff-draft.ts): The tariff typed in the currency of the shop, and the exact minor units and the currency it publishes. An amount the currency cannot state exactly is refused, not rounded.
+- [`partner-companies.ts`](partner-companies.ts): The companies of the shop and the name of the party a share belongs to.
+- [`modular.css`](modular.css): The lists and field groups of the workspace.
 - [`business-overview.ts`](business-overview.ts): The typed overview answer: published models and the exact number of records per kind. A kind the member may not read has no number, which is not 0.
 - [`ModularCommerceManager.tsx`](ModularCommerceManager.tsx): The full workspace. It holds no sample values: a model, a brand or a record is chosen or entered first.
 - [`AppBindings.tsx`](AppBindings.tsx): The installed apps a merchant binds to the model being combined.

@@ -6,10 +6,10 @@ type Words = Record<string, readonly [string, string, string, string]>;
 const words = {
   offers: ["Offers", "Angebote", "Offres", "Ofertas"],
   offersHint: [
-    "Buyers get exactly the version that is on sale. A new price or new terms make a new version; quotes and agreements keep theirs.",
-    "Käufer bekommen genau die Version, die im Verkauf ist. Ein neuer Preis oder neue Bedingungen ergeben eine neue Version; Angebotspreise und Vereinbarungen behalten ihre.",
-    "Les acheteurs reçoivent exactement la version en vente. Un nouveau prix ou de nouvelles conditions créent une version ; devis et accords gardent la leur.",
-    "Los compradores reciben exactamente la versión a la venta. Un precio o unas condiciones nuevas crean otra versión; los presupuestos y acuerdos conservan la suya.",
+    "Buyers get exactly the price and terms that are on sale. A change makes a new version of them; quotes and agreements keep theirs.",
+    "Käufer bekommen genau den Preis und die Bedingungen, die im Verkauf sind. Eine Änderung ergibt davon eine neue Version; Angebotspreise und Vereinbarungen behalten ihre.",
+    "Les acheteurs reçoivent exactement le prix et les conditions en vente. Une modification en crée une nouvelle version ; devis et accords gardent la leur.",
+    "Los compradores reciben exactamente el precio y las condiciones a la venta. Un cambio crea una nueva versión; los presupuestos y acuerdos conservan la suya.",
   ],
   offersEmpty: [
     "The shop has published no offer of its own yet.",
@@ -27,12 +27,11 @@ const words = {
   ],
   withdrawn: ["Withdrawn", "Zurückgezogen", "Retirée", "Retirada"],
   version: [
-    "Version {version} of {count}",
-    "Version {version} von {count}",
-    "Version {version} sur {count}",
-    "Versión {version} de {count}",
+    "Price and terms: version {version} of {count}",
+    "Preis und Bedingungen: Version {version} von {count}",
+    "Prix et conditions : version {version} sur {count}",
+    "Precio y condiciones: versión {version} de {count}",
   ],
-  firstVersion: ["Version 1", "Version 1", "Version 1", "Versión 1"],
   change: [
     "Change price or terms",
     "Preis oder Bedingungen ändern",
@@ -113,10 +112,10 @@ const words = {
     "{uses} usos",
   ],
   published: [
-    "{offer}: version {version} is on sale.",
-    "{offer}: Version {version} ist im Verkauf.",
-    "{offer} : la version {version} est en vente.",
-    "{offer}: la versión {version} está a la venta.",
+    "{offer}: version {version} of price and terms is on sale.",
+    "{offer}: Version {version} von Preis und Bedingungen ist im Verkauf.",
+    "{offer} : la version {version} du prix et des conditions est en vente.",
+    "{offer}: la versión {version} del precio y las condiciones está a la venta.",
   ],
   saleEnded: [
     "{offer} is no longer sold.",

@@ -11,6 +11,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { minorUnitDigits } from "../../src/kit/api";
+import { StudioContext } from "../../src/admin/shell/StudioContext";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { offerErrors } from "../../src/shared/i18n/offer-errors-i18n";
 import { recordErrors } from "../../src/shared/i18n/record-errors-i18n";
@@ -431,6 +432,47 @@ describe("payouts", () => {
     expect(row).toHaveTextContent("€25.00");
   });
 
+  it("names the companies and the shop itself, and keeps a reference nobody has a name for", async () => {
+    const shares = ["trader-a", "own-shop", "someone"].map((partyId) => ({
+      ...split.shares[1],
+      partyId,
+      actions: [{ ...release, arguments: { ...release.arguments, partyId } }],
+    }));
+    const request = vi.fn(async (path: string, _body?: unknown) =>
+      path === "/api/b2b/companies"
+        ? {
+            companies: [
+              { id: "trader-a", data: { name: { "en-GB": "Trader Ltd" } } },
+            ],
+          }
+        : page("splits", [{ ...split, shares }], { payoutProvider: true }),
+    );
+    const list = (
+      <LocaleProvider>
+        <QueryProvider scope={String(Math.random())}>
+          <StudioContext.Provider
+            value={
+              { workspace: "own-shop", workspaceName: "Our own shop" } as never
+            }
+          >
+            <RecordDirectory kind="splits" request={request as never} />
+          </StudioContext.Provider>
+        </QueryProvider>
+      </LocaleProvider>
+    );
+    render(list);
+    await screen.findByText("Trader Ltd");
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map((part) => part.querySelector("strong")!.textContent),
+    ).toEqual(["Trader Ltd", "Our own shop", "someone"]);
+    expect(
+      screen.getByRole("button", { name: /^Release.*Trader Ltd$/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/trader-a/)).toBeNull();
+  });
+
   it("shows what refunds took from each share, also when a partner has two", async () => {
     const [seller] = split.shares;
     const shares = [
@@ -522,6 +564,51 @@ describe("the other lists", () => {
     expect(rated).toHaveTextContent("Not visible to your role");
     expect(open).toHaveTextContent("Not billed yet");
     expect(unpriced).toHaveTextContent("No tariff agreed");
+  });
+
+  it("names the order a metered period belongs to by its number and opens it", async () => {
+    const period = (subscriptionId: string) => ({
+      subscriptionId,
+      periodKey: "2026-12",
+      state: "open",
+      totalUnits: 31,
+      meterUnit: "hour",
+      meters: [],
+      positions: null,
+      priced: true,
+      closedBy: null,
+      totalMinor: null,
+      currency: null,
+      model: null,
+      actions: [
+        {
+          id: "rate",
+          operation: "commerce.metering.rate",
+          arguments: {},
+          fields: [],
+        },
+      ],
+    });
+    const onOrder = vi.fn();
+    const request = show(
+      "usage",
+      () =>
+        page("usage", [period("8798cac518564c24"), period("Workshop unit 7")], {
+          orderNumbers: { "8798cac518564c24": "10044" },
+        }),
+      { onOrder },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /10044$/ }));
+    expect(onOrder).toHaveBeenCalledWith("8798cac518564c24");
+    expect(screen.getByText("Workshop unit 7")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Bill the period.*10044, 2026-12$/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/8798cac518564c24/)).toBeNull();
+    // Only a list with shares asks for the companies.
+    expect(request.mock.calls.map(([path]) => path)).not.toContain(
+      "/api/b2b/companies",
+    );
   });
 
   it("shows each meter of a period by itself and what each tariff line charged", async () => {

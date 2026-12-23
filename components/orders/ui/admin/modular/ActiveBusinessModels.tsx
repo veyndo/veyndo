@@ -1,6 +1,7 @@
 /** The saved choice of business models a shop runs, pinned to published versions; Studio orders its navigation by them. */
 import {
   Button,
+  Card,
   Checkbox,
   Notice,
   Stack,
@@ -13,6 +14,7 @@ import type {
 import { useSettingsDraft } from "../../../../shop/ui/admin/settings/useSettingsDraft";
 import type { DynamicModelSummary } from "./DynamicModelWorkspace";
 import { useModularText } from "./modular-i18n";
+import "./modular.css";
 
 export default function ActiveBusinessModels({
   request,
@@ -61,8 +63,12 @@ export default function ActiveBusinessModels({
       })),
   ];
   return (
-    <section className="panel" aria-label={m("activeHeading")}>
-      <h2>{m("activeHeading")}</h2>
+    <Card
+      level={2}
+      title={m("activeHeading")}
+      aria-label={m("activeHeading")}
+      className="model-group"
+    >
       <p>{m("activeHint")}</p>
       {error && (
         <Notice
@@ -78,8 +84,8 @@ export default function ActiveBusinessModels({
       )}
       {saved && <Notice tone="positive">{m("activeSaved")}</Notice>}
       {value && (
-        <>
-          <Stack gap="2">
+        <Stack gap="5">
+          <Stack gap="3">
             {rows.map((row) => {
               const chosen = active.some((model) => model.id === row.id);
               return (
@@ -123,6 +129,7 @@ export default function ActiveBusinessModels({
             <Button
               type="button"
               tone="primary"
+              style={{ alignSelf: "flex-start" }}
               disabled={busy || !dirty}
               onClick={() => void save().then(onSaved)}
             >
@@ -131,8 +138,8 @@ export default function ActiveBusinessModels({
           ) : (
             <p>{m("activeReadOnly")}</p>
           )}
-        </>
+        </Stack>
       )}
-    </section>
+    </Card>
   );
 }

@@ -3268,7 +3268,9 @@ await journey("offer-sections", "de-DE", async (page) => {
   );
   await openArea(page, shop, "modularCommerce");
   const offers = page.getByRole("region", { name: "Angebote", exact: true });
-  await offers.getByText("Version 1 von 1").waitFor();
+  // With one version of price and terms there is nothing to count.
+  await offers.getByRole("listitem", { name: /^offer:studio-day@/ }).waitFor();
+  assert.equal(await offers.getByText(/Version 1 von/).count(), 0);
   await offers
     .getByRole("button", { name: /^Preis oder Bedingungen ändern/ })
     .click();

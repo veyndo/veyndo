@@ -40,6 +40,8 @@ export type RecordTools = {
   number: (id: string) => string;
   /** An order by its number, as a link when it is an order of this shop. */
   order: (id: string | null) => ReactNode;
+  /** The name of a trader or of the shop itself, or the reference a share carries instead. */
+  party: (id: string) => string;
   steps: (offers: Offer[], name: string) => ReactNode;
   withheld: string[];
 };
@@ -78,7 +80,9 @@ export function useRecordColumns(tools: RecordTools): {
   const slot = (row: ReservationRow) =>
     `${row.resourceKey}, ${time(row.startsAt)}`;
   const pool = (row: PoolRow) => row.resourceKey;
-  const period = (row: UsageRow) => `${row.subscriptionId}, ${row.periodKey}`;
+  // A period belongs to a meter of its own or to the order that sold the metered service.
+  const period = (row: UsageRow) =>
+    `${tools.number(row.subscriptionId)}, ${row.periodKey}`;
   const split = (row: SplitRow) => tools.number(row.orderId);
   const contract = (row: AgreementRow) => row.agreementId;
   return {
@@ -229,7 +233,7 @@ export function useRecordColumns(tools: RecordTools): {
         {
           id: "meter",
           label: m("meter"),
-          render: (row) => row.subscriptionId,
+          render: (row) => tools.order(row.subscriptionId),
         },
         { id: "period", label: m("period"), render: (row) => row.periodKey },
         {
@@ -326,7 +330,7 @@ export function useRecordColumns(tools: RecordTools): {
                   wrap
                 >
                   <span>
-                    <strong>{share.partyId}</strong>
+                    <strong>{tools.party(share.partyId)}</strong>
                     <small className="grid-secondary">
                       {roleName(share.role)}
                     </small>
@@ -348,7 +352,7 @@ export function useRecordColumns(tools: RecordTools): {
                         ? stateName("refunded")
                         : m("payoutOpen")}
                   </span>
-                  {tools.steps(share.actions, share.partyId)}
+                  {tools.steps(share.actions, tools.party(share.partyId))}
                 </Stack>
               ))}
             </Stack>
