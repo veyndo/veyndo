@@ -2,6 +2,18 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs24 {
+  "commerce.eis.record_meter_reading": {
+    agreementId: string;
+    meterKey: string;
+    periodKey: string;
+    quantity: number;
+    unit: string;
+  };
+  "commerce.eis.close_billing_period": {
+    agreementId: string;
+    approvalDigest?: string | null;
+    periodKey: string;
+  };
   "commerce.eis.approve_mandate_action": {
     approvalDigest: string;
     mandateId: string;

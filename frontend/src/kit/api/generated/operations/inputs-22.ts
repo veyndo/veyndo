@@ -2,6 +2,13 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs22 {
+  "commerce.entitlements.grant": {
+    holderId: string;
+    maxUses?: number;
+    orderId: string;
+    paid?: boolean;
+    subjectId: string;
+  } & Record<string, JsonValue>;
   "commerce.entitlements.transition": {
     action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
     id: string;
@@ -49,6 +56,13 @@ export interface Inputs22 {
     refundMinor: number;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
+    amountMinor: number;
+    kind: "paid" | "refunded";
+    orderId: string;
+    periodKey: string;
+    receipt: string;
+  };
   "commerce.records.list": {
     after?: string;
     direction?: "asc" | "desc";
@@ -76,9 +90,4 @@ export interface Inputs22 {
     string,
     JsonValue
   >;
-  "commerce.tasks.plan": {
-    channel: "agent" | "storefront" | "admin" | "embed";
-    profileId: string;
-  } & Record<string, JsonValue>;
-  "commerce.tools.discover": { q?: string };
 }

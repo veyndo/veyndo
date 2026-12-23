@@ -4,7 +4,10 @@ import type { JsonValue } from "./value";
 export interface Inputs21 {
   "commerce.offers.list": JsonValue;
   "commerce.offers.revise": {
-    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
+    accessTerms?: Record<
+      string,
+      { afterFullRefund?: "stays" | "ends"; days?: number; maxUses?: number }
+    >;
     currency?: string;
     expectedVersion?: number;
     offerId: string;
@@ -32,6 +35,12 @@ export interface Inputs21 {
     obligation?: string;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    orderId: string;
+    part: string;
+    preview?: boolean;
+    revision: number;
+  };
   "commerce.capacity.pool.save": {
     resourceKey: string;
     totalCapacity: number;
@@ -47,11 +56,4 @@ export interface Inputs21 {
     startsAt: number;
   } & Record<string, JsonValue>;
   "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
-  "commerce.entitlements.grant": {
-    holderId: string;
-    maxUses?: number;
-    orderId: string;
-    paid?: boolean;
-    subjectId: string;
-  } & Record<string, JsonValue>;
 }

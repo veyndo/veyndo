@@ -19,15 +19,15 @@ Required, optional, projection and host describe the target installation contrac
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 235 | 58 | 68 | 17 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 3 | 2 | 0 | 3 | 6 | 1 |
-| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 173 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 11 | 7 | 182 | 28 | 46 | 17 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 7 | 8 | 49 | 11 | 44 | 24 |
+| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 173 | 9 | 14 | 0 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 190 | 29 | 47 | 17 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 8 | 8 | 49 | 12 | 44 | 24 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 58 | 20 | 2 | 5 |
-| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 5 | 4 | 0 | 9 | 9 | 0 |
+| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 6 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 179 | 9 | 51 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 5 | 4 | 313 | 26 | 56 | 9 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 179 | 9 | 52 | 4 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 5 | 4 | 331 | 28 | 58 | 9 |
 
 ## apps
 
@@ -267,6 +267,7 @@ Run admitted adjustments through versioned facts rather than direct catalogue an
 
 - `apps.app_packages` · read: stays: the configuration digest covers every installed app revision in one statement with rules, flows and promotions (configuration_digest.rs)
 - `shop.commerce_overrides` · read: stays: merchant reports read channel settings overrides inside the report snapshot transaction (report_channels.rs)
+- `core.outbox` · read: stays: a run has no time of its own; the runs since a release are counted by the time of their events in one statement (flow_jobs.rs)
 
 ## orders
 
@@ -291,6 +292,7 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - `inventory.capacity_allocations` · read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)
 - `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)
+- `core.kernel_attestations` · read: a rental whose part of the offer was withdrawn is over, which only the fact on its agreement says, inside the one paged statement (record_lists/rentals.sql)
 - `core.kernel_billing_schedule` · read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)
 - `core.kernel_meter_readings` · read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)
 - `core.kernel_obligations` · read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)
@@ -321,6 +323,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
 - `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)
+- `core.kernel_attestations` · read: the payments of a billed period name the split that divides them, so an order finds the splits of its periods (split_list.rs)
 - `core.kernel_outbox_effects` · read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
@@ -358,6 +361,7 @@ Receive the admitted context from the host. Return exact prices and provenance.
 - `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)
 - `core.kernel_agreement_terms` · read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)
+- `core.kernel_ledger_accounts` · read: what a buyer has paid of a bill stands on an account of the ledger, shown inside the same paged statement (usage_periods/periods.sql)
 - `core.kernel_state_events` · read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)
 - `payments.payment_subscriptions` · read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)
 

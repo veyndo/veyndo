@@ -176,8 +176,23 @@ export interface Inputs20 {
     definitions: Array<JsonValue>;
     previewOnly?: boolean;
     relations?: Array<{
+      compensationPolicy?: "cascade" | "terminate" | "keep";
+      condition?: "started" | "returned" | "damaged" | "fulfilled";
       from: string;
-      kind: "depends_on" | "parallel";
+      kind:
+        | "depends_on"
+        | "parallel"
+        | "alternative"
+        | "conditional"
+        | "shared_resource"
+        | "shared_settlement"
+        | "compensates_with"
+        | "temporal_coupling";
+      offsetSecs?: number;
+      resourceKey?: string;
+      settlementGroup?: string;
+      shares?: Array<{ partyId: string; role: string; shareBps: number }>;
+      temporalAnchor?: "after_start" | "after_completion" | "before_end";
       to: string;
     }>;
     reviewedDigest?: string;
