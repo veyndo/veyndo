@@ -681,6 +681,35 @@
   align-items: center;
   gap: 0.5rem;
 }
+/* The price of a line and the total stand at the right edge at every width; what is sold wraps beside them. */
+.vy-sf-bundle-line {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+.vy-sf-bundle-line > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+.vy-sf-bundle-line > strong {
+  flex: none;
+}
+.vy-sf-bundle-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+}
+.vy-sf-bundle-head > * {
+  grid-column: 1;
+  margin: 0;
+}
+.vy-sf-bundle-head > strong {
+  grid-row: 2;
+  grid-column: 2;
+}
 .vy-sf-entitlement-row > div {
   display: flex;
   flex-direction: column;
