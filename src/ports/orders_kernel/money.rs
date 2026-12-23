@@ -1,11 +1,13 @@
 //! Money events of an order as balanced kernel ledger transactions, each posted once per key.
-use super::kernel_error;
+use super::{buyer, kernel_error, paid_back, shares};
 use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_kernel::binding::Agreement;
 use veyndo_kernel::ledger::{EntrySide, LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::store::PgKernelStore;
-use veyndo_orders::domain::kernel_ledger::{OrderLedgerEvent, OrderLeg, receivable_account};
+use veyndo_orders::domain::kernel_ledger::{
+    OrderLedgerEvent, OrderLeg, cash_account, disputed_account, paid_minor, receivable_account,
+};
 use veyndo_orders::ports::{BookedMoney, OrderPosted, OrderPosting, order_of};
 
 /// The key of the entry that opened the receivable of an order.
@@ -117,6 +119,31 @@ async fn posted_before(
     Ok(Some((id, amount)))
 }
 
+/// What was really paid for an order and what its buyer still owes. An order owes in one currency; money in another one is
+/// no part of its price, and then there is nothing to say.
+pub(super) async fn paid_and_open(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    currency: &str,
+) -> Result<Option<(i64, i64)>> {
+    let mut balance = [None; 3];
+    for (found, account) in balance.iter_mut().zip([
+        receivable_account(order, currency),
+        cash_account(order, currency),
+        disputed_account(order, currency),
+    ]) {
+        *found = PgKernelStore::lock_ledger_balance_in_conn(&mut *conn, tenant, &account)
+            .await
+            .map_err(kernel_error)?;
+    }
+    let [Some(open), cash, disputed] = balance else {
+        return Ok(None);
+    };
+    let paid = paid_minor(cash.unwrap_or(0), disputed.unwrap_or(0), open);
+    Ok(Some((paid, open)))
+}
+
 pub(super) async fn post(
     conn: &mut PgConnection,
     tenant: &str,
@@ -145,6 +172,12 @@ pub(super) async fn post(
         .map_err(kernel_error)?
         .unwrap_or(0);
     let unit = event.unit(currency);
+    let gives_back = matches!(
+        event,
+        OrderLedgerEvent::Refunded { .. }
+            | OrderLedgerEvent::DisputeLost { .. }
+            | OrderLedgerEvent::LossRefunded { .. }
+    );
     let idempotency_key = format!("order:{order}:{}:{key}", event.name());
     if let Some((id, amount_minor)) =
         posted_before(&mut *conn, tenant, &idempotency_key, &event, &unit).await?
@@ -167,9 +200,7 @@ pub(super) async fn post(
             created: false,
         });
     }
-    let buyer = agreement.parties.first().map_or("buyer", |party| {
-        party.strip_prefix("principal:").unwrap_or(party)
-    });
+    let buyer = buyer(agreement);
     open_accounts(&mut *conn, tenant, Some(&agreement.id), buyer, &legs).await?;
     let entries = entries(legs);
     let reverses = match event {
@@ -190,7 +221,7 @@ pub(super) async fn post(
         })
         .sum();
     let receipt = PgKernelStore::post_ledger_in_conn(
-        conn,
+        &mut *conn,
         &LedgerTransaction {
             tenant: tenant.into(),
             id: format!("ltx:{}:{order}:{key}", event.name()),
@@ -203,6 +234,12 @@ pub(super) async fn post(
     )
     .await
     .map_err(kernel_error)?;
+    if receipt.created && unit == currency {
+        shares::follow(&mut *conn, tenant, agreement, currency).await?;
+        if gives_back {
+            paid_back::follow(conn, tenant, agreement, currency).await?;
+        }
+    }
     Ok(OrderPosted {
         agreement_id: agreement.id.clone(),
         ledger_transaction_id: Some(receipt.transaction_id),

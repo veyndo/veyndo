@@ -40,7 +40,7 @@ DO $walk$ BEGIN
       ) THEN 'satisfied' ELSE 'ready' END
     WHERE o.state = 'pending' AND NOT EXISTS (
         SELECT 1 FROM kernel_obligation_edges e JOIN rebuilt_kernel_obligations b ON b.tenant = e.tenant AND b.id = e.from_node_id
-        WHERE e.tenant = o.tenant AND e.to_node_id = o.id AND b.state <> 'satisfied');
+        WHERE e.tenant = o.tenant AND e.to_node_id = o.id AND b.state NOT IN ('satisfied', 'cancelled'));
     EXIT WHEN NOT FOUND;
   END LOOP;
 END $walk$;

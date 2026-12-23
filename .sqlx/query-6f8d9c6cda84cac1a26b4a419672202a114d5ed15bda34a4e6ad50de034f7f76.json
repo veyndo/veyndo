@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT c.idempotency_key AS \"claim!\",\n                   ARRAY(SELECT f.node_key FROM public.kernel_obligation_edges e\n                         JOIN public.kernel_obligations f ON f.tenant = e.tenant AND f.id = e.from_node_id\n                         WHERE e.tenant = c.tenant AND e.agreement_id = c.agreement_id AND e.to_node_id = c.obligation_id\n                           AND f.state IN ('pending', 'ready') ORDER BY f.node_key) AS \"waits_for!\",\n                   p.ended_at AS \"ended_at?\", p.because AS \"because?\"\n            FROM public.kernel_attestations c\n            LEFT JOIN LATERAL (\n                SELECT extract(epoch FROM min(a.created_at))::bigint AS ended_at, max(a.evidence->>'because') AS because\n                FROM public.kernel_attestations a\n                WHERE a.tenant = c.tenant AND a.agreement_id = c.agreement_id AND a.obligation_id = c.obligation_id\n                  AND a.attestation_type = ANY($3)) p ON true\n            WHERE c.tenant = $1 AND c.idempotency_key = ANY($2)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "claim!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "waits_for!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "ended_at?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "because?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "6f8d9c6cda84cac1a26b4a419672202a114d5ed15bda34a4e6ad50de034f7f76"
+}

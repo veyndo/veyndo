@@ -3,17 +3,15 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, LINE_CLAIMED, RENTAL_HANDED_OVER,
-    RENTAL_RETURNED, SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, LINE_CLAIMED, RENTAL_HANDED_OVER, RENTAL_RETURNED,
+    SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
 use crate::domain::returns::{settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
 use crate::service::return_steps;
-use crate::store::commerce_models::{
-    StoredRental, list_rentals_for_order, revoke_entitlements_of_order,
-};
+use crate::store::commerce_models::{StoredRental, list_rentals_for_order};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -309,40 +307,6 @@ pub async fn disputed(
     return_steps::settle(conn, tenant, order, dispute.currency).await
 }
 
-/// End the access an order gave or promised, because the order is over: each right is revoked and its step says so.
-async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
-    for revoked in revoke_entitlements_of_order(&mut *conn, tenant, order).await? {
-        let evidence = json!({
-            "entitlementId": revoked.id,
-            "subjectId": revoked.subject_id,
-            "action": "revoke",
-            "state": revoked.state,
-            "usedCount": revoked.used_count,
-            "revision": revoked.revision,
-        });
-        kernel()?
-            .attest(
-                &mut *conn,
-                tenant,
-                order,
-                OrderFact {
-                    obligation: GRANT_ACCESS,
-                    record: Some(OrderRecord {
-                        id: &revoked.id,
-                        line: None,
-                        may_add: true,
-                    }),
-                    mode: AttestationMode::Evidence,
-                    event: "access.revoke",
-                    evidence,
-                    key: &format!("access:{}:revoke:{}", revoked.id, revoked.revision),
-                },
-            )
-            .await?;
-    }
-    Ok(())
-}
-
 /// End an order: the access it gave or promised is revoked, its open obligations are cancelled, what the buyer still owes
 /// is reversed, the deposit of a rental that never left is no longer held and unused windows are free again. Goods and
 /// money of an accepted withdrawal still come back, so those steps stay open.
@@ -353,14 +317,30 @@ pub async fn ended(
     currency: &str,
     key: &str,
 ) -> Result<()> {
-    access_ended(&mut *conn, tenant, order).await?;
+    super::access::take_back(&mut *conn, tenant, order, None).await?;
     let port = kernel()?;
     port.cancel_open_obligations(&mut *conn, tenant, order, key)
         .await?;
     let end = OrderLedgerEvent::Cancelled;
     post(&mut *conn, tenant, order, end, (currency, key)).await?;
+    never_left(&mut *conn, (tenant, order), currency, None).await?;
+    port.release_windows(conn, tenant, order).await?;
+    Ok(())
+}
+
+/// Give back the deposit of the loans that never left and no longer will: of all of an order, or of the named ones.
+pub(super) async fn never_left(
+    conn: &mut PgConnection,
+    (tenant, order): (&str, &str),
+    currency: &str,
+    only: Option<&[&str]>,
+) -> Result<()> {
+    if only.is_some_and(<[&str]>::is_empty) {
+        return Ok(());
+    }
     for rental in list_rentals_for_order(&mut *conn, tenant, order).await? {
-        if rental.state != "reserved" {
+        let named = only.is_none_or(|only| only.contains(&rental.id.as_str()));
+        if rental.state != "reserved" || !named {
             continue;
         }
         let (rental, amount_minor) = (rental.id.as_str(), rental.deposit_minor);
@@ -376,7 +356,6 @@ pub async fn ended(
             post(&mut *conn, tenant, order, event, (currency, rental)).await?;
         }
     }
-    port.release_windows(conn, tenant, order).await?;
     Ok(())
 }
 
@@ -666,7 +645,10 @@ fn rental_behind<'a>(
         agreement.obligations.iter().any(|(id, node)| {
             id == obligation
                 && (node.node_key == step.node_key
-                    || step.line.is_some() && line_of(node) == step.line.as_deref())
+                    || step
+                        .line
+                        .as_deref()
+                        .is_some_and(|line| line_of(node) == Some(line) || node.node_key == line))
         })
     };
     let claim = agreement.attestations.iter().find(|stored| {

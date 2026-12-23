@@ -243,6 +243,139 @@ describe("what an order still owes", () => {
     ).toBeInTheDocument();
   });
 
+  const ending = {
+    id: "endPart",
+    operation: "commerce.parts.end",
+    arguments: { orderId: "o-1", part: "machine", revision: 4 },
+    fields: [],
+  };
+  const composed = () =>
+    owed({
+      parts: [
+        {
+          part: "machine",
+          title: "Digger",
+          lines: ["back", "deposit"],
+          state: "running",
+          since: "2026-12-10T08:00:00Z",
+          actions: [ending],
+        },
+        {
+          part: "briefing",
+          title: "Briefing",
+          lines: ["ship"],
+          state: "withdrawn",
+          since: "2026-12-11T08:00:00Z",
+          because: "machine",
+          actions: [],
+        },
+      ],
+    });
+  const PARTS_END = "/api/merchant/commerce/agreements/end-part";
+
+  it("shows where each part of the offer stands and which part a step belongs to", async () => {
+    show(() => composed());
+    const parts = await screen.findByRole("table", {
+      name: "Parts of the offer",
+    });
+    expect(parts).toHaveTextContent(/DiggerRunningsince 10 Dec/);
+    expect(parts).toHaveTextContent(
+      /BriefingWithdrawnsince 11 Dec.*with Digger/,
+    );
+    // What was already taken out cannot be taken out again.
+    expect(within(parts).getAllByRole("button")).toHaveLength(1);
+    expect(line("Bring back the rental item")).toHaveTextContent(
+      "Digger · crane-1 · Handed over",
+    );
+  });
+
+  it("ends a part only after its consequences could be read", async () => {
+    let answer: (value: unknown) => void = () => {};
+    const request = show((_path, body: any) => {
+      if (!body) return composed();
+      return body.preview ? new Promise((done) => (answer = done)) : {};
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "End this part: Digger" }),
+    );
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(confirm).toBeDisabled();
+    const read = {
+      orderId: "o-1",
+      part: "machine",
+      revision: 4,
+      preview: true,
+    };
+    await waitFor(() =>
+      expect(
+        request.mock.calls.map(([path, body]) => [path, body]),
+      ).toContainEqual([PARTS_END, read]),
+    );
+    answer({
+      parts: [
+        {
+          part: "machine",
+          effect: "withdrawn",
+          because: null,
+          amountMinor: 15_000,
+        },
+        {
+          part: "briefing",
+          effect: "ended",
+          because: "machine",
+          amountMinor: 0,
+        },
+      ],
+      refundMinor: 16_500,
+      creditMinor: 0,
+      currency: "EUR",
+      whole: false,
+      coming: [],
+    });
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      "Digger is withdrawn; its price is €150.00.",
+    );
+    expect(dialog).toHaveTextContent(
+      "Briefing ends now; what was paid for it stays paid. It belongs to Digger.",
+    );
+    expect(dialog).toHaveTextContent("You owe the customer €165.00.");
+    expect(dialog).not.toHaveTextContent("Nothing is left of the order");
+    const sent = () =>
+      request.mock.calls.flatMap(([path, body]: any) =>
+        path === PARTS_END && !body.preview ? [body] : [],
+      );
+    expect(sent()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        { orderId: "o-1", part: "machine", revision: 4 },
+      ]),
+    );
+  });
+
+  it("says why a part cannot be ended and leaves nothing to confirm", async () => {
+    show((_path, body) =>
+      body
+        ? Promise.reject(
+            Object.assign(new Error("Conflict"), {
+              status: 409,
+              diagnostic: "returnFirst",
+            }),
+          )
+        : composed(),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "End this part: Digger" }),
+    );
+    expect(
+      await screen.findByText(
+        "The customer still has what this part lent. Take it back first.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+  });
+
   it("is on the order page of members who may read orders", async () => {
     const at = (...rights: string[]) =>
       studioRegistry

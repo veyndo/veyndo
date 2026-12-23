@@ -111,11 +111,14 @@ pub(super) fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
     let obligations = if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
-        composition_obligations(
+        let mut lines = composition_obligations(
             parameters
                 .get("commitments")
                 .ok_or_else(|| bad("missing commitments"))?,
-        )?
+        )?;
+        lines.extend(relations::steps(&parameters, &lines)?);
+        relations::moments(&parameters, &mut lines)?;
+        lines
     } else {
         compiled
             .entries
@@ -514,7 +517,7 @@ pub(super) async fn exec_compile_models(
         return Err(bad("preview requires composeProfiles"));
     }
     let shop = ShopCapabilities::load(a, h, t).await?;
-    super::expand_composition(a, t, &mut req, &shop).await?;
+    let judged = super::expand_composition(a, t, &mut req, &shop).await?;
     if !composed && !req.bind_apps.is_empty() {
         // The request can bring several versions of the root; the one it asks for gets the apps.
         let version = registry_of(&req.definitions)?
@@ -541,7 +544,7 @@ pub(super) async fn exec_compile_models(
             .into_iter()
             .map(|channel| plan.surface(channel))
             .collect();
-        return Ok(json!({
+        let mut preview = json!({
             "rootId": req.root_id,
             "offerName": name,
             "digest": compiled.digest,
@@ -551,7 +554,14 @@ pub(super) async fn exec_compile_models(
             "missingBindings": plan.missing_bindings(),
             "surfaces": surfaces,
             "offerPlan": profile.compile_offer_plan().map_err(bad)?,
-        }));
+        });
+        if let (Some(fields), Some(judged)) = (preview.as_object_mut(), &judged) {
+            fields.insert("relations".into(), json!(judged.relations));
+            fields.insert("implied".into(), json!(judged.implied));
+            fields.insert("choices".into(), json!(judged.choices));
+            fields.insert("later".into(), json!(judged.later));
+        }
+        return Ok(preview);
     }
     if composed && req.reviewed_digest.as_deref() != Some(&reviewed) {
         return Err(conflict("offer or surface changed; preview again"));

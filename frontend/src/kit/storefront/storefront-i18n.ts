@@ -262,6 +262,37 @@ const words = {
   pendingState: ["Pending", "Ausstehend", "En attente", "Pendiente"],
   revokedState: ["Revoked", "Widerrufen", "Révoqué", "Revocado"],
   expiredState: ["Expired", "Abgelaufen", "Expiré", "Caducado"],
+  endedState: ["Ended", "Beendet", "Terminé", "Finalizado"],
+  startsOnHandover: [
+    "Starts when you receive {parts}",
+    "Beginnt, wenn du {parts} bekommst",
+    "Commence quand vous recevez {parts}",
+    "Empieza cuando recibes {parts}",
+  ],
+  startsAfter: [
+    "Starts after {parts}",
+    "Beginnt nach {parts}",
+    "Commence après {parts}",
+    "Empieza después de {parts}",
+  ],
+  startsOn: [
+    "Starts on {date}",
+    "Beginnt am {date}",
+    "Commence le {date}",
+    "Empieza el {date}",
+  ],
+  endedOn: [
+    "Ended on {date}",
+    "Beendet am {date}",
+    "Terminé le {date}",
+    "Finalizó el {date}",
+  ],
+  endedWith: [
+    "Ended on {date} together with {part}",
+    "Beendet am {date} zusammen mit {part}",
+    "Terminé le {date} avec {part}",
+    "Finalizó el {date} junto con {part}",
+  ],
   commerceFlowTitle: [
     "Your steps",
     "Deine Schritte",
@@ -560,6 +591,25 @@ const words = {
     "Der Shop veröffentlicht kein Angebot {model}.",
     "La boutique ne publie aucune offre {model}.",
     "La tienda no publica ninguna oferta {model}.",
+  ],
+  choiceRequired: [
+    "Choose one of the parts before adding this offer.",
+    "Bitte wähle zuerst einen der Teile, bevor du dieses Angebot hinzufügst.",
+    "Choisis une des parties avant d’ajouter cette offre.",
+    "Elige una de las partes antes de añadir esta oferta.",
+  ],
+  chooseOne: ["Choose one", "Wähle eines", "Choisis une option", "Elige una"],
+  partPrice: [
+    "{part} for {price}",
+    "{part} für {price}",
+    "{part} pour {price}",
+    "{part} por {price}",
+  ],
+  comesLater: [
+    "The shop adds this later without a charge, if it is needed: {parts}",
+    "Das ergänzt der Shop später ohne Berechnung, falls es nötig wird: {parts}",
+    "La boutique ajoute ceci plus tard sans frais, si nécessaire : {parts}",
+    "La tienda añade esto más tarde sin cargo, si hace falta: {parts}",
   ],
   slotRequiredForCart: [
     "Select a time window before adding this offer.",

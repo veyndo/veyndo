@@ -29,6 +29,9 @@ pub struct RentalRecord {
     /// What decides whether the order of a reserved rental is over.
     #[serde(skip)]
     pub order: Option<Value>,
+    /// Whether the part of the order it belongs to was withdrawn before the rented thing left.
+    #[serde(skip)]
+    pub withdrawn: bool,
     /// Why the rental needs attention: `overdue`, `needed` for a later booking, or `not_collected`.
     pub risk: Option<String>,
     /// When the first booking begins that cannot be served while the rented thing is out.
@@ -38,9 +41,9 @@ pub struct RentalRecord {
 }
 
 impl RentalRecord {
-    /// Whether the order of the rental gives out nothing any more.
+    /// Whether the order of the rental does not give the rented thing out any more.
     pub fn is_over(&self) -> bool {
-        self.order.as_ref().is_some_and(over)
+        self.withdrawn || self.order.as_ref().is_some_and(over)
     }
 }
 

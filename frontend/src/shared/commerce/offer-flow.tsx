@@ -3,12 +3,14 @@ import { useState } from "react";
 import {
   actionText,
   CommerceFlow,
+  commitmentText,
   storefrontText,
   type StorefrontTaskBundle,
 } from "../../kit/storefront";
 import { useQuery } from "../../kit/query";
 import { Button, Notice } from "../../kit/ui";
 import { buyerVerb, useBuyerActions } from "./buyer-actions";
+import type { BookedTime } from "./offer-model";
 import {
   addOffer,
   CapacityPanel,
@@ -21,6 +23,7 @@ import {
   useCapacity,
   useOffer,
   useOfferShop,
+  type Offer,
   type OfferProduct,
 } from "./offer-session";
 
@@ -73,16 +76,16 @@ export function useOfferFlow(
     pageProducts.length ? pageProducts : (choices.data?.elements ?? []),
     productId,
   );
-  const { model, resources } = offer;
-  const resource = resources.includes(picked) ? picked : (resources[0] ?? "");
-  const capacity = useCapacity(resource);
+  const { model, times } = offer;
+  const time = times.find(({ key }) => key === picked) ?? times[0];
+  const capacity = useCapacity(time?.resource ?? "", time?.key);
   const runBuyerAction = useBuyerActions(model, locale);
 
   async function act(operation: string): Promise<PanelNotice | undefined> {
     const action = actionText(t, operation);
     if (reserves(operation)) {
-      const slot = resource ? offer.windowOf(resource)?.slot : undefined;
-      if (!resource || !capacity.pool || !capacity.reserve)
+      const slot = time && offer.windowOf(time.key)?.slot;
+      if (!time || !capacity.pool || !capacity.reserve)
         return { tone: "neutral", text: t("capacityUnavailable") };
       if (!slot) return { tone: "neutral", text: t("slotRequiredForCart") };
       try {
@@ -142,8 +145,8 @@ export function useOfferFlow(
 
   return {
     offer,
-    resource,
-    pickResource: setPicked,
+    time,
+    pickTime: setPicked,
     setProductId,
     notice,
     busy,
@@ -159,6 +162,35 @@ export function useOfferFlow(
       }
     },
   };
+}
+
+/** The names of booked times. Two times of one pool are told apart by the products they are sold as, or by what is booked. */
+function timeNames(
+  offer: Offer,
+  t: ReturnType<typeof storefrontText>,
+): string[] {
+  const { times } = offer;
+  const linesOf = (time: BookedTime) =>
+    offer.lines.filter((line) => time.lines.includes(line.lineId));
+  const products = times.map((time) =>
+    linesOf(time)
+      .flatMap((line) => offer.productOf(line)?.name ?? [])
+      .join(", "),
+  );
+  return times.map((time, index) => {
+    const others = times.flatMap((one, at) =>
+      at !== index && one.resource === time.resource ? [at] : [],
+    );
+    if (!others.length) return time.resource;
+    const own = products[index]!;
+    return own && others.every((at) => products[at] !== own)
+      ? own
+      : linesOf(time)
+          .map((line) =>
+            commitmentText(t, line.commitment as "loan_and_return"),
+          )
+          .join(", ");
+  });
 }
 
 /** Everything a shopper sees and does with one published offer. */
@@ -179,30 +211,32 @@ export function OfferFlow({
   const steps = useOfferSteps(
     own && flow.offer.status === "ready" ? profile : "",
   );
-  const { offer, resource, notice } = flow;
+  const { offer, time, notice } = flow;
   const has = (commitment: string) =>
     offer.lines.some((line) => line.commitment === commitment);
   return (
     <div className="vy-sf-offer-flow">
       <OfferPanel offer={offer} locale={locale} onProduct={flow.setProductId} />
-      {offer.resources.length > 1 && (
+      {offer.times.length > 1 && (
         <section aria-label={t("reserveSlot")}>
-          {offer.resources.map((key) => (
+          {offer.times.map(({ key }, index) => (
             <Button
               type="button"
               key={key}
-              tone={resource === key ? "primary" : "secondary"}
-              onClick={() => flow.pickResource(key)}
+              tone={time?.key === key ? "primary" : "secondary"}
+              onClick={() => flow.pickTime(key)}
             >
-              {key} {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
+              {timeNames(offer, t)[index]}{" "}
+              {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
             </Button>
           ))}
         </section>
       )}
-      {resource && (
+      {time && (
         <CapacityPanel
-          key={resource}
-          resource={resource}
+          key={time.key}
+          resource={time.resource}
+          time={time.key}
           slots={offer.slots}
           locale={locale}
         />

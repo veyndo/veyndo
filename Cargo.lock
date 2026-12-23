@@ -3874,6 +3874,7 @@ dependencies = [
  "lettre",
  "libc",
  "pdf-extract",
+ "proptest",
  "regex",
  "reqwest",
  "ring",

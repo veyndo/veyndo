@@ -101,7 +101,9 @@ export function recordRows(
     case "payouts":
       return (data.shares ?? []).map((s, index) => ({
         id: `${s.orderNumber}:${s.role}:${index}`,
-        title: version(s.model) ?? s.orderNumber,
+        title: [version(s.model) ?? s.orderNumber, s.periodKey]
+          .filter(Boolean)
+          .join(", "),
         // A share the refunds used up has nothing left to pay out.
         state: s.released
           ? "released"

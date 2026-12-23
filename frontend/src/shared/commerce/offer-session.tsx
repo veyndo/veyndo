@@ -13,14 +13,19 @@ import { useQuery, useQueryCache } from "../../kit/query";
 import type { RequestFn } from "../api/types";
 import { freeUnits, type Allocation, type Period } from "./capacity";
 import {
-  bookableResources,
+  bookedTimes,
   buildOfferCartItems,
+  isIn,
+  laterLines,
+  offerChoices,
   offerLines,
   pricedBy,
   productIsChoice,
   statedMetering,
   readSlots,
   resolveLineProduct,
+  sellableLines,
+  takenLines,
   type CatalogProductOption,
   type CommitmentSpec,
   type DeclaredSlot,
@@ -28,6 +33,8 @@ import {
   type OfferBuildResult,
   type OfferCartItemPayload,
 } from "./offer-model";
+
+const NONE: ReadonlySet<string> = new Set();
 
 export type OfferProduct = CatalogProductOption & { currency?: string };
 
@@ -42,6 +49,12 @@ export type BuyerEntitlement = {
   /** What the buyer read on the order line that grants the right. */
   title?: string;
   state: "pending" | "active" | "suspended" | "revoked" | "expired";
+  /** While it is pending: the parts of the offer whose handover or end comes first. */
+  waitsFor?: { title?: string; handover: boolean }[];
+  /** Once it is over: since when, and the part it ended with. */
+  endedAt?: number;
+  endedWith?: string;
+  validFrom?: number | null;
   validUntil: number | null;
   maxUses: number | null;
   usedCount: number;
@@ -98,6 +111,8 @@ export type BuyerAgreement = {
 export type PartnerShare = {
   orderNumber: string;
   orderedAt: number;
+  /** The billed period of use the share is of; none for a share of the price. */
+  periodKey?: string;
   orderState: string | null;
   role: string;
   shareMinor: number;
@@ -165,10 +180,15 @@ type OfferShop = {
   company?: string;
   /** Opens an order of the reader where the page can show one. */
   openOrder?: (id: string) => void;
+  /** The chosen times by the name of the booked time, see `bookedTimes`. */
   windows: ReadonlyMap<string, ChosenWindow>;
-  chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
-  /** Reservations no cart line stands for yet, by pool. */
+  chooseWindow: (time: string, window: ChosenWindow | undefined) => void;
+  /** Reservations no cart line stands for yet, by booked time. */
   reserved: Map<string, string>;
+  /** The parts taken where an offer leaves a choice, by offer. */
+  taken: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Takes one part of a group in place of the one taken before. */
+  takePart: (model: string, group: readonly string[], part: string) => void;
 };
 const Shop = createContext<OfferShop | null>(null);
 
@@ -186,7 +206,10 @@ export function OfferSession({
   guestRights,
   accountHref,
   children,
-}: Omit<OfferShop, "windows" | "chooseWindow" | "reserved"> & {
+}: Omit<
+  OfferShop,
+  "windows" | "chooseWindow" | "reserved" | "taken" | "takePart"
+> & {
   children: ReactNode;
 }) {
   const reserved = useRef(new Map<string, string>()).current;
@@ -194,14 +217,27 @@ export function OfferSession({
     ReadonlyMap<string, ReadonlyMap<string, ChosenWindow>>
   >(new Map());
   const chooseWindow = useCallback(
-    (resource: string, window: ChosenWindow | undefined) =>
+    (time: string, window: ChosenWindow | undefined) =>
       setChosen((before) => {
         const windows = new Map(before.get(tenant));
-        if (window) windows.set(resource, window);
-        else windows.delete(resource);
+        if (window) windows.set(time, window);
+        else windows.delete(time);
         return new Map(before).set(tenant, windows);
       }),
     [tenant],
+  );
+  const [taken, setTaken] = useState<ReadonlyMap<string, ReadonlySet<string>>>(
+    new Map(),
+  );
+  const takePart = useCallback(
+    (model: string, group: readonly string[], part: string) =>
+      setTaken((before) => {
+        const others = [...(before.get(model) ?? [])].filter(
+          (one) => !group.includes(one),
+        );
+        return new Map(before).set(model, new Set([...others, part]));
+      }),
+    [],
   );
   const windows = chosen.get(tenant);
   const value = useMemo(
@@ -217,6 +253,8 @@ export function OfferSession({
       windows: windows ?? new Map(),
       chooseWindow,
       reserved,
+      taken,
+      takePart,
     }),
     [
       scope,
@@ -230,6 +268,8 @@ export function OfferSession({
       windows,
       chooseWindow,
       reserved,
+      taken,
+      takePart,
     ],
   );
   return <Shop.Provider value={value}>{children}</Shop.Provider>;
@@ -301,7 +341,7 @@ function useLineProducts(models: ModelSummary[], known: OfferProduct[]) {
   const wanted = [
     ...new Set(
       models.flatMap((model) =>
-        offerLines(model).flatMap((line) => {
+        sellableLines(model).flatMap((line) => {
           const key = pricedBy(model, line);
           return key && !has(known, key) ? [key] : [];
         }),
@@ -368,19 +408,20 @@ export function useOffer(
     model ? [model] : [],
     pageProducts,
   );
-  const lines = offerLines(model);
-  const resources = bookableResources(model);
+  const taken = shop.taken.get(modelId) ?? NONE;
+  const lines = takenLines(model, taken);
+  const times = bookedTimes(model, lines);
   const slots = readSlots(model);
   const productOf = (line: CommitmentSpec) =>
     resolveLineProduct(model, line, products, productId);
-  const windowOf = (resource: string): ChosenWindow | undefined =>
-    shop.windows.get(resource) ?? (slots[0] && { slot: slots[0] });
+  const windowOf = (time: string): ChosenWindow | undefined =>
+    shop.windows.get(time) ?? (slots[0] && { slot: slots[0] });
   // Every line is sold at the price of a product; the shop cannot sell an offer that lacks one.
   const missingProduct = lines.some((line) => !productOf(line));
   const build = (): OfferBuildResult => {
     if (missingProduct)
       return { items: [], blockedReason: "catalogProductRequired" };
-    const first = resources.length ? windowOf(resources[0]) : undefined;
+    const first = times.length ? windowOf(times[0].key) : undefined;
     return buildOfferCartItems(
       model,
       shop.tenant,
@@ -388,17 +429,21 @@ export function useOffer(
       first?.slot,
       first?.id ?? "",
       statedMetering(model),
-      // Several pools, or a reviewed composition, need their own reservation each.
-      resources.length > 1 || model?.parameters?.composedOf
+      // Several times, or a reviewed composition, need their own reservation each.
+      times.length > 1 || model?.parameters?.composedOf
         ? new Map(
-            resources.flatMap((resource) => {
-              const window = shop.windows.get(resource);
+            times.flatMap(({ key, lines }) => {
+              const window = shop.windows.get(key);
               return window?.id
-                ? [[resource, { slot: window.slot, id: window.id }] as const]
+                ? lines.map(
+                    (line) =>
+                      [line, { slot: window.slot, id: window.id! }] as const,
+                  )
                 : [];
             }),
           )
         : undefined,
+      taken,
     );
   };
   return {
@@ -413,14 +458,31 @@ export function useOffer(
             : ("missing" as const),
     modelId,
     model,
+    /** What the buyer gets with the purchase: every line outside the choices and those of the parts taken. */
     lines,
+    /** The parts of which the buyer takes one, each with its lines. */
+    choices: offerChoices(model).map((group) =>
+      group.map((part) => ({
+        part,
+        lines: offerLines(model).filter((line) => isIn(line, part)),
+        taken: taken.has(part),
+        take: () => shop.takePart(modelId, group, part),
+      })),
+    ),
+    /** What the shop adds by itself after the purchase. */
+    later: laterLines(model),
     products,
     productOf,
     choosesProduct: lines.some((line) => productIsChoice(model, line)),
     missingProduct,
-    resources,
+    times,
     slots,
     windowOf,
+    /** The time a line is booked for. */
+    slotOf: (line: CommitmentSpec) => {
+      const time = times.find(({ lines }) => lines.includes(line.lineId));
+      return time && windowOf(time.key)?.slot;
+    },
     build,
     /** Puts the whole offer in the cart; reserved windows then belong to that cart. */
     add: shop.addToCart
@@ -428,9 +490,9 @@ export function useOffer(
           const built = build();
           if (!built.items.length) return built;
           await shop.addToCart!(built.items);
-          resources.forEach((resource) => {
-            shop.reserved.delete(`${shop.tenant}:${resource}`);
-            shop.chooseWindow(resource, undefined);
+          times.forEach(({ key }) => {
+            shop.reserved.delete(`${shop.tenant}:${key}`);
+            shop.chooseWindow(key, undefined);
           });
           return built;
         }
@@ -443,8 +505,8 @@ type Capacity = {
   pool: { totalCapacity: number; unit: string } | null;
   allocations: Allocation[];
 };
-/** Live capacity of exactly one pool; `pool` is null when the shop has none under this key. */
-export function useCapacity(resource: string) {
+/** Live capacity of exactly one pool, and a way to reserve a time of it; `pool` is null when the shop has none under this key. `time` names the booked time where an offer has several of one pool. */
+export function useCapacity(resource: string, time = resource) {
   const { scope, tenant, request, holds, chooseWindow, reserved } =
     useOfferShop();
   const cache = useQueryCache();
@@ -472,12 +534,12 @@ export function useCapacity(resource: string) {
     /** Reserves one unit for the cart in place of the time chosen before; the server decides and refuses a full window. */
     reserve: holds
       ? async (slot: DeclaredSlot) => {
-          const pool = `${tenant}:${resource}`;
-          const before = reserved.get(pool);
+          const own = `${tenant}:${time}`;
+          const before = reserved.get(own);
           try {
             if (before) {
-              reserved.delete(pool);
-              chooseWindow(resource, { slot });
+              reserved.delete(own);
+              chooseWindow(time, { slot });
               await holds.release(before);
             }
             const held = await holds.reserve({
@@ -486,8 +548,8 @@ export function useCapacity(resource: string) {
               endsAt: slot.endsAt,
               quantity: 1,
             });
-            reserved.set(pool, held.id);
-            chooseWindow(resource, { slot, id: held.id });
+            reserved.set(own, held.id);
+            chooseWindow(time, { slot, id: held.id });
           } finally {
             cache.invalidate(key);
           }

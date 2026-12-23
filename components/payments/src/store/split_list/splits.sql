@@ -1,6 +1,7 @@
 -- One page of splits with the model of the order each belongs to. A split is open while the share of somebody else waits
 -- to be paid out (the marketplace's share is the shop's own money); refunded when refunds took back all that waited.
--- `$8` reads the newest ones in their order; any other list finds its matches first and orders them.
+-- `$8` reads the newest ones in their order; any other list finds its matches first and orders them. The money of a
+-- billed period has a split of its own, `{order}:usage:{period}`.
 WITH matching AS MATERIALIZED (
   (SELECT s.order_id, (-1000000*extract(epoch FROM s.created_at))::bigint AS place
    FROM order_settlement_splits s
@@ -13,7 +14,7 @@ WITH matching AS MATERIALIZED (
   UNION ALL
   (SELECT s.order_id, ($7::bigint*1000000*extract(epoch FROM s.created_at))::bigint
    FROM order_settlement_splits s
-   LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=s.order_id AND m.rank<=1
+   LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=split_part(s.order_id,':usage:',1) AND m.rank<=1
    WHERE NOT $8::boolean AND s.tenant=$1
      AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
      AND ($3::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h
@@ -37,5 +38,5 @@ FROM listed l
 JOIN order_settlement_splits s ON s.tenant=$1 AND s.order_id=l.order_id
 LEFT JOIN LATERAL (
   SELECT a.model_lock_id FROM kernel_agreement_names m JOIN kernel_agreements a ON a.tenant=$1 AND a.id=m.agreement_id
-  WHERE m.tenant=$1 AND m.name=s.order_id AND m.rank<=1) o ON true
+  WHERE m.tenant=$1 AND m.name=split_part(s.order_id,':usage:',1) AND m.rank<=1) o ON true
 ORDER BY l.place, l.order_id DESC

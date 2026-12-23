@@ -78,14 +78,14 @@ class Shop:
             place[last] = value
         return self.post(STEPS[offer['operation']], body, headers=headers, expected=expected)
 
-    def product(self, label, number=None):
+    def product(self, label, number=None, price=25.0, language='en'):
         sku = str(uuid.uuid4())
         self.req('/api/merchant/products', {
             'id': sku, 'revision': 0,
             'catalog': {'active': True, 'parentId': None, 'productNumber': number or f'REC-{sku[:8]}', 'options': {}, 'categoryIds': []},
-            'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+            'commerce': {'price': price, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                          'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, headers=self.owner)
+            'extra': {}, 'translations': {language: {'name': label, 'description': label}}}, headers=self.owner)
         return sku
 
     def publish(self, model, sku, resource):
@@ -546,10 +546,10 @@ def verify_metered(shop, check):
     assert shop.records('usage', state='rated')['total'] == 0
     shop.run(bill)
     rated = shop.records('usage', state='rated')
-    assert rated['total'] == 1 and rated['elements'][0]['totalMinor'] == 180 and rated['elements'][0]['actions'] == [], rated
+    assert rated['total'] == 1 and rated['elements'][0]['totalMinor'] == 180 and offered(rated['elements'][0]) == ['pay'], rated
     seen = shop.records('usage', headers=shop.key('orders.read'))
-    assert seen['withheld'] == ['amounts'] and all(row['totalMinor'] is None for row in seen['elements']), seen
-    check('A metered period is billed with the agreed tariff from its list; without a tariff the list says so and offers no bill')
+    assert seen['withheld'] == ['amounts'] and all(row['totalMinor'] is row['paidMinor'] is None and row['actions'] == [] for row in seen['elements']), seen
+    check('A metered period is billed with the agreed tariff from its list, which then takes its payment; without a tariff the list says so and offers no bill')
     verify_meters(shop, check)
 
 

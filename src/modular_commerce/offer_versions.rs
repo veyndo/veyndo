@@ -232,9 +232,11 @@ fn summary(
                 "resourceType": line.resource_type,
                 "productName": product.as_ref().and_then(|id| products.get(id)),
                 "product": product,
-                "accessTerms": offer.access(line).unwrap_or_default(),
+                "accessTerms": offer.access(line).unwrap_or_default().spelled_out(),
+                "comesLater": offer.comes_later(&line.line_id),
             })
         }).collect::<Vec<_>>(),
+        "choices": offer.open.choices,
         "versions": versions.iter().rev().map(|version| json!({
             "version": version.offer_version,
             "model": version.model_lock_id,
@@ -337,6 +339,11 @@ async fn bound_products(
         .map(|(line, product)| {
             let spec = (offer.lines.iter().find(|spec| spec.line_id == *line))
                 .ok_or_else(|| bad(format!("This offer has no line '{line}'")))?;
+            if offer.comes_later(line) {
+                return Err(bad(format!(
+                    "'{line}' comes later by itself and is free; it has no price"
+                )));
+            }
             if spec.resource_type == "catalog_product" && spec.resource_key.is_some() {
                 return Err(bad(format!(
                     "The model already names the product of '{line}'"
@@ -422,8 +429,8 @@ pub(super) async fn revise(
     let access = req
         .access_terms
         .iter()
-        .map(|(line, terms)| (line.clone(), json!(terms)))
-        .collect();
+        .map(|(line, terms)| Ok((line.clone(), json!(offer.restated(line, *terms)?))))
+        .collect::<Result<_>>()?;
     merge(&mut parameters, "accessTerms", access);
     if let Some(minor) = req.unit_minor {
         if minor < 1 {
@@ -446,6 +453,7 @@ pub(super) async fn revise(
         let currency = &settings.currencies.selected(currency)?.code;
         parameters.insert("currency".into(), json!(currency));
     }
+    sale::admit_overall_price(&offer.open, &parameters)?;
     offer_texts::state(&mut parameters, &req.translations, settings.languages())?;
     if on_sale.is_some() && parameters == before.parameters {
         return Err(bad("The new version changes nothing"));
@@ -559,12 +567,13 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                 "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
                 "accessTerms": {
                     "type": "object",
-                    "description": "How long access of a line runs and how often it can be used.",
+                    "description": "How long access of a line runs, how often it can be used and whether it outlives its money.",
                     "additionalProperties": {
                         "type": "object",
                         "properties": {
                             "days": {"type": "integer", "minimum": 1},
-                            "maxUses": {"type": "integer", "minimum": 1}
+                            "maxUses": {"type": "integer", "minimum": 1},
+                            "afterFullRefund": {"type": "string", "enum": ["stays", "ends"], "description": "What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says."}
                         },
                         "additionalProperties": false
                     }

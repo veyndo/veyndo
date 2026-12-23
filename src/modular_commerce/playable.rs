@@ -31,9 +31,13 @@ struct Sold {
     version: i32,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct Plan {
     lines: Vec<CommitmentSpec>,
+    /// Parts of which a buyer takes one, and parts a fact adds later: a simulated year has nobody who decides either.
+    choices: Vec<Vec<String>>,
+    later: Vec<String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -67,8 +71,8 @@ async fn bookable(
     listed: &Listed,
     model: &str,
 ) -> Result<std::result::Result<Bookable, Unplayable>> {
-    let lines = listed.offer_plan.as_ref().map(|plan| plan.lines.as_slice());
-    let (loan, usage) = match lines_of(lines.unwrap_or_default()) {
+    let nothing = Plan::default();
+    let (loan, usage) = match lines_of(listed.offer_plan.as_ref().unwrap_or(&nothing)) {
         Ok(lines) => lines,
         Err(reason) => return Ok(Err(reason)),
     };
@@ -126,10 +130,14 @@ async fn bookable(
     }))
 }
 
-/// The one line that lends and the line that meters, or why the offer has other lines.
+/// The one line that lends and the line that meters, or why the offer cannot be played.
 fn lines_of(
-    lines: &[CommitmentSpec],
+    plan: &Plan,
 ) -> std::result::Result<(&CommitmentSpec, Option<&CommitmentSpec>), Unplayable> {
+    if !plan.choices.is_empty() || !plan.later.is_empty() {
+        return Err(Unplayable::OtherPromises);
+    }
+    let lines = &plan.lines;
     let of = |promise: &'static str| {
         lines
             .iter()
@@ -182,8 +190,11 @@ mod tests {
             &json!({"charge":"recurring","period":"month"}),
         );
         let named = |lines: &[&CommitmentSpec]| {
-            let lines: Vec<CommitmentSpec> = lines.iter().map(|line| (*line).clone()).collect();
-            lines_of(&lines).map(|(_, usage)| usage.is_some())
+            let plan = Plan {
+                lines: lines.iter().map(|line| (*line).clone()).collect(),
+                ..Plan::default()
+            };
+            lines_of(&plan).map(|(_, usage)| usage.is_some())
         };
         assert_eq!(named(&[&loan]), Ok(false));
         assert_eq!(named(&[&month, &loan]), Ok(true));
@@ -193,5 +204,13 @@ mod tests {
         assert_eq!(named(&[&loan, &unpriced]), Err(Unplayable::NotMonthly));
         assert_eq!(named(&[&loan, &goods]), Err(Unplayable::OtherPromises));
         assert_eq!(named(&[&monthly]), Err(Unplayable::OtherPromises));
+        for open in [
+            json!({"choices":[["machine","kit"]]}),
+            json!({"later":["check"]}),
+        ] {
+            let mut plan: Plan = serde_json::from_value(open).unwrap();
+            plan.lines = vec![loan.clone(), month.clone()];
+            assert_eq!(lines_of(&plan).err(), Some(Unplayable::OtherPromises));
+        }
     }
 }

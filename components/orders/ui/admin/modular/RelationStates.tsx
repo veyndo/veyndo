@@ -2,78 +2,165 @@
 import { Badge, Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
-import { ANY_PARTS, useRelationText } from "./relation-i18n";
+import type { ModelRelation } from "./model-relation";
+import { useRelationText, type RelationRefusal } from "./relation-i18n";
 
-export type StatedRelation = { kind: string; from: string; to: string };
-type Judged = StatedRelation & { carriedOut: boolean };
-type Judgement = {
-  relations: Judged[];
-  kinds: { kind: string; carriedOut: boolean }[];
+/** `carriedOut` is null for a part the shop does not sell. */
+type Judged = { carriedOut: boolean | null };
+type Implied = { part: string; from: string; effect: string };
+export type Judgement = {
+  relations?: Judged[];
+  reasons?: RelationRefusal[];
+  implied?: Implied[];
 };
 
 const VALIDATE = "/api/merchant/commerce/models/relations/validate";
 
+/** The reasons a refused request carries about relations; none for any other error. */
+export function relationReasons(error: unknown): RelationRefusal[] {
+  const stated = (error as { reasons?: unknown } | undefined)?.reasons;
+  return Array.isArray(stated)
+    ? stated.filter(
+        (one): one is RelationRefusal =>
+          typeof one?.code === "string" &&
+          typeof one.from === "string" &&
+          typeof one.to === "string",
+      )
+    : [];
+}
+
+/** Asks the shop about relations: between the parts of a composition as it would be published, or between models by name. */
+export function useJudgement(
+  request: RequestFn,
+  relations: ModelRelation[],
+  composeProfiles: { id: string }[] = [],
+) {
+  const instances = [
+    ...new Set(relations.flatMap(({ from, to }) => [from, to])),
+  ];
+  const read = useRead<Judgement>(request, VALIDATE, {
+    body: {
+      graph: { instances, relations },
+      ...(composeProfiles.length ? { composeProfiles } : {}),
+    },
+    enabled: relations.length > 0,
+  });
+  const reasons = relationReasons(read.error);
+  const judgement: Judgement | undefined =
+    read.status !== "error"
+      ? read.data
+      : reasons.length
+        ? { reasons }
+        : undefined;
+  return {
+    judgement,
+    /** Why the shop gave no judgement at all. */
+    failure:
+      read.status === "error" && !reasons.length
+        ? ((read.error as { diagnostic?: string }).diagnostic ??
+          String((read.error as Error).message))
+        : undefined,
+  };
+}
+
+export function RelationState({
+  judged,
+  reasons,
+  checking,
+}: {
+  judged?: Judged;
+  reasons: string[];
+  checking: boolean;
+}) {
+  const { t } = useRelationText();
+  if (checking) return <Badge>{t("checking")}</Badge>;
+  if (reasons.length)
+    return (
+      <Stack direction="row" align="center" wrap>
+        <Badge tone="danger">{t("refused")}</Badge>
+        <span>{reasons.join(". ")}</span>
+      </Stack>
+    );
+  // While another relation cannot hold at all, the shop does not say what it does with this one.
+  if (!judged) return null;
+  return judged.carriedOut === null ? (
+    <Badge tone="warning">{t("unknown")}</Badge>
+  ) : (
+    <Badge tone="positive">{t("carriedOut")}</Badge>
+  );
+}
+
+/** What nobody stated but follows from the relations. */
+export function ImpliedEnds({
+  implied = [],
+  label,
+}: {
+  implied?: Implied[];
+  label: (part: string) => string;
+}) {
+  const { t } = useRelationText();
+  const known = implied.filter(
+    ({ effect }) => effect === "withdrawn" || effect === "stays",
+  );
+  if (!known.length) return null;
+  return (
+    <div>
+      <p>
+        <strong>{t("follows")}</strong>
+      </p>
+      <ul>
+        {known.map(({ part, from, effect }) => (
+          <li key={`${part}:${from}:${effect}`}>
+            {t(effect as "withdrawn" | "stays", {
+              part: label(part),
+              from: label(from),
+            })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The relations of a published model, read only. */
 export default function RelationStates({
   request,
   relations,
   label,
 }: {
   request: RequestFn;
-  relations: StatedRelation[];
+  relations: ModelRelation[];
   /** The name of a part. */
   label: (part: string) => string;
 }) {
-  const { t, sentence } = useRelationText();
-  const instances = [
-    ...new Set(relations.flatMap(({ from, to }) => [from, to])),
-  ];
-  const chosen = useRead<Judgement>(request, VALIDATE, {
-    body: { graph: { instances, relations } },
-    enabled: relations.length > 0,
-  });
-  const known = useRead<Judgement>(request, VALIDATE, {
-    body: { graph: { instances: [], relations: [] } },
-    staleMs: 60_000,
-  });
-  const rows = (
-    states: { kind: string; carriedOut: boolean }[],
-    words: (index: number) => string,
-  ) => (
-    <Stack gap="2" role="list">
-      {states.map(({ carriedOut }, index) => (
-        <Stack key={index} direction="row" align="center" wrap role="listitem">
-          <span>{words(index)}</span>
-          <Badge tone={carriedOut ? "positive" : "warning"}>
-            {t(carriedOut ? "carriedOut" : "notCarriedOut")}
-          </Badge>
-        </Stack>
-      ))}
-    </Stack>
-  );
-  const judged = relations.length ? chosen.data?.relations : undefined;
-  const kinds = known.data?.kinds;
-  const refused = relations.length
-    ? (chosen.error as { status?: number; diagnostic?: string } | undefined)
-    : undefined;
+  const { t, sentence, refusal } = useRelationText();
+  const { judgement, failure } = useJudgement(request, relations);
   return (
     <Stack>
-      {refused?.status === 400 && (
-        <Notice tone="danger" title={t("refused")}>
-          {refused.diagnostic}
-        </Notice>
+      <Stack gap="2" role="list">
+        {relations.map((relation, index) => (
+          <Stack
+            key={index}
+            direction="row"
+            align="center"
+            wrap
+            role="listitem"
+          >
+            <span>{sentence(relation, label)}</span>
+            <RelationState
+              judged={judgement?.relations?.[index]}
+              reasons={(judgement?.reasons ?? [])
+                .filter((reason) => reason.index === index)
+                .map((reason) => refusal(reason, label, relation.resourceKey))}
+              checking={!judgement && !failure}
+            />
+          </Stack>
+        ))}
+      </Stack>
+      {failure && (
+        <Notice tone="danger">{t("unread", { reason: failure })}</Notice>
       )}
-      {!!judged?.length &&
-        rows(judged, (index) => {
-          const { kind, from, to } = judged[index]!;
-          return sentence(kind, { from: label(from), to: label(to) });
-        })}
-      {known.status === "error" && <p>{t("unread")}</p>}
-      {!!kinds?.length && (
-        <details>
-          <summary>{t("kinds")}</summary>
-          {rows(kinds, (index) => sentence(kinds[index]!.kind, ANY_PARTS))}
-        </details>
-      )}
+      <ImpliedEnds implied={judgement?.implied} label={label} />
     </Stack>
   );
 }

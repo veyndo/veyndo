@@ -23,9 +23,17 @@ pub const RETURN_RENTAL: &str = "veyndo:rental:return";
 /// only they tell where the thing is.
 pub const RENTAL_HANDED_OVER: &str = "rental.handed_over";
 pub const RENTAL_RETURNED: &str = "rental.returned";
+pub const RENTAL_DAMAGED: &str = "rental.damage_claimed";
+/// The access right of a line started.
+pub const ACCESS_GRANTED: &str = "access.granted";
 pub const SETTLE_DEPOSIT: &str = "veyndo:rental:deposit.settle";
 pub const METER_USAGE: &str = "veyndo:usage:meter";
 pub const BILL_USAGE: &str = "veyndo:usage:bill";
+/// The fact that a period of metered use was billed.
+pub const USAGE_BILLED: &str = "usage.period_billed";
+/// The facts that a bill of metered use was paid, and that money for it went back.
+pub const USAGE_PAID: &str = "usage.paid";
+pub const USAGE_REFUNDED: &str = "usage.refunded";
 pub const PERFORM_SERVICE: &str = "veyndo:service:perform";
 pub const ACCEPT_SERVICE: &str = "veyndo:service:accept";
 pub const SPLIT_SETTLEMENT: &str = "veyndo:settlement:split";
@@ -234,6 +242,26 @@ impl LineKind {
             .unwrap_or(0)
             + 1
     }
+}
+
+const STARTED: &str = ":hand_over";
+
+/// Whether an obligation is the start of a lent line, by its name.
+pub fn is_start_of_loan(name: &str) -> bool {
+    name.ends_with(STARTED)
+}
+
+/// The step that says a lent line has started. A composed offer binds one obligation for the whole loan, which is done when
+/// the loan is closed; a part that waits for its start waits for this one.
+pub fn start_of_loan(line: &str) -> ObligationNode {
+    let mut start = step(
+        &format!("{line}{STARTED}"),
+        HAND_OVER_RENTAL,
+        MERCHANT,
+        line,
+    );
+    start.state = ObligationState::Ready;
+    start
 }
 
 /// The deliveries of an agreement a parcel is about: the one its goods share (`None`), or every line of a composed

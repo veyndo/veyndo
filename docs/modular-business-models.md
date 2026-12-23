@@ -8,6 +8,7 @@ A business model is a published, versioned definition of what a shop promises an
 | --- | --- |
 | know the built-in models | [Profiles](#profiles) |
 | build an offer of your own | [Publish one offer from several models](#publish-one-offer-from-several-models-in-studio) |
+| say what waits for what, what the buyer chooses and what ends together | [Relations between the parts](#relations-between-the-parts) |
 | set up your shop and its portals | [Choose the models](#choose-the-models-your-shop-runs), [where a business shows](#where-a-published-business-shows) |
 | know which version is sold, change a price or end a sale | [What a shop sells](#what-a-shop-sells) |
 | hand over, take back, bill or pay out | [Work with the records](#work-with-the-records-of-your-business) |
@@ -43,9 +44,9 @@ Open **Business Models → Combine business models**.
 
 1. Select the models, for example rental, usage billing, booking and digital access.
 2. For each service, access or rental line enter the **Product that sets the price (ID or number)**: the product that supplies the price. A physical line can use the product the shopper selects instead.
-3. Set the **Capacity pool** on each line that takes a time. The same pool shares one reservation; separate pools book a vehicle and a technician independently.
+3. Set the **Capacity pool** on each line that takes a time. Each line books its own place in its pool, a vehicle and a technician as much as two rooms. State that two parts use one booking if a single reservation stands for both.
 4. For a metered line enter the **Usage tariff** in the currency of the shop and choose the **Billing period**: closed by the shop daily, weekly, monthly, quarterly or yearly, or by you.
-5. If one part has to wait for another, choose it under *… starts after*. Select the [apps that belong to the model](#bind-an-app-to-a-model).
+5. Under **How the parts belong together** state [the relations between the parts](#relations-between-the-parts), each as a sentence: one waits for the other, the buyer chooses, a part is added later, two share a booking or a payment, one ends with the other. Studio shows at once whether this shop carries it out and what follows from it. Select the [apps that belong to the model](#bind-an-app-to-a-model).
 6. Give the offer a [name](#the-name-of-an-offer) in the languages of your shop. Enter a **Model ID** such as `fleet-contract` and a **Version** such as `1.0.0`, then choose **Generate and review**. Expand the four channel summaries to see the tasks and operations.
 7. **Publish combined offer** makes the version available in this workspace. **Shop design** uses it to suggest sections.
 
@@ -53,7 +54,7 @@ Open **Business Models → Combine business models**.
 
 *A rental and a booked room become one offer. Each part has the product that sets its price and the pool it takes from.*
 
-The products have to be active in the same workspace, and the capacity pools need a capacity, before anybody can order.
+The products have to be active in the same workspace, and the capacity pools need a capacity, before anybody can order. A part that comes later by a condition needs no price product: it is free.
 
 A published version never changes. Another price, tariff, interval or order of the parts needs a new version.
 
@@ -131,7 +132,7 @@ A composition is bought as a whole and on its own. What counts is the cart that 
 
 | What happens | Effect |
 | --- | --- |
-| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Change name, price or terms** in Studio | The next version with other price products, price, tax, currency, `accessTerms` (`days`, `maxUses`) or `translations`. `expectedVersion` names the version that is replaced. |
+| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Change name, price or terms** in Studio | The next version with other price products, price, tax, currency, `accessTerms` (`days`, `maxUses`, `afterFullRefund`) or `translations`. `expectedVersion` names the version that is replaced. |
 | `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` or **End the sale** | The sale ends. **Sell again**, a `revise` without changes, puts the offer on sale as a new version. |
 | A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
 | A cart with an earlier version | Is refused until the buyer adds the offer again. |
@@ -164,10 +165,13 @@ The access starts once and by itself:
 | Goods of the part before it are withdrawn before they leave | They need not arrive or be paid. Without other goods the access starts as soon as the rest is paid. |
 | The goods come back, or a part of the money, after the start | Stays active. Suspend or revoke it if it should end. |
 | The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
-| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Keeps waiting. Leave out the access step in the same change, revoke the promise and grant the access anew. |
-| The money is paid back in full and the order goes on | Waiting access stays a promise. Access that has started stays active until the order is cancelled or you revoke it. |
+| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Waits no longer: a step both sides left out holds nothing back. The access starts with the acceptance, or with the payment if that is still missing. |
+| Both sides agree to leave out the access itself | The promise is taken back. |
+| The whole price is paid back, or lost in a dispute, and the order goes on | Is up to the offer. `afterFullRefund` in its `accessTerms`, in Studio **After a full refund, if the order goes on**, says `stays` or `ends`; the list of offers always shows which one holds. With `ends`, access that has started and access that waits are taken back with the last cent. A later payment does not bring it back. An offer that says nothing keeps the access. |
 
-Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. A subscription renewal is an order of its own and grants no access by itself: its access step stays open until the merchant grants the right for the new period with `POST /api/merchant/commerce/entitlements` and the ID of the renewal order.
+Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. An order keeps the `accessTerms` it was sold with, whatever the offer says later, and access the merchant granted by hand follows none of these rules.
+
+A subscription renewal is an order of its own, and it gives the access it is paid for: each period has a right with the days and uses of the offer version that was bought. The right waits until the charge of that period succeeds, and is taken back when the charge fails for good. `days` is what you decide here. With 31 days for a monthly plan the periods join without a gap; without `days` the first payment already gives access without an end, also after the subscription is over.
 
 ### Holding a time
 
@@ -187,7 +191,7 @@ Each business view in Studio lists real records: rentals, reservations and resou
 
 Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
 
-A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
+A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. If the model states the shares, the shop divides the order itself once it is paid in full, and refuses a division by hand. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
 
 The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
@@ -248,8 +252,15 @@ before the interval was agreed stay with the merchant.
 
 What a period without usage costs depends on the usage line. Its base fee is owed from the period in which the turn of
 the line comes, so a line that `depends_on` the delivery costs nothing before it. The period in which the line ends is
-the last one. An order that is cancelled or withdrawn as a whole owes no base fee for the period in which that happens.
-Measured usage is always billed.
+the last one, also when it ends with [another part](#relations-between-the-parts). An order that is cancelled or
+withdrawn as a whole, or a withdrawn part, owes no base fee for the period in which that happens. Measured usage is
+always billed.
+
+A bill of metered use is no part of the price of the order. Record what was paid for it, or paid back, under the period in
+**Meters & usage** or with `POST /api/merchant/commerce/usage/payments` (`commerce.usage.payment.record`): order, period, amount in
+minor units, direction and the number of the receipt. A receipt counts once; the payments of a period cannot exceed its bill, and a refund cannot exceed
+the payments. If the model divides the money among partners, their share of a period is written once its bill is paid in
+full and follows every refund.
 
 A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for:
 
@@ -290,6 +301,8 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
 | Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
 | Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. Only goods come back; access that was listed in the same parcel does not. What waited for withdrawn goods waits no longer, and access starts as soon as the buyer owes nothing any more. While the buyer has something the order lent, the whole order cannot be withdrawn (`409 returnFirst`). From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
+| Withdraw one part of an order (`commerce.parts.end`) | Named by the order and the part. The steps of the part settle with the fact `part.withdrawn`, those of a part that only ends with `part.ended`. Their access is revoked, unused times and loans are free again, and a reversal lowers what the buyer owes by the price of what was withdrawn. What ends with it follows [the relations of the model](#relations-between-the-parts); paid money that has to go back stays owed as `veyndo:return:refund`. |
+| Record what was paid for metered use | Ledger transaction in an account of its own per period, under the number of the receipt |
 | Cancel an order | Its access rights are revoked, open obligations are cancelled, the open receivable and its revenue are reversed, the deposit of a rental that was never handed over is released, and unused windows are free again. While the buyer has something the order lent, the answer is `409 returnFirst`. |
 | `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
 
@@ -395,26 +408,67 @@ Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` 
 
 Checkout loads the model lock the order names. A composed cart contains exactly the lines of one published offer; a partial bundle, a different price product or an unrelated item needs a separate cart. Prices come from the normal catalogue checkout, usage from the close of its [billing period](#billing-periods-and-late-obligations), and renewals of a paid plan from [subscriptions](subscriptions.md).
 
-### The order of the parts
+### Relations between the parts
 
-`relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
-lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
-stored with the model, and the reviewed digest covers them. A composition that is used as a part of another one keeps its
-own order there. `parallel` states that two parts do not wait for each other.
-It excludes a dependency between the same two parts, in either direction and also over other parts. The refusal names the
-two parts and the path: `contradictory relations on (physical-goods, digital-access): parallel conflicts with the
-dependency physical-goods -> rental -> digital-access`. Other kinds, a circle and a part that is not in the composition are
-refused. Compiling, previewing, publishing and importing apply the same rules. An access right that waits is granted as
-`pending` and starts by itself once the order is paid (or sold on invoice) and the part before it is fulfilled. In Studio
-you choose the order below the selected models of a new offer.
+`relations` says how the parts of a composition belong together. Each entry names two parts, a kind and what the kind needs.
+The relations are stored with the model, and the reviewed digest covers them. [ADR-005](adr/0005-relations-between-parts.md) gives the reasons.
 
-A model that was published with such a contradiction stays readable, its offer stays on sale and its agreements keep
-their terms: its lines wait as the dependency says. A new version with it is refused, and so is handing the model over to
-another shop. A bundle leaves it out together with every model that contains it, and names them in `omittedDefinitions`.
+| Kind | What it does | What you state beside `from` and `to` |
+| --- | --- | --- |
+| `depends_on` | Every line of `to` waits until every line of `from` is fulfilled | – |
+| `parallel` | Neither waits for the other, also not over other parts | – |
+| `alternative` | The buyer takes exactly one of them. The other one never enters the agreement and costs nothing. Three parts of one choice need all three pairs | – |
+| `conditional` | `to` is not promised with the order. It is added once `from` has seen the fact, once per order and free of charge | `condition`: `started`, `returned`, `damaged` or `fulfilled` |
+| `shared_resource` | Both use the same booking: one reservation, one start and one end | `resourceKey`, the pool both name |
+| `shared_settlement` | The parts are paid as one amount, and partners get a share of what was really paid | `settlementGroup`, and once `shares` with `partyId`, `role` and `shareBps` (1/10000) |
+| `compensates_with` | What becomes of `to` when `from` ends | `compensationPolicy`: `terminate`, `cascade` or `keep` |
+| `temporal_coupling` | `to` starts when `from` has started or is fulfilled, access also a stated time later; or access ends a stated time before the agreed return of `from` | `temporalAnchor` (`after_start`, `after_completion`, `before_end`) and `offsetSecs` |
 
-`POST /api/merchant/commerce/models/relations/validate` checks relations without a model and states for each one whether
-this shop carries it out (`carriedOut`) and, if not, why (`reason`). Publishing decides with the same rule. Studio shows
-the answer beside the order of the parts and under **Which relations this shop carries out**.
+Only these facts count:
+
+- A loan has **started** when the thing was handed over, and **ended** when it is back. Its return reports it as damaged or not. A part with access and no loan starts with its access.
+- A part has **ended** when what it lent is back or when it was withdrawn. Days that run out, uses that are used up and access that is taken back by hand end no other part.
+- `terminate` and `cascade` differ in the money. The return of a machine ends the access and the hours of a part with either of them, and no money moves. When a part is withdrawn, its price goes back, together with that of every part tied to it by `cascade`, and of every part that ends with it and has not begun. What has begun and ends by `terminate` stays paid, so `terminate` is for access and metered use.
+- A withdrawn part counts as done for the parts that wait for it.
+
+**A choice** shows in the shop, at the point of sale and in Studio before the price; lists show the smallest price as *from …*. The
+order needs one part of each choice. The agreement of such an order holds the parts the buyer took and names the offer it was sold as.
+
+**Shares** follow the money. They are written once the price is paid in full, computed from the amount paid, and every refund,
+withdrawal and lost dispute lowers them in proportion. Nobody divides such an order by hand, and no share is paid out while a
+promised refund is still open. The shop keeps what the shares leave.
+
+**One part less.** In the list of what an order still owes, **End this part** withdraws one part of a composition. A preview first
+shows what ends with it, what stays, how much goes back and what every partner's share becomes; confirming does exactly that.
+The same is `POST /api/merchant/commerce/agreements/end-part` (`commerce.parts.end`) with `orderId`, `part`, `revision` and `preview`. Only
+whole parts can be withdrawn, and a part whose thing the buyer still has cannot (`409 returnFirst`). When nothing is left, the order ends as with a withdrawal of the whole.
+
+`POST /api/merchant/commerce/models/relations/validate` judges relations before a model exists: for each one whether this shop
+carries it out (`carriedOut`), if not, why (`reasons` with `code`, `from`, `to` and a sentence), and what follows without being
+stated (`implied`). Compiling, previewing, publishing and importing decide with the same rule and refuse with `400` and
+all reasons at once:
+
+| Codes | What is wrong |
+| --- | --- |
+| `unknown_part`, `missing_field`, `foreign_field`, `too_many` | A part that is not in the composition, a field the kind needs or does not have, more than 256 relations |
+| `circle`, `parallel_waits`, `second_policy` | The statements contradict each other, also over other parts; the sentence names the parts in between |
+| `choice_incomplete`, `choice_only` | A pair of a choice is missing, or something else joins two parts of which only one is bought |
+| `unknown_condition`, `no_such_fact`, `later_kind`, `later_priced`, `later_only` | The fact is none of the four or `from` never records it; what comes later is not a free service or free access, or another relation names it |
+| `not_booked`, `one_loan`, `one_window` | A part books no time of that pool, two parts lend the same thing, or two parts of one booking are to start apart |
+| `second_group`, `invalid_shares`, `outside_group`, `split_twice` | An order is paid as one amount: one group, shares of at most 10000 together, every paid part in it, and no second division |
+| `needs_cascade`, `cannot_keep`, `chain_open`, `ends_before_start`, `same_product` | An end that cannot be carried out: goods without their money, a part that stays although it never starts, an open chain, a part that waits for the return that ends it, two parts sold as one product |
+| `no_start`, `no_agreed_end`, `offset_negative`, `offset_access_only`, `second_moment` | A time that nothing records, a negative one, one for something other than access, or two for the same moment |
+| `renews`, `nested` | A part renews by a subscription plan, which would charge every part again; a part is a composition with such relations of its own |
+
+A composition with only `depends_on` and `parallel` can be a part of another one and keeps its own order there.
+
+A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.
+A new version is judged by the rules of today, and so is handing the model over to another shop: a bundle leaves such a model
+out together with every model that contains it, and names them in `omittedDefinitions`. Publish a model whose relations count
+the start of a loan only when all servers run this release; an earlier one cannot sell it.
+
+Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
+storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
 
 ### Models inside models
 
@@ -590,6 +644,7 @@ The [task compiler](../crates/host/src/action_space.rs) builds the tasks from th
 - The lifecycle test takes 66 pairs and 220 triples of the twelve base profiles through binding, protected retirement and settlement inside the host. It does not run every larger combination, and it calls no provider.
 - The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all thirteen profiles, one by one and as one offer, and settles a four-line contract after a new version is published. Settlement in this test records manual attestations; it moves no money, ships nothing and reads no meter.
 - The [agreed terms suite](../scripts/agreed_terms.py) buys version 1 of a plan, publishes version 2 at another unit price, restarts the server and closes the next periods of both. It also runs two shops with an equally named price rule in one process.
+- The [relations suite](../scripts/composed_relations.py) publishes, sells, hands over, takes back and refunds one composition per kind of relation over HTTP and compares every record with the kernel. The [composed business suite](../scripts/composed_business.py) plays one hire business with all eight kinds in one model from the first statement to the last share, also on two servers at once. Two browser journeys (`composed-hire`, `composed-hire-spanish`) do the same in Studio and the shop.
 - `app_capability_contracts` and `modular_commerce_surfaces_and_release` compare the plan digest on all routes in two shops.
 
 Not proven here: a payment, payout or refund of a composed model with a real provider, and business models described by people outside the project. Further reading: [component contracts](module-contracts.md), [architecture](architecture.md), [kernel authority](kernel-authority.md), [SDKs](sdks.md), [API style](api-style.md).

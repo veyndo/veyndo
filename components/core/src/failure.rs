@@ -145,6 +145,12 @@ impl Failure {
         error.2.reasons = Some(Box::new(json!(reasons)));
         error
     }
+    /// An input refused for several causes, each stated as data for the same purpose.
+    pub fn invalid_because(detail: String, reasons: impl Serialize) -> Self {
+        let mut error = Self::new(StatusCode::BAD_REQUEST, detail);
+        error.2.reasons = Some(Box::new(json!(reasons)));
+        error
+    }
     /// A service the named part of the request needs is not running; the same request can succeed later.
     pub fn unavailable_at(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::SERVICE_UNAVAILABLE, detail);

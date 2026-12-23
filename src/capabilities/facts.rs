@@ -2570,6 +2570,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order]),
     ),
     (
+        "commerce.parts.end",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order]),
+    ),
+    (
         "commerce.capacity.pool.save",
         F::write(
             Audience::Merchant,
@@ -2696,6 +2706,17 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order, E::Payment])
         .money()
         .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.usage.payment.record",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
     ),
     (
         "commerce.records.list",

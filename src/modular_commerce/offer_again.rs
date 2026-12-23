@@ -10,12 +10,9 @@ use std::collections::BTreeMap;
 use veyndo_catalog::store::references::known_ids;
 use veyndo_core::{Result, State, StatusCode, bad, conflict};
 use veyndo_host::profile::CommitmentSpec;
-use veyndo_kernel::terms::UsageTariff;
 use veyndo_orders::store::commerce_models::list_model_definitions;
 use veyndo_pricing::domain::cart::Item;
-use veyndo_pricing::domain::offer::{
-    ChargeKind, ChargeTiming, CommitmentKind, OfferLineRef, SubjectRef,
-};
+use veyndo_pricing::domain::offer::{OfferLineRef, SubjectRef};
 use veyndo_shop::domain::cart_lines::EarlierLine;
 
 const MOST_LINES: usize = 100;
@@ -25,7 +22,8 @@ const NEEDS_TIME: &str =
 const CHOOSE: &str =
     "The parts of this offer have changed; choose it in the shop to order it again";
 
-/// The cart lines that buy `earlier` again. An offer is added whole, so naming one of its parts is enough.
+/// The cart lines that buy `earlier` again. An offer is added whole: naming one of its parts is enough, unless the buyer
+/// had to choose between parts.
 pub(crate) async fn lines(a: &State, tenant: &str, earlier: Vec<EarlierLine>) -> Result<Vec<Item>> {
     if earlier.len() > MOST_LINES {
         return Err(bad("Maximum 100 distinct items"));
@@ -90,7 +88,7 @@ fn article(line: EarlierLine) -> Item {
     }
 }
 
-/// Every part of an offer for `quantity` units of it.
+/// Every part of an offer for `quantity` units of it, and of a choice the part that was taken before.
 fn whole(
     tenant: &str,
     offer: &OnSale,
@@ -105,13 +103,18 @@ fn whole(
                 "reserve_window" | "loan_and_return"
             )
     };
-    if offer.lines.iter().any(timed) {
+    let before = (earlier.iter())
+        .filter_map(|past| past.offer.as_ref())
+        .filter(|part| sale::offer_id(&part.offer_id) == offer.id)
+        .map(|part| part.line_id.as_str())
+        .collect();
+    let taken = offer.taken_again(&before).ok_or_else(|| conflict(CHOOSE))?;
+    if taken.iter().any(|line| timed(line)) {
         return Err(conflict(NEEDS_TIME));
     }
     let version = u32::try_from(offer.version).map_err(|_| conflict(NOT_SOLD))?;
-    offer
-        .lines
-        .iter()
+    taken
+        .into_iter()
         .map(|line| {
             let product = match offer.price_product(line) {
                 Some(name) => known.get(&name).cloned(),
@@ -127,7 +130,7 @@ fn whole(
                     .map(|past| past.id.clone())
                     .filter(|_| line.resource_type == "catalog_product"),
             };
-            let (Some(product), Some(charge)) = (product, charge(offer, line)) else {
+            let (Some(product), Some(charge)) = (product, offer.charge(line)) else {
                 return Err(conflict(CHOOSE));
             };
             Ok(Item {
@@ -137,7 +140,7 @@ fn whole(
                     offer_id: offer.id.clone(),
                     offer_version: version,
                     subject: subject(tenant, offer, line, &product),
-                    commitment: commitment(line),
+                    commitment: sale::promised(line),
                     charge,
                     term: None,
                 }),
@@ -147,85 +150,11 @@ fn whole(
         .collect()
 }
 
-fn commitment(line: &CommitmentSpec) -> CommitmentKind {
-    match line.commitment.as_str() {
-        "deliver" => CommitmentKind::Deliver,
-        "grant_access" => CommitmentKind::GrantAccess,
-        "meter_usage" => CommitmentKind::ProcessUsage,
-        code => CommitmentKind::Custom { code: code.into() },
-    }
-}
-
-fn charge(offer: &OnSale, line: &CommitmentSpec) -> Option<ChargeKind> {
-    let timing = match line.timing.as_deref() {
-        Some("advance") => Some(ChargeTiming::Advance),
-        Some("arrears") => Some(ChargeTiming::Arrears),
-        _ => None,
-    };
-    Some(match line.charge.as_str() {
-        "once" => ChargeKind::Once,
-        "milestone" => ChargeKind::Milestone {
-            schedule: "acceptance".into(),
-        },
-        "recurring" => ChargeKind::Recurring {
-            period: line.period.clone()?,
-            timing: timing?,
-        },
-        "usage" => {
-            let (unit, included) = counted(offer, line);
-            ChargeKind::Metered {
-                unit,
-                included,
-                timing: timing?,
-            }
-        }
-        _ => return None,
-    })
-}
-
-/// The unit a usage line counts and how much of it is included: by its own tariff, else by what the offer states.
-fn counted(offer: &OnSale, line: &CommitmentSpec) -> (String, u64) {
-    let tariff = line
-        .tariff
-        .clone()
-        .and_then(|tariff| serde_json::from_value::<UsageTariff>(tariff).ok());
-    if let Some((unit, included)) =
-        tariff.and_then(|tariff| Some((tariff.unit?, tariff.included_units)))
-    {
-        return (unit, included);
-    }
-    let stated = offer.parameters().get("metering");
-    let unit = stated
-        .and_then(|terms| terms.get("unit"))
-        .and_then(serde_json::Value::as_str)
-        .filter(|unit| !unit.is_empty());
-    let included = stated
-        .and_then(|terms| terms.get("included"))
-        .and_then(serde_json::Value::as_u64);
-    match (unit, included) {
-        (Some(unit), Some(included)) => (unit.to_string(), included),
-        _ => (
-            line.resource_key.clone().unwrap_or_else(|| "unit".into()),
-            0,
-        ),
-    }
-}
-
 /// What a line is about; a time is refused before, so no line stands for a reserved window.
 fn subject(tenant: &str, offer: &OnSale, line: &CommitmentSpec, product: &str) -> SubjectRef {
-    let model = &offer.model_id;
-    let key = |fallback: String| line.resource_key.clone().unwrap_or(fallback);
     let (source, resource_type, id) = match line.resource_type.as_str() {
         "catalog_product" => ("catalog", "product", product.to_string()),
-        "entitlement" => (
-            "orders",
-            "entitlement",
-            key(format!("ent-{model}-{}", line.line_id)),
-        ),
-        "meter" => ("orders", "meter", key(format!("meter-{model}"))),
-        "service_milestone" => ("orders", "service_milestone", key(line.line_id.clone())),
-        "agreement" => ("orders", "agreement", key(format!("agr-{model}"))),
-        _ => ("orders", "item", key(line.line_id.clone())),
+        _ => offer.own_subject(line),
     };
     SubjectRef {
         tenant: tenant.into(),

@@ -109,6 +109,43 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Cette offre se vend en un seul lot. Ajoutez toutes ses parties au panier en même quantité.",
     "Esta oferta solo se vende completa. Añade todas sus partes a la cesta en la misma cantidad.",
   ],
+  "Choose one of the parts; the cart holds two of them": [
+    "Choose one of the parts; the cart holds two of them.",
+    "Wähle einen der Teile; im Warenkorb liegen zwei davon.",
+    "Choisissez une des parties ; le panier en contient deux.",
+    "Elige una de las partes; la cesta contiene dos.",
+  ],
+  "Choose one of the parts before ordering": [
+    "Choose one of the parts before ordering.",
+    "Wähle vor dem Bestellen einen der Teile.",
+    "Choisissez une des parties avant de commander.",
+    "Elige una de las partes antes de hacer el pedido.",
+  ],
+  "This part is added later by itself; take it out of the cart": [
+    "This part is added later by itself. Take it out of the cart.",
+    "Dieser Teil kommt später von selbst dazu. Nimm ihn aus dem Warenkorb.",
+    "Cette partie s’ajoute plus tard d’elle-même. Retirez-la du panier.",
+    "Esta parte se añade después por sí sola. Quítala de la cesta.",
+  ],
+  "An offer with a choice has no overall price; price each part": [
+    "An offer with a choice has no overall price. Price each part.",
+    "Ein Angebot mit Auswahl hat keinen Gesamtpreis. Gib jedem Teil einen Preis.",
+    "Une offre à choix n’a pas de prix global. Donnez un prix à chaque partie.",
+    "Una oferta con elección no tiene precio total. Pon precio a cada parte.",
+  ],
+  "This model leaves a choice or a condition open; sell it through an order": [
+    "This model leaves a choice or a condition open. Sell it through an order.",
+    "Dieses Modell lässt eine Wahl oder eine Bedingung offen. Verkaufe es über eine Bestellung.",
+    "Ce modèle laisse un choix ou une condition ouverts. Vendez-le par une commande.",
+    "Este modelo deja abierta una elección o una condición. Véndelo mediante un pedido.",
+  ],
+  "This offer cannot be bought because one of its parts renews by subscription and would charge every part again":
+    [
+      "This offer cannot be bought at the moment. One of its parts renews by subscription and would charge every part again.",
+      "Dieses Angebot ist gerade nicht kaufbar. Einer seiner Teile verlängert sich als Abo und würde jeden Teil erneut berechnen.",
+      "Cette offre n’est pas disponible à l’achat pour le moment. Une de ses parties se renouvelle par abonnement et refacturerait chaque partie.",
+      "Esta oferta no se puede comprar en este momento. Una de sus partes se renueva por suscripción y volvería a cobrar cada parte.",
+    ],
   [ORDERED_ALONE]: [
     "This offer is ordered on its own. Order the other items separately.",
     "Dieses Angebot wird einzeln bestellt. Bestelle die anderen Artikel getrennt.",

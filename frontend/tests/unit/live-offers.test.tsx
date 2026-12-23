@@ -14,6 +14,7 @@ import {
   OfferSession,
   type BuyerCommerce,
 } from "../../src/shared/commerce/offer-session";
+import { summarizeOffer } from "../../src/shared/commerce/offer-summary";
 import { EntitlementPanel } from "../../src/shared/commerce/OfferPanels";
 import { resetFallbackQueryCache } from "../../src/kit/query/hooks";
 import { SitePart } from "../../../extensions/apps/site-builder/site-parts";
@@ -55,6 +56,57 @@ const model = (
     })),
   },
 });
+const starter = model("starter", [
+  {
+    lineId: "guide:goods",
+    commitment: "deliver",
+    resourceType: "catalog_product",
+    resourceKey: "SKU-GUIDE",
+  },
+  {
+    lineId: "kit:goods",
+    commitment: "deliver",
+    resourceType: "catalog_product",
+    resourceKey: "SKU-KIT",
+  },
+  {
+    lineId: "lesson:hour",
+    commitment: "provide_service",
+    charge: "milestone",
+    resourceType: "service_milestone",
+    resourceKey: "SKU-HOUR",
+  },
+  {
+    lineId: "check:visit",
+    commitment: "provide_service",
+    charge: "milestone",
+    resourceType: "service_milestone",
+  },
+]);
+/** A machine and the briefing on it, sold together; the plan says whether one booking stands for both. */
+const briefed = (id: string, together: boolean) => {
+  const lines = ["machine:loan", "briefing:hour"];
+  const made = model(
+    id,
+    lines.map((lineId, i) => ({
+      lineId,
+      commitment: i ? "reserve_window" : "loan_and_return",
+      resourceType: "capacity_window",
+      resourceKey: "digger",
+    })),
+    {
+      composedOf: { machine: {}, briefing: {} },
+      priceProducts: { [lines[0]]: "p-digger", [lines[1]]: "p-briefing" },
+      slots: [
+        { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 },
+        { id: "pm", label: "Monday 14:00", startsAt: 300, endsAt: 400 },
+      ],
+    },
+  );
+  return together
+    ? { ...made, offerPlan: { ...made.offerPlan, sameBooking: [lines] } }
+    : made;
+};
 const slot = { id: "am", label: "Monday 09:00", startsAt: 100, endsAt: 200 };
 const models = [
   {
@@ -101,6 +153,16 @@ const models = [
     ],
     { metering: { unit: "kWh", included: 10 } },
   ),
+  {
+    ...starter,
+    offerPlan: {
+      ...starter.offerPlan,
+      choices: [["kit", "lesson"]],
+      later: ["check"],
+    },
+  },
+  briefed("briefed", true),
+  briefed("booked-twice", false),
   model("future", [
     {
       lineId: "swap",
@@ -161,13 +223,16 @@ let shop: {
   space: Record<string, unknown>[];
   /** The operations the offer declares for shoppers. */
   steps: string[];
+  /** The access rights of the signed-in customer, where a test needs others. */
+  rights?: BuyerCommerce["entitlements"];
   execute: (body: Record<string, any>) => unknown;
 };
 const calls: [string, any][] = [];
 const request = vi.fn(async (path: string, body?: any): Promise<any> => {
   calls.push([path, body]);
   if (path === "/store-api/commerce/models") return { models };
-  if (path === "/store-api/account/commerce") return records;
+  if (path === "/store-api/account/commerce")
+    return shop.rights ? { ...records, entitlements: shop.rights } : records;
   if (path.startsWith("/store-api/commerce/tasks/"))
     return {
       blocks: shop.steps.map((operation, slotIndex) => ({
@@ -303,6 +368,66 @@ describe("business-model page", () => {
     expect(add.mock.calls).toMatchObject([[[{ referencedId: "p-9" }]]]);
   });
 
+  it("asks for one part of a choice, prices it alone and names what comes later", async () => {
+    shop.products = [
+      product("p-guide", "SKU-GUIDE", "Guide", 10),
+      product("p-kit", "SKU-KIT", "Starter kit", 15),
+      product("p-hour", "SKU-HOUR", "First lesson", 40),
+    ];
+    const add = hub("starter");
+    const kit = await screen.findByRole("radio", {
+      name: "Starter kit for €15.00",
+    });
+    const lesson = screen.getByRole("radio", {
+      name: "First lesson for €40.00",
+    });
+    expect([kit, lesson].some((one) => (one as HTMLInputElement).checked)).toBe(
+      false,
+    );
+    expect(screen.getByText(/The shop adds this later/)).toHaveTextContent(
+      "Service",
+    );
+    const bundle = () => screen.getByRole("region", { name: "Offer starter" });
+    expect(bundle()).toHaveTextContent("€10.00");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText(
+      "Choose one of the parts before adding this offer.",
+    );
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(lesson);
+    expect(bundle()).toHaveTextContent("€50.00");
+    expect(
+      screen.queryByText("Choose one of the parts before adding this offer."),
+    ).toBeNull();
+    fireEvent.click(kit);
+    expect(bundle()).toHaveTextContent("€25.00");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Offer starter is in your cart.");
+    expect(
+      add.mock.calls[0][0].map((item: any) => [
+        item.referencedId,
+        item.offer.lineId,
+      ]),
+    ).toEqual([
+      ["p-guide", "guide:goods"],
+      ["p-kit", "kit:goods"],
+    ]);
+  });
+
+  it("names the smallest price of an offer with a choice in lists", () => {
+    const listed = models.find((one) => one.id === "starter")!;
+    const summary = summarizeOffer(listed as never, [
+      product("p-guide", "SKU-GUIDE", "Guide", 10),
+      product("p-kit", "SKU-KIT", "Starter kit", 15),
+      product("p-hour", "SKU-HOUR", "First lesson", 40),
+    ]);
+    expect([summary.total, summary.choice]).toEqual([
+      { minor: 2500, unit: "EUR" },
+      true,
+    ]);
+    expect(summary.lines.map((line) => line.id)).not.toContain("check:visit");
+  });
+
   it("says so when the shop refuses the offer", async () => {
     shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
     hub("retail", "", vi.fn().mockRejectedValue(Error("Sold out")));
@@ -353,6 +478,54 @@ describe("business-model page", () => {
         ],
       ]),
     );
+  });
+
+  it("reserves one time for parts that share a booking and one each for parts that do not", async () => {
+    shop.products = [
+      product("p-digger", "DIG", "Digger", 150),
+      product("p-briefing", "BRIEF", "Briefing", 20),
+    ];
+    shop.pools = { digger: 2 };
+    const reserved = () => sent("/store-api/commerce/capacity/reserve");
+    const windows = (add: ReturnType<typeof hub>) =>
+      add.mock.calls[0][0].map((item: any) => [
+        item.offer.lineId,
+        item.offer.subject.id,
+        item.offer.term.startEpochSecs,
+      ]);
+    const book = async (time: string) =>
+      fireEvent.click(
+        (await screen.findByText(time))
+          .closest(".vy-sf-slot-card")!
+          .querySelector("button")!,
+      );
+    const together = hub("briefed");
+    await book("Monday 14:00");
+    await screen.findByText("Monday 14:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() => expect(together).toHaveBeenCalled());
+    expect(reserved()).toHaveLength(1);
+    expect(windows(together)).toEqual([
+      ["machine:loan", "alloc:alloc-1", 300],
+      ["briefing:hour", "alloc:alloc-1", 300],
+    ]);
+    cleanup();
+
+    const apart = hub("booked-twice");
+    await book("Monday 09:00");
+    await screen.findByText("Monday 09:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Select a time window before adding this offer.");
+    expect(apart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Briefing" }));
+    await book("Monday 14:00");
+    await screen.findByText("Monday 14:00 is reserved for you.");
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await waitFor(() => expect(apart).toHaveBeenCalled());
+    expect(windows(apart)).toEqual([
+      ["machine:loan", "alloc:alloc-2", 100],
+      ["briefing:hour", "alloc:alloc-3", 300],
+    ]);
   });
 
   it("offers no purchase while no product prices the booked time", async () => {
@@ -654,6 +827,53 @@ describe("placed offer sections", () => {
     expect(screen.getByText(/€12\.80/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reserve|Select/ }));
     await screen.findByText("Monday 09:00 is reserved for you.");
+  });
+
+  it("say what an access right waits for and since when it is over", async () => {
+    const right = (id: string, more: object) => ({
+      ...records.entitlements[0]!,
+      id,
+      subjectId: id,
+      ...more,
+    });
+    const day = 1_803_900_000;
+    shop.rights = [
+      right("lent", {
+        state: "pending",
+        waitsFor: [
+          { title: "Digger", handover: true },
+          { title: "Briefing", handover: false },
+        ],
+      }),
+      right("nameless", {
+        state: "pending",
+        waitsFor: [{ title: null, handover: true }],
+      }),
+      right("taken", { state: "revoked", endedAt: day }),
+      right("along", { state: "revoked", endedAt: day, endedWith: "Digger" }),
+      right("soon", { validFrom: 4_000_000_000 }),
+      right("open", { validFrom: 1_700_000_000 }),
+    ];
+    published(sections.slice(2, 3));
+    const row = async (name: string) =>
+      (await screen.findByText(name)).closest("li")!;
+    const lent = await row("lent");
+    expect(lent).toHaveTextContent("Pending");
+    expect(lent).toHaveTextContent(
+      /Starts when you receive Digger.*Starts after Briefing/,
+    );
+    expect((await row("nameless")).querySelectorAll("small")).toHaveLength(1);
+    expect(await row("taken")).toHaveTextContent(
+      /Ended on \d+ \w+ 2027.*Revoked/,
+    );
+    // What ended as the offer said it would was not taken back from anybody.
+    const along = await row("along");
+    expect(along).toHaveTextContent(/Ended on .* together with Digger/);
+    expect(along).not.toHaveTextContent("Revoked");
+    const soon = await row("soon");
+    expect(soon).toHaveTextContent(/Starts on .*2096/);
+    expect(soon).not.toHaveTextContent("Active");
+    expect(await row("open")).not.toHaveTextContent("Starts");
   });
 
   it("ask guests to sign in and never request records for them", async () => {

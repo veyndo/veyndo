@@ -2378,6 +2378,13 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {
     id?: string;
     items?: Array<JsonValue>;
@@ -2456,6 +2463,13 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "commerce.splits.refund": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;

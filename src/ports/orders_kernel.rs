@@ -7,8 +7,8 @@ use veyndo_kernel::replay::ReplayReport;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::traits::KernelError;
 use veyndo_orders::ports::{
-    BookedMoney, EnsuredAgreement, OrderAttestation, OrderFact, OrderKernel, OrderPosted,
-    OrderPosting, agreement_key,
+    BookedMoney, EndingPart, EnsuredAgreement, Leaving, OrderAttestation, OrderFact, OrderKernel,
+    OrderPosted, OrderPosting, agreement_key,
 };
 
 pub(crate) mod buyer_names;
@@ -17,9 +17,12 @@ pub(crate) mod document;
 pub(crate) mod facts;
 mod money;
 pub(crate) mod opening;
+mod paid_back;
+pub(crate) mod parts;
 #[cfg(test)]
 mod port_tests;
 pub(crate) mod price;
+pub(crate) mod shares;
 
 /// The principal every fact of the shop itself is attested by.
 pub(crate) const MERCHANT: &str = "principal:merchant";
@@ -37,6 +40,13 @@ pub(crate) fn kernel_error(failed: KernelError) -> Error {
         StatusCode::INTERNAL_SERVER_ERROR,
         "The agreement of the order could not be updated".into(),
     )
+}
+
+/// The party an order was placed by, as its agreement and its access rights name it.
+pub(crate) fn buyer(agreement: &Agreement) -> &str {
+    agreement.parties.first().map_or("buyer", |party| {
+        party.strip_prefix("principal:").unwrap_or(party)
+    })
 }
 
 /// Attestations, held windows and amendments of the shop need this principal.
@@ -140,6 +150,46 @@ async fn project(
 }
 
 impl OrderKernel for KernelOrderAdapter {
+    fn ending_parts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a Value,
+        leaving: Leaving<'a>,
+    ) -> PortFuture<'a, Vec<EndingPart>> {
+        Box::pin(async move {
+            let id = order.get("id").and_then(Value::as_str).unwrap_or_default();
+            let agreement = required(&mut *conn, tenant, id).await?;
+            parts::ending(conn, tenant, &agreement, (order, leaving)).await
+        })
+    }
+
+    fn stop_access<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        parts: &'a [EndingPart],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let agreement = required(&mut *conn, tenant, order).await?;
+            parts::stop_access(conn, tenant, &agreement, parts).await
+        })
+    }
+
+    fn end_parts<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        parts: &'a [EndingPart],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let agreement = required(&mut *conn, tenant, order).await?;
+            parts::end_all(conn, tenant, &agreement, parts).await
+        })
+    }
+
     fn store_model_lock<'a>(
         &'a self,
         conn: &'a mut PgConnection,
