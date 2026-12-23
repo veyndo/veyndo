@@ -1,6 +1,6 @@
 {
   "id": "stripe",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "coreApi": "1",
   "runtime": "service",
   "category": "payment",
@@ -193,7 +193,10 @@
           "capture",
           "refund",
           "details",
-          "vault"
+          "vault",
+          "disputes",
+          "payouts",
+          "delegated_credential"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -290,7 +293,10 @@
           "multi_capture",
           "details",
           "vault",
-          "recurring"
+          "recurring",
+          "disputes",
+          "payouts",
+          "delegated_credential"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -376,7 +382,9 @@
           "void",
           "refund",
           "details",
-          "vault"
+          "vault",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -435,7 +443,9 @@
           "refund",
           "details",
           "vault",
-          "recurring"
+          "recurring",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -457,7 +467,9 @@
         "capabilities": [
           "capture",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -479,7 +491,9 @@
         "capabilities": [
           "capture",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -501,7 +515,9 @@
         "capabilities": [
           "capture",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -524,7 +540,9 @@
         "capabilities": [
           "capture",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -546,7 +564,9 @@
         "capabilities": [
           "capture",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "capture"
@@ -604,7 +624,9 @@
           "authorize",
           "void",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "authorize"
@@ -630,7 +652,9 @@
           "authorize",
           "void",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "authorize"
@@ -662,7 +686,9 @@
           "authorize",
           "void",
           "refund",
-          "details"
+          "details",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
         "intent": "authorize"
@@ -698,9 +724,68 @@
           "capture",
           "refund",
           "details",
-          "instructions"
+          "instructions",
+          "disputes",
+          "payouts"
         ],
         "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "terminal",
+        "name": {
+          "en": "Card at the till",
+          "de": "Karte an der Kasse",
+          "fr": "Carte en caisse",
+          "es": "Tarjeta en caja"
+        },
+        "currencies": [
+          "EUR",
+          "USD",
+          "GBP",
+          "CHF",
+          "SEK",
+          "NOK",
+          "DKK",
+          "CZK",
+          "AUD",
+          "NZD",
+          "SGD",
+          "MYR"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "CZ",
+          "DE",
+          "DK",
+          "ES",
+          "FI",
+          "FR",
+          "IE",
+          "IT",
+          "LU",
+          "NL",
+          "NO",
+          "PT",
+          "SE",
+          "CH",
+          "GB",
+          "US",
+          "AU",
+          "NZ",
+          "SG",
+          "MY"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details",
+          "disputes",
+          "payouts",
+          "terminal"
+        ],
+        "checkout": "terminal",
         "intent": "capture"
       }
     ]

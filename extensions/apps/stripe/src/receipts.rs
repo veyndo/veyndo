@@ -382,7 +382,8 @@ pub fn financial(
                 v["captures"] = json!(capture_list(inv, &list));
                 v["settledAmountMinor"] = json!(settled);
                 v["captureClosed"] = json!(true);
-            } else if manual && charge_id(pi).is_some() {
+            } else if manual && charge_id(pi).is_some() && pi["latest_charge"]["status"] != "failed"
+            {
                 v["status"] = json!("voided");
             } else {
                 v["status"] = json!("cancelled");

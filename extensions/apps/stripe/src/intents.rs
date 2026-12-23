@@ -30,6 +30,12 @@ impl Call<'_> {
     pub fn input(&self) -> &Value {
         &self.body["input"]
     }
+    /// The credential an agent presented with this operation.
+    pub fn credential(&self) -> Option<&Value> {
+        self.input()
+            .get("delegatedCredential")
+            .filter(|d| d.is_object())
+    }
     pub fn intent_id(&self) -> Outcome<&str> {
         self.stored
             .as_ref()
@@ -279,7 +285,7 @@ async fn decorate(c: &Call<'_>, pi: &Value, v: &mut Value) -> Outcome<()> {
         .map(|s| s.data.clone())
         .unwrap_or(Value::Null);
     if let Some(d) = data.get("delegated").filter(|d| d.is_object()) {
-        v["delegatedCredential"] = json!({"credentialId":d["credentialId"],"tokenDigest":d["tokenDigest"],"consumed":true,"providerRef":pi["id"]});
+        crate::delegated::echo(v, d, pi);
     }
     let success = ["captured", "authorized", "partially_captured"]
         .contains(&v["status"].as_str().unwrap_or(""));
@@ -354,8 +360,8 @@ async fn customer(c: &Call<'_>, core_customer: Option<&str>) -> Outcome<String> 
         .ok_or(Failure::Rejected("Stripe did not return a customer"))
 }
 
-/// The funding, saved method and delegated credential parts of a new PaymentIntent.
-async fn funding(c: &Call<'_>, f: &mut Form, data: &mut Value) -> Outcome<()> {
+/// The funding, saved method and delegated credential parts of a PaymentIntent created at the time `now`.
+async fn funding(c: &Call<'_>, now: i64, f: &mut Form, data: &mut Value) -> Outcome<()> {
     let funding = &c.body["funding"];
     let core_customer = funding["customerId"].as_str();
     if let Some(reference) = funding["reference"].as_str() {
@@ -418,12 +424,8 @@ async fn funding(c: &Call<'_>, f: &mut Form, data: &mut Value) -> Outcome<()> {
             f.set("payment_method_options[customer_balance][bank_transfer][eu_bank_transfer][country]", country);
         }
     }
-    if let Some(d) = c
-        .input()
-        .get("delegatedCredential")
-        .filter(|d| d.is_object())
-    {
-        crate::delegated::apply(c, d, f, data)?;
+    if let Some(d) = c.credential() {
+        crate::delegated::apply(c, d, now, f, data)?;
     }
     Ok(())
 }
@@ -436,7 +438,14 @@ pub async fn create(c: &Call<'_>) -> Outcome<Value> {
     if c.account.state != "connected" {
         return Err(Failure::Diagnostic(Diagnostic::ConfigurationRequired));
     }
-    let (f, data) = prepared(c).await?;
+    let (f, data) = match (prepared(c, tokens::now()).await, c.credential()) {
+        // Nothing reaches Stripe for a credential that does not cover the payment.
+        (Err(Failure::Credential(refusal)), Some(d)) => {
+            let receipt = c.inv.echo(Some(&format!("unissued:{}", c.inv.attempt)));
+            return Ok(crate::delegated::refused(receipt, d, refusal));
+        }
+        (prepared, _) => prepared?,
+    };
     let created = c
         .stripe()
         .post("/v1/payment_intents", &f, &c.key("create", ""))
@@ -450,8 +459,10 @@ pub async fn create(c: &Call<'_>) -> Outcome<Value> {
             decline,
             ..
         }) if !intent.is_empty() => {
-            let failed = record(c, &intent, data).await?;
-            return Ok(charged(c, &intent, (&code, &decline), &failed.data));
+            let failed = record(c, &intent, data)
+                .await
+                .map_err(|_| Failure::Uncertain)?;
+            return declined(c, &intent, (&code, &decline), &failed.data).await;
         }
         Err(e) => return Err(e),
     };
@@ -468,11 +479,11 @@ pub async fn create(c: &Call<'_>) -> Outcome<Value> {
     observe(&c, Some(pi)).await.map_err(|_| Failure::Uncertain)
 }
 
-/// The parameters of a new PaymentIntent and what the service keeps about it.
-pub async fn prepared(c: &Call<'_>) -> Outcome<(Form, Value)> {
+/// The parameters of a PaymentIntent created at the time `now` and what the service keeps about it.
+pub async fn prepared(c: &Call<'_>, now: i64) -> Outcome<(Form, Value)> {
     let mut f = intent_form(c.env, &c.inv, c.method, order_snapshot(c.body))?;
     let mut data = json!({"method":c.method.id,"returnUrl":c.body["returnUrl"],"cancelUrl":c.body["cancelUrl"],"locale":locale(order_snapshot(c.body))});
-    funding(c, &mut f, &mut data).await?;
+    funding(c, now, &mut f, &mut data).await?;
     if let Some(reader) = c.input()["terminal"]["readerId"].as_str() {
         data["terminal"] = json!({"readerId":reader});
     }
@@ -496,13 +507,34 @@ pub async fn record(c: &Call<'_>, intent: &str, data: Value) -> Outcome<Intent> 
     Ok(i)
 }
 
-/// The decline of an off-session or delegated confirmation in the shape the contracts define.
-pub fn charged(
+/// What a refused confirmation means for the attempt. No buyer is there to authenticate an agent's credential or to choose
+/// another card: the PaymentIntent is closed, so nothing charges it later, and the attempt is over.
+pub async fn declined(
     c: &Call<'_>,
-    reference: &str,
-    (code, decline): (&str, &str),
+    intent: &str,
+    codes: (&str, &str),
     data: &Value,
-) -> Value {
+) -> Outcome<Value> {
+    let Some(credential) = data.get("delegated").filter(|d| d.is_object()) else {
+        return Ok(charged(c, intent, codes));
+    };
+    let mut f = Form::new();
+    f.set("cancellation_reason", "abandoned");
+    let path = format!("/v1/payment_intents/{intent}/cancel");
+    let closed = c.stripe().post(&path, &f, &c.key("cancel", "")).await;
+    if !closed.is_ok_and(|pi| pi["status"] == "canceled") {
+        return Err(Failure::Uncertain);
+    }
+    let refusal = crate::delegated::refusal(codes.0, codes.1);
+    Ok(crate::delegated::refused(
+        c.inv.echo(Some(intent)),
+        credential,
+        refusal,
+    ))
+}
+
+/// The decline of an off-session confirmation in the shape the contract defines.
+fn charged(c: &Call<'_>, reference: &str, (code, decline): (&str, &str)) -> Value {
     let mut v = c.inv.echo(Some(reference));
     if code == "authentication_required" {
         v["status"] = json!("ready");
@@ -528,9 +560,6 @@ pub fn charged(
             ["insufficient_funds", "processing_error", "do_not_honor"].contains(&reason)
                 || decline == "try_again_later"
         );
-    }
-    if let Some(d) = data.get("delegated").filter(|d| d.is_object()) {
-        v["delegatedCredential"] = json!({"credentialId":d["credentialId"],"tokenDigest":d["tokenDigest"],"consumed":false,"refusal":crate::delegated::refusal(code, decline)});
     }
     v
 }

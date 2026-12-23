@@ -1,7 +1,7 @@
 //! Answers the core's question about one operation whose result it did not hear: `input.effect` names the operation and its request key, and the reconcile receipt gets an `effect` with what Stripe knows about it. When Stripe cannot say for sure, the field is missing.
 use crate::failure::{Failure, Outcome};
 use crate::form::Form;
-use crate::intents::{Call, charged, observe, prepared, record, refunds, retrieve};
+use crate::intents::{self, Call, observe, prepared, record, refunds, retrieve};
 use serde_json::{Value, json};
 
 /// Stripe lists at most so many objects at once.
@@ -26,7 +26,7 @@ pub async fn reconcile(c: &Call<'_>) -> Outcome<Value> {
         intent_state(&pi, operation)
     };
     if operation == "create"
-        && let Some(refused) = declined(c, &pi)
+        && let Some(refused) = declined(c, &pi).await?
     {
         return Ok(refused);
     }
@@ -75,19 +75,19 @@ fn intent_state(pi: &Value, operation: &str) -> Option<&'static str> {
 }
 
 /// A charge without the buyer that Stripe declined, as its lost answer would have reported it.
-fn declined(c: &Call<'_>, pi: &Value) -> Option<Value> {
-    let error = pi
-        .get("last_payment_error")
-        .filter(|e| e.is_object() && pi["status"] == "requires_payment_method")?;
-    let text = |field: &str| error[field].as_str().unwrap_or("").to_owned();
-    let data = &c.stored.as_ref()?.data;
-    let reference = pi["id"].as_str()?;
-    Some(charged(
-        c,
-        reference,
-        (&text("code"), &text("decline_code")),
-        data,
-    ))
+async fn declined(c: &Call<'_>, pi: &Value) -> Outcome<Option<Value>> {
+    let error = &pi["last_payment_error"];
+    let (Some(stored), Some(reference)) = (&c.stored, pi["id"].as_str()) else {
+        return Ok(None);
+    };
+    if !error.is_object() || pi["status"] != "requires_payment_method" {
+        return Ok(None);
+    }
+    let text = |field: &str| error[field].as_str().unwrap_or("");
+    let codes = (text("code"), text("decline_code"));
+    intents::declined(c, reference, codes, &stored.data)
+        .await
+        .map(Some)
 }
 
 /// A creation whose answer the service itself did not hear. The PaymentIntents of that time carry the attempt.
@@ -107,7 +107,7 @@ async fn created(c: &Call<'_>, key: &str, effect: &Value) -> Outcome<Value> {
                 && pi["metadata"]["veyndo_tenant"] == c.inv.tenant.as_str()
         }) {
             let id = pi["id"].as_str().ok_or(Failure::Uncertain)?;
-            return adopted(c, id).await;
+            return adopted(c, id, sent).await;
         }
         if list["has_more"] != true {
             let v = c.inv.echo(Some(&format!("unissued:{}", c.inv.attempt)));
@@ -126,9 +126,9 @@ fn pending(mut v: Value) -> Value {
     v
 }
 
-/// Stores the found PaymentIntent as the creation would have done and reports its state.
-async fn adopted(c: &Call<'_>, id: &str) -> Outcome<Value> {
-    let (_, data) = prepared(c).await?;
+/// Stores the found PaymentIntent as the creation of the time `sent` would have done and reports its state.
+async fn adopted(c: &Call<'_>, id: &str, sent: i64) -> Outcome<Value> {
+    let (_, data) = prepared(c, sent).await?;
     let stored = record(c, id, data).await?;
     let c = Call {
         stored: Some(stored),
@@ -138,7 +138,7 @@ async fn adopted(c: &Call<'_>, id: &str) -> Outcome<Value> {
         ..*c
     };
     let pi = retrieve(&c).await?;
-    match declined(&c, &pi) {
+    match declined(&c, &pi).await? {
         Some(refused) => Ok(refused),
         None => observe(&c, Some(pi)).await,
     }

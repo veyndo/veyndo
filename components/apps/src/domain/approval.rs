@@ -161,9 +161,15 @@ pub fn approved(m: &Manifest, service: &Value) -> bool {
     let previous = (m.id == "email").then_some(include_str!(
         "../../../../extensions/apps/email/manifest-1.2.0.json"
     ));
-    let previous_payment = (m.id == "shopware_payments").then_some(include_str!(
-        "../../../../extensions/apps/shopware-payments/manifest-1.5.0.json"
-    ));
+    let previous_payment = match m.id.as_str() {
+        "shopware_payments" => Some(include_str!(
+            "../../../../extensions/apps/shopware-payments/manifest-1.5.0.json"
+        )),
+        "stripe" => Some(include_str!(
+            "../../../../extensions/apps/stripe/manifest-1.0.0.json"
+        )),
+        _ => None,
+    };
     let bundled = [
         built_in(&m.id),
         legacy_built_in(&m.id),

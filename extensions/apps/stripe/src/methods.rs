@@ -132,10 +132,13 @@ pub const METHODS: &[Method] = &[
     },
 ];
 
-/// The method ids the bundled manifest declares; an account never reports a method the package lacks.
-pub fn declared() -> Vec<String> {
-    let manifest: serde_json::Value =
-        serde_json::from_str(include_str!("../manifest.json")).unwrap_or_default();
+/// The method ids the package a shop installed declares; an account never reports a method that version lacks.
+pub fn declared(version: &str) -> Vec<String> {
+    let manifest = match version {
+        "1.0.0" => include_str!("../manifest-1.0.0.json"),
+        _ => include_str!("../manifest.json"),
+    };
+    let manifest: serde_json::Value = serde_json::from_str(manifest).unwrap_or_default();
     manifest["paymentProvider"]["methods"]
         .as_array()
         .map(|a| {
@@ -186,11 +189,14 @@ mod tests {
 
     #[test]
     fn every_declared_manifest_method_has_a_stripe_mapping() {
-        let declared = declared();
-        assert!(declared.len() >= 13);
-        for id in &declared {
-            assert!(find(id).is_some(), "{id}");
+        for (version, count) in [("1.0.0", 13), ("1.1.0", 14)] {
+            let declared = declared(version);
+            assert_eq!(declared.len(), count, "{version}");
+            for id in &declared {
+                assert!(find(id).is_some(), "{id}");
+            }
         }
+        assert!(!declared("1.0.0").contains(&"terminal".to_owned()));
     }
 
     #[test]

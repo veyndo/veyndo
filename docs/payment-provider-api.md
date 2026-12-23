@@ -330,7 +330,7 @@ operations contract: `POST /v1/payments/account` (`balances`, `payouts`, `payout
 the execute operations `dispute_sync`, `dispute_evidence`, `dispute_accept`, `terminal_collect`,
 `terminal_cancel` and `increment_authorization`. Every reply echoes the identity block. A provider
 that lacks an operation answers `400`. Forwarded notifications may carry `"topic":"dispute"`.
-See [Stripe payments](stripe.md#sibling-contracts-agent-payments-and-merchant-operations).
+See [Stripe payments](stripe.md#agent-payments-and-merchant-operations).
 
 ## Proposing another payment provider
 

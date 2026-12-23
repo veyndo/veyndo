@@ -26,38 +26,75 @@ pub fn refusal(code: &str, decline: &str) -> &'static str {
     }
 }
 
-/// Checks the credential against the attempt and adds the Stripe confirmation parameters.
+/// The receipt of a refused credential: the attempt is over and the credential was not used.
+pub fn refused(mut receipt: Value, credential: &Value, refusal: &str) -> Value {
+    receipt["status"] = json!("cancelled");
+    receipt["confirmed"] = json!(true);
+    receipt["delegatedCredential"] = json!({"credentialId":credential["credentialId"],"tokenDigest":credential["tokenDigest"],"consumed":false,"refusal":refusal});
+    receipt
+}
+
+/// What a receipt says about the credential of its attempt. A payment that waits for its card has not used it; one that
+/// ended without a charge refused it.
+pub fn echo(receipt: &mut Value, credential: &Value, pi: &Value) {
+    let mut echo =
+        json!({"credentialId":credential["credentialId"],"tokenDigest":credential["tokenDigest"]});
+    match receipt["status"].as_str().unwrap_or("") {
+        "cancelled" => {
+            let error = &pi["last_payment_error"];
+            let text = |field: &str| error[field].as_str().unwrap_or("");
+            echo["consumed"] = json!(false);
+            echo["refusal"] = json!(refusal(text("code"), text("decline_code")));
+        }
+        "ready" => echo["consumed"] = json!(false),
+        _ => {
+            echo["consumed"] = json!(true);
+            echo["providerRef"] = pi["id"].clone();
+        }
+    }
+    receipt["delegatedCredential"] = echo;
+}
+
+/// The token of a credential that covers the attempt. A request that contradicts itself is invalid; a credential whose
+/// limits do not reach is refused with the contract's reason.
 pub fn check(inv: &crate::receipts::Invoice, d: &Value, now: i64) -> Outcome<String> {
     let token = d["token"]
         .as_str()
         .filter(|t| !t.is_empty() && t.len() <= 4096)
         .ok_or(Failure::Rejected("Delegated credential token required"))?;
     if d["kind"] != "shared_payment_token" {
-        return Err(Failure::Rejected(
-            "Only Stripe shared payment tokens are supported",
-        ));
+        return Err(Failure::Credential("credential_unsupported"));
     }
     if d["tokenDigest"].as_str() != Some(sha256(token).as_str()) {
         return Err(Failure::Rejected("Delegated credential digest mismatch"));
     }
     let k = &d["constraints"];
-    if k["sellerAccountRef"]
+    let refusal = if k["sellerAccountRef"]
         .as_str()
         .is_some_and(|r| r != inv.account_ref)
-        || k["seller"].as_str().is_some_and(|s| s != inv.tenant)
-        || k["currency"].as_str().is_some_and(|c| c != inv.currency)
-        || k["maxAmountMinor"].as_i64().is_some_and(|m| m < inv.amount)
-        || k["expiresAt"].as_i64().is_some_and(|e| e <= now)
+        || k["seller"]
+            .as_str()
+            .is_some_and(|s| s != inv.tenant && s != inv.account_ref)
     {
-        return Err(Failure::Rejected(
-            "Delegated credential constraints do not cover this attempt",
-        ));
-    }
-    Ok(token.to_owned())
+        "credential_seller_mismatch"
+    } else if k["currency"]
+        .as_str()
+        .is_some_and(|c| !c.eq_ignore_ascii_case(&inv.currency))
+    {
+        "credential_currency_mismatch"
+    } else if k["maxAmountMinor"].as_i64().is_some_and(|m| m < inv.amount) {
+        "credential_amount_exceeded"
+    } else if k["expiresAt"].as_i64().is_some_and(|e| e <= now) {
+        "credential_expired"
+    } else {
+        return Ok(token.to_owned());
+    };
+    Err(Failure::Credential(refusal))
 }
 
-pub fn apply(c: &Call<'_>, d: &Value, f: &mut Form, data: &mut Value) -> Outcome<()> {
-    let token = check(&c.inv, d, crate::tokens::now())?;
+/// Adds the Stripe confirmation parameters of a credential that covers the attempt at the time `now`.
+pub fn apply(c: &Call<'_>, d: &Value, now: i64, f: &mut Form, data: &mut Value) -> Outcome<()> {
+    let token = check(&c.inv, d, now)?;
     f.set("payment_method_data[shared_payment_granted_token]", token)
         .set("confirm", "true");
     if c.method.types.is_empty() {
@@ -86,25 +123,59 @@ mod tests {
     }
 
     #[test]
-    fn foreign_expired_insufficient_or_forged_credentials_are_refused() {
-        for (path, value) in [
-            ("tokenDigest", json!("sha256:00")),
-            ("kind", json!("network_token")),
-        ] {
-            let mut d = credential();
-            d[path] = value;
-            assert!(check(&invoice(), &d, 1_700_000_000).is_err(), "{path}");
-        }
-        for (key, value) in [
-            ("sellerAccountRef", json!("sa_other")),
-            ("seller", json!("atelier")),
-            ("currency", json!("USD")),
-            ("maxAmountMinor", json!(1000)),
-            ("expiresAt", json!(1_600_000_000)),
+    fn a_credential_that_does_not_reach_names_the_reason_and_a_forged_one_is_invalid() {
+        let mut forged = credential();
+        forged["tokenDigest"] = json!("sha256:00");
+        assert!(matches!(
+            check(&invoice(), &forged, 1_700_000_000),
+            Err(Failure::Rejected(_))
+        ));
+        let mut other = credential();
+        other["kind"] = json!("network_token");
+        assert_eq!(
+            check(&invoice(), &other, 1_700_000_000),
+            Err(Failure::Credential("credential_unsupported"))
+        );
+        for (key, value, refusal) in [
+            (
+                "sellerAccountRef",
+                json!("sa_other"),
+                "credential_seller_mismatch",
+            ),
+            ("seller", json!("atelier"), "credential_seller_mismatch"),
+            ("currency", json!("USD"), "credential_currency_mismatch"),
+            ("maxAmountMinor", json!(1000), "credential_amount_exceeded"),
+            ("expiresAt", json!(1_600_000_000), "credential_expired"),
         ] {
             let mut d = credential();
             d["constraints"][key] = value;
-            assert!(check(&invoice(), &d, 1_700_000_000).is_err(), "{key}");
+            assert_eq!(
+                check(&invoice(), &d, 1_700_000_000),
+                Err(Failure::Credential(refusal)),
+                "{key}"
+            );
+        }
+        // The seller may be named by the shop or by its account at the provider.
+        let mut account = credential();
+        account["constraints"]["seller"] = json!("sa_ref");
+        assert!(check(&invoice(), &account, 1_700_000_000).is_ok());
+    }
+
+    #[test]
+    fn a_receipt_says_whether_the_credential_was_used() {
+        let pi = json!({"id":"pi_1","last_payment_error":{"code":"card_declined","decline_code":"generic_decline"}});
+        for (status, consumed, refusal) in [
+            ("captured", true, None),
+            ("authorized", true, None),
+            ("pending", true, None),
+            ("ready", false, None),
+            ("cancelled", false, Some("credential_declined")),
+        ] {
+            let mut receipt = json!({"status":status});
+            echo(&mut receipt, &credential(), &pi);
+            let echo = &receipt["delegatedCredential"];
+            assert_eq!(echo["consumed"], consumed, "{status}");
+            assert_eq!(echo["refusal"].as_str(), refusal, "{status}");
         }
     }
 

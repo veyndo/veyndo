@@ -25,6 +25,8 @@ class State:
         self.lock = threading.Lock()
         self.ids = itertools.count(1)
         self.accounts, self.intents, self.refunds, self.disputes, self.readers = {}, {}, {}, {}, {}
+        # The places of each connected account where a card reader can stand.
+        self.locations = {}
         self.replays, self.calls, self.behavior = {}, [], {}
 
     def new(self, prefix):
@@ -136,6 +138,7 @@ def create_intent(state, p, account):
     state.intents[pi['id']] = pi
     token = p.get('payment_method_data[shared_payment_granted_token]')
     if token and token.startswith('spt_declined'):
+        pi['last_payment_error'] = {'type': 'card_error', 'code': 'card_declined', 'decline_code': 'generic_decline'}
         return error(402, 'card_error', 'card_declined', 'generic_decline', pi)
     if token or p.get('confirm') == 'true' and p.get('payment_method'):
         if p.get('off_session') == 'true' and state.behavior.pop('offsession_auth', None):
@@ -287,6 +290,9 @@ def route(state, method, path, p, account):
         pi = next(iter(state.intents.values()), None)
         source = {'id': 'ch_fixture_source', 'object': 'charge', 'payment_intent': pi['id'] if pi else None}
         return 200, {'object': 'list', 'data': [{'id': 'txn_fixture1', 'type': 'charge', 'amount': 1999, 'fee': 104, 'net': 1895, 'currency': 'eur', 'created': 1764410400, 'source': source, 'fee_details': [{'type': 'stripe_fee', 'amount': 54}, {'type': 'application_fee', 'amount': 50}]}], 'has_more': False}
+    if path == '/v1/terminal/locations':
+        places = state.locations.get(account, [])[:int(p.get('limit', 10))]
+        return 200, {'object': 'list', 'data': [{'id': place, 'object': 'terminal.location'} for place in places], 'has_more': False}
     if path == '/v1/terminal/readers' and method == 'POST':
         r = {'id': state.new('tmr'), 'object': 'terminal.reader', 'label': p.get('label'), 'device_type': 'bbpos_wisepos_e', 'status': 'online', 'serial_number': 'WSC-FIXTURE', 'location': p.get('location'), '_account': account}
         state.readers[r['id']] = r
@@ -299,6 +305,9 @@ def route(state, method, path, p, account):
     if path == '/v1/terminal/connection_tokens':
         return 200, {'object': 'terminal.connection_token', 'secret': 'pst_test_fixture'}
     if path.startswith('/v1/terminal/readers/'):
+        pi = owned(state, account, p.get('payment_intent'))
+        if path.endswith('/process_payment_intent') and (not pi or pi['payment_method_types'] != ['card_present'] or pi['status'] != 'requires_payment_method'):
+            return error(400, 'invalid_request_error', 'payment_intent_unexpected_state')
         return 200, {'object': 'terminal.reader', 'id': path.split('/')[4], 'action': {'status': 'in_progress'}}
     return error(404, 'invalid_request_error', 'unknown_fixture_route')
 
