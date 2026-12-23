@@ -36,7 +36,10 @@ type Link = {
   customerId?: string;
   customerEmail?: string;
   purchases: number;
+  period: "day" | "week" | "month";
+  /** What counts against the shopper's limit in the current period, and what is left of it. */
   spentMinor: number;
+  leftMinor: number | null;
   currency: string | null;
   lastUsedAt: number | null;
 };
@@ -45,6 +48,11 @@ type Overview = {
   agents: Agent[];
   links: Link[];
 };
+const spentWords = {
+  day: "spentDay",
+  week: "spentWeek",
+  month: "spentMonth",
+} as const;
 const blank = {
   id: "",
   name: "",
@@ -259,8 +267,20 @@ export default function PersonalAgentsRoute() {
                   {t("scopes")}: {link.scopes.join(", ")}
                 </span>
                 <span>
-                  {t("spent")}: {link.purchases} ·{" "}
-                  {money(link.spentMinor, link.currency)}
+                  {t("purchases", { count: link.purchases })} ·{" "}
+                  {t(spentWords[link.period], {
+                    amount: money(link.spentMinor, link.currency),
+                  })}
+                  {typeof link.leftMinor === "number" &&
+                    link.status === "active" && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {t("left", {
+                          amount: money(link.leftMinor, link.currency),
+                        })}
+                      </>
+                    )}
                 </span>
                 {manage && link.status === "active" && (
                   <Button

@@ -25,6 +25,11 @@ const modeWords: Record<ApprovalMode, AgentLinkWord> = {
   never: "modeNever",
 };
 const periods: Period[] = ["day", "week", "month"];
+const spentWords: Record<Period, AgentLinkWord> = {
+  day: "spentDay",
+  week: "spentWeek",
+  month: "spentMonth",
+};
 
 /** Minor units of a currency, from the platform's currency data. */
 function digits(currency: string) {
@@ -178,13 +183,18 @@ function LinkCard({
           <li key={s}>{t(scopeWords[s])}</li>
         ))}
       </ul>
-      <p className="account-muted">
-        {t("purchases", {
-          count: link.purchases,
-          amount: money(link.spentMinor, currency),
-        })}
+      <p className="account-muted agent-link-facts">
+        <span>{t("purchases", { count: link.purchases })}</span>
+        <span>
+          {t(spentWords[link.period], {
+            amount: money(link.spentMinor, currency),
+          })}
+        </span>
+        {typeof link.leftMinor === "number" && link.status === "active" && (
+          <span>{t("left", { amount: money(link.leftMinor, currency) })}</span>
+        )}
         {link.lastUsedAt && (
-          <span className="agent-link-used">
+          <span>
             {t("lastUsed", {
               date: new Date(link.lastUsedAt * 1000).toLocaleDateString(locale),
             })}
@@ -255,6 +265,7 @@ export default function AgentLinks({
     approved: "approved",
     declined: "declined",
     placed: "placed",
+    released: "released",
   };
   return (
     <section className="agent-links">

@@ -134,6 +134,9 @@ def one_limit(limits):
     placed = agent.buy(cart)
     again = agent.buy(cart)
     assert again == placed and limits.link(agent) == (4 * PRICE, 0, 3), ('the same purchase counts once', again)
+    free = ada.link(orderLimitMinor=PRICE)
+    assert not isinstance(free.buy(free.cart(limits.pencil)), Refusal)
+    assert limits.link(free) == (PRICE, None, 1), ('a link without a limit per period names nothing that is left', limits.link(free))
     rows = limits.host.sql(f"SELECT spent_minor FROM kernel_mandates WHERE tenant='{limits.shop.id}' AND id='{limit}'")
     assert rows == '0', 'there is no second sum beside the purchases'
     passed('Linking an agent gives a mandate with the limits of the customer, a change is in its history, and the account, Studio and the purchase itself read one count')

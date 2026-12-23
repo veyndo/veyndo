@@ -39,7 +39,9 @@ const overview = {
       approvalMode: "always",
       customerEmail: "ana@example.test",
       purchases: 2,
+      period: "week",
       spentMinor: 4990,
+      leftMinor: 10,
       currency: "EUR",
       lastUsedAt: null,
     },
@@ -52,7 +54,9 @@ const overview = {
       approvalMode: "never",
       customerId: "c-2",
       purchases: 0,
+      period: "month",
       spentMinor: 0,
+      leftMinor: null,
       currency: null,
       lastUsedAt: null,
     },
@@ -82,7 +86,12 @@ it("enables linking, edits and registers agents and revokes a shopper link", asy
   expect(await screen.findByText("ana@example.test")).toBeTruthy();
   expect(screen.getByText("c-2")).toBeTruthy();
   expect(screen.getByText("Token only")).toBeTruthy();
-  expect(screen.getByText(/2 · €49.90/)).toBeTruthy();
+  expect(
+    screen.getByText("Purchases: 2 · Spent this week: €49.90 · €0.10 left"),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("Purchases: 0 · Spent this month: €0.00"),
+  ).toBeTruthy();
 
   await user.click(
     screen.getByRole("switch", { name: "Let shoppers link personal agents" }),

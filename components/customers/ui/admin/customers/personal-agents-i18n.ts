@@ -100,7 +100,36 @@ export const personalAgentWords = {
   scopes: ["Permissions", "Berechtigungen", "Permissions", "Permisos"],
   mode: ["Approval", "Freigabe", "Validation", "Aprobación"],
   status: ["Status", "Status", "Statut", "Estado"],
-  spent: ["Purchases", "Käufe", "Achats", "Compras"],
+  purchases: [
+    "Purchases: {count}",
+    "Käufe: {count}",
+    "Achats : {count}",
+    "Compras: {count}",
+  ],
+  spentDay: [
+    "Spent today: {amount}",
+    "Heute ausgegeben: {amount}",
+    "Dépensé aujourd'hui : {amount}",
+    "Gastado hoy: {amount}",
+  ],
+  spentWeek: [
+    "Spent this week: {amount}",
+    "Diese Woche ausgegeben: {amount}",
+    "Dépensé cette semaine : {amount}",
+    "Gastado esta semana: {amount}",
+  ],
+  spentMonth: [
+    "Spent this month: {amount}",
+    "Diesen Monat ausgegeben: {amount}",
+    "Dépensé ce mois-ci : {amount}",
+    "Gastado este mes: {amount}",
+  ],
+  left: [
+    "{amount} left",
+    "{amount} noch frei",
+    "Reste {amount}",
+    "Quedan {amount}",
+  ],
   revoke: ["Revoke", "Widerrufen", "Révoquer", "Revocar"],
   saved: ["Saved.", "Gespeichert.", "Enregistré.", "Guardado."],
   failed: [

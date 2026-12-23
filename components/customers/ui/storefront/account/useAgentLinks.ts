@@ -26,13 +26,16 @@ export type AgentLink = LinkControls & {
   lastUsedAt: number | null;
   revokedAt: number | null;
   purchases: number;
+  /** What counts against the limit in the current period. */
   spentMinor: number;
+  /** What is left of the limit per period; null without one. */
+  leftMinor: number | null;
 };
 export type LinkPurchase = {
   id: string;
   linkId: string;
   agentName: string;
-  status: "awaiting_approval" | "approved" | "declined" | "placed";
+  status: "awaiting_approval" | "approved" | "declined" | "placed" | "released";
   reason: string | null;
   amountMinor: number;
   currency: string;
