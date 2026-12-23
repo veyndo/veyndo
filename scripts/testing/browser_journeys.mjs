@@ -2893,14 +2893,18 @@ await journey("usage-tariff", "de-DE", async (page) => {
     ["Höchstbetrag je Zeitraum (optional)", "40,00"],
   ])
     await tariff.getByLabel(field).fill(value);
-  // However long a label is, the fields of one row stand on one line.
-  const tops = await tariff
-    .locator("input, select")
-    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
-  assert.deepEqual(
-    tops.filter((top) => tops.some((other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40)),
-    [],
+  // However long a label is, the fields of one row stand on one line, in every group of the form.
+  const common = page.viewportSize();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const groups = await compose.locator(".model-fields").evaluateAll((all) =>
+    all.map((group) => {
+      const tops = [...group.querySelectorAll("input, select")].map((e) => e.getBoundingClientRect().top);
+      return tops.filter((top) => tops.some((other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40)).length;
+    }),
   );
+  assert.ok(groups.length > 1);
+  assert.deepEqual(groups.filter(Boolean), []);
+  await page.setViewportSize(common);
   await compose.getByLabel("Modell-ID").fill(model);
   await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
   await capture(page, "usage-tariff-form");
