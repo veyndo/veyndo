@@ -1,6 +1,7 @@
 /** Native UI controls preserve language inheritance, explicit destructive confirmation and current grants. */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import CompanyLists from "../../../components/customers/ui/storefront/account/CompanyLists";
@@ -187,6 +188,76 @@ it("uses actual product search and translated native method names", async () => 
   expect(change).toHaveBeenCalledWith({ allowedShipping: [] });
   await user.click(screen.getByRole("button", { name: "Bank transfer" }));
   expect(change).toHaveBeenCalledWith({ allowedPayments: ["bank"] });
+});
+it("names every chosen product, whatever the search shows", async () => {
+  const stored = Array.from({ length: 150 }, (_, i) => `p-${i}`);
+  const asked: string[][] = [];
+  const request = vi.fn(async (path: string) => {
+    const query = new URLSearchParams(path.split("?")[1]);
+    const ids = query.get("ids")?.split(",");
+    if (!ids) return { elements: [{ id: "lamp", name: "Studio lamp" }] };
+    asked.push(ids);
+    return {
+      elements: ids
+        .filter((id) => id !== "p-149")
+        .map((id) => ({ id, name: `Name ${id}`, productNumber: `N-${id}` })),
+    };
+  });
+  function Unit() {
+    const [ids, setIds] = useState(stored);
+    return (
+      <UnitCatalog
+        request={request}
+        ids={ids}
+        onChange={setIds}
+        disabled={false}
+      />
+    );
+  }
+  const user = userEvent.setup();
+  render(<Unit />, { wrapper });
+  // One the catalogue does not have is said to be missing instead of passing its ID off as a name.
+  await screen.findByRole("button", { name: "Not in the catalog (p-149) ×" });
+  expect(
+    screen.getByRole("button", { name: "Name p-0 · N-p-0 ×" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^p-/ })).toBeNull();
+  expect(asked.map((ids) => ids.length)).toEqual([100, 50]);
+  // A product chosen from the search keeps the name it was chosen by.
+  await user.click(await screen.findByRole("button", { name: "Studio lamp" }));
+  expect(
+    screen.getByRole("button", { name: "Studio lamp ×" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Name p-0 · N-p-0 ×" }));
+  expect(screen.queryByRole("button", { name: /Name p-0 / })).toBeNull();
+  expect(asked).toHaveLength(2);
+});
+it("says that the names could not be read and reads them again on request", async () => {
+  let refused = true;
+  const request = vi.fn(async (path: string) => {
+    if (!path.includes("&ids=")) return { elements: [] };
+    if (refused) throw new Error("no");
+    return { elements: [{ id: "lamp", name: "Studio lamp" }] };
+  });
+  render(
+    <UnitCatalog
+      request={request}
+      ids={["lamp"]}
+      onChange={() => {}}
+      disabled={false}
+    />,
+    { wrapper },
+  );
+  expect(
+    await screen.findByText(
+      "The names of the chosen products could not be read.",
+    ),
+  ).toBeInTheDocument();
+  refused = false;
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("button", { name: "Studio lamp ×" }),
+  ).toBeInTheDocument();
 });
 it("restores the actual unit and PO while its parent mutation wrapper is busy", async () => {
   api.mockImplementation(async (path: string) =>

@@ -51,9 +51,14 @@ pub async fn page(
     if let Some(category) = c.category_id.clone() {
         q.push(" AND EXISTS(SELECT 1 FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id AND pc.category_id=").push_bind(category).push(")");
     }
+    let chosen = c.chosen();
+    if let Some(ids) = &chosen {
+        let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
+        q.push(" AND p.id=ANY(").push_bind(ids).push(")");
+    }
     if let Some(parent) = c.parent_id.clone() {
         q.push(" AND p.parent_id=").push_bind(parent);
-    } else {
+    } else if chosen.is_none() {
         q.push(" AND p.parent_id IS NULL");
     }
     if c.low_stock == Some(true) {
