@@ -85,6 +85,12 @@ intensity (Batch M motion tokens): **off** shows every scene in its final still 
 (templates start expressive). Shoppers who prefer reduced motion always see the final state;
 marquees and autoplay stop, videos do not autoplay.
 
+A section that fills the screen measures itself by the screen (`vh`). The frame of the
+designer's preview is as tall as its page, so it names the height of the screen it stands
+for in `--site-vh` (one hundredth of it): 800 px for desktop, 1024 px for tablet and 844 px
+for mobile. This frame does not scroll; it draws each section as it looks in the middle of
+the screen. Scrubbing and **play preview** show the movement.
+
 ![Scene and timeline in the inspector with a blur-in scene scrubbed to 35 %](assets/cinematic-20261128/designer-cine-timeline-light-en.png)
 
 ![Szene und Zeitleiste, dunkles Design](assets/cinematic-20261128/designer-cine-timeline-dark-de.png)

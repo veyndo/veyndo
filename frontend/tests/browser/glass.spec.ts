@@ -272,7 +272,7 @@ async function dismissPrivacyIfPresent(page: any) {
     name: /Datenschutzauswahl|Privacy/i,
   });
   const btn = banner.getByRole("button", {
-    name: /Optionales ablehnen|Decline optional/i,
+    name: /Optionales ablehnen|Reject optional/i,
   });
   if (
     await btn.click({ timeout: 2500 }).then(
