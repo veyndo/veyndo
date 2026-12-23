@@ -7,7 +7,7 @@ use crate::composition::{
 use crate::profile::BusinessModelProfile;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// The 12 existing repository base profiles loaded declaratively for combinatorial testing (no new models added).
 pub const BASE_PROFILE_JSONS: [&str; 12] = [
@@ -37,6 +37,24 @@ pub enum RelationKind {
     SharedSettlement,
     CompensatesWith,
     TemporalCoupling,
+}
+
+impl RelationKind {
+    pub const ALL: [Self; 8] = [
+        Self::DependsOn,
+        Self::Parallel,
+        Self::Alternative,
+        Self::Conditional,
+        Self::SharedResource,
+        Self::SharedSettlement,
+        Self::CompensatesWith,
+        Self::TemporalCoupling,
+    ];
+
+    /// Whether `to` waits for `from`. The waves of a schedule and the search for contradictions both ask here.
+    const fn orders(self) -> bool {
+        matches!(self, Self::DependsOn)
+    }
 }
 
 /// Effect of reversing `from` on `to` when a `CompensatesWith` relation is triggered.
@@ -144,7 +162,7 @@ impl RelationGraph {
         }
         check_contradictions(&self.relations)?;
         let _ = topo_waves(&self.instances, &self.relations, &BTreeSet::new())?;
-        Ok(())
+        check_parallel(&self.relations)
     }
 
     /// Compute execution waves, shared resources, combined settlement groups, and temporal offsets.
@@ -367,6 +385,52 @@ fn check_contradictions(relations: &[ModelRelation]) -> Check<()> {
     Ok(())
 }
 
+/// The shortest chain of dependencies that makes `then` wait for `first`, both ends included.
+fn waiting_path<'a>(
+    follows: &BTreeMap<&'a str, BTreeSet<&'a str>>,
+    first: &'a str,
+    then: &'a str,
+) -> Option<Vec<&'a str>> {
+    let mut seen = BTreeSet::from([first]);
+    let mut open = VecDeque::from([vec![first]]);
+    while let Some(path) = open.pop_front() {
+        let last = *path.last()?;
+        if last == then {
+            return Some(path);
+        }
+        for &next in follows.get(last).into_iter().flatten() {
+            if seen.insert(next) {
+                open.push_back([&path[..], &[next]].concat());
+            }
+        }
+    }
+    None
+}
+
+/// Parts stated as `parallel` do not wait for each other, so no dependency may order them, not even over other parts.
+fn check_parallel(relations: &[ModelRelation]) -> Check<()> {
+    let mut follows: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for rel in relations.iter().filter(|rel| rel.kind.orders()) {
+        follows.entry(&rel.from).or_default().insert(&rel.to);
+    }
+    for rel in relations {
+        if rel.kind != RelationKind::Parallel {
+            continue;
+        }
+        let path = waiting_path(&follows, &rel.from, &rel.to)
+            .or_else(|| waiting_path(&follows, &rel.to, &rel.from));
+        if let Some(path) = path {
+            return Err(format!(
+                "contradictory relations on ({}, {}): parallel conflicts with the dependency {}",
+                rel.from,
+                rel.to,
+                path.join(" -> ")
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn topo_waves(
     nodes: &BTreeSet<String>,
     relations: &[ModelRelation],
@@ -375,7 +439,7 @@ fn topo_waves(
     let mut indegree: BTreeMap<String, usize> = nodes.iter().map(|n| (n.clone(), 0)).collect();
     let mut edges: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for rel in relations {
-        if rel.kind != RelationKind::DependsOn
+        if !rel.kind.orders()
             || skipped.contains(&rel.from)
             || skipped.contains(&rel.to)
             || !nodes.contains(&rel.from)
@@ -954,6 +1018,54 @@ mod tests {
             ],
         };
         assert!(cyc.validate().unwrap_err().contains("cycle"));
+    }
+
+    #[test]
+    fn parallel_parts_never_wait_for_each_other() {
+        let graph = |relations: Vec<ModelRelation>| RelationGraph {
+            instances: ["a", "b", "c", "d"].map(String::from).into(),
+            relations,
+        };
+        let (parallel, after) = (RelationKind::Parallel, RelationKind::DependsOn);
+        // Both directions of either relation, and either one stated first.
+        for (first, then) in [("a", "b"), ("b", "a")] {
+            for stated in [("a", "b"), ("b", "a")] {
+                let mut relations = vec![
+                    rel(parallel, stated.0, stated.1),
+                    rel(after, first, then),
+                    rel(parallel, "c", "d"),
+                ];
+                for _ in 0..2 {
+                    let refused = graph(relations.clone()).validate().unwrap_err();
+                    assert_eq!(
+                        refused,
+                        format!(
+                            "contradictory relations on ({}, {}): parallel conflicts with the dependency {first} -> {then}",
+                            stated.0, stated.1
+                        )
+                    );
+                    relations.reverse();
+                }
+            }
+        }
+        // The shortest way over other parts is named.
+        let over = vec![
+            rel(after, "a", "b"),
+            rel(after, "b", "c"),
+            rel(after, "c", "d"),
+            rel(after, "b", "d"),
+            rel(parallel, "d", "a"),
+        ];
+        let refused = graph(over).schedule(&BTreeSet::new()).unwrap_err();
+        assert!(refused.ends_with("the dependency a -> b -> d"), "{refused}");
+        // Two parts that wait for the same one do not wait for each other.
+        let beside = vec![
+            rel(after, "a", "b"),
+            rel(after, "a", "c"),
+            rel(parallel, "b", "c"),
+        ];
+        let schedule = graph(beside).schedule(&BTreeSet::new()).unwrap();
+        assert_eq!(schedule.waves, [vec!["a", "d"], vec!["b", "c"]]);
     }
 
     #[test]

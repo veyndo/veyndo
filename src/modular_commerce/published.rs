@@ -1,8 +1,8 @@
 //! The business models a shop published, read back with the parts they were published with. Every reader of stored models goes through here, so a part released later changes none of them.
 use super::order_store::StoredModelDefinition;
-use super::{Result, bad, internal};
+use super::{Result, bad, conflict, internal, relations};
 use semver::{Version, VersionReq};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use veyndo_host::composition::{ModelDefinition, ModelEntry, ModelRegistry};
 
 /// The exact version a stored entry means. A row of an earlier release can hold a range: it names the
@@ -62,28 +62,57 @@ pub(super) fn is_built_in(id: &str, version: &str) -> bool {
     super::load_builtin_profile(id).is_ok_and(|built_in| built_in.version == version)
 }
 
-/// Splits off what no other shop can import: a definition an earlier release stored under the version
-/// of a built-in model, and everything that contains it. Returns the rest and the names left out.
+/// Why no other shop can import a definition, whatever it contains: an earlier release stored it under the version of a
+/// built-in model, or its relations exclude each other.
+fn stays_here(def: &ModelDefinition) -> Option<String> {
+    if is_built_in(&def.id, &def.version) {
+        return Some("uses the version of a built-in model for other content".into());
+    }
+    let refused = relations::admit_definition(def).err()?;
+    Some(format!("cannot be published again: {}", refused.1))
+}
+
+/// Splits off what no other shop can import, and everything that contains it. Returns the rest and the names left out,
+/// each with the reason.
 pub(super) fn portable(
     mut definitions: Vec<ModelDefinition>,
-) -> (Vec<ModelDefinition>, BTreeSet<String>) {
-    let mut omitted = BTreeSet::new();
+) -> (Vec<ModelDefinition>, BTreeMap<String, String>) {
+    let mut omitted: BTreeMap<String, String> = BTreeMap::new();
     loop {
         let known = omitted.len();
         definitions.retain(|def| {
-            let stays = is_built_in(&def.id, &def.version)
-                || def.entries.iter().any(|entry| {
-                    matches!(entry, ModelEntry::SubModel { model_id, version, .. }
-                        if omitted.contains(&format!("{model_id}@{}", version.trim_start_matches('='))))
-                });
-            if stays {
-                omitted.insert(format!("{}@{}", def.id, def.version));
-            }
-            !stays
+            let inside = || {
+                def.entries.iter().find_map(|entry| match entry {
+                    ModelEntry::SubModel {
+                        model_id, version, ..
+                    } => {
+                        let part = format!("{model_id}@{}", version.trim_start_matches('='));
+                        omitted
+                            .contains_key(&part)
+                            .then(|| format!("contains {part}"))
+                    }
+                    ModelEntry::Capability { .. } => None,
+                })
+            };
+            let Some(reason) = stays_here(def).or_else(inside) else {
+                return true;
+            };
+            omitted.insert(format!("{}@{}", def.id, def.version), reason);
+            false
         });
         if omitted.len() == known {
             return (definitions, omitted);
         }
+    }
+}
+
+/// Refuses to hand over a model of its own that was left out.
+pub(super) fn admit_handover(omitted: &BTreeMap<String, String>, name: &str) -> Result<()> {
+    match omitted.get(name) {
+        None => Ok(()),
+        Some(reason) => Err(conflict(&format!(
+            "{name} {reason}; publish it under a new version to hand it over"
+        ))),
     }
 }
 

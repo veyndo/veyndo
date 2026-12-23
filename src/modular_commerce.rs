@@ -101,7 +101,7 @@ pub(crate) mod playable;
 mod published;
 mod publishing;
 mod records;
-mod relations;
+pub(crate) mod relations;
 pub(crate) mod release_units;
 pub(crate) mod sale;
 pub(crate) mod sharing;

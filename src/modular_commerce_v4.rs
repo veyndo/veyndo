@@ -1,5 +1,6 @@
 //! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2) and spec compilation (AU1).
 use crate::foundation::{App, merchant};
+use crate::modular_commerce::relations;
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
@@ -63,9 +64,16 @@ async fn validate_relations_http(
         .map(|instance| req.graph.reversal_plan(instance))
         .transpose()
         .map_err(bad)?;
-    Ok(Json(
-        json!({ "valid": true, "schedule": schedule, "reversal": reversal }),
-    ))
+    // Valid says that the relations fit together; whether this server carries them out is a statement of its own.
+    let judged = relations::judge(&req.graph);
+    Ok(Json(json!({
+        "valid": true,
+        "publishable": judged.publishable,
+        "relations": judged.relations,
+        "kinds": judged.kinds,
+        "schedule": schedule,
+        "reversal": reversal,
+    })))
 }
 
 async fn validate_capability_http(

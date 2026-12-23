@@ -1,6 +1,6 @@
 //! Publishing business models: the apps a merchant binds to one, the immutable stored version with the digest the server computes, and the portable bundle another shop imports. `docs/model-digests.md` states the digest rule.
 use super::plans::{ShopCapabilities, wire};
-use super::published::{is_built_in, portable, published_definitions, registry_of};
+use super::published::{admit_handover, is_built_in, portable, published_definitions, registry_of};
 use super::sold::Sales;
 use super::{
     App, BusinessModelProfile, BusinessModelRef, CompileModelReq, HandoverExportReq, Json,
@@ -187,8 +187,9 @@ pub(super) fn admit_terms(definitions: &[ModelDefinition]) -> Result<()> {
 }
 
 /// Stores every definition under its own digest. A version that is already published with other content,
-/// by this shop or as a built-in model, refuses the whole transaction. Every publication takes the rows
-/// in the same order, so two that share parts wait for each other and both succeed.
+/// by this shop or as a built-in model, refuses the whole transaction, and so does a new one whose relations
+/// exclude each other. Every publication takes the rows in the same order, so two that share parts wait for
+/// each other and both succeed.
 pub(super) async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
@@ -218,6 +219,7 @@ pub(super) async fn store_definitions(
         {
             continue;
         }
+        relations::admit_definition(def)?;
         let pinned = wire(registry.pinned(def).map_err(bad)?)?;
         order_store::save_model_definition(tx, t, &def.id, &def.version, &own.digest, &pinned)
             .await?;
@@ -372,10 +374,11 @@ pub(crate) async fn activate_models(
                 model.id, model.version
             )));
         };
-        let lock = kernel_lock(&compiled)?;
-        if lock.is_composition() {
+        // Each version of a composition keeps the lock and the offer it was published with.
+        if own.is_some_and(|row| row.definition.pointer("/values/composedOf").is_some()) {
             continue;
         }
+        let lock = kernel_lock(&compiled)?;
         veyndo_orders::ports::kernel()?
             .store_model_lock(&mut *tx, t, &lock)
             .await?;
@@ -522,11 +525,7 @@ pub(super) async fn handover_export_http(
     let plan = ShopCapabilities::load(&a, &h, &t).await?.plan(&profile)?;
     let (portable, omitted) = portable(published_definitions(&stored)?);
     let name = format!("{}@{}", profile.id, profile.version);
-    if omitted.contains(&name) {
-        return Err(conflict(&format!(
-            "{name} uses the version of a built-in model for other content; publish it under a new version to hand it over"
-        )));
-    }
+    admit_handover(&omitted, &name)?;
     let registry = registry_of(&portable)?;
     let mut definitions = Vec::with_capacity(portable.len());
     for def in portable {
@@ -544,7 +543,7 @@ pub(super) async fn handover_export_http(
         req.operator_approved,
         PortableModels {
             definitions,
-            omitted,
+            omitted: omitted.into_keys().collect(),
         },
     )
     .map_err(bad)?;

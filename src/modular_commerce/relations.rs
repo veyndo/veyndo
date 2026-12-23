@@ -1,4 +1,5 @@
-//! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts.
+//! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts. The one place that says which relations this server carries out.
+use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_core::{Result, bad};
@@ -70,37 +71,45 @@ pub(super) fn edges(
     Ok(edges.into_values().collect())
 }
 
-/// The relations as a graph over the parts. Only what the server carries out is accepted: `depends_on` orders two parts,
-/// `parallel` states that they do not wait for each other.
-fn checked(parts: Option<&Value>, relations: Vec<ModelRelation>) -> Result<RelationGraph> {
-    if relations.len() > MAX_RELATIONS {
+/// Why this server does not carry a relation out; nothing when it does. `depends_on` orders two parts and `parallel` states
+/// that they do not wait for each other. Whatever publishes a model and whatever tells a merchant about a relation asks here.
+fn not_carried_out(relation: &ModelRelation) -> Option<String> {
+    let plain = ModelRelation {
+        condition: None,
+        resource_key: None,
+        settlement_group: None,
+        compensation_policy: None,
+        offset_secs: None,
+        temporal_anchor: None,
+        ..relation.clone()
+    };
+    let known = matches!(
+        relation.kind,
+        RelationKind::DependsOn | RelationKind::Parallel
+    );
+    (!known || *relation != plain).then(|| {
+        format!(
+            "relation {} between '{}' and '{}' is not carried out; state depends_on or parallel",
+            json!(relation.kind),
+            relation.from,
+            relation.to
+        )
+    })
+}
+
+/// Refuse relations a model cannot be published with.
+fn admit(graph: &RelationGraph) -> Result<()> {
+    if graph.relations.len() > MAX_RELATIONS {
         return Err(bad(format!("at most {MAX_RELATIONS} relations")));
     }
-    for relation in &relations {
-        let plain = ModelRelation {
-            kind: relation.kind,
-            from: relation.from.clone(),
-            to: relation.to.clone(),
-            condition: None,
-            resource_key: None,
-            settlement_group: None,
-            compensation_policy: None,
-            offset_secs: None,
-            temporal_anchor: None,
-        };
-        if !matches!(
-            relation.kind,
-            RelationKind::DependsOn | RelationKind::Parallel
-        ) || *relation != plain
-        {
-            return Err(bad(format!(
-                "relation {} between '{}' and '{}' is not carried out; state depends_on or parallel",
-                json!(relation.kind),
-                relation.from,
-                relation.to
-            )));
-        }
+    if let Some(reason) = graph.relations.iter().find_map(not_carried_out) {
+        return Err(bad(reason));
     }
+    graph.validate().map_err(bad)
+}
+
+/// The relations as a graph over the parts, if a model can be published with them.
+fn checked(parts: Option<&Value>, relations: Vec<ModelRelation>) -> Result<RelationGraph> {
     let graph = RelationGraph {
         instances: parts
             .and_then(Value::as_object)
@@ -109,8 +118,85 @@ fn checked(parts: Option<&Value>, relations: Vec<ModelRelation>) -> Result<Relat
             .collect(),
         relations,
     };
-    graph.validate().map_err(bad)?;
+    admit(&graph)?;
     Ok(graph)
+}
+
+/// Refuse a definition whose own relations cannot be published. A model without relations passes.
+pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
+    let value = |name: &str| {
+        let default = || definition.parameters.get(name)?.default.as_ref();
+        definition.values.get(name).or_else(default)
+    };
+    match (value(PARTS), value(RELATIONS)) {
+        (Some(parts), Some(stated)) => {
+            let relations =
+                serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))?;
+            checked(Some(parts), relations).map(drop)
+        }
+        _ => Ok(()),
+    }
+}
+
+/// What this server does with a relation.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Judged<'a> {
+    kind: RelationKind,
+    from: &'a str,
+    to: &'a str,
+    carried_out: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct JudgedKind {
+    kind: RelationKind,
+    carried_out: bool,
+}
+
+/// What a merchant learns about relations before publishing: whether a model can be published with them, and for each one
+/// and for every kind whether this server carries it out.
+pub(crate) struct Judgement<'a> {
+    pub publishable: bool,
+    pub relations: Vec<Judged<'a>>,
+    pub kinds: Vec<JudgedKind>,
+}
+
+pub(crate) fn judge(graph: &RelationGraph) -> Judgement<'_> {
+    let kind = |kind| JudgedKind {
+        kind,
+        carried_out: not_carried_out(&ModelRelation {
+            kind,
+            from: String::new(),
+            to: String::new(),
+            condition: None,
+            resource_key: None,
+            settlement_group: None,
+            compensation_policy: None,
+            offset_secs: None,
+            temporal_anchor: None,
+        })
+        .is_none(),
+    };
+    Judgement {
+        publishable: admit(graph).is_ok(),
+        relations: (graph.relations.iter())
+            .map(|relation| {
+                let reason = not_carried_out(relation);
+                Judged {
+                    kind: relation.kind,
+                    from: &relation.from,
+                    to: &relation.to,
+                    carried_out: reason.is_none(),
+                    reason,
+                }
+            })
+            .collect(),
+        kinds: RelationKind::ALL.map(kind).into(),
+    }
 }
 
 #[cfg(test)]
@@ -213,6 +299,18 @@ mod tests {
                 json!([{"kind": "depends_on", "from": "goods", "to": "lesson"}, {"kind": "depends_on", "from": "lesson", "to": "goods"}]),
                 "cycle",
             ),
+            (
+                json!([{"kind": "parallel", "from": "goods", "to": "lesson"}, {"kind": "depends_on", "from": "lesson", "to": "goods"}]),
+                "contradictory relations on (goods, lesson): parallel conflicts with the dependency lesson -> goods",
+            ),
+            (
+                json!([
+                    {"kind": "depends_on", "from": "goods", "to": "lesson"},
+                    {"kind": "depends_on", "from": "lesson", "to": "usage"},
+                    {"kind": "parallel", "from": "usage", "to": "goods"},
+                ]),
+                "contradictory relations on (usage, goods): parallel conflicts with the dependency goods -> lesson -> usage",
+            ),
         ] {
             let mut model = definition();
             let refused = state(&mut model, &relations(stated.clone())).unwrap_err();
@@ -220,6 +318,54 @@ mod tests {
             // An imported definition states its relations itself and is checked the same way.
             model.values.insert(RELATIONS.into(), stated);
             assert!(edges(&model.values, &[]).is_err());
+            assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
+            // A value can come from the default of its parameter as well.
+            let stated = model.values.remove(RELATIONS);
+            assert!(admit_definition(&model).is_ok());
+            let default = ParameterSpec {
+                value_type: "array".into(),
+                required: false,
+                unit: None,
+                default: stated,
+            };
+            model.parameters.insert(RELATIONS.into(), default);
+            assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
+        }
+    }
+
+    #[test]
+    fn the_judgement_of_a_relation_is_the_one_publishing_uses() {
+        let detail = |kind: RelationKind| match kind {
+            RelationKind::Conditional => json!({"condition": "approved"}),
+            RelationKind::SharedResource => json!({"resourceKey": "device"}),
+            RelationKind::SharedSettlement => json!({"settlementGroup": "invoice"}),
+            RelationKind::CompensatesWith => json!({"compensationPolicy": "terminate"}),
+            RelationKind::TemporalCoupling => {
+                json!({"offsetSecs": 900, "temporalAnchor": "after_completion"})
+            }
+            _ => json!({}),
+        };
+        for kind in RelationKind::ALL {
+            let mut stated = json!({"kind": kind, "from": "goods", "to": "lesson"});
+            stated
+                .as_object_mut()
+                .unwrap()
+                .extend(detail(kind).as_object().unwrap().clone());
+            let graph = RelationGraph {
+                instances: ["goods".to_string(), "lesson".to_string()].into(),
+                relations: relations(json!([stated])),
+            };
+            assert!(graph.validate().is_ok());
+            let published = state(&mut definition(), &graph.relations);
+            let judged = judge(&graph);
+            assert_eq!(judged.publishable, published.is_ok(), "{kind:?}");
+            assert_eq!(judged.relations[0].carried_out, published.is_ok());
+            let of_kind = judged.kinds.iter().find(|one| one.kind == kind).unwrap();
+            assert_eq!(of_kind.carried_out, published.is_ok());
+            assert_eq!(
+                judged.relations[0].reason,
+                published.err().map(|refused| refused.1)
+            );
         }
     }
 }

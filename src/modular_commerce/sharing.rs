@@ -1,11 +1,10 @@
 //! A published business model as another shop of this installation gets it: the root with its own parts, read from where
 //! they are published, and the publication of such a set in a private environment with the values of that shop.
 use super::plans::ShopCapabilities;
-use super::published::{is_built_in, portable, published_definitions, registry_of};
+use super::published::{admit_handover, is_built_in, portable, published_definitions, registry_of};
 use super::publishing::{admit_terms, kernel_lock, publish_model, store_definitions};
 use super::{
-    App, RequestContext, Result, Value, bad, check_published, compiled_profile, conflict, json,
-    order_store,
+    App, RequestContext, Result, Value, bad, check_published, compiled_profile, json, order_store,
 };
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -85,11 +84,7 @@ pub(crate) async fn shared_document(
         return Ok(None);
     }
     let (definitions, omitted) = portable(published_definitions(&stored)?);
-    if omitted.contains(&format!("{id}@{version}")) {
-        return Err(conflict(&format!(
-            "{id}@{version} uses the version of a built-in model for other content; publish it under a new version"
-        )));
-    }
+    admit_handover(&omitted, &format!("{id}@{version}"))?;
     let parts = closure(&definitions, id, version);
     let compiled = registry_of(parts.iter().copied())?
         .compile(id, &format!("={version}"))
