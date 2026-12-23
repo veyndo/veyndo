@@ -7,7 +7,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::document::lenient;
-use veyndo_core::store::purchase_limits::{self, CountedPurchase};
+use veyndo_core::store::history_context::agent_context;
+use veyndo_core::store::purchase_limits::{self, CountedPurchase, agent_link_limit};
 use veyndo_core::{Error, Result, State, StatusCode, bad, conflict, hash, uid};
 
 /// An OAuth error the token and authorization endpoints return as `{"error": code}`.
@@ -294,6 +295,7 @@ pub async fn token(a: &State, t: &str, r: &TokenRequest) -> Result<Value> {
 pub async fn revoke_token(a: &State, t: &str, token: &str) -> Result<()> {
     if let Some(link) = store::by_token(&a.db, t, &hash(token)).await? {
         let mut tx = a.db.begin().await?;
+        agent_context(&mut tx, &agent_link_limit(&link)).await?;
         store::revoke(&mut tx, t, &link, None).await?;
         tx.commit().await?;
     }

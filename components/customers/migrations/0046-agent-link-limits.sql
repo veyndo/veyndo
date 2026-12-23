@@ -3,7 +3,8 @@
 --
 -- * `agent_links` keeps the terms the customer consented to. `customers_keep_link_limit` keeps the mandate
 --   `agent-link:<link>` in step with them, whoever writes them: a link gives it, a change of the controls changes it with its
---   history, and it ends with the link. The history names the customer, or the member of staff who ended it, by reference.
+--   history, and it ends with the link. The history names by reference who did it: the customer, the member of staff who
+--   ended it, or the link itself when its agent gave the token back.
 -- * A mandate that is new takes over the purchases that still count, dated when they were made.
 -- * `agent_link_purchases` keeps the consent and approval of single purchases. What the previous release reserves, places or
 --   releases there is counted by a trigger; this release counts in the kernel first, and the trigger finds its row.
@@ -23,7 +24,8 @@ BEGIN
  IF public.kernel_keep_limit(link.tenant, 'agent-link:' || link.id, 'personal_agent',
   CASE WHEN link.approval_mode = 'never' THEN ARRAY['place_order'] ELSE ARRAY['exceed_limit', 'place_order'] END,
   CASE WHEN link.approval_mode = 'always' THEN 0 END, link.order_limit_minor, link.period_limit_minor, link.currency, link.period, p_active,
-  'principal:' || CASE WHEN staff ~ '[:@]' THEN link.customer_id ELSE COALESCE(staff, link.customer_id) END) THEN
+  CASE WHEN staff = 'agent-link:' || link.id THEN staff WHEN staff ~ '[:@]' THEN 'principal:' || link.customer_id
+   ELSE 'principal:' || COALESCE(staff, link.customer_id) END) THEN
   PERFORM public.kernel_adopt_purchase(p.tenant, 'agent-link:' || p.link_id, p.id, COALESCE('order:' || p.order_id, 'purchase:' || p.id),
    p.currency, p.amount_minor, p.created_at)
   FROM public.agent_link_purchases p WHERE p.tenant = link.tenant AND p.link_id = link.id AND p.status IN ('reserved', 'placed');
