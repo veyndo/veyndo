@@ -4,11 +4,13 @@
 It reads the rows of the shop itself, builds the value of every unit as docs/model-digests.md states it, computes each
 digest anew and names every unit that differs. It imports nothing from the server and asks it nothing.
 
-    python3 scripts/release_manifest.py --shop <shop> [--manifest <id>] [--stored] [--database-url postgresql://...]
+    python3 scripts/release_manifest.py --shop <shop> [--manifest <id>] [--stored] [--take-back <release>~<n>] [--database-url postgresql://...]
 
 Without `--manifest` it takes the newest one, which describes the live shop. `--stored` leaves the live rows out and checks
 only what is kept: the history of manifests and the content of the units. The database role has to be allowed to read the
 rows of the shop. Every difference is one line; the last line is a JSON report. The exit code is 1 when anything differs.
+`--take-back` reads what a release that took another one back changed, from the stored manifests alone: it says what became of
+every unit of the release that went back and names each other unit that changed with it, which none may.
 """
 import argparse
 import hashlib
@@ -219,14 +221,62 @@ def check(db, wanted=None, stored_only=False):
     return {'manifest': chosen[0], 'position': chosen[1], 'manifests': len(history), 'units': len(units), 'live': not stored_only, 'differences': found}
 
 
+def taken_back(db, name):
+    """What the release `name` made of the release it took back. The id says which one that was: `R~1` takes back `R`, `R~2` takes back `R~1`."""
+    before, _, number = name.rpartition('~')
+    if not before or not number.isdigit() or int(number) < 1:
+        raise SystemExit(f'{name} names no release that took another one back')
+    source = before if number == '1' else f'{before}~{int(number) - 1}'
+    history = [(row[0], {unit['key']: unit['digest'] for unit in json.loads(row[1])['units']})
+               for row in db.rows('id, document', f'release_manifests WHERE {MINE} ORDER BY position')]
+    kept = {digest: json.loads(text) for digest, text in db.rows('digest, value', f'release_unit_values WHERE {MINE}')}
+
+    def around(wanted):
+        """The units before and after a release."""
+        at = next((at for at, (release, _) in enumerate(history) if release == wanted), None)
+        if not at:
+            raise SystemExit(f'The shop has no manifest {wanted} that follows another one')
+        return history[at - 1][1], history[at][1]
+
+    def without(key, value):
+        """What of a unit may not change beside a release that goes back: the settings may name another version of a model."""
+        return {name: part for name, part in value.items() if (key, name) != ('settings', 'activeBusinessModels')}
+
+    def same_offer(one, other):
+        return all(kept[one][part] == kept[other][part] for part in ('modelLockId', 'parameters', 'active'))
+    old, new = around(source)
+    now, then = around(name)
+    concerned = {key for key in {*old, *new} if old.get(key) != new.get(key)}
+    apps = tuple(f"appdata:{key.removeprefix('app:')}:" for key in concerned if key.startswith('app:'))
+    units, found = {}, []
+    for key in sorted(concerned):
+        if then.get(key) == old.get(key):
+            units[key] = 'restored'
+        elif then.get(key) == now.get(key):
+            units[key] = 'stays'
+        elif key not in old:
+            units[key] = 'off'
+        elif key.startswith('offer:') and key in then and same_offer(then[key], old[key]):
+            units[key] = 'next offer'
+        else:
+            units[key] = 'decided'
+    for key in sorted(key for key in {*now, *then} - concerned if now.get(key) != then.get(key)):
+        settings = key == 'settings' and without(key, kept[now[key]]) == without(key, kept[then[key]])
+        if not settings and not (apps and key.startswith(apps)):
+            found.append({'unit': key, 'reason': f'changed with {name} and is no unit of {source}'})
+    return {'manifest': name, 'takesBack': source, 'units': units, 'differences': found}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--shop', required=True)
     parser.add_argument('--manifest', help='the id of a release or of a recorded state; the newest one by default')
     parser.add_argument('--stored', action='store_true', help='check only what is stored, not the live rows')
+    parser.add_argument('--take-back', metavar='RELEASE', help='check what this release made of the one it took back')
     parser.add_argument('--database-url', help='otherwise DATABASE_URL')
     options = parser.parse_args()
-    report = check(Database(options.shop, options.database_url), options.manifest, options.stored)
+    db = Database(options.shop, options.database_url)
+    report = taken_back(db, options.take_back) if options.take_back else check(db, options.manifest, options.stored)
     for difference in report['differences']:
         print(f"{difference['unit']} {difference['reason']}")
     print(json.dumps(report, ensure_ascii=False))

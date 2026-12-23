@@ -674,7 +674,13 @@ pub async fn release<H: ReleaseHost>(
     }
     admit_channels(&written, &values, &actual)?;
     admit_numbers(&written, &values, &actual)?;
-    origins::complete(&keys, &values, &actual)?;
+    let changed = |key: &str| {
+        let there = actual.get(key);
+        current
+            .get(key)
+            .is_some_and(|unit| there != Some(unit) && base.changed(key, unit, there))
+    };
+    origins::complete(&keys, &values, &actual, changed)?;
     if !host.module_installed(&t, "pos")
         && written
             .iter()

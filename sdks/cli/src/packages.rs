@@ -4,6 +4,7 @@
 use crate::Run;
 use crate::failure::{Exit, Failure, Outcome};
 use crate::output::{self, Format, column};
+use crate::places::{Places, unanswered, waiting};
 use crate::sandbox;
 use clap::{Args, Subcommand};
 use serde_json::{Map, Value, json};
@@ -43,33 +44,49 @@ texts with --texts. A folder that already holds a package keeps its publisher, n
 card, and its other files, such as .git or a README. Sign the folder afterwards with the server
 program: `veyndo --sign-package FOLDER KEY_ID`.")]
     Export(Export),
-    /// Check a signed package against a sandbox and list everything that needs approval
+    /// Check a signed package against a sandbox and list everything that needs a choice or an approval
     Check {
         /// Folder of the package
         folder: PathBuf,
         /// Sandbox ID
         #[arg(long)]
         sandbox: String,
+        #[command(flatten)]
+        answers: Answers,
     },
     /// Take a signed package over into a sandbox
     #[command(after_help = "\
 Every permission, price and address of the package is listed first. It is imported after you
 confirm, or with --yes, which approves exactly what is listed. State the values of your shop with
---input. Flows arrive switched off, and the live shop changes only with
-`veyndo sandbox release`.")]
+--input. Over a version the sandbox already has, what your shop changed stays. A place both sides
+changed, and every changed price, tax and term, waits for --mine or --other; --yes answers none
+of them, and as long as one waits nothing is imported (exit code 7). Flows arrive switched off,
+and the live shop changes only with `veyndo sandbox release`.")]
     Import {
         /// Folder of the package
         folder: PathBuf,
         /// Sandbox ID; a new sandbox is made when it is left out
         #[arg(long)]
         sandbox: Option<String>,
-        /// Value of this shop for an input of the package (repeatable)
-        #[arg(long = "input", value_name = "NAME=VALUE")]
-        inputs: Vec<String>,
+        #[command(flatten)]
+        answers: Answers,
         /// Approve everything that is listed without the interactive confirmation
         #[arg(long)]
         yes: bool,
     },
+}
+
+/// What a person says about a package before it arrives.
+#[derive(Args, Debug)]
+pub struct Answers {
+    /// Value of this shop for an input of the package (repeatable)
+    #[arg(long = "input", value_name = "NAME=VALUE")]
+    inputs: Vec<String>,
+    /// Leave this unit as your shop has it (repeatable)
+    #[arg(long, value_name = "UNIT")]
+    keep: Vec<String>,
+    #[command(flatten)]
+    places: Places,
 }
 
 #[derive(Args, Debug)]
@@ -113,21 +130,26 @@ pub async fn run(run: &Run, command: PackageCommand) -> Outcome {
     match command {
         PackageCommand::List => list(run).await,
         PackageCommand::Export(asked) => export(run, asked).await,
-        PackageCommand::Check { folder, sandbox } => {
-            let review = review(run, &sandbox, &read(&folder)?).await?;
+        PackageCommand::Check {
+            folder,
+            sandbox,
+            answers,
+        } => {
+            let (ask, review) = review(run, &sandbox, &read(&folder)?, &answers).await?;
             if run.json() {
                 output::json(&review);
             } else {
                 shown(&review);
             }
-            against(&review)
+            against(&review)?;
+            undecided(&review, &ask)
         }
         PackageCommand::Import {
             folder,
             sandbox,
-            inputs,
+            answers,
             yes,
-        } => import(run, &folder, sandbox, &inputs, yes).await,
+        } => import(run, &folder, sandbox, &answers, yes).await,
     }
 }
 
@@ -409,16 +431,34 @@ fn leaving(preview: &Value) {
     }
 }
 
-async fn review(run: &Run, sandbox: &str, files: &BTreeMap<String, String>) -> Outcome<Value> {
+async fn look(run: &Run, sandbox: &str, ask: &Value) -> Outcome<Value> {
     Ok(run
         .context
         .client()?
         .studio()
-        .post_environments_by_id_package_review(
-            sandbox,
-            RequestOptions::json(json!({"files": files})),
-        )
+        .post_environments_by_id_package_review(sandbox, RequestOptions::json(ask.clone()))
         .await?)
+}
+
+/// What the import of these files would do after these answers, and the question the server answered.
+async fn review(
+    run: &Run,
+    sandbox: &str,
+    files: &BTreeMap<String, String>,
+    answers: &Answers,
+) -> Outcome<(Value, Value)> {
+    let mut ask = json!({"files": files, "inputs": stated(&answers.inputs)?, "keep": answers.keep});
+    let mut found = look(run, sandbox, &ask).await?;
+    if !answers.places.is_empty() {
+        let units = items(&found, "units");
+        let merges = units.iter().filter_map(|unit| {
+            let merge = unit.get("merge")?;
+            Some((unit["key"].as_str()?, merge))
+        });
+        ask["decisions"] = json!(answers.places.decisions(merges)?);
+        found = look(run, sandbox, &ask).await?;
+    }
+    Ok((ask, found))
 }
 
 /// Everything a person agrees to, and what speaks against the import.
@@ -434,9 +474,38 @@ fn shown(review: &Value) {
     let columns = [
         column("KIND", &["/kind"]),
         column("KEY", &["/key"]),
-        column("STATE", &["/state"]),
+        column("WHAT HAPPENS", &["/state"]),
     ];
-    output::rows(Format::Table, review, &items(review, "units"), &columns);
+    if let Some(from) = review
+        .pointer("/upgrade/from")
+        .filter(|from| !from.is_null())
+    {
+        println!(
+            "Your shop has version {}; {} replaces it, and what you changed stays.",
+            output::cell(Some(from)),
+            text(review, "version")
+        );
+    }
+    let units: Vec<Value> = items(review, "units")
+        .into_iter()
+        .map(|mut unit| {
+            unit["state"] = json!(state(text(&unit, "state")));
+            unit
+        })
+        .collect();
+    output::rows(Format::Table, review, &units, &columns);
+    for unit in &units {
+        for other in items(unit, "mentions") {
+            println!(
+                "{} speaks of {}, which still waits.",
+                output::cell(Some(&other)),
+                text(unit, "key")
+            );
+        }
+        if unit["hidden"] == json!(true) {
+            println!("{}: your role may not see it", text(unit, "key"));
+        }
+    }
     let asks = items(review, "asks");
     if !asks.is_empty() {
         println!("\nTo approve:");
@@ -446,6 +515,10 @@ fn shown(review: &Value) {
         println!();
     }
     for input in items(review, "inputs") {
+        if input["settled"] == json!(true) {
+            println!("{} keeps the value of your shop.", text(&input, "name"));
+            continue;
+        }
         let suggested = input.get("suggested").filter(|value| !value.is_null());
         let suggested = suggested.map_or_else(String::new, |value| {
             format!(", suggested {}", output::cell(Some(value)))
@@ -491,17 +564,72 @@ fn against(review: &Value) -> Outcome {
     ))
 }
 
-/// The stated values with what the shop would most likely state for the others.
-fn inputs(review: &Value, stated: &[String]) -> Outcome<BTreeMap<String, String>> {
-    let mut values = BTreeMap::new();
-    for one in stated {
-        let (name, value) = one
-            .split_once('=')
-            .ok_or_else(|| Failure::usage(format!("--input {one:?} needs NAME=VALUE")))?;
-        values.insert(name.to_owned(), value.to_owned());
+/// What happens to a unit, in words.
+fn state(state: &str) -> &str {
+    match state {
+        "waits" => "waits for you",
+        "refused" => "cannot arrive",
+        "taken" => "is taken over",
+        "merged" => "is taken over beside your changes",
+        "kept" => "your version stays",
+        "same" => "is there already",
+        "dropped" => "left the package, stays in your shop",
+        "gone" => "you deleted it, stays deleted",
+        other => other,
     }
+}
+
+/// Prints every place that waits for a choice with both values, and ends the command as long as there is one.
+fn undecided(review: &Value, ask: &Value) -> Outcome {
+    let publisher = text(review, "publisher");
+    let mut open = Vec::new();
+    for unit in items(review, "units") {
+        if unit["state"] != json!("waits") {
+            continue;
+        }
+        let key = text(&unit, "key");
+        let Some(merge) = unit.get("merge") else {
+            open.push(format!("{key}: only somebody who may read it can choose"));
+            continue;
+        };
+        if unit["reason"] == json!("sameNumber") {
+            output::note(&format!(
+                "{key}: both sides published this version with other content. Only yours can stay; ask {publisher} for a higher version."
+            ));
+        }
+        open.extend(waiting(
+            key,
+            merge,
+            ask["decisions"].get(key),
+            ("your shop", publisher),
+        ));
+    }
+    if open.is_empty() {
+        return Ok(());
+    }
+    for line in &open {
+        output::note(line);
+    }
+    Err(unanswered(&open))
+}
+
+fn stated(inputs: &[String]) -> Outcome<BTreeMap<String, String>> {
+    inputs
+        .iter()
+        .map(|one| {
+            one.split_once('=')
+                .map(|(name, value)| (name.to_owned(), value.to_owned()))
+                .ok_or_else(|| Failure::usage(format!("--input {one:?} needs NAME=VALUE")))
+        })
+        .collect()
+}
+
+/// The stated values, once every input the shop has not answered before has one.
+fn inputs(review: &Value, stated: &[String]) -> Outcome<BTreeMap<String, String>> {
+    let values = self::stated(stated)?;
     let missing: Vec<String> = items(review, "inputs")
         .iter()
+        .filter(|input| input["settled"] != json!(true))
         .map(|input| {
             (
                 text(input, "name").to_owned(),
@@ -524,7 +652,7 @@ async fn import(
     run: &Run,
     folder: &Path,
     place: Option<String>,
-    stated: &[String],
+    answers: &Answers,
     yes: bool,
 ) -> Outcome {
     let files = read(folder)?;
@@ -532,14 +660,15 @@ async fn import(
         Some(place) => place,
         None => sandbox::create(run, "Business package").await?,
     };
-    let found = review(run, &place, &files).await?;
+    let (mut ask, found) = review(run, &place, &files, answers).await?;
     if !run.json() {
         shown(&found);
     }
     let mut answer = json!({"replayed": true});
     if found["replayed"] != json!(true) {
         against(&found)?;
-        let values = inputs(&found, stated)?;
+        undecided(&found, &ask)?;
+        inputs(&found, &answers.inputs)?;
         let asks = items(&found, "asks");
         if !yes
             && !sandbox::confirm(&format!(
@@ -553,16 +682,15 @@ async fn import(
             ));
         }
         let approved: Vec<&Value> = asks.iter().filter_map(|ask| ask.get("id")).collect();
+        ask["digest"] = found["digest"].clone();
+        ask["upgrade"] = found["upgrade"]["digest"].clone();
+        ask["approve"] = json!(true);
+        ask["approved"] = json!(approved);
         answer = run
             .context
             .client()?
             .studio()
-            .post_environments_by_id_package(
-                &place,
-                RequestOptions::json(json!({
-                    "files": files, "digest": found["digest"], "approve": true, "approved": approved, "inputs": values
-                })),
-            )
+            .post_environments_by_id_package(&place, RequestOptions::json(ask))
             .await?;
     }
     if run.json() {
@@ -655,12 +783,31 @@ mod tests {
 
     #[test]
     fn a_missing_value_is_named_before_anything_is_sent() {
-        let review = json!({"inputs": [{"name": "team", "kind": "mail"}]});
+        let review = json!({"inputs": [{"name": "team", "kind": "mail"}, {"name": "bell", "kind": "webhook", "settled": true}]});
         let missing = inputs(&review, &[]).unwrap_err();
         assert!(missing.message.contains("--input team=… (mail)"));
         assert_eq!(
             inputs(&review, &["team=a=b".into()]).unwrap()["team"],
             "a=b"
         );
+    }
+
+    #[test]
+    fn a_place_that_waits_ends_the_command_with_a_conflict() {
+        let ask = json!({"decisions": {"promotion:second": {"decisions": {"/amount": "mine"}}}});
+        let place = |unit: Value| {
+            let review = json!({"publisher": "atelier", "units": [unit]});
+            undecided(&review, &ask)
+        };
+        let conflicts = json!({"conflicts": [{"pointer": "/amount", "human": 7, "ai": 6}]});
+        let waits = json!({"key": "promotion:first", "state": "waits", "merge": conflicts});
+        let refused = place(waits).unwrap_err();
+        assert_eq!(refused.exit, Exit::Conflict);
+        assert!(refused.message.starts_with("1 place"));
+        let hidden = json!({"key": "app:notes", "state": "waits", "hidden": true});
+        assert_eq!(place(hidden).unwrap_err().exit, Exit::Conflict);
+        // An answered place and one that is only told wait for nobody.
+        let merged = json!({"key": "promotion:first", "state": "taken", "merge": conflicts});
+        assert!(place(merged).is_ok());
     }
 }

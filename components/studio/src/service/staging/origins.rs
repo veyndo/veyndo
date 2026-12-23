@@ -72,23 +72,38 @@ pub fn named(origin: &Value) -> Vec<Named> {
 }
 
 /// Where a business came from is true of the live shop only together with what came: refuses an origin while a part of
-/// the business that the sandbox still has is neither live nor released with it.
-pub(super) fn complete(keys: &[String], current: &Value, actual: &Value) -> Result<()> {
+/// the business that the sandbox still has is neither live nor released with it. The origin is also what the next version is
+/// compared with, so a part the sandbox changed goes along: left behind, it would look like the wish of this shop.
+pub(super) fn complete(
+    keys: &[String],
+    current: &Value,
+    actual: &Value,
+    changed: impl Fn(&str) -> bool,
+) -> Result<()> {
     for origin in keys.iter().filter(|key| key.starts_with(KEY)) {
         let units = current.get(origin).map(named).unwrap_or_default();
-        let left = units.into_iter().find(|unit| {
-            current.get(&unit.key).is_some()
-                && actual.get(&unit.key).is_none()
-                && !keys.contains(&unit.key)
-        });
-        if let Some(unit) = left {
-            return Err(Error::conflict_at(
-                &child("/release/origin", &unit.key),
-                format!(
-                    "{origin} says where {} came from, which is neither live nor part of this release",
-                    unit.key
-                ),
-            ));
+        let mut left = units
+            .into_iter()
+            .filter(|unit| current.get(&unit.key).is_some() && !keys.contains(&unit.key));
+        let missing = |unit: &Named| actual.get(&unit.key).is_none();
+        if let Some(unit) = left.find(|unit| missing(unit) || changed(&unit.key)) {
+            return Err(if missing(&unit) {
+                Error::conflict_at(
+                    &child("/release/origin", &unit.key),
+                    format!(
+                        "{origin} says where {} came from, which is neither live nor part of this release",
+                        unit.key
+                    ),
+                )
+            } else {
+                Error::conflict_at(
+                    &child("/release/business", &unit.key),
+                    format!(
+                        "{origin} covers {}, which the sandbox changed and this release leaves out",
+                        unit.key
+                    ),
+                )
+            });
         }
     }
     Ok(())
@@ -188,7 +203,7 @@ mod tests {
         let sandbox =
             json!({"business:werkstatt/day": origin, "rule:big": {}, "offer:a/b@1.0.0": {}});
         let keys = |keys: &[&str]| keys.iter().map(|key| (*key).to_owned()).collect::<Vec<_>>();
-        let asked = |chosen: &[&str], live| complete(&keys(chosen), &sandbox, &live);
+        let asked = |chosen: &[&str], live| complete(&keys(chosen), &sandbox, &live, |_| false);
         let refused = asked(&["business:werkstatt/day", "rule:big"], json!({})).unwrap_err();
         assert_eq!(refused.0, veyndo_core::StatusCode::CONFLICT);
         assert!(refused.1.contains("offer:a/b@1.0.0"), "{}", refused.1);
@@ -196,5 +211,12 @@ mod tests {
         let live = json!({"offer:a/b@1.0.0": {}});
         assert!(asked(&["business:werkstatt/day", "rule:big"], live).is_ok());
         assert!(asked(&["rule:big"], json!({})).is_ok());
+        // One the sandbox changed is, because the next version would find the old one here.
+        let live = json!({"rule:big": {}, "offer:a/b@1.0.0": {}});
+        let changed = |key: &str| key == "rule:big";
+        let left = |chosen: &[&str]| complete(&keys(chosen), &sandbox, &live, changed);
+        let refused = left(&["business:werkstatt/day"]).unwrap_err();
+        assert!(refused.1.contains("covers rule:big"), "{}", refused.1);
+        assert!(left(&["business:werkstatt/day", "rule:big"]).is_ok());
     }
 }

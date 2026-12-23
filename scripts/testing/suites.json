@@ -154,6 +154,7 @@
     "schema_upgrade_load",
     "business_package",
     "business_package_screens",
+    "business_upgrade",
     "shop_move",
     "shop_move_screens",
     "spending_limits",

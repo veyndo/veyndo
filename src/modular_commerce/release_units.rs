@@ -1024,6 +1024,64 @@ pub(crate) fn sales(own: &Value, after: &Value) -> Result<Vec<(String, String, S
         .collect())
 }
 
+/// A model as a shop with certain units sells it. The version, its price rules and its offer only work together, so whoever
+/// compares two shops compares them as one thing.
+pub(crate) struct Choice {
+    /// The unit of the model, which a built-in one does not have.
+    pub model: String,
+    /// The price rules and the offers of this version.
+    pub sold_by: Vec<String>,
+    pub value: Value,
+}
+
+/// What a shop with these units sells as `model`; `None` when it has no version of it on sale.
+pub(crate) fn choice(units: &Value, model: &str) -> Result<Option<Choice>> {
+    let selling = Selling::of(units)?;
+    let Some(version) = selling.version(model) else {
+        return Ok(None);
+    };
+    let key = format!("{MODEL}{model}@{version}");
+    if is_built_in(model, &version) {
+        let value = json!({"model": model, "version": version});
+        let sold_by = Vec::new();
+        return Ok(Some(Choice {
+            model: key,
+            sold_by,
+            value,
+        }));
+    }
+    let Some((unit, _)) = selling.models.get(&key) else {
+        return Ok(None);
+    };
+    let offers = selling.offers_of(&key);
+    if offers.is_empty() && selling.named(model).is_none() {
+        return Ok(None);
+    }
+    let rules: Vec<String> = unit
+        .price_rules()
+        .filter(|rule| selling.has.contains(rule))
+        .collect();
+    let made: Vec<Value> = offers
+        .iter()
+        .map(|offer| {
+            let of = |name: &str| units[offer].get(name).cloned();
+            json!({"parameters": of("parameters"), "active": of("active")})
+        })
+        .collect();
+    let priced: BTreeMap<&String, Option<&Value>> = rules
+        .iter()
+        .map(|rule| (rule, units[rule].get("digest")))
+        .collect();
+    let value = json!({
+        "model": model, "version": version, "digest": unit.digest, "priceRules": priced, "offers": made,
+    });
+    Ok(Some(Choice {
+        model: key,
+        sold_by: rules.into_iter().chain(offers).collect(),
+        value,
+    }))
+}
+
 /// The models a change concerns, each with the version sold after it, and the units it needs.
 #[derive(Default)]
 struct Concern {

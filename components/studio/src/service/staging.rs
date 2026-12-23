@@ -202,6 +202,11 @@ pub async fn diff(
         if let Some(found) = consequences.remove(key) {
             merge(&mut change, found)?;
         }
+        if key.starts_with(ORIGIN) {
+            let parts = origin_units(value).into_iter().map(|unit| unit.key);
+            let needs: Vec<String> = parts.filter(|part| changed.contains(part)).collect();
+            merge(&mut change, json!({"needs":needs}))?;
+        }
         changes.push(change);
     }
     let mut found = json!(reading(&mut tx, &current).await?);
