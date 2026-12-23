@@ -201,17 +201,17 @@
 }
 /* Ordering is visible in the gallery; the inspector retains keyboard and touch controls. */
 .media-gallery-order {
+  display: grid;
+  align-content: start;
+  gap: 18px;
   min-width: 0;
 }
 .media-order-hint {
-  margin: 0 0 18px;
-  max-width: 65ch;
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
 }
 .media-order-status {
-  margin: 12px 0 0;
   font-size: 13px;
   line-height: 1.5;
 }

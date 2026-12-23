@@ -399,7 +399,7 @@ it("keeps read-only catalog navigation without offering creation or mutable prod
   expect(screen.getByLabelText("Image URL")).toBeDisabled();
   await user.click(screen.getByRole("tab", { name: "Variants" }));
   expect(
-    await screen.findByRole("button", { name: /color: Blue/ }),
+    await screen.findByRole("button", { name: /Colour: Blue/ }),
   ).toBeEnabled();
   expect(
     screen.queryByRole("button", { name: "Generate combinations" }),
@@ -413,6 +413,10 @@ it("keeps read-only catalog navigation without offering creation or mutable prod
   await user.selectOptions(screen.getByLabelText("Content language"), "de-DE");
   expect(screen.getByLabelText("Name")).toHaveValue("Möbel");
   expect(screen.getByLabelText("Name")).toBeDisabled();
+  // The label of the search says where the category stands now.
+  expect(
+    screen.getByLabelText("Parent category · Root", { exact: true }),
+  ).toBeDisabled();
   expect(request.mock.calls.every((args: any[]) => args.length === 1)).toBe(
     true,
   );

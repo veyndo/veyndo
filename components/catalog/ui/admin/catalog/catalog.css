@@ -7,7 +7,7 @@
   --catalog-line: var(--vy-color-border);
   --catalog-surface: var(--vy-color-panel);
 }
-.catalog-workspace label:not(.checkbox-label) {
+.catalog-workspace label:not(.checkbox-label, :has(> [type="checkbox"])) {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -141,6 +141,35 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+}
+.product-assets-form {
+  margin-top: 18px;
+}
+.product-assets-form > .vy-button {
+  justify-self: start;
+}
+/* The files share the columns of their list. */
+.product-assets-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 20px;
+  margin-top: 18px;
+}
+.product-assets-list > .operation-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.product-assets-list strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .product-assets-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .product-assets-list strong {
+    grid-column: 1 / -1;
+  }
 }
 .catalog-span {
   grid-column: 1/-1;

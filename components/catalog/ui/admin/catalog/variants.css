@@ -41,6 +41,22 @@
   max-width: 65ch;
   line-height: 1.6;
 }
+.variant-option-names {
+  display: grid;
+  gap: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.variant-option-names h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.variant-option-names legend {
+  margin-bottom: 14px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
 .variant-empty {
   padding: 28px 0;
   text-align: center;

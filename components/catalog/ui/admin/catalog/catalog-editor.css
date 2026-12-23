@@ -63,6 +63,9 @@
 .catalog-category-tree {
   padding: 18px !important;
 }
+.catalog-workspace .catalog-category-tree > p {
+  margin: 12px 0;
+}
 .catalog-category-tree .catalog-heading {
   flex-wrap: wrap;
 }
@@ -89,7 +92,13 @@
   color: var(--catalog-blue);
 }
 .catalog-category-editor {
+  display: grid;
+  gap: 20px;
+  align-content: start;
   padding: 28px !important;
+}
+.catalog-category-editor > * {
+  margin: 0;
 }
 .catalog-workspace button:focus-visible,
 .catalog-workspace select:focus-visible {
