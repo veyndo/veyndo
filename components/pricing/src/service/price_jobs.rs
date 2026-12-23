@@ -14,7 +14,7 @@ pub struct NewJob<'a> {
 
 pub async fn create(p: &Pricing, tenant: &str, job: NewJob<'_>) -> Result<String> {
     let mut tx = p.core.db.begin().await?;
-    let (currencies, revision) = p.settings.currencies_for_update(&mut tx, tenant).await?;
+    let (currencies, revision) = p.settings.currencies_held(&mut tx, tenant).await?;
     if price_jobs::queued(&mut tx, tenant).await? >= 3 {
         return Err(Error(
             StatusCode::TOO_MANY_REQUESTS,

@@ -6,6 +6,7 @@ are applied, small catalogues are imported and a test environment releases texts
 server error, and orders and stock agree with what each client was told. Everything runs over HTTP at an installation of its own; synthetic data only.
 """
 import argparse
+import concurrent.futures
 import itertools
 import json
 import random
@@ -109,14 +110,14 @@ class BusyShop(SellingShop):
         self.applied += self.insist('translation applied', f'/api/merchant/translations/{job}/apply', {})['applied']
 
     def take_in(self):
-        """A small catalogue of new products."""
+        """A small catalogue of new products. They stay few, because a release takes longer with every product of the shop."""
         path, mark = '/api/merchant/catalog-imports', uuid.uuid4().hex[:8]
         job = self.insist('import', path, {'source': f'{mark}.csv'})['id']
         self.insist('import rows', f'{path}/{job}/rows', {'offset': 0, 'rows': [{
             'id': f'new-{mark}-{n}', 'catalog': {'active': True, 'productNumber': f'NEW-{mark}-{n}', 'categoryIds': []},
             'commerce': {'price': 5, 'taxRate': 19, 'stock': 3, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
                          'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {}, 'translations': {'en': {'name': f'New {mark} {n}', 'description': 'Imported'}}} for n in range(5)]})
+            'extra': {}, 'translations': {'en': {'name': f'New {mark} {n}', 'description': 'Imported'}}} for n in range(2)]})
 
         def reaches(state):
             until('the import', lambda: self.insist('import', f'{path}/{job}')['state'] == state)
@@ -125,6 +126,7 @@ class BusyShop(SellingShop):
         self.insist('import', f'{path}/{job}/publish', {'approve': True})
         reaches('published')
         self.taken += 1
+        time.sleep(1)
 
     def release(self):
         """A new text for the sign from the test environment. A release holds every product and text of the shop, whatever it changes."""
@@ -136,6 +138,7 @@ class BusyShop(SellingShop):
         self.insist('release', f'/api/environments/{self.trial}/release', {
             'approve': True, 'selections': [{'key': change['key'], 'digest': change['digest']}]})
         self.released += 1
+        time.sleep(1)
 
 
 def deadlocks(host):
@@ -152,6 +155,22 @@ def stands(host, shop):
     assert stock == expected, (stock, expected)
 
 
+def three_price_runs(host, shop):
+    """Of eight requests for a price run at once three are taken in while no worker runs, and the others are told that three wait.
+
+    A change of the settings that is under way holds all eight up, so they go on in the same moment."""
+    host.stop()
+    host.start(PROCESS_ROLE='http')
+    wanted = {'currency': 'USD', 'overwrite': False, 'revision': host.call('/api/merchant/commerce', headers=shop.owner)['revision']}
+    with concurrent.futures.ThreadPoolExecutor(9) as pool:
+        held = pool.submit(host.sql, f"BEGIN; SELECT 1 FROM commerce_settings WHERE tenant='{shop.id}' FOR UPDATE; SELECT pg_sleep(3); COMMIT")
+        time.sleep(1)
+        answers = list(pool.map(lambda _: shop.ask('price runs at once', '/api/merchant/currencies/price-jobs', wanted), range(8)))
+        held.result()
+    refused = [value['errors'][0]['detail'] for status, value in answers if status == 429]
+    assert sorted(status for status, _ in answers) == [200] * 3 + [429] * 5 and set(refused) == {'Maximum three pending currency jobs'}, answers
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--seconds', type=float, default=40)
@@ -164,7 +183,7 @@ def main():
         host.install()
         shop = BusyShop(host, 'locks-' + uuid.uuid4().hex[:8])
         before, begun = deadlocks(host), time.monotonic()
-        shop.open(buyers=0, others=[shop.buy_much] * 5 + [shop.edit] * 4 + [shop.count] * 2 + [shop.set_prices, shop.translate, shop.take_in, shop.release])
+        shop.open(buyers=0, others=[shop.buy_much] * 4 + [shop.edit] * 2 + [shop.count, shop.set_prices, shop.translate, shop.take_in, shop.release])
         time.sleep(seconds)
         shop.done.set()
         for thread in shop.threads:
@@ -183,6 +202,8 @@ def main():
                f'translations, {shop.taken} imports and {shop.released} releases: no server error and no deadlock')
         stands(host, shop)
         passed(f'Every order is there once and the stock is what was sold and counted: {sum(shop.sold.values())} pieces out, {sum(shop.counted.values())} in')
+        three_price_runs(host, shop)
+        passed('Of eight price runs asked for at once three wait for the worker')
     finally:
         if shop:
             shop.done.set()

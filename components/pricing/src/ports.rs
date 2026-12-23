@@ -13,8 +13,9 @@ pub trait ShopSettings: Send + Sync {
     /// Currency configuration and settings revision of a shop as one sales channel sees it.
     fn currencies<'a>(&'a self, tenant: &'a str, channel: &'a str)
     -> PortFuture<'a, (Config, i64)>;
-    /// The shop's own currency configuration and revision, with the settings row locked until the transaction ends.
-    fn currencies_for_update<'a>(
+    /// The shop's own currency configuration and revision. Nobody changes the settings until the transaction ends; purchases
+    /// and edits, which hold them in the same way, go on.
+    fn currencies_held<'a>(
         &'a self,
         tx: &'a mut PgConnection,
         tenant: &'a str,

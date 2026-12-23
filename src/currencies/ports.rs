@@ -24,13 +24,15 @@ impl ShopSettings for Server {
             Ok((settings.currencies.clone(), revision))
         })
     }
-    fn currencies_for_update<'a>(
+    fn currencies_held<'a>(
         &'a self,
         tx: &'a mut PgConnection,
         tenant: &'a str,
     ) -> PortFuture<'a, (Config, i64)> {
         Box::pin(async move {
-            let (settings, revision) = veyndo_shop::store::settings::for_update(tx, tenant).await?;
+            let (data, revision) =
+                veyndo_shop::store::workspace::share_settings(tx, tenant).await?;
+            let settings = veyndo_shop::domain::defaults::decode(data)?;
             Ok((settings.currencies, revision))
         })
     }
