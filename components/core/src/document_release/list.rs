@@ -1,5 +1,6 @@
 //! The written list of the fields that may leave a shop, one tree per kind of document, read from
 //! `fixtures/document-release.json`. A place the tree does not name has no class and stops the publication.
+use super::Kind;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -78,15 +79,24 @@ pub(super) enum Place<'a> {
 
 /// The list of one kind of document, with the shapes several places share.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Lists {
     #[serde(rename = "comment")]
     _comment: String,
     shapes: BTreeMap<String, Node>,
-    pub(super) card: Node,
-    pub(super) app: Node,
-    pub(super) flow: Node,
-    pub(super) model: Node,
+    card: Node,
+    app: Node,
+    flow: Node,
+    model: Node,
+    offer: Node,
+    pool: Node,
+    price_rule: Node,
+    rule: Node,
+    promotion: Node,
+    product: Node,
+    page: Node,
+    surface: Node,
+    scenario: Node,
 }
 pub(super) static LISTS: LazyLock<Lists> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../../fixtures/document-release.json"))
@@ -94,6 +104,24 @@ pub(super) static LISTS: LazyLock<Lists> = LazyLock::new(|| {
 });
 
 impl Lists {
+    /// The tree of one kind.
+    pub(super) fn of(&self, kind: Kind) -> &Node {
+        match kind {
+            Kind::App => &self.app,
+            Kind::Flow => &self.flow,
+            Kind::Model => &self.model,
+            Kind::Offer => &self.offer,
+            Kind::Pool => &self.pool,
+            Kind::PriceRule => &self.price_rule,
+            Kind::Rule => &self.rule,
+            Kind::Promotion => &self.promotion,
+            Kind::Product => &self.product,
+            Kind::Page => &self.page,
+            Kind::Surface => &self.surface,
+            Kind::Scenario => &self.scenario,
+            Kind::Card => &self.card,
+        }
+    }
     /// Follows the name of a shape; `None` for a word the list does not define.
     pub(super) fn place<'a>(&'a self, node: &'a Node) -> Option<Place<'a>> {
         match node {
@@ -140,7 +168,7 @@ impl Lists {
 #[cfg(test)]
 mod tests {
     //! Every word of the file is one the reader knows.
-    use super::{LISTS, Node, Place};
+    use super::{Kind, LISTS, Node, Place};
 
     fn known(node: &Node) {
         assert!(LISTS.place(node).is_some(), "{node:?}");
@@ -172,9 +200,10 @@ mod tests {
         for shape in LISTS.shapes.values() {
             known(shape);
         }
-        for kind in [&LISTS.card, &LISTS.app, &LISTS.flow, &LISTS.model] {
-            known(kind);
-            assert!(matches!(LISTS.place(kind), Some(Place::Members(_))));
+        for kind in Kind::ALL {
+            let list = LISTS.of(kind);
+            known(list);
+            assert!(matches!(LISTS.place(list), Some(Place::Members(_))));
         }
     }
 }

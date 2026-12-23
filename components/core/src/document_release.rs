@@ -1,6 +1,7 @@
-//! What leaves a shop when it offers a document to the other shops of this installation. Only fields on the written
-//! list leave; every value among them is looked at, and whatever could name a person, a credential or a record of the
-//! shop waits for a decision of the owner or becomes a named input. A place that is open stops the publication.
+//! What leaves a shop when it offers a document to the other shops of this installation or packs its business for another
+//! one. Only fields on the written list leave; every value among them is looked at, and whatever could name a person, a
+//! credential or a record of the shop waits for a decision of the owner or becomes a named input. A place that is open
+//! stops the publication.
 use crate::localized::valid_locale_key;
 use crate::value_traces::{self, Trace};
 use list::{Class, LISTS, Lists, Node, Place};
@@ -12,8 +13,9 @@ mod list;
 /// A document of a shop names an input like this, and each shop keeps a value of its own for it.
 const INPUT: &str = "input:";
 /// Records every shop has under these ids, so they name no particular shop.
-const EVERY_SHOP: [(&str, &str); 3] = [
+const EVERY_SHOP: [(&str, &str); 4] = [
     ("salesChannel", "default"),
+    ("salesChannel", "*"),
     ("customerGroup", "consumer"),
     ("customerGroup", "business"),
 ];
@@ -22,36 +24,64 @@ const LABEL: usize = 160;
 /// Characters of a value a finding shows.
 const EXCERPT: usize = 120;
 
-/// The kinds of documents a shop can offer, and the card it writes for one.
+/// What a named input for a web address or an asset is called.
+pub const ADDRESS: &str = "address";
+
+/// The kinds of documents that can leave a shop, and the card it writes for them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     App,
     Flow,
     Model,
+    Offer,
+    Pool,
+    PriceRule,
+    Rule,
+    Promotion,
+    Product,
+    Page,
+    Surface,
+    Scenario,
     Card,
 }
 impl Kind {
+    pub const ALL: [Self; 13] = [
+        Self::App,
+        Self::Flow,
+        Self::Model,
+        Self::Offer,
+        Self::Pool,
+        Self::PriceRule,
+        Self::Rule,
+        Self::Promotion,
+        Self::Product,
+        Self::Page,
+        Self::Surface,
+        Self::Scenario,
+        Self::Card,
+    ];
     pub fn name(self) -> &'static str {
         match self {
             Self::App => "app",
             Self::Flow => "flow",
             Self::Model => "model",
+            Self::Offer => "offer",
+            Self::Pool => "pool",
+            Self::PriceRule => "priceRule",
+            Self::Rule => "rule",
+            Self::Promotion => "promotion",
+            Self::Product => "product",
+            Self::Page => "page",
+            Self::Surface => "surface",
+            Self::Scenario => "scenario",
             Self::Card => "card",
-        }
-    }
-    fn list(self) -> &'static Node {
-        match self {
-            Self::App => &LISTS.app,
-            Self::Flow => &LISTS.flow,
-            Self::Model => &LISTS.model,
-            Self::Card => &LISTS.card,
         }
     }
     /// Whether a value can become a named input inside the document. An app keeps what belongs to a shop in its
     /// declared settings and secrets, and its reviews hold for the unchanged definition only.
     fn has_inputs(self) -> bool {
-        matches!(self, Self::Flow | Self::Model)
+        !matches!(self, Self::App | Self::Card)
     }
 }
 
@@ -181,6 +211,15 @@ pub struct Own {
     pub inputs: HashMap<String, String>,
     /// The id, the name and the host names of the shop, in lower case.
     pub shop: Vec<String>,
+    /// Ids and numbers of records that leave together with the document, by kind. They name nothing else.
+    pub carried: HashMap<String, HashSet<String>>,
+    /// The name of the input a value becomes without a decision, by kind and value.
+    pub assigned: HashMap<(String, String), String>,
+}
+impl Own {
+    fn carries(&self, kind: &str, id: &str) -> bool {
+        self.carried.get(kind).is_some_and(|ids| ids.contains(id))
+    }
 }
 
 /// The document as it would leave, everything in it, and everything that holds it back.
@@ -195,6 +234,9 @@ pub struct Release {
     pub findings: Vec<Finding>,
     /// The inputs whoever takes the document over fills in, with their kind.
     pub inputs: BTreeMap<String, String>,
+    /// Values that can become an input and have neither a name nor a decision, by kind and value.
+    #[serde(skip)]
+    pub unnamed: BTreeSet<(String, String)>,
 }
 impl Release {
     /// The places without a decision that lets the document leave.
@@ -428,12 +470,20 @@ impl Walk<'_> {
 
     /// Holds a value of this shop until the owner names the input that leaves in its place.
     fn stands_for(&mut self, pointer: &str, value: &str, kind: &str) -> Option<String> {
-        self.hold(pointer, Reason::ShopValue, value, Some(kind));
-        let decided = self
-            .out
-            .findings
-            .iter()
-            .find(|f| f.pointer == pointer && f.reason == Reason::ShopValue)?;
+        self.replaced(pointer, Reason::ShopValue, value, kind)
+    }
+
+    /// Holds a value for a reason and gives the input that leaves in its place, if it becomes one.
+    fn replaced(
+        &mut self,
+        pointer: &str,
+        reason: Reason,
+        value: &str,
+        kind: &str,
+    ) -> Option<String> {
+        self.hold(pointer, reason, value, Some(kind));
+        let mut held = self.out.findings.iter();
+        let decided = held.find(|f| f.pointer == pointer && f.reason == reason)?;
         match decided.choice.as_ref()? {
             Choice::Input { name } => Some(format!("{INPUT}{kind}:{name}")),
             Choice::Release => None,
@@ -483,6 +533,15 @@ impl Walk<'_> {
                 }
             })
             .cloned();
+        // A value that leaves in a package needs no decision to become an input; the package names it.
+        let choice = choice.or_else(|| {
+            let key = (input.clone()?, value.to_owned());
+            let name = self.own.assigned.get(&key).cloned();
+            if name.is_none() {
+                self.out.unnamed.insert(key);
+            }
+            name.map(|name| Choice::Input { name })
+        });
         if let (Some(Choice::Input { name }), Some(kind)) = (&choice, &input) {
             self.meaning.insert(name.clone(), value.to_owned());
             self.out.inputs.insert(name.clone(), kind.clone());
@@ -517,7 +576,8 @@ impl Walk<'_> {
         }
         let telling =
             |id: &str| prose || id.len() >= 8 && id.contains(|c: char| c.is_ascii_digit());
-        let record = |id: &String| telling(id) && self.own.records.contains_key(id);
+        let carried = |id: &str| self.own.carried.values().any(|ids| ids.contains(id));
+        let record = |id: &String| telling(id) && self.own.records.contains_key(id) && !carried(id);
         if identifiers(text).iter().any(record) {
             self.hold(pointer, Reason::OwnRecord, text, None);
         }
@@ -553,7 +613,11 @@ impl Walk<'_> {
     /// A value of one shop: only the name of an input leaves in its place.
     fn record(&mut self, pointer: &str, value: &Value, kind: &str) -> Option<Value> {
         Some(match value {
-            Value::String(text) if text.is_empty() || EVERY_SHOP.contains(&(kind, text)) => {
+            Value::String(text)
+                if text.is_empty()
+                    || EVERY_SHOP.contains(&(kind, text))
+                    || self.own.carries(kind, text) =>
+            {
                 value.clone()
             }
             Value::String(text) => {
@@ -650,7 +714,12 @@ impl Walk<'_> {
                 self.read_all(pointer, value, true);
             }
             Class::Address if written(value) => {
-                self.hold(pointer, Reason::WebAddress, excerpt(), None);
+                let text = value.as_str().unwrap_or_else(excerpt);
+                if let Some(input) = self.replaced(pointer, Reason::WebAddress, text, ADDRESS) {
+                    let value = Value::String(input);
+                    self.leaves(pointer, class, &value);
+                    return Some(value);
+                }
                 // The decision about an address says nothing about a credential or a person in it.
                 self.read_all(pointer, value, false);
             }
@@ -748,7 +817,7 @@ pub fn release(kind: Kind, document: &Value, decisions: &[Decision], own: &Own) 
         meaning: HashMap::new(),
         out: Release::default(),
     };
-    let document = walk.walk(kind.list(), "", document, None);
+    let document = walk.walk(LISTS.of(kind), "", document, None);
     walk.out.document = document.unwrap_or_default();
     walk.out
         .findings

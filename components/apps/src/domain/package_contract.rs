@@ -4,7 +4,7 @@ use crate::domain::app_facts::{
     AppFacts, Audience, Condition, Data, Entity, Reversibility, Risk, SideEffect,
 };
 use crate::domain::approval::canonical_digest;
-use base64::{Engine as _, engine::general_purpose::STANDARD};
+use crate::domain::distribution;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -195,20 +195,13 @@ fn signature(m: &Manifest, c: &Contract, publishers: &Value) -> Result<()> {
         (None, None) => Ok(()),
         (None, Some(_)) => Err(bad("An unsigned package cannot carry a contract signature")),
         (Some(_), None) => Err(forbidden("A signed package requires a signed contract")),
-        (Some(d), Some(signature)) => {
-            let public = publishers[&d.publisher][&d.key_id]
-                .as_str()
-                .ok_or(forbidden("Publisher key is not registered by the operator"))?;
-            let key = STANDARD
-                .decode(public)
-                .map_err(|_| bad("Invalid registered publisher public key"))?;
-            let signature = STANDARD
-                .decode(signature)
-                .map_err(|_| bad("Invalid contract signature encoding"))?;
-            ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
-                .verify(&message(m, c), &signature)
-                .map_err(|_| forbidden("Package contract signature does not match its content"))
-        }
+        (Some(d), Some(signature)) => distribution::signed_by(
+            publishers,
+            (&d.publisher, &d.key_id),
+            &message(m, c),
+            signature,
+            "Package contract signature does not match its content",
+        ),
     }
 }
 
@@ -332,6 +325,7 @@ const BUILT_IN: &[(&str, &str)] = &[(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
     use crate::domain::approval;
     use ring::signature::KeyPair;
     use serde_json::json;
