@@ -2212,6 +2212,7 @@ const defaultNavigation = {
         "Staging & Veröffentlichungen",
         "Shop-Zustand",
         "Team & Zugang",
+        "Mandate & Budgets",
         "Einstellungen",
       ],
     ],
@@ -2294,14 +2295,17 @@ const withBusiness = (role, business) => [
     ])
     .filter(([, entries]) => entries.length),
 ];
-async function expectNavigation(page, expected, message) {
+async function expectNavigation(page, areas, message) {
+  // The member's own views stand after the first area; these members have saved none.
+  const [first, ...others] = areas;
+  const expected = [first, ["Meine Ansichten", ["Alle Ansichten"]], ...others];
   const label = (text) => text.toLocaleLowerCase("de");
   const plain = (areas) =>
     areas.map(([area, entries]) => [label(area), entries]);
   const shown = await eventually(
     page,
     () => readNavigation(page),
-    (areas) => areas.length > 0,
+    (shown) => shown.length > 0 && shown.some(([area]) => label(area) === "meine ansichten"),
     `${message}: no navigation`,
   );
   assert.deepEqual(plain(shown), plain(expected), message);
@@ -2552,6 +2556,340 @@ await businessNavigation(
   },
   meters,
 );
+// 24b. A sentence becomes a saved view: the draft is checked, shared and opened without a model; a role without a
+// right sees the rest of it and what is missing.
+await journey("saved-view", "de-DE", async (watcher) => {
+  const shop = shops["views"];
+  const read = (route) => api(watcher, shop, route);
+  const rental = async (machine) =>
+    (
+      await read(
+        `/api/merchant/commerce/records/rentals?query=${shop.rentals[machine]}`,
+      )
+    ).elements[0];
+  const views = (page) => page.getByRole("group", { name: "Meine Ansichten" });
+  const table = (page, name) => page.getByRole("region", { name, exact: true });
+  const headings = (page) =>
+    page.getByRole("columnheader").allTextContents();
+  const title = "Heutige Mieten mit Risiko";
+  let id;
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, "savedViews");
+    await page.getByLabel("Beschreibe, was du sehen willst").fill(shop.sentence);
+    await capture(page, "saved-view-sentence");
+    await page
+      .getByRole("button", { name: "Assistenten um einen Entwurf bitten" })
+      .click();
+    await page.getByRole("button", { name: "Senden" }).click();
+    const draft = table(page, `Entwurf einer Ansicht: ${title}`);
+    await draft.getByText(/^Schritte neben jedem Eintrag: Übergeben, /).waitFor();
+    await draft.scrollIntoViewIfNeeded();
+    await capture(page, "saved-view-draft");
+    // The answer alone saves nothing.
+    assert.deepEqual((await read("/api/studio/views")).elements, []);
+    await draft
+      .getByRole("button", { name: "Ansicht prüfen und speichern" })
+      .click();
+    const preview = table(page, "Vorschau");
+    await preview.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    assert.equal(await preview.getByText("Kran 2").count(), 0);
+    assert.equal(await page.getByLabel("Name").inputValue(), title);
+    // The member corrects the draft in the same editor: the reason first, no model column, shared with the clerks.
+    const columns = page.getByRole("region", { name: "Spalten" });
+    for (const _ of Array(5))
+      await columns
+        .getByRole("button", { name: /^„Gefährdet, weil“ nach links/ })
+        .click();
+    await columns.getByLabel("Geschäftsmodell").uncheck();
+    await page
+      .getByLabel("Wer sie sieht")
+      .selectOption({ label: "Geteilt mit: Sachbearbeitung" });
+    await capture(page, "saved-view-editor");
+    await page.getByRole("button", { name: "Ansicht speichern" }).click();
+    await views(page).getByRole("button", { name: title }).waitFor();
+    [{ id }] = (await read("/api/studio/views")).elements;
+
+    // The entry opens the list with the reason and the steps of each record; the step is taken from there.
+    await page.reload();
+    const asked = [];
+    page.on("request", (request) =>
+      asked.push(`${request.method()} ${new URL(request.url()).pathname}`),
+    );
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    const row = list.getByRole("row").filter({ hasText: "Bagger 7" });
+    await row.getByText("Überfällig").waitFor();
+    assert.deepEqual((await headings(page)).slice(0, 2), [
+      "Gefährdet, weil",
+      "Maschine",
+    ]);
+    await capture(page, "saved-view");
+    assert.ok(
+      asked.includes(`GET /api/studio/views/${id}`) &&
+        !asked.some((one) => one.startsWith("POST /api/agent/")),
+      `Opening a view asks no assistant: ${asked.join(", ")}`,
+    );
+  });
+
+  // The clerk has the same view with the rights of the clerk: the machine and the reason, no step, and why there is none.
+  await asMember("views", "clerk", async (page) => {
+    await views(page).getByRole("button", { name: title }).click();
+    const list = table(page, title);
+    await list.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
+    await page.getByText("Teile dieser Ansicht fehlen").waitFor();
+    await page.getByText(/^Schritt Unbeschädigt zurücknehmen: /).waitFor();
+    assert.ok(!(await headings(page)).includes("Nächste Schritte"));
+    assert.equal(
+      await list.getByRole("button", { name: /^Unbeschädigt/ }).count(),
+      0,
+    );
+    await capture(page, "saved-view-lost");
+    // Without the right to the list nothing of it is left, whatever the browser asks.
+    await api(watcher, shop, "/api/workspace/roles/clerk", {
+      method: "PUT",
+      data: {
+        revision: 1,
+        data: {
+          name: { "en-GB": "Clerk", "de-DE": "Sachbearbeitung" },
+          active: true,
+          permissions: ["catalog.read"],
+        },
+      },
+    });
+    await page.reload();
+    await views(page).getByRole("button", { name: title }).click();
+    await page.getByText(/^Liste Übergaben und Rückgaben: /).waitFor();
+    assert.equal(await page.getByText("Bagger 7").count(), 0);
+  });
+
+  await asMember("views", "owner", async (page) => {
+    await openArea(page, shop, `savedViews&view=${id}`);
+    const list = table(page, title);
+    await list
+      .getByRole("row")
+      .filter({ hasText: "Bagger 7" })
+      .getByRole("button", { name: /^Unbeschädigt zurücknehmen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await page.getByText(/^Erledigt: Unbeschädigt zurücknehmen/).waitFor();
+    // What was taken back is no longer at risk, so it leaves the view.
+    await eventually(
+      page,
+      () => list.getByRole("row").filter({ hasText: "Bagger 7" }).count(),
+      (count) => count === 0,
+      "The returned machine stays in the view",
+    );
+    assert.equal((await rental("Bagger 7")).state, "returned");
+    assert.equal((await rental("Kran 2")).state, "handed_over");
+  });
+});
+
+// 24c. Mandates: a limit is given, stops a second bill, and rises only after the person saw what changes. Whoever
+// administers mandates widens every one but their own.
+await journey("mandate-editor", "de-DE", async (watcher) => {
+  const shop = shops["mandates"];
+  const path = "/api/merchant/commerce/mandates";
+  const stored = async (name) =>
+    (await api(watcher, shop, path)).elements.find(
+      ({ principalId }) => principalId === shop.members[name].user,
+    );
+  const bill = async (periodKey) => {
+    const response = await watcher.request.post(
+      `${base}/api/merchant/commerce/metering/rate`,
+      {
+        headers: {
+          Authorization: `Bearer ${shop.members.billing.token}`,
+          "x-tenant": shop.id,
+        },
+        data: { subscriptionId: "Zähler 4711", periodKey },
+      },
+    );
+    return response.status();
+  };
+  const dialog = (page) => page.getByRole("dialog");
+  const term = (page, name) =>
+    dialog(page).getByRole("row").filter({ hasText: name });
+
+  await asMember("mandates", "owner", async (page) => {
+    await studioNavigation(page, "Mandate & Budgets").click();
+    await page.getByRole("button", { name: "Mandat erteilen" }).click();
+    await page
+      .getByRole("combobox", { name: /^Wer/ })
+      .selectOption({ label: "Journey billing" });
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("100");
+    await page.getByRole("checkbox", { name: "Eine Verbrauchsperiode abrechnen" }).check();
+    await capture(page, "mandate-form");
+    await page.getByRole("button", { name: "Mandat prüfen" }).click();
+    await term(page, "Grenze insgesamt").getByText("100,00 €").waitFor();
+    assert.equal(await stored("billing"), undefined, "The check saves nothing");
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByRole("heading", { name: "Journey billing" }).waitFor();
+    await page.getByText("0,00 € von 100,00 € genutzt, 100,00 € frei").waitFor();
+    await page.getByText("Noch wurde nichts ausgegeben.").waitFor();
+  });
+  // Two bills of 60 EUR do not fit under 100 EUR.
+  assert.equal(await bill("2026-10"), 200);
+  assert.equal(await bill("2026-11"), 403);
+
+  await asMember("mandates", "owner", async (page) => {
+    await openArea(page, shop, "mandates");
+    await page.getByText("60,00 € von 100,00 € genutzt, 40,00 € frei").waitFor();
+    await capture(page, "mandates");
+    await page.getByRole("button", { name: "Journey billing" }).click();
+    const uses = page.getByRole("region", { name: "Wofür es genutzt wurde" });
+    await uses.getByText("Eine Verbrauchsperiode abrechnen").waitFor();
+    assert.equal(await uses.getByText("60,00 €").count(), 1);
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("150");
+    await page.getByRole("button", { name: "Änderung prüfen" }).click();
+    const limit = term(page, "Grenze insgesamt");
+    await limit.getByText("100,00 €").waitFor();
+    await limit.getByText("150,00 €").waitFor();
+    await dialog(page)
+      .getByText("Bisher genutzt: 60,00 €. Nach der Änderung sind 90,00 € frei.")
+      .waitFor();
+    await dialog(page)
+      .getByText("Damit kann Journey billing mehr ausgeben als bisher.")
+      .waitFor();
+    assert.equal(
+      await dialog(page).getByRole("rowheader").count(),
+      1,
+      "Only what changes is compared",
+    );
+    await capture(page, "mandate-review");
+    assert.equal((await stored("billing")).budgetCeilingMinor, 10000);
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByText("60,00 € von 150,00 € genutzt, 90,00 € frei").waitFor();
+  });
+  assert.equal(await bill("2026-11"), 200);
+  assert.equal((await stored("billing")).leftMinor, 3000);
+
+  // The colleague in the office may administer mandates, their own only downwards.
+  await asMember("mandates", "office", async (page) => {
+    await openArea(page, shop, "mandates&view=m-office");
+    await page.getByText(/^Deine eigenen Rechte beruhen auf diesem Mandat/).waitFor();
+    const save = async (limit) => {
+      await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill(limit);
+      await page.getByRole("button", { name: "Änderung prüfen" }).click();
+      await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    };
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await save("500");
+    await page
+      .getByText("Damit hättest du mehr Rechte als bisher. Eine andere Person muss das speichern.")
+      .waitFor();
+    await capture(page, "mandate-own");
+    assert.equal((await stored("office")).budgetCeilingMinor, 5000);
+    await save("20");
+    await page.getByText("0,00 € von 20,00 € genutzt, 20,00 € frei").waitFor();
+    assert.equal((await stored("office")).budgetCeilingMinor, 2000);
+  });
+});
+
+// 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
+// form of the usage line, published, agreed and billed period by period.
+await journey("usage-tariff", "de-DE", async (page) => {
+  const shop = shops["usage"];
+  const post = (route, data) => api(page, shop, route, { method: "POST", data });
+  const model = "strom-haushalt";
+  await signIn(page, shop, "modularCommerce");
+  const compose = page.getByRole("region", {
+    name: "Geschäftsmodelle kombinieren",
+  });
+  await compose
+    .getByRole("checkbox", { name: /^Verbrauchsabrechnung/ })
+    .check();
+  const tariff = compose.getByRole("group", { name: /^Verbrauchstarif/ });
+  for (const [field, value] of [
+    ["Gemessene Einheit", "kWh"],
+    ["Grundgebühr je Zeitraum", "500"],
+    ["Enthaltene Einheiten", "100"],
+    ["Preis je weitere Einheit", "30"],
+    ["Höchstbetrag je Zeitraum (optional)", "4000"],
+  ])
+    await tariff.getByLabel(field).fill(value);
+  await compose.getByLabel("Modell-ID").fill(model);
+  await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
+  await capture(page, "usage-tariff-form");
+  const publishing = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/models/compile") &&
+      !JSON.parse(response.request().postData()).previewOnly,
+  );
+  await compose.getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" }).click();
+  const published = await (await publishing).json();
+
+  // The customer's agreement on the published version, and what the meter of the flat reports for three months.
+  await post("/api/merchant/commerce/agreements", {
+    agreementId: "Wohnung 12",
+    modelId: model,
+    modelVersion: "1.0.0",
+    compiledDigest: published.digest,
+    openObligations: 1,
+  });
+  const months = [
+    ["2026-09", 80, "5,00 €"],
+    ["2026-10", 160, "23,00 €"],
+    ["2026-11", 900, "40,00 €"],
+  ];
+  for (const [periodKey, quantity] of months)
+    await post("/api/merchant/commerce/metering/record", {
+      subscriptionId: "Wohnung 12",
+      periodKey,
+      meterUnit: "kWh",
+      externalEventId: periodKey,
+      source: "smart-meter",
+      quantity,
+    });
+
+  await openArea(page, shop, "modularCommerce&view=metering");
+  const list = page.getByRole("region", { name: "Messperioden" });
+  const row = (month) => list.getByRole("row").filter({ hasText: month });
+  for (const [month, units, amount] of months) {
+    await row(month).getByText(String(units), { exact: true }).waitFor();
+    await row(month).getByText("Noch nicht abgerechnet").waitFor();
+    await row(month)
+      .getByRole("button", { name: /^Zeitraum abrechnen/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Bestätigen" })
+      .click();
+    await row(month).getByText(amount, { exact: true }).waitFor();
+    assert.equal(
+      await row(month).getByRole("button", { name: /^Zeitraum/ }).count(),
+      0,
+      "A billed period is closed",
+    );
+  }
+  await capture(page, "usage-tariff-billed");
+  const { elements } = await api(
+    page,
+    shop,
+    "/api/merchant/commerce/records/usage",
+  );
+  assert.deepEqual(
+    elements
+      .map(({ periodKey, totalUnits, totalMinor, state, model: { id } }) => [
+        periodKey,
+        totalUnits,
+        totalMinor,
+        state,
+        id,
+      ])
+      .sort(),
+    [
+      ["2026-09", 80, 500, "rated", model],
+      ["2026-10", 160, 2300, "rated", model],
+      ["2026-11", 900, 4000, "rated", model],
+    ],
+  );
+});
+
 // 25. Real records: the dashboard leads to an overdue rental, the member takes it back from the list, the order
 // shows that its return is done, and one partner's payout is released while the other stays open.
 await journey("business-records", "de-DE", async (watcher) => {

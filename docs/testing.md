@@ -351,11 +351,14 @@ back through the API:
 | `offer-values` | A customer signs in, reserves a room on a published page with all four offer parts, orders the offer and reads the right and the metered power it brought, before and after the month is billed | Price, free rooms, right, usage and bill on the page equal the rows in PostgreSQL; the order holds the reserved window |
 | `interface-patterns` | The merchant opens the interface patterns that this business calls for in the Studio | Offer price, free rooms on each of 14 days, bookings and billed usage equal the rows in PostgreSQL; two bookings after each other take one room of the day, not two; the requested quote is stored at the published price with the tax it contains; a pattern without records says so |
 | `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page |
+| `saved-view` | The owner describes the machines that are due today and at risk in one sentence (recorded answer of `qwen3.6:35b`), checks the draft, puts the reason first, shares it with the clerks and opens it from the navigation. A clerk sees the same machine without a step and reads why; without the right to orders nothing of the list is left. The owner takes the machine back from the view and it leaves the list | Nothing is saved by the answer; the model is asked for the sentence only; rental state after the step |
+| `mandate-editor` | The owner gives a colleague a mandate of 100 EUR for billing periods and sees it checked before it is saved. One bill of 60 EUR fits, the second is refused. The owner sees what the mandate was used for and raises the limit after the old and new amount and what is left were shown. A colleague who administers mandates cannot raise their own, only lower it | The stored ceiling before and after each confirmation; the status of both bills |
+| `usage-tariff` | The owner enters a tiered tariff for the usage line of a model (base fee with included units, a price for each further unit, a highest amount), publishes the model and bills three metered months from the list | Units, amount, state and model of each period: one within the included units, one beyond them, one at the highest amount |
 
 It starts its own server on a free loopback port, the runner that builds hook programs in the
 locked container and measures app views in Chromium, a local payment-provider fixture
-and a local Ollama-wire model fixture that answers only the sample catalogue and the recorded
-checkout rule (no real model is ever called), and registers one disposable shop per journey. Fixture
+and a local Ollama-wire model fixture that answers only the sample catalogue, the recorded
+checkout rule and the recorded view (no real model is ever called), and registers one disposable shop per journey. Fixture
 setup (provider order, B2B quote request, POS channel) goes through
 the API; the platform operator and the connected payout provider are written to the test
 database; every step under test goes through the browser. A journey that compares a figure on the

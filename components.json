@@ -15,6 +15,7 @@
         "channel_metrics_hourly",
         "custom_types",
         "kernel_agreement_acts",
+        "kernel_agreement_names",
         "kernel_agreement_terms",
         "kernel_agreements",
         "kernel_allocations",
@@ -342,6 +343,7 @@
         "pricing"
       ],
       "foreign_tables": {
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)",
         "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)"
       },
@@ -405,15 +407,17 @@
         "commerce_customer_groups",
         "currency_price_jobs",
         "usage_measurements",
-        "usage_period_ratings"
+        "usage_period_ratings",
+        "usage_periods"
       ],
       "uses": [
         "core",
         "identity"
       ],
       "foreign_tables": {
-        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_state_events": "read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)",
         "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
       },
@@ -730,6 +734,7 @@
       ],
       "foreign_tables": {
         "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_billing_schedule": "read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)",
         "kernel_meter_readings": "read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)",
@@ -849,6 +854,7 @@
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
         "kernel_outbox_effects": "read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
@@ -1507,6 +1513,7 @@
         "release_manifests",
         "release_unit_values",
         "shop_releases",
+        "studio_views",
         "studio_workspace_versions",
         "studio_workspaces"
       ],

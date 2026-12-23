@@ -507,6 +507,11 @@
         "order_edit_admissible"
       ]
     },
+    "components/orders/src/domain/order_workflow.rs::may_change": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Reads two rights of the request; the workspace_roles and modular_commerce_p03 suites fail without it."
+    },
     "components/orders/src/domain/order_workflow.rs::paid_back": {
       "status": "unproved",
       "reason": "signed-arithmetic"
@@ -545,6 +550,14 @@
     "components/orders/src/domain/receipt_pdf.rs::winansi": {
       "status": "unproved",
       "reason": "rendering"
+    },
+    "components/orders/src/domain/receipt_terms.rs::line": {
+      "status": "unproved",
+      "reason": "rendering"
+    },
+    "components/orders/src/domain/receipt_terms.rs::written": {
+      "status": "unproved",
+      "reason": "text-and-locale"
     },
     "components/orders/src/domain/receipt_text.rs::lines": {
       "status": "unproved",

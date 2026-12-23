@@ -31,6 +31,11 @@ export type GridProps<Row> = {
   rows: Row[];
   rowKey: (row: Row) => string;
   onRow?: (row: Row) => void;
+  /**
+   * Exactly these columns in this order, for a list whose columns are chosen elsewhere. A member cannot rearrange
+   * them here, and no layout they saved applies.
+   */
+  shown?: string[];
   criteria: GridCriteria;
   onCriteria: (criteria: GridCriteria) => void;
   searchKey?: string;

@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 use veyndo_core::{Error, PortFuture, RequestContext, Result, State, StatusCode};
 use veyndo_pricing::catalog::Product;
 use veyndo_shop::types::cart::{BusinessContext, StoredCart};
+use veyndo_shop::types::settings::Payment;
 
 /// A reviewed purchase is consumed once, on the connection that admitted it.
 pub trait CompanyPurchase: Send + Sync {
@@ -38,6 +39,13 @@ pub trait Procurement: Send + Sync {
         conn: &'a mut PgConnection,
         cart: &'a StoredCart,
         products: &'a mut [Product],
+    ) -> PortFuture<'a, ()>;
+    /// Puts the payment term agreed with the company in place of the one each method grants.
+    fn payment_terms<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        cart: &'a StoredCart,
+        methods: &'a mut [Payment],
     ) -> PortFuture<'a, ()>;
     fn preview<'a>(
         &'a self,

@@ -231,7 +231,7 @@ async fn prepare<H: AgentHost>(
     let (_, chain) = language_context(a, &language_headers).await?;
     let ps = context_retrieval(m, t, &chain, instruction).await?.0;
     let er = signals::experience(&a.db, t).await?;
-    let work = host.work_schemas(authority);
+    let work = host.work_schemas(t, authority).await?;
     let app_context = if allowed(authority, "apps.read") {
         host.planning_context(t, authority, instruction).await?
     } else {
@@ -245,6 +245,7 @@ async fn prepare<H: AgentHost>(
         .map(|l| json!(l))
         .chain(std::iter::once(Value::Null))
         .collect::<Vec<_>>();
+    let saved_view_words = work.saved_view_words.clone();
     let schema = planning_schema(work, translation_locales);
     let system = include_str!("../../../../crates/cognition/prompts/merchant-planner.v8.txt");
     let sandbox = parent(a, t).await?.is_some();
@@ -262,6 +263,7 @@ async fn prepare<H: AgentHost>(
         "{system}\nAvailable native configuration work operations: {}",
         host.work_catalogue(authority)
     );
+    let system = format!("{system}\n{saved_view_words}");
     let graph = knowledge::neighborhood(
         &a.db,
         t,
@@ -340,7 +342,7 @@ async fn prepare<H: AgentHost>(
 fn planning_schema(work: crate::ports::WorkSchemas, translation_locales: Vec<Value>) -> Value {
     json!({"type":"object","properties":{"summary":{"type":"string","maxLength":1200},"rationale":{"type":["string","null"],"maxLength":1200},"changes":{"type":"array","items":{"type":"object","properties":{"product_id":{"type":"string"},"price":{"type":"number"},"stock":{"type":"integer"}},"required":["product_id"],"additionalProperties":false}},"experience":{"type":"object","properties":{"mode":{"type":"string","enum":["balanced","discovery","comparison"]},"headline":{"type":"string"}},"required":["mode","headline"],"additionalProperties":false},"expected_experience_revision":{"type":"integer"},
         "app_action":{"type":["object","null"],"properties":{"app":{"type":"string"},"action":{"type":"string"},"arguments_json":{"type":"string","maxLength":32768}},"required":["app","action","arguments_json"],"additionalProperties":false},
-        "navigation":work.navigation,"view":work.view,"operations":work.operations,
+        "navigation":work.navigation,"view":work.view,"saved_view":work.saved_view,"operations":work.operations,
         "translation":{"type":["string","null"],"enum":translation_locales},
         "translation_products":{"type":["array","null"],"minItems":1,"maxItems":1000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":160}},
         "verdict":verdict::schema()},
@@ -555,6 +557,8 @@ mod tests {
         let work = || WorkSchemas {
             navigation: json!({"type": "object", "n": 1}),
             view: json!({"type": "object", "v": 2}),
+            saved_view: json!({"type": "object", "s": 4}),
+            saved_view_words: String::new(),
             operations: json!({"type": "array", "o": 3}),
         };
         let locales = vec![json!("de-DE"), json!("es-ES"), Value::Null];
@@ -563,6 +567,7 @@ mod tests {
         old["properties"]["app_action"] = json!({"type":["object","null"],"properties":{"app":{"type":"string"},"action":{"type":"string"},"arguments_json":{"type":"string","maxLength":32768}},"required":["app","action","arguments_json"],"additionalProperties":false});
         old["properties"]["navigation"] = w.navigation;
         old["properties"]["view"] = w.view;
+        old["properties"]["saved_view"] = w.saved_view;
         old["properties"]["operations"] = w.operations;
         old["properties"]["translation"] = json!({"type":["string","null"],"enum":locales.clone()});
         old["properties"]["translation_products"] = json!({"type":["array","null"],"minItems":1,"maxItems":1000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":160}});

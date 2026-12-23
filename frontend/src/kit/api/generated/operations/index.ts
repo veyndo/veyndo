@@ -1659,6 +1659,48 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "studio.workspace.views": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.sources": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.preview": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.save": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.delete": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.import.inspect": {
     id?: string;
     items?: Array<JsonValue>;

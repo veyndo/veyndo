@@ -154,6 +154,7 @@ pub(super) async fn prepare(
             operations: vec![],
             view: None,
             view_document: None,
+            saved_view: None,
             summary: candidate["summary"]
                 .as_str()
                 .unwrap_or("")

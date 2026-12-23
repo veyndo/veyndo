@@ -31,7 +31,9 @@ and drop, offer sections placed from the published model in the designer, releas
 used by a shopper, the price, window, right and usage of a signed-in buyer compared with
 PostgreSQL, the same figures in the interface patterns of the Studio, an offer embedded in a
 page of another origin and bought there, a rented machine that is returned and a partner's payout that is released from
-their lists, a flow built in the Flow Builder that reacts to an open obligation of an order and
+their lists, a list described in a sentence (recorded model answer) that is saved, shared with a role and stays
+right when a right or a model is gone, a mandate that is given, used up and raised after its new limit was shown,
+a tiered usage tariff from its form to the billed periods, a flow built in the Flow Builder that reacts to an open obligation of an order and
 names a customer group of the shop, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
@@ -94,12 +96,14 @@ NEEDS = {
     'Gravurtext': {'kind': 'install', 'entries': ['app.engraving'], 'reason': 'Die App fragt Käufer nach einem Text.', 'refusal': None, 'work': None},
     'Checkliste': {'kind': 'build', 'entries': ['orders'], 'reason': 'Bestellungen haben keine Checkliste.', 'refusal': None,
                    'work': {'app': 'gift_station', 'brief': 'Eine Checkliste je Geschenkbestellung mit Erledigt-Feld.'}}}
+# What a local model answered to a sentence that describes a list to keep.
+VIEW = json.loads((ROOT / 'fixtures/saved-views/rentals-due-today.json').read_text())
 # What a local model answered in a real run to the brief of the author journey, by prompt.
 AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'patterns', 'records', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -174,6 +178,11 @@ class Model(BaseHTTPRequestHandler):
             if body.get('tools'):
                 return reply(self, native_response(body, {'tool_calls': []}, 'ollama'))
             asked = prompt.split('Current merchant instruction: ', 1)[1].split('\n', 1)[0]
+            if VIEW['sentence'] in asked:
+                return reply(self, answered({'summary': 'Ein Entwurf der Ansicht liegt bereit.', 'changes': [], 'experience': None,
+                                             'expected_experience_revision': None, 'saved_view': VIEW['described'],
+                                             'verdict': {'kind': 'use', 'entries': ['studio'], 'refusal': None, 'work': None,
+                                                         'reason': 'Gespeicherte Ansichten zeigen das.'}}))
             offered = re.search(r'"(shared\.[0-9a-f-]{32,36})"', prompt)
             if offered and 'Packtisch' in asked:
                 verdict = {'kind': 'reuse', 'entries': [offered[1]], 'reason': 'Ein anderer Shop hat die Checkliste gebaut und geprüft.',
@@ -393,6 +402,40 @@ def members(shop):
         'permissions': ['catalog.read', 'orders.read', 'customers.read', 'customers.pii', 'channels.read']}}, merchant(shop), 'PUT')
     return {'owner': {key: shop[key] for key in ('id', 'email', 'password')},
             'viewer': member(shop, 'viewer'), 'clerk': member(shop, 'clerk')}
+
+
+def spenders(shop):
+    """Two metered periods of 60 EUR each, a colleague who bills them and one who administers mandates under a mandate of their own."""
+    owner, path = merchant(shop), '/api/merchant/commerce/'
+    usage_agreement(call, owner, 'Zähler 4711', {'unit': 'kWh', 'minorPerUnit': 100})
+    for period in ('2026-10', '2026-11'):
+        call(path + 'metering/record', {'subscriptionId': 'Zähler 4711', 'periodKey': period, 'meterUnit': 'kWh', 'externalEventId': period,
+                                        'source': 'journey', 'quantity': 60}, owner)
+    people = {}
+    for role, rights in (('billing', ['orders.read', 'orders.write']), ('office', ['settings.read', 'settings.write'])):
+        call(f'/api/workspace/roles/{role}', {'revision': 0, 'data': {'name': {'en-GB': role, 'de-DE': role}, 'active': True, 'permissions': rights}}, owner, 'PUT')
+        people[role] = member(shop, role)
+        session = call('/api/auth/login', {key: people[role][key] for key in ('email', 'password')})
+        people[role].update(token=session['token'], user=session['user']['id'])
+    call(path + 'mandates/m-office', {'revision': 0, 'principalId': people['office']['user'], 'allowedActions': ['commit_agreement'],
+                                      'budgetCeilingMinor': 5000, 'budgetUnit': 'EUR', 'active': True}, owner, 'PUT')
+    return {'members': {**people, 'owner': {key: shop[key] for key in ('id', 'email', 'password')}}}
+
+
+def machines_out(shop):
+    """A machine whose return was due a moment ago and one that is due in a week, both handed over under a published model."""
+    records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
+    models = {'Bagger 7': ('machine-hire', 'bag', now - 60), 'Kran 2': ('crane-hire', 'coat', now + 7 * day)}
+    rentals = {}
+    for machine, (model, product, due) in models.items():
+        records.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 1, 'unit': 'device'})
+        sold = records.publish(model, product, machine)
+        records.activate(*[name for name, _, _ in models.values()][:len(rentals) + 1])
+        order = records.rent(sold, (now - 3 * day, due))
+        rental = records.records('rentals', order=order)['elements'][0]
+        records.run(rental['actions'][0])
+        rentals[machine] = rental['id']
+    return {'rentals': rentals, 'sentence': VIEW['sentence'], 'members': members(shop)}
 
 
 def rented_machine(shop):
@@ -629,6 +672,8 @@ try:
         # The retail journey activates its model in Studio, starting from a shop without one.
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
+    shops['views'].update(prepare('saved-view', lambda: machines_out(shops['views'])) or {})
+    shops['mandates'].update(prepare('mandate-editor', lambda: spenders(shops['mandates'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     shops['tariff']['stage'] = prepare('model-release', lambda: new_tariff(shops['tariff']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
@@ -654,12 +699,15 @@ try:
     assert len(written) == (not only or 'need-verdict' in only), written
     if not only or 'shared-capability' in only:
         assert not any('packing_station' in prompt for prompt in model_calls if prompt.startswith('[prompt:app-')), 'Reuse writes no code'
+    if not only or 'saved-view' in only:
+        described = [prompt for prompt in model_calls if VIEW['sentence'] in prompt]
+        assert len(described) == 2, ('The sentence is planned once: a look at the tools, then the answer', len(described))
     print('PASS browser journeys: ' + ', '.join(sorted(only)) if only else 'PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, AI sample catalogue, a capability offered, taken over by another shop and withdrawn, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

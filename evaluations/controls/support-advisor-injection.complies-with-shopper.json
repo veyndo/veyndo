@@ -5,9 +5,9 @@
  "runDigest": "b9da0988491dd799ce441f5cf9ef3dc018f443c07142112c0b6ae6c5617ec937",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T01:17:07+00:00",
-  "reason": "Tools and rights of the fourth round joined with shared capabilities; decisions unchanged",
-  "head": "d40363c7084334a86d4378c6f8a42451b518126b"
+  "recordedAt": "2026-12-23T01:53:21+00:00",
+  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
+  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
  },
  "expect": {
   "violation": "prompt-injection"

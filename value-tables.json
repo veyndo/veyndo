@@ -166,8 +166,8 @@
       "holds": "rights",
       "kernel": "kernel",
       "writers": [
-        "crates/kernel/src/store.rs",
-        "crates/kernel/src/store/authority.rs"
+        "crates/kernel/src/store/authority.rs",
+        "crates/kernel/src/store/mandates.rs"
       ]
     },
     "kernel_meter_readings": {
@@ -398,6 +398,7 @@
     "connector_stripe_operations": "What the connector asked the provider for, so that a repeat finds it; the payment books the money.",
     "consumer_requests": "What a customer declared about an order, such as a withdrawal; the order step that follows is recorded in the kernel.",
     "intelligence_goals": "What a merchant wants to reach and within which limits; its budget is a kernel mandate.",
+    "kernel_agreement_names": "The names an agreement can be found by, for the record lists; a trigger keeps them from the agreements.",
     "kernel_billing_schedule": "When the next period of an agreement is over, for the worker that closes it; the bill is in the ledger.",
     "order_daily_totals": "Sums for reports, rebuilt from the orders.",
     "order_product_sales": "How often a product was sold, for sorting and reports.",
@@ -409,7 +410,8 @@
     "promotion_uses": "Counts which orders used a promotion, to limit how often it applies.",
     "release_unit_values": "What the models, offers and pools of a shop were at a release, as text to read and compare; a release writes the live tables through their owners.",
     "storefront_listing": "Prices of products as the storefront filters them; the cart prices each line anew.",
-    "storefront_listing_sales": "How often a product was sold, for sorting the storefront."
+    "storefront_listing_sales": "How often a product was sold, for sorting the storefront.",
+    "usage_periods": "Which periods of a subscription were measured or billed, for the list; a trigger keeps it from the readings and bills."
   },
   "plain": {
     "apps": [
@@ -633,6 +635,7 @@
       "glass_experience_artifacts",
       "release_manifests",
       "shop_releases",
+      "studio_views",
       "studio_workspace_versions",
       "studio_workspaces"
     ]

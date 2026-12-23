@@ -1,5 +1,6 @@
 //! Shipping costs, proportional taxes and calendar delivery windows.
-use crate::domain::quote_view::{DeliveryView, digital, flags};
+use crate::domain::quote_view::{DeliveryView, digital, flags, quote_view};
+use crate::store::payment_terms;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
@@ -415,7 +416,33 @@ pub fn enrich(
     )?;
     Ok(q)
 }
+
+/// Until when the price of a quote is to be paid.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DatedPayment {
+    payment_terms: PaymentTerms,
+}
+
+/// The agreed days and the date they end on.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PaymentTerms {
+    net_days: u16,
+    due_date: String,
+}
+
+/// Puts the calendar dates on a quote: when its goods arrive and until when it is paid.
 pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<()> {
+    if let Some(net_days) = quote_view(q).method().net_days {
+        let due_date = payment_terms::due_date(conn, net_days).await?;
+        merge(
+            q,
+            DatedPayment {
+                payment_terms: PaymentTerms { net_days, due_date },
+            },
+        )?;
+    }
     if let Some(d) = field(q, "deliveries")?
         .as_array_mut()
         .and_then(|d| d.first_mut())

@@ -1,5 +1,5 @@
 /** The figures of the shop's active business models: what comes back, what is not billed, who has access and what partners still get. The server counts them and leaves out what the member may not see. */
-import { useContext, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import {
   Button,
   Card,
@@ -14,6 +14,7 @@ import type { GridCriteria } from "../../../../../frontend/src/shared/grid/types
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import type { RecordKind } from "../../../../orders/ui/admin/modular/record-lists";
 import { openRecords } from "../../../../orders/ui/admin/modular/record-view";
+import OpenUnits from "./OpenUnits";
 import { useReportText, type ReportWord } from "./report-i18n";
 
 export type BusinessFigureData = {
@@ -28,6 +29,8 @@ export type BusinessFigureData = {
   openUsage?: {
     periods: number;
     units: { meterUnit: string; units: number }[];
+    /** The periods count more units than the figure names. */
+    moreUnits?: boolean;
     elsewhere: number;
   };
   activeAccess?: { count: number; elsewhere: number };
@@ -48,12 +51,14 @@ function Figure({
   notes,
   elsewhere,
   onOpen,
+  children,
 }: {
   name: FigureName;
   value: ReactNode;
   notes: (string | false)[];
   elsewhere: number;
   onOpen?: () => void;
+  children?: ReactNode;
 }) {
   const t = useReportText();
   const { number } = useLocale();
@@ -89,6 +94,7 @@ function Figure({
             </p>
           ),
       )}
+      {children}
     </Card>
   );
 }
@@ -104,6 +110,7 @@ export default function BusinessFigures({
   const t = useReportText();
   const { locale, number, date } = useLocale();
   const selectTab = useContext(StudioContext)?.selectTab;
+  const [allUnits, setAllUnits] = useState(false);
   const read = useRead<BusinessFigureData>(
     request,
     "/api/merchant/reports/business",
@@ -180,7 +187,13 @@ export default function BusinessFigures({
             notes={[say("usagePeriods", { count: number(openUsage.periods) })]}
             elsewhere={openUsage.elsewhere}
             onOpen={open("usage", { state: "open" })}
-          />
+          >
+            {openUsage.moreUnits && (
+              <Button type="button" size="sm" onClick={() => setAllUnits(true)}>
+                {t("allUnits")}
+              </Button>
+            )}
+          </Figure>
         )}
         {activeAccess && (
           <Figure
@@ -214,6 +227,9 @@ export default function BusinessFigures({
           />
         )}
       </div>
+      {allUnits && (
+        <OpenUnits request={request} onClose={() => setAllUnits(false)} />
+      )}
       {withheld.length > 0 && (
         <p className="report-note">
           {say("figuresWithheld", { names: withheld.map(t).join(", ") })}

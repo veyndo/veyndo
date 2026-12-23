@@ -13,7 +13,7 @@ import {
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
-import { minorAmount } from "../modular/record-lists";
+import { minorAmount } from "../../../../../frontend/src/shared/money/typed-values";
 import type { OrderAction } from "./OrderWorkflow";
 
 type Pieces = { id: string; quantity: number };

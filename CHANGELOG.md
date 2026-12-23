@@ -1,5 +1,36 @@
 # Changelog
 
+## Lists from a sentence, mandates in Studio and payment terms · 23 December 2026
+
+- A member describes a list in a sentence in the AI workspace or builds it by hand, for example the rentals that are due
+  back today and at risk. It is stored as typed data, opens without a model call, has a place in the member's navigation
+  and can be shared with a role. New routes under `/api/studio/views`. See [saved views](docs/saved-views.md).
+- A view names every part it lost with the reason: a withdrawn right, an inactive business model, a removed app, a value
+  that no longer exists, no connected AI. The rest is shown.
+- Lists and orders offer only the steps the member may take. `GET /api/merchant/orders/{id}` returns no `workflow.actions`
+  and no way to confirm an obligation without `orders.write` and `customers.pii`.
+- **Mandates & budgets** in Studio shows and changes who may bind how much, for what, until when and who approves. New routes
+  `GET` and `PUT /api/merchant/commerce/mandates`. Nobody widens a mandate their own rights rest on. See
+  [mandates, budgets and approvals](docs/kernel-authority.md).
+- A payment method that the shop confirms itself can state a [payment term](docs/checkout.md#payment-terms) of 1 to 365 days
+  (`netDays`), a company its own (`paymentNetDays`). The order, its agreement and the invoice state the last day to pay.
+  Set these two fields once every process runs this release: an earlier one refuses settings with a field it does not know.
+- Record lists filter by business model in less than 100 ms for 50,000 records of one kind.
+- `GET /api/merchant/commerce/usage/units` lists every unit the open periods counted, page by page.
+- A period of a subscription takes readings of several meters and bills each by its line in one bill.
+- The terms an accepted change puts in force are part of the history of the agreement.
+
+Breaking for API clients:
+
+- The workflow of an order or a quote leaves out a step of an app whose permission the member lacks. It was listed as
+  disabled with the reason `lifecyclePermission`.
+- `POST /api/merchant/commerce/eis/setup` with `settings.write` alone cannot give the caller, or the person who made the
+  calling key, a mandate or widen one. A caller with `team.manage` can.
+- `POST /api/merchant/commerce/metering/record` answers `409` when the agreement has no usage line for the unit.
+- An unknown `after` cursor of a record list answers `400`.
+- `POST /api/merchant/commerce/capacity/release` answers `409` for a window an order holds. It ends when the rental is
+  returned or the order is cancelled.
+
 ## Business models are released from a sandbox · 22 December 2026
 
 Breaking for API clients:

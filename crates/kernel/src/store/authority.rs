@@ -12,22 +12,22 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The verb that grants an approval.
-const APPROVE: &str = "approve_mandate_action";
+pub(super) const APPROVE: &str = "approve_mandate_action";
 /// How long a refused action waits for an approval.
 const REQUEST_SECS: i64 = 14 * 24 * 3600;
 /// Open requests shown at once.
 const LISTED: i64 = 100;
 
 /// A mandate and the principal who holds it.
-struct Level {
-    mandate: Mandate,
-    holder: Principal,
+pub(super) struct Level {
+    pub(super) mandate: Mandate,
+    pub(super) holder: Principal,
 }
 
 /// Mandates with every mandate they are delegated from, as this transaction reads them.
-struct Authority {
-    levels: BTreeMap<String, Level>,
-    now: i64,
+pub(super) struct Authority {
+    pub(super) levels: BTreeMap<String, Level>,
+    pub(super) now: i64,
 }
 
 impl Authority {
@@ -42,12 +42,24 @@ impl Authority {
         mandate_id: Option<&str>,
         lock: bool,
     ) -> Result<Self, KernelError> {
+        let mandate: Vec<String> = mandate_id.map(Into::into).into_iter().collect();
+        Self::read_all(conn, tenant, principal_id, &mandate, lock).await
+    }
+
+    /// As [`Self::read`], for any number of mandates.
+    pub(super) async fn read_all(
+        conn: &mut PgConnection,
+        tenant: &str,
+        principal_id: Option<&str>,
+        mandates: &[String],
+        lock: bool,
+    ) -> Result<Self, KernelError> {
         let failed = |e| KernelError::internal(format!("read mandates failed: {e}"));
         let ids = sqlx::query_scalar!(
             r#"
             WITH RECURSIVE chain(id, delegated_from) AS (
                 SELECT m.id, m.delegated_from FROM public.kernel_mandates m
-                WHERE m.tenant = $1 AND (m.principal_id = $2 OR m.id = $3)
+                WHERE m.tenant = $1 AND (m.principal_id = $2 OR m.id = ANY($3))
                 UNION
                 SELECT m.id, m.delegated_from FROM public.kernel_mandates m
                 JOIN chain c ON m.tenant = $1 AND m.id = c.delegated_from
@@ -56,7 +68,7 @@ impl Authority {
             "#,
             tenant,
             principal_id,
-            mandate_id
+            mandates
         )
         .fetch_all(&mut *conn)
         .await
@@ -127,7 +139,7 @@ impl Authority {
     }
 
     /// The mandates a principal holds itself, by id.
-    fn held_by<'a>(&'a self, principal_id: &'a str) -> impl Iterator<Item = &'a str> {
+    pub(super) fn held_by<'a>(&'a self, principal_id: &'a str) -> impl Iterator<Item = &'a str> {
         self.levels
             .iter()
             .filter(move |(_, level)| level.holder.id == principal_id)
@@ -135,7 +147,7 @@ impl Authority {
     }
 
     /// The mandate and its origins, if every one of them permits the verb: a delegated mandate is never stronger than its origin.
-    fn chain(&self, mandate_id: &str, verb: &str) -> Result<Vec<&Level>, KernelError> {
+    pub(super) fn chain(&self, mandate_id: &str, verb: &str) -> Result<Vec<&Level>, KernelError> {
         let mut chain: Vec<&Level> = Vec::new();
         let mut next = Some(mandate_id);
         while let Some(id) = next {
@@ -169,7 +181,7 @@ impl Authority {
     }
 
     /// The mandate reduced to what its origins still give it.
-    fn effective(&self, mandate_id: &str) -> Mandate {
+    pub(super) fn effective(&self, mandate_id: &str) -> Mandate {
         let mut mandate = self.levels[mandate_id].mandate.clone();
         let everything = |actions: &BTreeSet<String>| actions.contains("*");
         let mut seen = BTreeSet::new();
@@ -214,7 +226,7 @@ impl Authority {
 }
 
 /// Who may not approve an action: its holder, and each origin whose own threshold the amount exceeds.
-fn undecided(chain: &[&Level], amount_minor: i64) -> BTreeSet<String> {
+pub(super) fn undecided(chain: &[&Level], amount_minor: i64) -> BTreeSet<String> {
     chain
         .iter()
         .enumerate()

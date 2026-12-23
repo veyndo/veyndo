@@ -33,6 +33,8 @@ pub struct StoredQuote {
     pub shipping_costs: Value,
     /// The line items, copied verbatim into the read fields.
     pub line_items: Value,
+    /// The payment term agreed with the order, copied verbatim into the read fields.
+    pub payment_terms: Value,
     #[serde(deserialize_with = "lenient")]
     pub currency_context: CurrencyContext,
     #[serde(deserialize_with = "lenient")]

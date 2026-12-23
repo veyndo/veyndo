@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_mandates (\n                tenant, id, principal_id, role, scope, delegated_from,\n                approval_threshold_minor, budget_ceiling_minor, budget_unit,\n                spent_minor, expires_at, active, revision\n            )\n            VALUES (\n                $1, $2, $3, $4, $5, $6,\n                $7, $8, $9,\n                0, CASE WHEN $10::bigint IS NULL THEN NULL ELSE to_timestamp(($10::bigint)::double precision) END,\n                $11, $12\n            )\n            ON CONFLICT (tenant, id) DO UPDATE SET\n                role = EXCLUDED.role,\n                scope = EXCLUDED.scope,\n                delegated_from = EXCLUDED.delegated_from,\n                approval_threshold_minor = EXCLUDED.approval_threshold_minor,\n                budget_ceiling_minor = EXCLUDED.budget_ceiling_minor,\n                budget_unit = EXCLUDED.budget_unit,\n                spent_minor = CASE\n                    WHEN public.kernel_mandates.budget_unit IS NOT DISTINCT FROM EXCLUDED.budget_unit\n                        THEN public.kernel_mandates.spent_minor\n                    ELSE (SELECT COALESCE(SUM(s.amount_minor), 0)::bigint FROM public.kernel_mandate_spend s\n                          WHERE s.tenant = $1 AND s.mandate_id = $2 AND s.unit = EXCLUDED.budget_unit)\n                END,\n                expires_at = EXCLUDED.expires_at,\n                active = EXCLUDED.active,\n                revision = public.kernel_mandates.revision + 1\n            WHERE public.kernel_mandates.principal_id = EXCLUDED.principal_id\n            RETURNING revision AS \"revision!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2d6c5f9688f598230f7d9cbf615d94b69d2aaeea4055cbaad06152cd3f132229"
+}

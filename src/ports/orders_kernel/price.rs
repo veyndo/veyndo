@@ -427,7 +427,33 @@ fn promised_delivery(order: &Value) -> Option<i64> {
         .max()
 }
 
-/// When the obligations of an order are due: the price with the order, goods by the promised day, and what a line grants,
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PaidCart {
+    #[serde(deserialize_with = "lenient")]
+    cart: Paid,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Paid {
+    #[serde(deserialize_with = "lenient")]
+    payment_terms: Option<PaymentTerms>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct PaymentTerms {
+    due_date: String,
+}
+
+/// The last second of the day an order is to be paid by, when it was placed on a payment term.
+fn payment_term(order: &Value) -> Option<i64> {
+    let terms = document::view::<PaidCart>(order).cart.payment_terms?;
+    period_begin(&terms.due_date).map(|day| day + 86_399)
+}
+
+/// When the obligations of an order are due: the price by its payment term, else with the order, goods by the promised day, and what a line grants,
 /// lends or reserves by the bounds of its window. A step without such a date has no due rule.
 pub(super) fn due_rules(
     order: &Value,
@@ -439,6 +465,8 @@ pub(super) fn due_rules(
         return BTreeMap::new();
     }
     let delivery = promised_delivery(order).map(DueRule::At);
+    let with_order = (origin == Origin::Checkout).then_some(DueRule::AfterSecs(0));
+    let payment = payment_term(order).map(DueRule::At).or(with_order);
     let mut counts: BTreeMap<LineKind, usize> = BTreeMap::new();
     // The window of each named line, such as `rental_1`, and of each line a composition binds as one obligation.
     let mut windows = BTreeMap::new();
@@ -461,7 +489,7 @@ pub(super) fn due_rules(
             .or_else(|| windows.get(&node.node_key))
             .copied();
         match node.type_uri.as_str() {
-            CAPTURE_PAYMENT if origin == Origin::Checkout => Some(DueRule::AfterSecs(0)),
+            CAPTURE_PAYMENT => payment,
             SHIP_PARCEL | CONFIRM_DELIVERY => delivery,
             GRANT_ACCESS | HAND_OVER_RENTAL => window.map(|(start, _)| start),
             PROVIDE_CAPACITY | RETURN_RENTAL => window.map(|(_, end)| end),

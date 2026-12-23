@@ -1139,7 +1139,7 @@
     "components/apps/src/domain.rs": {
       "status": "unproved",
       "sha256": "11298636817854b7feb8addbb18f45cf962ca7c47ecac717635e290d5f5bec3a",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1563,8 +1563,8 @@
     },
     "components/apps/src/store/extension_projection.rs": {
       "status": "unproved",
-      "sha256": "7a1e423d26ad29d008d6d933af6b442cf08c29a67b8f34d39867786dc95238df",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "337e04777701db027e340bd7ecdfc0366f9566775883a79548304a6b909e26f2",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/apps/src/store/external_orders.rs": {
       "status": "unproved",
@@ -1798,8 +1798,8 @@
     },
     "components/b2b/src/domain/quote_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "4f962c68d46390b6f6fcf623c920906e87f4abb4592ae7390eda2bdf9f91bf25",
-      "review": "Batch C: agent runs, planning, read rounds, run journal, scenarios, autonomy and conversations moved into the intelligence component behind the agent port"
+      "sha256": "5ba4201a4e96b1b07011520ab6e3f71128970fcbc5e198b95b6f342d97dd8954",
+      "review": "Agent review: the quote workflow offers only the steps the rights of the member cover; the generated contracts match"
     },
     "components/b2b/src/domain/representation.rs": {
       "status": "unproved",
@@ -1853,8 +1853,8 @@
     },
     "components/b2b/src/service/quotes.rs": {
       "status": "unproved",
-      "sha256": "33efcecb6cf0c408e7481ceb09534e5c188250a73ea310d13ab8986463501416",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0e97677304b032d8d60b8d04ae97e69b45c936594252459b61e296ac53cef2ce",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/b2b/src/service/requisition.rs": {
       "status": "unproved",
@@ -1898,18 +1898,18 @@
     },
     "components/b2b/src/store/organization.rs": {
       "status": "unproved",
-      "sha256": "5fe13f135b2d296571bc7e6deef5b6cce16adab154fb710453f1ffce4a3d2a99",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "fabe203132dbac3c3d98f4714385cae37fc48a62a6252d1db400f7442a6bda9f",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
-      "sha256": "becdf37f26c7f8eb6234d6fb5c6a5688013ad557f4441be842462b77e19144bf",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0f4363579288099aded90b654ba0e2315043318204a21b9ce290e80b6b3d1770",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
-      "sha256": "eb2d511f2cbec201b6abf7715c80773a0672a1b350e95fd90f3b79d841bdc362",
-      "review": "Agent review: person_pattern only builds a text pattern, and the changed erasure, cart and sign-in functions perform database reads and writes covered by the legal_privacy suite"
+      "sha256": "79a050dfef7ed0dd22bf8827827188b7671e14cec6541300814d267fa7756a12",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/b2b/src/store/references.rs": {
       "status": "unproved",
@@ -1938,8 +1938,8 @@
     },
     "components/b2b/src/types/model.rs": {
       "status": "unproved",
-      "sha256": "986ab0f3d72b038a707c362e63cf2e6ceac69f58a791495f5fec5f19f6c33e64",
-      "review": "B2B approvals, quick order and offer contract moved behind the shop cart port"
+      "sha256": "d3b3c61ecf93c938b977a01b10342ff4ffea4796b0012fd7592f03a10aa95696",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/b2b/src/types.rs": {
       "status": "unproved",
@@ -2478,8 +2478,8 @@
     },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
-      "sha256": "8465731c5020c72e6af7e9d7b148831962196e1f1fdcbd77f6c1cb7c86f83490",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e08a64e875d9989ba2ab3122bef213244da84bc03214c0b9259a92e8f4b33e2c",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/domain/review_binding.rs": {
       "status": "reviewed-binding",
@@ -2558,8 +2558,8 @@
     },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
-      "sha256": "f1163a76e386f27c642196694fb569cf1ac5631f9c2f5618b7adaba9e46a58ea",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "a28d785719b31af8d18ccdb455a4101342965ddde80414c9f83f41bb4abafbe6",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
@@ -2573,18 +2573,18 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "f2f1f1b956248e9126e7a2cedf79e2e958d791378e3d98712faeecc85abea124",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "65fe676b69f37a306b0a67386483ce507a6722f053cae8bbcf08f434f83a24e8",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
-      "sha256": "fa32fd4a84b47d9b4e4620142b96fa2dd3de3d7f3d26a244c4864a336ef089a4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "20bbfeb839f9cbaa6977c2ab57d613f3ccda524f5afd7c24d77b195146cede02",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/service/delivery.rs": {
       "status": "reviewed-binding",
-      "sha256": "52a42ef2ff7e7f553d306a48b9040ec5baea6312341f5d275648d1d32618a396",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "ef1f49aede096f56b677991f4e19a63e63d59049fb92cc4fceb4d974d8c6ad56",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/service/language.rs": {
       "status": "unproved",
@@ -2603,8 +2603,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "ed3ed3af1bad6c4304ad9f1eb071ef9bd15921a4f9aaaf22be3d3bc4b8ac7f49",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "2563c7d9e151c9393b073b84b6811a9578cd962d45439bcf2b751fdfb6d292d9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2743,8 +2743,8 @@
     },
     "components/checkout/src/store.rs": {
       "status": "unproved",
-      "sha256": "e19e44eb841fdedfb5d14e883244e3ca3a8af10090be1b16ea0a01943664f1fc",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "1ddd9947ed282862ac89e5aa296c8ccf83769026aebeac736aecf05ac7a36731",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/checkout/src/types/events.rs": {
       "status": "unproved",
@@ -2963,8 +2963,8 @@
     },
     "components/core/src/record_page.rs": {
       "status": "unproved",
-      "sha256": "bb617deb004c1cbfa89e678e5f0e52fea34b51f9cf7a849e8a5a267230a948e9",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "6ea15dbc40835a25e220d045160949c7ffc0421a024a400ee9de6176ff9ce1e2",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
@@ -3128,8 +3128,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "50cc1791c0f1fc6b19086b8c4edbac8b905fe232fc103fa6ae1d3ec776db85dc",
-      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+      "sha256": "179e51ab3122fc5fdaab10aa2c8119680c047d9151cc8ca182e703fdd36c23a9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -3483,8 +3483,8 @@
     },
     "components/identity/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "34c7fa1d7ef5478dd9c38ffbd6b9a4f6898ca26a17e03b69440581eebb6db8d7",
-      "review": "P3 site package, recorded by the implementing agent as its brief requires: page writes by models, agents and integrations put protected sections back (protection.rs, RecordRules::keep_protected); storefront capacity answers only for the named pool; a signed-in customer reads only their own entitlements and usage; sandboxes copy published models and capacity pools. identity/lib.rs only adds person(); the proved merchant_scope_admissible binding is unchanged. No migration. All of this stays outside the Lean proofs."
+      "sha256": "af9139d75f95c3088819908030812e5f8eec519235af4b1bf1a56f2690bd46c9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/identity/src/ports.rs": {
       "status": "unproved",
@@ -3523,8 +3523,8 @@
     },
     "components/identity/src/service.rs": {
       "status": "unproved",
-      "sha256": "91c1dbd142fc3ea16524d20bbd515d61b8696d0708c8de9e28bf8f69d7ebcae5",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "05cb8d8cbefae3f6c795426396599b41102f167226039eb256e8bc3ccfcfaa3e",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
@@ -3588,8 +3588,8 @@
     },
     "components/identity/src/store/members.rs": {
       "status": "unproved",
-      "sha256": "a6dcf14e5e5c6baad0f4a8e7acc26bfb93f90b302fe9ff742784894f263cf6f6",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c574e0614665e316c29b326390a9f6c17692cb7019d2d6ee1cae8c695a46450e",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/identity/src/store/merchant_accounts.rs": {
       "status": "unproved",
@@ -3904,7 +3904,7 @@
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
       "sha256": "a90ca532c27cfba50960cfe6b3026a29e3e8ce43229eca8fbb7e965c2135a767",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -3918,8 +3918,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "b2037777f14b0bf67f28f2a9e6c128e90d00ebc06a00bd8255b2fac5adb3a7e2",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "e83dfa78fa6884af34225d64c6810d103ce5ec0f2f4fd1d3eccb61b032e55036",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -4063,8 +4063,8 @@
     },
     "components/intelligence/src/service/navigation.rs": {
       "status": "unproved",
-      "sha256": "1d43a2d0a81d8139d71e66cb508a98fa8134d882189339af2d6dfe2b2cff3f2a",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "886c5972b82f95103ba07cd5e0f812cd30ca7665277ac7c1eb6a8543a6fe4b2b",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/intelligence/src/service/pdf.rs": {
       "status": "unproved",
@@ -4074,7 +4074,7 @@
     "components/intelligence/src/service/planner.rs": {
       "status": "unproved",
       "sha256": "e69d2294dc4ae043b7709a0322bb8660acdfc6155a40f89d9bc618e16724a017",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/intelligence/src/service/planning_knowledge.rs": {
       "status": "unproved",
@@ -4123,8 +4123,8 @@
     },
     "components/intelligence/src/service/scenarios/business/moves/lookup.rs": {
       "status": "unproved",
-      "sha256": "b715f84bfd7c81b825376755a211ef1248a337ff709f8d3bd0fe610b171ed991",
-      "review": "Agent review: a simulated business looks up in the shop what came of a step whose answer never arrived, repeats an interrupted check of rights, counts a model call before it is made, withdraws only the credentials it issued itself, and its records stay out of sandbox releases. No reviewed formal property of commerce, identity or tenancy changed."
+      "sha256": "f27269b175246f1d74a07d74cfe4d3c1ebded36c83daefbc43aa281df0f58f4b",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/intelligence/src/service/scenarios/business/moves.rs": {
       "status": "unproved",
@@ -4459,7 +4459,7 @@
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
       "sha256": "94bb37a80169520ad41df616dbd5243ef8c0adf009d61ba421d85b5aeefd40e2",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4468,8 +4468,8 @@
     },
     "components/inventory/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "b93537d335f6b71f9bfb17acdc6d5be1f0d0b5d6e393ca67599cfe6fbe500157",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "2400a1e38a48c0efeb4de35a92c73884c810ca4a32253e3032c95dfbfc64b389",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
@@ -4963,8 +4963,8 @@
     },
     "components/orders/src/domain/open_obligations.rs": {
       "status": "unproved",
-      "sha256": "563f506975ef4f365a0ff1abb58e97b4f9fd0dbfbf790dcee31795b474084c19",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "96ad14e10f6af6450c3583acef8ca56b261e65a013931e2901eeb9afa428acb9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/domain/order_fields.rs": {
       "status": "unproved",
@@ -4988,8 +4988,8 @@
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "ca9386645214b561c91df0033bf89be3ca6530bf7ba03b79cc0869b86239bce7",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "b806903e81e226e4ca3a16f5b6fd5265291a24036924921620b76459ddfd7cc9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -5003,8 +5003,8 @@
     },
     "components/orders/src/domain/receipt_text.rs": {
       "status": "unproved",
-      "sha256": "a3a645f0cd0083251406107932a15d66e01c2a319a254063f0cc31573477303f",
-      "review": "F23 typed views: proof bindings unchanged"
+      "sha256": "8c6dc854ac7f493b394064db4066d3564892d3dd547751dad39db3543b6fc8c9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/domain/reconciliation.rs": {
       "status": "unproved",
@@ -5043,8 +5043,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "4a89a71fb79918327df3d0311c94c7f2fab621c0c718552be5f2827ba96a51b9",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "1a2f2c6cc3c986105415b52e1769777085d26fb81086e8446d11910ffc0faf6b",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -5063,8 +5063,8 @@
     },
     "components/orders/src/http/delivery_split.rs": {
       "status": "reviewed-binding",
-      "sha256": "8e6705b2fb9397e07b5224f3b5efd742c1461ee5bd30d99a31296f4b6fc832cc",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "09c40a2b8ce9ac643b956a32d11e77893c2c5f09f084326cdd48ac01280a618a",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/http/downloads.rs": {
       "status": "unproved",
@@ -5073,8 +5073,8 @@
     },
     "components/orders/src/http/transitions.rs": {
       "status": "unproved",
-      "sha256": "6472399a1a6c1a9843c43cd5b0562941a8ba6880d6b245e0e68ad5b4f3e60779",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "9b544a3a90801f279ec18dfbf2c18859eb33693555742b6d92be480eb46f7bd9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/http.rs": {
       "status": "unproved",
@@ -5218,8 +5218,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "219e0bddc9fed87e8d8f63ca685d2e2d770bc12bb0444a8972d9ecd0d5ffd0c6",
-      "review": "PR #566: non-locking agent_runs::get, order_list.rs helper + order_without_email, expand-only orders/0024-orders-state-index, gallery PNG artifact upload, regenerated catalog"
+      "sha256": "b994e67f07e8d41a192c41260ad75b683ffbce6161ee845465929a6b15e7574c",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -5263,8 +5263,8 @@
     },
     "components/orders/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "c0c387dcb87449688e69c18048233bdd58bd2d561e5d3c9f54c4dec24b30b34a",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "5abd061641676819d0c5b8ff3270ed5864c384f07331349cdebcd497bd418454",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/store/redacted_reads.rs": {
       "status": "unproved",
@@ -5318,13 +5318,13 @@
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
-      "sha256": "5123c0b4d99e915855c1e2c50d41052ff24c4f0d89daa6741d351699fe231ab2",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "34ee25dcd197c149fab99088f3f06900baff0ef0eb097752910e5a7bab45eca5",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/types/order_document.rs": {
       "status": "unproved",
-      "sha256": "0e69a869c2006eabf2027e1f9e9e74a8e513450e63bd6546ef1bf692f0b305b1",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "189f5a9cb3e0ba56d5cd23e855a12ad13a9e3cdfc40036860a54b65756a7d247",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/src/types/source_record.rs": {
       "status": "unproved",
@@ -5703,8 +5703,8 @@
     },
     "components/payments/src/store/provider_registry.rs": {
       "status": "unproved",
-      "sha256": "c2859557459826416cb4d05760b28c447e808dd842391416312d714c8ff9c0a9",
-      "review": "Agent review: lines of one article share the reservation of a payment attempt"
+      "sha256": "36973791611cb5891bb2faad509539b26c2decb81722b8daff96d283a1f2bbfc",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/payments/src/store/receipt_claims.rs": {
       "status": "unproved",
@@ -5743,8 +5743,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "19b734b11f13e75f26874abfe0fc15623fdf244f7feb4217cd40eac10e992692",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "36a52216fa5566df98f4037372331833e55c0145110e72ad5d45bdf1db9570a2",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -6068,8 +6068,8 @@
     },
     "components/pricing/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "9ca9a0ed7e8d9b6aeb7bc903f885a16a0c0b3ff9230e4602c8abc4fede3aa6cb",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "189dafd413d814a9a40552363ca25f14a19cd841267c3441ac886fe3b6319cd7",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "components/pricing/src/store/price_jobs.rs": {
       "status": "unproved",
@@ -6078,8 +6078,8 @@
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
-      "sha256": "4adc355b257207b686cec3cfda7b34b9de50713a033af7372a0b317d81c15fa5",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "adb58edcd31cbba00eced554d7c8b63ac9d4fa345665015df198dff534a56636",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
@@ -6258,8 +6258,8 @@
     },
     "components/shop/src/domain/validation.rs": {
       "status": "unproved",
-      "sha256": "5684b64fd0ae7a49e4e3c4c6ee78ea99905a696523f8dae348d61f3aee861d5d",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "01ca57a454708648699149146cf84b353243ae137e8379ff960d93ee3fbce54f",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/shop/src/domain.rs": {
       "status": "unproved",
@@ -6493,8 +6493,8 @@
     },
     "components/shop/src/types/settings.rs": {
       "status": "unproved",
-      "sha256": "6a99d34e36b83e2d070c9049d53452ec9aef9f8d9ce34975e3b24a2fb2d15e06",
-      "review": "Recorded by the implementing agent, without a separate human review: shop settings gain activeBusinessModels (publication check for newly activated models on save and release, no channel override), a new sandbox copies published models with their kernel locks and offers, and the business overview withholds records without orders.read and amounts without payments.read. Proof status is unchanged."
+      "sha256": "d88f640573e7f45c0b7f3cc23e5029c8d15efc45b9251835d6c5e1c4667509df",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/shop/src/types.rs": {
       "status": "unproved",
@@ -6508,8 +6508,8 @@
     },
     "components/studio/src/domain/business_figures.rs": {
       "status": "unproved",
-      "sha256": "956b4dd3cea204445436fb9ca67226f8a766a3416bab993b7510cd7d68467190",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "04e67a50e4e111e739f29ba1bd9065035f610a3a66f32aba6f4f865953023626",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/domain/decisions.rs": {
       "status": "unproved",
@@ -6538,8 +6538,8 @@
     },
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
-      "sha256": "536ec293fef1532778b230fc07cb4960b8459c097a783ccb403d639b5807c472",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "57b5fe891f57af681c7b838284bfac119b2ea748067aa17319821ec2ce158785",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/domain/read_versions.rs": {
       "status": "unproved",
@@ -6588,8 +6588,8 @@
     },
     "components/studio/src/domain.rs": {
       "status": "unproved",
-      "sha256": "56999fd90cd6e28357d26d4e6a08c1b591fb1f827e2bd4252c0d29b6a42d05fd",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "d71ea37a66957b7c540392087bd0c96739c27d0266bf11e9bbfcedb32d0de7ca",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/http/bulk_exports.rs": {
       "status": "unproved",
@@ -6613,8 +6613,8 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "991cba006ab7b2b6aa181daa4d30e6bd2b06c1863dbb56b2ec7fbf5a2d86809d",
-      "review": "Agent review: order transitions moved from the HTTP handler into service/transitions.rs with the same revision, lifecycle and guard rules; captures, refunds, disputes, cancellations, parcels, returns and withdrawals are recorded on the kernel agreement in the same transaction, and completion is refused while an obligation is open. Extracted rules are unchanged."
+      "sha256": "5e70264ef3da4f2549ee236034e74d4ce8cf758a723888d7afd5a5142a11ae20",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
@@ -6653,13 +6653,13 @@
     },
     "components/studio/src/http/workspace.rs": {
       "status": "unproved",
-      "sha256": "c74cf242e042c622a97262a825fbedd10255ab9de2b28fe6c29237260734c880",
-      "review": "Batch D: back office lists, product editor, workflow, workspace and grid plan moved into studio; settings writes into shop behind the settings port; merchant CRM writes into customers"
+      "sha256": "71298c931c6b5a683b4624cdbe80d526547b925bba6c3fce2502299da7c8feb2",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/http.rs": {
       "status": "unproved",
-      "sha256": "947c8a9f8ee442bd454aed0c3b4e8d84b946893c205852cfcec7bff72f32035e",
-      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+      "sha256": "b7ff8392b6122717c0c0ba5c0ac4a90ddce0ad4f5e5a2ec410fd5347366b3213",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/lib.rs": {
       "status": "unproved",
@@ -6669,7 +6669,7 @@
     "components/studio/src/ports.rs": {
       "status": "unproved",
       "sha256": "7385c1f008068f827e4ef180e30f659cb2a22d2229209b009fb0b46741e97c45",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them.; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6763,8 +6763,8 @@
     },
     "components/studio/src/service/proposal_admission.rs": {
       "status": "unproved",
-      "sha256": "0ab5a28bb7d6bf5bcb8b2258b1e767aac283fc750b15b05189ec8d6c2a2155dc",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "72b3e34c63c703f1f8fded1ecd3444d9307ec8d25d7dc432aefdf142535ffb39",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/service/proposal_apply.rs": {
       "status": "unproved",
@@ -6838,8 +6838,8 @@
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
-      "sha256": "86d175c6184e376a2f00a93098b4f168453f541066911353bb4dac9d256b6875",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "1dde8ebfc7cf48b8961b41e1475a3100a6bdd71bd20a3c49141a29cc14e97d42",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/store/app_previews.rs": {
       "status": "unproved",
@@ -6984,7 +6984,7 @@
     "components/studio/src/store.rs": {
       "status": "unproved",
       "sha256": "733cc4647d8f3b7fcfa6592c0f22a77abe4db6e1cab1df7786dfd87518bc1880",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -7138,8 +7138,8 @@
     },
     "crates/cognition/src/inference.rs": {
       "status": "unproved",
-      "sha256": "2571e997969095337b0f2a9b317da55726a30c1731b86e7a220aa5bf84baec00",
-      "review": "Agent review: verdicts on merchant needs, development runs, failed build records and taking a released build back are orchestration around existing rules; none of them claims a proof"
+      "sha256": "7b9a4fbf5673d64024ebf394f292f56c1702479c4864bdc355d84cf02937773d",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/cognition/src/lib.rs": {
       "status": "unproved",
@@ -7414,7 +7414,7 @@
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
       "sha256": "b2f429c8fdf26453033899440578a9bebd198bc92b6c28d89dca01ee9142faf8",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7433,8 +7433,8 @@
     },
     "crates/kernel/src/principal.rs": {
       "status": "reviewed-binding",
-      "sha256": "6d90da4ae3efa0b15d56d89b16befcb85f751582c1a95531170223149a18e523",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "b37360a75f050dc49091c2a5245c104eb00002b911ef764a97a39cf588241c8d",
+      "review": "Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "crates/kernel/src/references.rs": {
       "status": "unproved",
@@ -7443,8 +7443,8 @@
     },
     "crates/kernel/src/replay.rs": {
       "status": "unproved",
-      "sha256": "2c3a947b8cece34017ef57bebf5300be8beb19b5ec5fb9e6f5f9b4dfeef30c5a",
-      "review": "Agent review of mandates, approvals and amendments: store/authority.rs locks a mandate with its origins, decides budget and approval through the two extracted rules and writes the reservation in the transaction of the action; eis/authority.rs, bound_amount.rs and store/amendments.rs name subject, amount and unit of each action; the SQL, the lock order and the HTTP adapters stay unproved and are covered by the PostgreSQL suites"
+      "sha256": "cd7ab4aa52bc5373ab8c0fb836a497d0e0c80e609f49dced1fcd20c1a3810868",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/server.rs": {
       "status": "unproved",
@@ -7468,8 +7468,8 @@
     },
     "crates/kernel/src/store/authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "a90b4d5fb49c657c4a67333e56a2122d00a7e2c03bd30f2ccb3cc0730bffd40c",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "35d968d808f904a2a2e249137a5cc19d85d45f6200abc4311247be9976399fee",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/store/deadlines.rs": {
       "status": "unproved",
@@ -7478,8 +7478,8 @@
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "45a58180ffb4c055292e46dd325ab2728ba016671aa7c3ac795772ce5af11bf1",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "0f0dbf544eb8cbcf3e6d54a0a95a54e0a55f52fecf262e35a101c84c97aff368",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/store/ledger_posting.rs": {
       "status": "unproved",
@@ -7488,8 +7488,8 @@
     },
     "crates/kernel/src/store/metering.rs": {
       "status": "unproved",
-      "sha256": "43cc7411e42ab1f8df0a265b586efcf356b5fbed31a1df70b025134bac8cca1e",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "104e8cd6551f371af76b6907addab48dfe8d0fa42c899e4c40f062818d6cdb40",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/store/offers.rs": {
       "status": "unproved",
@@ -7498,8 +7498,8 @@
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
-      "sha256": "64e8e15bfb6140ce7c689664e66ed44834c827eb8349f58be0fff3655d29d0cb",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "cdf9011c0d6cbbe970a491ef649a62456931129aea2e5a4ddf9c4cde97ecadc3",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/store/party_names.rs": {
       "status": "unproved",
@@ -7513,8 +7513,8 @@
     },
     "crates/kernel/src/store/replay.rs": {
       "status": "unproved",
-      "sha256": "a810f9f006f6f4dcbb7c92eec21c4c8bb1264c83c0ce7661531bdc3362e02c12",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "d36f9ff776bab4b19d4a23aa44d09f0eca2cbf54bfd89c5a1347603ebf5a4541",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/store/stock.rs": {
       "status": "unproved",
@@ -7529,12 +7529,12 @@
     "crates/kernel/src/store.rs": {
       "status": "unproved",
       "sha256": "7631be5aa6104b42c93586f563ede4a030c0d807d81fc30088090d27673377b7",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
-      "sha256": "898dfd8dde492938c26444a464a2081dd5502282ce4e441e74e27fc397296d62",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "ccc25650443f99caea4002d137290ce5fb738eca4f8a3f5be1bac312fb6f29f5",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/src/terms_tests.rs": {
       "status": "unproved",
@@ -7608,13 +7608,13 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "3acc93725259b890cd266b2da765f9a5b0fb5022be3802c462edbae3c1fd67e2",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
+      "sha256": "b9547d068072837dbc19816e51e389a8374fdf27d89ac85e9aee36d3234ca207",
+      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged.; Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
-      "sha256": "c7e6ab43cdd997801b308c788cb4ae31e39b6fcc968dc30e9f6c65fa50e9c995",
-      "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, a payload states all money it names as amountMinor, a customer sees only their own open requests, and an attestation key belongs to one principal; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
+      "sha256": "ce17615dba963cdb0dcd12b6f4f8e5b247cd6a615db2ae15ec09b80936ac763e",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/kernel/tests/pg_deadlines.rs": {
       "status": "unproved",
@@ -7633,8 +7633,8 @@
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "dcee125d43a9d0ea57dc518d5c2ee97ea9b14a7a4c6303c93f747d36f75abec1",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "248c5143bd37b756192f547e699f8d12fd2169d4d7a952f6b7cb89951d69cba0",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "crates/load/src/clients.rs": {
       "status": "unproved",
@@ -8368,13 +8368,13 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "3c55dd876a1adf4cd5a9ca0271570b73a9e354f9ae15c401ba3c43094019dccb",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "7a1163b0885d9b8a03c48918f9740c54a3a27d4b207400f314921f106511cdc8",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
-      "sha256": "d79fcb6a1c53aafdd02b973fa32abc61bf83690853da87dd2db4597a8b5188e1",
-      "review": "Agent review: shared three-way merge of documents, proposals bound to the version they started from, and one lock order for installer, deliveries and releases. The change in the reviewed binding components/core/src/lib.rs only declares the document_merge module; no bound rule or its input mapping changed"
+      "sha256": "c5fc386d98e8fdd324eb760fd5721130fecd1b611328291d3e8c3d8545ed1c09",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
@@ -9679,7 +9679,7 @@
     "src/agent_host.rs": {
       "status": "unproved",
       "sha256": "e87ac5ff4ee69406f60587f971fa414b6f67fa8839a5c8e87fe1e0517d77b48b",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -9989,7 +9989,7 @@
     "src/apps/routes.rs": {
       "status": "unproved",
       "sha256": "9dfb578566d41f49e88f422812b1daeff5e2b648794644293c12c94e5ffdc7df",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -10373,8 +10373,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "a868da3e1142607d148b954f242fa6b078ef5049c4c618c47c47c26352f001c3",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "da3187245c67869008085d44590748acfd2e9478997eda7be6dad725569d02d0",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -10383,8 +10383,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "5c6253b4350cbad8c5b60bb61e8ecf18440146ec0df78cf85639e006f86fffb8",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "d454c7122081f3db63f2bc13e8a4e0b32d073cce1a108b26b9f970c848b7b404",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -11239,7 +11239,7 @@
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "fe4a4fdcc3fba9ef73a72a07a3cc28aa0e69e8940265086a59c6e90152e27943",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11268,28 +11268,28 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "78fe94a086ed3863a7ef39dc50722ecce16bde620af670d311effacc2c4c78b5",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "49a78fb96a89bd377d58b1b5d92993f89099438f026f912e888e673339b7f47a",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
-      "sha256": "28e0448c25a83323d75a7a3b2dbed2e3441d1f47ae009f96d009c46266e709be",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "6d1ebaf0c3535ece51230a7f949e02976aad83cc599d2c5dd2c2c2670778cb7d",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/holds.rs": {
       "status": "unproved",
-      "sha256": "2cbe6a415b05a4d4a152af7b4654382f6d2cce42a995876baee6c73925624782",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "c38bafef772bac7a8718978808d2c35c534bba012af3e0faeb4cc2d6977d2acb",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
       "sha256": "ffa9c80b2dcb610d7a02663322c81d3db4f90d39ba09422a28a90f5916333e4d",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
-      "sha256": "afeb02f5224ee20962f4ea9d9a939542c0e4697677ffff8e3e7aca24852edafd",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "dd91aed87a12e988aecd61d8611e2a744c6a88876da9bea0b72140fff9ac0997",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
@@ -11298,8 +11298,8 @@
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
-      "sha256": "24a8edff61df2593188457a34e6f25527d4bbbf4ae1af367fec01ed489c6ac80",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "b95e8fd3b345edfa79fd8b997959702caecf070762fe38218f60d84f256d0ca5",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce/partner_accounts.rs": {
       "status": "unproved",
@@ -11369,7 +11369,7 @@
     "src/modular_commerce.rs": {
       "status": "unproved",
       "sha256": "36b5616325a5c99be04fbfe52745bc380fe88e7bd029bbf7b56bd7d6b58a9b09",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -11888,13 +11888,13 @@
     },
     "src/ports/orders_kernel/price.rs": {
       "status": "unproved",
-      "sha256": "a77cfcb30ea56391d0ed0d7fdf9942edcc6b35a4ad5dae593bce05a5fb8a8946",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "d78c22ed476b0efe8c8a27cd8b2ad46f17bdff134df23f5d343adc217612e12c",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/ports/orders_kernel/price_tests.rs": {
       "status": "unproved",
-      "sha256": "6ebc822922161eeac34ebbaa51d56369f78fc2039bb1aa27f5b04ddb64bf5407",
-      "review": "V5 agreed terms (2026-12-22): agent review of terms fixed at commit, period close by agreement and period, price rules by shop, name, version and digest, and checkout time and tax; proved kernel rules unchanged, new sources stay unproved"
+      "sha256": "be436eb8979c8fcd21fd9875cdd1d01442cb3304bd9d2049b184950d453a7e60",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
@@ -11913,8 +11913,8 @@
     },
     "src/ports/procurement.rs": {
       "status": "unproved",
-      "sha256": "c22f11938b9dd948cdbd57286fafe1c15e4b2be8c15176d2a3ac86e3d3b09d71",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "52ea8168e4eae9be9d4e71f6fa1742a2a69258a0d5b4e234322f4510ed7ef879",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/ports/purchase_payments.rs": {
       "status": "unproved",
@@ -12168,8 +12168,8 @@
     },
     "src/studio/personal.rs": {
       "status": "unproved",
-      "sha256": "893d91757d801433c976ba8df1ba19ce65170cfa1de0d49995e9166cddb45116",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "b289481132e300dfa6d97baecabf447006dddd0e26ef4be1a5737583600b320d",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "src/studio/reports/config.rs": {
       "status": "unproved",
@@ -12275,6 +12275,96 @@
       "status": "unproved",
       "sha256": "36f5742715338b2ce22376284500a732b861df2c41b9c87ba8050521393188be",
       "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+    },
+    "components/apps/src/domain/extension_fields.rs": {
+      "status": "unproved",
+      "sha256": "d41a949b2fd5c704376a8908ef1835f961784133899c2892e8711d56fd104b42",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/checkout/src/store/payment_terms.rs": {
+      "status": "unproved",
+      "sha256": "f5b846ac038be750780c9a66679a44ac05b1b2b5aff4d4bdb1299e86f12ce558",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/core/src/store/planning.rs": {
+      "status": "unproved",
+      "sha256": "13cecfc421d670ba1654a38f0927555c0ef7e9949112c633924928aee7fbab78",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/identity/src/service/people.rs": {
+      "status": "unproved",
+      "sha256": "b1e9276fa670f348b481aedc1a4c1f78a4c2f05ec8cad178d5a4cd62f03d49c9",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/orders/src/domain/receipt_terms.rs": {
+      "status": "unproved",
+      "sha256": "2e6e04a154e65fd5e2da3021105b7326899b058f084dbe85a45fbb52c63b7a19",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/domain/described_view.rs": {
+      "status": "unproved",
+      "sha256": "742d31ebdea0709bc3506023a0e4267710755bfc3513693d21686e7368b3af09",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/domain/saved_view.rs": {
+      "status": "unproved",
+      "sha256": "6a3953ae321ce31aec1d234a2de51eb98cd05cc5eead819f278349677bce8990",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/domain/saved_view_tests.rs": {
+      "status": "unproved",
+      "sha256": "a82c98bc5c6baf72605d78e1414d7a25892e370599d9d5982563fd979dbce5a2",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/domain/view_sources.rs": {
+      "status": "unproved",
+      "sha256": "d3d40f9239a6d410e757c1a6f92c9adb51b6fbddb6afe70fcfbe8d7db37e816f",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/http/saved_views.rs": {
+      "status": "unproved",
+      "sha256": "6bbee047875f1b8d294bcee29f33a6ae541202664ee060f75f56252a2c81571c",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/service/saved_views.rs": {
+      "status": "unproved",
+      "sha256": "f2e1f8d3118c75c17302ff5a9d50066c5b06c1bc4262ccaa1ea2b590f755481a",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/service/saved_views_tests.rs": {
+      "status": "unproved",
+      "sha256": "4e581c031ff7baeeb6f85413c0c22859e4b621de531c1fbb995dd4ca1c278f5d",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/src/store/saved_views.rs": {
+      "status": "unproved",
+      "sha256": "ca2439dbd6ce369983abcaab5078997b61f0549fe9b75158161ead566d309d51",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "crates/kernel/src/store/mandates.rs": {
+      "status": "unproved",
+      "sha256": "98bc66e7020af94dfbb274a354a39a5267669f89ee4d3f40865280547268e576",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "src/modular_commerce/due_days.rs": {
+      "status": "unproved",
+      "sha256": "83ba028aca9eb5892a68d2fa23ecef3a23aec379a71f01c16339a9e74f8f2556",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "src/modular_commerce/mandates.rs": {
+      "status": "unproved",
+      "sha256": "187676ecca7723c25831d4b3337f9e2a5209dda1faa5e62b3e748ba01a7217fd",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "src/modular_commerce/view_sources.rs": {
+      "status": "unproved",
+      "sha256": "0705fc4890cd2bd86d09ee9b6eebd641b4d27cfae62d851aacfb22f75e3ba23a",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "src/modular_commerce/view_sources_tests.rs": {
+      "status": "unproved",
+      "sha256": "9e86ed355ca442f6dd162388aab3806952838d470634e5581af3e399173aa1ae",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     }
   },
   "inputs": {
@@ -12284,7 +12374,7 @@
     },
     "Cargo.lock": {
       "sha256": "1b2cb0c30c61a80eb7cfc4f4492efe8a9832094b26e473facffc0394082f81e0",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "Cargo.toml": {
       "sha256": "118877b44fd8bb157c7a43587e92f065575ad87f91da23914540ba311e945258",
@@ -12660,7 +12750,7 @@
     },
     "components.json": {
       "sha256": "af83295f4bff2e02f57516e7654ebe7829b180fc770bd8abecd65135f97527ef",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -12864,7 +12954,7 @@
     },
     "crates/modules/src/pricing.sha256": {
       "sha256": "bd9cf40571537e3aa928c0f6a14b024b3cb2ffd2c1b07a0a663d121154575c6b",
-      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate"
+      "review": "Agent review: the merged offer pages read prices, windows, rights and usage and add no admission predicate; Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12928,7 +13018,7 @@
     },
     "fixtures/app-capabilities.json": {
       "sha256": "b016dd72d2c0dbbf1db0f0ececcd068738a54db5922512f2bfef2c0229608818",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13015,8 +13105,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "f26c0b10286e37b9a6b384a2103b1681de21f326398a6120cd74503a4bf3714a",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "d7cf8e930c004e1c6029b176db5523a5e82f81f46ded5b97e8b8379bb7560834",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13100,11 +13190,31 @@
     },
     "src/project/catalog.json": {
       "sha256": "e63651919b0a5f1f66c22f5c0f380f29e606a35fa341563b7fefb85df46261b8",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions; Agent review: only the layout of a refusal and a test type changed; the reviewed callers stay the same"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
+    },
+    "components/core/migrations/0036-agreement-names-and-terms-history.sql": {
+      "sha256": "bcee2b8b2ea02b433ebeca819805b813b63f2f02db9263284735683945e1f09a",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/inventory/migrations/0036-open-windows.sql": {
+      "sha256": "67ac98704c7eaf9e178f21dbfe81bba141dd8a8719a163f2839cbdc9388cc6dc",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/orders/migrations/0036-rental-risk.sql": {
+      "sha256": "ae0ede9fd727e6bd4856f282fe9125d4dd95b71e5871803f90d29c55c2d153f0",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/pricing/migrations/0036-usage-periods.sql": {
+      "sha256": "3e94570c1b5707523e7a2bc0d7a3ecebfec3d6aacdc395079d51b76ba97dbe67",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+    },
+    "components/studio/migrations/0036-saved-views.sql": {
+      "sha256": "8b11d63a92523670d61932c5ecd1b28855461bb6371868ae8759339b23be81bd",
+      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     }
   }
 }

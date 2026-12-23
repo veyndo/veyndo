@@ -527,6 +527,7 @@ a.vy-button {
 .vy-stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .vy-stack[data-direction="row"] {
   flex-direction: row;

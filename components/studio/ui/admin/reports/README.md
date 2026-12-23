@@ -13,7 +13,9 @@ owns periods, numeric money aggregation, attribution and consent eligibility.
 
 `BusinessFigures.tsx` puts the figures of the active business models above the
 reports. `GET /api/merchant/reports/business` counts them and leaves out what the
-member may not see; each figure opens the list it was counted from.
+member may not see; each figure opens the list it was counted from. `OpenUnits.tsx`
+reads every unit of the open metered periods page by page when there are more than
+the figure names.
 
 ## Studio registration
 

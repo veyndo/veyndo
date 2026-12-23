@@ -1,5 +1,6 @@
 //! Native admission of model proposals and list views; every initial or repaired proposal traverses the same read-only checks and receives trusted aggregate and content clocks.
 use super::proposal_merge::DEFINITION;
+use super::saved_views;
 use super::work_plan::bind;
 use crate::domain::grid_criteria::validate as validate_criteria;
 use crate::domain::proposal::{Proposal, View, validate_proposal};
@@ -101,7 +102,7 @@ pub async fn admit<H: WorkHost>(
     let (commerce_settings, _) = config(a, t).await?;
     let mut p: Proposal = serde_json::from_value(candidate.clone())
         .map_err(|e| bad(format!("Invalid model proposal: {e}")))?;
-    if (p.view.is_some() || p.navigation.is_some())
+    if (p.view.is_some() || p.navigation.is_some() || p.saved_view.is_some())
         && (!p.operations.is_empty()
             || !p.changes.is_empty()
             || p.app_action.is_some()
@@ -109,6 +110,11 @@ pub async fn admit<H: WorkHost>(
             || p.translation.is_some())
     {
         return Err(bad("Review list views separately from mutations"));
+    }
+    if let Some(described) = &p.saved_view {
+        saved_views::admit(a, t, authority, described).await?;
+        // The list to keep is what the person asked for; a passing view of the same records would only repeat it.
+        p.view = None;
     }
     validate_view(p.navigation.as_ref(), p.view.as_ref())?;
     if let Some(target) = &p.navigation {

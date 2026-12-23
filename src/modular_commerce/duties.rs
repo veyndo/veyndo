@@ -54,6 +54,7 @@ struct Duty {
     creditor: String,
     /// The open obligations that come first.
     waits_for: Vec<String>,
+    /// When an open step is due: by its record, such as the end of a rental, else by the date the agreement states.
     due_at: Option<i64>,
     /// When the shop marked the step overdue. It stays after the step is done.
     overdue_at: Option<i64>,

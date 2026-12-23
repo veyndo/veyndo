@@ -4862,6 +4862,11 @@ pub struct CommerceRecordsListInput {
     /// The nextCursor of the page before.
     #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
     pub after: Option<String>,
+    #[serde(rename = "direction", default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+    /// Only rentals and reservations whose agreed end is on this day, in the time zone zone.
+    #[serde(rename = "due", default, skip_serializing_if = "Option::is_none")]
+    pub due: Option<String>,
     /// Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970.
     #[serde(
         rename = "endsBefore",
@@ -4869,6 +4874,9 @@ pub struct CommerceRecordsListInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub ends_before: Option<i64>,
+    /// Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970.
+    #[serde(rename = "endsFrom", default, skip_serializing_if = "Option::is_none")]
+    pub ends_from: Option<i64>,
     #[serde(rename = "kind")]
     pub kind: String,
     #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
@@ -4881,9 +4889,17 @@ pub struct CommerceRecordsListInput {
     pub order: Option<String>,
     #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
+    /// Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas.
+    #[serde(rename = "risk", default, skip_serializing_if = "Option::is_none")]
+    pub risk: Option<String>,
+    #[serde(rename = "sort", default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
     /// One state or several, separated by commas.
     #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
+    /// The IANA time zone of due; UTC without one.
+    #[serde(rename = "zone", default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
 }
 
 /// Part of the `commerce.records.list` contract.
@@ -12901,6 +12917,261 @@ impl Tool for StudioWorkspaceSaveInput {
     type Output = StudioWorkspaceSaveOutput;
 }
 
+/// Input of `studio.workspace.views`: List the saved views of the person and those shared with their role
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewsInput {}
+
+/// Part of the `studio.workspace.views` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewsOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewsInput {
+    const NAME: &'static str = "studio.workspace.views";
+    type Output = StudioWorkspaceViewsOutput;
+}
+
+/// Input of `studio.workspace.view.sources`: Read the lists, filters, columns, orders and steps the person can put into a saved view
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSourcesInput {}
+
+/// Part of the `studio.workspace.view.sources` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSourcesOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewSourcesInput {
+    const NAME: &'static str = "studio.workspace.view.sources";
+    type Output = StudioWorkspaceViewSourcesOutput;
+}
+
+/// Input of `studio.workspace.view.read`: Open a saved view: its records with the steps the person may take, and every part that is lost with its reason
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewReadInput {
+    /// The nextCursor of the page before.
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// The IANA time zone whose days the view counts; UTC without one.
+    #[serde(rename = "zone", default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+}
+
+/// Part of the `studio.workspace.view.read` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewReadOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewReadInput {
+    const NAME: &'static str = "studio.workspace.view.read";
+    type Output = StudioWorkspaceViewReadOutput;
+}
+
+/// Part of the `studio.workspace.view.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewPreviewInputDefinitionOrder {
+    #[serde(rename = "by")]
+    pub by: String,
+    #[serde(rename = "direction", default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+}
+
+/// Part of the `studio.workspace.view.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewPreviewInputDefinition {
+    #[serde(rename = "actions", default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<Vec<String>>,
+    #[serde(rename = "columns")]
+    pub columns: Vec<String>,
+    #[serde(rename = "filter", default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<Value>,
+    #[serde(rename = "order", default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<StudioWorkspaceViewPreviewInputDefinitionOrder>,
+    #[serde(rename = "source")]
+    pub source: String,
+}
+
+/// Input of `studio.workspace.view.preview`: Read what a view definition would show, without saving it
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewPreviewInput {
+    /// The nextCursor of the page before.
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    #[serde(rename = "definition")]
+    pub definition: StudioWorkspaceViewPreviewInputDefinition,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// The IANA time zone whose days the view counts; UTC without one.
+    #[serde(rename = "zone", default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+}
+
+/// Part of the `studio.workspace.view.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewPreviewOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewPreviewInput {
+    const NAME: &'static str = "studio.workspace.view.preview";
+    type Output = StudioWorkspaceViewPreviewOutput;
+}
+
+/// Part of the `studio.workspace.view.save` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSaveInputDefinitionOrder {
+    #[serde(rename = "by")]
+    pub by: String,
+    #[serde(rename = "direction", default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+}
+
+/// Part of the `studio.workspace.view.save` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSaveInputDefinition {
+    #[serde(rename = "actions", default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<Vec<String>>,
+    #[serde(rename = "columns")]
+    pub columns: Vec<String>,
+    #[serde(rename = "filter", default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<Value>,
+    #[serde(rename = "order", default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<StudioWorkspaceViewSaveInputDefinitionOrder>,
+    #[serde(rename = "source")]
+    pub source: String,
+}
+
+/// Input of `studio.workspace.view.save`: Save a view of a list for the person, or share it with a role
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSaveInput {
+    #[serde(rename = "definition")]
+    pub definition: StudioWorkspaceViewSaveInputDefinition,
+    #[serde(rename = "id")]
+    pub id: String,
+    /// 0 for a new view, otherwise the revision it was read at.
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    /// The role that sees the view too; needs team.manage.
+    #[serde(
+        rename = "sharedRole",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shared_role: Option<String>,
+    /// The title in one or more content languages of the shop.
+    #[serde(rename = "titles")]
+    pub titles: BTreeMap<String, String>,
+}
+
+/// Part of the `studio.workspace.view.save` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewSaveOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewSaveInput {
+    const NAME: &'static str = "studio.workspace.view.save";
+    type Output = StudioWorkspaceViewSaveOutput;
+}
+
+/// Input of `studio.workspace.view.delete`: Remove a saved view
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewDeleteInput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+/// Part of the `studio.workspace.view.delete` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StudioWorkspaceViewDeleteOutput {
+    #[serde(rename = "document", default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for StudioWorkspaceViewDeleteInput {
+    const NAME: &'static str = "studio.workspace.view.delete";
+    type Output = StudioWorkspaceViewDeleteOutput;
+}
+
 /// Part of the `merchant.import.inspect` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantImportInspectInputOptions {
@@ -14847,6 +15118,12 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("studio.workspace.work.read", "studio", true),
     ("studio.workspace.read", "studio", false),
     ("studio.workspace.save", "studio", false),
+    ("studio.workspace.views", "studio", false),
+    ("studio.workspace.view.sources", "studio", false),
+    ("studio.workspace.view.read", "studio", false),
+    ("studio.workspace.view.preview", "studio", false),
+    ("studio.workspace.view.save", "studio", false),
+    ("studio.workspace.view.delete", "studio", false),
     ("merchant.import.inspect", "studio", true),
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),

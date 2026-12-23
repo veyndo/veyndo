@@ -108,9 +108,15 @@ pub(super) async fn reserve_http(
     Ok(Json(reserve(&a, &t, req).await?))
 }
 
-/// Free a window for the merchant.
+/// Free a window nobody ordered. One an order holds ends with the order's own steps: the return of the rented thing or
+/// the cancellation. Released on its own it would be booked twice.
 pub(super) async fn release(a: &App, t: &str, req: ReleaseReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    if let Some(order) = windows::holder(&mut tx, t, &req.id).await? {
+        return Err(conflict(&format!(
+            "Order {order} holds this window; it ends when the rental is returned or the order is cancelled"
+        )));
+    }
     let kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, &req.id)
         .await
         .map_err(map_kernel_err)?

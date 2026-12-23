@@ -98,10 +98,10 @@ export const recordErrors: Record<string, readonly string[]> = {
     "Le remboursement dépasse le montant restant.",
     "El reembolso supera el importe restante.",
   ],
-  "Meter period is closed or source and unit differ": [
-    "This period is already billed, or the reading uses another unit or meter.",
-    "Dieser Zeitraum ist bereits abgerechnet, oder der Messwert nutzt eine andere Einheit oder einen anderen Zähler.",
-    "Cette période est déjà facturée, ou le relevé utilise une autre unité ou un autre compteur.",
-    "Este periodo ya está facturado, o la lectura usa otra unidad u otro contador.",
+  "This period is closed and billed; it takes no more readings": [
+    "This period is already billed, so it takes no more readings.",
+    "Dieser Zeitraum ist bereits abgerechnet und nimmt keine Messwerte mehr auf.",
+    "Cette période est déjà facturée et n’accepte plus de relevés.",
+    "Este periodo ya está facturado y no admite más lecturas.",
   ],
 };

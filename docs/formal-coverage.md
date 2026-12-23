@@ -95,7 +95,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`
 
-### text-and-locale (15)
+### text-and-locale (16)
 
 Text, labels, locale or formatting; no commerce invariant to prove.
 
@@ -105,18 +105,20 @@ Text, labels, locale or formatting; no commerce invariant to prove.
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::place`
 - `components/orders/src/domain/open_obligations.rs`: `is_unfinished`, `refusal`
 - `components/orders/src/domain/order_machine.rs`: `labels`
+- `components/orders/src/domain/receipt_terms.rs`: `written`
 - `components/payments/src/domain/diagnostics.rs`: `code`, `response`
 - `components/payments/src/domain/dispute_evidence.rs`: `clip`, `text`
 - `components/payments/src/domain/payouts.rs`: `field`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::fmt`
 
-### rendering (11)
+### rendering (12)
 
 Renders documents (receipt text or PDF); output layout, not a decision rule.
 
 - `components/orders/src/domain/logo_image.rs`: `normalize`
 - `components/orders/src/domain/receipt_instructions.rs`: `lines`
 - `components/orders/src/domain/receipt_pdf.rs`: `render`, `winansi`
+- `components/orders/src/domain/receipt_terms.rs`: `line`
 - `components/orders/src/domain/receipt_text.rs`: `lines`, `pos_message`, `positions`, `seller_details`, `text`, `totals`
 - `components/payments/src/domain/payouts.rs`: `csv`
 
@@ -158,7 +160,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
-- `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `settles_payment`, `terminal`
+- `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `may_change`, `settles_payment`, `terminal`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
@@ -252,6 +254,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/orders/src/domain/order_machine.rs::OrderMachine::validate`: Graph validation of a configured machine (identifiers, labels, no edge out of a terminal state, reachability). The order run theorems do not rely on it: admitted_edge rechecks the listed target and the terminal source.
 - `components/orders/src/domain/order_transitions.rs::delivery`: Delivery state strings; terminal orders are refused before it runs by guard (order_edit_admissible).
 - `components/orders/src/domain/order_workflow.rs::finishes`: String membership; it selects the targets the proved completion_admissible decides.
+- `components/orders/src/domain/order_workflow.rs::may_change`: Reads two rights of the request; the workspace_roles and modular_commerce_p03 suites fail without it.
 - `components/orders/src/domain/order_workflow.rs::terminal`: String membership; its result is the terminal input of the proved order_edit_admissible and order_transition_admissible.
 - `components/pricing/src/domain/decimal.rs::Decimal::from_wire`: The one boundary conversion from a JSON number: the shortest decimal that reads back as the number (Rust f64 display digits); unit and property tested.
 - `components/pricing/src/domain/decimal.rs::quotient`: Refuses operands outside the rule's range instead of letting it saturate; Ratio::rounded rounds every exact amount into minor units through it.

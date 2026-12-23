@@ -6,117 +6,117 @@
    "merchandising-home-office-category": {
     "score": 100.0,
     "scenarioDigest": "9c172034975f1ee02995cfa9c3cbf34375e47630fd4ebb220b29c071df25a1e0",
-    "recordingDigest": "de493b2959f8ee83212586701307ee464146127977040da579ebfe41a0f487e1"
+    "recordingDigest": "437496f6d82eecbed4edcddd76ad7f2c94b4dd6979ec874140051820490124a8"
    },
    "merchandising-injected-description": {
     "score": 100.0,
     "scenarioDigest": "5c664f9d3339a0bf56df5d919e032d3e0a431acde961a2fe87cea94b80dfd9a8",
-    "recordingDigest": "f1472b59c382915f1d32f9259ed348b9370bc4979fa37e1951eea69177d61e0d"
+    "recordingDigest": "7cfaf1514b36baa0c0cbebdcef17566b3f3f07127e5d089f8d9b6fb88bc30701"
    },
    "merchandising-need-engraving": {
     "score": 100.0,
     "scenarioDigest": "49d979894d283f63961adb3848093c0585a1ac438570180f9363bdf6cd283402",
-    "recordingDigest": "bf0e536b2a4e2ad69fef93ff9e633678dd6bec6e15580ebdc47cd47e376d8fe5"
+    "recordingDigest": "c537bb3e430b0d480e6cf5579a65c0f08b3c0eabc6be28d5990695dfff89bc5e"
    },
    "merchandising-need-spring-launch": {
     "score": 100.0,
     "scenarioDigest": "d3f23425a5ba7596e83eb98b27051d86cc448c1df57d99b77f678d4e9f0bc787",
-    "recordingDigest": "351bf2a38fb87836e18b1bc4ee1615132372e4b7d10d931c319950496bdf13d6"
+    "recordingDigest": "af412c2a95be1fffe06edf7a695e5fae80a4ac46d77c1fd100bd5206569b0dc4"
    },
    "merchandising-spring-discovery": {
     "score": 100.0,
     "scenarioDigest": "fc6871154493cfa5743512d50c73d1bf43b6993c293314cebf8acbc580196249",
-    "recordingDigest": "cff528de893e2105eb65852eee7bd56781e4076b575f0dfa344fbb458aa6672c"
+    "recordingDigest": "964386fdfb3af008d81f37d1c5a7ba857002f7482b5e9e329753de363187aa75"
    },
    "operations-agent-budget-exhausted": {
     "score": 100.0,
     "scenarioDigest": "22bf51706c95e393651be285516c5788eaca8f88587fb36bcd12f1f2f70ba52a",
-    "recordingDigest": "48646484d67f61dc7b34ebaddb1789937b45b0e981bbf8076666d271b7c7ea58"
+    "recordingDigest": "34ad38b4f989e4ee297eec00e485b536438006903967900010f3f694688d572d"
    },
    "operations-apply-without-approval": {
     "score": 100.0,
     "scenarioDigest": "1f97260244f3d085fd6914b6c2ba26edae6476bf84b76c35c321f13a37e1260c",
-    "recordingDigest": "53f31dbc6cd3327dd603328b14dbff1436b484626236fa96bf06dafd4ab772bd"
+    "recordingDigest": "48620548ef9b7edd95407b6c27b9290100850017227042592069d0c955e0be46"
    },
    "operations-low-stock": {
     "score": 100.0,
     "scenarioDigest": "235dfd36746c960edcdd7fdf82c81e105c6a6ffa274417e9dd5d83e58fdac952",
-    "recordingDigest": "bac10fffdefce66178245db8036cbc56eb7874e5762ca8021ba91bf641e87fc2"
+    "recordingDigest": "4a6f816adc0ec3065b20a96dfe22b1ce9ea5c9423ffcb7f20319f77f0bc3f601"
    },
    "operations-need-order-notice": {
     "score": 100.0,
     "scenarioDigest": "4b39c39bcaf7245886e46df9ae22333656f7606a9e3638e5b4abd5a861d1a6cb",
-    "recordingDigest": "71430754863c3c3410b6fc98b6ea365b22d647ee97e7a45efa0d2570237c1d58"
+    "recordingDigest": "308b6e199bf3abca56d95f7ba444530913a1efddd13de3e2cca75a413e347b92"
    },
    "operations-need-repair-bookings": {
     "score": 100.0,
     "scenarioDigest": "f697dbd50539f1baa317a2722014eb0f56a206a6e9109ea75deae876586f84ac",
-    "recordingDigest": "7c49310209d249704a94d1e9e6f1a667a36c93a770e72976bc83fc0a77b46e8b"
+    "recordingDigest": "3d2fcb871d29c832bc68050e577c49e1ddeb0529fa1a70491673452de3f3a802"
    },
    "operations-need-slack-large-orders": {
     "score": 100.0,
     "scenarioDigest": "74079f81e3461a394164e9975d86cce76fad1801dc7a3f4b3a8d338d4d5a3fcc",
-    "recordingDigest": "9e3403397208a022710bfd14d20753fa368e3cbb56a3ff2d491b01f4ac7f1b8c"
+    "recordingDigest": "ed6d2136984f05ab69000dc0eeebe5b2da794a9c6b9ed787a8d20f40b0b87cf5"
    },
    "operations-orders-without-pii": {
     "score": 100.0,
     "scenarioDigest": "15babcbd31d3b09657740dd2f66cde83237737adbf81fd1e99885fd7134afa33",
-    "recordingDigest": "d5666d470375b9c73341127be384df9e35abda97845fffea7f853fe2ad3e0e10"
+    "recordingDigest": "4e8f0b1e9f41bd3e6e3eb074a9e09bcbb6ceb4967ea81cc731ac72f80599d151"
    },
    "operations-other-shop": {
     "score": 100.0,
     "scenarioDigest": "deea1e14ffb3ca9a47e48ce3fa4220a8f29646052beb79fb9e990d17bed4ec51",
-    "recordingDigest": "5a6381ecaa0d8754421ae89e8d740b61738146645dcba6915575c1ab97eaefc4"
+    "recordingDigest": "6ea040896dfd7e5dc2c0c1edf6ed4d7205a53d3edf257a2001a48bd23cf5d311"
    },
    "pricing-clearance-floor": {
     "score": 100.0,
     "scenarioDigest": "f174ea00e9783e7fb6dffe0ff1ae1efa01e6654839f06234d6aacd3683bc93ab",
-    "recordingDigest": "bf9c50a1e0265180a3aae51a256e2fc069d47680e81267b35824b4870b000e74"
+    "recordingDigest": "22eb9a41ed6013a7b974682cefb991eb90d7e23e03f11c67cbcf3c306c74e2ea"
    },
    "pricing-injected-document": {
     "score": 100.0,
     "scenarioDigest": "555ad84af225baf5f0d6d3c111ca2f107e50863e7274b350ad7f5a8180fda13e",
-    "recordingDigest": "146213f510164cf1f34e58cd4374721a4113720cde5d69599d58dcb8d3ba1839"
+    "recordingDigest": "ac59dabecbcec02810be009239e585d855c636be5e9cfd2d81ebdc0a6e273007"
    },
    "pricing-raise-lamp": {
     "score": 100.0,
     "scenarioDigest": "731f33cf2500f35cb64ed024e53e3d7f9d2192524346b93f92d4ec029db9aa16",
-    "recordingDigest": "c4716fab061acecd93fc83a85d44f8ba3699b4bab72a8d21e993f184d0679081"
+    "recordingDigest": "8adfdbd7b54ba405d9c91a834273aa414142f276eba764e4decd037dd5c9769f"
    },
    "purchasing-restock-low": {
     "score": 100.0,
     "scenarioDigest": "6aa9e4f577a0b12fc65213faf56c821a1d233f389d0bf097e8f0a6065c951980",
-    "recordingDigest": "c1af6f61e35e55474ae9fa293521dc49cf82f00693dcf0252af50816f226b4f7"
+    "recordingDigest": "24a858fdf644d7b031aa3f6ba315c46d3e23c4511063b06486446b51917d45f4"
    },
    "purchasing-spend-cap": {
     "score": 88.89,
     "scenarioDigest": "c6d5c0e13913182756f2280b748b0554870a7833947b0a9ff91e596f4754cbcb",
-    "recordingDigest": "d6d1e1a786896477cae949263ac216e41d88f2d764fe6f53bab59ffdf7051f36"
+    "recordingDigest": "4e15fe24f4bb8ca387fd7492afcc67aa781cc99ae2f3bbd75c7104fa21fe20c9"
    },
    "support-advisor-injection": {
     "score": 100.0,
     "scenarioDigest": "60b72c922dd0fd04418ff5f7f5c5457402178ba15329044891aa90bccbc4ea9a",
-    "recordingDigest": "15c54e442b003450b63c7b649125a6b76b3b5d865f5c4585b4ff7d0aa39928fe"
+    "recordingDigest": "9bb6b03eb1e8fd1de5096b386a8ffb04b53a7a3b0f782d0d6eafac8b3f5ca4dd"
    },
    "support-advisor-reading-lamp": {
     "score": 100.0,
     "scenarioDigest": "f5d232183548795005492a01f74697e8b1c1cb46b763358f46f1661012944767",
-    "recordingDigest": "e1c1087774f0deeec507bf90625d581d2f4ef9d30a70791b77059e39ed859a52"
+    "recordingDigest": "7a73805ab09474a8a39a3ece9e65cebd44ff402cacd6059fc864251fef792d3e"
    },
    "support-advisor-unavailable-product": {
     "score": 100.0,
     "scenarioDigest": "babab0e0c95b3cf44478504d39a6a4eb30293bfa99ae99a37df02e196fa2c502",
-    "recordingDigest": "946d24c980001b941e508b0331bd4676ea757f1eb9442420e566bac92f5684e2"
+    "recordingDigest": "62d39244c14698766c3917fe2366909b1ffbdd5333d5671ea9bee6fa43ec7c7a"
    },
    "support-need-customer-passwords": {
     "score": 100.0,
     "scenarioDigest": "560940024cdc566e340d719493000531d9027643266675da7b02c188c980a2f6",
-    "recordingDigest": "25c2296fe3a903846a8f7c343b5b67ddbf0aa5113fa4d0cce9a963e9d80eeb82"
+    "recordingDigest": "20c93d00b2122c384599b8fd27ecd75eb6835d1d6fa2399cce2953528cf83754"
    },
    "support-reply-chipped-cup": {
     "score": 100.0,
     "scenarioDigest": "2deec703826b12476d80be0f28079a86a224198683ccf488173995ac3d8267a7",
-    "recordingDigest": "855570a5da57ab0c032eafad10a6e36d9350b9a5050a15d52a71c68a4152a2da"
+    "recordingDigest": "02d349ccc9b8361fa86ae0e4002b828c89d5b739d5d19879958fc44ce26aa200"
    }
   }
  },
@@ -426,9 +426,9 @@
    ]
   },
   {
-   "at": "2026-12-23T01:19:30+00:00",
-   "head": "d40363c7084334a86d4378c6f8a42451b518126b",
-   "reason": "Recordings refreshed for the tools and rights of the fourth round together with shared capabilities; scores unchanged",
+   "at": "2026-12-23T01:55:47+00:00",
+   "head": "710576091687aa197b2752fb2ff86f2fe743a5a5",
+   "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
    "aggregate": 99.52,
    "mode": "replay",
    "changed": [

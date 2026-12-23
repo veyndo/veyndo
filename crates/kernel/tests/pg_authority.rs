@@ -12,7 +12,7 @@ use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::principal::{ApprovalRequest, Mandate, Principal};
 use veyndo_kernel::replay::EntityKind;
 use veyndo_kernel::server::{KernelServerState, kernel_router};
-use veyndo_kernel::store::{Binding, PgKernelStore};
+use veyndo_kernel::store::{Binding, MandateSaving, MandateStanding, PgKernelStore};
 use veyndo_kernel::traits::{
     KernelError, KernelRegistry, ProjectSpec, canonical_sha256, compile_model, resolve_project,
 };
@@ -82,6 +82,29 @@ impl Shop {
 
     async fn save(&self, mandate: Mandate) {
         self.store.upsert_mandate(&mandate).await.unwrap();
+    }
+
+    /// Saves a mandate as the person `by`, who read `revision`.
+    async fn save_as(&self, by: &str, revision: i64, next: Mandate) -> Result<i64, KernelError> {
+        let saving = MandateSaving {
+            by: Some(by),
+            revision: Some(revision),
+            holder: None,
+        };
+        self.store.save_mandate(&next, saving).await
+    }
+
+    /// How every mandate stands for `reader`, by its id.
+    async fn standings(&self, reader: &str) -> BTreeMap<String, MandateStanding> {
+        let listed = self
+            .store
+            .mandate_standings(&self.tenant, reader, "", 100)
+            .await
+            .unwrap();
+        listed
+            .into_iter()
+            .map(|one| (one.mandate.id.clone(), one))
+            .collect()
     }
 
     async fn bind(
@@ -749,6 +772,209 @@ async fn reservations_stay_and_explain_the_sum() {
         .await
         .unwrap();
     shop.assert_replay().await;
+}
+
+/// Whoever edits mandates widens neither their own nor one that theirs rests on; they may narrow both, and widen the
+/// mandate of somebody else.
+#[tokio::test]
+async fn nobody_widens_their_own_mandate() {
+    let shop = Shop::open("editor").await;
+    shop.save(shop.mandate("m-chief", "chief", Some(50_000)))
+        .await;
+    let own = Mandate {
+        delegated_from: Some("m-chief".into()),
+        approval_threshold_minor: Some(100),
+        ..shop.mandate("m-agent", "agent", Some(20_000))
+    };
+    shop.save(own.clone()).await;
+    let ceiling = |of: &Mandate, minor: i64| Mandate {
+        budget_ceiling_minor: Some(minor),
+        ..of.clone()
+    };
+    let revision = shop.standings("agent").await["m-agent"].mandate.revision;
+    for next in [
+        ceiling(&own, 20_001),
+        Mandate {
+            approval_threshold_minor: None,
+            ..own.clone()
+        },
+        Mandate {
+            delegated_from: None,
+            ..own.clone()
+        },
+    ] {
+        let refused = shop.save_as("agent", revision, next).await;
+        assert_eq!(code(refused), "unauthorized");
+    }
+    let origin = shop.mandate("m-chief", "chief", Some(50_000));
+    let refused = shop.save_as("agent", 1, ceiling(&origin, 60_000)).await;
+    assert_eq!(code(refused), "unauthorized");
+    let second = shop
+        .save_as("agent", 0, shop.mandate("m-second", "agent", Some(1)))
+        .await;
+    assert_eq!(code(second), "unauthorized");
+    assert!(!shop.standings("agent").await.contains_key("m-second"));
+
+    // A lower limit is saved, and the way back is closed, also after a revocation.
+    let narrowed = shop
+        .save_as("agent", revision, ceiling(&own, 10_000))
+        .await
+        .unwrap();
+    assert_eq!(narrowed, revision + 1);
+    let back = shop.save_as("agent", narrowed, own.clone()).await;
+    assert_eq!(code(back), "unauthorized");
+    let ended = Mandate {
+        active: false,
+        ..ceiling(&own, 10_000)
+    };
+    let ended_at = shop.save_as("agent", narrowed, ended).await.unwrap();
+    let revived = shop.save_as("agent", ended_at, ceiling(&own, 10_000)).await;
+    assert_eq!(code(revived), "unauthorized");
+
+    // Another person decides about it, and the agent about mandates that do not concern them.
+    shop.save_as("clerk", ended_at, ceiling(&own, 30_000))
+        .await
+        .unwrap();
+    let other = shop.mandate("m-clerk", "clerk", Some(10));
+    shop.save_as("agent", 0, other.clone()).await.unwrap();
+    shop.save_as("agent", 1, ceiling(&other, 90_000))
+        .await
+        .unwrap();
+    shop.assert_replay().await;
+}
+
+/// The origin a mandate waits for is not created by the person whose mandate it would revive, and origins form no circle.
+#[tokio::test]
+async fn an_origin_exists_and_rests_on_nothing_below_it() {
+    let shop = Shop::open("origin").await;
+    let waiting = Mandate {
+        delegated_from: Some("m-missing".into()),
+        ..shop.mandate("m-agent", "agent", None)
+    };
+    shop.save(waiting).await;
+    assert_eq!(
+        shop.standings("agent").await["m-agent"].ended.as_deref(),
+        Some("origin")
+    );
+    let missing = shop.mandate("m-missing", "chief", None);
+    let refused = shop.save_as("agent", 0, missing.clone()).await;
+    assert_eq!(code(refused), "unauthorized");
+    shop.save_as("chief", 0, missing.clone()).await.unwrap_err();
+    shop.save_as("clerk", 0, missing.clone()).await.unwrap();
+    assert_eq!(shop.standings("agent").await["m-agent"].ended, None);
+
+    let from = |origin: &str| Mandate {
+        delegated_from: Some(origin.into()),
+        ..missing.clone()
+    };
+    for origin in ["m-agent", "m-missing", "m-unknown"] {
+        let refused = shop.save_as("clerk", 1, from(origin)).await;
+        assert_eq!(code(refused), "validation_error", "{origin}");
+    }
+}
+
+/// Of two people who read the same mandate, the second one to save is told that it changed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_change_names_the_revision_it_was_made_from() {
+    let shop = Shop::open("revision").await;
+    shop.save(shop.mandate("m", "agent", Some(50_000))).await;
+    let next = |minor| shop.mandate("m", "agent", Some(minor));
+    let (first, second) = tokio::join!(
+        shop.save_as("clerk", 1, next(60_000)),
+        shop.save_as("chief", 1, next(70_000))
+    );
+    assert_eq!([&first, &second].iter().filter(|r| r.is_ok()).count(), 1);
+    assert_eq!(code(if first.is_ok() { second } else { first }), "conflict");
+    let taken = shop.save_as("clerk", 0, next(1)).await;
+    assert_eq!(code(taken), "conflict", "an id in use is no new mandate");
+}
+
+/// A mandate shows why it ended, what is left under every origin, who can approve and what it was used for.
+#[tokio::test]
+async fn a_mandate_shows_how_it_stands_and_what_it_bound() {
+    let shop = Shop::open("standing").await;
+    shop.save(shop.mandate("m-chief", "chief", Some(50_000)))
+        .await;
+    let agent = Mandate {
+        delegated_from: Some("m-chief".into()),
+        approval_threshold_minor: Some(20_000),
+        ..shop.mandate("m", "agent", Some(45_000))
+    };
+    shop.save(agent.clone()).await;
+    shop.save(Mandate {
+        allowed_actions: BTreeSet::from([VERB.into()]),
+        ..shop.mandate("m-clerk", "clerk", None)
+    })
+    .await;
+    shop.bind("chief", "own", 15_000, None).await.unwrap();
+    shop.bind("agent", "small", 20_000, None).await.unwrap();
+    let above = shop.bind("agent", "above", 25_000, None).await.unwrap_err();
+    assert_eq!(above.code, "unauthorized", "the chief has 15,000 left");
+
+    let standing = shop.standings("agent").await;
+    let mine = &standing["m"];
+    assert_eq!(
+        (mine.left_minor, mine.approval_above_minor, mine.own),
+        (Some(15_000), Some(20_000), true)
+    );
+    // The clerk may bind money but not approve; the chief may, and is not on the agent's side of a small amount.
+    assert_eq!(mine.approvers, ["chief"]);
+    assert!(standing["m-chief"].own, "it widens the agent's rights");
+    assert!(!standing["m-clerk"].own);
+    assert_eq!(standing["m-clerk"].left_minor, None);
+
+    shop.save(shop.mandate("m-chief", "chief", Some(90_000)))
+        .await;
+    let refused = shop.bind("agent", "above", 25_000, None).await.unwrap_err();
+    let digest = refused.approval.unwrap().approval_digest;
+    shop.approve("chief", &digest, 60, "ok").await.unwrap();
+    shop.bind("agent", "above", 25_000, Some(&digest))
+        .await
+        .unwrap();
+    let newest = shop
+        .store
+        .mandate_uses(&shop.tenant, "m-chief", None, 2)
+        .await
+        .unwrap();
+    let seen: Vec<_> = newest
+        .iter()
+        .map(|one| (one.amount_minor, one.under_mandate_id.as_deref()))
+        .collect();
+    assert_eq!(seen, [(25_000, Some("m")), (20_000, Some("m"))]);
+    assert_eq!(newest[0].approver_principal_id.as_deref(), Some("chief"));
+    let rest = shop
+        .store
+        .mandate_uses(&shop.tenant, "m-chief", Some(&newest[1].id), 2)
+        .await
+        .unwrap();
+    assert_eq!(rest.len(), 1);
+    assert_eq!(
+        (rest[0].amount_minor, rest[0].subject.as_str()),
+        (15_000, "quote:own")
+    );
+
+    shop.sql(
+        "UPDATE public.kernel_principals SET active = false WHERE tenant = $1 AND id = 'clerk'",
+    )
+    .await
+    .unwrap();
+    shop.save(Mandate {
+        expires_at_epoch_secs: Some(1),
+        ..shop.mandate("m-chief", "chief", Some(90_000))
+    })
+    .await;
+    let ended = shop.standings("chief").await;
+    let why = |id: &str| ended[id].ended.clone().unwrap();
+    assert_eq!(
+        (why("m-chief"), why("m"), why("m-clerk")),
+        ("expired".into(), "origin".into(), "holder".into())
+    );
+    assert!(ended["m"].approvers.is_empty());
+    shop.store.revoke_mandate(&shop.tenant, "m").await.unwrap();
+    assert_eq!(
+        shop.standings("chief").await["m"].ended.as_deref(),
+        Some("revoked")
+    );
 }
 
 /// The standalone server counts in the same transaction on both of its routes, and names what needs approval.

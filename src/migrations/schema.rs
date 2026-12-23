@@ -380,4 +380,24 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0034-shared-capabilities",
         include_str!("../../components/apps/migrations/0034-shared-capabilities.sql"),
     ),
+    (
+        "core/0036-agreement-names-and-terms-history",
+        include_str!("../../components/core/migrations/0036-agreement-names-and-terms-history.sql"),
+    ),
+    (
+        "pricing/0036-usage-periods",
+        include_str!("../../components/pricing/migrations/0036-usage-periods.sql"),
+    ),
+    (
+        "inventory/0036-open-windows",
+        include_str!("../../components/inventory/migrations/0036-open-windows.sql"),
+    ),
+    (
+        "orders/0036-rental-risk",
+        include_str!("../../components/orders/migrations/0036-rental-risk.sql"),
+    ),
+    (
+        "studio/0036-saved-views",
+        include_str!("../../components/studio/migrations/0036-saved-views.sql"),
+    ),
 ];

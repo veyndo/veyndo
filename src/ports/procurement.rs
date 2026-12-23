@@ -14,6 +14,8 @@ use veyndo_core::{PortFuture, RequestContext, State, bad};
 use veyndo_pricing::catalog::Product;
 #[cfg(feature = "b2b")]
 use veyndo_shop::types::cart::{BusinessContext, StoredCart};
+#[cfg(feature = "b2b")]
+use veyndo_shop::types::settings::Payment;
 
 pub(super) struct Companies;
 
@@ -61,6 +63,15 @@ impl Procurement for Companies {
         products: &'a mut [Product],
     ) -> PortFuture<'a, ()> {
         Box::pin(quote_contract::prices(conn, cart, products))
+    }
+
+    fn payment_terms<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        cart: &'a StoredCart,
+        methods: &'a mut [Payment],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(purchase::payment_terms(conn, cart, methods))
     }
 
     fn preview<'a>(

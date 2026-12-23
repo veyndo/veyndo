@@ -8,7 +8,7 @@ use veyndo_identity::http::mfa::personal;
 use veyndo_identity::merchant;
 
 /// The caller as a personal merchant session with current second-factor admission.
-async fn identity(a: &State, h: &RequestContext) -> Result<(String, String)> {
+pub(super) async fn identity(a: &State, h: &RequestContext) -> Result<(String, String)> {
     let t = merchant(h)?;
     if !h.principal.personal_session {
         return Err(Error(

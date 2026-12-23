@@ -77,7 +77,7 @@ The checkout transaction loads the pinned model lock from the order’s tenant. 
 
 A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and `minorPerUnit` are required. `baseMinor` and `includedUnits` default to 0, `capMinor` is optional, `currency` defaults to the shop's base currency and `taxBasis` to `gross`. A tariff is part of the reviewed plan and of the model digest, so another unit price needs another model version. The storefront shows the tariff on the offer line, and a cart line that names another unit or allowance than the published one is refused.
 
-`capMinor` is the most a period costs in the tariff's tax basis, also with a price rule of the shop that adds to an amount. When two lines of a plan price the same unit, each reading names its line as the meter (`source` over the merchant route, `meterKey` over EIS); a reading that names neither line stops the close. A subscription records one source and unit per period over the merchant route, so a period with several meters is recorded and closed over EIS.
+`capMinor` is the most a period costs in the tariff's tax basis, also with a price rule of the shop that adds to an amount. When two lines of a plan price the same unit, each reading names its line as the meter (`source` over the merchant route, `meterKey` over EIS); a reading that names neither line stops the close. A period of a subscription can have several meters: the merchant route counts every source and unit on its own, and the close bills each by its line in one bill.
 
 `handover/import` publishes an imported composition with its tariffs, so the receiving shop can sell and bind it at once.
 

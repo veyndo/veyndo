@@ -23,6 +23,26 @@ pub async fn list(a: &State, tenant: &str) -> Result<Vec<MemberRow>> {
     .await?)
 }
 
+/// A member as a list of names shows them, with the grant that decides about their rights.
+pub struct PersonRow {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub active: bool,
+    pub permissions: Value,
+}
+
+/// Every member of the shop by name, without contact data. A member whose role rests is not active.
+pub async fn people(a: &State, tenant: &str) -> Result<Vec<PersonRow>> {
+    Ok(sqlx::query_as!(
+        PersonRow,
+        r#"SELECT u.id,u.name,m.role AS "role!",m.active AS "active!",m.permissions AS "permissions!" FROM membership_grants m JOIN merchant_users u ON u.id=m.user_id WHERE m.tenant=$1 ORDER BY u.name,u.id"#,
+        tenant
+    )
+    .fetch_all(&a.db)
+    .await?)
+}
+
 /// The role and explicit permissions of an active membership grant.
 pub struct Grant {
     pub role: String,

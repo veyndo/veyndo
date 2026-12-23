@@ -50,7 +50,7 @@ use veyndo_kernel::obligation_dag::{
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
 use veyndo_kernel::references::{impersonal, reference};
-use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::store::{MandateSaving, PgKernelStore};
 use veyndo_kernel::terms::{
     PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
     check_published,
@@ -85,10 +85,12 @@ use veyndo_shop::types::settings::BusinessModelRef;
 mod authority;
 mod checkout;
 pub(crate) mod due;
+mod due_days;
 mod duties;
 pub(crate) mod figures;
 pub(crate) mod holds;
 mod listing;
+mod mandates;
 mod metering;
 mod offer_versions;
 mod offers;
@@ -102,6 +104,7 @@ pub(crate) mod release_units;
 pub(crate) mod sale;
 pub(crate) mod sharing;
 mod sold;
+mod view_sources;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
@@ -2317,6 +2320,7 @@ async fn buyer_commerce_http(State(a): State<App>, h: RequestContext) -> Result<
                 "periodKey": u.period_key,
                 "unit": u.meter_unit,
                 "consumed": u.total_units,
+                "meters": u.meters,
                 "included": u.included_units,
                 "totalMinor": u.total_minor,
                 "currency": u.currency,
@@ -3195,6 +3199,7 @@ async fn eis_setup_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
+    let by = mandates::setup_by(&h, &caller_principal);
     for ev in &req.evaluators {
         crate::apps::price_rules::free_name(&ev.port_id)?;
     }
@@ -3228,15 +3233,17 @@ async fn eis_setup_http(
         } else {
             p.party_ref.clone()
         };
+        let principal = KernelPrincipal {
+            tenant: t.clone(),
+            id: resolved_id,
+            party_ref: resolved_party,
+            display_kind: p.display_kind.clone(),
+            active: p.active,
+            revision: 1,
+        };
+        mandates::admit_principal(&store, by, &principal).await?;
         store
-            .upsert_principal(&KernelPrincipal {
-                tenant: t.clone(),
-                id: resolved_id,
-                party_ref: resolved_party,
-                display_kind: p.display_kind.clone(),
-                active: p.active,
-                revision: 1,
-            })
+            .upsert_principal(&principal)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -3247,22 +3254,27 @@ async fn eis_setup_http(
         } else {
             m.principal_id.clone()
         };
+        let mandate = KernelMandate {
+            tenant: t.clone(),
+            id: m.id.clone(),
+            principal_id: resolved_pid,
+            role: m.role.clone(),
+            allowed_actions: m.allowed_actions.clone(),
+            delegated_from: m.delegated_from.clone(),
+            approval_threshold_minor: m.approval_threshold_minor,
+            budget_ceiling_minor: m.budget_ceiling_minor,
+            budget_unit: m.budget_unit.clone(),
+            spent_minor: 0,
+            expires_at_epoch_secs: m.expires_at_epoch_secs,
+            active: m.active,
+            revision: 1,
+        };
+        let saving = MandateSaving {
+            by,
+            ..MandateSaving::default()
+        };
         store
-            .upsert_mandate(&KernelMandate {
-                tenant: t.clone(),
-                id: m.id.clone(),
-                principal_id: resolved_pid,
-                role: m.role.clone(),
-                allowed_actions: m.allowed_actions.clone(),
-                delegated_from: m.delegated_from.clone(),
-                approval_threshold_minor: m.approval_threshold_minor,
-                budget_ceiling_minor: m.budget_ceiling_minor,
-                budget_unit: m.budget_unit.clone(),
-                spent_minor: 0,
-                expires_at_epoch_secs: m.expires_at_epoch_secs,
-                active: m.active,
-                revision: 1,
-            })
+            .save_mandate(&mandate, saving)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -4220,6 +4232,11 @@ fn records_router() -> Router<App> {
             get(listing::records_http),
         )
         .secure_route(
+            "/api/merchant/commerce/usage/units",
+            &[("GET", "orders.read")],
+            get(listing::units_http),
+        )
+        .secure_route(
             "/api/merchant/commerce/orders/{id}/obligations",
             &[("GET", "orders.read")],
             get(duties::obligations_http),
@@ -4346,6 +4363,7 @@ pub(crate) fn router() -> Router<App> {
     core_router()
         .merge(records_router())
         .merge(surface_and_eis_router())
+        .merge(mandates::router())
         .merge(crate::modular_commerce_v4::router())
         .merge(crate::glass_ops::router())
 }

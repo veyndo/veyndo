@@ -2213,8 +2213,13 @@ export interface CommerceRentalsTransitionOutput {
 export interface CommerceRecordsListInput {
   /** The nextCursor of the page before. */
   "after"?: string;
+  "direction"?: "asc" | "desc";
+  /** Only rentals and reservations whose agreed end is on this day, in the time zone zone. */
+  "due"?: "overdue" | "today" | "tomorrow" | "week";
   /** Only rentals and reservations whose agreed end lies before this moment, in seconds since 1970. */
   "endsBefore"?: number;
+  /** Only rentals and reservations whose agreed end lies at this moment or later, in seconds since 1970. */
+  "endsFrom"?: number;
   "kind": "rentals" | "entitlements" | "reservations" | "pools" | "usage" | "splits" | "agreements";
   "limit"?: number;
   /** The id of a business model, active for every active one, or unassigned for records whose order names none. */
@@ -2222,8 +2227,13 @@ export interface CommerceRecordsListInput {
   /** The order, or for metered usage the subscription, the records belong to. */
   "order"?: string;
   "query"?: string;
+  /** Only rentals that need attention: overdue, needed for a later booking, or not_collected; several separated by commas. */
+  "risk"?: string;
+  "sort"?: "created" | "start" | "end";
   /** One state or several, separated by commas. */
   "state"?: string;
+  /** The IANA time zone of due; UTC without one. */
+  "zone"?: string;
 }
 
 /** Output of `commerce.records.list`. */
@@ -4574,7 +4584,7 @@ export interface MerchantRunCreateInputWorkspaceContextSelected {
 /** Input of `merchant.run.create`. */
 export interface MerchantRunCreateInputWorkspaceContext {
   "selected"?: MerchantRunCreateInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.create`. */
@@ -4617,7 +4627,7 @@ export interface MerchantRunStatusInputWorkspaceContextSelected {
 /** Input of `merchant.run.status`. */
 export interface MerchantRunStatusInputWorkspaceContext {
   "selected"?: MerchantRunStatusInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.status`. */
@@ -4660,7 +4670,7 @@ export interface MerchantRunExplainInputWorkspaceContextSelected {
 /** Input of `merchant.run.explain`. */
 export interface MerchantRunExplainInputWorkspaceContext {
   "selected"?: MerchantRunExplainInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.explain`. */
@@ -4703,7 +4713,7 @@ export interface MerchantRunPauseInputWorkspaceContextSelected {
 /** Input of `merchant.run.pause`. */
 export interface MerchantRunPauseInputWorkspaceContext {
   "selected"?: MerchantRunPauseInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.pause`. */
@@ -4746,7 +4756,7 @@ export interface MerchantRunCancelInputWorkspaceContextSelected {
 /** Input of `merchant.run.cancel`. */
 export interface MerchantRunCancelInputWorkspaceContext {
   "selected"?: MerchantRunCancelInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.cancel`. */
@@ -4789,7 +4799,7 @@ export interface MerchantRunResumeInputWorkspaceContextSelected {
 /** Input of `merchant.run.resume`. */
 export interface MerchantRunResumeInputWorkspaceContext {
   "selected"?: MerchantRunResumeInputWorkspaceContextSelected;
-  "view": "assistant" | "workspace" | "setup" | "overview" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "orders" | "customers" | "b2b" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users";
+  "view": "assistant" | "workspace" | "setup" | "overview" | "shopHealth" | "knowledge" | "agents" | "commerce" | "design" | "productData" | "products" | "imports" | "orders" | "payments" | "agentPayments" | "modularCommerce" | "savedViews" | "customers" | "personalAgents" | "b2b" | "b2bQuotes" | "pos" | "storyfronts" | "channels" | "automation" | "apps" | "developers" | "environments" | "users" | "mandates";
 }
 
 /** Input of `merchant.run.resume`. */
@@ -5775,6 +5785,142 @@ export interface StudioWorkspaceSaveInput {
 
 /** Output of `studio.workspace.save`. */
 export interface StudioWorkspaceSaveOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.views`. */
+export interface StudioWorkspaceViewsInput {
+}
+
+/** Output of `studio.workspace.views`. */
+export interface StudioWorkspaceViewsOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.sources`. */
+export interface StudioWorkspaceViewSourcesInput {
+}
+
+/** Output of `studio.workspace.view.sources`. */
+export interface StudioWorkspaceViewSourcesOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.read`. */
+export interface StudioWorkspaceViewReadInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  "id": string;
+  "limit"?: number;
+  /** The IANA time zone whose days the view counts; UTC without one. */
+  "zone"?: string;
+}
+
+/** Output of `studio.workspace.view.read`. */
+export interface StudioWorkspaceViewReadOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInputDefinitionOrder {
+  "by": string;
+  "direction"?: "asc" | "desc";
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInputDefinition {
+  "actions"?: Array<string>;
+  "columns": Array<string>;
+  "filter"?: JsonValue;
+  "order"?: StudioWorkspaceViewPreviewInputDefinitionOrder;
+  "source": string;
+}
+
+/** Input of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewInput {
+  /** The nextCursor of the page before. */
+  "after"?: string;
+  "definition": StudioWorkspaceViewPreviewInputDefinition;
+  "limit"?: number;
+  /** The IANA time zone whose days the view counts; UTC without one. */
+  "zone"?: string;
+}
+
+/** Output of `studio.workspace.view.preview`. */
+export interface StudioWorkspaceViewPreviewOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInputDefinitionOrder {
+  "by": string;
+  "direction"?: "asc" | "desc";
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInputDefinition {
+  "actions"?: Array<string>;
+  "columns": Array<string>;
+  "filter"?: JsonValue;
+  "order"?: StudioWorkspaceViewSaveInputDefinitionOrder;
+  "source": string;
+}
+
+/** Input of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveInput {
+  "definition": StudioWorkspaceViewSaveInputDefinition;
+  "id": string;
+  /** 0 for a new view, otherwise the revision it was read at. */
+  "revision": number;
+  /** The role that sees the view too; needs team.manage. */
+  "sharedRole"?: string | null;
+  /** The title in one or more content languages of the shop. */
+  "titles": { [key: string]: string };
+}
+
+/** Output of `studio.workspace.view.save`. */
+export interface StudioWorkspaceViewSaveOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `studio.workspace.view.delete`. */
+export interface StudioWorkspaceViewDeleteInput {
+  "id": string;
+  "revision": number;
+}
+
+/** Output of `studio.workspace.view.delete`. */
+export interface StudioWorkspaceViewDeleteOutput {
   "document"?: JsonValue;
   "id"?: string;
   "items"?: Array<JsonValue>;
@@ -6858,6 +7004,12 @@ export interface ToolInputs {
   "studio.workspace.work.read": StudioWorkspaceWorkReadInput;
   "studio.workspace.read": StudioWorkspaceReadInput;
   "studio.workspace.save": StudioWorkspaceSaveInput;
+  "studio.workspace.views": StudioWorkspaceViewsInput;
+  "studio.workspace.view.sources": StudioWorkspaceViewSourcesInput;
+  "studio.workspace.view.read": StudioWorkspaceViewReadInput;
+  "studio.workspace.view.preview": StudioWorkspaceViewPreviewInput;
+  "studio.workspace.view.save": StudioWorkspaceViewSaveInput;
+  "studio.workspace.view.delete": StudioWorkspaceViewDeleteInput;
   "merchant.import.inspect": MerchantImportInspectInput;
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
@@ -7139,6 +7291,12 @@ export interface ToolOutputs {
   "studio.workspace.work.read": StudioWorkspaceWorkReadOutput;
   "studio.workspace.read": StudioWorkspaceReadOutput;
   "studio.workspace.save": StudioWorkspaceSaveOutput;
+  "studio.workspace.views": StudioWorkspaceViewsOutput;
+  "studio.workspace.view.sources": StudioWorkspaceViewSourcesOutput;
+  "studio.workspace.view.read": StudioWorkspaceViewReadOutput;
+  "studio.workspace.view.preview": StudioWorkspaceViewPreviewOutput;
+  "studio.workspace.view.save": StudioWorkspaceViewSaveOutput;
+  "studio.workspace.view.delete": StudioWorkspaceViewDeleteOutput;
   "merchant.import.inspect": MerchantImportInspectOutput;
   "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
@@ -7422,6 +7580,12 @@ export const toolCatalog = {
   "studio.workspace.work.read": { component: "studio", readOnly: true, description: "Read bounded actionable work from current authorized shop data" },
   "studio.workspace.read": { component: "studio", readOnly: false, description: "Read the current personal Studio workspace" },
   "studio.workspace.save": { component: "studio", readOnly: false, description: "Revise the current personal Studio workspace" },
+  "studio.workspace.views": { component: "studio", readOnly: false, description: "List the saved views of the person and those shared with their role" },
+  "studio.workspace.view.sources": { component: "studio", readOnly: false, description: "Read the lists, filters, columns, orders and steps the person can put into a saved view" },
+  "studio.workspace.view.read": { component: "studio", readOnly: false, description: "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason" },
+  "studio.workspace.view.preview": { component: "studio", readOnly: false, description: "Read what a view definition would show, without saving it" },
+  "studio.workspace.view.save": { component: "studio", readOnly: false, description: "Save a view of a list for the person, or share it with a role" },
+  "studio.workspace.view.delete": { component: "studio", readOnly: false, description: "Remove a saved view" },
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },

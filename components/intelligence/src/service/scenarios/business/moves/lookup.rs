@@ -1,5 +1,6 @@
 //! What came of a step whose answer never reached the run. The role looks its work up through its own
-//! interfaces, so that the record names everything the shop did and nothing is done twice.
+//! interfaces, by the order or the name it chose, so that the record names everything the shop did and nothing is
+//! done twice, however many records others added since.
 use super::{
     Answer, CART, COMMERCE, Cart, Change, Done, Problem, RentalView, SESSION, Turn, lenient,
     lenient_list, view,
@@ -8,6 +9,7 @@ use crate::domain::actors::roles::{Operation, Role};
 use crate::domain::actors::rules::Choice;
 use crate::domain::actors::world::{DELIVER, PAY, PROVIDE, SHIP};
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 /// The state of an obligation that was met.
@@ -47,11 +49,11 @@ impl Turn<'_, '_> {
             | Operation::RentalHandOver
             | Operation::RentalTakeBack
             | Operation::RentalClaimDamage
-            | Operation::RentalClose => self.find_rental(role, target, amount, seen).await,
+            | Operation::RentalClose => self.find_rental(role, target, amount).await,
             Operation::SplitRecord | Operation::SplitRefund => {
-                self.find_split(role, target, amount, seen).await
+                self.find_split(role, target, amount).await
             }
-            Operation::PayoutRelease => self.find_payout(role, target, seen).await,
+            Operation::PayoutRelease => self.find_payout(role, target).await,
             Operation::OrderView | Operation::BooksReconcile | Operation::StatementRead => {
                 self.take(role, choice).await.map(Some)
             }
@@ -86,15 +88,21 @@ impl Turn<'_, '_> {
         Ok(approved.then(|| self.approved(name)))
     }
 
-    /// Calendars and rentals of the shop, and the divided money for whoever may see amounts.
-    async fn overview(&mut self, role: Role) -> Result<Overview, Problem> {
-        let path = format!("{COMMERCE}/overview");
-        Ok(view(&self.desk.get(role, &path, &[]).await?))
+    /// The records of a kind that belong to an order or carry a name of this run, such as `order=…`.
+    async fn records<T: DeserializeOwned + Default>(
+        &mut self,
+        role: Role,
+        kind: &str,
+        filter: &str,
+    ) -> Result<Vec<T>, Problem> {
+        let path = format!("{COMMERCE}/records/{kind}?limit=100&{filter}");
+        let answer = self.desk.get(role, &path, &[]).await?;
+        Ok(view::<Records<T>>(&answer).elements)
     }
 
     async fn find_calendar(&mut self, role: Role, name: &str) -> Found {
         let key = self.calendar(name);
-        let pools = self.overview(role).await?.pools;
+        let pools: Vec<Pool> = self.records(role, "pools", &format!("query={key}")).await?;
         let open = pools.iter().any(|pool| pool.resource_key == key);
         Ok(open.then(|| self.calendar_opened(name)))
     }
@@ -124,8 +132,8 @@ impl Turn<'_, '_> {
         }
     }
 
-    /// The quotes the role sees: a buyer its own, the supplier all of them.
-    async fn quotes(&mut self, role: Role) -> Result<Vec<StoredQuote>, Problem> {
+    /// The quotes the role sees: a buyer its own, the supplier those of all buyers, or the one it names.
+    async fn quotes(&mut self, role: Role, id: Option<&str>) -> Result<Vec<StoredQuote>, Problem> {
         let answer = if role.rights().is_none() {
             let customer = self.sessions.customer.clone();
             let body = json!({"unitId":self.id("company")});
@@ -135,14 +143,14 @@ impl Turn<'_, '_> {
                 .await?
         } else {
             self.desk
-                .post(role, "/api/b2b/quotes.merchant", json!({}), &[])
+                .post(role, "/api/b2b/quotes.merchant", json!({"id":id}), &[])
                 .await?
         };
         Ok(view::<Quotes>(&answer).elements)
     }
 
     async fn find_quote(&mut self, role: Role, offer: &str, quantity: i64) -> Found {
-        let stored = self.quotes(role).await?;
+        let stored = self.quotes(role, None).await?;
         let new = stored
             .into_iter()
             .find(|quote| self.world.quotes.iter().all(|known| known.id != quote.id));
@@ -152,7 +160,7 @@ impl Turn<'_, '_> {
     /// Whether the supplier's offer, or the buyer's acceptance, reached the quote.
     async fn find_answer(&mut self, role: Role, name: &str) -> Found {
         let quote = self.quote(name)?;
-        let stored = self.quotes(role).await?;
+        let stored = self.quotes(role, Some(&quote.id)).await?;
         let stored = stored.into_iter().find(|stored| stored.id == quote.id);
         let stored = stored.ok_or(Problem::missing("quote"))?;
         Ok(match (role.rights(), stored.state.as_str()) {
@@ -182,24 +190,20 @@ impl Turn<'_, '_> {
         Ok(Some(self.ordered(target, order.id, total)))
     }
 
-    async fn find_rental(
-        &mut self,
-        role: Role,
-        name: &str,
-        deposit_minor: i64,
-        seen: &[Change],
-    ) -> Found {
+    async fn find_rental(&mut self, role: Role, name: &str, deposit_minor: i64) -> Found {
         let id = self.rental(name);
-        let known = self.deal(name)?.rental;
-        let rentals = self.overview(role).await?.rentals;
+        let deal = self.deal(name)?;
+        let rentals: Vec<StoredRental> = self
+            .records(role, "rentals", &format!("order={}", deal.id))
+            .await?;
         let Some(stored) = rentals.into_iter().find(|rental| rental.id == id) else {
-            return not_listed(seen, "rental");
+            return Ok(None);
         };
         let now = RentalView {
             state: Some(stored.state),
             revision: stored.revision,
         };
-        match known {
+        match deal.rental {
             None => self.rental_opened(name, deposit_minor, now).map(Some),
             Some(rental) if rental.revision == now.revision => Ok(None),
             Some(rental) => self.rental_moved(name, &rental, now).map(Some),
@@ -211,15 +215,17 @@ impl Turn<'_, '_> {
         role: Role,
         order: &str,
     ) -> Result<Option<StoredSplit>, Problem> {
-        let splits = self.overview(role).await?.splits;
+        let splits: Vec<StoredSplit> = self
+            .records(role, "splits", &format!("order={order}"))
+            .await?;
         Ok(splits.into_iter().find(|split| split.order_id == order))
     }
 
     /// The division of an order's money, or a refund from it once it is known.
-    async fn find_split(&mut self, role: Role, name: &str, amount: i64, seen: &[Change]) -> Found {
+    async fn find_split(&mut self, role: Role, name: &str, amount: i64) -> Found {
         let deal = self.deal(name)?;
         let Some(stored) = self.stored_split(role, &deal.id).await? else {
-            return not_listed(seen, "division of the money");
+            return Ok(None);
         };
         Ok(match &deal.split {
             None => Some(self.divided(&deal, amount, stored.revision)),
@@ -230,27 +236,19 @@ impl Turn<'_, '_> {
         })
     }
 
-    async fn find_payout(&mut self, role: Role, target: &str, seen: &[Change]) -> Found {
+    async fn find_payout(&mut self, role: Role, target: &str) -> Found {
         let (deal, party) = self.payee(target)?;
         let Some(stored) = self.stored_split(role, &deal.id).await? else {
-            return not_listed(seen, "division of the money");
+            return Ok(None);
         };
-        let paid = stored.released_parties.contains(&self.id(&party));
+        let payee = self.id(&party);
+        let mut shares = stored.shares.iter();
+        let paid = shares.any(|share| share.party_id == payee && share.released);
         let share = deal
             .split
             .as_ref()
             .and_then(|split| split.shares.get(&party).copied());
         Ok(paid.then(|| self.paid_out(&deal, party, json!(share))))
-    }
-}
-
-/// The shop lists only its newest records. One that is not among them was not touched if nothing about the
-/// orders changed; otherwise the run must not claim that nothing happened.
-fn not_listed(seen: &[Change], record: &str) -> Found {
-    if seen.is_empty() {
-        Ok(None)
-    } else {
-        Err(Problem::missing(record))
     }
 }
 
@@ -279,16 +277,12 @@ struct Listing {
     active: bool,
 }
 
-/// The records of the commerce overview.
+/// A page of records.
 #[derive(Deserialize, Default)]
-#[serde(default)]
-struct Overview {
+#[serde(default, bound = "T: DeserializeOwned + Default")]
+struct Records<T> {
     #[serde(deserialize_with = "lenient_list")]
-    pools: Vec<Pool>,
-    #[serde(deserialize_with = "lenient_list")]
-    rentals: Vec<StoredRental>,
-    #[serde(deserialize_with = "lenient_list")]
-    splits: Vec<StoredSplit>,
+    elements: Vec<T>,
 }
 
 /// A calendar.
@@ -312,9 +306,18 @@ struct StoredRental {
 #[serde(default, rename_all = "camelCase")]
 struct StoredSplit {
     order_id: String,
-    released_parties: Vec<String>,
+    #[serde(deserialize_with = "lenient_list")]
+    shares: Vec<StoredShare>,
     refunded_minor: i64,
     revision: i64,
+}
+
+/// What one party gets from an order.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct StoredShare {
+    party_id: String,
+    released: bool,
 }
 
 /// A list of quotes.
@@ -350,22 +353,4 @@ struct StoredOrder {
     id: String,
     #[serde(deserialize_with = "lenient")]
     cart: Cart,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_record_outside_the_shop_s_list_counts_as_untouched_only_if_the_orders_did_not_change() {
-        assert!(matches!(not_listed(&[], "rental"), Ok(None)));
-        let moved = Change {
-            record: "obligation".into(),
-            name: "order-1/rental_1_hand_over".into(),
-            id: "o".into(),
-            from: json!("ready"),
-            to: json!(MET),
-        };
-        assert!(not_listed(&[moved], "rental").is_err());
-    }
 }
