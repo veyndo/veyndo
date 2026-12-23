@@ -83,8 +83,9 @@ class SellingShop:
 
     # People
 
-    def buy(self, different=1):
-        """A cart with so many different products and its order; the client remembers what it was told it had bought."""
+    def buy(self, different=1, method=None):
+        """A cart with so many different products and its order; the client remembers what it was told it had bought. `method` pays it in another
+        way than the shop suggests."""
         bought = {label: random.randint(1, 3) for label in random.sample([label for label in self.stock if label != 'sign'], different)}
         cart = self.insist('cart', '/store-api/checkout/cart', {}, self.public)
         buyer = {**self.public, 'sw-context-token': cart['token']}
@@ -92,6 +93,7 @@ class SellingShop:
                            {'items': [{'referencedId': self.products[label], 'quantity': quantity} for label, quantity in bought.items()]}, buyer)
         tag = uuid.uuid4().hex
         selection = {**cart['checkout'], 'customerEmail': f'{tag}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+        selection['paymentMethodId'] = method or selection['paymentMethodId']
         self.insist('cart address', '/store-api/checkout/context', {'revision': cart['revision'], 'checkout': selection}, buyer, 'PUT')
         order = None
         while order is None:

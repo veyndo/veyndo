@@ -22,7 +22,7 @@ pub async fn lock_product(
     tenant: &str,
     id: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    veyndo_catalog::store::products::lock_for_update(conn, tenant, id).await
+    veyndo_catalog::store::products::lock_product(conn, tenant, id).await
 }
 
 /// Whether the shop runs the fashion demo catalogue.
