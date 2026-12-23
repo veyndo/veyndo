@@ -267,11 +267,11 @@ forward migration that upgrades the live database:
   triggers belong to a later release, once no binary that needs the old shape serves. Never rename
   or retype a column the previous release reads. A prepared `SELECT *` or `RETURNING *` fails on
   every open connection once its table gets a column ("cached plan must not change result type"),
-  until that connection is replaced, so a statement names the columns it returns. The last release
-  without `core/0038-shop-moves` does not: that migration and `intelligence/0026-paused-agent-runs`
-  add a column to `outbox` and `tasks`, and from then on its workers for events and tasks stand
-  still until it is replaced or its connections are renewed, which takes up to 30 minutes. Events
-  and tasks stay queued, and the new release handles them.
+  until that connection is replaced, so a prepared statement names the columns it returns. The last
+  release without `core/0038-shop-moves` does not: that migration and
+  `intelligence/0026-paused-agent-runs` add a column to `outbox` and `tasks`, and from then on its
+  workers for events and tasks stand still until it is replaced or its connections are renewed,
+  which takes up to 30 minutes. Events and tasks stay queued, and the new release handles them.
 - **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on `main` the
   commit before the newest migration file) in a temporary worktree under `target/`, installs it
   fresh, writes a shop, products, a cart, an order and a payment through its HTTP API, migrates with

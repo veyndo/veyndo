@@ -65,7 +65,7 @@ impl From<ProductRow> for Product {
     }
 }
 
-/// Hydrates the product contract from a row of the dynamic merchant list, which selects these columns of the table.
+/// Hydrates the product contract from a row of a statement built at runtime: the merchant list and the storefront search.
 pub(crate) fn product(r: &PgRow) -> Product {
     ProductRow {
         id: r.get("id"),

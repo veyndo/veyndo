@@ -462,8 +462,8 @@
     "Values Scan"
    ]
   },
-  "studio.products.search:e9b53f4771c28338": {
-   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+  "studio.products.search:bba98f8dc3aff3ab": {
+   "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
    "cost": 1427,
    "shape": [
     "Limit",
@@ -523,8 +523,8 @@
     "Seq Scan:product_channel_visibility"
    ]
   },
-  "studio.products:66caa0b8d1e3443b": {
-   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+  "studio.products:68e2883ff37af876": {
+   "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
    "cost": 650,
    "shape": [
     "Limit",
@@ -626,8 +626,8 @@
     "Index Scan:category_tree:category_tree_pkey"
    ]
   },
-  "studio.products.category:d0d8e97d60c68058": {
-   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+  "studio.products.category:9beedfc80d5913d6": {
+   "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
    "cost": 97,
    "shape": [
     "Limit",
