@@ -91,6 +91,26 @@ async function boxesBesideLabels(name, area) {
     );
   assert.deepEqual(off, [], `${name}: tick boxes apart from their label`);
 }
+/** The words of the found elements that are broken in the middle over two lines. */
+const brokenWords = (locator) =>
+  locator.evaluateAll((all) =>
+    all.flatMap((node) => {
+      const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      const broken = [];
+      while (walk.nextNode())
+        for (const word of walk.currentNode.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(walk.currentNode, word.index);
+          range.setEnd(walk.currentNode, word.index + word[0].length);
+          const lines = [...range.getClientRects()].map((r) =>
+            Math.round(r.top),
+          );
+          if (new Set(lines).size > 1) broken.push(word[0]);
+        }
+      return broken;
+    }),
+  );
+
 const main = (page) => page.locator(".studio-main");
 const button = (page, name) =>
   main(page).getByRole("button", { name, exact: true }).first();
@@ -172,6 +192,38 @@ const checks = {
     run: async (page, size) => {
       await head(page);
       await listTools(page, size);
+    },
+  },
+  newcustomer: {
+    area: "customers",
+    run: async (page) => {
+      await button(page, "Add customer").click();
+      const bar = page.locator(".settings-save-bar");
+      await bar.waitFor();
+      await main(page)
+        .getByRole("textbox", { name: /^Email/ })
+        .first()
+        .focus();
+      const behind = [];
+      for (let stop = 0; stop < 20; stop++) {
+        await page.keyboard.press("Tab");
+        const name = await bar.evaluate((covering) => {
+          const field = document.activeElement;
+          if (!field.matches("input, select, textarea")) return "";
+          const box = field.getBoundingClientRect();
+          const drawn = document.elementFromPoint(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+          );
+          return covering.contains(drawn) ? field.labels[0].textContent : "";
+        });
+        if (name) behind.push(name);
+      }
+      assert.deepEqual(
+        behind,
+        [],
+        "A field reached with the keyboard stands behind the save bar",
+      );
     },
   },
   order: {
@@ -264,6 +316,35 @@ const checks = {
         ]);
     },
   },
+  history: {
+    area: "productData",
+    more: `&entity=${fixture.coat}`,
+    run: async (page, size) => {
+      await part(page, "General");
+      await page
+        .getByRole("textbox", { name: "Short description" })
+        .fill(`A warm coat, described at a width of ${size.width} pixels.`);
+      await button(page, "Save product").click();
+      await page.getByRole("button", { name: /Version history/ }).click();
+      await page
+        .getByRole("button", { name: /View changes/ })
+        .first()
+        .click();
+      const fields = page.locator(".history-comparison tbody th");
+      await fields.first().waitFor();
+      // German has the longer words.
+      await page
+        .getByRole("banner")
+        .getByRole("combobox", { name: "Language" })
+        .selectOption("de-DE");
+      await fields.filter({ hasText: "Beschreibung" }).first().waitFor();
+      assert.deepEqual(
+        await brokenWords(fields),
+        [],
+        "The name of a field in the comparison is broken inside a word",
+      );
+    },
+  },
   categories: {
     area: "productData",
     run: async (page) => {
@@ -335,8 +416,24 @@ const checks = {
   },
   health: {
     area: "shopHealth",
-    run: async (page) => {
+    run: async (page, size) => {
       await page.locator(".shop-health-objectives").first().waitFor();
+      if (size === SIZES.desk) {
+        const beyond = await main(page)
+          .locator(".vy-card .report-table")
+          .evaluateAll((all) =>
+            all.map(
+              (table) =>
+                table.getBoundingClientRect().right -
+                table.closest(".vy-card").getBoundingClientRect().right,
+            ),
+          );
+        assert.ok(beyond.length >= 2, "The tables of the shop health");
+        assert.ok(
+          Math.max(...beyond) <= -8,
+          `A table of the shop health leaves its card: ${beyond}px`,
+        );
+      }
       for (const sentence of await page
         .locator(".shop-health-objectives")
         .all()) {

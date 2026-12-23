@@ -88,6 +88,11 @@
   align-content: start;
   gap: 8px;
 }
+/* In a form for keys a translated label is as high as the plain one beside it. */
+.studio .api-key-fields .intl-field-heading label {
+  font-size: 13px;
+  font-weight: 600;
+}
 
 /* The bar that says whether a form is saved and saves it. */
 :where(.studio) .settings-save-bar {
@@ -111,12 +116,19 @@
   font-size: 12px;
   color: var(--muted);
 }
+/* The page scrolls a focused field to a place above the bar, never behind it. */
+.studio-content:has(.settings-save-bar) {
+  scroll-padding-bottom: 104px;
+}
 @media (max-width: 1100px) {
   :where(.studio) .settings-save-bar {
     padding: 22px;
   }
 }
 @media (max-width: 460px) {
+  .studio-content:has(.settings-save-bar) {
+    scroll-padding-bottom: 160px;
+  }
   :where(.studio) .settings-save-bar {
     flex-direction: column;
     align-items: stretch;
