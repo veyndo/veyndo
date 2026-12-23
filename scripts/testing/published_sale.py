@@ -30,13 +30,13 @@ def part(profile, product, resource=None, tariff=None):
     return made
 
 
-def one_line_model(call, auth, profile, name):
-    """Publish a model of the shop that promises what a built-in model does, under a name of its own."""
+def one_line_model(call, auth, profile, name, texts=None):
+    """Publish a model of the shop that promises what a built-in model does, under a name of its own; `texts` says how people read it."""
     line, promise, resource = BUILTIN[profile][0]
     stated = {'lineId': line, 'commitment': promise, 'charge': 'milestone' if promise == 'provide_service' else 'once', 'resourceType': resource, 'requiresSlot': False}
     definition = {'id': name, 'version': '1.0.0', 'parameters': {'commitments': {'valueType': 'array', 'required': True}}, 'values': {'commitments': [stated]},
                   'entries': [{'kind': 'capability', 'entryId': 'orders', 'capability': 'orders.fulfilment', 'version': '^1.0.0'}], 'exports': []}
-    call(COMMERCE + 'models/compile', {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [definition]}, auth)
+    call(COMMERCE + 'models/compile', {'rootId': name, 'versionReq': '=1.0.0', 'definitions': [definition], **({'translations': texts} if texts else {})}, auth)
     return name
 
 
