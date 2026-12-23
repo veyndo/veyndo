@@ -164,7 +164,7 @@ The access starts once and by itself:
 | The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
 | Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Waits no longer: a step both sides left out holds nothing back. The access starts with the acceptance, or with the payment if that is still missing. |
 | Both sides agree to leave out the access itself | The promise is taken back. |
-| The whole price is paid back, or lost in a dispute, and the order goes on | Is up to the offer. `afterFullRefund` in its `accessTerms`, in Studio **After a full refund, if the order goes on**, says `stays` or `ends`; the list of offers always shows which one holds. With `ends`, access that has started and access that waits are taken back with the last cent. An offer that says nothing keeps the access. |
+| The whole price is paid back, or lost in a dispute, and the order goes on | Is up to the offer. `afterFullRefund` in its `accessTerms`, in Studio **After a full refund, if the order goes on**, says `stays` or `ends`; the list of offers always shows which one holds. With `ends`, access that has started and access that waits are taken back with the last cent. A later payment does not bring it back. An offer that says nothing keeps the access. |
 
 Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. An order keeps the `accessTerms` it was sold with, whatever the offer says later, and access the merchant granted by hand follows none of these rules.
 
