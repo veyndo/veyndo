@@ -536,7 +536,7 @@ pub async fn pending(a: &State, r: Lease<'_>, key: &str) -> Result<()> {
 
 /// Requeues expired runs, or parks them when a pause was requested; a run with a pending provider call becomes uncertain instead, since its outcome is unknown.
 pub async fn recover(a: &State) -> Result<()> {
-    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("UPDATE tasks SET run_state=CASE WHEN run_pending IS NOT NULL THEN 'uncertain' WHEN run_pause THEN 'paused' ELSE 'queued' END,run_pause=false,run_error=CASE WHEN run_pending IS NULL THEN NULL ELSE jsonb_build_object('code',CASE WHEN run_request ? 'execution' THEN 'agent_work_interrupted' WHEN run_request ? 'development' THEN 'agent_development_interrupted' ELSE 'agent_model_interrupted' END,'retryable',false) END,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE (tenant,id) IN (SELECT tenant,id FROM tasks WHERE run_state='running' AND run_until<now() AND public.veyndo_shop_open(tenant) ORDER BY run_updated LIMIT 20 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }
 /// Claims the next queued run under a new lease: one ordinary run or two scenario runs per shop at a time.
@@ -545,7 +545,7 @@ pub async fn recover(a: &State) -> Result<()> {
 pub async fn claim(a: &State, lease: &str) -> Result<Option<PgRow>> {
     let mut tx = a.db.begin().await?;
     // runtime SQL: the whole row goes to veyndo_identity agent_authority::headers, which reads a PgRow.
-    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
+    let row=sqlx::query("SELECT * FROM tasks r WHERE run_state='queued' AND (run_after<=now() OR run_request ? 'development') AND NOT EXISTS(SELECT 1 FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now() AND NOT(active.run_request ? 'scenario')) AND (SELECT count(*) FROM tasks active WHERE active.tenant=r.tenant AND active.run_state='running' AND active.run_until>now()) < CASE WHEN r.run_request ? 'scenario' THEN 2 ELSE 1 END AND public.veyndo_shop_open(r.tenant) ORDER BY run_updated,tenant,id FOR UPDATE SKIP LOCKED LIMIT 1").fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(None) };
     let t: String = row.get("tenant");
     let id: String = row.get("id");

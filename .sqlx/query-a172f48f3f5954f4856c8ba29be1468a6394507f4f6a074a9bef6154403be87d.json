@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET lease_until=clock_timestamp()+make_interval(secs=>$5) WHERE tenant=$1 AND id=$2 AND direction=$3 AND lease=$4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a172f48f3f5954f4856c8ba29be1468a6394507f4f6a074a9bef6154403be87d"
+}

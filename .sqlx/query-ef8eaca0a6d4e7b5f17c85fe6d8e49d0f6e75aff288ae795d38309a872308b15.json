@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT c.relname::text AS \"child!\",p.relname::text AS \"parent!\" FROM pg_catalog.pg_constraint f\n           JOIN pg_catalog.pg_class c ON c.oid=f.conrelid JOIN pg_catalog.pg_class p ON p.oid=f.confrelid\n           WHERE f.contype='f' AND NOT f.condeferrable AND f.conrelid<>f.confrelid AND c.relnamespace='public'::regnamespace AND p.relnamespace='public'::regnamespace ORDER BY 1,2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "child!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "parent!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "ef8eaca0a6d4e7b5f17c85fe6d8e49d0f6e75aff288ae795d38309a872308b15"
+}

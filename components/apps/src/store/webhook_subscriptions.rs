@@ -93,6 +93,8 @@ pub struct Change<'a> {
     pub events: &'a Value,
     pub active: bool,
     pub fingerprint: Option<&'a str>,
+    /// Who answers for the subscription from now on; nobody new when missing.
+    pub creator: Option<&'a str>,
 }
 
 /// Replaces the subscription at the expected revision; the new revision, or none when stale.
@@ -104,7 +106,7 @@ pub async fn update(
     c: Change<'_>,
 ) -> Result<Option<i64>> {
     Ok(sqlx::query_scalar!(
-        "UPDATE webhook_subscriptions SET name=$4,url=$5,events=$6,active=$7,secret_fingerprint=coalesce($8,secret_fingerprint),revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 AND revision=$3 RETURNING revision",
+        "UPDATE webhook_subscriptions SET name=$4,url=$5,events=$6,active=$7,secret_fingerprint=coalesce($8,secret_fingerprint),created_by=coalesce($9,created_by),revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 AND revision=$3 RETURNING revision",
         tenant,
         id,
         revision,
@@ -112,7 +114,8 @@ pub async fn update(
         c.url,
         c.events,
         c.active,
-        c.fingerprint
+        c.fingerprint,
+        c.creator
     )
     .fetch_optional(conn)
     .await?)
@@ -169,7 +172,7 @@ pub async fn claim(conn: &mut PgConnection, lease: uuid::Uuid) -> Result<Option<
     }
     Ok(sqlx::query_as!(
         Claim,
-        r#"WITH candidate AS (SELECT d.tenant,d.subscription_id,d.event_id FROM webhook_deliveries d WHERE d.tenant=ANY($2) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(*) FROM webhook_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 ORDER BY d.available_at,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED)
+        r#"WITH candidate AS (SELECT d.tenant,d.subscription_id,d.event_id FROM webhook_deliveries d WHERE d.tenant=ANY($2) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(*) FROM webhook_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 AND NOT public.veyndo_awaits_secret(d.tenant,ARRAY['webhook'],d.subscription_id) ORDER BY d.available_at,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED)
         UPDATE webhook_deliveries d SET state='running',attempts=d.attempts+1,lease_token=$1,lease_until=now()+interval '30 seconds' FROM candidate c,webhook_subscriptions s WHERE d.tenant=c.tenant AND d.subscription_id=c.subscription_id AND d.event_id=c.event_id AND s.tenant=d.tenant AND s.id=d.subscription_id
         RETURNING d.tenant,d.subscription_id,d.event_id,d.kind,d.attempts,s.created_by,s.revision,s.active"#,
         lease,

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"parts!\",coalesce(sum(size),0)::bigint AS \"size!\" FROM (SELECT seq,octet_length(content) AS size,row_number() OVER (ORDER BY seq)-1 AS place FROM shop_move_parts WHERE tenant=$1 AND move_id=$2 AND direction=$3) p WHERE p.seq=p.place",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "parts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "size!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "27c7ad48783496896550488355c4248561e9c96fcfbbf295d759a2f998013b24"
+}

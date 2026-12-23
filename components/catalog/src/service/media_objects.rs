@@ -3,7 +3,9 @@
 //! PostgreSQL keeps the bytes as the authoritative copy; an object is a content-addressed copy that
 //! is written on upload and, for older files, on first delivery. Every access check runs in Core
 //! before the redirect; when the object store fails, Core streams the bytes as before.
-use crate::domain::object_signature::{Credentials, encode, payload_hash, presign_get, sign_put};
+use crate::domain::object_signature::{
+    Credentials, encode, payload_hash, presign_get, sign_delete, sign_put,
+};
 use crate::store::{assets, page_media};
 use crate::types::asset::FileObject;
 use axum::http::{HeaderValue, StatusCode, header};
@@ -94,6 +96,21 @@ pub fn private_key(tenant: &str, digest: &str) -> String {
     format!("private/{tenant}/assets/{digest}")
 }
 
+/// Where every object of a shop lies.
+fn shop_prefixes(tenant: &str) -> [String; 2] {
+    [format!("public/{tenant}/"), format!("private/{tenant}/")]
+}
+
+/// The keys in an answer of `ListObjectsV2`. The keys of a shop hold its id and digests, so none carries an escape.
+fn listed(answer: &str) -> Option<Vec<String>> {
+    answer.contains("<ListBucketResult").then_some(())?;
+    answer
+        .split("<Key>")
+        .skip(1)
+        .map(|rest| Some(rest.split_once("</Key>")?.0.to_owned()))
+        .collect()
+}
+
 fn amz_date(epoch: u64) -> String {
     chrono::DateTime::from_timestamp(epoch as i64, 0)
         .expect("valid time")
@@ -149,6 +166,54 @@ impl ObjectStore {
             return Err(unavailable());
         }
         Ok(())
+    }
+
+    /// Removes one object; an object that is not there is removed already.
+    async fn remove(&self, key: &str) -> Result<()> {
+        let path = self.path(key);
+        let mut request = self.http.delete(format!(
+            "{}://{}{}",
+            self.scheme,
+            self.host,
+            encode(&path, true)
+        ));
+        for (name, value) in sign_delete(&self.credentials(), &self.host, &path, &amz_date(now())) {
+            request = request.header(name, value);
+        }
+        let status = request.send().await.map_err(|_| unavailable())?.status();
+        if status.is_success() || status == reqwest::StatusCode::NOT_FOUND {
+            return Ok(());
+        }
+        Err(unavailable())
+    }
+
+    /// The first keys below `prefix`, at most as many as the storage names in one answer.
+    async fn keys(&self, prefix: &str) -> Result<Vec<String>> {
+        let path = format!("/{}", self.bucket);
+        let query = presign_get(
+            &self.credentials(),
+            &self.host,
+            &path,
+            &amz_date(now()),
+            60,
+            &[("list-type", "2"), ("prefix", prefix)],
+        );
+        let answer = self
+            .http
+            .get(format!(
+                "{}://{}{}?{query}",
+                self.scheme,
+                self.host,
+                encode(&path, true)
+            ))
+            .send()
+            .await
+            .map_err(|_| unavailable())?;
+        if !answer.status().is_success() {
+            return Err(unavailable());
+        }
+        let text = answer.text().await.map_err(|_| unavailable())?;
+        listed(&text).ok_or_else(unavailable)
     }
 
     /// The CDN URL of a public object.
@@ -227,6 +292,34 @@ pub async fn page_image_url(
     Ok(store.public_url(&key))
 }
 
+/// Removes every object of a shop that leaves, also one no row names any more; returns how many there were.
+/// The bucket itself is asked, so the answer holds for what is stored and not for what is noted here.
+pub async fn forget_shop(tenant: &str) -> Result<usize> {
+    let Some(store) = configured() else {
+        return Ok(0);
+    };
+    let mut removed = 0;
+    for prefix in shop_prefixes(tenant) {
+        let mut last = Vec::new();
+        loop {
+            let keys = store.keys(&prefix).await?;
+            if keys.is_empty() {
+                break;
+            }
+            if keys == last {
+                // The bucket takes the request and keeps the objects.
+                return Err(unavailable());
+            }
+            for key in &keys {
+                store.remove(key).await?;
+            }
+            removed += keys.len();
+            last = keys;
+        }
+    }
+    Ok(removed)
+}
+
 /// Copies a newly stored file; a failure is retried on its first delivery.
 pub async fn copy_new(a: &State, tenant: &str, id: &str, mime: &str, bytes: &[u8], digest: &str) {
     let Some(store) = configured() else {
@@ -288,6 +381,21 @@ mod tests {
         assert_ne!(a, c);
         assert!(a.starts_with("http://127.0.0.1:9000/media/private/t/assets/d?"));
         assert!(a.contains("X-Amz-Expires=600"));
+    }
+
+    #[test]
+    fn a_listing_names_its_keys_and_any_other_answer_is_no_empty_one() {
+        let two = "<?xml version=\"1.0\"?><ListBucketResult><Prefix>public/a/</Prefix><Contents><Key>public/a/site-media/1</Key></Contents><Contents><Key>public/a/site-media/2</Key></Contents></ListBucketResult>";
+        assert_eq!(
+            listed(two).unwrap(),
+            ["public/a/site-media/1", "public/a/site-media/2"]
+        );
+        assert_eq!(listed("<ListBucketResult/>").unwrap(), [""; 0]);
+        assert!(listed("<html>Sign in</html>").is_none());
+        for key in [public_key("a", "1"), private_key("a", "1")] {
+            assert!(shop_prefixes("a").iter().any(|p| key.starts_with(p)));
+            assert!(!shop_prefixes("ab").iter().any(|p| key.starts_with(p)));
+        }
     }
 
     #[test]

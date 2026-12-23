@@ -271,6 +271,6 @@ struct ProductActivity {
 
 /// Removes a bounded batch of expired observations.
 pub async fn retire(a: &State) -> Result<()> {
-    sqlx::query!("DELETE FROM session_signal_events WHERE (tenant,id) IN (SELECT tenant,id FROM session_signal_events WHERE purpose='analytics' AND expires_at<=now() ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
+    sqlx::query!("DELETE FROM session_signal_events WHERE (tenant,id) IN (SELECT tenant,id FROM session_signal_events WHERE purpose='analytics' AND expires_at<=now() AND public.veyndo_shop_open(tenant) ORDER BY expires_at LIMIT 1000 FOR UPDATE SKIP LOCKED)").execute(&a.db).await?;
     Ok(())
 }

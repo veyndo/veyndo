@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET fence=pg_current_xact_id()::text::bigint,updated_at=now() WHERE tenant=$1 AND id=$2 AND direction=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9254e00f5ba1bf24f41c9adbd889280247f8ec873a4d070b515c2be41c9fecc6"
+}

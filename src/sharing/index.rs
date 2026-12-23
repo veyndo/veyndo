@@ -2,7 +2,7 @@
 //! embedded and published, the point of a withdrawn one is removed. PostgreSQL holds the work list, so an index or a
 //! model that is away only delays this.
 use crate::foundation::App;
-use veyndo_app_platform::store::shared_capabilities::{Indexing, indexed, next_to_index};
+use veyndo_app_platform::store::shared_capabilities::{Indexing, indexed, next_to_index, of_shop};
 use veyndo_core::Result;
 use veyndo_intelligence::knowledge::vectors;
 use veyndo_intelligence::service::indexing::query_embedding;
@@ -30,6 +30,22 @@ async fn follow(a: &App, work: &Indexing, model: &str) -> std::result::Result<()
     }
     let vector = query_embedding(a.models(), &work.tenant, &text(&work.sentences)).await?;
     vectors::publish_shared(&work.id, &work.digest, model, &vector).await
+}
+/// Removes every point of a shop that leaves this installation; its rows say which there are.
+pub(crate) async fn forget_shop(a: &App, shop: &str) -> std::result::Result<(), String> {
+    if std::env::var("QDRANT_URL").is_err() {
+        return Ok(());
+    }
+    let offers = async {
+        let mut tx = a.core.db.begin_privileged().await?;
+        let offers = of_shop(&mut tx, shop).await?;
+        tx.commit().await?;
+        Ok::<_, veyndo_core::Error>(offers)
+    };
+    for offer in offers.await.map_err(|e| e.1)? {
+        vectors::remove_shared(&offer.id).await?;
+    }
+    Ok(())
 }
 /// One worker step under system scope: the next offer the vector index has to follow.
 pub(crate) async fn once(a: &App) -> Result<bool> {

@@ -437,7 +437,7 @@ pub const PAGE: usize = 200;
 pub async fn complete_due(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
     Ok(sqlx::query_as!(
         Due,
-        "UPDATE intelligence_experiments SET state='completed',revision=revision+1 WHERE state='running' AND ends_at<=now() AND coalesce((data->'automation'->>'finish')::boolean,false) RETURNING tenant,id"
+        "UPDATE intelligence_experiments SET state='completed',revision=revision+1 WHERE state='running' AND ends_at<=now() AND public.veyndo_shop_open(tenant) AND coalesce((data->'automation'->>'finish')::boolean,false) RETURNING tenant,id"
     )
     .fetch_all(e)
     .await?)
@@ -450,7 +450,7 @@ pub async fn due(e: impl PgExecutor<'_>, work: Work, after: &Due) -> Result<Vec<
         Work::Limits => {
             sqlx::query_as!(
                 Due,
-                "SELECT tenant,id FROM intelligence_experiments WHERE goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
                 t,
                 id,
                 page
@@ -461,7 +461,7 @@ pub async fn due(e: impl PgExecutor<'_>, work: Work, after: &Due) -> Result<Vec<
         Work::Decision => {
             sqlx::query_as!(
                 Due,
-                "SELECT tenant,id FROM intelligence_experiments WHERE state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
                 t,
                 id,
                 page
@@ -472,7 +472,7 @@ pub async fn due(e: impl PgExecutor<'_>, work: Work, after: &Due) -> Result<Vec<
         Work::Watch => {
             sqlx::query_as!(
                 Due,
-                "SELECT tenant,id FROM intelligence_experiments WHERE watch_until IS NOT NULL AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND watch_until IS NOT NULL AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
                 t,
                 id,
                 page

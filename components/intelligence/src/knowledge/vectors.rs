@@ -260,6 +260,23 @@ pub async fn drain(db: &PgPool) -> Result<usize, String> {
     }
     Ok(rows.len())
 }
+/// Removes every vector of a shop that is no longer here. Without a vector store there is nothing to remove.
+pub async fn forget_shop(tenant: &str) -> Result<(), String> {
+    if std::env::var("QDRANT_URL").is_err() {
+        return Ok(());
+    }
+    for kind in ["product", "document"] {
+        for name in super::vector_namespace::names(kind).await? {
+            request(
+                reqwest::Method::POST,
+                &format!("/collections/{name}/points/delete?wait=true"),
+                Some(json!({"filter":{"must":[{"key":"tenant","match":{"value":tenant}}]}})),
+            )
+            .await?;
+        }
+    }
+    Ok(())
+}
 pub fn start(db: PgPool) {
     if std::env::var("QDRANT_URL").is_err() {
         return;

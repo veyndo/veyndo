@@ -401,6 +401,10 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/studio/migrations/0036-saved-views.sql"),
     ),
     (
+        "core/0038-shop-moves",
+        include_str!("../../components/core/migrations/0038-shop-moves.sql"),
+    ),
+    (
         "payments/0040-partner-shares",
         include_str!("../../components/payments/migrations/0040-partner-shares.sql"),
     ),

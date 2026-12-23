@@ -149,7 +149,7 @@ pub async fn transition(
 
 /// Leases the runnable job that advanced least recently, so every shop's import takes turns.
 pub async fn lease(a: &State, lease: &str) -> Result<Option<Job>> {
-    Ok(sqlx::query_as!(Job, r#"UPDATE catalog_imports j SET lease=$1,lease_until=now()+interval '5 minutes',updated_at=now() FROM (SELECT tenant,id FROM catalog_imports WHERE state IN ('validating','publishing') AND (lease_until IS NULL OR lease_until<now()) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id
+    Ok(sqlx::query_as!(Job, r#"UPDATE catalog_imports j SET lease=$1,lease_until=now()+interval '5 minutes',updated_at=now() FROM (SELECT tenant,id FROM catalog_imports WHERE state IN ('validating','publishing') AND (lease_until IS NULL OR lease_until<now()) AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id
 RETURNING j.tenant,j.id,j.state,j.source,j.actor,j.approved_by,j.rows_total,j.rows_valid,j.rows_invalid,j.rows_published,j.reported_percent,j.error,j.created_at::text AS "created_at!",j.updated_at::text AS "updated_at!",j.finished_at::text AS finished_at"#, lease)
         .fetch_optional(&a.db)
         .await?)

@@ -136,7 +136,7 @@ pub async fn compact_completed(
         r#"SELECT c.tenant, c.id, c.data->'order'->>'id' AS order_id, c.created_at::text AS "created_at!"
            FROM carts c
            WHERE c.status='completed'
-             AND (c.data->'order') ? 'cart'
+             AND (c.data->'order') ? 'cart' AND public.veyndo_shop_open(c.tenant)
              AND c.created_at < now() - interval '1 day'
              AND c.created_at >= coalesce($1::text::timestamptz, '-infinity')
            ORDER BY c.created_at LIMIT $2 FOR UPDATE OF c SKIP LOCKED"#,

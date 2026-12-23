@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET lease=NULL,lease_until=NULL,available_at=now()+make_interval(secs=>$5),error=$6,attempts=attempts+($6::text IS NOT NULL)::int,updated_at=now() WHERE tenant=$1 AND id=$2 AND direction=$3 AND lease=$4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Float8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c518874d4ff950e448969f35fd8e2f2701554aa5fe5b34486723041ec62560e4"
+}

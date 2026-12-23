@@ -144,6 +144,9 @@ pub(crate) async fn apply(pool: &PgPool) {
             .expect("record migration");
         tx.commit().await.expect("commit migration");
     }
+    crate::relocation::install(pool)
+        .await
+        .unwrap_or_else(|e| panic!("Shop fences: {}", e.1));
 }
 
 pub(crate) async fn seed_demo(a: &App, setup: &PgPool) {

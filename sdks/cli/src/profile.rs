@@ -206,8 +206,8 @@ impl Context {
         let shop = self.require_shop()?;
         self.client_for(&shop)
     }
-    /// A client with the credential for an explicit shop or sandbox.
-    pub fn client_for(&self, shop: &str) -> Outcome<Client> {
+    /// A client with the credential and no shop, for the operator of the installation.
+    pub fn operator(&self) -> Outcome<Client> {
         let credential = self.credential.as_ref().ok_or_else(|| {
             Failure::signed_out("Not signed in; run `veyndo login` or set VEYNDO_API_KEY")
         })?;
@@ -215,11 +215,12 @@ impl Context {
             Kind::Session => Auth::PersonalSession(credential.secret.clone()),
             Kind::IntegrationKey => Auth::IntegrationKey(credential.secret.clone()),
         };
+        Ok(self.anonymous().with(|o| o.auth = Some(auth)))
+    }
+    /// A client with the credential for an explicit shop or sandbox.
+    pub fn client_for(&self, shop: &str) -> Outcome<Client> {
         let shop = shop.to_string();
-        Ok(self.anonymous().with(|o| {
-            o.auth = Some(auth);
-            o.tenant = Some(shop);
-        }))
+        Ok(self.operator()?.with(|o| o.tenant = Some(shop)))
     }
     /// The selected shop.
     pub fn require_shop(&self) -> Outcome<String> {

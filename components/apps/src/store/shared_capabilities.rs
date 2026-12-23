@@ -216,15 +216,15 @@ pub struct Indexing {
     pub running: bool,
 }
 
-/// Takes the next offer the vector index has to follow. Another attempt waits, longer after every failure. System
-/// scope only.
+/// Takes the next offer the vector index has to follow; a shop on the move is left out. Another attempt waits, longer
+/// after every failure. System scope only.
 pub async fn next_to_index(conn: &mut PgConnection, model: &str) -> Result<Option<Indexing>> {
     Ok(sqlx::query_as!(
         Indexing,
         r#"
         WITH next AS (
             SELECT tenant, id FROM public.shared_capabilities
-            WHERE index_after<=now() AND (
+            WHERE index_after<=now() AND public.veyndo_shop_open(tenant) AND (
                 state='shared' AND (index_state<>'published' OR index_model IS DISTINCT FROM $1)
                 OR state='withdrawn' AND index_state<>'removed' AND index_model IS NOT NULL
             )

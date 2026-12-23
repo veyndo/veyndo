@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pages AS \"pages!\" FROM shop_moves WHERE tenant=$1 AND direction='in' AND state='open' AND pages IS NOT NULL ORDER BY opened_at DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pages!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shop_moves",
+            "name": "pages"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "59a6ad967cf2c3732232cb2f189fd34802043e74244a856330be9f14cb3b9dca"
+}

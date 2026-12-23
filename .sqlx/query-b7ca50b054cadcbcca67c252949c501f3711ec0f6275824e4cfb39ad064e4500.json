@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_provider_accounts SET ready=false,data=data||'{\"awaitingReconnect\":true}'::jsonb WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7ca50b054cadcbcca67c252949c501f3711ec0f6275824e4cfb39ad064e4500"
+}

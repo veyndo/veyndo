@@ -171,7 +171,7 @@ pub async fn publish(tx: &mut PgConnection, tenant: &str, id: &str, asset: &str)
 
 /// Interrupted provider calls are deliberately not retried: a lost response may already have incurred a charge.
 pub async fn fail_interrupted(a: &State) -> Result<()> {
-    sqlx::query!(r#"UPDATE media_jobs SET state='failed',error='Image request interrupted; start a new job manually' WHERE state='processing' AND started_at < now()-interval '5 minutes'"#)
+    sqlx::query!(r#"UPDATE media_jobs SET state='failed',error='Image request interrupted; start a new job manually' WHERE state='processing' AND started_at < now()-interval '5 minutes' AND public.veyndo_shop_open(tenant)"#)
         .execute(&a.db)
         .await?;
     Ok(())

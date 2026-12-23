@@ -139,7 +139,8 @@ pub async fn lock_claimed<'e>(
 }
 
 /// The oldest expired, still open attempt of the worker's scope without an active job, locked and skipped by other workers.
-/// A cancellation the provider refused is tried again after a quarter of an hour.
+/// A cancellation the provider refused is tried again after a quarter of an hour. Nothing is sent through an account that
+/// a shop has not connected again after it moved here.
 pub async fn lock_expired<'e>(
     db: impl Executor<'e, Database = Postgres>,
     tenants: &[String],
@@ -147,7 +148,7 @@ pub async fn lock_expired<'e>(
 ) -> Result<Option<Attempt>> {
     Ok(sqlx::query_as!(
         Attempt,
-        r#"SELECT id,provider,provider_context AS context,tenant,order_id AS "order",amount_minor AS amount,currency,currency_scale,state,provider_order,capture_id AS capture,refunded_minor AS refunded,adapter_version,environment,bn_code FROM payment_attempts p WHERE (provider='paypal' AND tenant=ANY($1) OR provider=ANY($2)) AND expires_at<now() AND state IN ('pending','ready','approved') AND NOT EXISTS(SELECT 1 FROM payment_jobs j WHERE j.attempt_id=p.id AND (j.state IN ('queued','running','uncertain') OR j.operation='cancel' AND j.state='failed' AND j.available_at>now()-interval '15 minutes')) ORDER BY expires_at LIMIT 1 FOR UPDATE SKIP LOCKED"#,
+        r#"SELECT id,provider,provider_context AS context,tenant,order_id AS "order",amount_minor AS amount,currency,currency_scale,state,provider_order,capture_id AS capture,refunded_minor AS refunded,adapter_version,environment,bn_code FROM payment_attempts p WHERE (provider='paypal' AND tenant=ANY($1) OR provider=ANY($2)) AND expires_at<now() AND state IN ('pending','ready','approved') AND NOT EXISTS(SELECT 1 FROM payment_jobs j WHERE j.attempt_id=p.id AND (j.state IN ('queued','running','uncertain') OR j.operation='cancel' AND j.state='failed' AND j.available_at>now()-interval '15 minutes')) AND public.veyndo_shop_open(p.tenant) AND NOT EXISTS(SELECT 1 FROM payment_provider_accounts a WHERE a.tenant=p.tenant AND a.app=p.provider AND a.account_ref=p.provider_context->>'accountRef' AND a.data ? 'awaitingReconnect') ORDER BY expires_at LIMIT 1 FOR UPDATE SKIP LOCKED"#,
         tenants,
         providers
     )
@@ -162,7 +163,7 @@ pub async fn lock_due<'e>(
     providers: &[String],
 ) -> Result<Option<String>> {
     Ok(sqlx::query_scalar!(
-        "SELECT p.id FROM payment_attempts p WHERE ((p.provider='paypal' AND p.tenant=ANY($1)) OR p.provider=ANY($2)) AND EXISTS(SELECT 1 FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id AND j.available_at<=now() AND (j.state='queued' OR j.state='running' AND j.lease_until<now() OR j.state='uncertain' AND j.review_since IS NULL AND (j.unclear_since IS NOT NULL OR j.operation=ANY($3)))) AND NOT EXISTS(SELECT 1 FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id AND j.state IN ('running','uncertain') AND j.lease_until>now()) ORDER BY p.created_at LIMIT 1 FOR UPDATE OF p SKIP LOCKED",
+        "SELECT p.id FROM payment_attempts p WHERE ((p.provider='paypal' AND p.tenant=ANY($1)) OR p.provider=ANY($2)) AND EXISTS(SELECT 1 FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id AND j.available_at<=now() AND (j.state='queued' OR j.state='running' AND j.lease_until<now() OR j.state='uncertain' AND j.review_since IS NULL AND (j.unclear_since IS NOT NULL OR j.operation=ANY($3)))) AND NOT EXISTS(SELECT 1 FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id AND j.state IN ('running','uncertain') AND j.lease_until>now()) AND public.veyndo_shop_open(p.tenant) AND NOT EXISTS(SELECT 1 FROM payment_provider_accounts a WHERE a.tenant=p.tenant AND a.app=p.provider AND a.account_ref=p.provider_context->>'accountRef' AND a.data ? 'awaitingReconnect') ORDER BY p.created_at LIMIT 1 FOR UPDATE OF p SKIP LOCKED",
         tenants,
         providers,
         &super::jobs::followed()

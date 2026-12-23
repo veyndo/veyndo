@@ -6,7 +6,7 @@
   "migration": "extensions/apps/migration/Dockerfile"
  },
  "locks": {
-  "Cargo.lock": "d4c4f0c2801769d27b2e3cfe3ba3e5de1e4c780a89d631d71e9675a90b54d2b9",
+  "Cargo.lock": "80c0df668113de21e98b6d03d48edcff6bb4927432eb5b98bce7df6fbbda19f0",
   "deploy/verifier/package-lock.json": "4a366a68fb1fc2e79f2502cf4a2a8e739493e92eddcfc96adadc80018f74f587",
   "frontend/package-lock.json": "d11249fffa271382faa143f5600b689fcb51c40f6b3cbfc530a42c0c2900d5d9"
  },
@@ -70,6 +70,11 @@
    "licence": "MPL-2.0",
    "name": "cssparser-macros",
    "version": "0.6.1"
+  },
+  {
+   "licence": "MIT/Apache-2.0",
+   "name": "curve25519-dalek-derive",
+   "version": "0.1.1"
   },
   {
    "licence": "MIT",
@@ -342,12 +347,17 @@
    "version": "0.1.8"
   },
   {
+   "licence": "Apache-2.0 OR MIT",
+   "name": "zeroize_derive",
+   "version": "1.5.0"
+  },
+  {
    "licence": "Unicode-3.0",
    "name": "zerovec-derive",
    "version": "0.11.6"
   }
  ],
- "noticesSha256": "98c6d1ffd6e22db6e2fe3e4cac8e1c5dfd44860ad24b3814984d709ac318a514",
+ "noticesSha256": "10317532f493880f901c04b61a0ea186eda3c1ed4f182b6480bb11a6f51af1e5",
  "ownCrates": [
   "veyndo",
   "veyndo-app-authority",
@@ -1794,6 +1804,23 @@
     "Apache-2.0"
    ],
    "version": "0.4.2"
+  },
+  {
+   "checksum": "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "curve25519-dalek",
+   "textSource": "archive",
+   "texts": [
+    "82771e440a2341f400e5fd3691e876745a9d0daee5371371d93bdb668ed2e706"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "4.1.3"
   },
   {
    "checksum": "d751e9e49156b02b44f9c1815bcb94b984cdcc4396ecc32521c739452808b134",
@@ -6404,6 +6431,23 @@
    "version": "0.6.4"
   },
   {
+   "checksum": "c7e468321c81fb07fa7f4c636c3972b9100f0346e5b6a9f2bd0603a52f7ed277",
+   "ecosystem": "cargo",
+   "images": [
+    "commerce"
+   ],
+   "licence": "BSD-3-Clause",
+   "name": "x25519-dalek",
+   "textSource": "archive",
+   "texts": [
+    "f7183775eea50f974ee99591ef2111e7ed5022b68c2ac51bc955268f9de2bfd8"
+   ],
+   "used": [
+    "BSD-3-Clause"
+   ],
+   "version": "2.0.1"
+  },
+  {
    "checksum": "709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5",
    "ecosystem": "cargo",
    "images": [
@@ -7758,11 +7802,11 @@
  ],
  "summary": {
   "crates": {
-   "commerce": 319,
+   "commerce": 321,
    "connectors": 277,
    "migration": 184
   },
-  "cratesNotLinked": 67,
+  "cratesNotLinked": 69,
   "npm": {
    "commerce": 53,
    "verifier": 9

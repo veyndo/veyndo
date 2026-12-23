@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO shop_move_parts(tenant,move_id,direction,seq,content) VALUES($1,$2,$3,$4,$5) ON CONFLICT(tenant,move_id,direction,seq) DO UPDATE SET content=EXCLUDED.content",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "afdd0f52f120391ead4c653807344f7f42ad02b091d3e190cc8823c64a7c5d4b"
+}

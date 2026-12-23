@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET pages=$4 WHERE tenant=$1 AND id=$2 AND direction=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b88a3c251e65dfa797077f8e451a846fa87895016bb69c0ac6e0f9ade0dfda2"
+}

@@ -61,7 +61,7 @@ pub async fn name<'e>(
     )
 }
 
-/// The lifecycle status of a shop (`active`, `paused`, `archived`).
+/// The lifecycle status of a shop (`active`, `paused`, `archived`; while it moves `leaving`, `moving`, `moved`, `arriving`).
 pub async fn status<'e>(
     db: impl Executor<'e, Database = Postgres>,
     tenant: &str,
@@ -97,6 +97,15 @@ pub async fn all<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<(
         .into_iter()
         .map(|row| (row.id, row.name))
         .collect())
+}
+
+/// Whether work of a shop may be started. A shop on its way to another installation starts none.
+pub async fn takes_work<'e>(db: impl Executor<'e, Database = Postgres>, id: &str) -> Result<bool> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT public.veyndo_shop_open($1) AS "open!""#, id)
+            .fetch_one(db)
+            .await?,
+    )
 }
 
 /// Active live shop IDs (excluding sandboxes/previews).

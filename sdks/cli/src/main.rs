@@ -6,6 +6,7 @@ mod catalog;
 mod eis;
 mod failure;
 mod models;
+mod moves;
 mod output;
 mod profile;
 mod sandbox;
@@ -96,6 +97,9 @@ enum Command {
     /// Portable secret-free & PII-free handover bundle export and import across instances
     #[command(subcommand)]
     Handover(eis::HandoverCommand),
+    /// Move a running shop to another installation with everything it owes
+    #[command(subcommand)]
+    Move(moves::MoveCommand),
     /// Print the MCP endpoint and client configuration, or bridge MCP over stdio
     Mcp(agents::Mcp),
     /// Print a shell completion script
@@ -194,6 +198,7 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::Model(command) => models::run_command(&run, command).await,
         Command::Eis(command) => eis::run_command(&run, command).await,
         Command::Handover(command) => eis::run_handover_command(&run, command).await,
+        Command::Move(command) => moves::run(&run, command).await,
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,
         Command::Completions { .. } => Ok(()),
     }
@@ -251,6 +256,7 @@ mod tests {
             "ops",
             "model",
             "eis",
+            "move",
             "mcp",
             "completions",
         ] {

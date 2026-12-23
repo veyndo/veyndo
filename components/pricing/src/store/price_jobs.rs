@@ -43,7 +43,7 @@ pub async fn insert(
 
 /// Claims the oldest queued job of any shop; another replica skips it while this transaction holds it.
 pub async fn claim(tx: &mut PgConnection) -> Result<Option<QueuedJob>> {
-    Ok(sqlx::query_as!(QueuedJob, r#"SELECT tenant,id,data,cursor,ceiling,created_at::text AS "snapshot!" FROM currency_price_jobs WHERE state='queued' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"#)
+    Ok(sqlx::query_as!(QueuedJob, r#"SELECT tenant,id,data,cursor,ceiling,created_at::text AS "snapshot!" FROM currency_price_jobs WHERE state='queued' AND public.veyndo_shop_open(tenant) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"#)
         .fetch_optional(tx)
         .await?)
 }

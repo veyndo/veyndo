@@ -160,6 +160,12 @@ impl ScopedPool {
     pub async fn begin_privileged(&self) -> Result<Transaction<'static, Postgres>, Error> {
         self.begin_scoped(Scope::System, false).await
     }
+    /// Gives an open transaction of [`Self::begin_privileged`] a fresh ticket. A ticket covers the statements of a few
+    /// minutes; work that runs longer renews it between two of them.
+    pub async fn renew_privileged(&self, conn: &mut sqlx::PgConnection) -> Result<(), Error> {
+        let ticket = self.ticket(&Scope::System)?;
+        crate::store::bind_ticket(conn, ticket).await
+    }
     async fn begin_scoped(
         &self,
         scope: Scope,

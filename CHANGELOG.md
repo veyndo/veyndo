@@ -1,5 +1,22 @@
 # Changelog
 
+## A running shop moves to another installation · 23 December 2026
+
+- An owner takes a shop with its orders, open payments, deposits, bookings, partner payouts and usage to another
+  installation, in *Settings → Move the shop* or with `veyndo move …`. The operator of the target takes it in under
+  *Platform → Moving shops*. See
+  [how a shop moves](docs/managed-hosting.md#moving-a-running-shop-to-another-installation).
+- The shop is frozen while it moves: writing requests get 503 with `Retry-After`, reading goes on. The status of a shop has
+  the new values `leaving`, `moving`, `moved` and `arriving`.
+- The archive is sealed for the key of the target. The target compares every row, balance and obligation and rebuilds the
+  history of the kernel before the shop can open. One changed byte or one missing row stops it by name.
+- Provider accounts, secrets, keys and people are connected again. Until then the target asks the provider nothing, and a
+  due subscription charges nobody.
+- An event keeps its first number in `outbox.first_id`, so a receiver recognises it after a move.
+- Every table of the database has a class in `move-tables.json`. `scripts/structure.py` fails for a table without one.
+- Migration `components/core/migrations/0038-shop-moves.sql` adds two tables, functions and a trigger on each table of a shop.
+- The suites `shop_move` and `shop_move_screens` prove the way with two installations, on the command line and in the browser.
+
 ## Lists from a sentence, mandates in Studio and payment terms · 23 December 2026
 
 - A member describes a list in a sentence in the AI workspace or builds it by hand, for example the rentals that are due
