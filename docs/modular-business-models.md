@@ -50,7 +50,7 @@ Open **Business Models → Combine business models**.
 6. Give the offer a [name](#the-name-of-an-offer) in the languages of your shop. Enter a **Model ID** such as `fleet-contract` and a **Version** such as `1.0.0`, then choose **Generate and review**. Expand the four channel summaries to see the tasks and operations.
 7. **Publish combined offer** makes the version available in this workspace. **Shop design** uses it to suggest sections.
 
-![Form that combines a rental with a booked time: price products, capacity pools, order of the parts and the ID of the new model](assets/screens/compose-offer.jpg)
+![Form that combines a rental with a booked time: price products, capacity pools and how the parts belong together](assets/screens/compose-offer.jpg)
 
 *A rental and a booked room become one offer. Each part has the product that sets its price and the pool it takes from.*
 
@@ -64,7 +64,7 @@ Publishing makes a model available. Activating it says that your shop works with
 
 ![The Business Models page with the active models of a workshop ticked and the matching areas in the navigation](assets/screens/business-models.jpg)
 
-*Seven models of a workshop and **Physical goods** are active. The navigation on the left starts with the areas they need.*
+*The models of a workshop and **Physical goods** are active. The navigation on the left starts with the areas they need.*
 
 The Studio sidebar then starts with the entries of your business and names the objects you work with:
 
@@ -424,6 +424,10 @@ The relations are stored with the model, and the reviewed digest covers them. [A
 | `compensates_with` | What becomes of `to` when `from` ends | `compensationPolicy`: `terminate`, `cascade` or `keep` |
 | `temporal_coupling` | `to` starts when `from` has started or is fulfilled, access also a stated time later; or access ends a stated time before the agreed return of `from` | `temporalAnchor` (`after_start`, `after_completion`, `before_end`) and `offsetSecs` |
 
+![Studio form with five relations between the parts of an offer, each as a sentence above its fields and marked as carried out by this shop](assets/screens/offer-relations.jpg)
+
+*Each relation reads as a sentence. The rental and the booking share one booking, the customer takes one of two sets, the metered usage starts with the rental, the booking ends with it, and a service is added after damage.*
+
 Only these facts count:
 
 - A loan has **started** when the thing was handed over, and **ended** when it is back. Its return reports it as damaged or not. A part with access and no loan starts with its access.
@@ -433,6 +437,10 @@ Only these facts count:
 
 **A choice** shows in the shop, at the point of sale and in Studio before the price; lists show the smallest price as *from …*. The
 order needs one part of each choice. The agreement of such an order holds the parts the buyer took and names the offer it was sold as.
+
+![Offer page of a garden day: the choice between two sets of clothing with their prices, then the price of the offer with its parts](assets/screens/offer-choice.jpg)
+
+*The full protective clothing is chosen. The price of €199.00 includes it and leaves the other set out. [The same offer on a phone](assets/screens/offer-choice-phone.jpg).*
 
 **Shares** follow the money. They are written once the price is paid in full, computed from the amount paid, and every refund,
 withdrawal and lost dispute lowers them in proportion. Nobody divides such an order by hand, and no share is paid out while a
@@ -444,6 +452,10 @@ The shares of the partners follow the refund once it is booked. A time the part 
 still waited for another one.
 The same is `POST /api/merchant/commerce/agreements/end-part` (`commerce.parts.end`) with `orderId`, `part`, `revision` and `preview`. Only
 whole parts can be withdrawn, and a part whose thing the buyer still has cannot (`409 returnFirst`). When nothing is left, the order ends as with a withdrawal of the whole.
+
+![Preview before a part of an order ends: the wood chipper, the briefing and the engine hours are withdrawn, each with its price](assets/screens/end-part-preview.jpg)
+
+*The briefing and the engine hours belong to the wood chipper, so they are withdrawn with it. The shop owes the customer €120.00.*
 
 `POST /api/merchant/commerce/models/relations/validate` judges relations before a model exists: for each one whether this shop
 carries it out (`carriedOut`), if not, why (`reasons` with `code`, `from`, `to` and a sentence), and what follows without being
@@ -558,7 +570,15 @@ A product number that belongs to another product of the live shop is named in th
 - Orders, payments, stock, bookings and agreements stay. The review counts the open carts, the runs of a flow and the open agreements this concerns.
 - An app goes back with its records. If its earlier version does not know a value somebody entered since, the review counts these values, and you choose between losing them and keeping the app. An app that another active app needs is not switched off, and switching an app on again needs the rights the app uses.
 
+![Preview of taking a release back: a text that waits for a choice, the version of a model that comes back, an offer and a promotion that are switched off](assets/screens/release-take-back.jpg)
+
+*The model `compactor-hire` is sold in version 1.0.0 again, and one open agreement stays on version 2.0.0. The description of the safety helmet was changed again since the release, so it waits. One open cart has to add the offer again.*
+
 You approve exactly what is shown. If the shop changes before that, the answer is `409`, and you look again. **Leave this as it is** keeps a single part. Taking back is a release of its own, so it can be taken back too. The sandbox keeps its changes; correct them there and release them again.
+
+![Release history with a release that was taken back and, above it, the release that takes it back](assets/screens/release-taken-back.jpg)
+
+*The history says who took the release back and when. The new entry on top can be taken back as well.*
 
 It needs `environments.manage` and the right to write every unit that changes. A release of an earlier version of Veyndo without [recorded contents](model-digests.md#release-manifests) cannot be taken back. The routes are `POST /api/releases/{id}/take-back/review` and `POST /api/releases/{id}/take-back`, the command is [`veyndo sandbox take-back`](cli.md#review-and-release). An agent can read the review with `merchant.release.review_take_back` and leaves the approval to a person.
 

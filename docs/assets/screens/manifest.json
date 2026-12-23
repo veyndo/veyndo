@@ -289,6 +289,14 @@
       "sha256": "8f78f2991527bd10d6a9bda2351525df39729b0223f1607044ed16d5252a3b2f",
       "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
     },
+    "business-new-version.jpg": {
+      "size": [
+        1440,
+        1240
+      ],
+      "sha256": "aff4d95e67b7af291d8a9abeaf807f71ea9cd3ac01fb45498b3edd13078a9ab7",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
+    },
     "campaign-editor.jpg": {
       "size": [
         1440,
@@ -657,6 +665,14 @@
       "sha256": "7b571a184f49c4b4510dba11de404bb13a5743d4ee969989e21dd79616f02bb1",
       "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
     },
+    "end-part-preview.jpg": {
+      "size": [
+        1440,
+        1000
+      ],
+      "sha256": "257cbd07807008778826c76f3b9f3b2dfc657f866dd087309c8cbaeae45b4374",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
+    },
     "experiment-result.jpg": {
       "size": [
         880,
@@ -801,6 +817,22 @@
       "sha256": "3c5a6dc72ac465fca081479c00bf04cbbeb2ea1447eddd03296d8318c8134fad",
       "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
     },
+    "offer-choice-phone.jpg": {
+      "size": [
+        780,
+        1688
+      ],
+      "sha256": "1b381542d364a55fedbfe327bd8193e2e236887bf3ca1094fb031ea9c21f8736",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
+    },
+    "offer-choice.jpg": {
+      "size": [
+        1440,
+        1000
+      ],
+      "sha256": "09d9cf7ca9d43c909901d58fc34c5621e8b5daa2c5fd84bd52f2acd6239e9c80",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
+    },
     "offer-parts-designer.jpg": {
       "size": [
         1440,
@@ -808,6 +840,14 @@
       ],
       "sha256": "7435b2da99f578c2832a5ac97dcb1563481064dedcb3d179fa511ff0b91bbd1f",
       "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+    },
+    "offer-relations.jpg": {
+      "size": [
+        1072,
+        1303
+      ],
+      "sha256": "faf3b1ddf983972c16e928c951d5b18e9b61e025dcd55985281f6f9de7b281fc",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
     },
     "offer-versions.jpg": {
       "size": [
@@ -1192,6 +1232,22 @@
       ],
       "sha256": "d1f97a5ab0f74d9b8167eaefffe56ddee3895107b32f0a8dc75be1c2601c48b6",
       "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+    },
+    "release-take-back.jpg": {
+      "size": [
+        1440,
+        1590
+      ],
+      "sha256": "c677f2e1e10a016f12d2c17d0483c228c348e74cea4f561bdf56d8a74c1b461a",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
+    },
+    "release-taken-back.jpg": {
+      "size": [
+        1126,
+        615
+      ],
+      "sha256": "930b1b6fa81ab73e369bdc82ce040b2a87b9fb1276f8e6e8cbcf567f4edad5b3",
+      "commit": "b659f2a8af545a454de2d3c6434d62677777817e"
     },
     "rental-returns.jpg": {
       "size": [

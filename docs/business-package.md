@@ -113,6 +113,10 @@ Every unit is compared with the signed version the shop took over before. The re
 | `gone` | The shop deleted it, and the publisher left it as it was. It stays deleted. |
 | `refused` | This installation cannot take it; `against` says why. |
 
+![Review of version 1.1.0 of a business in a shop that has version 1.0.0: a price waits for a choice, a flow and a description are taken over, a page stays](assets/screens/business-new-version.jpg)
+
+*The price is 18 in the shop and 22 in the new version, so the shop chooses. A flow and a description arrive. The page stays as the shop has it.*
+
 - **A price, a tax and a term always wait**, also when only the publisher changed them. No two sides are ever put together there.
 - **The choice.** `decisions` names a side for each place, as in `{"promotion:first_day": {"revision": 0, "decisions": {"/amount": "mine"}}}`: `mine` is the shop, `ai` the version that arrives. `keep` lists units that stay as they are. Ask for the review with the same choices again. Its `upgrade.digest` stands for the shop, the package and the choices, and the import repeats all three. If somebody changed one of these parts in the sandbox since, the answer is `409` with `/package/looked`.
 - **A model is one choice.** The version on sale, its price rules, its offer and the settings that name it belong together. If the publisher sells another version, `sells:<model>` waits as a whole. An offer the shop has goes on under its next number.

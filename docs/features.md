@@ -687,7 +687,7 @@ A sandbox clones catalog/translations/categories, settings/company, experience s
 
 ### Take a release back
 
-**Take back** in the release history first shows what would come back, what stays and what waits for you. Then the shop is what it was before that release, in one step. Orders, payments, stock and agreements stay, and taking back can be taken back. [Take a release back](modular-business-models.md#take-a-release-back).
+**Take back** in the release history first shows [what would come back, what stays and what waits for you](assets/screens/release-take-back.jpg). Then the shop is what it was before that release, in one step. Orders, payments, stock and agreements stay, and taking back can be taken back. [Take a release back](modular-business-models.md#take-a-release-back).
 
 ### Move a shop to another installation
 
