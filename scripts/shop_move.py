@@ -423,6 +423,7 @@ def arrive(source, target, business, ready, path, owner, codes):
     done = told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)
     assert done['state'] == 'arrived' and done['owed'] == ready['owed'], done['error']
     assert {name: one for name, one in done['tables'].items()} == ready['tables']
+    assert business.origins(target) == business.origin != '', 'the package the business came from arrives with it'
     there = snapshot(target, ROWS_OF_SHOP)
     assert told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)['state'] == 'arrived'
     path = f"{ARRIVALS}/{MOVING}/{ready['id']}"
@@ -605,15 +606,14 @@ def deleted(source, business, ready, store):
     proof = done['deletion']
     assert proof['objectCopies'] == len(own) and store.keys() == [key for key in files if key not in own], (proof, store.keys())
     assert proof['rowsLeft'] == 0 and proof['shops'] == [business.trial, MOVING] and done['deletedAt'], proof
-    assert proof['tables']['sandbox_clocks'] == 1, proof['tables']
+    assert proof['tables']['sandbox_clocks'] == proof['tables']['business_origins'] == 1, proof['tables']
     assert {name: rows for name, rows in proof['tables'].items() if name in ready['tables']} == {
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
-    passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
     journal(source)
+    passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
 
 
-def main():
 def journal(source):
     """The operator reads what each step of the move was about; the owner of the shop is no part of it."""
     entries = {one['action']: one['details'] for one in source.call(f'/api/platform/audit?action=shop.&shop={MOVING}', headers=source.operator)['elements']}
@@ -623,6 +623,7 @@ def journal(source):
     assert entries['shop.move_deleted']['rowsLeft'] == 0 and entries['shop.moved']['retentionDays'] == 14, entries
 
 
+def main():
     assert CLIENT.exists(), 'Build the client first: cargo build --manifest-path sdks/cli/Cargo.toml'
     provider, store, key = Provider(), ObjectStore(), 'quality-only-runner-fixture-' + 'm' * 32
     source = Installation('leaving', SOURCE, GLASS_QA_SIGNING_KEY=key, **provider.settings('source'), **store.settings())
