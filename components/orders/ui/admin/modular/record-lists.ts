@@ -128,6 +128,8 @@ export type UsageRow = Listed & {
   /** Who closed the period: the shop itself when it was over, or a member. */
   closedBy: "shop" | "member" | null;
   totalMinor: number | null;
+  /** What the buyer has paid of the bill; none while there is no bill of an agreement. */
+  paidMinor: number | null;
   currency: string | null;
 };
 export type SplitShare = {
@@ -140,7 +142,11 @@ export type SplitShare = {
   actions: Offer[];
 };
 export type SplitRow = Listed & {
+  /** The name of the split: its order, or the billed period of one. */
+  reference: string;
   orderId: string;
+  /** The billed period whose payment it divides; none for the price of the order. */
+  periodKey?: string;
   currency: string;
   currencyScale: number;
   grossMinor: number;

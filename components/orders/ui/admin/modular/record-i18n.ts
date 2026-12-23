@@ -89,6 +89,18 @@ const steps = {
     "Enregistrer un remboursement",
     "Registrar reembolso",
   ],
+  pay: [
+    "Record a payment",
+    "Zahlung erfassen",
+    "Enregistrer un paiement",
+    "Registrar un pago",
+  ],
+  payBack: [
+    "Record a refund",
+    "Erstattung erfassen",
+    "Enregistrer un remboursement",
+    "Registrar reembolso",
+  ],
   settle: [
     "Mark as done",
     "Als erledigt bestätigen",
@@ -219,6 +231,18 @@ const effects = {
     "Déduit le remboursement de chaque part au prorata. L’argent se rembourse dans le paiement de la commande.",
     "Descuenta el reembolso de cada parte en proporción. El dinero se reembolsa en el pago del pedido.",
   ],
+  pay: [
+    "Records money that arrived for this bill, once per receipt. Partners of the offer get their share of it.",
+    "Erfasst Geld, das für diese Rechnung eingegangen ist, einmal je Beleg. Partner des Angebots erhalten davon ihren Anteil.",
+    "Enregistre l’argent reçu pour cette facture, une fois par justificatif. Les partenaires de l’offre en reçoivent leur part.",
+    "Registra el dinero recibido por esta factura, una vez por justificante. Los socios de la oferta reciben su parte.",
+  ],
+  payBack: [
+    "Records money that went back for this bill, once per receipt. The shares of the partners fall with it.",
+    "Erfasst Geld, das zu dieser Rechnung zurückging, einmal je Beleg. Die Anteile der Partner sinken mit.",
+    "Enregistre l’argent rendu sur cette facture, une fois par justificatif. Les parts des partenaires diminuent d’autant.",
+    "Registra el dinero devuelto de esta factura, una vez por justificante. Las partes de los socios bajan en proporción.",
+  ],
   settle: [
     "You state that this was done. It is recorded in the agreement and cannot be undone.",
     "Du bestätigst, dass dies erledigt ist. Es wird in der Vereinbarung festgehalten und lässt sich nicht zurücknehmen.",
@@ -278,6 +302,13 @@ const fields = {
     "Erstattungsbetrag",
     "Montant remboursé",
     "Importe del reembolso",
+  ],
+  amountMinor: ["Amount", "Betrag", "Montant", "Importe"],
+  receipt: [
+    "Receipt number",
+    "Belegnummer",
+    "Numéro de justificatif",
+    "Número de justificante",
   ],
   depositMinor: ["Deposit", "Kaution", "Caution", "Fianza"],
   subjectId: ["Access to", "Zugang zu", "Accès à", "Acceso a"],
@@ -663,6 +694,18 @@ const words = {
     "{amount} erstattet",
     "{amount} remboursés",
     "{amount} reembolsados",
+  ],
+  paidOf: [
+    "{amount} paid",
+    "{amount} bezahlt",
+    "{amount} payés",
+    "{amount} pagados",
+  ],
+  useOf: [
+    "Use in {period}",
+    "Nutzung im Zeitraum {period}",
+    "Utilisation de la période {period}",
+    "Uso del periodo {period}",
   ],
   closedByShop: [
     "Closed by the shop itself",

@@ -21406,6 +21406,84 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "commerce.usage.payment.record"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountMinor": {
+                                "description": "In minor units of the currency of the bill.",
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "paid",
+                                  "refunded"
+                                ],
+                                "type": "string"
+                              },
+                              "orderId": {
+                                "description": "The order, or the subscription, whose use was billed.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "periodKey": {
+                                "description": "The billed period, such as 2026-12 or 2026-12-24.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "receipt": {
+                                "description": "The name of the payment at the bank or provider. The same receipt counts once.",
+                                "maxLength": 120,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "orderId",
+                              "periodKey",
+                              "amountMinor",
+                              "receipt",
+                              "kind"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "commerce.records.list"
                           },
                           "arguments": {
@@ -31135,6 +31213,27 @@
             "type": "object"
           },
           "commerce.splits.refund": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.usage.payment.record": {
             "properties": {
               "id": {
                 "type": "string"

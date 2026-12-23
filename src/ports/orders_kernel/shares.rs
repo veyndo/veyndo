@@ -106,17 +106,60 @@ pub(super) async fn follow(
         return Ok(());
     };
     let paid = paid_minor(cash.unwrap_or(0), disputed.unwrap_or(0), open);
-    let posting = match follow_paid(&mut *conn, tenant, order, paid).await? {
+    divide(
+        conn,
+        tenant,
+        agreement,
+        &shares,
+        (order, currency),
+        (paid, open),
+    )
+    .await
+}
+
+/// Bring the split of a billed period in line with what was paid of its bill. The caller holds the agreement.
+pub(crate) async fn follow_use(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    (reference, currency): (&str, &str),
+    (paid, billed): (i64, i64),
+) -> Result<()> {
+    let Some(shares) = stated(&mut *conn, tenant, agreement).await? else {
+        return Ok(());
+    };
+    divide(
+        conn,
+        tenant,
+        agreement,
+        &shares,
+        (reference, currency),
+        (paid, billed - paid),
+    )
+    .await
+}
+
+/// Divide money once nothing of it is open any more, and let the split follow it from then on.
+async fn divide(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    shares: &Shares,
+    (reference, currency): (&str, &str),
+    (paid, open): (i64, i64),
+) -> Result<()> {
+    let id = &agreement.id;
+    let posting = match follow_paid(&mut *conn, tenant, reference, paid).await? {
         Followed::Changed { revision, taken } => {
-            build_refund_split_ledger_tx(tenant, &agreement.id, order, currency, revision, &taken)?
+            build_refund_split_ledger_tx(tenant, id, reference, currency, revision, &taken)?
         }
         Followed::NoSplit if open <= 0 && paid > 0 => {
             let digits = scale(currency).ok_or_else(|| bad("Unknown currency"))?;
             let (group, partners) = (&shares.group, &shares.partners);
             let split = SettlementSplit::by_bps((currency, digits.into()), paid, group, partners)?;
             let provider = payout_provider::connected(&mut *conn, tenant).await?;
-            record_split(&mut *conn, tenant, order, &split, provider, &[SHOP]).await?;
-            build_split_ledger_tx(tenant, &agreement.id, order, &split)?
+            record_split(&mut *conn, tenant, reference, &split, provider, &[SHOP]).await?;
+            build_split_ledger_tx(tenant, id, reference, &split)?
         }
         Followed::NoSplit | Followed::AsBefore => return Ok(()),
     };

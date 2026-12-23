@@ -318,6 +318,9 @@ struct Meter {
 /// only takes readings.
 pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec<Offer> {
     let mut offers = Offers::new(member);
+    if let Some(paid) = row.paid_minor {
+        return bill_payments(offers, row, paid);
+    }
     let meters: Vec<Meter> = serde_json::from_value(row.meters.clone()).unwrap_or_default();
     if row.state != "open" || meters.is_empty() {
         return offers.list();
@@ -349,6 +352,28 @@ pub(super) fn period(member: Member<'_>, row: &PeriodRecord, event: &str) -> Vec
             Vec::new(),
         )
         .list()
+}
+
+/// What a buyer can still pay of a bill, and what the shop can still give back.
+fn bill_payments(mut offers: Offers<'_>, row: &PeriodRecord, paid: i64) -> Vec<Offer> {
+    let open = row.total_minor.unwrap_or(0) - paid;
+    for (id, kind, left) in [("pay", "paid", open), ("payBack", "refunded", paid)] {
+        if left <= 0 {
+            continue;
+        }
+        let amount = Field::new("amountMinor", Entry::Money)
+            .from(1)
+            .to(left)
+            .of(row.currency.as_deref())
+            .preset(left);
+        offers = offers.add(
+            id,
+            "commerce.usage.payment.record",
+            &json!({"orderId": row.subscription_id, "periodKey": row.period_key, "kind": kind}),
+            vec![amount, Field::new("receipt", Entry::Text)],
+        );
+    }
+    offers.list()
 }
 
 /// A share with whether it was paid out and what the member can do with it.

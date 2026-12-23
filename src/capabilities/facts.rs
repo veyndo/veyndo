@@ -2692,6 +2692,17 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::ExternalCall]),
     ),
     (
+        "commerce.usage.payment.record",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
         "commerce.records.list",
         F::read(Audience::Merchant, &["orders.read"])
             .on(&[E::Order, E::Payment])

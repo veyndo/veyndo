@@ -2,6 +2,22 @@
 use serde::{Deserialize, Serialize};
 use veyndo_core::{Result, bad};
 
+/// What stands between an order and the period in the name of a split of the money for metered use.
+const USE: &str = ":usage:";
+
+/// The name of the split of what was paid for one billed period of an order.
+pub fn use_reference(order: &str, period: &str) -> String {
+    format!("{order}{USE}{period}")
+}
+
+/// The order a split belongs to, and the billed period when it divides the money of one.
+pub fn order_of_split(reference: &str) -> (&str, Option<&str>) {
+    match reference.split_once(USE) {
+        Some((order, period)) => (order, Some(period)),
+        None => (reference, None),
+    }
+}
+
 /// The balance of one currency at the provider account.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

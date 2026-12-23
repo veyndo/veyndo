@@ -85,7 +85,8 @@ export function useRecordColumns(tools: RecordTools): {
   // A period belongs to a meter of its own or to the order that sold the metered service.
   const period = (row: UsageRow) =>
     `${tools.number(row.subscriptionId)}, ${row.periodKey}`;
-  const split = (row: SplitRow) => tools.number(row.orderId);
+  const split = (row: SplitRow) =>
+    [tools.number(row.orderId), row.periodKey].filter(Boolean).join(", ");
   const contract = (row: AgreementRow) => row.agreementId;
   return {
     rentals: {
@@ -275,6 +276,13 @@ export function useRecordColumns(tools: RecordTools): {
             ) : (
               <span>
                 {money(row.totalMinor, row.currency)}
+                {(row.paidMinor ?? 0) > 0 && (
+                  <small className="grid-secondary">
+                    {r("paidOf", {
+                      amount: money(row.paidMinor ?? 0, row.currency),
+                    })}
+                  </small>
+                )}
                 {(row.positions ?? []).length > 1 &&
                   row.positions?.map((position) => (
                     <small className="grid-secondary" key={position.key}>
@@ -309,13 +317,22 @@ export function useRecordColumns(tools: RecordTools): {
       ],
     },
     splits: {
-      key: (row) => row.orderId,
+      key: (row) => row.reference,
       name: split,
       columns: [
         {
           id: "order",
           label: m("orderColumn"),
-          render: (row) => tools.order(row.orderId),
+          render: (row) => (
+            <span>
+              {tools.order(row.orderId)}
+              {row.periodKey && (
+                <small className="grid-secondary">
+                  {r("useOf", { period: row.periodKey })}
+                </small>
+              )}
+            </span>
+          ),
         },
         {
           id: "shares",

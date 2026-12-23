@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.order_id FROM order_settlement_splits s\n           CROSS JOIN LATERAL (SELECT split_part(s.order_id,':usage:',1) AS id) o\n           WHERE s.tenant=$1 AND jsonb_array_length(s.released_parties)<jsonb_array_length(s.shares) AND NOT EXISTS(\n             SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=o.id OR k.idempotency_key IN (\n               o.id, 'checkout:order:'||o.id, 'checkout:order:'||regexp_replace(o.id,'^agr_',''))))\n           ORDER BY s.order_id LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "order_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "14dd44a41944e5ac8234677918a4c3fa881563fffea7bf053345fdbc65c59f20"
+}

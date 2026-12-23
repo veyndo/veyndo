@@ -635,6 +635,7 @@ def a_part_ends(shop):
     check('An order all of whose parts were ended one after another is over once its money went back')
     running(shop, sold, window)
     by_article(shop, sold)
+    never_used(shop)
     proven(shop)
 
 
@@ -690,6 +691,20 @@ def by_article(shop, sold):
     check('A withdrawal that names the article of a part takes the part with all that belongs to it; half a part is refused')
 
 
+def never_used(shop):
+    """Hours a buyer could use from the start cost their base fee only when the part began before it was withdrawn."""
+    sold = publish(request, shop.auth, 'hours', [metered(shop.product(5.0)), named_part(KIT, GOODS, shop.product(15.0))])
+    unused, used = (order_of(shop, sold, label, None) for label in ('hours-unused', 'hours-used'))
+    shop.measure(used, day(0), 12)
+    for order, begun in ((unused, False), (used, True)):
+        assert effects(end_part(shop, order, USAGE)) == {USAGE: ('withdrawn', begun, 500)}
+        owe(shop, order, 0)
+    work_off(shop, 'The last days of the withdrawn parts were not passed')
+    found = {order: closes(shop).get((kernel_id(shop, order), day(0))) for order in (unused, used)}
+    assert found == {unused: None, used: [(WORKER, 2000 + 2 * 150)]}, found
+    check('A part billed by use that was withdrawn before anybody used it costs no base fee, and one that was used is billed to its end')
+
+
 def at_its_time(shop):
     """Access starts and ends at the distance from the loan the model states, whenever it was paid."""
     pool(shop, 'crane', 20)
@@ -730,10 +745,74 @@ def at_its_time(shop):
     proven(shop)
 
 
+PAY = COMMERCE + 'usage/payments'
+SHARED = [bill(LOAN, ACCESS, [SHARE]), *(bill(LOAN, other) for other in (USAGE, SLOT, KIT, START))]
+
+
+def splits_of(shop, order):
+    return request(f'{COMMERCE}records/splits?order={order}', headers=shop.auth)['elements']
+
+
+def paid_use(shop):
+    """What a buyer pays for a bill of use is recorded once per receipt, and the partner has its share of it."""
+    sold = reference(shop, 'shared-hire', machines=9, relations=SHARED)
+    order = order_of(shop, sold, 'paid-use', slot(2), taken=(KIT,))
+    lend(shop, order, 'handover')
+    today = day(0)
+    pay = lambda minor, receipt, expected=200, kind='paid': request(PAY, {
+        'orderId': order, 'periodKey': today, 'amountMinor': minor, 'receipt': receipt, 'kind': kind}, shop.auth, expected)
+    assert 'no bill yet' in said(pay(5000, 'bank-1', 409))
+    assert shop.bill(order, today, 30) == 5000
+    assert 'exceed its bill' in said(pay(5001, 'bank-1', 409)) and 'not been paid that much' in said(pay(1, 'bank-1', 409, kind='refunded'))
+    with ThreadPoolExecutor(2) as pair:
+        answers = [one.result() for one in [pair.submit(pay, 5000, 'bank-1') for _ in range(2)]]
+    assert sorted(answer['recorded'] for answer in answers) == [False, True] and {answer['paidMinor'] for answer in answers} == {5000}, answers
+    assert 'another amount' in said(pay(4999, 'bank-1', 409)) and 'exceed its bill' in said(pay(1, 'bank-2', 409))
+    own, used = sorted(splits_of(shop, order), key=lambda row: row.get('periodKey', ''))
+    name = f'{order}:usage:{today}'
+    assert (own['reference'], own['grossMinor']) == (order, 20000) and 'periodKey' not in own, own
+    assert (used['reference'], used['orderId'], used['periodKey'], used['grossMinor']) == (name, order, today, 5000), used
+    assert [(share['partyId'], share['shareMinor']) for share in used['shares']] == [(PARTNER, 750), ('merchant', 4250)], used
+    assert left(shop, order) == {PARTNER: 3750, 'merchant': 21250}, left(shop, order)
+    known = facts(shop, order)
+    assert known['usage.paid'] == 1, known
+    check('A bill of 50.00 recorded twice with one receipt is paid once and gives the partner 7.50 beside the 30.00 of the order')
+
+    by_hand_and_paid_out(shop, order, name)
+    order = order_of(shop, sold, 'paid-in-parts', slot(2), taken=(START,))
+    lend(shop, order, 'handover')
+    assert shop.bill(order, today, 10) == 2000
+    pay(500, 'bank-3')
+    assert len(splits_of(shop, order)) == 1
+    pay(1500, 'bank-4')
+    assert left(shop, order)[PARTNER] == 3000 + 300 and len(splits_of(shop, order)) == 2
+    for _ in range(2):
+        pay(1000, 'back-1', kind='refunded')
+    assert left(shop, order)[PARTNER] == 3300 - 150, left(shop, order)
+    pay(1000, 'bank-5')
+    assert left(shop, order) == {PARTNER: 3300, 'merchant': 22000 - 3300}, left(shop, order)
+    check('A bill paid in parts is divided when it is paid in full; money that goes back takes its part of the share, and money paid again returns it')
+    proven(shop)
+
+
+def by_hand_and_paid_out(shop, order, name):
+    """Nobody types a split of a bill, and each split of an order is paid out on its own."""
+    for path, body in (('splits', {'orderId': name, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 1, 'shares': [{'partyId': PARTNER, 'role': 'service', 'obligationId': 'x', 'shareMinor': 1}]}}),
+                       ('splits/refund', {'orderId': name, 'refundMinor': 1, 'revision': 1})):
+        assert 'follow its payments' in said(request(COMMERCE + path, body, shop.auth, 409)), path
+    connect_payout_provider(lambda tenant, text: sql(text.replace(":'shop'", f"'{tenant}'")), shop.tenant)
+    paid_out = {}
+    for row in splits_of(shop, order):
+        paid_out[row['reference']] = request(COMMERCE + 'splits/release', {'orderId': row['reference'], 'partyId': PARTNER, 'revision': row['revision']}, shop.auth)['releasedMinor']
+    assert paid_out == {order: 3000, name: 750} and left(shop, order)[PARTNER] == 0, (paid_out, left(shop, order))
+    assert [row['state'] for row in splits_of(shop, order)] == ['released'] * 2
+    check('Each split of an order is paid out on its own, and nobody types one for a bill')
+
+
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time, paid_use)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

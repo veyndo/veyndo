@@ -2455,6 +2455,13 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "commerce.records.list": {
     id?: string;
     items?: Array<JsonValue>;

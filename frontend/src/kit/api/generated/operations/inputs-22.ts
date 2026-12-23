@@ -43,6 +43,13 @@ export interface Inputs22 {
     refundMinor: number;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
+    amountMinor: number;
+    kind: "paid" | "refunded";
+    orderId: string;
+    periodKey: string;
+    receipt: string;
+  };
   "commerce.records.list": {
     after?: string;
     direction?: "asc" | "desc";
@@ -75,5 +82,4 @@ export interface Inputs22 {
     profileId: string;
   } & Record<string, JsonValue>;
   "commerce.tools.discover": { q?: string };
-  "commerce.eis.inspect_project_lock": JsonValue;
 }

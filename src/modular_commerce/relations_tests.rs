@@ -258,7 +258,7 @@ const MACHINE: &str = "rental:loan@excavator=r access:access=a meter:use briefin
 const TWO: &str = "a:goods=a b:service=b";
 
 /// Parts, what is stated about them, the code of the refusal and what its sentence names.
-const REFUSED: [(&str, &str, &str, &str); 45] = [
+const REFUSED: [(&str, &str, &str, &str); 44] = [
     (
         MACHINE,
         "depends_on kit nowhere",
@@ -410,12 +410,6 @@ const REFUSED: [(&str, &str, &str, &str); 45] = [
         "split_twice",
         "'b'",
     ),
-    (
-        "a:goods=a b:use",
-        "bill a b one p:1500",
-        "use_not_paid_here",
-        "'b'",
-    ),
     (MACHINE, "terminate rental kit", "needs_cascade", "'kit'"),
     (
         MACHINE,
@@ -499,21 +493,20 @@ fn every_refusal_names_its_relation_whatever_the_order_of_the_list() {
 
 #[test]
 fn the_reference_business_and_what_only_looks_like_a_contradiction_pass() {
-    let business = "after_start rental access; terminate rental access; with rental briefing excavator;
+    let business = "after_start rental access; terminate rental access; after_start rental meter; terminate rental meter; with rental briefing excavator;
         alternative kit start; when rental check damaged; depends_on briefing start; parallel rental kit;
-        bill rental access all p:1500; bill rental briefing all; bill rental kit all; bill rental start all";
-    let parts = MACHINE.replace("meter:use ", "");
-    let found = judged(&parts, &stated(business));
+        bill rental access all p:1500; bill rental briefing all; bill rental kit all; bill rental start all; bill rental meter all";
+    let found = judged(MACHINE, &stated(business));
     assert!(found.refusals.is_empty(), "{:?}", found.refusals);
     assert_eq!(found.publishable, Some(true));
     assert_eq!(found.choices, [["kit", "start"]]);
     assert_eq!(found.later, ["check"]);
-    let withdrawn = Implied {
-        part: "access".into(),
+    let withdrawn = ["access", "meter"].map(|part| Implied {
+        part: part.into(),
         effect: "withdrawn",
         when: "'rental' is withdrawn before it starts".into(),
-    };
-    assert_eq!(found.implied, [withdrawn]);
+    });
+    assert_eq!(found.implied, withdrawn);
     for (parts, described) in [
         // Two loans of one thing, of which a buyer takes one.
         (

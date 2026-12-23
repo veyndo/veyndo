@@ -23,7 +23,7 @@ use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_orders::domain::access_unlock::unlocks;
 use veyndo_orders::domain::entitlements::right_of_line;
 use veyndo_orders::domain::kernel_steps::{
-    ACCESS_GRANTED, LineKind, RENTAL_DAMAGED, RENTAL_HANDED_OVER, RENTAL_RETURNED,
+    ACCESS_GRANTED, LineKind, RENTAL_DAMAGED, RENTAL_HANDED_OVER, RENTAL_RETURNED, USAGE_BILLED,
 };
 use veyndo_orders::domain::returns::{Quantity, SoldLine, sold_lines};
 use veyndo_orders::domain::shown_facts::over;
@@ -38,8 +38,6 @@ use veyndo_orders::store::payment_ledger::find_order_document;
 const PART_ENDED: &str = "part.ended";
 /// The fact that a part was withdrawn, or went with one that was. What waits for it does not wait any more.
 const PART_WITHDRAWN: &str = "part.withdrawn";
-/// The shop billed a period of a metered line.
-const PERIOD_BILLED: &str = "usage.period_billed";
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -527,7 +525,7 @@ impl State {
                 LineKind::Access => self.saw(id, ACCESS_GRANTED),
                 // It could be used until the loan came back that ended it.
                 LineKind::Usage => {
-                    measured || self.saw(id, PERIOD_BILLED) || self.saw(id, PART_ENDED)
+                    measured || self.saw(id, USAGE_BILLED) || self.saw(id, PART_ENDED)
                 }
                 LineKind::Rental => false,
                 _ => node.state == ObligationState::Satisfied,

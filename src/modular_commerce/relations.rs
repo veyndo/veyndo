@@ -868,12 +868,6 @@ impl<'a> Search<'a> {
                     "split_twice",
                     format!("'{name}' already divides the money of the order"),
                 );
-            } else if part.has(LineKind::Usage) {
-                self.refuse(
-                    index,
-                    "use_not_paid_here",
-                    format!("'{name}' is billed by use, and those bills are not shared"),
-                );
             } else if part.paid() && !within.contains(name.as_str()) {
                 self.refuse(
                     index,

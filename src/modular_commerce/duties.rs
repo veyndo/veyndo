@@ -86,7 +86,7 @@ struct Records {
     access: BTreeMap<String, EntitlementRecord>,
     windows: BTreeMap<String, ReservationRecord>,
     periods: Vec<PeriodRecord>,
-    split: Option<Row<SplitRow>>,
+    splits: Vec<Row<SplitRow>>,
 }
 
 impl Records {
@@ -106,23 +106,23 @@ impl Records {
         let access = entitlements(&mut *conn, tenant, &filter).await?.elements;
         let windows = reservations(&mut *conn, tenant, &filter).await?.elements;
         let (periods, _) = metered(&mut *conn, tenant, &filter, h).await?;
-        let split = if Kind::Splits.readable(h) {
+        let splits = if Kind::Splits.readable(h) {
             let provider = payout_provider::connected(&mut *conn, tenant).await?;
             let found = splits(conn, tenant, &filter).await?.elements;
             let may = member(h);
             found
                 .into_iter()
-                .next()
                 .map(|row| split_row(&may, active, row, provider))
+                .collect()
         } else {
-            None
+            Vec::new()
         };
         Ok(Self {
             rentals: rentals.into_iter().map(|r| (r.id.clone(), r)).collect(),
             access: access.into_iter().map(|r| (r.id.clone(), r)).collect(),
             windows: windows.into_iter().map(|r| (r.id.clone(), r)).collect(),
             periods: periods.elements,
-            split,
+            splits,
         })
     }
 
@@ -262,18 +262,19 @@ impl Steps<'_> {
     }
 
     fn settlement(&self, settle: impl Fn() -> Vec<Offer>) -> Vec<Offer> {
-        let Some(split) = &self.records.split else {
+        let splits = &self.records.splits;
+        if splits.is_empty() {
             return if self.splits {
                 self.new.split(Offers::new(self.member))
             } else {
                 Vec::new()
             };
-        };
-        if split.record.is_paid() {
+        }
+        if splits.iter().all(|split| split.record.is_paid()) {
             return settle();
         }
         let mut offers = Vec::new();
-        for share in &split.record.shares {
+        for share in splits.iter().flat_map(|split| &split.record.shares) {
             for mut offer in share.actions.clone() {
                 offer.subject = Some(share.party_id.clone());
                 offers.push(offer);
@@ -435,7 +436,7 @@ fn additions(steps: &Steps<'_>, active: &ActiveModels) -> Vec<Offer> {
     };
     let mut list = new(Kind::Entitlements, &|offers| steps.new.access(offers));
     list.extend(new(Kind::Rentals, &|offers| steps.new.rental(offers)));
-    if steps.splits && steps.records.split.is_none() {
+    if steps.splits && steps.records.splits.is_empty() {
         list.extend(new(Kind::Splits, &|offers| steps.new.split(offers)));
     }
     list

@@ -2,6 +2,11 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs24 {
+  "commerce.eis.approve_mandate_action": {
+    approvalDigest: string;
+    mandateId: string;
+    ttlSeconds?: number | null;
+  };
   "commerce.eis.reconcile_effect": { effectId: string };
   "merchant.project.resolve": {
     desired: {

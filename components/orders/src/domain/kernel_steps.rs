@@ -29,6 +29,11 @@ pub const ACCESS_GRANTED: &str = "access.granted";
 pub const SETTLE_DEPOSIT: &str = "veyndo:rental:deposit.settle";
 pub const METER_USAGE: &str = "veyndo:usage:meter";
 pub const BILL_USAGE: &str = "veyndo:usage:bill";
+/// The fact that a period of metered use was billed.
+pub const USAGE_BILLED: &str = "usage.period_billed";
+/// The facts that a bill of metered use was paid, and that money for it went back.
+pub const USAGE_PAID: &str = "usage.paid";
+pub const USAGE_REFUNDED: &str = "usage.refunded";
 pub const PERFORM_SERVICE: &str = "veyndo:service:perform";
 pub const ACCEPT_SERVICE: &str = "veyndo:service:accept";
 pub const SPLIT_SETTLEMENT: &str = "veyndo:settlement:split";

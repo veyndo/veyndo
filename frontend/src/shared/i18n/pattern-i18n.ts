@@ -1026,6 +1026,30 @@ const events: Record<string, readonly [string, string, string, string]> = {
     "Consommation facturée",
     "Consumo facturado",
   ],
+  "usage.paid": [
+    "Usage bill paid",
+    "Verbrauchsrechnung bezahlt",
+    "Facture de consommation payée",
+    "Factura de consumo pagada",
+  ],
+  "usage.refunded": [
+    "Usage bill refunded",
+    "Verbrauchsrechnung erstattet",
+    "Facture de consommation remboursée",
+    "Factura de consumo reembolsada",
+  ],
+  "part.ended": [
+    "Part of the offer ended",
+    "Teil des Angebots beendet",
+    "Partie de l’offre terminée",
+    "Parte de la oferta terminada",
+  ],
+  "part.withdrawn": [
+    "Part of the offer withdrawn",
+    "Teil des Angebots zurückgenommen",
+    "Partie de l’offre annulée",
+    "Parte de la oferta retirada",
+  ],
 };
 
 export type PatternTextKey = keyof typeof words;

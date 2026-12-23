@@ -29446,6 +29446,103 @@
       "requiresApproval": true
     },
     {
+      "cost": "standard",
+      "description": "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "amountMinor": {
+            "description": "In minor units of the currency of the bill.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "paid",
+              "refunded"
+            ],
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The order, or the subscription, whose use was billed.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "periodKey": {
+            "description": "The billed period, such as 2026-12 or 2026-12-24.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "receipt": {
+            "description": "The name of the payment at the bank or provider. The same receipt counts once.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "periodKey",
+          "amountMinor",
+          "receipt",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.usage.payment.record",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
       "cost": "free",
       "description": "List rentals, entitlements, reservations, pools, usage, splits or agreements in pages, filtered by business model, state or order, with the exact total and the steps this member can take on each record",
       "facts": {

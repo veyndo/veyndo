@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "64d84ed859305585eef0ae4f7ad1588f19199a2f2a8ba25a515ce7c709ef830f",
+    "sourceHash": "d1f2eedb0f6ac2308b5a17a24dd968b8f5c1aff39c8b72dba877cbe20a42fddb",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3911,7 +3911,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "4c5bd542e8a2a21e4e3a361f3704dfcaac0ed00f0d5f8b442b18f0676a08fa01",
+    "sourceHash": "c555f61cb9318d3cedd4cf36fca1cdd29be9d2f64e4af28253278964ca69ee4d",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4006,7 +4006,7 @@
         }
       ]
     },
-    "contractHash": "b54b0379e6ba6da083b3d823249c44971f7650fd1016f51b0328730c935a07b3",
+    "contractHash": "83ced241b4c091f9e7acdad6f74617e9044f5ac9944f35ffe0cec885debce76f",
     "events": [
       "payment.captured.v1.json",
       "payment.clarification_required.v1.json",
@@ -4095,6 +4095,15 @@
         "requires": [],
         "requiresApproval": true,
         "schemaHash": "5a31b07894d7a1cccb0367431fda00657a526c7f012f9b995ead7b6ffdf47d6f"
+      },
+      "commerce.usage.payment.record": {
+        "hasOutput": true,
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "34a6e991ae4e4b438475deda9390d11515ccde209148df7e589dd5c05b996e07"
       },
       "merchant.payment": {
         "hasOutput": true,
@@ -4204,7 +4213,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "119c1169b3e6c9d3fe66caa89bfbd7079d10833eb681ff9bde20fdc83dd498bc",
+    "sourceHash": "8ffa7cd65985c2a6acadc46e2627cf7de36ed87432fe023abbc7d5f0d379251e",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4671,7 +4680,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "127e07a5aaae83ddb21b167ae22841d59b3f29dcfae1cda7a12819fc78ea683b",
+    "sourceHash": "af7c5f087bf1e68e858721531981c7f61f49a33c69295c69791ecd52176f1a36",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4792,7 +4801,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "24b5da194947511686597b1b05319d5afdc9a3b3834bed7260f01795020e914a",
+    "sourceHash": "29b10b4e3892c94408fd017627108cf89a8658613d02ed518598814b26c9ed26",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4907,7 +4916,7 @@
         }
       ]
     },
-    "contractHash": "197c93b6f7df602c129ffd62cc57cd3d90c37c4b967c61f10796dd7f00ae47a0",
+    "contractHash": "3669a53dcde3f85c197da0d5464c5c8831aa1e91bfef4efe5e309848f62b45d0",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -5012,6 +5021,7 @@
       "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
       "GET /api/merchant/commerce/overview",
       "POST /api/merchant/commerce/specs/compile",
+      "POST /api/merchant/commerce/usage/payments",
       "GET /api/merchant/commerce/usage/units",
       "GET /api/merchant/legal/requests",
       "PUT /api/merchant/legal/requests/{id}",

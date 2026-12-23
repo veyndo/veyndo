@@ -22,6 +22,8 @@ pub struct PeriodRecord {
     pub included_units: Option<i64>,
     pub overage_units: Option<i64>,
     pub total_minor: Option<i64>,
+    /// What the buyer has paid of the bill; none while the agreement of the subscription has not billed the period.
+    pub paid_minor: Option<i64>,
     pub currency: Option<String>,
     pub tariff_version: Option<String>,
     /// What each tariff line of a rated period charged; none for a period billed before agreements carried terms.
