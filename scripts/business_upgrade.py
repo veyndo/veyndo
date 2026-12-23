@@ -17,6 +17,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import release_manifest
 import release_take_back
 from business_package import OWN, apart, at_rest, cli, mcp, reason, untouched
 from release_take_back import look, open_places, pointer, take, units
@@ -73,7 +74,25 @@ def script(host, shop, release):
     assert run.stdout, run.stderr
     report = json.loads(run.stdout.splitlines()[-1])
     assert (run.returncode == 0) == (report['differences'] == []), run.stdout
+    # One unit the release has nothing to do with is another one in its manifest: the script names it.
+    altered = Altered(shop, url(host))
+    altered.release = release
+    found = release_manifest.taken_back(altered, release)['differences']
+    assert [one['unit'] for one in found] == [PAGE], found
     return report
+
+
+class Altered(release_manifest.Database):
+    """The database with another page in the manifest of one release."""
+
+    def rows(self, columns, source, **values):
+        found = super().rows(columns, source, **values)
+        if columns != 'id, document':
+            return found
+        document = json.loads(dict(found)[self.release])
+        own = {unit['key']: unit for unit in document['units']}
+        own[PAGE]['digest'] = own[RULE]['digest']
+        return [[name, json.dumps(document) if name == self.release else text] for name, text in found]
 
 
 def takes_over(target, provider, name, packages, products):
