@@ -135,6 +135,9 @@ A composition is bought as a whole and on its own. What counts is the cart that 
 | `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` or **End the sale** | The sale ends. **Sell again**, a `revise` without changes, puts the offer on sale as a new version. |
 | A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
 | A cart with an earlier version | Is refused until the buyer adds the offer again. |
+| Ordering an earlier purchase again, by a [personal agent](chatgpt-plugin.md) or from a [saved list of a company](b2b-commerce.md) | The whole offer in the version on sale now, with its terms, also when only one of its lines was asked for. An offer that is no longer sold, whose parts have changed or that is booked for a time is refused with that reason, and the cart stays as it is. |
+
+`GET /api/merchant/commerce/offers` and `commerce.offers.list` return the offers with their lines. A line names its product by ID and, in `productName`, by its name in the language of the request, else in the main language of the shop.
 
 ### The name of an offer
 

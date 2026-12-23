@@ -92,6 +92,55 @@ it("keeps one field, a German main name and a fifth-language translation", async
     ),
   );
 });
+it("keeps the offers of the cart in the saved list", async () => {
+  const command = vi.fn(async () => ({})),
+    user = userEvent.setup();
+  const offer = {
+    lineId: "digital-access:digital-unlock",
+    offerId: "offer:studio-pass@1.0.0",
+    offerVersion: 3,
+    name: "Studiopass",
+  };
+  render(
+    <CompanyLists
+      lists={[]}
+      cart={{
+        ...cart,
+        lineItems: [{ id: "lamp", label: "Studiopass", quantity: 1, offer }],
+      }}
+      unit="it"
+      customerId="buyer"
+      busy={false}
+      run={run}
+      command={command as any}
+      reload={async () => {}}
+      onCart={() => {}}
+      mainLocale="de-DE"
+      locales={["de-DE"]}
+    />,
+    { wrapper },
+  );
+  await user.type(screen.getByLabelText("Name your order list"), "Pass");
+  await user.click(
+    screen.getByRole("button", { name: "Save current cart as a list" }),
+  );
+  await waitFor(() =>
+    expect(command).toHaveBeenCalledWith(
+      "list.save",
+      expect.objectContaining({
+        data: expect.objectContaining({
+          items: [
+            {
+              id: "lamp",
+              quantity: 1,
+              offer: { lineId: offer.lineId, offerId: offer.offerId },
+            },
+          ],
+        }),
+      }),
+    ),
+  );
+});
 it("confirms deletion; a peer list cannot be deleted", async () => {
   const command = vi.fn(async () => ({})),
     user = userEvent.setup();

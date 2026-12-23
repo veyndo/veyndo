@@ -359,6 +359,46 @@ kept = tool('cart.replace', {'cartToken': alone['token'], 'revision': alone['rev
 assert not kept['isError'] and len(kept['structuredContent']['lineItems']) == 2, kept
 ok('With the orders scope the agent reads history without personal data and reorders into the shopper cart; profile and purchase stay hidden')
 
+# An offer is bought again as the shop sells it now: whole, in the version on sale, or not at all.
+buying = link(customer, 'catalog cart purchase orders', ['catalog', 'cart', 'purchase', 'orders'],
+              {'approvalMode': 'over_limit', 'period': 'month', 'orderLimitMinor': 100000, 'periodLimitMinor': 300000, 'currency': 'EUR'})['access_token']
+buyer = lambda: agent_headers(buying)
+opened = lambda: tool('cart.create', {}, buyer())['structuredContent']
+
+
+def ordered(cart_token):
+    placed = tool('checkout.complete', {'cartToken': cart_token, 'idempotency_key': 'link-' + uuid.uuid4().hex}, buyer())
+    assert not placed['isError'], placed
+    return placed['structuredContent']['id']
+
+
+def reordered(cart_token, **wanted):
+    return tool('account.reorder', {'orderId': whole, 'cartToken': cart_token, **wanted}, buyer())['structuredContent']
+
+
+first = opened()
+first = tool('cart.replace', {'cartToken': first['token'], 'revision': first['revision'], 'items': offered}, buyer())['structuredContent']
+whole = ordered(first['token'])
+[bought] = [o for o in tool('account.orders', {}, buyer())['structuredContent']['orders'] if o['orderId'] == whole]
+assert {(i['productId'], i['offerId']) for i in bought['items']} == {('mug', bundle['id']), ('chair', bundle['id'])}, bought
+terms = {'digital-access:digital-unlock': {'days': 30, 'maxUses': 2}}
+call('/api/merchant/commerce/offers/revise', {'offerId': bundle['id'], 'expectedVersion': 1, 'accessTerms': terms}, ah)
+for wanted, quantity in (({}, 1), ({'lineItemId': 'mug', 'quantity': 2}, 2)):
+    basket = opened()
+    added = reordered(basket['token'], **wanted)
+    assert added['status'] == 'added' and {(i['productId'], i['quantity'], i['offerId']) for i in added['items']} == {
+        ('mug', quantity, bundle['id']), ('chair', quantity, bundle['id'])}, added
+    assert sorted((l['id'], l['quantity'], l['offer']['offerId'], l['offer']['offerVersion']) for l in added['cart']['lineItems']) == [
+        ('chair', quantity, bundle['id'], 2), ('mug', quantity, bundle['id'], 2)], added
+second = ordered(basket['token'])
+uses = sql(f"SELECT max_uses||'|'||(valid_until-valid_from)/86400 FROM order_entitlements WHERE tenant='workshop' AND order_id='{second}'")
+assert uses == '4|30', uses
+call('/api/merchant/commerce/offers/withdraw', {'offerId': bundle['id'], 'expectedVersion': 2}, ah)
+basket = opened()
+assert reordered(basket['token']) == {'status': 'not_added', 'message': 'This offer is no longer sold, so it cannot be ordered again'}
+assert not tool('cart.quote', {'cartToken': basket['token']}, buyer())['structuredContent']['lineItems']
+ok('An agent buys an offer again whole and in the version on sale; an offer the shop withdrew is refused with the reason')
+
 profiled = link(customer, 'profile', ['profile'])['access_token']
 me = tool('account.profile', {}, agent_headers(profiled))['structuredContent']
 assert me['email'] == email and me['addresses']

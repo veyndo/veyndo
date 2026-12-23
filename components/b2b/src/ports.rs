@@ -5,6 +5,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
 use veyndo_core::{PortFuture, RequestContext, State};
+use veyndo_shop::domain::cart_lines::EarlierLine;
 use veyndo_shop::domain::configuration_selection::Selection;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
@@ -23,6 +24,10 @@ pub trait QuoteLifecycle: Send + Sync {
 pub trait ListCarts: Send + Sync {
     /// Checks that a saved selection still resolves against the shop's current packages.
     fn check<'a>(&'a self, tenant: &'a str, selection: &'a Selection) -> PortFuture<'a, ()>;
+    /// The cart lines that buy these lines today: an article as it is, an offer whole and in the version on sale. Refuses an
+    /// offer the shop no longer sells or a buyer has to choose again, such as one that is booked for a time.
+    fn on_sale<'a>(&'a self, tenant: &'a str, lines: Vec<EarlierLine>)
+    -> PortFuture<'a, Vec<Item>>;
     /// Replaces the request cart's lines and configurations at the expected revision and returns the priced cart.
     fn apply<'a>(
         &'a self,

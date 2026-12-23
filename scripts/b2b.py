@@ -97,6 +97,24 @@ refusals=[employee('quick-order',{'revision':listcart['revision'],'lines':typed(
           employee('list.apply',{'id':'mixed','unitId':'it','revision':mixed['revision'],'cartRevision':listcart['revision']},status=409)]
 assert {composed_cart.told(409,one) for one in refusals}=={(409,composed_cart.ALONE)},refusals
 listcart=call('/store-api/checkout/cart',h=bh);assert composed_cart.contents(listcart)==held and len(held)==2
+# A list keeps the offers of the cart it was saved from, and applying it buys them as the shop sells them now or says why not.
+def saved(id,items,status=200):return employee('list.save',{'id':id,'unitId':'it','revision':0,'data':{'name':{'en-GB':id},'shared':False,'items':items}},status=status)
+def applied(kept,cart,status=200):return employee('list.apply',{'id':kept['id'],'unitId':'it','revision':kept['revision'],'cartRevision':cart['revision']},status=status)
+def bought(cart):return sorted((line['id'],line['quantity'],line['offer']['offerId'],line['offer']['offerVersion'])for line in cart['lineItems'])
+shown=[{'id':line['id'],'quantity':line['quantity'],'offer':{key:line['offer'][key]for key in('lineId','offerId')}}for line in listcart['lineItems']]
+again=saved('again',shown);listcart=applied(again,listcart);assert bought(listcart)==[('chair',1,bundle['id'],1),('mug',1,bundle['id'],1)],listcart
+call('/api/merchant/commerce/offers/revise',{'offerId':bundle['id'],'expectedVersion':1,'accessTerms':{'digital-access:digital-unlock':{'days':30}}},mh)
+listcart=applied(again,listcart);assert bought(listcart)==[('chair',1,bundle['id'],2),('mug',1,bundle['id'],2)],listcart
+# One part names the whole offer; an offer booked for a time and one the shop does not sell cannot be kept.
+part=saved('part',[{**shown[0],'quantity':3}]);listcart=applied(part,listcart);assert bought(listcart)==[('chair',3,bundle['id'],2),('mug',3,bundle['id'],2)],listcart
+timed=[{'id':'lamp','quantity':1,'offer':{'lineId':'capacity-slot','offerId':'offer:booking-capacity'}}]
+assert composed_cart.told(409,saved('timed',timed,409))==(409,'This offer is booked for a time; choose the time in the shop to order it again')
+gone=(409,'This offer is no longer sold, so it cannot be ordered again')
+assert composed_cart.told(409,saved('nobody',[{'id':'lamp','quantity':1,'offer':{'lineId':'any','offerId':'offer:nobody'}}],409))==gone
+call('/api/merchant/commerce/offers/withdraw',{'offerId':bundle['id'],'expectedVersion':2},mh)
+assert composed_cart.told(409,applied(again,listcart,409))==gone and bought(call('/store-api/checkout/cart',h=bh))==[('chair',3,bundle['id'],2),('mug',3,bundle['id'],2)]
+listcart=call('/store-api/checkout/cart',h=bh)
+for kept in(again,part):employee('list.delete',{'id':kept['id'],'unitId':'it','revision':kept['revision']})
 listcart=employee('quick-order',{'revision':listcart['revision'],'lines':typed('lamp')});assert composed_cart.contents(listcart)==[('lamp',None,1)]
 employee('list.delete',{'id':'mixed','unitId':'it','revision':mixed['revision']})
 employee('list.delete',{'id':listid,'unitId':'it','revision':ls['revision']})

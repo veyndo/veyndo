@@ -94,6 +94,7 @@ pub(crate) mod holds;
 mod listing;
 mod mandates;
 mod metering;
+pub(crate) mod offer_again;
 pub(crate) mod offer_texts;
 mod offer_versions;
 mod offers;
