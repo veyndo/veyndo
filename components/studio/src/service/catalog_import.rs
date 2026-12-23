@@ -347,9 +347,10 @@ async fn publish(a: &State, job: &Job, lease: &str) -> Result<()> {
         .or(job.actor.as_deref())
         .unwrap_or("");
     db::history_context(&mut tx, actor, &job.id).await?;
-    // The editor's per-shop product lock keeps numbers and option combinations unique.
-    product_edit::lock_numbers(&mut tx, t).await?;
     let settings = settings(&mut tx, t).await?;
+    // The editor's per-shop product lock keeps numbers and option combinations unique. Like the editor, the import takes
+    // it after the settings.
+    product_edit::lock_numbers(&mut tx, t).await?;
     let (kept, mut rejected) = judge(&mut tx, job, &settings, &rows, false).await?;
     let mut languages = HashMap::new();
     let registries = veyndo_catalog::ports::registries()?;

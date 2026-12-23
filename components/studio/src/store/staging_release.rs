@@ -58,8 +58,10 @@ pub async fn releases(a: &State, t: &str) -> Result<Vec<ReleaseRecord>> {
     .await?)
 }
 
-/// Takes the live shop's rule and promotion write locks (726, 727) in native order.
-pub async fn lock_configuration(tx: &mut Tx<'_>, t: &str) -> Result<()> {
+/// Keeps the category tree (726) and the product numbers (727) of a shop, after its settings: whoever saves a product
+/// reads the settings first.
+pub async fn lock_catalog(tx: &mut Tx<'_>, t: &str) -> Result<()> {
+    veyndo_shop::store::staging::lock_settings(tx, t).await?;
     for lock in [726, 727] {
         sqlx::query!(
             "SELECT pg_advisory_xact_lock(hashtextextended($1,$2))",

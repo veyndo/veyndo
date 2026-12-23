@@ -113,7 +113,6 @@ pub(super) async fn lock_units<H: ReleaseHost>(
     lock_company(tx, t).await?;
     lock_company(tx, id).await?;
     clone::lock_environments(tx, t).await?;
-    db::lock_configuration(tx, t).await?;
     // The package fence precedes record locks, exactly as in native app writes.
     // Otherwise a concurrent save could hold package SHARE while release holds its record.
     let mut package_locks = std::collections::BTreeSet::new();
@@ -142,7 +141,7 @@ pub(super) async fn lock_units<H: ReleaseHost>(
         }
         db::lock_record(tx, &lock_key(t, parts[1], parts[2], parts[3])).await?;
     }
-    Ok(())
+    db::lock_catalog(tx, t).await
 }
 /// A selection must still be what the person reviewed, in the sandbox and in the live shop.
 fn admit_selections<H: ReleaseHost>(
