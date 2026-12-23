@@ -1786,6 +1786,20 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.release.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.release.review_take_back": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.import.inspect": {
     id?: string;
     items?: Array<JsonValue>;

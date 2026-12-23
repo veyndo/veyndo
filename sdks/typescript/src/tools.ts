@@ -6277,6 +6277,42 @@ export interface MerchantPackageImportOutput {
   [key: string]: unknown;
 }
 
+/** Input of `merchant.release.list`. */
+export interface MerchantReleaseListInput {
+}
+
+/** Output of `merchant.release.list`. */
+export interface MerchantReleaseListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.release.review_take_back`. */
+export interface MerchantReleaseReviewTakeBackInput {
+  /** Apps whose earlier version does not know every value: `back` deletes these values, `stay` keeps the app. */
+  "apps"?: { [key: string]: "back" | "stay" };
+  /** For units that were changed again since: `{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}`. `mine` keeps what the shop has now, `ai` takes what it had before the release. */
+  "decisions"?: { [key: string]: JsonValue };
+  /** The release. */
+  "id": string;
+  /** Units that stay as they are now. */
+  "keep"?: Array<string>;
+}
+
+/** Output of `merchant.release.review_take_back`. */
+export interface MerchantReleaseReviewTakeBackOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.import.inspect`. */
 export interface MerchantImportInspectInputOptions {
   "acknowledgedWarnings"?: Array<string>;
@@ -7367,6 +7403,8 @@ export interface ToolInputs {
   "merchant.package.export": MerchantPackageExportInput;
   "merchant.package.review": MerchantPackageReviewInput;
   "merchant.package.import": MerchantPackageImportInput;
+  "merchant.release.list": MerchantReleaseListInput;
+  "merchant.release.review_take_back": MerchantReleaseReviewTakeBackInput;
   "merchant.import.inspect": MerchantImportInspectInput;
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
@@ -7663,6 +7701,8 @@ export interface ToolOutputs {
   "merchant.package.export": MerchantPackageExportOutput;
   "merchant.package.review": MerchantPackageReviewOutput;
   "merchant.package.import": MerchantPackageImportOutput;
+  "merchant.release.list": MerchantReleaseListOutput;
+  "merchant.release.review_take_back": MerchantReleaseReviewTakeBackOutput;
   "merchant.import.inspect": MerchantImportInspectOutput;
   "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
@@ -7961,6 +8001,8 @@ export const toolCatalog = {
   "merchant.package.export": { component: "studio", readOnly: false, description: "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server" },
   "merchant.package.review": { component: "studio", readOnly: false, description: "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing" },
   "merchant.package.import": { component: "studio", readOnly: false, description: "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release" },
+  "merchant.release.list": { component: "studio", readOnly: false, description: "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back" },
+  "merchant.release.review_take_back": { component: "studio", readOnly: false, description: "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio" },
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },

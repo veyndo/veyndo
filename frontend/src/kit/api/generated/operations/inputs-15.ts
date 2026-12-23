@@ -46,6 +46,13 @@ export interface Inputs15 {
     id: string;
     inputs?: Record<string, string>;
   };
+  "merchant.release.list": JsonValue;
+  "merchant.release.review_take_back": {
+    apps?: Record<string, "back" | "stay">;
+    decisions?: Record<string, JsonValue>;
+    id: string;
+    keep?: Array<string>;
+  };
   "merchant.import.inspect": {
     details?: boolean;
     options: {
@@ -116,26 +123,4 @@ export interface Inputs15 {
     shippingAddress?: JsonValue | null;
   };
   "merchant.order.context": { channelId: string; locale?: string };
-  "merchant.order.review": {
-    channelId: string;
-    checkout: JsonValue;
-    codes?: Array<string>;
-    currency: string;
-    customerId: string;
-    items: Array<{ id: string; quantity: number }>;
-    locale: string;
-  };
-  "merchant.order.complete": {
-    approve: boolean;
-    cartToken: string;
-    channelId: string;
-    customerAcknowledgement: boolean;
-    digitalImmediate: boolean;
-    locale: string;
-    policyVersion: string;
-    requestKey: string;
-    revision: number;
-    terms: boolean;
-    totalMinor: string;
-  };
 }

@@ -13844,6 +13844,73 @@ impl Tool for MerchantPackageImportInput {
     type Output = MerchantPackageImportOutput;
 }
 
+/// Input of `merchant.release.list`: List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantReleaseListInput {}
+
+/// Part of the `merchant.release.list` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantReleaseListOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantReleaseListInput {
+    const NAME: &'static str = "merchant.release.list";
+    type Output = MerchantReleaseListOutput;
+}
+
+/// Input of `merchant.release.review_take_back`: Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantReleaseReviewTakeBackInput {
+    /// Apps whose earlier version does not know every value: 'back' deletes these values, 'stay' keeps the app.
+    #[serde(rename = "apps", default, skip_serializing_if = "Option::is_none")]
+    pub apps: Option<BTreeMap<String, String>>,
+    /// For units that were changed again since: '{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}'. 'mine' keeps what the shop has now, 'ai' takes what it had before the release.
+    #[serde(rename = "decisions", default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<BTreeMap<String, Value>>,
+    /// The release.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// Units that stay as they are now.
+    #[serde(rename = "keep", default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Vec<String>>,
+}
+
+/// Part of the `merchant.release.review_take_back` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantReleaseReviewTakeBackOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantReleaseReviewTakeBackInput {
+    const NAME: &'static str = "merchant.release.review_take_back";
+    type Output = MerchantReleaseReviewTakeBackOutput;
+}
+
 /// Part of the `merchant.import.inspect` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantImportInspectInputOptions {
@@ -15805,6 +15872,8 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.package.export", "studio", false),
     ("merchant.package.review", "studio", false),
     ("merchant.package.import", "studio", false),
+    ("merchant.release.list", "studio", false),
+    ("merchant.release.review_take_back", "studio", false),
     ("merchant.import.inspect", "studio", true),
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),

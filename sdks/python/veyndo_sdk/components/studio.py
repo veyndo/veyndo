@@ -263,6 +263,16 @@ class StudioApi:
         """`POST /api/releases`. Permission `environments.manage`."""
         return self._transport.request("POST", "/api/releases", {}, body=body, query=query, headers=headers)
 
+    def post_releases_by_id_take_back(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/releases/{id}/take-back`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/releases/{id}/take-back", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_releases_by_id_take_back_review(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/releases/{id}/take-back/review`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/releases/{id}/take-back/review", {"id": id}, body=body, query=query, headers=headers)
+
     def post_runtime_outbox_by_id_retry(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/runtime/outbox/{id}/retry`. Permission `settings.write`."""

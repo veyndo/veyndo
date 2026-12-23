@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a72762c03655c24dcc78f293b910be4cf2c4049fc318ea19eb604cc6c0f28ec8",
+    "sourceHash": "525249cc2cf52367ab63a3e338fedcbb24fe28df97199d0832eb9c0db21678ee",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4782,7 +4782,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "6064c4e2dc67dd04c0336e2bcf7dfad7bf0bb6aa13ac414eb02c1910408ddc8d",
+    "sourceHash": "2cb95e1e59f530e9f2ed80cc5f26dbd0d77e58102c9c7a4414e3bb29fdc37c3d",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -5118,7 +5118,7 @@
         }
       ]
     },
-    "contractHash": "aeb4880abdaa74448e51b52196dc00e8f7c75cbdbcb5b7ed41512efb8f42f8e6",
+    "contractHash": "f6ed25fe64385f4d87d5f6cdfec9930cf186050c13aa40d01428b80117c16e4d",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -5244,6 +5244,26 @@
         "requires": [],
         "requiresApproval": false,
         "schemaHash": "d30b3cc96f89e54bf40c8ce498c6339f317e0cf7ecb43692ed8d20fe6b32192d"
+      },
+      "merchant.release.list": {
+        "hasOutput": true,
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "c1c4986295af07f424af9693c714118b88f991f00c1c3632337f0de4ba529abc"
+      },
+      "merchant.release.review_take_back": {
+        "hasOutput": true,
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.release.list"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "eeaa81c14866976a7b130c7414a147911d4b15d446b8fb4cc6cab5116fbfe444"
       },
       "merchant.reports.read": {
         "hasOutput": true,
@@ -5464,7 +5484,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "1eec2567c8fd803c5ea92997d44441379dde60bd47761cb48b73c802a1acf87e",
+    "sourceHash": "54c4ddcc7d7634de122e77ac5155c0ab8a038dce3ecd4a4c702523268f4c266d",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

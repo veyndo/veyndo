@@ -7131,6 +7131,45 @@ class MerchantPackageImportOutput:
 
 
 @dataclass
+class MerchantReleaseListInput:
+    """Input of the `merchant.release.list` tool contract."""
+    TOOL: ClassVar[str] = "merchant.release.list"
+    pass
+
+
+@dataclass
+class MerchantReleaseListOutput:
+    """Part of the `MerchantReleaseListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantReleaseReviewTakeBackInput:
+    """Input of the `merchant.release.review_take_back` tool contract."""
+    TOOL: ClassVar[str] = "merchant.release.review_take_back"
+    id: str = field(metadata={"json": "id"})
+    apps: Optional[dict[str, Literal["back", "stay"]]] = field(default=None, metadata={"json": "apps"})
+    decisions: Optional[dict[str, Any]] = field(default=None, metadata={"json": "decisions"})
+    keep: Optional[list[str]] = field(default=None, metadata={"json": "keep"})
+
+
+@dataclass
+class MerchantReleaseReviewTakeBackOutput:
+    """Part of the `MerchantReleaseReviewTakeBackOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantImportInspectInputOptions:
     """Part of the `MerchantImportInspectInputOptions` tool contract."""
     acknowledged_warnings: Optional[list[str]] = field(default=None, metadata={"json": "acknowledgedWarnings"})
@@ -8334,6 +8373,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.package.export": {"component": "studio", "read_only": False, "input": MerchantPackageExportInput, "description": "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server"},
     "merchant.package.review": {"component": "studio", "read_only": False, "input": MerchantPackageReviewInput, "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing"},
     "merchant.package.import": {"component": "studio", "read_only": False, "input": MerchantPackageImportInput, "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release"},
+    "merchant.release.list": {"component": "studio", "read_only": False, "input": MerchantReleaseListInput, "description": "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back"},
+    "merchant.release.review_take_back": {"component": "studio", "read_only": False, "input": MerchantReleaseReviewTakeBackInput, "description": "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio"},
     "merchant.import.inspect": {"component": "studio", "read_only": True, "input": MerchantImportInspectInput, "description": "Read current mapped target fields and report missing/changed imports without writing"},
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},
