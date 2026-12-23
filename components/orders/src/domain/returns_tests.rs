@@ -1,7 +1,7 @@
 //! Withdrawals of single pieces and whole orders: which goods stay, which come back, and what they are worth.
 use super::returns::{
-    Coming, Quantity, RETURNED, Taken, WITHDRAWN, Wanted, at_home, divide, given_back, receive,
-    returns, take,
+    Coming, Quantity, RETURNED, Taken, WITHDRAWN, Wanted, accepted_again, agreed_parcels, at_home,
+    divide, given_back, receive, returns, take, wholly_withdrawn, withdrawn_articles,
 };
 use serde_json::{Value, json};
 
@@ -163,12 +163,15 @@ fn a_booked_parcel_has_to_be_released_by_its_carrier_first() {
 }
 
 #[test]
-fn only_articles_of_a_parcel_are_withdrawn_one_by_one() {
-    let mut o = both("open");
-    o["obligations"] = json!([{"subject":{"id":"lamp"},"fulfilment":{"kind":"rental_handover"}},
-        {"subject":{"id":"mug"},"fulfilment":{"kind":"shipment"}}]);
-    assert!(refused(&o, &[("lamp", 1)]));
-    assert!(!withdraw(&mut o, "w", &[("mug", 3)]).entry.whole);
+fn what_is_lent_booked_or_granted_is_withdrawn_with_the_whole_order() {
+    // A promise names the article, or the lent resource at the place of its line.
+    for subject in ["lamp", "gear"] {
+        let mut o = both("open");
+        o["obligations"] = json!([{"subject":{"id":"mug"},"fulfilment":{"kind":"shipment"}},
+            {"subject":{"id":subject},"fulfilment":{"kind":"rental_handover"}}]);
+        assert!(refused(&o, &[("lamp", 1)]), "{subject}");
+        assert!(!withdraw(&mut o, "w", &[("mug", 3)]).entry.whole);
+    }
     // An order without parcels is withdrawn as a whole.
     let mut access = order(Value::Null);
     let taken = withdraw(&mut access, "w", &[]);
@@ -199,4 +202,119 @@ fn unpaid_money_is_waived_and_paid_money_goes_back() {
         assert_eq!((entry.credit_minor, entry.refund_minor), wanted);
         assert_eq!(returns(&o), [entry]);
     }
+}
+
+#[test]
+fn an_article_in_no_parcel_is_withdrawn_like_any_other() {
+    let guide = ["lamp"];
+    let parcel = json!([{"state":"open","positions":[{"id":"mug","quantity":3}]}]);
+    let mut o = order(parcel.clone());
+    let taken = withdraw(&mut o, "a", &[("lamp", 1)]);
+    assert!(!taken.entry.whole && taken.entry.received());
+    assert_eq!(
+        (taken.value_minor, taken.free),
+        (2500, pieces(&[("lamp", 1)]))
+    );
+    assert_eq!(states(&o), ["open"]);
+    assert!(withdrawn_articles(&o, &guide) && !withdrawn_articles(&o, &["mug"]));
+    assert!(refused(&o, &[("lamp", 1)]));
+    assert!(withdraw(&mut o, "b", &[("mug", 3)]).entry.whole);
+
+    let mut o = order(parcel);
+    assert!(!withdraw(&mut o, "a", &[("mug", 3)]).entry.whole);
+    assert!(!withdrawn_articles(&o, &guide) && !withdrawn_articles(&o, &["other"]));
+}
+
+/// A marketplace names the goods of an order only once: its parcel lists none.
+#[test]
+fn a_parcel_that_lists_nothing_holds_what_no_other_parcel_lists() {
+    let mut whole = order(json!([{"state":"open"}]));
+    let taken = withdraw(&mut whole, "w", &[]);
+    assert_eq!(states(&whole), [WITHDRAWN]);
+    assert_eq!(
+        (taken.entry.positions, taken.free),
+        (
+            pieces(&[("lamp", 1), ("mug", 3)]),
+            pieces(&[("lamp", 1), ("mug", 3)])
+        )
+    );
+
+    let mut part =
+        order(json!([{"state":"open","positions":[{"id":"lamp","quantity":1}]},{"state":"open"}]));
+    withdraw(&mut part, "w", &[("mug", 1)]);
+    assert_eq!(states(&part), ["open", "open", WITHDRAWN]);
+    assert_eq!(
+        part["deliveries"][1]["positions"],
+        json!([{"id":"mug","quantity":2}])
+    );
+    assert!(refused(&part, &[("mug", 3)]));
+
+    let mut sent = order(json!([{"state":"shipped"}]));
+    assert_eq!(at_home(&sent), Some(vec![]));
+    let taken = withdraw(&mut sent, "w", &[]);
+    assert!(!taken.entry.received() && taken.free.is_empty());
+    receive(&mut sent, "w").unwrap();
+    assert_eq!(states(&sent), [RETURNED]);
+
+    // What the buyer gets in another way is in no parcel.
+    let mut mixed = order(json!([{"state":"open"}]));
+    mixed["obligations"] = json!([{"subject":{"id":"lamp"},"fulfilment":{"kind":"appointment"}}]);
+    let taken = withdraw(&mut mixed, "w", &[("mug", 3)]);
+    assert!(!taken.entry.whole && states(&mixed) == [WITHDRAWN]);
+}
+
+#[test]
+fn an_accepted_withdrawal_is_repeated_with_the_same_pieces_only() {
+    let positions = |parts: &[(&str, u64)]| pieces(parts);
+    let again = |order: &Value, parts: &[(&str, u64)], goods_received: bool| {
+        let positions = positions(parts);
+        let wanted = Wanted {
+            id: "w",
+            positions: &positions,
+            goods_received,
+        };
+        accepted_again(order, wanted).is_ok()
+    };
+    let mut o = both("shipped");
+    withdraw(&mut o, "w", &[("mug", 1)]);
+    assert!(again(&o, &[("mug", 1)], false) && !again(&o, &[("mug", 2)], false));
+    assert!(
+        !again(&o, &[], false),
+        "without pieces it covers everything"
+    );
+    assert!(!again(&o, &[("mug", 1)], true));
+    receive(&mut o, "w").unwrap();
+    assert!(again(&o, &[("mug", 1)], true));
+    let mut o = both("open");
+    withdraw(&mut o, "w", &[]);
+    assert!(again(&o, &[], false) && again(&o, &[("lamp", 1), ("mug", 3)], false));
+    assert!(!again(&o, &[("lamp", 1)], false));
+}
+
+#[test]
+fn the_agreed_parcels_have_every_piece_that_was_withdrawn() {
+    let mut o = order(json!([
+        {"id":"p","state":"open","positions":[{"id":"mug","quantity":3},{"id":"lamp","quantity":1}]}
+    ]));
+    let agreed = agreed_parcels(&o).unwrap();
+    withdraw(&mut o, "w1", &[("mug", 1)]);
+    o["deliveries"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"split","state":"open","positions":[{"id":"mug","quantity":1}]}));
+    o["deliveries"][0]["positions"][0]["quantity"] = json!(1);
+    withdraw(&mut o, "w2", &[("lamp", 1)]);
+    assert_eq!(states(&o), ["open", WITHDRAWN, "open", WITHDRAWN]);
+    assert!(!wholly_withdrawn(&o));
+    let parcels = agreed_parcels(&o).unwrap();
+    assert_eq!(parcels.len(), 2);
+    assert_eq!(
+        parcels[0]["positions"],
+        json!([{"id":"mug","quantity":2},{"id":"lamp","quantity":1}])
+    );
+    assert_eq!(parcels[1], o["deliveries"][2]);
+    assert_eq!(
+        agreed[0]["positions"],
+        both("open")["deliveries"][0]["positions"]
+    );
 }

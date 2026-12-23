@@ -244,7 +244,7 @@ if (selected) {
 
 Core checks the purchase and payment again on each download. The order pins
 the purchased file, so existing buyers keep access when it is withdrawn from
-sale. A full refund revokes access. The SDK returns bytes and MIME type for
+sale. A full refund or an accepted withdrawal of the article revokes access. The SDK returns bytes and MIME type for
 a download and uses a 1 MiB response limit by default. Configure the account
 client for files up to 20 MiB.
 
@@ -281,15 +281,26 @@ withdrawal covers everything that is left. Several partial withdrawals add up, a
 can be withdrawn twice. What happens to the goods depends on where they are:
 
 - Goods still in the shop stay there and are in stock again. Their parcel becomes `withdrawn`,
-  and no transition sends it. A parcel with other goods leaves without the withdrawn pieces.
+  and no transition sends it. A parcel with other goods leaves without the withdrawn pieces. A parcel that lists
+  no goods, as in the orders of a marketplace, holds the ordered lines no other parcel lists.
 - Goods that left have to come back. The order shows them as a return with the action
   **Goods are back** (`kind: "return"`, `state: "received"`, `returnId`). They are not put on
   sale by themselves, because someone has to look at them first.
+- A digital article is in no parcel. Its download is locked as soon as its withdrawal is accepted.
+- Access, bookings and loans are withdrawn with the whole order only; naming one of them is refused with 409.
+  With the whole order, its access rights are revoked, booked windows are free again, and nothing is handed over
+  any more. A loan that is out has to come back first (`returnFirst`).
+
+A withdrawal is accepted once. Repeating it with the same pieces changes nothing; other pieces are refused with 409
+and need a request of their own. While a provider can still collect money for the order, the acceptance is refused as
+well: collect the payment in full, release the rest of its authorization or cancel it first. Withdrawing everything
+from the order that started a subscription [ends the subscription](subscriptions.md) in the same step; a later renewal
+does not inherit the withdrawal of single pieces.
 
 The refund stays owed until it is paid. A refund through the payment provider, one made in the
-provider's dashboard and a lost dispute all count towards it. If you paid the buyer back yourself, record
-the amount on the order (`kind: "payment"`, `state: "refunded"`, `amountMinor`); no
-provider is called. A part of the amount leaves the rest open. The order is cancelled as soon as
+provider's dashboard and a lost dispute all count towards it. If you paid the buyer back
+yourself, or the marketplace that collected the money did, record the amount on the order
+(`kind: "payment"`, `state: "refunded"`, `amountMinor`); no provider is called. A part of the amount leaves the rest open. The order is cancelled as soon as
 nothing is left of it, its goods are back and its money was returned; an order that keeps
 other goods goes on and can be completed. Each accepted withdrawal and each
 return emits `order.return_changed`.

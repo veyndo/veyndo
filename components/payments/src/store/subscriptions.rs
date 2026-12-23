@@ -303,6 +303,22 @@ pub async fn lock(
     .await?)
 }
 
+/// Locks the subscription a signup order started.
+pub async fn lock_of_order(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+) -> Result<Option<Locked>> {
+    Ok(sqlx::query_as!(
+        Locked,
+        r#"SELECT tenant,id,customer_id,instrument_id,consent_id,initial_order_id,initial_attempt_id,plan,status,amount_minor,currency,interval_unit,interval_count,to_jsonb(current_period_end)#>>'{}' AS "current_period_end!",cancel_at_period_end,sequence,revision FROM payment_subscriptions WHERE tenant=$1 AND initial_order_id=$2 FOR UPDATE"#,
+        tenant,
+        order
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
 /// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle.
 pub async fn lock_due(tx: &mut PgConnection) -> Result<Option<Locked>> {
     Ok(sqlx::query_as!(

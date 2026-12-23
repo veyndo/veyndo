@@ -118,13 +118,16 @@ fn waived(o: &Value) -> bool {
     !returns(o).is_empty() && shown.captured_minor >= shown.due_minor
 }
 
-/// What the shop's own word can still record as paid back: money it took without a payment provider.
+/// What the shop's own word can still record as paid back: money it took without a payment provider, and money the
+/// channel of the order collected, because no receipt of that channel's refund reaches the shop.
 pub fn refundable_minor(o: &Value) -> i64 {
-    let provider = view::<WorkflowOrder>(o).payment.provider;
-    if !matches!(
-        provider.as_str(),
-        Some("manual" | "simulated" | "cash") | None
-    ) {
+    let payment = view::<WorkflowOrder>(o).payment;
+    if !payment.externally_paid
+        && !matches!(
+            payment.provider.as_str(),
+            Some("manual" | "simulated" | "cash") | None
+        )
+    {
         return 0;
     }
     let shown = shown(o);
@@ -230,10 +233,13 @@ impl WorkflowOrder {
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct WorkflowPayment {
     state: Value,
     provider: Value,
+    /// The channel the order came from collected the money. No payment attempt of this shop stands behind it.
+    #[serde(deserialize_with = "lenient")]
+    externally_paid: bool,
 }
 
 #[derive(Deserialize, Default)]

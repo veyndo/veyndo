@@ -30,7 +30,7 @@ SHOP = 'lifecycle-' + SUFFIX
 PASSWORD = 'Synthetic-lifecycle-2026!'
 SECRET = 'synthetic-lifecycle-provider-credential'
 APP = 'lifecycle_fixture'
-CARD = 'lifecycle-fixture-card'
+CARD, SPLIT = 'lifecycle-fixture-card', 'lifecycle-fixture-split'
 MANUAL, SIMULATED, PAYPAL = 'bank-transfer', 'demo-card', 'paypal-sandbox'
 RETAIL = ['allocate_stock', 'book_receivable', 'capture_payment', 'ship_parcel', 'attest_delivery']
 COMMERCE = '/api/merchant/commerce'
@@ -90,11 +90,27 @@ class Provider(Fixture):
         self.deaf, self.refusing = set(), set()
         # attemptId -> refunds made at the provider itself
         self.refunds = {}
+        # attemptId -> what was collected of an authorization so far, and the authorizations that are used up
+        self.parts, self.closed = {}, set()
 
     def answer(self, path, b):
         status, answer = super().answer(path, b)
-        # This shop offers the card method only, no reader.
-        return status, {**answer, 'methods': ['card']} if 'methods' in answer else answer
+        # This shop offers two card methods, no reader.
+        return status, {**answer, 'methods': ['card', 'split']} if 'methods' in answer else answer
+
+    def in_parts(self, b, answer):
+        """An authorization that is collected in parts."""
+        attempt, parts = b['attemptId'], self.parts.setdefault(b['attemptId'], [])
+        if b['operation'] == 'capture' and all(part['requestKey'] != b['requestKey'] for part in parts):
+            parts.append({'id': f'CAP-{attempt}-{len(parts)}', 'amountMinor': b['input']['amountMinor'], 'currency': 'EUR', 'requestKey': b['requestKey']})
+            if b['input'].get('finalCapture'):
+                self.closed.add(attempt)
+        total = sum(part['amountMinor'] for part in parts)
+        answer.update(status='authorized', authorizationId='AUTH-' + attempt, authorizedAmountMinor=b['amountMinor'])
+        if parts:
+            answer.update(status='captured' if total == b['amountMinor'] else 'partially_captured', captures=parts, settledAmountMinor=total,
+                          captureId=parts[0]['id'], captureClosed=attempt in self.closed)
+        return answer
 
     def execute(self, b):
         attempt, operation = b['attemptId'], b['operation']
@@ -104,6 +120,8 @@ class Provider(Fixture):
         if money and attempt in self.refusing:
             return 422, {'error': 'fixture refuses the operation'}
         status, answer = super().execute(b)
+        if operation == 'authorize' or attempt in self.parts and operation == 'capture':
+            return status, self.in_parts(b, answer)
         if operation == 'capture':
             self.captured.add(attempt)
         if operation == 'refund':
@@ -236,6 +254,12 @@ def quiet():
     """Every event of the shop reached its consumers and no flow is still at work."""
     until(lambda: sql("""SELECT (SELECT count(*) FROM outbox WHERE tenant=:'shop' AND delivered_at IS NULL AND dead_letter_at IS NULL)
         + (SELECT count(*) FROM flow_jobs WHERE tenant=:'shop' AND state IN ('queued','running'));""") == '0', 'events and flows done')
+
+
+def collect(order, minor, final=False):
+    """The shop collects a part of an authorization, at last with everything that stays uncollected released."""
+    call(f'/api/payments/{order.attempt()}/capture', {'approve': True, 'amountMinor': minor, 'finalCapture': final}, {**AH, 'Idempotency-Key': key()})
+    idle(order)
 
 
 def paid(provider, items, funding=None, customer=None):
@@ -1010,6 +1034,7 @@ def withdrawals(provider, goods):
     passed('an accepted withdrawal keeps parcels in the shop, takes back what was shipped, and the refund ends the order')
 
     # An accepted withdrawal stays with its order, and accepting it again changes nothing there.
+    refuse = lambda request, order, **more: review(request, 'completed', 2, 409, orderReference=order.id, **more)['errors'][0]['detail']
     other = place([goods], MANUAL)
     before = other.everything(), captured.everything()
     refused = lambda expected, *args, **more: review(request, *args, expected=expected, **more)['errors'][0]['detail']
@@ -1020,6 +1045,16 @@ def withdrawals(provider, goods):
     unnamed = review(repeated, 'completed', matched['revision'], expected=400)['errors'][0]['detail']
     assert unnamed == 'Accepting this withdrawal has to name its order'
     assert (other.everything(), captured.everything()) == before
+    # Accepting it again for other pieces is refused, so that nobody believes they were withdrawn as well.
+    part = place([{'referencedId': goods, 'quantity': 3}], MANUAL)
+    accepted, one = file(part), [{'id': goods, 'quantity': 1}]
+    review(accepted, 'completed', orderReference=part.id, positions=one)
+    before = part.everything()
+    for wrong in ({'positions': [{'id': goods, 'quantity': 3}]}, {}):
+        assert refuse(accepted, part, **wrong) == 'The withdrawal was already accepted for other pieces'
+    review(accepted, 'completed', 2, orderReference=part.id, positions=one)
+    assert part.everything() == before
+    part.balanced()
 
     # Goods sent on invoice come back: nothing was paid, so nothing is owed in either direction. The shop restocks them itself.
     unpaid = place([goods], MANUAL)
@@ -1082,6 +1117,24 @@ def withdrawals(provider, goods):
     review(request, 'completed', orderReference=paying.id)
     assert paying.balances() == {} and len(paying.facts('withdrawal.accepted')) == 1
     paying.balanced()
+
+    # The shop can still collect the rest of an authorization: the withdrawal waits until it did so or released it.
+    split = place([{'referencedId': goods, 'quantity': 2}], SPLIT)
+    until(lambda: split.payment() == 'ready', 'payment ready')
+    approve(provider, split)
+    until(lambda: split.payment() == 'authorized', 'payment authorized')
+    collect(split, 1000)
+    assert split.payment() == 'partially_captured' and split.read()['payment']['canCaptureMore'], split.read()['payment']
+    request, before = file(split), split.everything()
+    for some in ({}, {'positions': [{'id': goods, 'quantity': 1}]}):
+        assert 'still open' in review(request, 'completed', expected=409, orderReference=split.id, **some)['errors'][0]['detail']
+    assert split.everything() == before
+    collect(split, 500, final=True)
+    assert not split.read()['payment']['canCaptureMore'], split.read()['payment']
+    review(request, 'completed', orderReference=split.id)
+    entry = split.read()['returns'][0]
+    assert (entry['refundMinor'], split.balances()) == (1500, {'cash': 1500, 'revenue': -1500}), (entry, split.balances())
+    split.balanced()
     passed('an accepted withdrawal keeps its order, owes nothing back that was not paid, and asks for paid money once')
 
 
@@ -1230,6 +1283,40 @@ def same_books(provider, goods):
     passed('several refunds, refunds at the provider and a lost dispute leave the same order and the same books')
 
 
+def nothing_leaves(provider, gear):
+    """Withdrawn goods that are not in a parcel stay as well: what is lent is not handed over, and access ends."""
+    order = paid(provider, [window(product('Lifecycle withdrawn loan'), gear, 7000, 7500, 'loan_and_return')])
+    course = call(COMMERCE + '/entitlements', {'orderId': order.id, 'subjectId': 'course', 'holderId': 'student', 'paid': True}, AH)
+    lent = json.loads(sql("SELECT jsonb_build_object('id',id,'revision',revision) FROM order_rentals WHERE tenant=:'shop' AND order_id=:'id';", id=order.id))
+    request, loan = file(order), order.read()['lineItems'][0]['id']
+    refused = review(request, 'completed', expected=409, orderReference=order.id, positions=[{'id': loan, 'quantity': 1}])
+    assert refused['errors'][0]['detail'] == 'Access, bookings and loans are withdrawn with the whole order', refused
+    review(request, 'completed', orderReference=order.id)
+    [entry] = order.read()['returns']
+    assert entry['whole'] and order.read()['state'] == 'placed' and owed(order) == {'return_1_refund': entry['refundMinor']}
+    access = lambda: json.loads(sql("SELECT jsonb_build_object('state',state,'revision',revision) FROM order_entitlements WHERE tenant=:'shop' AND id=:'id';", id=course['id']))
+    assert access() == {'state': 'revoked', 'revision': course['revision'] + 1} and len(order.facts('access.revoke')) == 1, access()
+    before = order.everything()
+    for path, body in (('/rentals/transition', {'id': lent['id'], 'action': 'handover', 'revision': lent['revision']}),
+                       ('/rentals', {'id': 'late-' + key(), 'orderId': order.id, 'resourceKey': gear, 'depositMinor': 5000}),
+                       ('/entitlements', {'orderId': order.id, 'subjectId': 'late', 'holderId': 'late', 'paid': True}),
+                       ('/entitlements/transition', {'id': course['id'], 'action': 'redeem', 'revision': access()['revision']}),
+                       ('/capacity/reserve', {'orderId': order.id, 'resourceKey': gear, 'startsAt': 7000, 'endsAt': 7500, 'quantity': 1})):
+        assert call(COMMERCE + path, body, AH, expected=409)['errors'][0]['detail'] == 'terminalOrder', path
+    assert order.everything() == before
+    refund(order, entry['refundMinor'], 'refunded')
+    assert order.read()['state'] == 'cancelled' and shown(order) == []
+    order.balanced()
+    passed('a withdrawn order hands over nothing, takes no new promise and ends the access it gave')
+
+
+def due(subscription, h=None):
+    """The first period of a subscription is over: the order of the second one."""
+    sql("UPDATE payment_subscriptions SET current_period_start=now()-interval '2 seconds',current_period_end=now()-interval '1 second' WHERE tenant=:'shop' AND id=:'id';", id=subscription)
+    return Order(until(lambda: sql("""SELECT p.order_id FROM payment_subscription_cycles c JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id
+        WHERE c.tenant=:'shop' AND c.subscription_id=:'id' AND c.sequence=2 AND c.status='paid';""", id=subscription), 'renewal paid'), h)
+
+
 def renewals(provider):
     """A subscription renewal is an order of its own with its own agreement."""
     call('/api/payments/subscription-plans/notebook', {'revision': 0, 'plan': {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1]}}, AH, 'PUT')
@@ -1238,16 +1325,33 @@ def renewals(provider):
                                          'billingAddress': ADDRESS, 'shippingAddress': ADDRESS}, PUBLIC)
     first = paid(provider, ['notebook'], {'save': True, 'offSession': True}, email)
     subscription = until(lambda: sql("SELECT id FROM payment_subscriptions WHERE tenant=:'shop';"), 'subscription')
-    sql("UPDATE payment_subscriptions SET current_period_start=now()-interval '2 seconds',current_period_end=now()-interval '1 second' WHERE tenant=:'shop' AND id=:'id';", id=subscription)
-    renewed = until(lambda: sql("""SELECT p.order_id FROM payment_subscription_cycles c JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id
-        WHERE c.tenant=:'shop' AND c.subscription_id=:'id' AND c.sequence=2 AND c.status='paid';""", id=subscription), 'renewal paid')
-    renewal = Order(renewed)
+    renewal = due(subscription)
     total = first.read()['money']['minor']
     assert renewal.id != first.id and renewal.kernel()['agreement']['id'] != first.kernel()['agreement']['id']
     assert renewal.balances() == {'cash': total, 'revenue': -total} and shown(renewal) == ['ship_parcel', 'attest_delivery']
     first.balanced()
     renewal.balanced()
     passed('a renewal opens its own agreement with receivable, capture and its own delivery')
+
+    # A withdrawal belongs to the order it was accepted for: the next period sends every piece again.
+    first = paid(provider, [{'referencedId': 'notebook', 'quantity': 2}], {'save': True, 'offSession': True}, email)
+    subscription = until(lambda: sql("SELECT id FROM payment_subscriptions WHERE tenant=:'shop' AND initial_order_id=:'order';", order=first.id), 'subscription')
+    entry = withdraw(first, positions=[{'id': 'notebook', 'quantity': 1}])
+    renewal = due(subscription, first.h)
+    read = renewal.read()
+    assert 'returns' not in read and [(p['state'], [(q['id'], q['quantity']) for q in p['positions']]) for p in read['deliveries']] == [('open', [('notebook', 2)])], read['deliveries']
+    assert shown(renewal) == ['ship_parcel', 'attest_delivery'] and parcels(first) == ['open', 'withdrawn']
+    renewal.balanced()
+    # Withdrawing everything ends the subscription in the same step; no further period is charged.
+    status = lambda: sql("SELECT status FROM payment_subscriptions WHERE tenant=:'shop' AND id=:'id';", id=subscription)
+    assert status() == 'active' and entry['refundMinor'] > 0
+    withdraw(renewal, positions=[{'id': 'notebook', 'quantity': 1}])
+    assert status() == 'active'
+    withdraw(first)
+    assert status() == 'cancelled' and sql("SELECT count(*) FROM outbox WHERE tenant=:'shop' AND kind='subscription.cancelled' AND data->>'subscriptionId'=:'id';", id=subscription) == '1'
+    first.balanced()
+    renewal.balanced()
+    passed('a renewal sends what was withdrawn from an earlier order again, and withdrawing the whole first order ends the subscription')
 
 
 def other_sources():
@@ -1270,22 +1374,40 @@ def other_sources():
         'name': {'en-GB': 'Market'}, 'kind': 'marketplace', 'active': True, 'visibility': 'public', 'locales': ['en-GB'], 'productIds': []}}, AH, 'PUT')
     partner = call('/api/onx/partners', {'name': 'Synthetic market', 'capabilities': ['read', 'fulfill', 'capture'], 'events': [],
                                          'salesChannelId': 'market', 'locale': 'en-GB', 'expiresInDays': 1}, AH)
-    onx = lambda name, arguments: tool(name, arguments, '/onx/mcp', {'Authorization': 'Bearer ' + partner['key'], **PUBLIC})['structuredContent']
+    onx_call = lambda name, arguments: tool(name, arguments, '/onx/mcp', {'Authorization': 'Bearer ' + partner['key'], **PUBLIC})
+    onx = lambda name, arguments: onx_call(name, arguments)['structuredContent']
     tax = lambda rate, amount: [{'name': 'veyndo:taxRate', 'value': rate}, {'name': 'veyndo:taxAmount', 'value': amount}]
-    external = {'externalId': 'SO-' + SUFFIX, 'name': 'SO1', 'currency': 'EUR', 'paymentStatus': 'paid', 'orderSource': 'synthetic-channel',
+    external = lambda name, pieces: {'externalId': f'{name}-{SUFFIX}', 'name': name, 'currency': 'EUR', 'paymentStatus': 'paid', 'orderSource': 'synthetic-channel',
                 'customer': {'id': 'c1', 'email': 'buyer@example.test', 'tenantId': 'x', 'createdAt': '2026-12-01T10:00:00Z', 'updatedAt': '2026-12-01T10:00:00Z'},
                 'shippingAddress': {'firstName': 'Max', 'lastName': 'Muster', 'address1': 'Weg 1', 'city': 'Berlin', 'zipCodeOrPostalCode': '10115', 'country': 'DE'},
-                'lineItems': [{'sku': 'mug', 'quantity': 1, 'totalPrice': 10.7, 'customFields': tax('7', '0.70')}],
-                'subTotalPrice': 10.7, 'shippingPrice': 0, 'orderTax': 0.7, 'totalPrice': 10.7}
-    created = onx('create-sales-order', {'order': external})
+                'lineItems': [{'sku': 'mug', 'quantity': pieces, 'totalPrice': 1070 * pieces / 100, 'customFields': tax('7', f'{70 * pieces / 100:.2f}')}],
+                'subTotalPrice': 1070 * pieces / 100, 'shippingPrice': 0, 'orderTax': 70 * pieces / 100, 'totalPrice': 1070 * pieces / 100}
+    created = onx('create-sales-order', {'order': external('SO1', 1)})
     assert created['success'], created
     market = Order(created['order']['id'])
-    assert onx('create-sales-order', {'order': external})['order']['id'] == market.id
+    assert onx('create-sales-order', {'order': external('SO1', 1)})['order']['id'] == market.id
     assert market.states()['capture_payment'] == 'satisfied' and market.balances() == {'cash': 1070, 'revenue': -1070}, market.balances()
     assert shown(market) == ['ship_parcel', 'attest_delivery']
     shipped = {'orderId': market.id, 'lineItems': [{'sku': 'mug', 'quantity': 1}], 'trackingNumbers': ['MARKET'], 'shippingCarrier': 'Synthetic'}
     assert onx('fulfill-order', shipped)['success'] and onx('fulfill-order', shipped)['success']
     assert market.states()['ship_parcel'] == 'satisfied' and len(market.facts('parcel.shipped')) == 1
+    market.balanced()
+    # Its parcel lists no goods, and the channel holds the money: single pieces and the whole order are withdrawn like any other.
+    session = {**PUBLIC, 'sw-context-token': call('/store-api/checkout/cart', {'session': key()}, PUBLIC)['token']}
+    market = Order(onx('create-sales-order', {'order': external('SO2', 3)})['order']['id'], session)
+    on_hand = stock('mug')
+    withdraw(market, positions=[{'id': 'mug', 'quantity': 1}])
+    assert parcels(market) == ['open', 'withdrawn'] and owed(market) == {'return_1_refund': 1070} and stock('mug') == on_hand + 1
+    market.move('payment', 'refunded', amountMinor=1070)
+    assert owed(market) == {} and market.balances() == {'cash': 2140, 'refunds': 1070, 'revenue': -3210}, market.balances()
+    market.balanced()
+    withdraw(market)
+    assert parcels(market) == ['withdrawn', 'withdrawn'] and stock('mug') == on_hand + 3
+    refused = onx_call('fulfill-order', {**shipped, 'orderId': market.id, 'lineItems': [{'sku': 'mug', 'quantity': 2}]})
+    assert not (refused.get('structuredContent') or {}).get('success') and set(parcels(market)) == {'withdrawn'}, refused
+    market.move('delivery', 'shipped', expected=409)
+    market.move('payment', 'refunded', amountMinor=2140)
+    assert market.read()['state'] == 'cancelled' and shown(market) == [] and market.balances() == {'refunds': 3210, 'revenue': -3210}
     market.balanced()
 
     row = {'version': 1, 'source': 'shopify', 'sourceShop': 'original-shop', 'kind': 'orders', 'sourceId': 'old-1', 'warnings': [], 'data': {
@@ -1301,6 +1423,54 @@ def other_sources():
     passed('a POS sale, an external order and a historical import carry an agreement that shows what already happened')
 
 
+def attached(sku, text):
+    """Publishes a file that comes with a digital article."""
+    boundary, title = 'lifecycle-' + key(), json.dumps(dict.fromkeys(('en', 'de', 'fr', 'es'), 'Guide'))
+    field = lambda name, value, more='': f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"{more}\r\n\r\n{value}\r\n'
+    body = field('title', title) + field('kind', 'download') + field('file', text, '; filename="guide.txt"\r\nContent-Type: text/plain') + f'--{boundary}--\r\n'
+    asset = call(f'/api/merchant/products/{sku}/assets', raw=body.encode(), h={**AH, 'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    call('/api/merchant/assets/' + asset['id'], {'public': True, 'digest': asset['digest']}, AH, 'PUT')
+    return asset['id']
+
+
+def digital(provider):
+    """A digital article is in no parcel: its download ends with the contract."""
+    sku = product('Lifecycle guide')
+    article = call('/api/merchant/products/' + sku, h=AH)
+    article['extra'] = {'seo': {}, 'specifications': {}, 'crossSelling': [], 'shippingFree': False, **article['extra'], 'digital': True}
+    call('/api/merchant/products/' + sku, article, AH, 'PUT')
+    guide = attached(sku, json.dumps('guide'))
+    order = paid(provider, [sku])
+    download = lambda expected=200: call(f'/store-api/orders/{order.id}/downloads/{guide}', h=order.h, expected=expected)
+    assert download() == 'guide'
+    entry = withdraw(order)
+    assert entry['whole'] and order.read()['state'] == 'placed' and owed(order) == {'return_1_refund': entry['refundMinor']}
+    download(403)
+    refund(order, entry['refundMinor'], 'refunded')
+    assert order.read()['state'] == 'cancelled'
+    download(403)
+    order.balanced()
+
+    # Beside goods it is withdrawn alone, and the goods still leave.
+    goods = product('Lifecycle beside guide')
+    order = paid(provider, [sku, goods])
+    entry = withdraw(order, positions=[{'id': sku, 'quantity': 1}])
+    assert not entry['whole'] and entry['state'] == 'received' and parcels(order) == ['open'], entry
+    download(403)
+    refund(order, entry['refundMinor'], 'partially_refunded')
+    download(403)
+    assert set(shown(order)) == {'ship_parcel', 'attest_delivery'}, shown(order)
+    order.balanced()
+    order = paid(provider, [sku, goods])
+    assert not withdraw(order, positions=[{'id': goods, 'quantity': 1}])['whole'] and download() == 'guide'
+    assert withdraw(order, positions=[{'id': sku, 'quantity': 1}])['whole']
+    download(403)
+    refund(order, order.read()['totalMinor'], 'refunded')
+    assert order.read()['state'] == 'cancelled' and shown(order) == []
+    order.balanced()
+    passed('the download of a withdrawn article is locked as soon as the withdrawal is accepted')
+
+
 def verify(provider, paypal_url):
     owner = call('/api/auth/register', {'workspaceId': SHOP, 'workspaceName': 'Order lifecycle', 'name': 'Owner', 'email': SHOP + '@example.test', 'password': PASSWORD})
     assert owner['workspace'] == SHOP
@@ -1311,13 +1481,14 @@ def verify(provider, paypal_url):
     card.pop('delegatedCredentials', None)
     card.update(id='card', checkout='redirect', intent='capture', currencies=['EUR'],
                 capabilities=['capture', 'refund', 'void', 'vault', 'recurring', 'disputes', 'details'])
-    manifest['paymentProvider']['methods'] = [card]
+    split = {**copy.deepcopy(card), 'id': 'split', 'intent': 'authorize', 'capabilities': [*card['capabilities'], 'authorize', 'multi_capture']}
+    manifest['paymentProvider']['methods'] = [card, split]
     call('/api/apps', consent({'manifest': manifest}), AH)
     call('/api/apps', consent({'builtIn': 'paypal'}), AH)
     call(f'/api/payment-providers/{APP}/onboarding', {'operation': 'start', 'channel': 'default', 'country': 'DE', 'requestKey': key(), 'approve': True}, AH)
     settings = call(COMMERCE, h=AH)
     for method in settings['data']['payments']:
-        if method['id'] in (CARD, PAYPAL, MANUAL, SIMULATED):
+        if method['id'] in (CARD, SPLIT, PAYPAL, MANUAL, SIMULATED):
             method['active'] = True
     call(COMMERCE, {'data': settings['data'], 'revision': settings['revision']}, AH, 'PUT')
     room, seat, gear = 'room-' + SUFFIX, 'seat-' + SUFFIX, 'gear-' + SUFFIX
@@ -1343,8 +1514,10 @@ def verify(provider, paypal_url):
     withdrawals(provider, goods)
     single_pieces(provider, goods)
     same_books(provider, goods)
+    nothing_leaves(provider, gear)
     renewals(provider)
     other_sources()
+    digital(provider)
 
     quiet()
     stored = json.loads(sql("SELECT jsonb_agg(id) FROM orders WHERE tenant=:'shop';"))

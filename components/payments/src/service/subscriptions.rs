@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash, uid};
 use veyndo_identity::{merchant, permit};
+use veyndo_orders::domain::returns::wholly_withdrawn;
+use veyndo_orders::service::withdrawals;
 
 /// The consent scope of an attempt's funding choice.
 #[derive(Deserialize, Default)]
@@ -120,6 +122,9 @@ pub async fn on_saved(
         return Ok(());
     }
     let order = store::order(tx, &p.tenant, &p.order).await?;
+    if wholly_withdrawn(&order) {
+        return Ok(());
+    }
     let products: Vec<String> = renewals::ordered_products(&order)
         .into_iter()
         .map(|(id, _)| id)
@@ -512,30 +517,7 @@ async fn renew(
         )
         .await?;
     } else if s.cancel_at_period_end {
-        store::update(
-            tx,
-            &s.tenant,
-            &s.id,
-            &Change {
-                status: "cancelled",
-                period_start: None,
-                period_end: None,
-                sequence: s.sequence,
-                cancel_at_period_end: true,
-            },
-        )
-        .await?;
-        publish(
-            tx,
-            &s.tenant,
-            "subscription.cancelled",
-            s,
-            "cancelled",
-            (s.sequence, None),
-            &s.current_period_end,
-            (None, None),
-        )
-        .await?;
+        end(tx, s, true).await?;
     } else {
         let snapshot: Snapshot = view(&s.plan);
         let start = parse(&s.current_period_end)?;
@@ -748,6 +730,58 @@ struct CommandInput {
     at_period_end: Option<bool>,
     #[serde(deserialize_with = "lenient")]
     revision: Option<i64>,
+}
+
+/// Ends the subscription a wholly withdrawn order started, in the transaction that accepted the withdrawal: a contract
+/// the buyer withdrew from charges no further period. Any other order leaves its subscription as it is.
+pub async fn end_with_order(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant: &str,
+    order: &str,
+) -> Result<()> {
+    if !withdrawals::ended_contract(tx, tenant, order).await? {
+        return Ok(());
+    }
+    let Some(s) = store::lock_of_order(tx, tenant, order).await? else {
+        return Ok(());
+    };
+    if s.status == "cancelled" {
+        return Ok(());
+    }
+    end(tx, &s, false).await
+}
+
+/// Ends a subscription at once: nothing is charged any more, and its customer and the shop's flows hear about it.
+async fn end(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    s: &Locked,
+    cancel_at_period_end: bool,
+) -> Result<()> {
+    store::update(
+        tx,
+        &s.tenant,
+        &s.id,
+        &Change {
+            status: "cancelled",
+            period_start: None,
+            period_end: None,
+            sequence: s.sequence,
+            cancel_at_period_end,
+        },
+    )
+    .await?;
+    store::void_open_cycles(tx, &s.tenant, &s.id).await?;
+    publish(
+        tx,
+        &s.tenant,
+        "subscription.cancelled",
+        s,
+        "cancelled",
+        (s.sequence, None),
+        &s.current_period_end,
+        (None, None),
+    )
+    .await
 }
 
 /// Pauses, resumes or cancels one subscription (a customer only their own); cancellation never refunds automatically.

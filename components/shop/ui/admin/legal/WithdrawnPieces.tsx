@@ -4,7 +4,12 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { Field, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import { useLegalText } from "../../../../../frontend/src/shared/i18n/legal-i18n";
 
-type Line = { id: string; referencedId?: string; label: string };
+type Line = {
+  id: string;
+  referencedId?: string;
+  label: string;
+  quantity: number;
+};
 type Piece = { id: string; label: string; quantity: number };
 /** The number entered for each article. */
 export type Pieces = Record<string, string>;
@@ -15,28 +20,53 @@ export const positionsOf = (pieces: Pieces) =>
     .map(([id, entered]) => ({ id, quantity: Number(entered) }))
     .filter(({ quantity }) => Number.isInteger(quantity) && quantity > 0);
 
-/** The pieces that are still part of the order, by article. */
+const articleOf = (line: Line) => line.referencedId ?? line.id;
+const settled = ["withdrawn", "returned"];
+
+/** The pieces that are still part of the order, by article. What is lent, booked or granted goes back with the whole order. */
 function left(order: any): Piece[] {
-  const lines: Line[] = order?.lineItems ?? [];
-  const found = new Map<string, number>();
-  for (const parcel of order?.deliveries ?? []) {
-    if (["withdrawn", "returned"].includes(parcel.state)) continue;
-    for (const { id, quantity } of parcel.positions ?? [])
-      found.set(id, (found.get(id) ?? 0) + quantity);
-  }
-  for (const entry of order?.returns ?? [])
-    for (const { id, quantity, deliveryIndex } of entry.coming ?? [])
-      if (order.deliveries[deliveryIndex]?.state !== "returned")
-        found.set(id, (found.get(id) ?? 0) - quantity);
-  return [...found]
-    .filter(([, quantity]) => quantity > 0)
-    .map(([id, quantity]) => ({
-      id,
-      quantity,
-      label:
-        lines.find((line) => line.referencedId === id || line.id === id)
-          ?.label ?? id,
-    }));
+  if (order?.returns?.some((entry: any) => entry.whole)) return [];
+  // The promises of an order follow its lines.
+  const sold: Line[] = (order?.lineItems ?? []).filter(
+    (_: Line, index: number) =>
+      (order.obligations?.[index]?.fulfilment?.kind ?? "shipment") ===
+      "shipment",
+  );
+  const parcels: any[] = order?.deliveries ?? [];
+  const returns: any[] = order?.returns ?? [];
+  const pieces = (parts: any[], id: string): number =>
+    parts
+      .filter((part) => part.id === id)
+      .reduce((sum, part) => sum + part.quantity, 0);
+  return [...new Map(sold.map((line) => [articleOf(line), line]))]
+    .map(([id, line]) => {
+      const packed = parcels.some((parcel) =>
+        parcel.positions?.some((part: any) => part.id === id),
+      );
+      // A digital article is in no parcel: what was withdrawn of it is only in the returns.
+      const quantity = packed
+        ? pieces(
+            parcels
+              .filter((parcel) => !settled.includes(parcel.state))
+              .flatMap((parcel) => parcel.positions ?? []),
+            id,
+          ) -
+          pieces(
+            returns
+              .flatMap((entry) => entry.coming ?? [])
+              .filter(
+                (part) => !settled.includes(parcels[part.deliveryIndex]?.state),
+              ),
+            id,
+          )
+        : line.quantity -
+          pieces(
+            returns.flatMap((entry) => entry.positions ?? []),
+            id,
+          );
+      return { id, quantity, label: line.label ?? id };
+    })
+    .filter(({ quantity }) => quantity > 0);
 }
 
 export default function WithdrawnPieces({

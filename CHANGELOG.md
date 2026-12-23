@@ -9,7 +9,10 @@ Breaking for API clients. These rules now hold:
   `positions` and `goodsReceived`, so a withdrawal can cover single pieces. The parcel states `withdrawn` and `returned`
   and the event `order.return_changed` are new. An order nothing is left of ends as cancelled once its goods are back and
   its money was returned, whoever collected it
-  ([withdrawals, returns and refunds](docs/merchant-operations.md#withdrawals-returns-and-refunds)).
+  ([withdrawals, returns and refunds](docs/merchant-operations.md#withdrawals-returns-and-refunds)). The withdrawal of a
+  whole signup order ends its subscription, the downloads of a withdrawn article are locked, and a wholly withdrawn order
+  hands over no loan, takes no new promise and has its access rights revoked. A withdrawal waits while a
+  provider can still collect money for the order, and accepting it again for other pieces is a 409.
 - A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
   provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
   same books.
