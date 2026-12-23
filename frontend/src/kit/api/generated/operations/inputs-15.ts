@@ -37,14 +37,23 @@ export interface Inputs15 {
     };
     digest: string;
   };
-  "merchant.package.review": { files: Record<string, string>; id: string };
+  "merchant.package.review": {
+    decisions?: Record<string, JsonValue>;
+    files: Record<string, string>;
+    id: string;
+    inputs?: Record<string, string>;
+    keep?: Array<string>;
+  };
   "merchant.package.import": {
     approve: boolean;
     approved?: Array<string>;
+    decisions?: Record<string, JsonValue>;
     digest: string;
     files: Record<string, string>;
     id: string;
     inputs?: Record<string, string>;
+    keep?: Array<string>;
+    upgrade?: string;
   };
   "merchant.release.list": JsonValue;
   "merchant.release.review_take_back": {

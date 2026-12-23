@@ -19248,7 +19248,7 @@
     },
     {
       "cost": "free",
-      "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
+      "description": "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -19277,6 +19277,13 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "files": {
             "additionalProperties": {
               "type": "string"
@@ -19289,6 +19296,22 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
           }
         },
         "required": [
@@ -19329,7 +19352,7 @@
     },
     {
       "cost": "standard",
-      "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release",
+      "description": "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release",
       "facts": {
         "audience": "merchant",
         "conditions": [
@@ -19374,6 +19397,13 @@
             },
             "type": "array"
           },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
           "digest": {
             "maxLength": 64,
             "minLength": 64,
@@ -19398,6 +19428,21 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "upgrade": {
+            "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
           }
         },
         "required": [

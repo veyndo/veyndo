@@ -13767,15 +13767,23 @@ impl Tool for MerchantPackageExportInput {
     type Output = MerchantPackageExportOutput;
 }
 
-/// Input of `merchant.package.review`: Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing
+/// Input of `merchant.package.review`: Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantPackageReviewInput {
+    /// The choice of a person for units that wait: '{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}'. 'mine' keeps what the shop has, 'ai' takes what the publisher signed.
+    #[serde(rename = "decisions", default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<BTreeMap<String, Value>>,
     /// The files of the package by their path inside it.
     #[serde(rename = "files")]
     pub files: BTreeMap<String, String>,
     /// The private environment.
     #[serde(rename = "id")]
     pub id: String,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<BTreeMap<String, String>>,
+    /// Units that stay as they are in the shop.
+    #[serde(rename = "keep", default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Vec<String>>,
 }
 
 /// Part of the `merchant.package.review` contract.
@@ -13801,7 +13809,7 @@ impl Tool for MerchantPackageReviewInput {
     type Output = MerchantPackageReviewOutput;
 }
 
-/// Input of `merchant.package.import`: Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release
+/// Input of `merchant.package.import`: Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantPackageImportInput {
     #[serde(rename = "approve")]
@@ -13809,6 +13817,9 @@ pub struct MerchantPackageImportInput {
     /// The ids of the permissions, prices and addresses that were approved.
     #[serde(rename = "approved", default, skip_serializing_if = "Option::is_none")]
     pub approved: Option<Vec<String>>,
+    /// The choice of a person for units that wait: '{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}'. 'mine' keeps what the shop has, 'ai' takes what the publisher signed.
+    #[serde(rename = "decisions", default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<BTreeMap<String, Value>>,
     #[serde(rename = "digest")]
     pub digest: String,
     /// The files of the package by their path inside it.
@@ -13819,6 +13830,12 @@ pub struct MerchantPackageImportInput {
     pub id: String,
     #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
     pub inputs: Option<BTreeMap<String, String>>,
+    /// Units that stay as they are in the shop.
+    #[serde(rename = "keep", default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Vec<String>>,
+    /// 'upgrade.digest' of the review with the same choices, needed when the shop has something the package meets.
+    #[serde(rename = "upgrade", default, skip_serializing_if = "Option::is_none")]
+    pub upgrade: Option<String>,
 }
 
 /// Part of the `merchant.package.import` contract.

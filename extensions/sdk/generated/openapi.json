@@ -13227,6 +13227,13 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "decisions": {
+                                "additionalProperties": {
+                                  "type": "object"
+                                },
+                                "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+                                "type": "object"
+                              },
                               "files": {
                                 "additionalProperties": {
                                   "type": "string"
@@ -13239,6 +13246,22 @@
                                 "maxLength": 100,
                                 "minLength": 1,
                                 "type": "string"
+                              },
+                              "inputs": {
+                                "additionalProperties": {
+                                  "maxLength": 1000,
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "keep": {
+                                "description": "Units that stay as they are in the shop.",
+                                "items": {
+                                  "maxLength": 200,
+                                  "type": "string"
+                                },
+                                "maxItems": 2000,
+                                "type": "array"
                               }
                             },
                             "required": [
@@ -13299,6 +13322,13 @@
                                 },
                                 "type": "array"
                               },
+                              "decisions": {
+                                "additionalProperties": {
+                                  "type": "object"
+                                },
+                                "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+                                "type": "object"
+                              },
                               "digest": {
                                 "maxLength": 64,
                                 "minLength": 64,
@@ -13323,6 +13353,21 @@
                                   "type": "string"
                                 },
                                 "type": "object"
+                              },
+                              "keep": {
+                                "description": "Units that stay as they are in the shop.",
+                                "items": {
+                                  "maxLength": 200,
+                                  "type": "string"
+                                },
+                                "maxItems": 2000,
+                                "type": "array"
+                              },
+                              "upgrade": {
+                                "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
                               }
                             },
                             "required": [

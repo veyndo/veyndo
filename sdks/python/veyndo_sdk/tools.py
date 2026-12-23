@@ -7094,6 +7094,9 @@ class MerchantPackageReviewInput:
     TOOL: ClassVar[str] = "merchant.package.review"
     files: dict[str, str] = field(metadata={"json": "files"})
     id: str = field(metadata={"json": "id"})
+    decisions: Optional[dict[str, Any]] = field(default=None, metadata={"json": "decisions"})
+    inputs: Optional[dict[str, str]] = field(default=None, metadata={"json": "inputs"})
+    keep: Optional[list[str]] = field(default=None, metadata={"json": "keep"})
 
 
 @dataclass
@@ -7116,7 +7119,10 @@ class MerchantPackageImportInput:
     files: dict[str, str] = field(metadata={"json": "files"})
     id: str = field(metadata={"json": "id"})
     approved: Optional[list[str]] = field(default=None, metadata={"json": "approved"})
+    decisions: Optional[dict[str, Any]] = field(default=None, metadata={"json": "decisions"})
     inputs: Optional[dict[str, str]] = field(default=None, metadata={"json": "inputs"})
+    keep: Optional[list[str]] = field(default=None, metadata={"json": "keep"})
+    upgrade: Optional[str] = field(default=None, metadata={"json": "upgrade"})
 
 
 @dataclass
@@ -8371,8 +8377,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "studio.workspace.view.delete": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewDeleteInput, "description": "Remove a saved view"},
     "merchant.package.preview": {"component": "studio", "read_only": False, "input": MerchantPackagePreviewInput, "description": "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays"},
     "merchant.package.export": {"component": "studio", "read_only": False, "input": MerchantPackageExportInput, "description": "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server"},
-    "merchant.package.review": {"component": "studio", "read_only": False, "input": MerchantPackageReviewInput, "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing"},
-    "merchant.package.import": {"component": "studio", "read_only": False, "input": MerchantPackageImportInput, "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release"},
+    "merchant.package.review": {"component": "studio", "read_only": False, "input": MerchantPackageReviewInput, "description": "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing"},
+    "merchant.package.import": {"component": "studio", "read_only": False, "input": MerchantPackageImportInput, "description": "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release"},
     "merchant.release.list": {"component": "studio", "read_only": False, "input": MerchantReleaseListInput, "description": "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back"},
     "merchant.release.review_take_back": {"component": "studio", "read_only": False, "input": MerchantReleaseReviewTakeBackInput, "description": "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio"},
     "merchant.import.inspect": {"component": "studio", "read_only": True, "input": MerchantImportInspectInput, "description": "Read current mapped target fields and report missing/changed imports without writing"},

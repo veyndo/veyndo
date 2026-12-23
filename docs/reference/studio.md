@@ -2732,7 +2732,7 @@ let result = client.mcp().call_raw("merchant.package.export", json!({"business":
 
 ### `merchant.package.import` {: #tool-merchant-package-import }
 
-Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release.
+Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release.
 
 | Fact | Value |
 | --- | --- |
@@ -2752,10 +2752,13 @@ Import a reviewed business package into a private environment with the approved 
 | --- | --- | --- |
 | `approve` | boolean | yes |
 | `approved` | array of string (min length 64, max length 64) | no |
+| `decisions` | object | no |
 | `digest` | string (min length 64, max length 64) | yes |
 | `files` | object | yes |
 | `id` | string (min length 1, max length 100) | yes |
 | `inputs` | object | no |
+| `keep` | array of string (max length 200) | no |
+| `upgrade` | string (min length 64, max length 64) | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -2849,7 +2852,7 @@ let result = client.mcp().call_raw("merchant.package.preview", json!({"business"
 
 ### `merchant.package.review` {: #tool-merchant-package-review }
 
-Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing.
+Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing.
 
 | Fact | Value |
 | --- | --- |
@@ -2867,8 +2870,11 @@ Check a signed business package against a private environment: every permission,
 
 | Argument | Type | Required |
 | --- | --- | --- |
+| `decisions` | object | no |
 | `files` | object | yes |
 | `id` | string (min length 1, max length 100) | yes |
+| `inputs` | object | no |
+| `keep` | array of string (max length 200) | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

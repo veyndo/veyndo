@@ -1134,16 +1134,22 @@ interface inputs {
     %digest: string,
   }
   record merchant-package-review-input {
+    %decisions: option<string>,
     %files: string,
     %id: string,
+    %inputs: option<string>,
+    %keep: option<list<string>>,
   }
   record merchant-package-import-input {
     %approve: bool,
     %approved: option<list<string>>,
+    %decisions: option<string>,
     %digest: string,
     %files: string,
     %id: string,
     %inputs: option<string>,
+    %keep: option<list<string>>,
+    %upgrade: option<string>,
   }
   record merchant-release-review-take-back-input {
     %apps: option<string>,
