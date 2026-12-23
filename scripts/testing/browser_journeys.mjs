@@ -2510,7 +2510,7 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
 // 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
 // form of the usage line, published, agreed and billed period by period.
 await journey("usage-tariff", "de-DE", async (page) => {
-  const shop = shops["tariff"];
+  const shop = shops["usage"];
   const post = (route, data) => api(page, shop, route, { method: "POST", data });
   const model = "strom-haushalt";
   await signIn(page, shop, "modularCommerce");

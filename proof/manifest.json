@@ -1783,8 +1783,8 @@
     },
     "components/b2b/src/domain/quote_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "4f962c68d46390b6f6fcf623c920906e87f4abb4592ae7390eda2bdf9f91bf25",
-      "review": "Batch C: agent runs, planning, read rounds, run journal, scenarios, autonomy and conversations moved into the intelligence component behind the agent port"
+      "sha256": "5ba4201a4e96b1b07011520ab6e3f71128970fcbc5e198b95b6f342d97dd8954",
+      "review": "Agent review: the quote workflow offers only the steps the rights of the member cover; the generated contracts match"
     },
     "components/b2b/src/domain/representation.rs": {
       "status": "unproved",
@@ -13061,8 +13061,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0dd637d453c72506ce38eba343d49c03e947bbabd17425f65ab9e2bb94862dbf",
-      "review": "Agent review: the generated operations and module contracts of saved views, mandates, payment terms and metering match the merged code"
+      "sha256": "69b1b515f1f5a8d7caafbc2fdb3898056833f660ba477c6662d5ef7ba307c12a",
+      "review": "Agent review: the quote workflow offers only the steps the rights of the member cover; the generated contracts match"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

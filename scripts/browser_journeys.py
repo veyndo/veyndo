@@ -99,7 +99,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'views', 'mandates', 'tariff', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'records', 'views', 'mandates', 'usage', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],

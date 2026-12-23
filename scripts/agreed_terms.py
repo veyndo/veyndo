@@ -127,8 +127,8 @@ class Shop:
             'extra': {}, 'translations': {'en': {'name': 'Meter plan', 'description': 'Reading service'}}}, self.auth)
         return sku
 
-    def buy(self, items, label, payment=None, account=None):
-        """A guest buys the items in the shop, or the employee of a company with an `account`."""
+    def buy(self, items, label, account=None, **chosen):
+        """A guest buys the items in the shop, or the employee of a company with an `account`, with the choices the test states for the checkout."""
         cart = request('/store-api/checkout/cart', {}, account or self.public)
         buyer = {**(account or self.public), 'sw-context-token': cart['token']}
         if account:
@@ -137,7 +137,8 @@ class Shop:
         request('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, buyer, method='PUT')
         cart = request('/store-api/checkout/cart/line-item', {'items': items}, buyer)
         address = {'name': 'Terms Buyer', 'firstName': 'Terms', 'lastName': 'Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
-        chosen = {**cart['checkout'], **({'paymentMethodId': payment} if payment else {}), **({} if account else {'customerEmail': f'buyer-{SUFFIX}@example.test'}), 'address': address, 'billingAddress': address}
+        guest = {} if account else {'customerEmail': f'buyer-{SUFFIX}@example.test'}
+        chosen = {**cart['checkout'], **guest, 'address': address, 'billingAddress': address, **chosen}
         cart = request('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, buyer, method='PUT')
         return request('/store-api/checkout/order', {}, {
             **buyer, 'Idempotency-Key': f'{label}-{SUFFIX}', 'x-commerce-cart-revision': str(cart['revision']),

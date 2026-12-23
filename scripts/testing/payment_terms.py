@@ -50,7 +50,7 @@ class Terms:
         return buyer
 
     def buy(self, label, method, account=None):
-        return self.shop.buy([{'referencedId': self.sku, 'quantity': 1}], label, payment=method, account=account)
+        return self.shop.buy([{'referencedId': self.sku, 'quantity': 1}], label, account, paymentMethodId=method)
 
     def due(self, order):
         """When the agreement of an order says its price is due, and when it was committed."""

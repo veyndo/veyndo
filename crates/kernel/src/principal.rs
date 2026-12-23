@@ -268,16 +268,17 @@ mod tests {
 
     #[test]
     fn a_mandate_is_widened_by_every_term_that_permits_more_and_by_none_that_permits_less() {
+        type Change = dyn Fn(&mut Mandate);
         let before = Mandate {
             delegated_from: Some("origin".into()),
             ..mandate(Some(50_000), Some("EUR"), 40_000)
         };
-        let widened = |change: &dyn Fn(&mut Mandate)| {
+        let widened = |change: &Change| {
             let mut next = before.clone();
             change(&mut next);
             before.widened_by(&next)
         };
-        let narrower: [&dyn Fn(&mut Mandate); 7] = [
+        let narrower: [&Change; 7] = [
             &|_| {},
             &|m| m.budget_ceiling_minor = Some(0),
             &|m| m.approval_threshold_minor = Some(99),
@@ -289,7 +290,7 @@ mod tests {
         for change in narrower {
             assert_eq!(widened(change), None);
         }
-        let wider: [(&str, &dyn Fn(&mut Mandate)); 9] = [
+        let wider: [(&str, &Change); 9] = [
             ("budgetCeilingMinor", &|m| {
                 m.budget_ceiling_minor = Some(50_001);
             }),
