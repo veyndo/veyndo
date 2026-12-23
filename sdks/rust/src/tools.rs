@@ -4308,6 +4308,19 @@ pub struct CommerceModelsCompileInputRelationsItem {
     pub to: String,
 }
 
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputTranslationsValue {
+    #[serde(
+        rename = "description",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description: Option<String>,
+    #[serde(rename = "name", default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
 /// Input of `commerce.models.compile`: Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInput {
@@ -4341,6 +4354,13 @@ pub struct CommerceModelsCompileInput {
     pub reviewed_digest: Option<String>,
     #[serde(rename = "rootId")]
     pub root_id: String,
+    /// The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty.
+    #[serde(
+        rename = "translations",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub translations: Option<BTreeMap<String, CommerceModelsCompileInputTranslationsValue>>,
     #[serde(
         rename = "versionReq",
         default,
@@ -4411,6 +4431,19 @@ pub struct CommerceOffersReviseInputAccessTermsValue {
     pub max_uses: Option<i64>,
 }
 
+/// Part of the `commerce.offers.revise` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersReviseInputTranslationsValue {
+    #[serde(
+        rename = "description",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description: Option<String>,
+    #[serde(rename = "name", default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
 /// Input of `commerce.offers.revise`: Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceOffersReviseInput {
@@ -4441,6 +4474,13 @@ pub struct CommerceOffersReviseInput {
     pub price_products: Option<BTreeMap<String, String>>,
     #[serde(rename = "taxBps", default, skip_serializing_if = "Option::is_none")]
     pub tax_bps: Option<i64>,
+    /// The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty.
+    #[serde(
+        rename = "translations",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub translations: Option<BTreeMap<String, CommerceOffersReviseInputTranslationsValue>>,
     /// The price of one unit the offer states itself, in minor units; what its products cost together must equal it.
     #[serde(rename = "unitMinor", default, skip_serializing_if = "Option::is_none")]
     pub unit_minor: Option<i64>,

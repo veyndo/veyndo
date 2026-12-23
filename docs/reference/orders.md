@@ -2279,6 +2279,7 @@ Compile versioned business-model definitions, reject dependency cycles, and pers
 | `relations` | array of object | no |
 | `reviewedDigest` | string | no |
 | `rootId` | string (min length 1) | yes |
+| `translations` | object | no |
 | `versionReq` | string | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
@@ -2395,6 +2396,7 @@ Publish the next version of an offer with other prices or access terms, or put a
 | `offerId` | string (min length 1) | yes |
 | `priceProducts` | object | no |
 | `taxBps` | integer (≥ 0, ≤ 10000) | no |
+| `translations` | object | no |
 | `unitMinor` | integer (≥ 1) | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>

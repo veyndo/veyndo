@@ -2473,8 +2473,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "31825965b8d5a05a688fe2120b007df62cb08910620bd30f5fdd43a6a0003f85",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "390efef108e053aba506e7f1b860c087ccfb3ac0b837b44f362b336584e39579",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
@@ -2558,8 +2558,8 @@
     },
     "components/checkout/src/ports/policy.rs": {
       "status": "unproved",
-      "sha256": "059f12dda7e85e4a9eeee0c91322ec4c7e9a8bf6908e078fe58a0bd6bafa1446",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "2b77a93bd70c60cc4211a231a46a02c8769fb1db6c87e9b2f3a7ce71401f91e2",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
@@ -2568,8 +2568,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "7dd1edfe7b4e537b8e2b3fd5ddcdc451d98f9cc52d1890a745cbacca3ba2643a",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "2231337bfc70c7c4fd404be9bbddc6a26befb594884bbd124c1f888d911e50f1",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2578,8 +2578,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "5a8e7e380a307bb5e2c9dd54b4d0ad6ac18d758a9a9a0dab33416335a1c378f3",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "943a6ba165a96def66b22106a9917eff8f0d6002b0ac167e65785ef73d600fcf",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2608,8 +2608,8 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "cea6fdd31f14433b273686310844e6a1d4f005d37c941d17c93e4481c71a3ed1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e7fd23195ce6efbfe8ffcebcc94a705fe902fe4c8880ff452333c33d15d4800b",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2643,8 +2643,8 @@
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
-      "sha256": "69231df250bd4649b2b87e6f848731b324fb90e7daab83c10b1704b3fcc09e3b",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "ca2deee5ee40cdc6786f9af0d86f609a49fb90c102688f7620edcd6ab5c70f7b",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/checkout/src/store/cart_load.rs": {
       "status": "unproved",
@@ -5008,8 +5008,8 @@
     },
     "components/orders/src/domain/entitlements.rs": {
       "status": "unproved",
-      "sha256": "81ee8e716feb53107dc7a1f815ceaa46c37dc06c663942d5e499db799ce17ae4",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "44be55566e9c1589ff2b28e3ac8db768bdce90b910a97af7047700a685925ddf",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
@@ -5301,6 +5301,11 @@
       "sha256": "07a3538114ad05bf7887b253a21255b979b541d5f0e1ccf7b927cf8177cb8216",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/orders/src/store/offer_names.rs": {
+      "status": "unproved",
+      "sha256": "395e2a62551a2f6c7ab08be67b1877896c0664d600c19206ec2c566ea1af532c",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+    },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
       "sha256": "b994e67f07e8d41a192c41260ad75b683ffbce6161ee845465929a6b15e7574c",
@@ -5393,8 +5398,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "179992eb22e6e4211444cf5e511daff89c4fa27441393732c6bc5782767fa2e5",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "e2b55eb28c07ce074070a60350252939a56a773ba1ed6b8b6a49dea1405a982b",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -5888,8 +5893,8 @@
     },
     "components/pos/src/domain/input.rs": {
       "status": "unproved",
-      "sha256": "69ef24c1214560d628bef10ca4322b2d34d3e2078b7509bbc4cf7fc9374b123f",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "63e77a66b0d00abf989342468260c9bee3945b3b588bdc77c5e040472da9674b",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/pos/src/domain/schema.rs": {
       "status": "unproved",
@@ -5928,8 +5933,8 @@
     },
     "components/pos/src/service/register.rs": {
       "status": "unproved",
-      "sha256": "48a1862509f742ac39b164b2aa5a8fa2933165c4e33c2409507797bc6d3e0c4a",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "ed462be3f4a21ceb05c4b436b2685f35aad2e74112cc51ede7f3dfc84afa85b4",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/pos/src/service/settlement.rs": {
       "status": "reviewed-binding",
@@ -6288,8 +6293,8 @@
     },
     "components/shop/src/domain/cart_lines.rs": {
       "status": "unproved",
-      "sha256": "15ca9fc77a4827a2109c632ab7d294c4eb2908ac0f90e0fee3ec16894ea0292b",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "f808811350f41a63601b47bbe4b62aa94fb803fa6baded99be29b5271eb2f94d",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "components/shop/src/domain/checkout_selection.rs": {
       "status": "unproved",
@@ -7418,8 +7423,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "451129e41da3833d342d8b22bb3f68989a0ebc4a0b23b8f9a1d24bf85d9f215f",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "6d234243ef45a5cd6d383a800ccf0fc34211c9d3886455a92c5e48c9917824a2",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -7623,8 +7628,8 @@
     },
     "crates/kernel/src/store/offers.rs": {
       "status": "unproved",
-      "sha256": "1bf7a0ff9e29a31afb647546e64a43e4fb7ed6d7a166f06ef738116b2d2f97e2",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "3e41be19aff928f21c64a5436f60ec1543384a601cf2fd42b615496c7457bc9e",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "crates/kernel/src/store/parties.rs": {
       "status": "unproved",
@@ -9768,8 +9773,8 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "68710bb8929c28da00f8c1921b7fe05ba07c8ef395cf1018b7b74536aa297e75",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "a85209cd05b19db7285a80144cb2ab96c285c4a183ab1ece80784681572e4dd1",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/acp/session.rs": {
       "status": "unproved",
@@ -10553,8 +10558,8 @@
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
-      "sha256": "399ae508272367eef155b6f1261843357f0cf91b7ccb63de0bae198a929a814f",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "fb5cd455da3476071069bcb4670ae9f2f88c9f4e22c3cc97af3dadc99a9c93ba",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/cart_price.rs": {
       "status": "unproved",
@@ -10563,13 +10568,13 @@
     },
     "src/cart_routes.rs": {
       "status": "unproved",
-      "sha256": "afeda861b6483746e5ada5dc00b81e0d2b58a40177cdb9c6c980d6f1cc6d20d4",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "3fbeb72b35f5a62712c72be5667e0cc98fbd8bad781a065f20b9cfca2c401057",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/cart_storage.rs": {
       "status": "unproved",
-      "sha256": "e04832b0fcd6be5ed2914c61df3456a9001a506a5513e91ed9488f7331fc3657",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "bc0b60943e70888a63444c674177f2f8aefd2a6ff9cebfbbfe91bed6c9269462",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/catalog_model.rs": {
       "status": "unproved",
@@ -11328,18 +11333,18 @@
     },
     "src/mcp/business_parts.rs": {
       "status": "unproved",
-      "sha256": "23441bff78d8ff82c8e39395485ef595742a6cf32980ef5f57bd729cfc0cabd5",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "afeefc57361ec7ff8880308203490a1dfec49095c7c571030fdebd9ec55ba606",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/mcp/business_views.rs": {
       "status": "unproved",
-      "sha256": "dd49a1ccbc54eac16608579fefb738bcc0c13930a11af64ca26b31fb8e8c39e6",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "c77d0a0233a643df4c2d8581c7c15d1d203918ff1eb4cf0c2bf0b99438fdcbf4",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/mcp/business_views_tests.rs": {
       "status": "unproved",
-      "sha256": "8ffb2a9b6c6dea1bcf3974c391afe770a2801d73261449833b4a796aa2f6feb1",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "fc0ec4ee86b8328f0af5fd6d66c55ca62d29d10f8c66cd31b811c1c3c4a150db",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
@@ -11358,8 +11363,8 @@
     },
     "src/mcp/record_views.rs": {
       "status": "unproved",
-      "sha256": "8b20180e29a01eac82eae8cca2ad0dd9f9ea78b256e91bc0f375df347f5e2044",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "9ff40239bc0c840f01ae9534d0c41c5facad580471851b4616ab6e1f580b9053",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
@@ -11398,13 +11403,13 @@
     },
     "src/modular_commerce/buyer_records.rs": {
       "status": "unproved",
-      "sha256": "6e2dc277afe03d7ebdbd4754ed26a4bc071b62f9db1bba28cba408482398a16e",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "5ee4abddcbc80c8a4ff9ed252cc6f038b61cf147c9314d7c75f55db36095f62e",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
-      "sha256": "d353c1ba4fa1d6f843f559ca6127081286003d3de6af9837be78e738b1268685",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "a72cb4d23f183bf033b9cf87b9bd507546de8029a1bcf570a06fcb0c4c4b0d60",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/due.rs": {
       "status": "unproved",
@@ -11418,8 +11423,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "a4c899f9cf0e5ba4fd6d06d08796e508996ec035112b856b566373eaf2ecf131",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "ff85d256e6db777005f287ce17fa4a29fe4747a9b5e281a23c6546bfa2f7d4db",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -11433,8 +11438,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "d71ac3617ba6b842f5003d33ff2d2520880efae9447d44739242d818eec65b7d",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "9f0c2500cbe5569e94e41917861015b3e3df5044f98c4f9c975375c3eca35de4",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
@@ -11446,10 +11451,15 @@
       "sha256": "dd91aed87a12e988aecd61d8611e2a744c6a88876da9bea0b72140fff9ac0997",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
+    "src/modular_commerce/offer_texts.rs": {
+      "status": "unproved",
+      "sha256": "183164a47e0f6006153d02078579de84701770da1ad51b6173510dc02ca7e742",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
+    },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
-      "sha256": "c4397425f62a002de917b0bb0ce79063bd50b8bd9f2a915a2ac3e979d5e71100",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "e46593090a22d127261d0c11457cfcc21390781a5a3f8238248fbf92bb6fe6bb",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -11473,23 +11483,23 @@
     },
     "src/modular_commerce/playable.rs": {
       "status": "unproved",
-      "sha256": "6797b0c0bd72da9018236ce9775aeba7b7ce4f5e78bf884997301ffb3909e7c8",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "8d5eaca0d3ac1e2fbed9fc01c7f93905e9f13e430f1d87718c2076ae312d818e",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/published.rs": {
       "status": "unproved",
-      "sha256": "6feb797f6e7708cc68caf10b5f9897d50e1b6876806ae57445fe96eee6bc78fa",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "be71224a18ea6ca32640dda78ab35c283a185688cb4b1a9db6f0b4fea6794627",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/published_tests.rs": {
       "status": "unproved",
-      "sha256": "507c9bdc660f23cff602c6231aeb97f78395c3bd0b0ccf2fcfcf2f9429b670bc",
-      "review": "Agent review: stored business models are read with the parts that existed when they were published, publications take their rows in one order, exports compare a stated profile with the published one and leave out versions of built-in models, numbers in definitions are normalised to their stored form, and the platform id prefix needs a signature; no kernel atom, verb, extracted function or schema changed"
+      "sha256": "8e4ca21b4a8c5a51822e46a82abcd0781e762161f15ad44eb72cb4d6c9e0decc",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "f6b3aba3ba98e0a3bc5fa61af968e1300ebddf35d209b03ec760256ee1c1f5ff",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "00c5d4a0f07cfa90783711cdf6eb0e18f2fb4c71ab3cb86204f69a4c2ebe20f9",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11498,8 +11508,8 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "4dd66b8554281991480881cbf2170a4340a44181f1ceeee1f996fb1a8eaf664c",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "8d0dd4c30bb14398f3a19c86bd41fb74584ad3f6d4bfeac353fe62dc54a5c02f",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
@@ -11508,8 +11518,8 @@
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "734d87c77462dbdf7d3f5813d052738c8ed3bc8031681d09887666f0b9704a84",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "0cb4d4603ea998bf5c9e1935eda69e82406d1daa562a0e6d1a35e2f5056bd669",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
@@ -11518,13 +11528,18 @@
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
-      "sha256": "2cdd3a318e868d2b51a3a477bf5e3d8b4bc366fc253c37409458d18c8d1dcf37",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "4aaa754188adaa8a614e41e30c33534c2569a1e4e0a594bff804c2b8da2df916",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
       "sha256": "994c5ae056435052f56f333f2426c2a5b5f6d8495a13548437ba58c5cc985ec7",
       "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+    },
+    "src/modular_commerce/sold_names.rs": {
+      "status": "unproved",
+      "sha256": "d88629dd9db6ce703d94ebaea1c41f9ccb7ae4a5ff8b15c0a27ba9376bf05177",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce/view_sources.rs": {
       "status": "unproved",
@@ -11538,13 +11553,13 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "de11fadd0221bafb4b31728022b231982f6c842afe74a2b5f3cdc9e1ecb08ee1",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "bed6ee1b60cada6e0b6e7e998f0553ade1caa4ad154be3db3eb9cb6cbeec2d27",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "5ca8db5cc66fa2cc391470d10c78eefa5fa33802fc8702aab05d80953257e660",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "4970dfd5addc5d94cfc9914b5e05ccfe85100dabd64a42f79bc8d0e8a3dd070d",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11988,8 +12003,8 @@
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
-      "sha256": "37c7e88a263ba81267d39a14ed4e7747c8274492712b1b17debf0e23b1845d5b",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "d941fa502e6124a3ebef69915482c8a07d271bff17d22874cb38cedd4937ab00",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -12463,8 +12478,8 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "bfa8c1c94dcb08ab54d2ceea15f946f446d8281601e109d890caa48de38471b4",
-      "review": "Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "sha256": "da55c8dd8be160f8f1a52cb7382f88c96df5630206a07407ca429fdea956ab54",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
@@ -13144,8 +13159,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "9a9ac24af0178220708acd70fa05f319face324525099297b5d171121fb814e8",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "718d8a640686a1d8a4e9a42247582be9784f1433fbc88b266456ecd40d360eff",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13300,8 +13315,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "5be0cd890bd23c49fd62120ddcfe27cb7131337d666e172fade488d76aa5ace4",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e0ee632548b60e4f1ab142537e9a10dbccb5874b1e6c9cdf9e47b801d9d401c6",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13384,8 +13399,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dea9c34c8009d9114075ad717d52032b493ad6177402dfec07d5f466ba974428",
-      "review": "Read the register row of a release in the system scope, after the shop's own manifest named it"
+      "sha256": "86848d547d116a7475bb946ee50ed520f1149958d34f0b06da90e7e0821d6606",
+      "review": "Agent review: the name and the description of an offer live in the parameters of its version and never in the model, the cart that a change results in is checked before it is stored, and a parallel relation excludes every dependency path between its two parts; amounts, taxes and the proved sums are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

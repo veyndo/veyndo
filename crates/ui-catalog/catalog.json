@@ -2143,6 +2143,11 @@
         "properties": {
           "bundleId": { "type": "string", "minLength": 1, "maxLength": 200 },
           "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
           "lines": {
             "minItems": 1,
             "maxItems": 20,
@@ -2230,6 +2235,7 @@
         "arguments": [
           "bundleId",
           "title",
+          "description",
           "lines",
           "totalPrice",
           "currency",

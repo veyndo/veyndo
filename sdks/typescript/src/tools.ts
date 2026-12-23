@@ -1955,6 +1955,12 @@ export interface CommerceModelsCompileInputRelationsItem {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputTranslationsValue {
+  "description"?: string | null;
+  "name"?: string | null;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
   /** Installed apps whose actions this model may use. Apps left out take no part in it. */
   "bindApps"?: Array<CommerceModelsCompileInputBindAppsItem>;
@@ -1967,6 +1973,8 @@ export interface CommerceModelsCompileInput {
   /** Bind publication to the reviewed preview. */
   "reviewedDigest"?: string;
   "rootId": string;
+  /** The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty. */
+  "translations"?: { [key: string]: CommerceModelsCompileInputTranslationsValue };
   "versionReq"?: string;
   [key: string]: unknown;
 }
@@ -2002,6 +2010,12 @@ export interface CommerceOffersReviseInputAccessTermsValue {
 }
 
 /** Input of `commerce.offers.revise`. */
+export interface CommerceOffersReviseInputTranslationsValue {
+  "description"?: string | null;
+  "name"?: string | null;
+}
+
+/** Input of `commerce.offers.revise`. */
 export interface CommerceOffersReviseInput {
   /** How long access of a line runs and how often it can be used. */
   "accessTerms"?: { [key: string]: CommerceOffersReviseInputAccessTermsValue };
@@ -2012,6 +2026,8 @@ export interface CommerceOffersReviseInput {
   /** The product, by ID or number, whose price a line is sold for. */
   "priceProducts"?: { [key: string]: string };
   "taxBps"?: number;
+  /** The name and the short description buyers read, by content language of the shop such as de-DE. A language that states nothing uses the text of the shop's main language; an empty description stays empty. */
+  "translations"?: { [key: string]: CommerceOffersReviseInputTranslationsValue };
   /** The price of one unit the offer states itself, in minor units; what its products cost together must equal it. */
   "unitMinor"?: number;
 }
