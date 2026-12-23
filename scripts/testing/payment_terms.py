@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 import secrets
+import time
 import urllib.request
 
 METHODS = ('bank-transfer', 'invoice')
@@ -65,6 +66,21 @@ class Terms:
             return answer.read().decode('latin-1')
 
 
+def became_late(shop, sql, orders):
+    """Move the due moment of each order `hours` into the past and return the orders the worker told the shop about."""
+    owned = lambda order: (f"o.tenant='{shop.tenant}' AND o.node_key='capture_payment' AND o.agreement_id="
+                           f"(SELECT id FROM kernel_agreements a WHERE a.tenant=o.tenant AND a.idempotency_key='checkout:order:{order}')")
+    sql('BEGIN; SET LOCAL session_replication_role=replica; ' + ''.join(
+        f"UPDATE kernel_obligations o SET due_at=now()-interval '{hours} hours' WHERE {owned(order)}; " for order, hours in orders.items()) + 'COMMIT')
+    told = f"SELECT data->>'orderId' FROM outbox WHERE tenant='{shop.tenant}' AND kind='obligation.overdue' ORDER BY id"
+    deadline = time.monotonic() + 60
+    while not (found := sql(told).split()) and time.monotonic() < deadline:
+        time.sleep(.5)
+    time.sleep(3)  # The next passes of the worker find nothing new.
+    assert sql(told).split() == found, found
+    return found
+
+
 def verify(request, base, shop, sku, sql, check):
     terms = Terms(request, base, shop, sku)
     for refused in (0, 366):
@@ -75,6 +91,7 @@ def verify(request, base, shop, sku, sql, check):
     last = day_after(30)
     if today != day_after(0):  # Midnight passed between the two reads.
         order, last = terms.buy('net-30-again', 'bank-transfer'), day_after(30)
+    first = order
     assert order['cart']['paymentMethod']['netDays'] == 30, order['cart']['paymentMethod']
     assert order['cart']['paymentTerms'] == {'netDays': 30, 'dueDate': last.isoformat()}, order['cart']['paymentTerms']
     due, found = terms.due(order)
@@ -91,7 +108,8 @@ def verify(request, base, shop, sku, sql, check):
 
     terms.grant(14)
     assert terms.due(order)[1]['agreed'] == found['agreed']
-    due, _ = terms.due(terms.buy('net-14', 'bank-transfer'))
+    second = terms.buy('net-14', 'bank-transfer')
+    due, _ = terms.due(second)
     assert due in (end_of(day_after(14)), end_of(day_after(13))), due
     paid = terms.buy('at-once', 'demo-card')
     assert 'paymentTerms' not in paid['cart'] and 'Payable' not in terms.invoice(paid, 'en')
@@ -113,3 +131,9 @@ def verify(request, base, shop, sku, sql, check):
     assert terms.buy('company-shop', 'invoice', buyer)['cart']['paymentTerms']['netDays'] == 14
     terms.grant(None)
     check('A company pays by its own term, 0 days means with the order, and without one the term of the shop holds')
+
+    assert became_late(shop, sql, {first['id']: 25, second['id']: 23}) == [first['id']]
+    owed = request(f"/api/merchant/commerce/orders/{first['id']}/obligations", headers=shop.auth)
+    [payment] = [step for step in owed['obligations'] if step['nodeKey'] == 'capture_payment']
+    assert payment['overdueAt'] and payment['state'] == 'ready', payment
+    check('A day after the last day to pay the worker tells once that the payment is late, and the order says so')

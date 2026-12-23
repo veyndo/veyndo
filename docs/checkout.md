@@ -99,7 +99,9 @@ agreement makes the payment due at the end of that day (UTC). The invoice prints
 the same days and date. The days count from the order, not from the date of the
 invoice. A changed term holds for new orders only. An approval of a company
 purchase covers the term it was requested with; another term needs a new approval.
-The due date is information: an unpaid order is not reminded or cancelled by it.
+If the payment is still open a day after the last day to pay, the worker marks it as
+overdue once and publishes `obligation.overdue`; a [flow](automation.md#what-an-order-still-owes)
+can react. The shop sends no reminder and cancels no order by itself.
 
 ## Verification
 

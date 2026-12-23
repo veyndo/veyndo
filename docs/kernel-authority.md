@@ -29,7 +29,9 @@ The same data has an API:
 | `PUT /api/merchant/commerce/mandates/{id}` | Creates it (`revision` 0) or replaces its terms from the revision you read |
 
 `POST /api/merchant/commerce/eis/setup` creates mandates together with other kernel records,
-for example from a script.
+for example from a script. A key acts as the person who made it, so it cannot give that person
+a mandate or widen one. A caller with `team.manage` may, because whoever runs the team sets up
+the shop.
 
 | Field | Meaning |
 | --- | --- |
