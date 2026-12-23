@@ -1,7 +1,7 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
 use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
-use crate::domain::returns::{goods_parcels, returns, settled_parcel};
+use crate::domain::returns::{returns, settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -66,12 +66,11 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
     let deliveries_open = deliveries
         .as_ref()
         .is_none_or(|ds| ds.iter().all(|d| d.state == "open" || d.settled()));
-    let with_goods = goods_parcels(o);
+    let idle = without_goods(o);
     let delivered = deliveries.as_ref().is_none_or(|ds| {
-        let parcels = with_goods.iter().filter_map(|index| ds.get(*index));
-        parcels
-            .into_iter()
-            .all(|d| d.state == "delivered" || d.settled())
+        ds.iter().enumerate().all(|(index, d)| {
+            d.state == "delivered" || d.settled() || idle.get(index) == Some(&true)
+        })
     });
     let payment_ready =
         ["paid", "captured"].contains(&ps) || settles_payment(o) || paid_back(o, ps) || waived(o);
@@ -569,6 +568,18 @@ mod tests {
         let mut waived = paid(short, "delivered");
         waived["returns"] = json!([{"id":"w","state":"received","creditMinor":400}]);
         assert_eq!(guard(&waived, &m, "order", "completed"), None);
+    }
+
+    #[test]
+    fn an_order_whose_parcel_lists_no_goods_needs_no_delivery() {
+        let m = default_machine();
+        let mut o = json!({"state":"in_progress","money":{"minor":1000},"payment":{"provider":"manual","state":"paid"},
+            "cart":{"lineItems":[{"id":"a","referencedId":"course","quantity":1}]},
+            "obligations":[{"subject":{"id":"ent-course"},"fulfilment":{"kind":"entitlement"}}],
+            "deliveries":[{"state":"open","positions":[{"id":"course","quantity":1}]}]});
+        assert_eq!(guard(&o, &m, "order", "completed"), None);
+        o["obligations"][0] = json!({"subject":{"id":"course"},"fulfilment":{"kind":"shipment"}});
+        assert_eq!(guard(&o, &m, "order", "completed"), Some("deliveryFirst"));
     }
 
     #[test]

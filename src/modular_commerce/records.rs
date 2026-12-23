@@ -15,7 +15,8 @@ use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::access_unlock;
 use veyndo_orders::domain::kernel_ledger::OrderLedgerEvent;
 use veyndo_orders::domain::kernel_steps::{
-    GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
+    GRANT_ACCESS, HAND_OVER_RENTAL, HOLD_DEPOSIT, RENTAL_HANDED_OVER, RENTAL_RETURNED,
+    RESERVE_RENTAL, RETURN_RENTAL, SETTLE_DEPOSIT,
 };
 use veyndo_orders::ports::{
     OrderAttestation, OrderFact, OrderPosting, OrderRecord, kernel, order_of,
@@ -208,13 +209,13 @@ pub(super) async fn attest_rental(
     let moved = json!({"rentalId": rental.id, "action": action, "state": rental.state, "revision": rental.revision});
     let step = settle(
         HAND_OVER_RENTAL,
-        "rental.handed_over",
+        RENTAL_HANDED_OVER,
         moved.clone(),
         "handed_over",
     );
     proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
     if matches!(action, "return_clean" | "close") {
-        let step = settle(RETURN_RENTAL, "rental.returned", moved, "returned");
+        let step = settle(RETURN_RENTAL, RENTAL_RETURNED, moved, "returned");
         proof.attested(attest(&mut *conn, tenant, agreement, record, step).await?);
     }
 

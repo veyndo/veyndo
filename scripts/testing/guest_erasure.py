@@ -1,9 +1,11 @@
 """Erasing a guest: they prove their address with the link of a mail, or the shop erases them; what their orders owe stays verifiable."""
+import concurrent.futures
 import json
 import time
 import uuid
 
 from testing.erasure_checks import BUSINESS_RECORDS, PASSWORD, fill, holding, person, settle, shop_tables, sql, standing
+from testing.erasure_races import answer, during, reached, slowed
 
 
 class Guest:
@@ -167,6 +169,35 @@ def beside_an_account(call, tenant, public, merchant):
     print("PASS an account with the address of a guest stays until the shop erases it, and then its requests name nobody", flush=True)
 
 
+def beside_a_change(call, tenant, public, merchant):
+    """The shop erases a guest while it changes their order, and while a flow notes something about it."""
+    guest = Guest("busy")
+    _, order = guest.buy(call, public)
+    settle(tenant)
+    revision = call("/api/merchant/orders/" + order, h=merchant)["revision"]
+    change = lambda: answer(call, f"/api/merchant/orders/{order}/transition", {"revision": revision, "kind": "order", "state": "in_progress"}, merchant)
+    with slowed(tenant, "orders", "UPDATE"):
+        changed, erased = during(change, lambda: answer(call, f"/api/merchant/customers/{guest.email}", {"guest": True}, merchant, method="DELETE"))
+    assert (changed[0], erased) == (200, (200, {"erased": True, "orders": [order]})), (changed, erased)
+    settle(tenant)
+    left = {line.split(":")[0] for line in holding(tenant, shop_tables(), guest.words)}
+    assert left <= BUSINESS_RECORDS, left
+
+    _, order = Guest("noted").buy(call, public)
+    settle(tenant)
+    job = f"FROM flow_jobs WHERE tenant='{tenant}' AND definition->>'orderId'='{order}' AND definition->'flow'->>'action'='note'"
+    with concurrent.futures.ThreadPoolExecutor(1) as pool:
+        held = pool.submit(sql, f"BEGIN; SELECT count(*) FROM (SELECT id FROM orders WHERE id='{order}' FOR UPDATE) held; SELECT pg_sleep(4); COMMIT;")
+        reached("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'", "1", "nobody holds the order")
+        assert sql(f"WITH again AS (UPDATE flow_jobs SET state='queued',available_at=now(),lease_until=NULL WHERE id IN (SELECT id {job}) RETURNING id) SELECT count(*) FROM again") == "1", "no note about the order"
+        reached("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'", "1", "the note does not wait for the order")
+        free = sql(f"SELECT count(*) FROM (SELECT id {job} FOR UPDATE SKIP LOCKED) free")
+        assert free == "1" and not held.done(), "a note that waits for the order keeps its flow from an erasure"
+        held.result()
+    settle(tenant)
+    print("PASS a guest can be erased while the shop changes their order; neither stops the other", flush=True)
+
+
 def check(call, shop):
     """`call` is the suite's HTTP client, `shop(prefix)` registers a shop and returns (registration, merchant headers)."""
     made, merchant = shop("guest-erasure-")
@@ -175,3 +206,4 @@ def check(call, shop):
     by_mail_link(call, tenant, public, merchant, other["workspace"])
     by_the_shop(call, tenant, public, merchant, foreign)
     beside_an_account(call, tenant, public, merchant)
+    beside_a_change(call, tenant, public, merchant)

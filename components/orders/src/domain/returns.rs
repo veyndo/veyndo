@@ -86,6 +86,13 @@ pub fn credited_minor(order: &Value) -> i64 {
         .fold(0, |sum, entry| sum.saturating_add(entry.credit_minor))
 }
 
+/// The price of everything that was withdrawn: what the buyer does not owe any more and what went or goes back.
+pub fn returned_minor(order: &Value) -> i64 {
+    returns(order)
+        .iter()
+        .fold(0, |sum, entry| sum.saturating_add(entry.value_minor()))
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Parcel {
@@ -169,7 +176,6 @@ struct Fulfilment {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Promise {
-    line_id: String,
     #[serde(deserialize_with = "lenient")]
     subject: Subject,
     #[serde(deserialize_with = "lenient")]
@@ -320,13 +326,13 @@ fn is_shipped(promise: &Promise) -> bool {
     matches!(promise.fulfilment.kind.as_str(), "" | "shipment")
 }
 
-/// Whether the order lends, books or grants this article instead of handing it over for good. A promise names the
-/// article or, like a loan, the resource behind it; then it is about the line at the same place.
-fn elsewhere(ordered: &Ordered, article: &str) -> bool {
+/// Whether the order promises this article in a parcel (`shipped`) or in another way. A promise names the article or,
+/// like a loan, the resource behind it; then it is about the line at the same place.
+fn promised(ordered: &Ordered, article: &str, shipped: bool) -> bool {
     let lines = &ordered.cart.line_items;
     let promises = ordered.obligations.iter().enumerate();
     promises
-        .filter(|(_, promise)| !is_shipped(promise))
+        .filter(|(_, promise)| is_shipped(promise) == shipped)
         .any(|(place, promise)| {
             let subject = promise.subject.id.as_str();
             let named = lines.iter().find(|line| line.article() == subject);
@@ -334,45 +340,28 @@ fn elsewhere(ordered: &Ordered, article: &str) -> bool {
         })
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct Sold {
-    line_id: String,
+/// Whether the order lends, books or grants this article instead of handing it over for good.
+fn elsewhere(ordered: &Ordered, article: &str) -> bool {
+    promised(ordered, article, false)
 }
 
-/// A position of a parcel with the line of an offer it was sold as.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-struct SoldPosition {
-    #[serde(deserialize_with = "lenient")]
-    offer: Option<Sold>,
+/// Whether nothing of this article travels: the order lends, books or grants it and does not sell it as goods as well.
+fn never_travels(ordered: &Ordered, article: &str) -> bool {
+    elsewhere(ordered, article) && !promised(ordered, article, true)
 }
 
-/// The parcels a delivery ends with, by their place: those with goods the buyer keeps. A parcel also lists what a line
-/// grants, books or lends; that has a step of its own and does not have to arrive. A parcel that lists nothing holds goods.
-/// Without any goods every parcel counts.
-pub fn goods_parcels(order: &Value) -> Vec<usize> {
-    let ordered: Ordered = view(order);
-    let is_goods = |position: &Value| {
-        view::<SoldPosition>(position).offer.is_none_or(|sold| {
-            let promise = ordered.obligations.iter();
-            promise
-                .filter(|promise| promise.line_id == sold.line_id)
-                .all(is_shipped)
-        })
-    };
-    let parcels: Vec<Positions> = view::<Shipped>(order).deliveries.iter().map(view).collect();
-    let with_goods: Vec<usize> = parcels
+/// For every parcel of an order whether it only lists what the order lends, books or grants. Such a parcel neither has
+/// to leave nor to arrive: those articles have steps of their own.
+pub fn without_goods(order: &Value) -> Vec<bool> {
+    let ordered = read(order);
+    ordered
+        .deliveries
         .iter()
-        .enumerate()
-        .filter(|(_, parcel)| parcel.positions.is_empty() || parcel.positions.iter().any(is_goods))
-        .map(|(index, _)| index)
-        .collect();
-    if with_goods.is_empty() {
-        (0..parcels.len()).collect()
-    } else {
-        with_goods
-    }
+        .map(|parcel| {
+            let mut listed = parcel.positions.iter().peekable();
+            listed.peek().is_some() && listed.all(|part| never_travels(&ordered, &part.id))
+        })
+        .collect()
 }
 
 /// The pieces the reviewer named, each of them of an article the order sold and that was not withdrawn yet.
@@ -493,11 +482,10 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
         .iter()
         .enumerate()
         .map(|(index, parcel)| {
-            if settled_parcel(&parcel.state) {
-                BTreeMap::new()
-            } else {
-                still_out(parcel, index, &earlier)
-            }
+            let mut held = still_out(parcel, index, &earlier);
+            // What never travelled with a parcel that is over is still promised.
+            held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(&ordered, id));
+            held
         })
         .collect();
     // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
@@ -538,7 +526,10 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
                     *free.entry(id).or_default() += quantity;
                 }
             } else {
-                coming.extend(taken.into_iter().map(|(id, quantity)| Coming {
+                let goods = taken
+                    .into_iter()
+                    .filter(|(id, _)| !never_travels(&ordered, id));
+                coming.extend(goods.map(|(id, quantity)| Coming {
                     delivery_index: index,
                     id,
                     quantity,
@@ -660,7 +651,7 @@ pub fn divide(
     Ok(entry)
 }
 
-/// Records that the goods of a withdrawal are back. A parcel whose goods all came back is over.
+/// Records that the goods of a withdrawal are back. A parcel whose goods all came back is over, whatever else it lists.
 pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
     let mut entries = returns(order);
     let entry = entries
@@ -677,8 +668,8 @@ pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
             let touched = entry.coming.iter().any(|part| part.delivery_index == index);
             if touched
                 && still_out(parcel, index, &back)
-                    .values()
-                    .all(|left| *left == 0)
+                    .iter()
+                    .all(|(id, left)| *left == 0 || never_travels(&ordered, id))
                 && let Some(stored) = parcels.get_mut(index)
             {
                 merge(stored, json!({ "state": RETURNED }))?;

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.data FROM kernel_agreements a JOIN orders o ON o.tenant = a.tenant\n         AND o.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$')\n         WHERE a.tenant = $1 AND a.id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "data"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0830a16c974eb8c33fa01dc4ada75764a1fa44fd38c1154c8ec378b3e2b7a19e"
+}

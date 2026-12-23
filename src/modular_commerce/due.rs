@@ -104,10 +104,8 @@ async fn close_period(a: &App, shop: &str) -> Result<bool> {
             PgKernelStore::period_claim_in_conn(&mut tx, shop, &agreement.id, &due.period_key)
                 .await
                 .map_err(map_kernel_err)?;
-        // Whoever cancels an order owes no base fee for the days it stood; usage somebody measured stays owed.
-        if claim == PeriodClaim::Last
-            && deadlines::is_cancelled(&mut tx, shop, &agreement.id).await?
-        {
+        // Whoever cancels or withdraws an order owes no base fee for the days it stood; usage somebody measured stays owed.
+        if claim == PeriodClaim::Last && deadlines::is_over(&mut tx, shop, &agreement.id).await? {
             claim = PeriodClaim::Ended;
         }
         if !matches!(claim, PeriodClaim::NotYet | PeriodClaim::Ended) {

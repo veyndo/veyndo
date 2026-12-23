@@ -1,7 +1,8 @@
 //! Withdrawals of single pieces and whole orders: which goods stay, which come back, and what they are worth.
 use super::returns::{
     Coming, Quantity, RETURNED, Taken, WITHDRAWN, Wanted, accepted_again, agreed_parcels, at_home,
-    divide, given_back, receive, returns, take, wholly_withdrawn, withdrawn_articles,
+    divide, given_back, receive, returned_minor, returns, take, wholly_withdrawn,
+    withdrawn_articles, without_goods,
 };
 use serde_json::{Value, json};
 
@@ -180,6 +181,46 @@ fn what_is_lent_booked_or_granted_is_withdrawn_with_the_whole_order() {
 }
 
 #[test]
+fn a_parcel_that_lists_only_access_neither_leaves_nor_comes_back() {
+    let with_access = |state: &str| {
+        let mut o = both(state);
+        o["obligations"] = json!([{"subject":{"id":"mug"},"fulfilment":{"kind":"shipment"}},
+            {"subject":{"id":"ent-lamp"},"fulfilment":{"kind":"entitlement"}}]);
+        o
+    };
+    assert_eq!(without_goods(&both("open")), [false]);
+    assert_eq!(without_goods(&with_access("open")), [false]);
+    // The goods stay here; what is left of the parcel waits for nothing.
+    let mut o = with_access("open");
+    withdraw(&mut o, "w", &[("mug", 3)]);
+    assert_eq!(states(&o), ["open", WITHDRAWN]);
+    assert_eq!(without_goods(&o), [true, false]);
+    // Only goods come back, and with them the parcel is over although it lists the access.
+    let mut o = with_access("delivered");
+    withdraw(&mut o, "w", &[("mug", 3)]);
+    receive(&mut o, "w").unwrap();
+    assert_eq!(states(&o), [RETURNED]);
+    let rest = withdraw(&mut o, "all", &[]);
+    assert!(rest.entry.whole && rest.entry.received() && rest.entry.coming.is_empty());
+    assert_eq!(rest.entry.positions, pieces(&[("lamp", 1)]));
+    let taken = withdraw(&mut with_access("shipped"), "w", &[]);
+    assert_eq!(
+        taken.entry.coming,
+        [Coming {
+            delivery_index: 0,
+            id: "mug".into(),
+            quantity: 3
+        }]
+    );
+    // An article that is sold as goods as well travels.
+    let mut o = with_access("open");
+    o["obligations"] = json!([{"subject":{"id":"lamp"},"fulfilment":{"kind":"shipment"}},
+        {"subject":{"id":"lamp"},"fulfilment":{"kind":"entitlement"}}]);
+    o["deliveries"][0]["positions"] = json!([{"id":"lamp","quantity":2}]);
+    assert_eq!(without_goods(&o), [false]);
+}
+
+#[test]
 fn net_prices_include_their_taxes() {
     let mut o = both("open");
     o["cart"]["price"]["taxStatus"] = json!("net");
@@ -200,6 +241,7 @@ fn unpaid_money_is_waived_and_paid_money_goes_back() {
         let taken = withdraw(&mut o, "w", &[("lamp", 1)]);
         let entry = divide(&mut o, &taken, (open, paid, promised)).unwrap();
         assert_eq!((entry.credit_minor, entry.refund_minor), wanted);
+        assert_eq!(returned_minor(&o), wanted.0 + wanted.1);
         assert_eq!(returns(&o), [entry]);
     }
 }

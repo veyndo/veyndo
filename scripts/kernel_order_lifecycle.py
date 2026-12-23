@@ -1483,6 +1483,66 @@ def digital(provider):
     order.balanced()
     passed('the download of a withdrawn article is locked as soon as the withdrawal is accepted')
 
+    # A part of the price that arrived before a refund is not the payment.
+    order = place([sku], SPLIT)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    approve(provider, order)
+    until(lambda: order.payment() == 'authorized', 'payment authorized')
+    total = order.read()['money']['minor']
+    collect(order, total // 2)
+    refund(order, 100, 'partially_refunded')
+    download(403)
+    collect(order, total - total // 2, final=True)
+    until(lambda: order.balances().get('cash') == total - 100, 'rest captured')
+    assert download() == 'guide' and 'receivable' not in order.balances(), order.balances()
+    order.balanced()
+
+    # The shop collects the price of the file alone. The rest is waived with the goods.
+    order = place([sku, goods], SPLIT)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    approve(provider, order)
+    until(lambda: order.payment() == 'authorized', 'payment authorized')
+    line = next(line for line in order.read()['lineItems'] if line['referencedId'] == goods)
+    owes = round(line['price']['totalPrice'] * 100)
+    collect(order, order.read()['money']['minor'] - owes, final=True)
+    download(403)
+    assert withdraw(order, positions=[{'id': goods, 'quantity': 1}])['creditMinor'] == owes and 'receivable' not in order.balances(), order.balances()
+    assert download() == 'guide'
+    order.balanced()
+    passed('a download waits until the whole price arrived or was waived, also after a part of it went back')
+
+
+def nothing_left_to_pay(provider, goods):
+    """Access that waits for the payment starts when the buyer owes nothing any more, and never for an order that is over."""
+    right = lambda order: sql("SELECT state FROM order_entitlements WHERE tenant=:'shop' AND order_id=:'id';", id=order.id)
+    # The shop collects the price of the access. What is still open of the goods is waived with them.
+    order = place([goods, bought(ACCESS)], SPLIT)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    approve(provider, order)
+    until(lambda: order.payment() == 'authorized', 'payment authorized')
+    line = next(line for line in order.read()['lineItems'] if line['referencedId'] == goods)
+    owes = round(line['price']['totalPrice'] * 100)
+    collect(order, order.read()['money']['minor'] - owes, final=True)
+    assert right(order) == 'pending' and order.balances()['receivable'] == owes, order.balances()
+    entry = withdraw(order, positions=[{'id': goods, 'quantity': 1}])
+    assert entry['creditMinor'] == owes and right(order) == 'active' and shown(order) == [], (entry, right(order), shown(order))
+    order.balanced()
+
+    # Money that arrives after the end goes back; it buys nothing.
+    order = place([bought(ACCESS)], CARD)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    call(f'/store-api/payments/{order.attempt()}/cancel', {}, {**order.h, 'Idempotency-Key': key()})
+    until(lambda: order.payment() == 'cancelled', 'payment cancelled')
+    assert order.read()['state'] == 'cancelled' and right(order) == 'revoked'
+    provider.reference[order.attempt()] = 'approved'
+    provider.captured.add(order.attempt())
+    webhook(order)
+    until(lambda: order.payment() == 'captured_late', 'late capture booked')
+    total = order.read()['money']['minor']
+    assert order.read()['state'] == 'payment_review' and right(order) == 'revoked' and order.balances() == {'cash': total, 'receivable': -total}
+    order.balanced()
+    passed('access starts when a withdrawal leaves nothing to pay, and a payment after the end of the order starts none')
+
 
 def rights(order):
     """The access rights of an order as the shop keeps them."""
@@ -1774,6 +1834,7 @@ def verify(provider, paypal_url):
     other_sources()
     digital(provider)
     waiting_access(provider)
+    nothing_left_to_pay(provider, goods)
 
     quiet()
     stored = json.loads(sql("SELECT jsonb_agg(id) FROM orders WHERE tenant=:'shop';"))

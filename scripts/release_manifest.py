@@ -36,6 +36,9 @@ ROWS = {
     'rule': ('id', "jsonb_build_object('name',name,'condition',condition,'active',active)", f'commerce_rules WHERE {MINE}'),
     'promotion': ('id', 'data', f'commerce_promotions WHERE {MINE}'),
     'flow': ('id', 'data', f'commerce_flows WHERE {MINE}'),
+    # Of a value that can name a person the record only says that there is one.
+    'input': ('id', "CASE WHEN data->>'kind' IN ('mail','webhook','text') THEN jsonb_build_object('kind',data->'kind','valued',data->>'value' IS NOT NULL) ELSE data END",
+              f'automation_inputs WHERE {MINE}'),
     'channel': ('id', 'data', f'sales_channels WHERE {MINE}'),
     'app': ('id', "jsonb_build_object('manifest',manifest,'active',active)", f'app_packages WHERE {MINE}'),
     'b2b-company': ('id', 'data', f'b2b_companies WHERE {MINE}'),

@@ -2,7 +2,7 @@
 //! transaction that brings what it waited for.
 use crate::domain::access_unlock::unlocks;
 use crate::domain::kernel_steps::{GRANT_ACCESS, LINE_CLAIMED};
-use crate::domain::shown_facts::shown;
+use crate::domain::shown_facts::over;
 use crate::ports::{OrderFact, OrderRecord, kernel};
 use crate::store::commerce_models::{AccessTime, lock_waiting_access, transition_entitlement};
 use crate::store::payment_ledger::find_order_document;
@@ -85,7 +85,7 @@ pub async fn time_of_start(
 }
 
 /// Start the rights of an order that is paid now. A right whose part of the model still waits for an earlier one stays
-/// a promise, and money that arrives for an order that is over starts nothing. The caller holds the order.
+/// a promise, and money that arrives after the end of an order starts nothing: it goes back. The caller holds the order.
 pub async fn unlock(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
     if lock_waiting_access(&mut *conn, tenant, order)
         .await?
@@ -94,7 +94,7 @@ pub async fn unlock(conn: &mut PgConnection, tenant: &str, order: &str) -> Resul
         return Ok(());
     }
     let document = find_order_document(&mut *conn, tenant, order).await?;
-    if document.is_some_and(|document| shown(&document).ended) {
+    if document.is_some_and(|document| over(&document)) {
         return Ok(());
     }
     start(conn, tenant, order, |agreement, right| {

@@ -3,11 +3,11 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, HAND_OVER_RENTAL, LINE_CLAIMED, RETURN_RENTAL,
-    SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, LINE_CLAIMED, RENTAL_HANDED_OVER,
+    RENTAL_RETURNED, SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
-use crate::domain::returns::{goods_parcels, settled_parcel};
+use crate::domain::returns::{settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
 use crate::service::return_steps;
@@ -17,10 +17,11 @@ use crate::store::commerce_models::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
+use std::collections::BTreeSet;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, bad};
 use veyndo_kernel::binding::AgreementProjection;
-use veyndo_kernel::effects::AttestationMode;
+use veyndo_kernel::effects::{AttestationMode, RecordedAttestation};
 use veyndo_kernel::obligation_dag::ObligationState;
 
 /// Money that moved for an order, named by the receipt that proves it.
@@ -192,7 +193,7 @@ pub async fn refunded(
 }
 
 /// Waive a part of the price that is not paid yet, because its goods were withdrawn. The payment step settles when
-/// the buyer owes nothing any more.
+/// the buyer owes nothing any more, and access that waited for the payment starts.
 pub async fn credited(
     conn: &mut PgConnection,
     tenant: &str,
@@ -207,27 +208,30 @@ pub async fn credited(
     if posted.ledger_transaction_id.is_none() {
         return Ok(());
     }
-    let mode = if posted.open_receivable_minor <= 0 {
-        AttestationMode::SettleWhenReady
-    } else {
-        AttestationMode::Evidence
-    };
+    let paid = posted.open_receivable_minor <= 0;
     kernel()?
         .attest(
-            conn,
+            &mut *conn,
             tenant,
             order,
             OrderFact {
                 obligation: CAPTURE_PAYMENT,
                 record: None,
-                mode,
+                mode: if paid {
+                    AttestationMode::SettleWhenReady
+                } else {
+                    AttestationMode::Evidence
+                },
                 event: "payment.waived",
                 evidence: receipt.evidence(&posted),
                 key: &format!("credit:{}", receipt.key),
             },
         )
-        .await
-        .map(drop)
+        .await?;
+    if paid {
+        super::access::unlock(conn, tenant, order).await?;
+    }
+    Ok(())
 }
 
 /// The totals a dispute shows so far. They only grow.
@@ -340,8 +344,8 @@ async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Res
 }
 
 /// End an order: the access it gave or promised is revoked, its open obligations are cancelled, what the buyer still owes
-/// is reversed and unused windows are free again. Goods and money of an accepted withdrawal still come back, so those
-/// steps stay open.
+/// is reversed, the deposit of a rental that never left is no longer held and unused windows are free again. Goods and
+/// money of an accepted withdrawal still come back, so those steps stay open.
 pub async fn ended(
     conn: &mut PgConnection,
     tenant: &str,
@@ -355,6 +359,23 @@ pub async fn ended(
         .await?;
     let end = OrderLedgerEvent::Cancelled;
     post(&mut *conn, tenant, order, end, (currency, key)).await?;
+    for rental in list_rentals_for_order(&mut *conn, tenant, order).await? {
+        if rental.state != "reserved" {
+            continue;
+        }
+        let (rental, amount_minor) = (rental.id.as_str(), rental.deposit_minor);
+        let held = OrderLedgerEvent::DepositHeld {
+            rental,
+            amount_minor,
+        };
+        let released = OrderLedgerEvent::DepositReleased {
+            rental,
+            amount_minor,
+        };
+        for event in [held, released] {
+            post(&mut *conn, tenant, order, event, (currency, rental)).await?;
+        }
+    }
     port.release_windows(conn, tenant, order).await?;
     Ok(())
 }
@@ -367,6 +388,9 @@ struct Parcel {
     #[serde(deserialize_with = "lenient")]
     state: String,
     tracking_code: Value,
+    /// It lists only what the order lends, books or grants: nothing waits for it.
+    #[serde(skip)]
+    idle: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -376,8 +400,16 @@ struct Parcels {
     deliveries: Vec<Value>,
 }
 
+fn parcels_of(order: &Value) -> Vec<Parcel> {
+    let mut parcels: Vec<Parcel> = view::<Parcels>(order).deliveries.iter().map(view).collect();
+    for (parcel, idle) in parcels.iter_mut().zip(without_goods(order)) {
+        parcel.idle = idle;
+    }
+    parcels
+}
+
 /// Attest that one parcel was shipped or delivered. The step of the order settles with its last parcel; a parcel whose
-/// goods were withdrawn needs neither. `order` is the document after the change, `revision` the one the change made.
+/// goods were withdrawn or that lists none needs neither. `order` is the document after the change, `revision` the one the change made.
 pub async fn parcel(
     conn: &mut PgConnection,
     tenant: &str,
@@ -386,7 +418,7 @@ pub async fn parcel(
     index: usize,
     revision: i64,
 ) -> Result<()> {
-    let parcels: Vec<Parcel> = view::<Parcels>(order).deliveries.iter().map(view).collect();
+    let parcels = parcels_of(order);
     let Some(moved) = parcels.get(index) else {
         return Ok(());
     };
@@ -395,7 +427,7 @@ pub async fn parcel(
         "delivered" => (CONFIRM_DELIVERY, "parcel.delivered"),
         _ => return Ok(()),
     };
-    let last = done(order, &parcels, obligation);
+    let last = done(&parcels, obligation);
     let evidence = json!({
         "deliveryIndex": index,
         "deliveryId": moved.id,
@@ -422,12 +454,12 @@ pub async fn parcels_settled(
     order: &Value,
     withdrawal: &str,
 ) -> Result<()> {
-    let parcels: Vec<Parcel> = view::<Parcels>(order).deliveries.iter().map(view).collect();
+    let parcels = parcels_of(order);
     if parcels.is_empty() {
         return Ok(());
     }
     for obligation in [SHIP_PARCEL, CONFIRM_DELIVERY] {
-        if !done(order, &parcels, obligation) {
+        if !done(&parcels, obligation) {
             continue;
         }
         let evidence = json!({"withdrawalId": withdrawal, "parcels": parcels.len(), "last": true});
@@ -443,12 +475,11 @@ pub async fn parcels_settled(
     Ok(())
 }
 
-/// Whether no parcel with goods waits for this step any more.
-fn done(order: &Value, parcels: &[Parcel], obligation: &str) -> bool {
-    let with_goods = goods_parcels(order);
-    let mut waiting = with_goods.iter().filter_map(|index| parcels.get(*index));
-    waiting.all(|parcel| {
-        settled_parcel(&parcel.state)
+/// Whether no parcel waits for this step any more.
+fn done(parcels: &[Parcel], obligation: &str) -> bool {
+    parcels.iter().all(|parcel| {
+        parcel.idle
+            || settled_parcel(&parcel.state)
             || if obligation == SHIP_PARCEL {
                 parcel.state != "open"
             } else {
@@ -686,16 +717,60 @@ pub async fn lent_out(conn: &mut PgConnection, tenant: &str, order: &str) -> Res
     else {
         return Ok(false);
     };
-    let nodes = || agreement.obligations.iter().map(|(_, node)| node);
-    Ok(nodes()
-        .filter(|node| {
-            node.type_uri == HAND_OVER_RENTAL && node.state == ObligationState::Satisfied
-        })
-        .any(|handed| {
-            nodes().any(|node| {
-                node.type_uri == RETURN_RENTAL
-                    && line_of(node) == line_of(handed)
-                    && is_open(node.state)
-            })
-        }))
+    Ok(still_lent(&agreement.attestations))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Lent {
+    rental_id: String,
+}
+
+/// Whether a rental was handed over and nobody recorded its return.
+fn still_lent(attestations: &[RecordedAttestation]) -> bool {
+    let rentals = |fact: &str| -> BTreeSet<String> {
+        let facts = attestations.iter().map(|stored| &stored.attestation);
+        facts
+            .filter(|known| known.attestation_type == fact)
+            .map(|known| view::<Lent>(&known.evidence).rental_id)
+            .collect()
+    };
+    !rentals(RENTAL_HANDED_OVER).is_subset(&rentals(RENTAL_RETURNED))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::still_lent;
+    use serde_json::json;
+    use veyndo_kernel::effects::{Attestation, RecordedAttestation};
+
+    fn fact(rental: &str, kind: &str) -> RecordedAttestation {
+        RecordedAttestation {
+            attestation: Attestation {
+                tenant: "shop".into(),
+                id: format!("{rental}:{kind}"),
+                agreement_id: "a".into(),
+                obligation_id: "asset-loan".into(),
+                attester_principal_id: "merchant".into(),
+                attestation_type: kind.into(),
+                proof_digest: String::new(),
+                evidence: json!({"rentalId": rental}),
+                idempotency_key: String::new(),
+            },
+            satisfies: false,
+            recorded_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_rented_thing_is_out_until_its_own_return_is_recorded() {
+        let mut facts = vec![fact("tent", "rental.reserved")];
+        assert!(!still_lent(&facts));
+        facts.push(fact("tent", "rental.handed_over"));
+        facts.push(fact("tent", "rental.damage_claimed"));
+        facts.push(fact("lamp", "rental.returned"));
+        assert!(still_lent(&facts));
+        facts.push(fact("tent", "rental.returned"));
+        assert!(!still_lent(&facts));
+    }
 }

@@ -1,5 +1,6 @@
 //! Obligations whose due moment has passed, and how far a shop is behind with what time has made due.
 use crate::domain::kernel_steps::CAPTURE_PAYMENT;
+use crate::domain::shown_facts::over;
 use serde::Serialize;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
@@ -56,17 +57,18 @@ pub async fn late(conn: &mut PgConnection, tenant: &str, limit: i64) -> Result<V
     .await?)
 }
 
-/// Whether the order behind an agreement was cancelled.
-pub async fn is_cancelled(conn: &mut PgConnection, tenant: &str, agreement: &str) -> Result<bool> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM kernel_agreements a JOIN orders o ON o.tenant = a.tenant
-                         AND o.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$')
-                         WHERE a.tenant = $1 AND a.id = $2 AND o.data->>'state' IN ('cancelled', 'canceled')) AS "cancelled!""#,
+/// Whether the order behind an agreement is over: it ended, or its whole contract was withdrawn.
+pub async fn is_over(conn: &mut PgConnection, tenant: &str, agreement: &str) -> Result<bool> {
+    let order = sqlx::query_scalar!(
+        "SELECT o.data FROM kernel_agreements a JOIN orders o ON o.tenant = a.tenant
+         AND o.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$')
+         WHERE a.tenant = $1 AND a.id = $2",
         tenant,
         agreement
     )
-    .fetch_one(conn)
-    .await?)
+    .fetch_optional(conn)
+    .await?;
+    Ok(order.is_some_and(|order| over(&order)))
 }
 
 /// When an obligation is due by its agreement, and when the shop marked it overdue.
