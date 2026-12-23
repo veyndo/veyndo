@@ -59,7 +59,8 @@ pub async fn invoke(
     }
     if op == "quotes.merchant" {
         permit(h, "customers.pii")?;
-        let rows = quotes::latest(&mut tx, &t).await?;
+        let one = view::<QuoteInput>(v).id;
+        let rows = quotes::latest(&mut tx, &t, one.as_deref()).await?;
         return Ok(json!({"elements":rows.iter().map(|r| wire(r, h, admin)).collect::<Vec<_>>()}));
     }
     if op == "quotes" {

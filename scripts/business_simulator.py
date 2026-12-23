@@ -265,6 +265,22 @@ def prefix_of(run):
     return 'sim_' + sha256(run.encode()).hexdigest()[:12]
 
 
+def newer(tenant):
+    """110 calendars, rentals, divided orders and quotes of other people, each newer than all there is."""
+    later = "now()+make_interval(secs => 60+i) FROM generate_series(1,110) i ON CONFLICT DO NOTHING;"
+    return f"""SET session_replication_role=replica;
+        INSERT INTO capacity_pools(tenant,resource_key,total_capacity,unit,updated_at) SELECT '{tenant}','newer-'||i,1,'piece',{later}
+        INSERT INTO order_rentals(tenant,id,order_id,resource_key,state,created_at) SELECT '{tenant}','newer-'||i,'newer-'||i,'newer-'||i,'reserved',{later}
+        INSERT INTO order_settlement_splits(tenant,order_id,currency,currency_scale,gross_minor,shares,released_parties,created_at)
+            SELECT '{tenant}','newer-'||i,'EUR',2,100,'[{{"partyId":"other","shareMinor":100}}]','[]',{later}
+        INSERT INTO b2b_quotes(tenant,id,unit_id,buyer_id,cart_id,state,revision,data,created_at) SELECT '{tenant}','newer-'||i,'newer','newer','newer-'||i,'requested',1,'{{}}',{later}"""
+
+
+def forget_newer(tenant):
+    named = {'capacity_pools': 'resource_key', 'order_rentals': 'id', 'order_settlement_splits': 'order_id', 'b2b_quotes': 'id'}
+    return 'SET session_replication_role=replica;' + ''.join(f"DELETE FROM {table} WHERE tenant='{tenant}' AND {column} LIKE 'newer-%';" for table, column in named.items())
+
+
 def differences(result, tenant):
     """Where the shop's books and records differ from the count of the recorded steps."""
     counted, held = [*count(result), recorded(result)], [*stored(tenant, result), made(tenant, prefix_of(result['run']))]
@@ -579,7 +595,7 @@ with artifact_path('business-simulator.log').open('w') as log:
             END $$;
             CREATE TRIGGER synthetic_crash BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION synthetic_crash()""")
         sleeping = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep'"
-        for business, crashes in (('rental', ('account.register', 'offer.create!', 'order.place', 'rental.open')), ('marketplace', ('offer.submit', 'split.record', 'payout.release')), ('supply', ('company.open', 'quote.request', 'quote.accept'))):
+        for business, crashes in (('rental', ('account.register', 'offer.create!', 'capacity.open', 'order.place', 'rental.open')), ('marketplace', ('offer.submit', 'split.record', 'payout.release')), ('supply', ('company.open', 'quote.request', 'quote.offer', 'quote.accept'))):
             request = wish(business, 7)
             sql(f"INSERT INTO synthetic_crash VALUES('{crashes[0].rstrip('!')}',{crashes[0].endswith('!')})")
             run = call(start, request, second)['runs'][0]['taskId']
@@ -593,6 +609,8 @@ with artifact_path('business-simulator.log').open('w') as log:
                 server.wait()
                 sql(sleeping.replace('count(*)', 'count(pg_terminate_backend(pid))'))
                 sql('DELETE FROM synthetic_crash')
+                # Others go on in the shop: every record of the run is older than a page of newer ones.
+                sql(newer(second['x-tenant']))
                 if following:
                     sql(f"INSERT INTO synthetic_crash VALUES('{following.rstrip('!')}',{following.endswith('!')})")
                 expire(run)
@@ -604,9 +622,10 @@ with artifact_path('business-simulator.log').open('w') as log:
             looked = [step['operation'] for step in crashed['steps'] if step.get('lookedUp')]
             assert sorted(looked) == sorted(crash.rstrip('!') for crash in crashes), looked
             assert crashed['outcome'] == 'completed' and not differences(crashed, second['x-tenant']), (business, differences(crashed, second['x-tenant']))
+            sql(forget_newer(second['x-tenant']))
         sql('DROP TRIGGER synthetic_crash ON tasks; DROP FUNCTION synthetic_crash; DROP TABLE synthetic_crash')
         assert sql('SELECT count(*) FROM simulated_members') == '0'
-        print('PASS a step the shop did before its server died is found and recorded; the run ends as if nothing had happened', flush=True)
+        print('PASS a step the shop did before its server died is found and recorded, however many newer records others added; the run ends as if nothing had happened', flush=True)
         after = changed(before, rows('workshop'))
         assert set(after) <= INDEX | {'tenant_ai_usage', 'tenant_resource_limits', 'memberships'}, after
 
