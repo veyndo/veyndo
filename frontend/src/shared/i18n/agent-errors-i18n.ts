@@ -1,9 +1,9 @@
 /** Actionable agent admission failures distinguish a deliberate stop from missing rights or transient load. */
 const stopped = [
-  "Shop agents are stopped. An administrator can allow new work under Developer → API & integrations → Agent control. Shopping remains available.",
+  "Shop agents are stopped. An administrator can allow new work under Developers → API & integrations → Agent control. Shopping remains available.",
   "Die Shop-Agenten sind gestoppt. Ein Administrator kann neue Arbeit unter Entwickler → API & Integrationen → Agentensteuerung erlauben. Einkaufen bleibt möglich.",
-  "Les agents de la boutique sont arrêtés. Un administrateur peut autoriser de nouvelles tâches dans Développeur → API et intégrations → Contrôle des agents. Les achats restent disponibles.",
-  "Los agentes de la tienda están detenidos. Un administrador puede permitir nuevas tareas en Desarrollador → API e integraciones → Control de agentes. Las compras siguen disponibles.",
+  "Les agents de la boutique sont arrêtés. Un administrateur peut autoriser de nouvelles tâches dans Développeurs → API et intégrations → Contrôle des agents. Les achats restent disponibles.",
+  "Los agentes de la tienda están detenidos. Un administrador puede permitir nuevas tareas en Desarrolladores → API e integraciones → Control de agentes. Las compras siguen disponibles.",
 ] as const;
 const dedicated = [
   "Use a dedicated agent key with an approved model and explicit token and USD allowances. Ordinary API keys cannot start AI planning.",
