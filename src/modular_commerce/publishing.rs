@@ -241,9 +241,9 @@ pub(super) async fn publish_model(
     veyndo_orders::ports::kernel()?
         .store_model_lock(&mut *tx, t, &lock)
         .await?;
-    let versions = versions_of(&mut *tx, t, &lock).await?;
+    let settings = settings::shared(&mut *tx, t).await?;
+    let versions = held_versions(&mut *tx, t, &lock).await?;
     if !lock.is_composition() {
-        let settings = settings::shared(&mut *tx, t).await?;
         let stored = order_store::list_model_definitions(&mut *tx, t).await?;
         let sales = Sales::new(&settings.active_business_models, &versions);
         if !sales.takes_over(&stored, &lock.model_id, &lock.version) {
@@ -275,6 +275,19 @@ async fn versions_of(
     PgKernelStore::offer_versions_in_conn(tx, t, &offer_name(lock))
         .await
         .map_err(map_kernel_err)
+}
+
+/// The versions of the offer that sells a lock, held for a change: a new price or name another request is just storing is
+/// taken over instead of lost.
+async fn held_versions(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    lock: &KernelModelLock,
+) -> Result<Vec<KernelOfferVersion>> {
+    PgKernelStore::lock_offer_in_conn(&mut *tx, t, &offer_name(lock))
+        .await
+        .map_err(map_kernel_err)?;
+    versions_of(tx, t, lock).await
 }
 
 /// What the offer of a composition was called before: each version has an offer of its own, and a new one keeps the texts
@@ -474,7 +487,7 @@ pub(crate) async fn activate_models(
         veyndo_orders::ports::kernel()?
             .store_model_lock(&mut *tx, t, &lock)
             .await?;
-        let versions = versions_of(&mut *tx, t, &lock).await?;
+        let versions = held_versions(&mut *tx, t, &lock).await?;
         put_on_sale(&mut *tx, t, &lock, &versions, None).await?;
     }
     Ok(())

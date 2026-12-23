@@ -28,8 +28,9 @@ fn failed(what: &str, error: sqlx::Error) -> KernelError {
 }
 
 impl PgKernelStore {
-    /// Hold an offer for the rest of the transaction, so that two changes of it follow each other.
-    async fn lock_offer_in_conn(
+    /// Hold an offer for the rest of the transaction, so that two changes of it follow each other. A change that takes over
+    /// something from the version on sale holds the offer before it reads that version, and the settings before the offer.
+    pub async fn lock_offer_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
         offer_id: &str,

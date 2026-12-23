@@ -633,6 +633,30 @@ def verify_names(shop):
     check('The name and the description of an offer are reviewed and released with it, stay with the next version of the model and are covered by the manifest')
 
 
+def verify_name_beside_a_version():
+    """A name somebody gives the offer while the next version of its model is published is the name of that version."""
+    shop = Pass(f'both-{SUFFIX}')
+    shop.publish_pass('1.0.0', 1)
+    offer = json.dumps([shop.id, 'offer:pass'], separators=(',', ':'))
+    waiting = f"SELECT count(*) FROM pg_locks, (SELECT hashtextextended('{offer}',7737) AS key) o WHERE locktype='advisory' AND NOT granted " \
+              'AND classid::bigint=((o.key>>32)&4294967295) AND objid::bigint=(o.key&4294967295)'
+    with ThreadPoolExecutor(3) as pool:
+        # Whoever holds the offer decides the order: first the name, then the version.
+        held = pool.submit(sql, f"BEGIN; SELECT pg_advisory_xact_lock(hashtextextended('{offer}',7737)); SELECT pg_sleep(6); COMMIT;")
+        time.sleep(1)
+        changes = []
+        for number, change in enumerate((lambda: shop.change(translations={'en': {'name': 'Day ticket'}}), lambda: shop.publish_pass('2.0.0', 2)), 1):
+            changes.append(pool.submit(change))
+            while sql(waiting) != str(number):
+                assert not held.done(), 'both changes wait for the offer'
+                time.sleep(.05)
+        for change in (held, *changes):
+            change.result()
+    now = shop.offer()
+    assert (shop.sold(), now['name']) == (('2.0.0', 3, 2), 'Day ticket'), now
+    check('A name given while the next version of the model is published stays: the version takes it over')
+
+
 def verify_versions():
     """Build data belongs to a version: its agreements are counted for it and for no other."""
     shop = Fleet(f'builds-{SUFFIX}')
@@ -841,6 +865,7 @@ def main():
     verify_app_of_model_on_sale()
     verify_agents()
     verify_names(verify_one_offer())
+    verify_name_beside_a_version()
     verify_versions()
     verify_release_while_indexing()
     verify_earlier_sandbox(shop)
