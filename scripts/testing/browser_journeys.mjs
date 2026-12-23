@@ -1542,6 +1542,33 @@ await journey("sandbox-release", "de-DE", async (page) => {
     .filter({ hasText: "Everyday Tote Released" })
     .getByRole("checkbox")
     .waitFor();
+
+  // The way back is a release too. The name changed again since, so taking it back waits for a choice between both names.
+  await colleague((product) => {
+    product.translations.en.name = "Everyday Shopper";
+  });
+  await page
+    .getByRole("button", { name: "Zurücknehmen", exact: true })
+    .first()
+    .click();
+  const names = back
+    .getByRole("region", { name: "Wartet auf dich" })
+    .getByRole("group", { name: /Name/ });
+  await names.getByText("Everyday Shopper", { exact: true }).waitFor();
+  await names.getByRole("radio", { name: /^Vor der Veröffentlichung/ }).check();
+  await back.getByRole("button", { name: "Mit dieser Auswahl prüfen" }).click();
+  await back
+    .getByRole("button", { name: "Freigeben und zurücknehmen: 1" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Die Veröffentlichung wurde zurückgenommen" })
+    .waitFor();
+  const again = await api(page, shop, "/api/merchant/products/bag");
+  assert.deepEqual(
+    [again.translations.en.name, again.commerce.price],
+    ["Everyday Tote Released", price],
+  );
 });
 
 // 14a. A business model in the release: the review names the new version with the agreements
