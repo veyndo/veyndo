@@ -1,6 +1,6 @@
 {
   "id": "object_context",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "coreApi": "1",
   "runtime": "declarative",
   "name": {
@@ -35,7 +35,13 @@
           "required": true,
           "indexed": true,
           "unique": true,
-          "coreReference": "product"
+          "coreReference": "product",
+          "label": {
+            "en-GB": "Product",
+            "de-DE": "Produkt",
+            "fr-FR": "Produit",
+            "es-ES": "Producto"
+          }
         },
         {
           "name": "segment",
@@ -82,7 +88,13 @@
           "required": true,
           "indexed": true,
           "unique": true,
-          "coreReference": "customer"
+          "coreReference": "customer",
+          "label": {
+            "en-GB": "Customer",
+            "de-DE": "Kunde",
+            "fr-FR": "Client",
+            "es-ES": "Cliente"
+          }
         },
         {
           "name": "segment",
@@ -129,7 +141,13 @@
           "required": true,
           "indexed": true,
           "unique": true,
-          "coreReference": "order"
+          "coreReference": "order",
+          "label": {
+            "en-GB": "Order",
+            "de-DE": "Bestellung",
+            "fr-FR": "Commande",
+            "es-ES": "Pedido"
+          }
         },
         {
           "name": "segment",
@@ -176,7 +194,13 @@
           "required": true,
           "indexed": true,
           "unique": true,
-          "coreReference": "b2bCompany"
+          "coreReference": "b2bCompany",
+          "label": {
+            "en-GB": "Company",
+            "de-DE": "Unternehmen",
+            "fr-FR": "Entreprise",
+            "es-ES": "Empresa"
+          }
         },
         {
           "name": "segment",
