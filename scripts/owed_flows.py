@@ -76,10 +76,10 @@ def relations(shop):
     assert plain['digest'] != ordered['digest'] and plain['reviewedDigest'] != ordered['reviewedDigest']
     compose(shop, 'school', parts, [first], 409, reviewedDigest=plain['reviewedDigest'])
     for refused in ([first, {**first, 'from': 'digital-access', 'to': 'physical-goods'}], [{**first, 'to': 'rental'}],
-                    [{**first, 'kind': 'alternative'}], [{**first, 'offsetSecs': 60}]):
+                    [{**first, 'kind': 'shared_resource', 'resourceKey': 'device'}], [{**first, 'offsetSecs': 60}]):
         compose(shop, 'school', parts, refused, 400, previewOnly=True)
     school, bundle = publish(shop, 'school', parts, [first]), publish(shop, 'bundle', parts, [])
-    check('The reviewed digest covers the relations of a model; a circle, an unknown part and a relation nothing carries out are refused')
+    check('The reviewed digest covers the relations of a model; a circle, an unknown part, a relation the parts cannot keep and a field of another kind are refused')
 
     at_once = shop.buy(items(shop, bundle), 'bundle')['id']
     assert owed(shop, at_once) == {'physical-goods:goods-delivery': 'ready', 'digital-access:digital-unlock': 'satisfied'}
@@ -143,7 +143,8 @@ def judgement(shop):
         if said['carriedOut']:
             compose(shop, model, parts, [relation], reviewedDigest=preview['reviewedDigest'])
         else:
-            assert told(preview) == said['reason'] and said['code'], (preview, said)
+            reasons = [one['reason'] for one in answer['reasons']]
+            assert told(preview) == '; '.join(reasons) and said['reason'] == reasons[0] and said['code'], (preview, said)
     known = {row['kind']: row['carriedOut'] for row in judged(shop, [])['kinds']}
     assert carried[STARTS_AFTER] and carried[PARALLEL] and len(carried) == len(known) and all(known[kind] for kind in carried if carried[kind]), (carried, known)
     check('What the shop says about each of the eight kinds of relation is what publishing does with it')
