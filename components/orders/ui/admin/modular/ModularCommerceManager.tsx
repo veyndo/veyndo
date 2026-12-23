@@ -19,6 +19,8 @@ import {
   type DynamicModelSummary,
 } from "./DynamicModelWorkspace";
 import ModelRelations, { between, type ModelRelation } from "./ModelRelations";
+import RelationStates from "./RelationStates";
+import { useRelationText } from "./relation-i18n";
 import { recordKinds, type OverviewData } from "./business-overview";
 import OffersPanel from "./OffersPanel";
 import WriteAuthorityPanel from "./WriteAuthorityPanel";
@@ -152,6 +154,7 @@ export default function ModularCommerceManager({
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
   const { m, profileName, channelName } = useModularText();
+  const { t } = useRelationText();
   const { r } = useRecordText();
   const { number } = useLocale();
   const [profile, setProfile] = useState<string>(
@@ -632,6 +635,13 @@ export default function ModularCommerceManager({
           disabled={busy}
           onChange={setRelations}
         />
+        {selection.length > 1 && (
+          <RelationStates
+            request={request}
+            relations={composition.relations}
+            label={modelName}
+          />
+        )}
         <div className="field-row">
           <label>
             {m("composeId")}
@@ -783,6 +793,17 @@ export default function ModularCommerceManager({
           request={request}
           onOpen={onOpenRecords}
         />
+      )}
+
+      {!!selected?.parameters?.relations?.length && (
+        <section className="panel" aria-label={t("heading")}>
+          <h2>{t("heading")}</h2>
+          <RelationStates
+            request={request}
+            relations={selected.parameters.relations}
+            label={modelName}
+          />
+        </section>
       )}
 
       {overview && overview.models.length > 0 && (

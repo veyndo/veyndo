@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CommerceFlow,
   addToCartEvent,
@@ -22,6 +22,7 @@ import {
 import { tariffText } from "../../src/shared/commerce/OfferPanels";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
+import RelationStates from "../../../components/orders/ui/admin/modular/RelationStates";
 import {
   buildOfferCartItems,
   parseCustomTimeWindow,
@@ -966,6 +967,98 @@ it("states which part of a composition starts after another and drops it with th
   fireEvent.click(goods);
   review();
   await sent([]);
+});
+
+describe("what this shop does with each relation", () => {
+  const KINDS = [
+    "depends_on",
+    "parallel",
+    "alternative",
+    "conditional",
+    "shared_resource",
+    "shared_settlement",
+    "compensates_with",
+    "temporal_coupling",
+  ];
+  /** A shop that carries out only these kinds and refuses `wrong` relations in its own words. */
+  const shop = (carried: string[], wrong?: string) =>
+    vi.fn(async (_path: string, body: any) => {
+      const { relations } = body.graph;
+      if (wrong && relations.length)
+        throw Object.assign(new Error("Check your entries"), {
+          status: 400,
+          diagnostic: wrong,
+        });
+      const judged = (kind: string) => ({
+        kind,
+        carriedOut: carried.includes(kind),
+      });
+      return {
+        relations: relations.map((r: any) => ({ ...r, ...judged(r.kind) })),
+        kinds: KINDS.map(judged),
+      };
+    });
+  const show = (request: unknown, relations: object[], locale = "en-GB") => {
+    localStorage.setItem("rac-locale", locale);
+    return render(
+      <LocaleProvider>
+        <RelationStates
+          request={request as never}
+          relations={relations as never}
+          label={(part) => part.toUpperCase()}
+        />
+      </LocaleProvider>,
+    );
+  };
+  const rows = () =>
+    screen.getAllByRole("listitem", { hidden: true }).map((row) => {
+      const [words, state] = row.children;
+      return [words.textContent, state.getAttribute("data-tone")];
+    });
+  afterEach(() => localStorage.setItem("rac-locale", "en-GB"));
+
+  it("shows the answer of the server, whatever it is", async () => {
+    const stated = [
+      { kind: "depends_on", from: "a", to: "b" },
+      { kind: "conditional", from: "a", to: "c" },
+    ];
+    const first = show(shop(["depends_on"]), stated);
+    await waitFor(() => expect(rows()).toHaveLength(10));
+    expect(rows().slice(0, 3)).toEqual([
+      ["B starts after A", "positive"],
+      ["C joins A only under a condition", "warning"],
+      ["B starts after A", "positive"],
+    ]);
+    expect(rows().filter(([, tone]) => tone === "positive")).toHaveLength(2);
+    first.unmount();
+    // A later release that carries out more says so itself.
+    show(shop(KINDS), stated);
+    await waitFor(() => expect(rows()).toHaveLength(10));
+    expect(rows().every(([, tone]) => tone === "positive")).toBe(true);
+  });
+
+  it("names the reason a model cannot be published with the chosen relations", async () => {
+    const circle = "ordering cycle detected among a, b, c";
+    show(shop(KINDS, circle), [{ kind: "depends_on", from: "a", to: "b" }]);
+    expect(await screen.findByText(circle)).toBeInTheDocument();
+    expect(
+      screen.getByText("A model cannot be published with these relations"),
+    ).toBeInTheDocument();
+  });
+
+  it("words every kind in four languages", async () => {
+    const seen = new Set<string>();
+    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+      const shown = show(shop([]), [], locale);
+      await waitFor(() => expect(rows()).toHaveLength(KINDS.length));
+      for (const [words] of rows()) {
+        expect(words).not.toMatch(/[{}_]/);
+        seen.add(words!);
+      }
+      shown.unmount();
+    }
+    expect(seen.size).toBe(4 * KINDS.length);
+  });
 });
 
 it("puts the published tariff into the cart line and into words", () => {

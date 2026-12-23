@@ -165,22 +165,35 @@ pub(crate) struct Judgement<'a> {
     pub kinds: Vec<JudgedKind>,
 }
 
-pub(crate) fn judge(graph: &RelationGraph) -> Judgement<'_> {
-    let kind = |kind| JudgedKind {
+/// Whether this server carries a kind out when a relation states nothing but its two parts.
+fn judged_kind(kind: RelationKind) -> JudgedKind {
+    let relation = ModelRelation {
         kind,
-        carried_out: not_carried_out(&ModelRelation {
-            kind,
-            from: String::new(),
-            to: String::new(),
-            condition: None,
-            resource_key: None,
-            settlement_group: None,
-            compensation_policy: None,
-            offset_secs: None,
-            temporal_anchor: None,
-        })
-        .is_none(),
+        from: String::new(),
+        to: String::new(),
+        condition: None,
+        resource_key: None,
+        settlement_group: None,
+        compensation_policy: None,
+        offset_secs: None,
+        temporal_anchor: None,
     };
+    JudgedKind {
+        kind,
+        carried_out: not_carried_out(&relation).is_none(),
+    }
+}
+
+/// The kinds a tool may offer, because publishing accepts them.
+pub(super) fn offered_kinds() -> Vec<RelationKind> {
+    let kinds = RelationKind::ALL.map(judged_kind).into_iter();
+    kinds
+        .filter(|judged| judged.carried_out)
+        .map(|judged| judged.kind)
+        .collect()
+}
+
+pub(crate) fn judge(graph: &RelationGraph) -> Judgement<'_> {
     Judgement {
         publishable: admit(graph).is_ok(),
         relations: (graph.relations.iter())
@@ -195,7 +208,7 @@ pub(crate) fn judge(graph: &RelationGraph) -> Judgement<'_> {
                 }
             })
             .collect(),
-        kinds: RelationKind::ALL.map(kind).into(),
+        kinds: RelationKind::ALL.map(judged_kind).into(),
     }
 }
 
@@ -345,6 +358,9 @@ mod tests {
             }
             _ => json!({}),
         };
+        let tool = super::super::schema_core("commerce.models.compile").unwrap();
+        let offered = "/properties/relations/items/properties/kind/enum";
+        let offered = tool.pointer(offered).and_then(Value::as_array).unwrap();
         for kind in RelationKind::ALL {
             let mut stated = json!({"kind": kind, "from": "goods", "to": "lesson"});
             stated
@@ -362,6 +378,7 @@ mod tests {
             assert_eq!(judged.relations[0].carried_out, published.is_ok());
             let of_kind = judged.kinds.iter().find(|one| one.kind == kind).unwrap();
             assert_eq!(of_kind.carried_out, published.is_ok());
+            assert_eq!(offered.contains(&json!(kind)), published.is_ok());
             assert_eq!(
                 judged.relations[0].reason,
                 published.err().map(|refused| refused.1)
