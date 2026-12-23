@@ -4530,7 +4530,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "5548b7f76fff9b34279f5347c63d11e855439229c79fd222063b9f36e85dae40",
+    "sourceHash": "41861ff636b8a86f726e9c3d6da68617f8229ec05118e985abc4b62c31508af0",
     "studio": [],
     "surfaces": [],
     "tables": [
