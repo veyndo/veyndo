@@ -129,7 +129,7 @@ def decisions(host):
         'plan': limits['plan'], 'revision': limits['revision'], 'reason': 'Catalogue mailing before the holidays',
         'overrides': {'store': {'rate': 400, 'burst': 800}}, 'overridesExpireAt': (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()}, host.operator, method='PUT')
     quotas = host.call(at(paper, '/quotas'), headers=host.operator)
-    host.call(at(paper, '/quotas'), {'dailyAi': 1500, 'importRows': 3_000_000, 'revision': quotas['revision']}, host.operator, method='PUT')
+    host.call(at(paper, '/quotas'), {'dailyAi': 1500, 'importRows': 3_000_000, 'revision': quotas['revision'], 'reason': 'Moves its whole catalogue this month'}, host.operator, method='PUT')
     for shop, scope, reason in ((paper, 'lists', 'Old prices in the listing after the import'), ('velo-brandt', 'navigation', 'New categories were missing in the menu')):
         host.call(at(shop, '/cache/purge'), {'scope': scope, 'reason': reason, 'confirmShopId': shop}, host.operator)
     for status, reason in (('paused', 'The owner asked for a break during the stocktaking'), ('active', 'Stocktaking is finished')):
