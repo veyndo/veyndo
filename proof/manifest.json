@@ -12053,7 +12053,7 @@
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
-      "sha256": "1e28ab44f68c73ed2279e15aceffbe84bad8bb7d5c949e830a613af9a9d2cb32",
+      "sha256": "3d8410346ab5c1b31cfd6c1d46f2b349803cec24a323bee5685f0c29155defec",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/ports/orders_kernel/price.rs": {
@@ -12298,7 +12298,7 @@
     },
     "src/sharing/takeover.rs": {
       "status": "unproved",
-      "sha256": "a3164baf742d30532ed2c63d3bcddfbc52067af674d1cd15edef52c8a30cc515",
+      "sha256": "d3b2681db64534955cd10e2b24c8891fcfc38f3b2806ee489b992b46b92164dc",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/shop_domains/frontend_bindings.rs": {
@@ -12684,7 +12684,7 @@
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/core/migrations/0038-shop-moves.sql": {
-      "sha256": "df33567815dbf44f75ae7c7b48129da827bdbc0ac27da5c7caf590af7a76164b",
+      "sha256": "94423da6c6e9afec671bba6fadeccace0ba7ccc2f66dcb3cd7f56476c6e4b9d7",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/core/migrations/0039-economic-time.sql": {
@@ -13384,7 +13384,7 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "b55ecb1cd6aeb5b39b3cb88e84f5a6c8e8d9d6000266f28723d696a98eb47470",
+      "sha256": "bd724d2f69e1957948c71443e5e141991b6e6bc8c2d03efefc76a88ad9dbf191",
       "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {

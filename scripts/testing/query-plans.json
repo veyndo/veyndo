@@ -9,87 +9,87 @@
    ],
    "reason": "Studio overview reads the incremental order totals (R2); only while order_projection_state reports a rebuild does a one-time filter switch to the live aggregation of orders (docs/read-performance.md)."
   },
-  "studio.records.entitlements:c2f1003cb7fe33d2": {
+  "studio.records.entitlements:a8209210a603640d": {
    "tables": [
     "order_entitlements"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.entitlements:f86007e6f2488b67": {
+  "studio.records.entitlements:ac0e19e377289787": {
    "tables": [
     "order_entitlements"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.attention:8de6e1381be9aafc": {
+  "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
    "tables": [
     "capacity_allocations",
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.attention:97c4f0d66e46aeef": {
+  "studio.records.rentals.attention:fdc5017588f354cb": {
    "tables": [
     "capacity_allocations",
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.end:8de6e1381be9aafc": {
+  "studio.records.rentals.end:eeb3acc9cfa5d86c": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.end:97c4f0d66e46aeef": {
+  "studio.records.rentals.end:fdc5017588f354cb": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.rare:8de6e1381be9aafc": {
+  "studio.records.rentals.rare:fdc5017588f354cb": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals:8de6e1381be9aafc": {
+  "studio.records.rentals:eeb3acc9cfa5d86c": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals:97c4f0d66e46aeef": {
+  "studio.records.rentals:fdc5017588f354cb": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.reservations:5b25b8485451577f": {
+  "studio.records.reservations:4f6dca6f303614fe": {
    "tables": [
     "capacity_allocations"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.reservations:8663f0d1b24f357a": {
+  "studio.records.reservations:6046c0f78e540f3f": {
    "tables": [
     "capacity_allocations"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:2c8493d43a4857cf": {
+  "studio.records.splits:0eefc8a994d39e63": {
    "tables": [
     "order_settlement_splits"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:ca25f477da7de142": {
+  "studio.records.splits:5034882be99edc8b": {
    "tables": [
     "order_settlement_splits"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.usage:849d8c143c627a26": {
+  "studio.records.usage:d95d222bf2c21ac9": {
    "tables": [
     "usage_periods"
    ],
@@ -97,9 +97,9 @@
   }
  },
  "queries": {
-  "studio.records.rentals.attention:8de6e1381be9aafc": {
+  "studio.records.rentals.attention:fdc5017588f354cb": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT r.id, (-?*extract(epoch FROM r.created_at))::bigint AS place FROM order_rentals r WHERE $?::boolean AND r.tenant=$? AND ($?::text[] IS NULL OR r.state=ANY($?)) AND ($?::bigint IS NULL OR (r.created_at",
-   "cost": 1256922,
+   "cost": 1863087,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -148,12 +148,13 @@
     "Seq Scan:capacity_pools",
     "Index Only Scan:capacity_allocations:capacity_allocations_open",
     "Aggregate:Plain:SubPlan 7",
-    "Index Only Scan:capacity_allocations:capacity_allocations_open"
+    "Index Only Scan:capacity_allocations:capacity_allocations_open",
+    "Index Scan:orders:orders_tenant_id_key:SubPlan 9"
    ]
   },
-  "studio.records.rentals.attention:97c4f0d66e46aeef": {
+  "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
    "query": "SELECT count(*) AS \"total!\" FROM ( SELECT CASE WHEN $?::text[] IS NOT NULL THEN (SELECT k.risk FROM order_rental_risk($?,r.state,r.allocation_id,CASE WHEN w.id IS NULL THEN r.resource_key ELSE w.resource_key END, CASE WHEN w.id IS NULL THEN",
-   "cost": 1256311,
+   "cost": 1862052,
    "shape": [
     "Aggregate:Plain",
     "Subquery Scan",
@@ -174,7 +175,7 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open"
    ]
   },
-  "studio.records.splits:ca25f477da7de142": {
+  "studio.records.splits:0eefc8a994d39e63": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT ? FROM jsonb",
    "cost": 8086,
    "shape": [
@@ -199,9 +200,9 @@
     "Function Scan:SubPlan 2"
    ]
   },
-  "studio.records.entitlements:c2f1003cb7fe33d2": {
+  "studio.records.entitlements:a8209210a603640d": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT e.id, (-?*extract(epoch FROM e.created_at))::bigint AS place FROM order_entitlements e WHERE $?::boolean AND e.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN e.state=? AND e.valid_until<=extract(epoc",
-   "cost": 7826,
+   "cost": 7839,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -224,7 +225,7 @@
     "Index Scan:orders:orders_tenant_id_key:SubPlan 2"
    ]
   },
-  "studio.records.reservations:8663f0d1b24f357a": {
+  "studio.records.reservations:4f6dca6f303614fe": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT a.id, (-?*extract(epoch FROM a.created_at))::bigint AS place FROM capacity_allocations a WHERE $?::boolean AND a.tenant=$? AND ($?::text[] IS NULL OR a.state=ANY($?)) AND ($?::bigint IS NULL OR (a.cre",
    "cost": 7485,
    "shape": [
@@ -248,7 +249,7 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.splits:2c8493d43a4857cf": {
+  "studio.records.splits:5034882be99edc8b": {
    "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=s.order_id AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=AN",
    "cost": 6720,
    "shape": [
@@ -261,7 +262,7 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.reservations:5b25b8485451577f": {
+  "studio.records.reservations:6046c0f78e540f3f": {
    "query": "SELECT count(*) AS \"total!\" FROM capacity_allocations a LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=a.order_id AND m.rank<=? WHERE a.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($",
    "cost": 6473,
    "shape": [
@@ -272,7 +273,7 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.entitlements:f86007e6f2488b67": {
+  "studio.records.entitlements:ac0e19e377289787": {
    "query": "SELECT count(*) AS \"total!\" FROM order_entitlements e LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=e.order_id AND m.rank<=? WHERE e.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($?)",
    "cost": 6381,
    "shape": [
@@ -283,7 +284,7 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.usage:849d8c143c627a26": {
+  "studio.records.usage:d95d222bf2c21ac9": {
    "query": "SELECT count(*) AS \"total!\" FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT JOIN payment_subscriptions s ON s.tenant=$? AND s.id=p.subscription_id LEFT JOIN kernel_agreement_names i O",
    "cost": 4364,
    "shape": [
@@ -299,8 +300,8 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.overview:d3cae6ed905ab502": {
-   "query": "WITH proj AS ( SELECT EXISTS(SELECT ? FROM order_projection_state WHERE tenant=$? AND status=?) AS rebuilding, (now() AT TIME ZONE ?)::date AS today ), pending AS ( SELECT day,currency,orders,revenue FROM order_total_deltas WHERE tenant=$? ",
+  "studio.overview:9f608bcc1ad882eb": {
+   "query": "WITH proj AS ( SELECT EXISTS(SELECT ? FROM order_projection_state WHERE tenant=$? AND status=?) AS rebuilding, (economic_now() AT TIME ZONE ?)::date AS today ), pending AS ( SELECT day,currency,orders,revenue FROM order_total_deltas WHERE t",
    "cost": 2720,
    "shape": [
     "Nested Loop:Inner",
@@ -383,7 +384,7 @@
     "Seq Scan:semantic_products"
    ]
   },
-  "studio.records.usage:0969064322c52af5": {
+  "studio.records.usage:faab4b91bcb2f58a": {
    "query": "WITH listed AS MATERIALIZED ( SELECT p.period_key, p.subscription_id, p.rated, coalesce(m.agreement_id,i.agreement_id) AS agreement_id FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT ",
    "cost": 2486,
    "shape": [
