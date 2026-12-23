@@ -156,14 +156,12 @@ function ModuleDetails({
       )}
       {module.purpose && <p>{contentText(module.purpose, locale, "en-GB")}</p>}
       <Operations operations={module.operations} admitted={admitted} />
-      <dl>
+      <dl className="app-facts">
         {owned
           .filter(([, items]) => items.length)
           .map(([label, items]) => (
             <div key={label}>
-              <dt>
-                <small>{label}</small>
-              </dt>
+              <dt>{label}</dt>
               <dd>{items.join(", ")}</dd>
             </div>
           ))}
@@ -212,7 +210,9 @@ function NeedSearch({
   const { t } = useSystemIndexText();
   const [text, setText] = useState(need);
   return (
-    <form
+    <Stack
+      as="form"
+      gap="3"
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
@@ -243,7 +243,7 @@ function NeedSearch({
           </Button>
         )}
       </Stack>
-    </form>
+    </Stack>
   );
 }
 
@@ -304,7 +304,7 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
             })}
             level={2}
           >
-            <div>
+            <Stack gap="4">
               <Field label={t("search")}>
                 <TextInput
                   type="search"
@@ -342,28 +342,28 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
                   ))}
                 </Select>
               </Field>
-            </div>
-            {modules.length ? (
-              <Stack gap="4">
-                {modules.map((module) => (
-                  <ModuleDetails
-                    key={module.name}
-                    module={module}
-                    admitted={admitted}
-                  />
-                ))}
-              </Stack>
-            ) : (
-              <p>
-                {t(
-                  !need || index.modules.length
-                    ? "noModules"
-                    : index.shared.length
-                      ? "needShared"
-                      : "needUnmet",
-                )}
-              </p>
-            )}
+              {modules.length ? (
+                <Stack gap="4">
+                  {modules.map((module) => (
+                    <ModuleDetails
+                      key={module.name}
+                      module={module}
+                      admitted={admitted}
+                    />
+                  ))}
+                </Stack>
+              ) : (
+                <p>
+                  {t(
+                    !need || index.modules.length
+                      ? "noModules"
+                      : index.shared.length
+                        ? "needShared"
+                        : "needUnmet",
+                  )}
+                </p>
+              )}
+            </Stack>
           </Card>
           {index.shared.length > 0 && (
             <Card title={t("shared", { count: index.shared.length })} level={2}>

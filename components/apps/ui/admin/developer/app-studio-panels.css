@@ -79,7 +79,7 @@
 .app-field-list {
   display: grid;
   gap: 12px;
-  margin-bottom: 20px;
+  margin: 12px 0 20px;
 }
 .app-field-row {
   display: grid;
@@ -92,6 +92,10 @@
   border-radius: 10px;
   background: var(--surface-alt, var(--vy-color-bg));
   align-items: start;
+}
+/* Removing a field stands at the top right, whatever the field offers below. */
+.app-field-row > .app-icon-button {
+  grid-area: 1 / -2;
 }
 .app-field-flags {
   display: grid;
@@ -316,6 +320,24 @@
 .app-diagnostics ol {
   line-height: 1.7;
   padding-inline-start: 22px;
+}
+/* Short facts: what a value is on the left, the value on the right. */
+.app-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+.app-facts > div {
+  display: contents;
+}
+.app-facts dt {
+  color: var(--vy-color-muted);
+}
+.app-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .app-agent-advanced > summary {
   cursor: pointer;
