@@ -402,6 +402,40 @@ describe("release units", () => {
     );
   });
 
+  it("reads the texts of a product once, wherever its main language is stated", () => {
+    const row = (language_id: string, description: string | null) => ({
+      language_id,
+      name: description && "Box",
+      description,
+    });
+    const box = (description: string, ...translations: object[]) => ({
+      name: "Box",
+      description,
+      translations,
+    });
+    const main = [["description", "Screws", "Screws and seals"]];
+    // An imported product states its main language only itself, and a language without a text says nothing.
+    expect(
+      read(
+        "product:box",
+        box("Screws", row("de", "Schrauben")),
+        box("Screws and seals", row("de", "Schrauben"), row("fr", null)),
+      ),
+    ).toEqual(main);
+    // A product of the shop repeats it among its translations.
+    expect(
+      read(
+        "product:box",
+        box("Screws", row("en", "Screws")),
+        box("Screws and seals", row("en", "Screws and seals")),
+      ),
+    ).toEqual([["translations.en.description", "Screws", "Screws and seals"]]);
+    // An empty text is a text: it does not fall back to the main language.
+    expect(
+      read("product:box", box("Screws"), box("Screws", row("de", ""))),
+    ).toContainEqual(["translations.de.description", undefined, ""]);
+  });
+
   const wording = (locale: string, before: object, after: object) => {
     localStorage.setItem("rac-locale", locale);
     const { result } = renderHook(
