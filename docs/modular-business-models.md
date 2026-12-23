@@ -436,7 +436,9 @@ withdrawal and lost dispute lowers them in proportion. Nobody divides such an or
 promised refund is still open. The shop keeps what the shares leave.
 
 **One part less.** In the list of what an order still owes, **End this part** withdraws one part of a composition. A preview first
-shows what ends with it, what stays, how much goes back and what every partner's share becomes; confirming does exactly that.
+shows which parts end with it, whether their price goes back, the refund and what no longer comes; confirming does exactly that.
+The shares of the partners follow the refund once it is booked. A time the part had booked is free at once, also while the part
+still waited for another one.
 The same is `POST /api/merchant/commerce/agreements/end-part` (`commerce.parts.end`) with `orderId`, `part`, `revision` and `preview`. Only
 whole parts can be withdrawn, and a part whose thing the buyer still has cannot (`409 returnFirst`). When nothing is left, the order ends as with a withdrawal of the whole.
 
@@ -454,18 +456,25 @@ all reasons at once:
 | `not_booked`, `one_loan`, `one_window` | A part books no time of that pool, two parts lend the same thing, or two parts of one booking are to start apart |
 | `second_group`, `invalid_shares`, `outside_group`, `split_twice` | An order is paid as one amount: one group, shares of at most 10000 together, every paid part in it, and no second division |
 | `needs_cascade`, `cannot_keep`, `chain_open`, `ends_before_start`, `same_product` | An end that cannot be carried out: goods without their money, a part that stays although it never starts, an open chain, a part that waits for the return that ends it, two parts sold as one product |
-| `no_start`, `no_agreed_end`, `offset_negative`, `offset_access_only`, `second_moment` | A time that nothing records, a negative one, one for something other than access, or two for the same moment |
+| `no_start`, `no_agreed_end`, `offset_negative`, `offset_too_long`, `offset_access_only`, `second_moment` | A time that nothing records, a negative one, one of more than 36500 days, one for something other than access, or two for the same moment |
 | `renews`, `nested` | A part renews by a subscription plan, which would charge every part again; a part is a composition with such relations of its own |
 
 A composition with only `depends_on` and `parallel` can be a part of another one and keeps its own order there.
 
 A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.
 A new version is judged by the rules of today, and so is handing the model over to another shop: a bundle leaves such a model
-out together with every model that contains it, and names them in `omittedDefinitions`. Publish a model whose relations count
-the start of a loan only when all servers run this release; an earlier one cannot sell it.
+out together with every model that contains it, and names them in `omittedDefinitions`.
+Publish an offer that states more than `depends_on` and `parallel`, or `afterFullRefund`, only when all servers run this
+release. A server of an earlier release refuses to sell an offer with a choice, a later part, one booking for several parts or
+`afterFullRefund`. It sells one with shares or a stated end, but writes no shares when the price is paid and ends nothing; a server
+of this release makes up for both with the next payment or step of that order. If a relation counts the start of a loan, the
+earlier server also answers the whole list of offers of that shop with an error.
 
 Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
 storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
+A model with relations cannot leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md) yet:
+the review names the field `relations`, and nobody can release it. Access that ends a stated time before the return never opens
+when the agreed loan is shorter than that time, so state one that fits the shortest loan you accept.
 
 ### Models inside models
 

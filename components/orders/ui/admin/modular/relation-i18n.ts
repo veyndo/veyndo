@@ -363,6 +363,12 @@ const refusals = {
     "{from} n’enregistre pas ce moment pour {to}",
     "{from} no registra ese momento para {to}",
   ],
+  offset_too_long: [
+    "The time between {from} and {to} is too long; state at most 36500 days",
+    "Die Zeit zwischen {from} und {to} ist zu lang; gib höchstens 36500 Tage an",
+    "Le délai entre {from} et {to} est trop long ; indiquez au plus 36500 jours",
+    "El tiempo entre {from} y {to} es demasiado largo; indica como máximo 36500 días",
+  ],
   second_moment: [
     "{to} has two such times; keep one of them",
     "{to} hat zwei solche Zeitpunkte; behalte einen davon",
@@ -427,6 +433,7 @@ const texts: Record<string, keyof typeof refusals> = {
   no_agreed_end: "time",
   offset_access_only: "time",
   offset_negative: "time",
+  offset_too_long: "offset_too_long",
   second_moment: "second_moment",
   second_policy: "second_policy",
   renews: "renews",

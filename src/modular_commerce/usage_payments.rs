@@ -170,11 +170,17 @@ async fn book(
     post_accounts_and_tx_in_conn(conn, Some((vec![cash, buyer], posting))).await
 }
 
-pub(super) async fn exec_record_payment(a: &App, t: &str, req: UsagePaymentReq) -> Result<Value> {
+pub(super) async fn exec_record_payment(
+    a: &App,
+    t: &str,
+    mut req: UsagePaymentReq,
+) -> Result<Value> {
     if req.amount_minor <= 0 {
         return Err(bad("The amount must be more than zero"));
     }
-    if req.receipt.trim().is_empty() || req.receipt.len() > 120 {
+    // Blanks around the number do not make another receipt of it.
+    req.receipt = req.receipt.trim().to_owned();
+    if req.receipt.is_empty() || req.receipt.len() > 120 {
         return Err(bad("Name the receipt with up to 120 characters"));
     }
     let mut tx = a.core.db.begin().await?;
