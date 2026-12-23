@@ -1,7 +1,7 @@
 //! What a cart line may say about a published offer, and which price of an offer the order accepts.
 use super::{
-    CURRENCY, DIFFERS, NO_TIME, OnSale, PRICE, PRODUCT, Part, SET_TIME, Sold, TIME, UNPRICED,
-    WHOLE, admit_parameters,
+    AccessTerms, CURRENCY, DIFFERS, NO_TIME, OnSale, PRICE, PRODUCT, Part, SET_TIME, Sold, TIME,
+    UNPRICED, WHOLE, admit_parameters,
 };
 use crate::ports::orders_kernel::price::LinePrice;
 use serde_json::{Value, json};
@@ -80,6 +80,7 @@ fn sold(offer: OnSale, items: &[Item]) -> Sold {
             Part {
                 index,
                 line_id: stated.line_id.clone(),
+                quantity: item.quantity,
                 offer: 0,
                 spec: spec.clone(),
                 slot,
@@ -175,18 +176,35 @@ fn an_offer_without_a_price_product_is_not_sold() {
 fn an_offer_is_bought_with_all_of_its_parts() {
     let items = cart(2);
     let whole = sold(studio(json!({})), &items);
-    assert_eq!(whole.units(&items).unwrap(), BTreeMap::from([((0, ""), 2)]));
+    assert_eq!(whole.units().unwrap(), BTreeMap::from([((0, ""), 2)]));
     let one = &items[..1];
     assert_eq!(
-        said(sold(studio(json!({})), one).units(one).map(|_| ())),
+        said(sold(studio(json!({})), one).units().map(|_| ())),
         WHOLE
     );
     let mut uneven = cart(2);
     uneven[1].quantity = 1;
     assert_eq!(
-        said(sold(studio(json!({})), &uneven).units(&uneven).map(|_| ())),
+        said(sold(studio(json!({})), &uneven).units().map(|_| ())),
         WHOLE
     );
+}
+
+#[test]
+fn every_unit_of_a_pass_brings_its_own_uses() {
+    let terms = |quantity: u32, parameters: Value| {
+        sold(studio(parameters), &cart(quantity))
+            .access("pass")
+            .unwrap()
+    };
+    let one = terms(1, json!({}));
+    assert_eq!((one.days, one.max_uses), (Some(30), Some(5)));
+    let three = terms(3, json!({}));
+    assert_eq!((three.days, three.max_uses), (Some(30), Some(15)));
+    let open = terms(3, json!({"accessTerms": {"pass": {"days": 30}}}));
+    assert_eq!((open.days, open.max_uses), (Some(30), None));
+    let other = sold(studio(json!({})), &cart(2)).access("room").unwrap();
+    assert_eq!(other, AccessTerms::default());
 }
 
 #[test]
@@ -229,7 +247,7 @@ fn a_price_the_offer_states_binds_the_order() {
         basis,
     };
     let ask = |parameters: Value, currency: &str, prices: Vec<LinePrice>| {
-        sold(studio(parameters), &items).admits_prices(&items, currency, || Ok(prices))
+        sold(studio(parameters), &items).admits_prices(currency, || Ok(prices))
     };
     let net = || vec![price(0, 3000, TaxBasis::Net), price(1, 1000, TaxBasis::Net)];
     // Without a price of its own an offer costs what its products cost.

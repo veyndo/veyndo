@@ -56,4 +56,17 @@ with tempfile.TemporaryDirectory() as folder:
     (source / 'second.rs').unlink()
     (migrations / '0033-credit.sql').write_text('CREATE TABLE public.credit (tenant text, balance_minor bigint);\n')
     refused(root, 'credit has no entry')
+    for spelled in ('CREATE UNLOGGED TABLE public.credit (tenant text);', 'CREATE TABLE "public"."credit" (tenant text);'):
+        (migrations / '0033-credit.sql').write_text(spelled + '\n')
+        refused(root, 'credit has no entry')
+    # What a migration writes in a way of its own is found in the schema PostgreSQL writes out.
+    (migrations / '0033-credit.sql').write_text('CREATE TABLE public.credit AS SELECT 1 AS x;\nALTER TABLE public.notes ADD fee numeric;\n')
+    assert problems(root, GOOD) == []
+    (root / 'fixtures/schema').mkdir(parents=True)
+    (root / 'fixtures/schema/reference.sql').write_text(
+        'CREATE TABLE public.commerce_migrations (\n    version text\n);\n\nCREATE TABLE public.credit (\n    x integer\n);\n\n'
+        'CREATE TABLE public.notes (\n    tenant text,\n    fee numeric\n);\n')
+    refused(root, 'credit has no entry')
+    refused(root, 'notes is listed as plain but has fee')
+    assert not any('commerce_migrations' in line for line in problems(root, GOOD))
 print('PASS value tables: a new table, a hidden amount, an unknown writer and a missing kernel path are refused')

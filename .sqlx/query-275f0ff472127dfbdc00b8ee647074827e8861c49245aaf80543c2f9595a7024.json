@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            WITH known AS MATERIALIZED (\n                SELECT p.id, line.available\n                FROM public.kernel_resource_pools p\n                JOIN unnest($2::text[], $3::bigint[]) AS line(pool, available) ON line.pool = p.id\n                WHERE p.tenant = $1 ORDER BY p.id FOR UPDATE OF p\n            ), counted AS (\n                SELECT known.id, known.available, known.available + COALESCE(SUM(a.quantity), 0)::bigint AS capacity\n                FROM known LEFT JOIN public.kernel_allocations a\n                  ON a.tenant = $1 AND a.pool_id = known.id AND a.state <> 'released'\n                GROUP BY known.id, known.available\n            )\n            UPDATE public.kernel_resource_pools p\n            SET capacity = counted.capacity,\n                metadata = p.metadata || jsonb_build_object('available', counted.available),\n                revision = p.revision + 1\n            FROM counted\n            WHERE p.tenant = $1 AND p.id = counted.id\n              AND (p.capacity, (p.metadata->>'available')::bigint) IS DISTINCT FROM (counted.capacity, counted.available)\n            RETURNING p.id AS \"id!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "275f0ff472127dfbdc00b8ee647074827e8861c49245aaf80543c2f9595a7024"
+}

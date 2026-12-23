@@ -500,6 +500,7 @@ struct Part {
     index: usize,
     /// The line of the order.
     line_id: String,
+    quantity: u32,
     /// The offer in `Sold::offers`.
     offer: usize,
     spec: CommitmentSpec,
@@ -560,6 +561,7 @@ pub(super) async fn read(conn: &mut PgConnection, tenant: &str, items: &[Item]) 
         sold.parts.push(Part {
             index,
             line_id: stated.line_id.clone(),
+            quantity: item.quantity,
             offer,
             spec: line.clone(),
             slot,
@@ -611,14 +613,14 @@ impl Sold {
 
     /// How often an offer is bought, by offer and chosen time. Refuses a purchase that leaves out a part of an offer or takes
     /// its parts in different quantities.
-    fn units(&self, items: &[Item]) -> Result<BTreeMap<(usize, &str), i64>> {
+    fn units(&self) -> Result<BTreeMap<(usize, &str), i64>> {
         let mut bought: BTreeMap<(usize, &str), BTreeMap<&str, i64>> = BTreeMap::new();
         for part in &self.parts {
             *bought
                 .entry((part.offer, part.slot.as_str()))
                 .or_default()
                 .entry(part.spec.line_id.as_str())
-                .or_default() += i64::from(items[part.index].quantity);
+                .or_default() += i64::from(part.quantity);
         }
         bought
             .into_iter()
@@ -671,11 +673,10 @@ impl Sold {
     /// Refuse an order that leaves out a part of an offer, or whose calculated price differs from what an offer states itself.
     pub(super) fn admits_prices(
         &self,
-        items: &[Item],
         currency: &str,
         prices: impl FnOnce() -> Result<Vec<LinePrice>>,
     ) -> Result<()> {
-        let units = self.units(items)?;
+        let units = self.units()?;
         if units.is_empty() {
             return Ok(());
         }
@@ -692,15 +693,20 @@ impl Sold {
         Ok(())
     }
 
-    /// The published access terms of an order line.
+    /// The published access terms of an order line. Each unit bought brings its own uses; the time runs once for all of them.
     pub(super) fn access(&self, line_id: &str) -> Result<AccessTerms> {
-        self.parts
-            .iter()
-            .find(|part| part.line_id == line_id)
-            .map_or_else(
-                || Ok(AccessTerms::default()),
-                |part| self.offers[part.offer].access(&part.spec),
-            )
+        let mut parts = self.parts.iter().filter(|part| part.line_id == line_id);
+        let Some(first) = parts.next() else {
+            return Ok(AccessTerms::default());
+        };
+        let units = parts.fold(first.quantity, |sum, part| {
+            sum.saturating_add(part.quantity)
+        });
+        let terms = self.offers[first.offer].access(&first.spec)?;
+        Ok(AccessTerms {
+            max_uses: terms.max_uses.map(|uses| uses.saturating_mul(units)),
+            ..terms
+        })
     }
 }
 

@@ -10,6 +10,7 @@ use crate::terms::StatedTerms;
 use crate::traits::{
     EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256,
 };
+use crate::validity::HoldLimit;
 use crate::valuation::ValuationInput;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
@@ -523,6 +524,10 @@ impl PgKernelStore {
                 "resource pool capacity must be >= 0",
             ));
         }
+        stock::not_stock(&pool.resource.owner, &pool.resource.kind)?;
+        if stock::is_named_like_stock(&pool.id) {
+            return Err(stock::orders_only());
+        }
         let saved = sqlx::query!(
             r#"
             INSERT INTO public.kernel_resource_pools (tenant, id, owner, kind, resource_id, capacity, unit)
@@ -696,9 +701,9 @@ impl PgKernelStore {
             return Err(KernelError::validation("idempotency_key required"));
         }
 
-        let capacity = sqlx::query_scalar!(
+        let pool = sqlx::query!(
             r#"
-            SELECT capacity AS "capacity!"
+            SELECT capacity AS "capacity!", owner AS "owner!", kind AS "kind!"
             FROM public.kernel_resource_pools
             WHERE tenant = $1 AND id = $2
             FOR UPDATE
@@ -710,6 +715,8 @@ impl PgKernelStore {
         .await
         .map_err(|e| KernelError::internal(format!("lock pool failed: {e}")))?
         .ok_or_else(|| KernelError::validation(format!("resource pool '{pool_id}' not found")))?;
+        stock::not_stock(&pool.owner, &pool.kind)?;
+        let capacity = pool.capacity;
 
         if let Some(existing) = sqlx::query!(
             r#"
@@ -833,8 +840,41 @@ impl PgKernelStore {
         slot: Option<TimeWindow>,
         idempotency_key: &str,
     ) -> Result<Allocation, KernelError> {
+        self.reserve_allocation_within(
+            None,
+            tenant,
+            pool_id,
+            holder_principal_id,
+            quantity,
+            ttl_seconds,
+            slot,
+            idempotency_key,
+        )
+        .await
+    }
+
+    /// Atom 2: The same for a holder who keeps up to `limit` at a time, over all pools and also when several requests come at
+    /// once.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn reserve_allocation_within(
+        &self,
+        limit: Option<HoldLimit>,
+        tenant: &str,
+        pool_id: &str,
+        holder_principal_id: &str,
+        quantity: i64,
+        ttl_seconds: i64,
+        slot: Option<TimeWindow>,
+        idempotency_key: &str,
+    ) -> Result<Allocation, KernelError> {
         let ttl_seconds = crate::validity::HOLD.admit(ttl_seconds)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        if let Some(limit) = limit {
+            let (windows, units) =
+                Self::lock_open_holds(&mut tx, tenant, holder_principal_id, idempotency_key)
+                    .await?;
+            limit.admit(windows, units, quantity)?;
+        }
         let alloc_id = uuid::Uuid::new_v4().to_string();
         let alloc = Self::reserve_allocation_with_id_in_conn(
             &mut tx,
@@ -890,7 +930,8 @@ impl PgKernelStore {
         Ok((capacity, used))
     }
 
-    /// Atom 2: Release a held or committed allocation inside an active tenant transaction.
+    /// Atom 2: Release a held or committed allocation inside an active tenant transaction. Goods are given back by their order
+    /// only, see [`Self::return_stock_in_conn`].
     pub async fn release_allocation_in_conn(
         conn: &mut PgConnection,
         tenant: &str,
@@ -901,6 +942,10 @@ impl PgKernelStore {
             UPDATE public.kernel_allocations
             SET state = 'released', revision = revision + 1
             WHERE tenant = $1 AND id = $2 AND state <> 'released'
+              AND NOT EXISTS (
+                  SELECT 1 FROM public.kernel_resource_pools p
+                  WHERE p.tenant = $1 AND p.id = pool_id AND p.owner = $3 AND p.kind = $4
+              )
             RETURNING id AS "id!", pool_id AS "pool_id!", holder_principal_id AS "holder_principal_id!",
                       agreement_id, quantity AS "quantity!",
                       EXTRACT(EPOCH FROM slot_start)::bigint AS slot_start_secs,
@@ -910,14 +955,20 @@ impl PgKernelStore {
                       revision AS "revision!"
             "#,
             tenant,
-            allocation_id
+            allocation_id,
+            stock::OWNER,
+            stock::KIND
         )
         .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("release allocation failed: {e}")))?
         else {
-            // Released before: report the stored booking without another revision.
-            return Self::get_allocation_in_conn(conn, tenant, allocation_id).await;
+            // Released before: report the stored booking without another revision. Goods stay with their order.
+            let stored = Self::get_allocation_in_conn(conn, tenant, allocation_id).await?;
+            return match stored {
+                Some(kept) if kept.state != AllocationState::Released => Err(stock::orders_only()),
+                stored => Ok(stored),
+            };
         };
         record(
             conn,
@@ -3087,7 +3138,8 @@ impl PgKernelStore {
         self.list_agreements_with_mode(tenant, true).await
     }
 
-    /// Atom 2: List all ResourcePools for a tenant.
+    /// Atom 2: List the ResourcePools of a tenant that somebody can reserve from. The pools of products belong to their orders
+    /// and are read with [`Self::stock_pools_in_conn`].
     pub async fn list_resource_pools(
         &self,
         tenant: &str,
@@ -3098,10 +3150,12 @@ impl PgKernelStore {
             SELECT id AS "id!", owner AS "owner!", kind AS "kind!", resource_id AS "resource_id!",
                    capacity AS "capacity!", unit AS "unit!"
             FROM public.kernel_resource_pools
-            WHERE tenant = $1
+            WHERE tenant = $1 AND NOT (owner = $2 AND kind = $3)
             ORDER BY id
             "#,
-            tenant
+            tenant,
+            stock::OWNER,
+            stock::KIND
         )
         .fetch_all(&mut *tx)
         .await

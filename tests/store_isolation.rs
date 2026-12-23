@@ -68,6 +68,18 @@ impl StockBooks for Books {
                 .map_err(refused)
         })
     }
+    fn recounted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::recount_stock_in_conn(conn, tenant, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
     fn counted<'a>(
         &'a self,
         conn: &'a mut PgConnection,

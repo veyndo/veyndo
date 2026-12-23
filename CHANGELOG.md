@@ -53,7 +53,10 @@ Breaking for API clients. These rules now hold, see
   or after 24 hours, and a cart or visitor holds a limited number.
 - New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a
   check: `GET` and `PUT /api/merchant/commerce/authority`, `POST /api/merchant/commerce/authority/take-over`.
-- Orders and counts also book their stock in the kernel. The product row stays the one that decides.
+- Orders and counts also book their stock in the kernel. The product row stays the one that decides. Only orders take goods
+  and give them back; the routes for reservations and EIS refuse the pool of a product.
+- An access right counts the uses of every unit bought. UCP and ACP updates keep the offers a cart holds.
+- A reservation outside the years 1970 to 9999 answers `400`.
 - Commerce routes answer `500` for an internal error and `409` for a conflict.
 - `veyndo-kernel` starts on an address other than the loopback only with `KERNEL_ACCESS_TOKEN`.
 

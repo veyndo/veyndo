@@ -20,7 +20,7 @@ import uuid
 from testing import published_sale
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
-from testing.published_sale import ACCESS, COMMERCE, HOLDS, LOAN, SLOT
+from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 SUFFIX = uuid.uuid4().hex[:10]
@@ -34,6 +34,7 @@ WITHDRAWN = 'This offer is no longer sold; take it out of the cart'
 UNCOVERED = 'Nothing covers this record yet: place the order or bind an agreement with this reference first'
 INCOMPLETE = 'Some records of this shop have no agreement yet; take them over first'
 FULL = 'Insufficient capacity for requested time window'
+ORDERS_ONLY = 'Goods are taken and given back by orders only; place or cancel an order instead'
 AH, OTHERS = {'x-tenant': SHOP}, {'x-tenant': OTHER}
 ADDRESS = {'name': 'Fixture Buyer', 'firstName': 'Fixture', 'lastName': 'Buyer', 'street': 'Fixture Street 1',
            'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
@@ -192,7 +193,7 @@ def lines(sold):
     # A price or a term in a spelling nobody reads is named, not ignored.
     for field in ('unit_minor', 'price_minor', 'tax_bps', 'unitMinor', 'access_terms'):
         differs(lambda said, field=field: field in said, offer(1, **{field: 1}), status=400)
-    assert buyer('/store-api/checkout/cart', {}, buyer.headers)['lineItems'] == []
+    assert buyer('/store-api/checkout/cart')['lineItems'] == []
 
     # The order checks the purchase as a whole: every part, in one quantity, in the time that was reserved.
     part = Buyer()
@@ -229,6 +230,44 @@ def access(sold):
     [started] = rights(waiting)
     assert started['state'] == 'active', started
     passed('an access right waits for the payment of its order; neither a request nor the merchant activates it before')
+
+
+def several_units():
+    """Whoever buys an offer three times gets three times its uses."""
+    card = published_sale.publish(call, AH, 'course-card', [published_sale.part(ACCESS, product('Course card')), published_sale.part(GOODS, product('Course book'))])
+    call(COMMERCE + 'offers/revise', {'offerId': card['id'], 'expectedVersion': 1, 'accessTerms': {access_line(card): {'days': 30, 'maxUses': 10}}}, AH)
+    buyer = Buyer()
+    order = buyer.put(*studio(card, buyer, None, version=2, quantity=3)).bought(SIMULATED)
+    right = json.loads(sql("SELECT jsonb_agg(jsonb_build_object('state',state,'uses',max_uses,'days',(valid_until-valid_from)/86400)) FROM order_entitlements WHERE tenant=:'shop' AND order_id=:'order';", order=order))
+    assert right == [{'state': 'active', 'uses': 30, 'days': 30}], right
+    passed('an access right counts the uses of every unit bought')
+
+
+def named_by_protocols(sold):
+    """An agent protocol names products and quantities only. What the cart holds as a part of an offer stays that part, with its time."""
+    def ucp(buyer, items):
+        return answer('/ucp/v1/checkout-sessions/' + buyer.cart['id'], {'buyer': {'email': 'buyer@example.test'},
+                      'line_items': [{'item': {'id': item['referencedId']}, 'quantity': item['quantity']} for item in items]}, buyer.headers, method='PUT')
+
+    def acp(buyer, items):
+        return answer('/store-api/acp/checkout_sessions/cs_' + buyer.headers['sw-context-token'],
+                      {'line_items': [{'id': item['referencedId'], 'quantity': item['quantity']} for item in items]},
+                      {**buyer.headers, 'Idempotency-Key': uuid.uuid4().hex})
+
+    for at, send in enumerate((ucp, acp)):
+        buyer = Buyer()
+        items = studio(sold, buyer, (7000 + at * 100, 7100 + at * 100))
+        held = items[0]['offer']['subject']['id'].removeprefix('alloc:')
+        buyer.put(*items)
+        status, value = send(buyer, items)
+        assert status == 200, value
+        kept = json.loads(sql("SELECT data->'items' FROM carts WHERE tenant=:'shop' AND token=:'token';", token=buyer.headers['sw-context-token']))
+        assert [(line.get('offer') or {}).get('offerId') for line in kept] == [sold['id']] * 2, kept
+        assert (allocation(held)['row'], allocation(held)['kernel']) == ('committed', 'held'), allocation(held)
+        buyer.cart = buyer('/store-api/checkout/cart')
+        order = buyer.bought(SIMULATED)
+        assert allocation(held)['order'] == order and agreement(order)['obligations'] == 2, (allocation(held), agreement(order))
+    passed('a cart that an agent protocol changes keeps its offer, its time and its version')
 
 
 def versions(sold):
@@ -372,6 +411,11 @@ def holds(sold):
     assert sorted(status for status, _ in results) == [200, 409, 409, 409] and places() == 300, results
     passed('a cart holds at most 20 windows and 100 places, a visitor 60 and 300 over all carts, also when several requests come at once')
 
+    # A time no calendar shows is refused in words, whichever end it is.
+    for window in ((0, 2**63 - 1), (-2**63, 1), (-1, 1), (0, 253_402_300_800)):
+        refused(400, 'A time must lie between the years 1970 and 9999, given in seconds', HOLDS + 'reserve',
+                {'resourceKey': 'hall', 'startsAt': window[0], 'endsAt': window[1], 'quantity': 1}, Buyer().headers)
+
     # The time of a hold ends on every process at once; the worker frees the rest. One an earlier release stored ends as well.
     window = (22_000, 23_000)
     slow, waiting = Buyer(), Buyer(1)
@@ -395,7 +439,11 @@ def holds(sold):
 
 
 def left_alone():
-    """A hold that is over on a resource nobody asks for again."""
+    """A hold that is over on a resource nobody asks for again, behind one the worker cannot free: its ID belongs to goods of an order."""
+    sku = product('Kept by its order')
+    order = Buyer().put(goods(sku)).bought()
+    sql("""INSERT INTO capacity_allocations(tenant,id,resource_key,starts_at,ends_at,quantity,state,expires_at)
+        VALUES(:'shop',:'held','a-broken-room',1000,2000,1,'committed',now()-interval '1 second');""", held=f'stock:{order}:{sku}')
     call(COMMERCE + 'capacity/pools', {'resourceKey': 'quiet-room', 'totalCapacity': 1, 'unit': 'slot'}, AH)
     held = Buyer().hold((1000, 2000), 'quiet-room')['id']
     sql("UPDATE capacity_allocations SET expires_at=now()-interval '1 second' WHERE tenant=:'shop' AND id=:'held';", held=held)
@@ -453,7 +501,7 @@ def stock_books():
     counted = call(path, headers=AH)
     for shown in ('id', 'channels'):
         counted.pop(shown, None)
-    counted['catalog']['salesChannelIds'] = []
+    counted['catalog']['salesChannelIds'] = ['default']
     texts = copy.deepcopy(counted)
     counted['commerce']['stock'] = 20
     call(path, counted, AH, method='PUT', at=1)
@@ -477,7 +525,70 @@ def stock_books():
     assert (after['complete'], after['taken'], after['refused']) == (True, 1, []) and stock(sku) == (17, 17, 2), (after, stock(sku))
     cancel(orders[1])
     assert stock(sku) == (19, 19, 1)
+
+    # It cancels an order of this release as well: the goods are back, but the kernel still holds them for the order.
+    left = Buyer().put(goods(sku, 3)).bought()
+    assert stock(sku) == (16, 16, 2)
+    sql("""BEGIN; UPDATE order_inventory_reservations SET released_at=now() WHERE tenant=:'shop' AND order_id=:'left';
+        UPDATE products SET stock=stock+3,revision=revision+1 WHERE tenant=:'shop' AND id=:'sku';
+        UPDATE orders SET data=jsonb_set(data,'{state}','"cancelled"') WHERE tenant=:'shop' AND id=:'left'; COMMIT;""", left=left, sku=sku)
+    settled([('stock', [left]), ('stockLevels', [sku])])
+    assert stock(sku) == (19, 19, 1), stock(sku)
+    # An allocation that is gone although its order still has the goods is taken again.
+    sql("UPDATE kernel_allocations SET state='released' WHERE tenant=:'shop' AND id=:'held';", held=f'stock:{orders[2]}:{sku}')
+    settled([('stock', [orders[2]]), ('stockLevels', [sku])])
+    assert stock(sku) == (19, 19, 1), stock(sku)
+    sql("UPDATE products SET stock=stock-1,revision=revision+1 WHERE tenant=:'shop' AND id=:'sku';", sku=sku)
+    settled([('stockLevels', [sku])])
+    cancel(orders[2])
+    assert stock(sku) == (20, 20, 0), stock(sku)
     passed('orders, cancellations and counts move the product and the kernel together; a difference is listed and settled')
+
+
+def settled(expected):
+    """The list names exactly this, the rule stays off until it is taken over, and afterwards nothing is left."""
+    path = COMMERCE + 'authority'
+    state = call(path, headers=AH)
+    assert [(one['kind'], one['examples']) for one in state['missing']] == expected and not state['complete'], state
+    refused(409, INCOMPLETE, path, {'strict': True}, AH, 'PUT')
+    after = call(path + '/take-over', {}, AH, at=1)
+    assert (after['complete'], after['taken'], after['refused']) == (True, 1, []), after
+    assert call(path, {'strict': True}, AH, method='PUT')['complete'] is True
+
+
+def only_orders_take_goods():
+    """The pool of a product follows its orders. Nobody reserves, frees or resizes it as if it were a room."""
+    sku = product('Not for rent', stock=10)
+    order = Buyer().put(goods(sku, 2)).bought()
+    pool, held = 'stock:' + sku, f'stock:{order}:{sku}'
+    call(COMMERCE + 'eis/setup', {
+        'principals': [{'id': 'buyer', 'partyRef': 'guest-buyer', 'displayKind': 'guest', 'active': True}],
+        'mandates': [{'id': 'm-guest', 'principalId': 'buyer', 'role': 'guest', 'allowedActions': ['reserve_allocation'], 'active': True}]}, AH)
+
+    def reserve(route, headers, at=0, **more):
+        return answer(route + 'eis/execute', {'verb': 'reserve_allocation', 'args': {'poolId': pool, 'quantity': 3, 'ttlSeconds': 600, **more}},
+                      {**headers, 'Idempotency-Key': uuid.uuid4().hex}, at=at)
+
+    guest = lambda **more: reserve('/store-api/commerce/', {'x-tenant': SHOP}, **more)
+    for status, value in (guest(), reserve(COMMERCE, AH, at=1)):
+        assert (status, value['errors'][0]['detail']) == (409, ORDERS_ONLY), (status, value)
+    for at in (0, 1):
+        refused(409, ORDERS_ONLY, COMMERCE + 'capacity/release', {'id': held}, AH, at=at)
+    for one in ({'id': pool, 'owner': 'merchant', 'kind': 'room'}, {'id': 'pool:other', 'owner': 'catalog', 'kind': 'product'}):
+        refused(409, ORDERS_ONLY, COMMERCE + 'eis/setup', {'pools': [{**one, 'resourceId': sku, 'capacity': 99, 'unit': 'unit'}]}, AH)
+    assert stock(sku) == (8, 8, 1), stock(sku)
+    offered = json.dumps(answer(COMMERCE + 'eis/execute', {'verb': 'inspect_action_space', 'args': {}}, {**AH, 'Idempotency-Key': uuid.uuid4().hex})[1])
+    assert 'pool:hall' in offered and pool not in offered, 'the pools somebody can reserve from'
+    passed('goods are taken and given back by orders only, whoever asks and whichever way')
+
+    # Visitors without an account share one limit, also when they ask two processes at the same moment.
+    many = at_once([lambda n=n: guest(at=n % 2, poolId='pool:hall', quantity=60, slotStartSecs=5000 + n, slotEndSecs=5001 + n) for n in range(12)])
+    assert sorted(status for status, _ in many) == [200] * 5 + [409] * 7, many
+    held = int(sql("SELECT sum(quantity) FROM kernel_allocations WHERE tenant=:'shop' AND holder_principal_id='buyer' AND state='held';"))
+    assert held == 300, held
+    status, value = guest(poolId='pool:hall', quantity=1, slotStartSecs=0, slotEndSecs=2**63 - 1)
+    assert status == 400, (status, value)
+    passed('visitors without an account hold at most 300 places together, also when several requests come at once')
 
 
 def rule():
@@ -605,13 +716,16 @@ def verify():
         CARRIERS[profile] = product('Sold as ' + profile, number=published_sale.number(profile))
     SOLD.update(published_sale.publish(call, AH, 'studio-day', [
         published_sale.part(SLOT, product('A day in the studio'), ROOM), published_sale.part(ACCESS, product('Course access'))]))
-    forgotten = left_alone()
     lines(SOLD)
     access(SOLD)
+    several_units()
+    named_by_protocols(SOLD)
+    forgotten = left_alone()
     quotes(versions(SOLD))
     holds(SOLD)
     last_ones(SOLD)
     stock_books()
+    only_orders_take_goods()
     rule()
     failures()
     kernel_server()

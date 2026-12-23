@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT capacity AS \"capacity!\", owner AS \"owner!\", kind AS \"kind!\"\n            FROM public.kernel_resource_pools\n            WHERE tenant = $1 AND id = $2\n            FOR UPDATE\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "capacity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "capacity"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "owner"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_resource_pools",
+            "name": "kind"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "661b6e804b785300346d51d221809c9872a976cbfe9a3b50709f52d42d3805d1"
+}

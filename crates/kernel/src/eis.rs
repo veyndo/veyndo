@@ -1983,7 +1983,7 @@ async fn eis_exec_binding_verb(
                 .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let window = match (parsed.slot_start_secs, parsed.slot_end_secs) {
-                (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
+                (Some(s), Some(e)) => Some(TimeWindow::bookable(s, e)?),
                 (None, None) => None,
                 _ => {
                     return Err(KernelError::validation(
@@ -1992,7 +1992,8 @@ async fn eis_exec_binding_verb(
                 }
             };
             let alloc = store
-                .reserve_allocation(
+                .reserve_allocation_within(
+                    buyer::hold_limit(scope),
                     &scope.tenant,
                     &parsed.pool_id,
                     &scope.principal_id,
