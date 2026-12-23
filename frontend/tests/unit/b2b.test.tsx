@@ -232,6 +232,28 @@ it("names every chosen product, whatever the search shows", async () => {
   expect(screen.queryByRole("button", { name: /Name p-0 / })).toBeNull();
   expect(asked).toHaveLength(2);
 });
+it("reads the names again each time the catalogue is opened", async () => {
+  let name = "Studio lamp";
+  const request = vi.fn(async (path: string) => ({
+    elements: path.includes("&ids=") ? [{ id: "lamp", name }] : [],
+  }));
+  const catalogue = (
+    <UnitCatalog
+      request={request}
+      ids={["lamp"]}
+      onChange={() => {}}
+      disabled={false}
+    />
+  );
+  const { unmount } = render(catalogue, { wrapper });
+  await screen.findByRole("button", { name: "Studio lamp ×" });
+  unmount();
+  name = "Desk lamp";
+  render(catalogue, { wrapper });
+  expect(
+    await screen.findByRole("button", { name: "Desk lamp ×" }),
+  ).toBeInTheDocument();
+});
 it("says that the names could not be read and reads them again on request", async () => {
   let refused = true;
   const request = vi.fn(async (path: string) => {

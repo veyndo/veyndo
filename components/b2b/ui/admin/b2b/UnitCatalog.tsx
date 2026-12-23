@@ -19,6 +19,8 @@ const label = (p: Row) => [p.name, p.productNumber].filter(Boolean).join(" · ")
 /** The names of these products by ID, read group by group; `null` stands for one the catalogue does not have. */
 function useNames(request: RequestFn, ids: string[]) {
   const [names, setNames] = useState<Record<string, string | null>>({});
+  // Studio keeps earlier answers; a name read before this screen opened may have changed since.
+  const [opened] = useState(() => Date.now());
   const group = ids.filter((id) => !(id in names)).slice(0, GROUP);
   const read = useRead<{ elements?: Row[] }>(
     request,
@@ -26,15 +28,16 @@ function useNames(request: RequestFn, ids: string[]) {
       ? `/api/merchant/products?limit=${GROUP}&ids=${encodeURIComponent(group.join(","))}`
       : null,
   );
+  const current = (read.updatedAt ?? 0) >= opened;
   useEffect(() => {
-    if (!read.data) return;
+    if (!read.data || !current) return;
     const found = (read.data.elements ?? []).map((p) => [p.id, label(p)]);
     setNames((prior) => ({
       ...prior,
       ...Object.fromEntries(group.map((id) => [id, null])),
       ...Object.fromEntries(found),
     }));
-  }, [read.data]);
+  }, [read.data, current]);
   return {
     names,
     failed: group.length > 0 && read.status === "error",
