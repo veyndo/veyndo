@@ -6834,10 +6834,10 @@ class CommerceEisRequestQuoteInputValuationInput:
     quantity: int = field(metadata={"json": "quantity"})
     selection_key: str = field(metadata={"json": "selectionKey"})
     tax_bps: int = field(metadata={"json": "taxBps"})
-    time_epoch_secs: int = field(metadata={"json": "timeEpochSecs"})
     unit_minor: int = field(metadata={"json": "unitMinor"})
     usage_units: int = field(metadata={"json": "usageUnits"})
     context: Optional[Any] = field(default=None, metadata={"json": "context"})
+    time_epoch_secs: Optional[int] = field(default=None, metadata={"json": "timeEpochSecs"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 

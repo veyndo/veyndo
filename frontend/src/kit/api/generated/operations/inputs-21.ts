@@ -23,7 +23,7 @@ export interface Inputs21 {
       quantity: number;
       selectionKey: string;
       taxBps: number;
-      timeEpochSecs: number;
+      timeEpochSecs?: number;
       unitMinor: number;
       usageUnits: number;
     } & Record<string, JsonValue>;

@@ -2789,6 +2789,7 @@ Verified metered consumption readout with free quota allowance and rated charge.
 | `consumed` (host data) | number | yes |  |
 | `included` (host data) | number | no |  |
 | `ratedCharge` (host data) | number | no |  |
+| `chargeWithheld` | boolean | no |  |
 | `currency` (host data) | string | no |  |
 
 - Accessibility: role `region`; Meter totals are read-only server projections.

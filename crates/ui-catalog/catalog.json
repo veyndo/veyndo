@@ -2450,6 +2450,7 @@
           "consumed": { "type": "number", "minimum": 0 },
           "included": { "type": "number", "minimum": 0 },
           "ratedCharge": { "type": "number" },
+          "chargeWithheld": { "type": "boolean" },
           "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
         },
         "required": ["title", "periodKey", "unit", "consumed"],
@@ -2479,6 +2480,7 @@
           "consumed",
           "included",
           "ratedCharge",
+          "chargeWithheld",
           "currency"
         ]
       },

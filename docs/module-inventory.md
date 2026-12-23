@@ -3089,6 +3089,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/merge-i18n.ts](../frontend/src/shared/i18n/merge-i18n.ts) | Review of merged edits for every kind of document: decisions between a person and a proposal, names of documents and of their parts. |
 | [frontend/src/shared/i18n/native-lifecycle-i18n.ts](../frontend/src/shared/i18n/native-lifecycle-i18n.ts) | Shared native lifecycle editor vocabulary; state labels remain merchant content. |
 | [frontend/src/shared/i18n/operations-i18n.ts](../frontend/src/shared/i18n/operations-i18n.ts) | Operational commerce labels in all supported languages. |
+| [frontend/src/shared/i18n/order-event-text.ts](../frontend/src/shared/i18n/order-event-text.ts) | What happened to an order, in the reader's language: written texts, issued documents and the states it reached. |
 | [frontend/src/shared/i18n/order-obligations-i18n.ts](../frontend/src/shared/i18n/order-obligations-i18n.ts) | What an order still owes, by the obligation types of its agreement. |
 | [frontend/src/shared/i18n/pattern-i18n.ts](../frontend/src/shared/i18n/pattern-i18n.ts) | Vocabulary of the pattern surface in English, German, French and Spanish: its frame, every pattern, their empty states and the states of records. |
 | [frontend/src/shared/i18n/payment-details-i18n.ts](../frontend/src/shared/i18n/payment-details-i18n.ts) | Read-only payment transaction and fee vocabulary for every Studio language. |

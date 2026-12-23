@@ -7218,8 +7218,8 @@
     },
     "crates/kernel/src/eis.rs": {
       "status": "unproved",
-      "sha256": "a2763671e75621547eedad1ba0c288c56b090e1cc3fb9388d24da7f482df2632",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "ab09e36aaad09c5e223bc2fbb6938bf798c183504752d0a9003c05cd6b001c30",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "crates/kernel/src/ledger.rs": {
       "status": "unproved",
@@ -7303,8 +7303,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "9e29150a2940cb1a6c1291a29e24f36b5ae85c6c13d04b9564a85ca81b7544c1",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "b82c0dec85891c7758f8c6a22249d1c7116191e9f4aea6629228330f7ff5297e",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "crates/kernel/src/terms.rs": {
       "status": "unproved",
@@ -7383,8 +7383,8 @@
     },
     "crates/kernel/tests/pg_agreement_terms.rs": {
       "status": "unproved",
-      "sha256": "d431f3c651ff2b75e8925b90d3759e8aa21782dfa3de9f1ee15cd0c0c39d0a74",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "c359c7a5d2876c6fa26e2e7c34126473ccfe0664643ea5afddcadfef80fdfd8b",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "crates/kernel/tests/pg_authority.rs": {
       "status": "unproved",
@@ -11028,8 +11028,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "6d87cccf9054562fa4e3dcd3acc755d454c84a54f5cd18f4cd7bd1cdbd89ae3c",
-      "review": "Reviewed with the merge of the second round: added decisions in kernel authority, buyer identity, records and actors are strings, enums and collections outside the extractable subset."
+      "sha256": "99e64ea32b29d5c878999c006022f3e98df6fe531fdfa00a6516c8a98defd866",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "src/modular_commerce/metering.rs": {
       "status": "unproved",
@@ -11553,8 +11553,8 @@
     },
     "src/ports/orders_kernel/capacity.rs": {
       "status": "unproved",
-      "sha256": "292a2c4b77cbec368238e927fc7c110cec134807fd80e3fd3d065e0d83a91ae9",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "871114c4c7ad81514e676071142b6a465832768e18e0b25ad24bf65b23b492a5",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
@@ -12454,8 +12454,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "629533b50844b8f795168140c7ab25fc6df8883540063fd04987344104212f09",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "5c0128751e197206c12349ce497cf9e0fd56ab4b8f7cd274445aed856a06a59e",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -12686,8 +12686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "0487fe0006319246e280e1d90c001a33103ccf60c563b69d72ca05e0bafcd26c",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "39a29fa21bfd672067b71b178e06bf17123bcc2d4a841c0fe0acaaf19ba06b3d",
+      "review": "Agent review of the offer sections and interface patterns: free places by the busiest moment, holds of the kernel in the pool list, quotes with the published price and its tax"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

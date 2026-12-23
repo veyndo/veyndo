@@ -1401,7 +1401,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "c1a4a2a5a82b9c07edff6b738f78e1b96d7d9a1aa7733df57f80859d1b306cc0",
+    "sourceHash": "97e3b07970e8958624a06c9c867eff9952e8d061b16f838e1329895a7a93c69c",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1742,7 +1742,7 @@
         }
       ]
     },
-    "contractHash": "e28c3ba11c8ee2d77a59cff078f4c1f7d25f5172d2236150cdc3a259761cea74",
+    "contractHash": "e996b0f3a3802f4f889a96678ce17c2c0fd9858e11f2970e9f86bdd27d9a02b4",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1853,7 +1853,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6103f2575ab5859c8e6bc2e91cd9519f25c9078d832b72604bed2bf3f71bd131"
+        "schemaHash": "432191e07aa6c0e5500de3edb6a502f625481a7895a6c34ecadb2381467b99c4"
       },
       "commerce.eis.reserve_allocation": {
         "hasOutput": true,
@@ -2002,7 +2002,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0d8a281287dfcf75da86ea09248bcaa796986ae8daf3e12357c7ef68464bd8fe",
+    "sourceHash": "c58baf7f79ede6b95de920b8c5cee746b6aa7722f4ef848feb7ad3bb2f8e34e8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3641,7 +3641,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "1a667376666f89f5384a080ef36dd2ec4ba75e2ebe93a3176b9a7918b6272024",
+    "sourceHash": "131b5f7f5b945a81fd12410a2e2750b77265d07bd4c1441e38ebb215224e2fb4",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"

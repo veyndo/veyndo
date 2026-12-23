@@ -396,6 +396,7 @@ export type UsageMeterDocumentProps = {
   consumed: number;
   included?: number;
   ratedCharge?: number;
+  chargeWithheld?: boolean;
   currency?: string;
 };
 

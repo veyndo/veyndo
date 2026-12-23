@@ -13277,8 +13277,12 @@ pub struct CommerceEisRequestQuoteInputValuationInput {
     pub selection_key: String,
     #[serde(rename = "taxBps")]
     pub tax_bps: i64,
-    #[serde(rename = "timeEpochSecs")]
-    pub time_epoch_secs: i64,
+    #[serde(
+        rename = "timeEpochSecs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub time_epoch_secs: Option<i64>,
     #[serde(rename = "unitMinor")]
     pub unit_minor: i64,
     #[serde(rename = "usageUnits")]

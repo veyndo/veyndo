@@ -3085,25 +3085,25 @@ curl -fsS -X POST "$VEYNDO_URL/mcp" \
   -H "x-tenant: $VEYNDO_SHOP" \
   -H "authorization: Bearer $VEYNDO_TOKEN" \
   -H 'content-type: application/json' \
-  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.eis.request_quote", "arguments": {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>", "timeEpochSecs": 1}}}}'
+  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "commerce.eis.request_quote", "arguments": {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>"}}}}'
 ```
 
 <p class="docs-example-label">TypeScript</p>
 
 ```typescript
-const result = await client.mcp.call("commerce.eis.request_quote", {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>", "timeEpochSecs": 1}});
+const result = await client.mcp.call("commerce.eis.request_quote", {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>"}});
 ```
 
 <p class="docs-example-label">Python</p>
 
 ```python
-result = client.mcp.call("commerce.eis.request_quote", {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>", "timeEpochSecs": 1}})
+result = client.mcp.call("commerce.eis.request_quote", {"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>"}})
 ```
 
 <p class="docs-example-label">Rust</p>
 
 ```rust
-let result = client.mcp().call_raw("commerce.eis.request_quote", json!({"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>", "timeEpochSecs": 1}})).await?;
+let result = client.mcp().call_raw("commerce.eis.request_quote", json!({"offerId": "<string>", "offerVersion": 1, "valuationInput": {"selectionKey": "<string>", "unitMinor": 1, "quantity": 1, "usageUnits": 1, "taxBps": 1, "currency": "<string>"}})).await?;
 ```
 
 </div>
