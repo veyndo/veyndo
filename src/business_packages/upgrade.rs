@@ -555,7 +555,7 @@ impl<'a> Meeting<'a> {
             let met = whole(&key, &sold.id, (own, there.value), side);
             let step = self.step(&key, state(side));
             step.hidden = hidden;
-            step.merge = Some(met).filter(|_| !hidden && !kept);
+            step.merge = (!hidden && !kept).then_some(met);
             step.reason = same_number.then_some(SAME_NUMBER);
             if side == Some(Side::Ai) {
                 if same_number {
@@ -604,7 +604,7 @@ impl<'a> Meeting<'a> {
             let hidden = !can_read(self.h, key);
             let step = self.step(key, state(side));
             step.hidden = hidden;
-            step.merge = Some(met).filter(|_| !hidden && !kept);
+            step.merge = (!hidden && !kept).then_some(met);
             step.reason = Some(SAME_NUMBER);
             if side == Some(Side::Ai) {
                 self.same_number(key);

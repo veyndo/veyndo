@@ -190,6 +190,9 @@ mod tests {
         // A value the earlier version did have comes back, also an empty one.
         let empty = json!({"id": "a", "title": "then", "place": null});
         assert_eq!(fitted(&empty, Some(&own), &fields), empty);
+        // A record nobody touched is the same before and after, although only one version knows the field.
+        let untouched = fitted(&before, None, &fields);
+        assert_eq!(fitted(&before, Some(&untouched), &fields), untouched);
     }
 
     #[test]
