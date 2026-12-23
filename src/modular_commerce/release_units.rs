@@ -20,7 +20,7 @@ use veyndo_host::plan::digest;
 use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
 use veyndo_kernel::eis::store_wasm_evaluator_in_conn;
 use veyndo_kernel::store::StoredEvaluator;
-use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId};
+use veyndo_kernel::traits::{PortRuntimeKind, VersionedPortId, canonical_sha256};
 
 /// Where a refusal states its reason and the model, offer or product it concerns, so that a client can explain it in the
 /// reader's language.
@@ -149,6 +149,32 @@ impl From<KernelOfferVersion> for OfferUnit {
             active: offer.active,
         }
     }
+}
+
+/// `offer` as it follows the one a shop has. Numbers only go forward, so an earlier price that comes back, or one from a
+/// sandbox that counted less, is a new version. The end of a sale is none.
+pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
+    let read = |value: &Value| -> Result<OfferUnit> {
+        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
+    };
+    let (mut next, live) = (read(offer)?, read(live)?);
+    if (&next.model_lock_id, &next.parameters) == (&live.model_lock_id, &live.parameters)
+        && !next.active
+    {
+        return Ok(json!(OfferUnit {
+            active: false,
+            ..live
+        }));
+    }
+    next.version = live.version + 1;
+    let content = (
+        &next.id,
+        &next.model_lock_id,
+        next.version,
+        &next.parameters,
+    );
+    next.digest = canonical_sha256(&content).map_err(bad)?;
+    Ok(json!(next))
 }
 
 /// The code of a price rule the shop registered itself. The text of one version never changes; `active` says whether it

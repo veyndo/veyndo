@@ -100,7 +100,7 @@ struct Rule {
 }
 
 /// Whether merged parts still form one working definition; everything else is checked by the save.
-fn valid(kind: DocumentKind, data: &Value) -> bool {
+pub fn valid(kind: DocumentKind, data: &Value) -> bool {
     // A stored definition names the values of its shop; a stand-in takes their place for the check.
     let of = |data: &Value| inputs::filled(data, &Inputs::new());
     match kind {

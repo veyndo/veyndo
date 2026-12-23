@@ -213,8 +213,8 @@ const STOCK_LOCK_WAIT: &str = "3s";
 
 /// Locks the priced products and parents in id order, proves that none changed its content since
 /// it was priced, that each is still active and visible, and that the locked stock covers every
-/// line; then allocates and takes the stock. Called last, so the row locks cover only the stock
-/// statements and the commit.
+/// line; then allocates and takes the stock. An order without stocked lines locks nothing and only
+/// proves the first. Called last, so the row locks cover only the stock statements and the commit.
 async fn take_stock(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
@@ -222,11 +222,16 @@ async fn take_stock(
     priced: &Priced<'_>,
     order: &str,
 ) -> Result<()> {
-    if priced.items.iter().all(|i| !i.requires_stock_reservation()) {
-        return Ok(());
-    }
     let clocks = &priced.clocks;
     let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
+    let changed = || conflict("Product changed during checkout; review again");
+    if priced.items.iter().all(|i| !i.requires_stock_reservation()) {
+        // Prices are read before the settings are locked. A release that committed between the two is seen now, and a
+        // later one waits for this order.
+        let now = product_locks::clocks(tx, &c.tenant, &ids).await?;
+        let same = now.len() == clocks.len() && now.iter().all(|read| clocks.contains(read));
+        return if same { Ok(()) } else { Err(changed()) };
+    }
     purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;
     let locked = product_locks::lock_stock(tx, &c.tenant, &ids, channel(h))
         .await?
@@ -242,7 +247,7 @@ async fn take_stock(
         .zip(clocks)
         .any(|(r, (id, clock))| r.id != *id || r.content_revision != *clock)
     {
-        return Err(conflict("Product changed during checkout; review again"));
+        return Err(changed());
     }
     if locked.iter().any(|r| r.hidden) {
         return Err(Error(

@@ -1117,7 +1117,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "fd1d3fbc77d8ca3ccc2ced707d2bfdc0491b494e3c54e69d41ff8e41b67efeae",
+    "sourceHash": "7320b7340a76c41f8e17a3ab3f2ab40fa6b87817960ebfb045a0a2cd38960d6d",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1346,7 +1346,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "f420d1ab83892eb6db658d718e4ce44d5a38696cbad5b57fee6a12ea7cae631d",
+    "sourceHash": "87f6b7c75bd268cc6ed9d2ef2e43bcbd54d3e031ee532c2673d1e81017f3efed",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "47b4b31301a75953d8f6a8fc377cc736507fd56a9545d2813aefe07f8bb20809",
+    "sourceHash": "8f882caefc65a0ffb32c94a842fed33d573954154f891937fbf03c4399a2297a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "63c6b055ec419ee4beff1d12b2daa1361fe27db2d8f50a102262818001b559f6",
+    "sourceHash": "c7a7e3f24ae5e2f78714e788f67fefa9f643e3e7c967fdb4c132e96f03ceade5",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3452,7 +3452,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "2c5415ca9e75f926feca68853923979cb3803c45c0a45cdba9f5f7285ca1d73d",
+    "sourceHash": "8eba0e880118c766fd4ddf77109d12489ae7c024b8709f84c960d5558fbb9791",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -5462,7 +5462,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6094c561b62f8c0e87b88a359f0a43b75ef0ba7b0e2e5dfde53fb2d173432203",
+    "sourceHash": "61fc1e10062a78d129c4d816d297450efa35039fd745bbe5625aae50ef328cb4",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

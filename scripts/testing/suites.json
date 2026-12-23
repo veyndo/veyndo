@@ -36,6 +36,7 @@
     "extensions",
     "staging",
     "business_release",
+    "release_merge",
     "marketing_accounts",
     "merchant_operations",
     "shipment_workflows",

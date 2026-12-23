@@ -13,6 +13,7 @@ use veyndo_orders::store::company::lock as lock_company;
 mod clone;
 mod final_config;
 mod manifest;
+mod meet;
 mod origins;
 pub mod package;
 mod products;
@@ -20,6 +21,7 @@ mod release;
 mod snapshot;
 pub use clone::{create, create_preview};
 pub use manifest::{contents, record};
+pub use meet::{How, Outcome, Place, Sides, place};
 pub use origins::{KEY as ORIGIN, named as origin_units};
 pub use release::{LIMIT, REQUEST, release};
 pub use snapshot::{Tx, product_content, snapshot};
@@ -103,9 +105,26 @@ pub async fn diff(
         .consequences(&mut tx, &t, &changed, &current, &actual)
         .await?;
     let mut changes = vec![];
+    let shown = (&current, &actual);
+    let numbers = release::numbers(&actual);
     for key in &changed {
         let value = &current[key];
-        let mut change = json!({"key":key,"before":access::before(&h,key,&base.stage,&current),"after":value,"digest":hash(&host.canonical(value)),"conflict":actual.get(key)!=base.live.get(key)});
+        let there = actual.get(key);
+        let mut change = json!({"key":key,"before":access::before(&h,key,&base.stage,&current),"after":value,"digest":hash(&host.canonical(value)),"live":release::live_digest(host,there),"conflict":there!=base.live.get(key)});
+        // What a release makes of it where that is not simply what the sandbox has.
+        if access::sees_both(&h, key, &current, &actual)? {
+            let met = release::onto_live(host, &t, key, shown, &base, None);
+            if let Some(met) = met.met {
+                merge(&mut change, json!({"merge":met}))?;
+            }
+        }
+        if key.starts_with("product:")
+            && let Some(number) = release::product_number(value)
+            && let Some(other) = numbers.get(number).filter(|other| *other != key)
+            && current.get(*other).is_none()
+        {
+            merge(&mut change, json!({"taken":{"number":number,"by":other}}))?;
+        }
         if let Some(found) = consequences.remove(key) {
             merge(&mut change, found)?;
         }

@@ -105,6 +105,24 @@ pub async fn lock_stock(
     }
 }
 
+/// The content clock of each product as it is committed now.
+pub async fn clocks(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<Vec<(String, i64)>> {
+    Ok(sqlx::query!(
+        "SELECT id,content_revision FROM products WHERE tenant=$1 AND id=ANY($2)",
+        tenant,
+        ids
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.content_revision))
+    .collect())
+}
+
 /// Any of the products is hidden in the channel.
 pub async fn hidden(
     tx: &mut PgConnection,

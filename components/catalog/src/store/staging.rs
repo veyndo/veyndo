@@ -78,6 +78,26 @@ pub async fn update_product_content(
     Ok(sqlx::query!("UPDATE products SET (name,category,description,price_decimal,tax_rate_decimal,list_price_decimal,regulation_price_decimal,reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,active,product_number)=(SELECT x.name,x.category,x.description,coalesce($1->>'price_decimal',$1->>'price')::numeric,coalesce($1->>'tax_rate_decimal',$1->>'tax_rate')::numeric,coalesce($1->>'list_price_decimal',$1->>'list_price')::numeric,coalesce($1->>'regulation_price_decimal',$1->>'regulation_price')::numeric,x.reference_price,x.advanced_prices,x.min_purchase,x.purchase_steps,x.max_purchase,x.parent_id,x.options,x.media,x.properties,x.delivery_days,x.extra,x.active,x.product_number FROM jsonb_populate_record(NULL::products,$1) x),revision=revision+1 WHERE tenant=$2 AND id=$3", value, t, id).execute(&mut *c).await?.rows_affected())
 }
 
+/// Takes the product number from those of `ids` whose present one another product of `numbered` is about to get.
+pub async fn free_numbers(
+    c: &mut sqlx::PgConnection,
+    t: &str,
+    ids: &[String],
+    numbered: &[(String, String)],
+) -> Result<()> {
+    let (takers, numbers): (Vec<String>, Vec<String>) = numbered.iter().cloned().unzip();
+    sqlx::query!(
+        "UPDATE products p SET product_number=NULL FROM unnest($3::text[],$4::text[]) AS taken(id,number) WHERE p.tenant=$1 AND p.id=ANY($2) AND p.product_number=taken.number AND p.id<>taken.id",
+        t,
+        ids,
+        &takers,
+        &numbers
+    )
+    .execute(&mut *c)
+    .await?;
+    Ok(())
+}
+
 /// Removes a product's channel visibility rows.
 pub async fn clear_channel_visibility(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!(

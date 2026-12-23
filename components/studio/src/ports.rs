@@ -171,6 +171,10 @@ pub trait ReleaseHost: Send + Sync {
     fn core(&self) -> &veyndo_core::State;
     /// The cross-component checks of a settings write.
     fn settings_guards(&self) -> &dyn veyndo_shop::ports::SettingsGuards;
+    /// The rules bundled apps add to their records, and which kind of document a record is.
+    fn record_rules(&self) -> &dyn veyndo_app_platform::ports::RecordRules;
+    /// The unit of an offer under the number that follows the one the shop has, because published numbers only go forward.
+    fn next_offer(&self, offer: &Value, live: &Value) -> veyndo_core::Result<Value>;
     /// Installs an app package inside the caller's transaction.
     fn install_app<'a, 'c: 'a>(
         &'a self,

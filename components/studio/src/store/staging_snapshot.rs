@@ -102,3 +102,13 @@ pub async fn upsert_translation(
 pub async fn product_exists(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<bool> {
     veyndo_catalog::store::staging::product_exists(tx, t, id).await
 }
+
+/// Takes the product number from those of `ids` whose present one another product of `numbered` is about to get.
+pub async fn free_numbers(
+    tx: &mut Tx<'_>,
+    t: &str,
+    ids: &[String],
+    numbered: &[(String, String)],
+) -> Result<()> {
+    veyndo_catalog::store::staging::free_numbers(tx, t, ids, numbered).await
+}

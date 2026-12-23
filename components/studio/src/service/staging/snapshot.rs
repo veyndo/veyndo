@@ -238,7 +238,7 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
 }
 
 /// Local asset IDs clone unchanged; their delivery tenant changes from private staging to live.
-fn live_asset_urls(value: &mut Value, tenant: &str) {
+pub(super) fn live_asset_urls(value: &mut Value, tenant: &str) {
     match value {
         Value::String(s) if s.starts_with("/store-api/assets/") => {
             if let Ok(mut url) = reqwest::Url::parse(&format!("https://local{s}")) {

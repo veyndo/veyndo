@@ -154,6 +154,12 @@ impl ReleaseHost for Releases<'_> {
     fn settings_guards(&self) -> &dyn veyndo_shop::ports::SettingsGuards {
         &commerce::Guards
     }
+    fn record_rules(&self) -> &dyn veyndo_app_platform::ports::RecordRules {
+        &apps::data::BUNDLED
+    }
+    fn next_offer(&self, offer: &Value, live: &Value) -> Result<Value> {
+        release_units::next_offer(offer, live)
+    }
     fn install_app<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

@@ -1,6 +1,7 @@
 //! Selected units publish in one transaction with staged digests and live baseline conflict checks. What a signed package brings into a sandbox goes through the same writers.
+use super::meet::{How, Outcome, Place, Sides, place};
 use super::origins;
-use super::snapshot::{Tx, snapshot};
+use super::snapshot::{Tx, live_asset_urls, snapshot};
 use super::{Baseline, live, owned};
 use super::{final_config, manifest, products};
 use crate::domain::staging_access as access;
@@ -12,7 +13,7 @@ use crate::store::{staging_clone as clone, staging_release as db};
 use crate::types::events::ReleasePublished;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
@@ -21,6 +22,8 @@ use veyndo_app_platform::domain::service_endpoint;
 use veyndo_app_platform::service::release_reviews;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
 use veyndo_core::document::{lenient, merge, view};
+use veyndo_core::document_merge::Decided;
+use veyndo_core::document_release::child;
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{Error, RequestContext, Result, bad, conflict, hash, process_config, uid};
@@ -41,7 +44,12 @@ pub const REQUEST: usize = LIMIT * 320;
 #[serde(deny_unknown_fields)]
 struct Selection {
     key: String,
+    /// The content of the sandbox the person reviewed.
     digest: String,
+    /// The content of the live shop they saw beside it. Without it the live shop has to be as the sandbox knew it.
+    live: Option<String>,
+    /// The side they chose at each place both shops changed.
+    decisions: Option<Decided>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -136,11 +144,10 @@ pub(super) async fn lock_units<H: ReleaseHost>(
     }
     Ok(())
 }
-/// A selection must still be the reviewed staged value on an unchanged live baseline.
+/// A selection must still be what the person reviewed, in the sandbox and in the live shop.
 fn admit_selections<H: ReleaseHost>(
     host: &H,
     selections: &[Selection],
-    keys: &[String],
     current: &Value,
     actual: &Value,
     input: &Baseline,
@@ -152,15 +159,30 @@ fn admit_selections<H: ReleaseHost>(
         {
             return Err(conflict("Staged change changed or was already published"));
         }
-        if actual.get(&s.key) != input.live.get(&s.key) {
-            return Err(conflict("Live content changed; resolve before release"));
+        let there = actual.get(&s.key);
+        let seen = match &s.live {
+            Some(seen) => *seen == live_digest(host, there),
+            None => there == input.live.get(&s.key),
+        };
+        if !seen {
+            return Err(Error::conflict_at(
+                &child("/release/live", &s.key),
+                "Live content changed; resolve before release".into(),
+            ));
         }
     }
-    // Validate against the current live operational type before it can be overwritten.
-    // The complete aggregate (including jointly selected categories/settings) is checked below.
+    Ok(())
+}
+/// Which content the live shop has for a unit; one it does not have reads as nothing.
+pub(super) fn live_digest<H: ReleaseHost>(host: &H, there: Option<&Value>) -> String {
+    hash(&host.canonical(there.unwrap_or(&Value::Null)))
+}
+/// Validate against the current live operational type before it can be overwritten.
+/// The complete aggregate (including jointly selected categories/settings) is checked after the units are written.
+fn admit_channels(keys: &[String], values: &Value, actual: &Value) -> Result<()> {
     for key in keys.iter().filter(|k| k.starts_with("channel:")) {
         let old = actual.get(key).and_then(|v| view::<ChannelUnit>(v).kind);
-        let new = current.get(key).and_then(|v| view::<ChannelUnit>(v).kind);
+        let new = values.get(key).and_then(|v| view::<ChannelUnit>(v).kind);
         let (old, new) = (old.as_deref(), new.as_deref());
         if old.is_some_and(|old| {
             (old == "pos") != (new == Some("pos"))
@@ -168,6 +190,124 @@ fn admit_selections<H: ReleaseHost>(
         }) {
             return Err(conflict(
                 "Operational channel type cannot be changed; create a new channel",
+            ));
+        }
+    }
+    Ok(())
+}
+/// What a sandbox wants of one unit, merged into what stands in the live shop. Both sides started from what the sandbox
+/// last released or was copied from. A price the live shop left as the sandbox knew it is the releaser's own reviewed
+/// change; on a unit somebody changed there meanwhile it waits.
+pub(super) fn onto_live<H: ReleaseHost>(
+    host: &H,
+    t: &str,
+    key: &str,
+    (current, actual): (&Value, &Value),
+    base: &Baseline,
+    decided: Option<&Decided>,
+) -> Place {
+    let own = actual.get(key);
+    let there = |value: &Value| {
+        let mut value = value.clone();
+        live_asset_urls(&mut value, t);
+        value
+    };
+    let known = base.live.get(key);
+    let started = base.stage.get(key).map(there);
+    // A unit the live shop made by itself after the release of another one is known only from there.
+    let started = started.or_else(|| known.filter(|known| Some(*known) == own).cloned());
+    let wanted = current.get(key).map(there);
+    let sides = Sides {
+        base: started.as_ref(),
+        new: wanted.as_ref(),
+        own,
+    };
+    let how = How {
+        decided,
+        terms_wait: own != known,
+        packages: Some(current),
+    };
+    place(host, key, sides, how)
+}
+/// The values a release writes and the units it has to write for them: what the live shop holds already is left alone.
+fn merged<H: ReleaseHost>(
+    host: &H,
+    h: &RequestContext,
+    t: &str,
+    selections: &[Selection],
+    (current, actual): (&Value, &Value),
+    base: &Baseline,
+) -> Result<(Value, Vec<String>)> {
+    let (mut values, mut written, mut open) = (Vec::new(), Vec::new(), Vec::new());
+    for s in selections {
+        let key = &s.key;
+        let own = actual.get(key);
+        let met = onto_live(host, t, key, (current, actual), base, s.decisions.as_ref());
+        if met.outcome == Outcome::Waits {
+            if !access::sees_both(h, key, current, actual)? {
+                return Err(conflict("Live content changed; resolve before release"));
+            }
+            open.extend(met.met);
+            continue;
+        }
+        let Some(mut value) = met.result else {
+            continue;
+        };
+        let stays = matches!(met.outcome, Outcome::Same | Outcome::Kept);
+        if manifest::kind(key) == "offer"
+            && !stays
+            && let Some(own) = own
+            && number(own) >= number(&value)
+        {
+            value = host.next_offer(&value, own)?;
+        }
+        if !stays {
+            written.push(key.clone());
+        }
+        values.push((key.clone(), value));
+    }
+    if !open.is_empty() {
+        return Err(Error::merge(open));
+    }
+    written.sort();
+    let mut all = current.clone();
+    if let Some(all) = all.as_object_mut() {
+        all.extend(values);
+    }
+    Ok((all, written))
+}
+/// The number of an offer.
+fn number(offer: &Value) -> Option<i64> {
+    offer.get("version")?.as_i64()
+}
+/// The products of a shop by their number, which only one of them may have.
+pub(super) fn numbers(shop: &Value) -> BTreeMap<&str, &str> {
+    let units = shop.as_object().into_iter().flatten();
+    units
+        .filter(|(key, _)| key.starts_with("product:"))
+        .filter_map(|(key, product)| Some((product_number(product)?, key.as_str())))
+        .collect()
+}
+pub(super) fn product_number(product: &Value) -> Option<&str> {
+    product.get("product_number")?.as_str()
+}
+/// Refuses a product that would come live with the number of another one, and names both.
+fn admit_numbers(keys: &[String], values: &Value, actual: &Value) -> Result<()> {
+    let mut held = numbers(actual);
+    held.retain(|_, key| {
+        keys.binary_search_by(|written| written.as_str().cmp(key))
+            .is_err()
+    });
+    for key in keys.iter().filter(|key| key.starts_with("product:")) {
+        let Some(number) = product_number(&values[key]) else {
+            continue;
+        };
+        if let Some(other) = held.insert(number, key) {
+            return Err(Error::conflict_at(
+                &child("/release/number", key),
+                format!(
+                    "{key} has the product number {number}, which {other} of the live shop has already"
+                ),
             ));
         }
     }
@@ -463,16 +603,20 @@ pub async fn release<H: ReleaseHost>(
     let mut base: Baseline = view(&db::baseline(&mut tx, &id, &t).await?);
     let current = snapshot(host, &mut tx, &id).await?;
     let actual = snapshot(host, &mut tx, &t).await?;
+    admit_selections(host, &req.selections, &current, &actual, &base)?;
+    let shown = (&current, &actual);
+    let (values, written) = merged(host, &h, &t, &req.selections, shown, &base)?;
     for key in keys.iter().filter(|k| k.starts_with("flow:")) {
-        host.authorize_flow(&h, &current[key])?;
+        host.authorize_flow(&h, &values[key])?;
     }
-    admit_selections(host, &req.selections, &keys, &current, &actual, &base)?;
-    origins::complete(&keys, &current, &actual)?;
+    admit_channels(&written, &values, &actual)?;
+    admit_numbers(&written, &values, &actual)?;
+    origins::complete(&keys, &values, &actual)?;
     if !host.module_installed(&t, "pos")
-        && keys
+        && written
             .iter()
             .filter(|k| k.starts_with("channel:"))
-            .filter_map(|k| current.get(k))
+            .filter_map(|k| values.get(k))
             .any(|v| view::<ChannelUnit>(v).kind.as_deref() == Some("pos"))
     {
         return Err(bad("POS is not installed in the target project"));
@@ -489,17 +633,16 @@ pub async fn release<H: ReleaseHost>(
         &mut tx,
         &h,
         shops,
-        &keys,
-        (&current, &actual),
+        &written,
+        (&values, &actual),
         &mut base,
     )
     .await?;
     // The manifest and the baseline state what the live shop holds now, not what was sent to it.
     let published = snapshot(host, &mut tx, &t).await?;
     for key in &keys {
-        let value = &current[key];
-        let live = published.get(key).unwrap_or(value).clone();
-        base.record(key, Some(value.clone()), Some(live))?;
+        // A unit a person kept away from the live shop stays missing there.
+        base.record(key, Some(current[key].clone()), published.get(key).cloned())?;
     }
     let release = uid();
     let selected = json!(keys);

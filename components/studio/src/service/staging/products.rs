@@ -1,6 +1,7 @@
 //! Selected products publish before their image assets and in native parent-before-variant order, without copying stock.
+use super::release::product_number;
 use super::snapshot::{Tx, product_content};
-use crate::store::staging_snapshot::product_exists;
+use crate::store::staging_snapshot::{free_numbers, product_exists};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -19,6 +20,14 @@ pub async fn publish(tx: &mut Tx<'_>, live: &str, current: &Value, keys: &[Strin
         .iter()
         .filter_map(|key| key.strip_prefix("product:"))
         .collect();
+    // Two products of one release may swap their numbers, so a number another one takes is free before either is written.
+    let ids: Vec<String> = waiting.iter().map(|id| (*id).to_owned()).collect();
+    let number = |id: &String| product_number(&current[format!("product:{id}")]);
+    let numbered: Vec<(String, String)> = ids
+        .iter()
+        .filter_map(|id| Some((id.clone(), number(id)?.to_owned())))
+        .collect();
+    free_numbers(tx, live, &ids, &numbered).await?;
     while !waiting.is_empty() {
         let mut later = BTreeSet::new();
         for id in &waiting {
