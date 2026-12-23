@@ -33,6 +33,8 @@ pub struct ReleaseRecord {
     pub selections: Option<Value>,
     pub created_at: String,
     pub actor: String,
+    /// The person behind the actor by name; the actor itself where it is no person.
+    pub person: String,
     /// Whether a manifest states what the shop consisted of after it.
     pub recorded: bool,
 }
@@ -41,7 +43,7 @@ pub struct ReleaseRecord {
 pub async fn releases(a: &State, t: &str) -> Result<Vec<ReleaseRecord>> {
     Ok(sqlx::query_as!(
         ReleaseRecord,
-        r#"SELECT id AS "id!",environment AS "environment?",selections AS "selections?",created_at::text AS "created_at!",actor AS "actor!",recorded AS "recorded!" FROM (
+        r#"SELECT id AS "id!",environment AS "environment?",selections AS "selections?",created_at::text AS "created_at!",actor AS "actor!",coalesce((SELECT name FROM merchant_users WHERE id=actor),actor) AS "person!",recorded AS "recorded!" FROM (
              SELECT m.id,r.environment,r.selections,m.created_at,m.actor,true AS recorded
              FROM release_manifests m LEFT JOIN shop_releases r ON r.live_tenant=m.tenant AND r.id=m.id
              WHERE m.tenant=$1 AND m.origin='release'

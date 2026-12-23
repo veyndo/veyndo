@@ -104,7 +104,7 @@ pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
         // The release that takes one back is younger, so it is among the recent ones too.
         let next = take_back::next_link(id);
         let by = releases.iter().find(|release| release.id == next)?;
-        Some(json!({"id": by.id, "at": by.created_at, "by": by.actor}))
+        Some(json!({"id": by.id, "at": by.created_at, "by": by.person}))
     };
     Ok(releases
         .iter()

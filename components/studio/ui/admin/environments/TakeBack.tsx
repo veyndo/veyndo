@@ -12,6 +12,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { responseError } from "../../../../../frontend/src/shared/i18n/errors-i18n";
 import {
   decisions,
+  given,
   type Accepted,
 } from "../../../../../frontend/src/shared/merge/merge";
 import { useReleaseText } from "./release-units-i18n";
@@ -318,7 +319,9 @@ export default function TakeBack({
                         </Stack>
                         {unit.hidden && <p>{t("hidden")}</p>}
                         {unit.reason && <p>{t(REASONS[unit.reason])}</p>}
-                        {deleted && <p>{t("deleted")}</p>}
+                        {unit.merge && unit.merge.conflicts.length > 0 && (
+                          <p>{t(deleted ? "deleted" : "changedSince")}</p>
+                        )}
                         {unit.merge && unit.merge.conflicts.length > 0 && (
                           <UnitPlaces
                             met={unit.merge}
@@ -327,17 +330,9 @@ export default function TakeBack({
                             shop={looked}
                             disabled={busy}
                             onChoose={(pointers, before) =>
-                              setAccepted((all) => {
-                                const others = (all[unit.key] ?? []).filter(
-                                  (one) => !pointers.includes(one),
-                                );
-                                return {
-                                  ...all,
-                                  [unit.key]: before
-                                    ? [...others, ...pointers]
-                                    : others,
-                                };
-                              })
+                              setAccepted((all) =>
+                                given(all, unit.key, pointers, before),
+                              )
                             }
                           />
                         )}

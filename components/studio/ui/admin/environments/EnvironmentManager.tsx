@@ -23,6 +23,7 @@ import ReleaseHistory, { type PastRelease } from "./ReleaseHistory";
 import type { Change } from "./release-units";
 import {
   decisions,
+  given,
   type Accepted,
 } from "../../../../../frontend/src/shared/merge/merge";
 import { useReleaseText } from "./release-units-i18n";
@@ -92,11 +93,6 @@ export default function EnvironmentManager({
     setSelected([]);
     setAccepted({});
   }, [diff.data]);
-  const choose = (key: string, pointers: string[], sandbox: boolean) =>
-    setAccepted((all) => {
-      const others = (all[key] ?? []).filter((one) => !pointers.includes(one));
-      return { ...all, [key]: sandbox ? [...others, ...pointers] : others };
-    });
   const error =
     actionError ||
     (releases.error as Error | undefined)?.message ||
@@ -255,7 +251,9 @@ export default function EnvironmentManager({
                       missing={missing.map(nameOf)}
                       accept={accepted[c.key] ?? []}
                       onChoose={(pointers, sandbox) =>
-                        choose(c.key, pointers, sandbox)
+                        setAccepted((all) =>
+                          given(all, c.key, pointers, sandbox),
+                        )
                       }
                       disabled={busy || !manage}
                       onSelect={(on) =>
@@ -332,7 +330,11 @@ export default function EnvironmentManager({
         releases={history}
         request={request}
         manage={manage}
-        onTakenBack={load}
+        onTakenBack={async () => {
+          // The version of a business that came with the release is the one from before again.
+          invalidate("/api/business-packages");
+          await load();
+        }}
       />
     </div>
   );

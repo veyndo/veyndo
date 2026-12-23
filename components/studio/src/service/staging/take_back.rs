@@ -540,8 +540,13 @@ async fn move_baseline<H: ReleaseHost>(
 /// Who took a release back, and when.
 pub(super) async fn taken(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Option<Value>> {
     let next = next_link(id);
-    let stored = records::manifest(tx, t, &next).await?;
-    Ok(stored.map(|by| json!({"id": by.id, "at": by.created_at, "by": by.actor})))
+    let Some(by) = records::manifest(tx, t, &next).await? else {
+        return Ok(None);
+    };
+    let person = records::person(tx, &by.actor).await?;
+    Ok(Some(
+        json!({"id": by.id, "at": by.created_at, "by": person}),
+    ))
 }
 
 fn missing() -> Error {

@@ -46,6 +46,16 @@ export type Decisions = Record<
 >;
 /** The places given to the proposal, by document key. */
 export type Accepted = Record<string, string[]>;
+/** The same choices with these places of one document given to the proposal, or left with the person's value. */
+export const given = (
+  accepted: Accepted,
+  key: string,
+  pointers: string[],
+  other: boolean,
+): Accepted => {
+  const others = (accepted[key] ?? []).filter((one) => !pointers.includes(one));
+  return { ...accepted, [key]: other ? [...others, ...pointers] : others };
+};
 /** The documents of a refusal that waits for a person, or undefined for every other failure. */
 export function openDocuments(error: unknown): Met[] | undefined {
   const documents = (error as { documents?: Met[] } | null)?.documents;

@@ -136,7 +136,8 @@ def verify_every_kind():
 
     listed = history(shop)
     assert listed[release]['takenBack']['id'] == taken['id'] and listed[taken['id']]['takesBack'] == release and listed[taken['id']]['recorded'], listed
-    assert look(shop, release)['state'] == 'taken' and look(shop, release)['takenBack']['by'] == listed[taken['id']]['actor']
+    assert look(shop, release)['state'] == 'taken' and look(shop, release)['takenBack'] == listed[release]['takenBack']
+    assert listed[release]['takenBack']['by'] == 'Record Owner', listed[release]
     refused = take(shop, release, 409, seen='0' * 64)
     assert pointer(refused) == f"/release/taken/{taken['id']}", refused
     contents = req(f"/api/releases/{taken['id']}", headers=shop.owner)

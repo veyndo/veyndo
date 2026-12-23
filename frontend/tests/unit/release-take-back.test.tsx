@@ -224,7 +224,9 @@ describe("taking a release back", () => {
     expect(back.getByText("Price").closest("div")).toHaveTextContent(
       "€12.00 €10.00",
     );
-    expect(back.getByText("3 open carts get the earlier price")).toBeVisible();
+    expect(
+      back.getByText("Open carts that get the earlier price: 3"),
+    ).toBeVisible();
     expect(
       region.getByRole("region", { name: /^Is switched off/ }),
     ).toHaveTextContent("New rule");
@@ -264,7 +266,7 @@ describe("taking a release back", () => {
     // Values of an app are deleted only when somebody says so.
     expect(check).toBeDisabled();
     expect(
-      region.getByText(/^2 records have a value in notes › colour/),
+      region.getByText(/^Records with a value in notes › colour,.*: 2\./),
     ).toBeVisible();
     fireEvent.click(
       region.getByRole("radio", { name: "Go back and delete the values" }),
