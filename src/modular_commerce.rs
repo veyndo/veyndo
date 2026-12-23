@@ -4090,6 +4090,11 @@ struct TaskPlanReq {
     channel: String,
 }
 
+/// What the caller of a tool states, as the operation takes it.
+fn arguments<T: serde::de::DeserializeOwned>(stated: &Value) -> Result<T> {
+    serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string()))
+}
+
 /// Dispatch native MCP/SDK invocations to the same PostgreSQL stores as HTTP routes.
 pub(crate) async fn invoke_capability(
     a: &App,
@@ -4099,144 +4104,34 @@ pub(crate) async fn invoke_capability(
 ) -> Result<Value> {
     let t = merchant(a, h)?;
     match name {
-        "commerce.models.compile" => {
-            exec_compile_models(
-                a,
-                h,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.agreements.bind" => {
-            exec_bind_agreement(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.agreements.settle" => {
-            exec_settle_agreement(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.parts.end" => {
-            endings::exec_end_part(
-                a,
-                h,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.capacity.pool.save" => {
-            exec_upsert_pool(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.models.compile" => exec_compile_models(a, h, &t, arguments(v)?).await,
+        "commerce.agreements.bind" => exec_bind_agreement(a, &t, arguments(v)?).await,
+        "commerce.agreements.settle" => exec_settle_agreement(a, &t, arguments(v)?).await,
+        "commerce.parts.end" => endings::exec_end_part(a, h, &t, arguments(v)?).await,
+        "commerce.capacity.pool.save" => exec_upsert_pool(a, &t, arguments(v)?).await,
         "commerce.capacity.reserve" | "commerce.capacity.release" => {
             holds::invoke(a, &t, name, v).await
         }
-        "commerce.entitlements.grant" => {
-            exec_grant_entitlement(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.entitlements.grant" => exec_grant_entitlement(a, &t, arguments(v)?).await,
         "commerce.entitlements.transition" => {
-            exec_transition_entitlement(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
+            exec_transition_entitlement(a, &t, arguments(v)?).await
         }
-        "commerce.rentals.create" => {
-            exec_create_rental(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.rentals.transition" => {
-            exec_transition_rental(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.metering.record" => {
-            exec_record_metering(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.rentals.create" => exec_create_rental(a, &t, arguments(v)?).await,
+        "commerce.rentals.transition" => exec_transition_rental(a, &t, arguments(v)?).await,
+        "commerce.metering.record" => exec_record_metering(a, &t, arguments(v)?).await,
         "commerce.metering.rate" => {
-            exec_rate_metering(
-                a,
-                &t,
-                eis_access::own(h),
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
+            exec_rate_metering(a, &t, eis_access::own(h), arguments(v)?).await
         }
-        "commerce.splits.record" => {
-            exec_record_split(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
-        "commerce.splits.release" => {
-            exec_release_payout(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.splits.record" => exec_record_split(a, &t, arguments(v)?).await,
+        "commerce.splits.release" => exec_release_payout(a, &t, arguments(v)?).await,
         "commerce.usage.payment.record" => {
-            usage_payments::exec_record_payment(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
+            usage_payments::exec_record_payment(a, &t, arguments(v)?).await
         }
-        "commerce.splits.refund" => {
-            exec_refund_split(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.splits.refund" => exec_refund_split(a, &t, arguments(v)?).await,
         "commerce.records.list" => listing::invoke(a, h, &t, v).await,
-        "commerce.reconcile" => {
-            exec_reconcile_order(
-                a,
-                &t,
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
-            )
-            .await
-        }
+        "commerce.reconcile" => exec_reconcile_order(a, &t, arguments(v)?).await,
         "commerce.tasks.plan" => {
-            let req: TaskPlanReq =
-                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?;
+            let req: TaskPlanReq = arguments(v)?;
             let channel = parse_channel(&req.channel)?;
             let plan = plan_of(a, h, &t, &req.profile_id).await?;
             wire(plan.surface(channel))

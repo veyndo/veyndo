@@ -775,7 +775,7 @@ fn stuck(lock: &ModelLock) -> Vec<String> {
             (lock.definition.edges.iter())
                 .any(|edge| edge.to_node == **to && !done_with(&open, &edge.from_node))
         };
-        let next: Vec<&str> = open.iter().copied().filter(|node| waits(&node)).collect();
+        let next: Vec<&str> = open.iter().copied().filter(waits).collect();
         if next.len() == open.len() {
             return open.into_iter().map(str::to_owned).collect();
         }
