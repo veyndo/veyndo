@@ -5,6 +5,7 @@ use super::{
 };
 use crate::foundation::App;
 use crate::ports::orders_kernel::capacity;
+use crate::ports::orders_kernel::parts::still_booked;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict, uid};
@@ -556,6 +557,7 @@ pub(super) async fn exec_transition_rental(
     let mut kernel_released = false;
     if matches!(req.action.as_str(), "return_clean" | "close")
         && let Some(allocation) = rental.allocation_id.as_deref()
+        && !still_booked(&mut tx, t, agreement.as_ref(), allocation).await?
     {
         kernel_released = PgKernelStore::release_allocation_in_conn(&mut tx, t, allocation)
             .await

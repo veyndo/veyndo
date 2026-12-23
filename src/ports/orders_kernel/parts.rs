@@ -3,9 +3,9 @@
 //! The state decides, not the fact that brought it: every effect is written once under a key of its own, so a call that was
 //! lost is made up by the next fact, and a second worker finds nothing left to do.
 use super::facts::{
-    Obligation, Written, amend, claimed_records, count_open, note, obligations, stand_for,
+    Obligation, Written, amend, claimed_records, count_open, is_open, note, obligations, stand_for,
 };
-use super::{buyer, ensure_merchant, kernel_error};
+use super::{buyer, capacity, ensure_merchant, kernel_error};
 use crate::modular_commerce::relations::{self, PARTS, RELATIONS};
 use crate::modular_commerce::sale::SoldOnce;
 use serde::Deserialize;
@@ -15,6 +15,7 @@ use std::collections::BTreeSet;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, conflict, economic_time};
 use veyndo_host::model_relations::{ModelRelation, OpenParts, RelationGraph, RelationKind};
+use veyndo_inventory::store::allocations::holder;
 use veyndo_kernel::binding::{Agreement, ModelLock};
 use veyndo_kernel::effects::RecordedAttestation;
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
@@ -27,7 +28,9 @@ use veyndo_orders::domain::kernel_steps::{
 use veyndo_orders::domain::shown_facts::over;
 use veyndo_orders::ports::order_of;
 use veyndo_orders::service::access::unlock;
-use veyndo_orders::store::commerce_models::{grant_entitlement, revoke_entitlements};
+use veyndo_orders::store::commerce_models::{
+    grant_entitlement, list_rentals_for_order, revoke_entitlements,
+};
 use veyndo_orders::store::payment_ledger::find_order_document;
 
 /// The fact that a part ended because another one did.
@@ -258,6 +261,71 @@ async fn end(
         key: end.key,
     };
     note(conn, tenant, agreement, end.line, true, fact).await
+}
+
+/// The name of the record of a further line on a window that a line of the order stands for already.
+pub(crate) fn shared_window(window: &str, line: &str) -> String {
+    format!("{window}#{line}")
+}
+
+/// The window a record of a booked line is about.
+pub(crate) fn window_of(record: &str) -> &str {
+    record.split_once('#').map_or(record, |(window, _)| window)
+}
+
+impl State {
+    /// The windows the booked lines of a composition stand for, each with whether the line is still to be provided.
+    fn booked(&self) -> Vec<(String, bool)> {
+        let records = claimed_records(&self.facts);
+        let promise = LineKind::Capacity.composed_type();
+        (self.nodes.iter())
+            .filter(|(_, node)| node.type_uri == promise)
+            .filter_map(|(id, node)| {
+                let window = window_of(records.get(id.as_str())?).to_owned();
+                Some((window, is_open(node.state)))
+            })
+            .collect()
+    }
+}
+
+/// Whether a booked line of the order still needs a window, so that a loan which is back does not free it.
+pub(crate) async fn still_booked(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&Agreement>,
+    window: &str,
+) -> Result<bool> {
+    let Some(agreement) = agreement else {
+        return Ok(false);
+    };
+    let state = State::read(conn, tenant, agreement).await?;
+    Ok((state.booked().iter()).any(|(booked, open)| *open && booked == window))
+}
+
+/// Free the windows several lines of an order shared, once the last of these lines has ended.
+pub(super) async fn free_unused(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<()> {
+    let order = order_of(agreement);
+    let mut users = State::read(&mut *conn, tenant, agreement).await?.booked();
+    for rental in list_rentals_for_order(&mut *conn, tenant, order).await? {
+        let back = matches!(rental.state.as_str(), "returned" | "closed");
+        users.extend(rental.allocation_id.map(|window| (window, !back)));
+    }
+    let shared = |window: &String| users.iter().filter(|(one, _)| one == window).count() > 1;
+    let needed = |window: &String| users.iter().any(|(one, open)| *open && one == window);
+    let unused: BTreeSet<&String> = (users.iter().map(|(window, _)| window))
+        .filter(|window| shared(window) && !needed(window))
+        .collect();
+    let mut held = Vec::new();
+    for window in unused {
+        if holder(&mut *conn, tenant, window).await?.as_deref() == Some(order) {
+            held.push(window.clone());
+        }
+    }
+    capacity::release(conn, tenant, &held).await.map(drop)
 }
 
 /// The next part whose conditions hold and that the agreement does not have yet. One about a part the buyer did not take

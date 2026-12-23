@@ -109,6 +109,8 @@ pub(super) struct OnSale {
     pub lines: Vec<CommitmentSpec>,
     /// What a composition leaves to the buyer and to later facts.
     pub open: OpenParts,
+    /// The lines of a composition that use one booking together.
+    same_booking: Vec<Vec<String>>,
     parameters: BTreeMap<String, Value>,
 }
 
@@ -199,10 +201,10 @@ impl OnSale {
         if lines.is_empty() {
             return Ok(None);
         }
-        let open = if composition.is_some() {
-            relations::open(&lock.definition.parameters)?
+        let (open, same_booking) = if composition.is_some() {
+            relations::sold_with(&lock.definition.parameters, &lines)?
         } else {
-            OpenParts::default()
+            <(OpenParts, Vec<Vec<String>>)>::default()
         };
         let mut parameters = lock.definition.parameters;
         parameters.extend(offer.parameters);
@@ -213,6 +215,7 @@ impl OnSale {
             composition,
             lines,
             open,
+            same_booking,
             parameters,
         }))
     }
@@ -241,6 +244,7 @@ impl OnSale {
             composition: None,
             lines: profile.commitments,
             open: OpenParts::default(),
+            same_booking: Vec::new(),
             parameters: profile.parameters,
         }))
     }
@@ -308,6 +312,12 @@ impl OnSale {
             return Err(conflict(ONE_OF));
         }
         Ok(())
+    }
+
+    /// Whether two lines use one booking together.
+    fn one_booking(&self, a: &str, b: &str) -> bool {
+        let holds = |group: &Vec<String>, line: &str| group.iter().any(|one| one == line);
+        (self.same_booking.iter()).any(|group| holds(group, a) && holds(group, b))
     }
 
     /// The pool a line books.
@@ -665,7 +675,7 @@ async fn read(
     let defs = list_model_definitions(&mut *conn, tenant).await?;
     let ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
     let numbers = veyndo_catalog::store::references::numbers(&mut *conn, tenant, &ids).await?;
-    let mut held = BTreeSet::new();
+    let mut held: Vec<(&str, usize, String)> = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let Some(stated) = &item.offer else { continue };
         let id = offer_id(&stated.offer_id);
@@ -690,8 +700,18 @@ async fn read(
         let number = numbers.get(&item.id).map(String::as_str);
         published.admits(tenant, line, item, stated, number)?;
         stated.validate().map_err(|e| bad(e.to_string()))?;
-        if stated.subject.id.starts_with("alloc:") && !held.insert(&stated.subject.id) {
-            return Err(conflict(RESERVE));
+        if stated.subject.id.starts_with("alloc:") {
+            let window = stated.subject.id.as_str();
+            for (known, of, other) in &held {
+                let one = *of == offer && published.one_booking(&line.line_id, other);
+                match (*known == window, one) {
+                    (true, false) => return Err(conflict(RESERVE)),
+                    // One reservation stands for lines that use one booking.
+                    (false, true) => return Err(conflict(TIME)),
+                    _ => {}
+                }
+            }
+            held.push((window, offer, line.line_id.clone()));
         }
         // An order names its records after their lines.
         if line.commitment != "deliver"

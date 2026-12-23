@@ -193,6 +193,37 @@ pub struct RelationGraph {
     pub relations: Vec<ModelRelation>,
 }
 
+/// Parts that use one booking of a pool together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedBooking {
+    pub resource_key: String,
+    pub parts: BTreeSet<String>,
+}
+
+/// The bookings a model shares between its parts. Two statements about one pool with a part in common mean one booking.
+pub fn shared_bookings(relations: &[ModelRelation]) -> Vec<SharedBooking> {
+    let mut found: Vec<SharedBooking> = Vec::new();
+    for one in relations {
+        if one.kind != RelationKind::SharedResource {
+            continue;
+        }
+        let mut joined = SharedBooking {
+            resource_key: one.resource_key.clone().unwrap_or_default(),
+            parts: BTreeSet::from([one.from.clone(), one.to.clone()]),
+        };
+        found.retain(|known| {
+            let apart =
+                known.resource_key != joined.resource_key || known.parts.is_disjoint(&joined.parts);
+            if !apart {
+                joined.parts.extend(known.parts.iter().cloned());
+            }
+            apart
+        });
+        found.push(joined);
+    }
+    found
+}
+
 /// What a model leaves open until somebody buys it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OpenParts {

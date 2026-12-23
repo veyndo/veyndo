@@ -2,6 +2,7 @@
 use super::records::{attest_access, attest_rental};
 use super::sale::{self, Sold};
 use super::{internal, map_kernel_err};
+use crate::ports::orders_kernel::parts::shared_window;
 use crate::ports::orders_kernel::{capacity, document, opening, price};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -150,6 +151,7 @@ async fn attach_fulfilment_records(
     let waiting = waiting_lines(&mut *tx, tenant, agreement).await?;
     let now = economic_time::seconds(&mut *tx, tenant).await?;
     let mut records = Vec::new();
+    let mut booked = BTreeSet::new();
     for ob in obligations {
         let line = Some(ob.line_id.as_str());
         match &ob.fulfilment {
@@ -182,7 +184,13 @@ async fn attach_fulfilment_records(
                 let window = windows
                     .get(&ob.line_id)
                     .ok_or_else(|| conflict("Capacity line has no held window"))?;
-                attest_window(&mut *tx, tenant, agreement, window, line, true).await?;
+                // Lines that use one booking have a record each; the first one carries the plain name.
+                let record = if booked.insert(window.id.as_str()) {
+                    window.id.clone()
+                } else {
+                    shared_window(&window.id, &ob.line_id)
+                };
+                attest_window(&mut *tx, tenant, agreement, window, (&record, line, true)).await?;
                 records.push(AttachedRecord {
                     kind: "capacity_allocation",
                     id: window.id.clone(),
@@ -231,17 +239,17 @@ pub(super) async fn agreement_window(
     PgKernelStore::commit_allocations_in_conn(&mut *tx, tenant, &agreement.id, id)
         .await
         .map_err(map_kernel_err)?;
-    attest_window(tx, tenant, agreement, window, None, false).await
+    attest_window(tx, tenant, agreement, window, (&window.id, None, false)).await
 }
 
-/// Attest a held window on the capacity line of an order.
+/// Attest a held window on the capacity line of an order. `record` is the name of the record, the line it was sold as and
+/// whether the agreement may get a line for it.
 async fn attest_window(
     tx: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
     window: &AllocationRow,
-    line: Option<&str>,
-    may_add: bool,
+    (record, line, may_add): (&str, Option<&str>, bool),
 ) -> Result<()> {
     kernel()?
         .attest(
@@ -251,7 +259,7 @@ async fn attest_window(
             OrderFact {
                 obligation: RESERVE_CAPACITY,
                 record: Some(OrderRecord {
-                    id: &window.id,
+                    id: record,
                     line,
                     may_add,
                 }),
@@ -264,7 +272,7 @@ async fn attest_window(
                     "endsAt": window.ends_at,
                     "quantity": window.quantity,
                 }),
-                key: &format!("capacity:{}:reserved", window.id),
+                key: &format!("capacity:{record}:reserved"),
             },
         )
         .await
@@ -309,7 +317,9 @@ pub(crate) async fn bind_checkout_obligations(
     sold.admits_windows(items, &windows)?;
     // The cart ends here, and with it whatever else it holds.
     capacity::release_cart(&mut *tx, tenant, cart, None).await?;
-    let allocations: Vec<String> = windows.values().map(|window| window.id.clone()).collect();
+    // Lines that use one booking name it once.
+    let allocations: BTreeSet<&String> = windows.values().map(|window| &window.id).collect();
+    let allocations: Vec<String> = allocations.into_iter().cloned().collect();
     let agreement = opening::open(
         &mut *tx,
         tenant,

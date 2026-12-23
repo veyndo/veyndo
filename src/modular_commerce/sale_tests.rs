@@ -43,6 +43,7 @@ fn studio(parameters: Value) -> OnSale {
             ),
         ],
         open: OpenParts::default(),
+        same_booking: Vec::new(),
         parameters: stated,
     }
 }

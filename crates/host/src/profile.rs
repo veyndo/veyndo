@@ -1,5 +1,5 @@
 //! Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02).
-use crate::model_relations::{ModelRelation, OpenParts};
+use crate::model_relations::{ModelRelation, OpenParts, shared_bookings};
 use crate::plan::{self, Frozen, Preview, ProjectSpec, Requirement};
 use crate::{Catalog, Check};
 use semver::Version;
@@ -43,6 +43,27 @@ pub struct CompiledOfferPlan {
     /// The parts a fact after the purchase adds; nobody orders their lines.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub later: Vec<String>,
+    /// The lines that use one booking together: one reservation stands for all of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub same_booking: Vec<Vec<String>>,
+}
+
+/// The lines of a composition that use one booking together, by the relations between its parts.
+pub fn joined_lines(relations: &[ModelRelation], lines: &[CommitmentSpec]) -> Vec<Vec<String>> {
+    let mut joined = Vec::new();
+    for booking in shared_bookings(relations) {
+        let books = |line: &&CommitmentSpec| {
+            let part = |part: &String| {
+                (line.line_id.strip_prefix(part.as_str())).is_some_and(|rest| rest.starts_with(':'))
+            };
+            line.resource_type == "capacity_window"
+                && line.resource_key.as_ref() == Some(&booking.resource_key)
+                && booking.parts.iter().any(part)
+        };
+        let of_booking = lines.iter().filter(books);
+        joined.push(of_booking.map(|line| line.line_id.clone()).collect());
+    }
+    joined
 }
 
 const VALID_COMMITMENTS: &[&str] = &[
@@ -241,6 +262,7 @@ impl BusinessModelProfile {
             lines: self.commitments.clone(),
             choices,
             later,
+            same_booking: joined_lines(&relations, &self.commitments),
         })
     }
 

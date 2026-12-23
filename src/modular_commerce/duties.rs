@@ -6,6 +6,7 @@ use super::sold_names::SoldNames;
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::facts::claimed_records;
+use crate::ports::orders_kernel::parts::window_of;
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Serialize;
@@ -137,13 +138,13 @@ impl Records {
             ),
             LineKind::Capacity => (
                 Kind::Reservations,
-                self.windows.get(id).map(|r| (&r.resource_key, &r.state)),
+                (self.windows.get(window_of(id))).map(|r| (&r.resource_key, &r.state)),
             ),
             _ => return None,
         };
         Some(RecordName {
             kind: list.name(),
-            id: id.into(),
+            id: window_of(id).into(),
             name: found.map(|(name, _)| name.clone()),
             state: found.map(|(_, state)| state.clone()),
         })
@@ -163,7 +164,10 @@ impl Records {
                     rental.due_at
                 }
             }
-            (LineKind::Capacity, _) => self.windows.get(id).map(|window| window.starts_at),
+            (LineKind::Capacity, _) => self
+                .windows
+                .get(window_of(id))
+                .map(|window| window.starts_at),
             _ => None,
         }
     }

@@ -123,10 +123,15 @@ def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1, ho
     """Every line of a composition for the cart of `buyer`, with the parts `taken` where it leaves a choice; the times it books
     are held for that cart first. A register passes its own `hold`, because a cashier holds a time for the open sale."""
     products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one.get('products', {}).items()}
-    items = []
+    items, holds = [], {}
+    groups = sold['offerPlan'].get('sameBooking', [])
     for line in bought_lines(sold['offerPlan'], taken):
         timed = line['resourceType'] == 'capacity_window'
-        held = hold(call, buyer, line['resourceKey'], window, quantity)['id'] if timed else None
+        # Lines that use one booking are held once.
+        booking = next((number for number, group in enumerate(groups) if line['lineId'] in group), line['lineId'])
+        if timed and booking not in holds:
+            holds[booking] = hold(call, buyer, line['resourceKey'], window, quantity)['id']
+        held = holds[booking] if timed else None
         items.append(cart_line(tenant, sold['id'], sold['modelId'], line, products[line['lineId']], version, window if timed else None, held, quantity))
     return items
 

@@ -7,8 +7,9 @@ use veyndo_core::{Error, Result, bad};
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
 use veyndo_host::model_relations::{
     CompensationPolicy, ModelRelation, OpenParts, RelationGraph, RelationKind, TemporalAnchor,
+    shared_bookings,
 };
-use veyndo_host::profile::CommitmentSpec;
+use veyndo_host::profile::{CommitmentSpec, joined_lines};
 use veyndo_kernel::binding::{ModelDefinition as KernelModel, ModelLock};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
 use veyndo_kernel::references::reference;
@@ -61,9 +62,13 @@ pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
     )
 }
 
-/// What a published composition leaves open until somebody buys it.
-pub(super) fn open(parameters: &BTreeMap<String, Value>) -> Result<OpenParts> {
-    Ok(OpenParts::of(&stated(parameters.get(RELATIONS))?))
+/// What a published composition leaves open until somebody buys it, and which of its lines use one booking together.
+pub(super) fn sold_with(
+    parameters: &BTreeMap<String, Value>,
+    lines: &[CommitmentSpec],
+) -> Result<(OpenParts, Vec<Vec<String>>)> {
+    let relations = stated(parameters.get(RELATIONS))?;
+    Ok((OpenParts::of(&relations), joined_lines(&relations, lines)))
 }
 
 /// Whether a line of a composition belongs to this part of it.
@@ -498,6 +503,7 @@ fn carries_out(one: &ModelRelation) -> bool {
         | RelationKind::Parallel
         | RelationKind::Alternative
         | RelationKind::Conditional
+        | RelationKind::SharedResource
         | RelationKind::SharedSettlement => true,
         RelationKind::CompensatesWith => {
             one.compensation_policy != Some(CompensationPolicy::Cascade)
@@ -506,7 +512,6 @@ fn carries_out(one: &ModelRelation) -> bool {
             one.temporal_anchor != Some(TemporalAnchor::BeforeEnd)
                 && one.offset_secs.is_none_or(|offset| offset <= 0)
         }
-        _ => false,
     }
 }
 
@@ -732,29 +737,6 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// The parts one booking of a pool is shared by, with the relation that names the pool first.
-    fn bookings(&self) -> Vec<(usize, &'a str, BTreeSet<&'a str>)> {
-        let mut found: Vec<(usize, &str, BTreeSet<&str>)> = Vec::new();
-        for (index, one) in self.of(RelationKind::SharedResource) {
-            let pool = one.resource_key.as_deref().unwrap_or_default();
-            let mut joined = (
-                index,
-                pool,
-                BTreeSet::from([one.from.as_str(), one.to.as_str()]),
-            );
-            found.retain(|(first, known, group)| {
-                let apart = *known != pool || group.is_disjoint(&joined.2);
-                if !apart {
-                    joined.0 = joined.0.min(*first);
-                    joined.2.extend(group);
-                }
-                apart
-            });
-            found.push(joined);
-        }
-        found
-    }
-
     fn resources(&mut self) {
         for (index, one) in self.of(RelationKind::SharedResource) {
             let pool = one.resource_key.as_deref().unwrap_or_default();
@@ -773,9 +755,14 @@ impl<'a> Search<'a> {
                 }
             }
         }
-        for (index, pool, group) in self.bookings() {
+        for booking in shared_bookings(&self.graph.relations) {
+            let pool = booking.resource_key.as_str();
+            let first = self.of(RelationKind::SharedResource).find(|(_, one)| {
+                one.resource_key.as_deref() == Some(pool) && booking.parts.contains(&one.from)
+            });
+            let Some((index, _)) = first else { continue };
             let mut lent: Vec<&str> = Vec::new();
-            for name in group {
+            for name in &booking.parts {
                 let lines = self
                     .part(name)
                     .map(|part| part.lines.as_slice())
@@ -783,7 +770,7 @@ impl<'a> Search<'a> {
                 let lends = |line: &&Line| {
                     line.kind == LineKind::Rental && line.pool.as_deref() == Some(pool)
                 };
-                lent.extend(lines.iter().filter(lends).map(|_| name));
+                lent.extend(lines.iter().filter(lends).map(|_| name.as_str()));
             }
             let twice = lent.iter().enumerate().find_map(|(at, a)| {
                 let b = (lent[at + 1..].iter()).find(|b| !self.members(a, b))?;

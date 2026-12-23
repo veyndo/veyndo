@@ -3266,7 +3266,7 @@ async fn setup_offers(
             .await
             .map_err(map_kernel_err)?;
         if lock.is_composition() {
-            let open = relations::open(&lock.definition.parameters)?;
+            let (open, _) = relations::sold_with(&lock.definition.parameters, &[])?;
             sale::admit_overall_price(&open, &offer.parameters)?;
         }
         if offer.records_only(&lock) {

@@ -421,6 +421,80 @@ def a_choice(shop):
     proven(shop)
 
 
+def one_booking(shop):
+    """The machine and the briefing on it are booked once, and the time is free when both are over."""
+    pool(shop, 'excavator', 1)
+    lent, briefing = part(LOAN, shop.product(150.0), 'excavator'), part(SLOT, shop.product(20.0), 'excavator')
+    joined = together(LOAN, SLOT, 'excavator')
+    apart = publish(request, shop.auth, 'two-bookings', [lent, briefing])
+    sold = publish(request, shop.auth, 'with-briefing', [lent, briefing], relations=[joined])
+    assert 'sameBooking' not in apart['offerPlan'] and [sorted(group) for group in sold['offerPlan']['sameBooking']] == [[SEAT, LENT]], sold['offerPlan']
+    window, next_one = slot(2), slot(5)
+
+    buyer = visitor(shop)
+    booked = cart_lines(request, buyer, shop.tenant, sold, window)
+    assert booked[0]['offer']['subject'] == booked[1]['offer']['subject'], booked
+    one_time = {**apart, 'offerPlan': {**apart['offerPlan'], 'sameBooking': [[SEAT, LENT]]}}
+    release(buyer, booked)
+    twice = cart_lines(request, buyer, shop.tenant, one_time, window)
+    assert 'Reserve the time' in said(request(CART, {'items': twice}, buyer, 409))
+    release(buyer, twice)
+    two_times = [cart_lines(request, buyer, shop.tenant, sold, at)[place] for place, at in enumerate((window, next_one))]
+    assert 'differs from the reserved one' in said(request(CART, {'items': two_times}, buyer, 409))
+    release(buyer, two_times)
+    check('One reservation stands for two lines only where the model says that their parts use one booking, and there it has to be one')
+
+    order = order_of(shop, sold, 'briefed', window)
+    assert taken(shop, window) and len(windows_of(shop, order)) == 1, windows_of(shop, order)
+    named = {node['nodeKey']: node['record'] for node in request(f'{COMMERCE}orders/{order}/obligations', headers=shop.auth)['obligations']}
+    assert named[SEAT]['id'] == windows_of(shop, order)[0] and named[SEAT]['name'] == 'excavator' and named[LENT]['kind'] == 'rentals', named
+    lend(shop, order, 'handover')
+    answer = lend(shop, order, 'return_clean')
+    assert not answer['capacityReleased'] and taken(shop, window), answer
+    settle(shop, order, SEAT)
+    assert not taken(shop, window), windows_of(shop, order)
+    lend(shop, order, 'close')
+    check('With a pool of one the second buyer is refused; an early return keeps the time for the briefing, and the briefing frees it')
+
+    order = order_of(shop, sold, 'briefed-first', window)
+    settle(shop, order, SEAT)
+    lend(shop, order, 'handover')
+    lend(shop, order, 'claim_damage', claimMinor=0)
+    assert taken(shop, window)
+    assert lend(shop, order, 'close')['capacityReleased'] and not taken(shop, window)
+    order = order_of(shop, sold, 'briefing-cancelled', window, paid=False)
+    move(shop, order, 'order', 'cancelled')
+    assert not taken(shop, window)
+    check('The time is free once the machine is back after the briefing, and at once after a cancellation')
+    proven(shop)
+
+
+SEAT = 'booking-capacity:capacity-slot'
+
+
+def release(buyer, items):
+    """Give back what the cart of a buyer holds for these lines."""
+    for held in sorted({item['offer']['subject']['id'] for item in items}):
+        request('/store-api/commerce/capacity/release', {'id': held.removeprefix('alloc:')}, buyer)
+
+
+def taken(shop, window):
+    """Whether somebody else is refused this time."""
+    other = visitor(shop)
+    asked = {'resourceKey': 'excavator', 'startsAt': window[0], 'endsAt': window[1], 'quantity': 1}
+    try:
+        held = request('/store-api/commerce/capacity/reserve', asked, other)
+    except AssertionError as problem:
+        assert problem.args[0][1] == 409, problem
+        return True
+    request('/store-api/commerce/capacity/release', {'id': held['id']}, other)
+    return False
+
+
+def windows_of(shop, order):
+    return json.loads(sql(f"SELECT coalesce(jsonb_agg(id), '[]') FROM capacity_allocations WHERE tenant='{shop.tenant}' AND order_id='{order}'"))
+
+
 def by_order_only(shop, sold, parts, says):
     """No other way to an agreement leaves the choice open, and no price covers parts that are not all bought."""
     closed = 'sell it through an order'
@@ -462,7 +536,7 @@ def settle(shop, order, node, expected=200):
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

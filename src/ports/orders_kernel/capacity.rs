@@ -135,7 +135,11 @@ async fn admit_holder(
     Ok(())
 }
 
-async fn release(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<usize> {
+pub(super) async fn release(
+    conn: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<usize> {
     let mut released = 0;
     for id in ids {
         PgKernelStore::release_allocation_in_conn(&mut *conn, tenant, id)

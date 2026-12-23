@@ -41,7 +41,7 @@ struct Target {
     completes: bool,
 }
 
-fn is_open(state: ObligationState) -> bool {
+pub(super) fn is_open(state: ObligationState) -> bool {
     matches!(state, ObligationState::Ready | ObligationState::Pending)
 }
 
@@ -554,6 +554,10 @@ pub(crate) async fn settle(
         key,
     };
     let mode = AttestationMode::Settle;
+    let provided = obligation.1.type_uri == LineKind::Capacity.composed_type();
     let written = write(&mut *conn, tenant, agreement, obligation, mode, fact).await?;
+    if provided && written.created {
+        parts::free_unused(&mut *conn, tenant, agreement).await?;
+    }
     followed(conn, tenant, agreement, written).await
 }
