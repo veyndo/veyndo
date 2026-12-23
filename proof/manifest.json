@@ -1398,8 +1398,8 @@
     },
     "components/apps/src/service/released_build.rs": {
       "status": "unproved",
-      "sha256": "059872b42d2eed84f48698eb17df0167e39e702b257c2137bd0ec29e0137cfd9",
-      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
+      "sha256": "8ce1a8c54adec17387d7b3b290dfa533774ddf05d049717fcca5162144c5d68a",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/apps/src/service/review_behaviour.rs": {
       "status": "unproved",
@@ -1703,8 +1703,8 @@
     },
     "components/apps/src/store/records.rs": {
       "status": "unproved",
-      "sha256": "faefd490fb7824e8f2b52a9ad1fd8858407fc031cda3e49a34f305ddced11779",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "743b9a96ba45981493eb0e3586c140b45afc94b97cc73c1d47bfd097f7851b66",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/apps/src/store/schedules.rs": {
       "status": "unproved",
@@ -2333,8 +2333,8 @@
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
-      "sha256": "3c3b80bf1d6bcf81c9e4fb351849c4b843957f1d2cabd9e0fb6e8550fc2f4eb7",
-      "review": "Agent review: goals, their kernel budget, experiment results, publication, watch and suggestions are orchestration around the existing admission predicate for final readouts; none of them claims a proof"
+      "sha256": "83d9bc44d32a5497c87dfec05b395ff7ad3494b682f4d839257f59660bb55199",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
@@ -2358,8 +2358,8 @@
     },
     "components/catalog/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "42635c493428a5cb8277e73d723de518dc8482729f7d4a0f36219350322c4765",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "d6f53a2a8909aee33702f4bfaf55aed9a737b63ef7ff5297b9e6b44d064bd91d",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/catalog/src/store/stock.rs": {
       "status": "unproved",
@@ -2598,8 +2598,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "e78c03489368e39877100ca5e82850a722ae5265c3ce7620013ac151c19af9c0",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "9880ed76bb8f03ab33dc15628789e4a364641b84048c284b76275db3a8452bc5",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2728,8 +2728,8 @@
     },
     "components/checkout/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "53fdc35829e016933eeded2d4fa987d67d7d7fbbe580f88aaff94acf2f4b632e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "26a1701c0206fd1df2d2c2b41d6b565f0b7052bfd6265c07f98eceae8fafa773",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/checkout/src/store/register_carts.rs": {
       "status": "unproved",
@@ -2818,8 +2818,8 @@
     },
     "components/core/src/conversions.rs": {
       "status": "unproved",
-      "sha256": "fd5c6827abe5b4b63c969c8c1fe05429c12f754d3217ce9fdf04a5d103b8e89c",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "564f76e2f68c12cba37c64b527a8f534261416174b1b38070f26594ef724226a",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/custom_fields.rs": {
       "status": "unproved",
@@ -2838,13 +2838,13 @@
     },
     "components/core/src/document_merge/merge_tests.rs": {
       "status": "unproved",
-      "sha256": "fc031706d87f52ca42ef0d829624a8ee6d6af6df9ea04ebcd008922b29f2a659",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "bdf4714ede1ae3389b075c4f0418f396f3534c2b5636d8cbcec853c9f2c0ac77",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/document_merge/property_tests.rs": {
       "status": "unproved",
-      "sha256": "47b1f3e59a17e39f5dc95fc5a84151df5d2f5f0d9553bd329148c7604bc4d1ef",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "8d9bc14bdf2e43654e661ce75ed3d0194add3a816b4df024800cfd85e2a3e6d2",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/document_merge/proposal.rs": {
       "status": "unproved",
@@ -2853,13 +2853,13 @@
     },
     "components/core/src/document_merge/shape.rs": {
       "status": "unproved",
-      "sha256": "889d26da57f224f702f9820b27988d936812c9a02c48f22dc993b851bdbdbf94",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "62bc9bbf50efca7179bcd174d0a72d60c79dcab90259f8092d7bec29d7274f53",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/document_merge.rs": {
       "status": "unproved",
-      "sha256": "08bed95ad6b639660ac7dded7ec8a22d381ff33499daf87bd5d7e73fef840348",
-      "review": "Agent review, not a human one: the merge asks about the larger place when parts do not work together, a proposal starts from the earliest version the assistant read, and an approved step merges before it holds a connection; no proved policy changed"
+      "sha256": "9f5e585ca1220cfbca67013ec8c6c270ec83aa1ab56d9c5a30ad2fdbbf0100ea",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/document_release/list.rs": {
       "status": "unproved",
@@ -2888,8 +2888,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "d90e315793e2dad058c1e170b7d177adb27b09753815e037bb62eaef12b70bae",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "a6feb862a4564c9c8b747de2d01ae3ed118cf09ca847bfd9c1a45c1e3f8608d1",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -4343,8 +4343,8 @@
     },
     "components/intelligence/src/store/documents.rs": {
       "status": "unproved",
-      "sha256": "a910b267119576ac3f54e745281e6ad9bf728c49b494a078a0dd32940eaef6b3",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "6bb23d894c0e3982138483f972206404ec8cddb5cbc67da50857d838e3f3a7f5",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
@@ -4468,8 +4468,8 @@
     },
     "components/intelligence/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "0ecb86c0cccb41bf30921ff86c6cddcfd9f69227ee521a6db472eb51e4578b2d",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "1d8d99b5075fe9747a5dcd96e52984688833c2e438fbf77f04c91fe5c256e1a5",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
@@ -4548,8 +4548,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "21dffba19b3d971473397bce973b6b86a6093b5d348e20f22051ac8700db5b3e",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "13943cc4dab6c9810d0aafe0115b8367b2b7aaaa319ee09987713ef9635a8cb2",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4643,8 +4643,8 @@
     },
     "components/marketing/src/domain/inputs.rs": {
       "status": "unproved",
-      "sha256": "08c90faf44336464a3ce38e2707653e9c88757f9191b79da31e094150fe67add",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "4d9f6bb2f3b0bcac4f813923af28ed3037d8264722862313fb4402328a35bc1f",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/marketing/src/domain/line_facts.rs": {
       "status": "unproved",
@@ -4758,8 +4758,8 @@
     },
     "components/marketing/src/service/configuration_merge.rs": {
       "status": "unproved",
-      "sha256": "a88f67f79476a8d59edb4d44f2a8ec213e30f1eac20078fc1acc1ec70a2460d7",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "3b09c4002d0c7bbf310a9172a1ee055b5cbaca8a5c112ed623a1c941c7cea339",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
@@ -4873,8 +4873,8 @@
     },
     "components/marketing/src/store/flow_jobs.rs": {
       "status": "unproved",
-      "sha256": "169637469c189c1bda5a5f5daa5dde32f9dbf5add7b70bb2ce54b400dcf2ac6c",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "eb26e5213670883f734e6503d9bf20e07ee1bda9108c557b291c14c0d26d51a2",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/marketing/src/store/flow_mutations.rs": {
       "status": "unproved",
@@ -5268,8 +5268,8 @@
     },
     "components/orders/src/store/company_release.rs": {
       "status": "unproved",
-      "sha256": "7d331e91ebf0ce2c860058b7772ab0e7be2e28038795c01fedabaa4e4f9008a2",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "cfc1ea10ee390b86d0b17c3719a6db0123b35c71c28fb3b8673f0f3ed3a4f32d",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/orders/src/store/custom_values.rs": {
       "status": "unproved",
@@ -6678,8 +6678,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "0c7f2c5e30c57eb6b9f1ea7235dc3f810e70505b7cc7b329276ca8d814505f38",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "ef5d5f47feeab50737ae33c1a153524d5558a0cd252eae398b95fdce6be7ae01",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -6793,8 +6793,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "ca7fa7811ab20e6d0ca09d388b9e7aa6da7f7e6a3d93ade351553e4bf26fd094",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "a0f8568f5a852ddccce03cb10f2c64cce23a76e2d8490b1a5c4b7e0f55bcb97a",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6928,43 +6928,68 @@
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
-      "sha256": "2c7228a3d326dc7b8040aab5bfb3e6dde427754a1b888637fcf93e29356b6138",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "2a14cfd458985967c94765393f379803c3fa2c0378c87cacaa0e011fc6b5f8ad",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/manifest.rs": {
       "status": "unproved",
-      "sha256": "3e9fa0c9c3af629fd8bb66947d671295475d3a506d1a3f5e684c557fc6832fb6",
-      "review": "Read the register row of a release in the system scope, after the shop's own manifest named it"
+      "sha256": "b6e5a336db8719da5c88cb3e3fe48386ebf5754578917f33a6d2cf5828c9ed77",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "components/studio/src/service/staging/meet.rs": {
+      "status": "unproved",
+      "sha256": "88585876d4db893fbfe6222b1c4a78253540742be2814d0d7690149da2e1a73b",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/origins.rs": {
       "status": "unproved",
-      "sha256": "a04899e170d11449c2c1ef7e2654e6d581fccef37aa9dab588aed2f3d3812155",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4d6cabeff92c12a05c431030f96d7c114fd140e432510eeadb4a7aa6c93a22f5",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/package.rs": {
       "status": "unproved",
-      "sha256": "cf4eaeb46f634d35e4fbb69ebffe4600f803ebb0cac9be1e2789eafa3232e861",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "8de015f445322f33900e1382150b5563fe663923e7cd076c52cffce9b1373e12",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
-      "sha256": "b212d9ef21315dd6fa12fed9461e69ad96498ee0c3fcd3b6bc9d3d392de278dd",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "5827961b366d784ac3775b0e0bc8a3e1273165e4f9b8733ea44b8ac729842e7f",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "4180eadc74a20c6f880404480ed4a1a398a09b20dae152e99f74b289f3f8fadd",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4470e488fe73658ac6f0bfb2c09b0d35e73d325aa88c8fd3e0483d9cd05eaba8",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "26d0721b07f1428be27f65f5d15ad94a7f9c319820972cbb7765f38a749a34a8",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "aa68cf7f74d3db319c27e993119ef963b60745fbc4b086d9257f460130027fad",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "components/studio/src/service/staging/take_back/apps.rs": {
+      "status": "unproved",
+      "sha256": "e9d656f1e97ffab36712b0929e55d7dd608b64139a81b3eb79e05261b6e7f575",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "components/studio/src/service/staging/take_back/facts.rs": {
+      "status": "unproved",
+      "sha256": "703062baee06d1a4f67448e18bced95a937b89ebb13acfbcb08adda27775446f",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "components/studio/src/service/staging/take_back/plan.rs": {
+      "status": "unproved",
+      "sha256": "46e14296cf66190c7b6a5013c5654cefabc0f8d6ccb06ba4a79b664db2d74e52",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "components/studio/src/service/staging/take_back.rs": {
+      "status": "unproved",
+      "sha256": "f894740993550288d6bc70385643650326674cbb13286a9793347e01aa02e2fa",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "cf2657d6b46c2c7ec1b9fd43ddbdd851c1c8b334a604e7bed457ea769df0dc60",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "6cb63bb15ac84da69428cc9786caeaeebf674b7e0862763b011d48c5c9b8adba",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -6998,8 +7023,8 @@
     },
     "components/studio/src/store/business_origins.rs": {
       "status": "unproved",
-      "sha256": "f823261d3f4c6abe0f6b8854270ae67adfca980c7d3a78bb7ed22c5495e03234",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "61c478a31b99e4a798a87550a3d6713ebbe599190bf736533b6763ca5df543d0",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
@@ -7063,8 +7088,8 @@
     },
     "components/studio/src/store/release_manifests.rs": {
       "status": "unproved",
-      "sha256": "d148caab2ad3658176b93cdc2bc0126e0202dc423b501bdb546edad3aed3e631",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "d4971423c1fc21c80abeb6fc474e4bc89b288a237268abede41435e010ecd7dd",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/reports.rs": {
       "status": "unproved",
@@ -7078,13 +7103,13 @@
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
-      "sha256": "22e306c306af8430f66b71103f606c9c855626ec659cc60e095bf87abab78824",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "424d6982251a51f774db012dcd4718d9c39e308f8130b1ef0b186b9b7c18c17b",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/staging_categories.rs": {
       "status": "unproved",
-      "sha256": "be273189084dffef7d60fd8d279b841775b9708636162dbc9943f5221fcc066c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c9cf6c8c37043a6c46f01bf121e5d198ab73aadf6a8e34743a12daee73189cbe",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/staging_clone.rs": {
       "status": "unproved",
@@ -7093,18 +7118,18 @@
     },
     "components/studio/src/store/staging_documents.rs": {
       "status": "unproved",
-      "sha256": "c5710fc9140f7a6bf85a1514baa18eb4d09391e6a2c4a7751da117bf80b194c1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5858d0b46079b6dcc5cef04d8302fb8799cfcf2e7d3768a99f8c2fdab01a68d0",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "8c2b1968bf67b2cb937115f60fa4c335b12bc6c8670c1c1934c62ef97364d4b3",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "18e5533516b504f82f12f70ad4c18e62f1d7421fc5b4f56013500907bc7aaeee",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
-      "sha256": "ebf6c62e5d36a1387a7f9b1cad7cdde92cfc0b029e102831f764f999cd509ef7",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "01e48928330daa3e3f0e144dfdfabf2d201a94f18b24ee49e25a3f996b17ccf8",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components/studio/src/store/tasks.rs": {
       "status": "unproved",
@@ -10543,8 +10568,13 @@
     },
     "src/business_packages/import.rs": {
       "status": "unproved",
-      "sha256": "f55cf314de8d5a723795189e34d097c7650e674a0a55470fb7e8b640dd079854",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "2a64451d7cce85860ca7c5991baef88369bacad8b24d607a5bc8a8785e946cc1",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "src/business_packages/inputs.rs": {
+      "status": "unproved",
+      "sha256": "3ef8dfb85711b44315478789ef496e297811edd51f21da61d5c07bdcf33d20e3",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/business_packages/leaving.rs": {
       "status": "unproved",
@@ -10553,8 +10583,8 @@
     },
     "src/business_packages/mod.rs": {
       "status": "unproved",
-      "sha256": "c87ed10b6eee8851b7d56b13fe2c964016469bbe2545ce22cbb5fcad67c65add",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "592f150a3b4f61f8494385e049d15892ead47530834fa418157e5c9d5151f80e",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/business_packages/origin.rs": {
       "status": "unproved",
@@ -10563,8 +10593,8 @@
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
-      "sha256": "d781d6c69301eb0cb83adb6c8763ff72c86f699a17d9e76dabc3e4b43ed6f18d",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "1a045a52a7c8a577f27cb25110667499d13d419c0c64ce27803fd1086c176ff5",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
@@ -10578,18 +10608,23 @@
     },
     "src/business_packages/tools.rs": {
       "status": "unproved",
-      "sha256": "807dfa21b25792b4dc295c0c0571ba3430070ed9568de181476dfc5683b23ae8",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "3720a3ad0a8f699c72d2ebf758f166a675c9b546b8833a0e62cee31bb2945cc6",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/business_packages/units.rs": {
       "status": "unproved",
       "sha256": "c68d83e0155cb915fcff3b7b6547805004210352f95d47df709456ab67c98cd4",
       "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
+    "src/business_packages/upgrade.rs": {
+      "status": "unproved",
+      "sha256": "d5d9e7af21cd0f5ce20d2de46d44b3433069502221fec02a03dd0673d9466354",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "cf95814810c647215fa0c26b89a4525610a5330e8f2b0020d1f5c8213a94d3ad",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "006361b925372f069ee4f3e0ec0773e48121ac5beef42345c19ed30099529d46",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -10598,18 +10633,18 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "8d4b06fa1786cba1b418731a6c657bf573669203a2400bb52a79f16dd483917f",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4e3947f81d5091a6ce9dc2d542f15227c1f43c1f5b62a9561a889ae7472a70c2",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "16be14417e58554072b6a0a73810449324d790a65478b4e70802a2bf3a82f171",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "46ed863d90424830d68b4cd3b5df9609dddb9595f8a68d87d37723cb3775f961",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "fbc0dad6cbbd1a58bbfc113392f68f3eb3f115ea4b13a7570451ce3cee433d1f",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "d51b8c0e4da0b09466cc3e6c04fa3e26035f34cd572093198923d55285ba1701",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -10628,8 +10663,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "979b604b2a03f4fa3537dde843c20ae1e66c580e04133b88c4c7a8f60402958a",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "453cce33dea2446d3e55a91191bbceffdd0eabf89cefae9429d9a3af88bb2567",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -11603,8 +11638,8 @@
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "25652f1ece7b5196290731ada9939633293091c07465f892e7a6c2e18e31ed67",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "569ed5845df98858f85faabb1283c0ea290715f632e569fd372074ac8a990b24",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
@@ -12433,13 +12468,18 @@
     },
     "src/staging/mod.rs": {
       "status": "unproved",
-      "sha256": "4fd2de96f9ce7a016b6714d32924401e503a946b59f9a67d0ddec3a845686e02",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "77b9824220a9611d97387206794601847e85a230572c239cf26ea07fc3b5cd3a",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "564dbc4b56cb21e4e28d9410cf712358428d877847c8b8e04d6024cbb2718a4c",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "fe3741638f07e3f8276331302ef10ce985d5b67e4cfa72b23db95cf42284895d",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
+    },
+    "src/staging/tools.rs": {
+      "status": "unproved",
+      "sha256": "8ee3e8cef7d9f7e65d1acacd2e5d87055b82009db63400d6ed5b785a5e9000a7",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/store/kernel_events.rs": {
       "status": "unproved",
@@ -13075,8 +13115,8 @@
       "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components.json": {
-      "sha256": "d56bf9bc720b54ecf848a0ebf09cbc1adacbcd2fd8dbb05368fab765d2795830",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "de9f140911ef8da8e6de893a6ce7a1e4099e34ea0898d8d45a2f5e105d7fd86b",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -13343,8 +13383,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "f0d24a3da6d345f77007bc50e8c43d70f75db60cf1969bfcb91728cab7ec8131",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "d2abe89cadd21c8322d941401eb016348bfdcd8e8c57cbbc1b3e1b2f437960b8",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13371,8 +13411,8 @@
       "review": "Reviewed international configuration, destination tax predicates and native bindings; targeted PostgreSQL international/catalog cases plus Rust tests pass. Translation fixtures verify restart, provider rejection, tenant permissions and revision conflicts. Config/product/apply share row locks. Additive schema 028 and versioned MIT geography reviewed; surrounding SQL/provider behavior remains unproved."
     },
     "fixtures/document-identity.json": {
-      "sha256": "5450eee7263fd524a968126524b5bbe1eb7dafa3060c821f0f6892b6619f7c1e",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "b08a4d7039771c601f3a9a521634103d7c6f01f6b06fe11cfb04f846cf5d2f1c",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "fixtures/document-release.json": {
       "sha256": "93a5edcfb563e49109d07aeab85042cb8e51c7f7d1c81f555404b2780c889b8d",
@@ -13519,8 +13559,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a5db86b7395878f473ace9b14b178ca176d01507bdbdf428b5a7e18dc4e214ef",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "0a4b691a5c45c6d17fd457172a1b11301d62be1d7b79be2d8309289d9a75c0f4",
+      "review": "Agent review: a release merges into a changed live shop, goes back in one step, and a new version of a business meets the changes of a shop. The commit of an order without stocked lines also proves that no priced product changed since; the amounts, the stock path and the bindings of the proved rules are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
