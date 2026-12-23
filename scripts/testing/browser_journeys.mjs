@@ -2554,7 +2554,7 @@ const meters = {
   record: "zähler-4711",
   // Amounts need the payments right, the usage itself does not.
   check: async (row, role) => {
-    await row.getByText("150", { exact: true }).waitFor();
+    await row.getByText("150 kWh", { exact: true }).waitFor();
     await row
       .getByText(
         role === "clerk" ? "Für deine Rolle nicht sichtbar" : /^7,50\s€$/,
@@ -2943,7 +2943,7 @@ await journey("usage-tariff", "de-DE", async (page) => {
   const list = page.getByRole("region", { name: "Messperioden" });
   const row = (month) => list.getByRole("row").filter({ hasText: month });
   for (const [month, units, amount] of months) {
-    await row(month).getByText(String(units), { exact: true }).waitFor();
+    await row(month).getByText(`${units} kWh`, { exact: true }).waitFor();
     await row(month).getByText("Noch nicht abgerechnet").waitFor();
     await row(month)
       .getByRole("button", { name: /^Zeitraum abrechnen/ })
@@ -3037,8 +3037,9 @@ await journey("business-records", "de-DE", async (watcher) => {
     await openArea(page, shop, "overview");
     const due = list(page, "Fällige Rückgaben");
     await due.getByText("1 überfällig.").waitFor();
+    // The figure counts what the shop owes to others, not its own share of 10 euros.
     await list(page, "Fällige Auszahlungen an Partner")
-      .getByText(/^100,00\s€$/)
+      .getByText(/^90,00\s€$/)
       .waitFor();
     await capture(page, "business-figures");
     await due.getByRole("button", { name: /^Liste öffnen/ }).click();
@@ -3130,10 +3131,16 @@ await journey("business-records", "de-DE", async (watcher) => {
     await payouts
       .getByRole("button", { name: "Auszahlung freigeben: marktplatz" })
       .waitFor();
+    // Nobody waits for the shop's own share.
+    await payouts
+      .getByRole("listitem")
+      .filter({ hasText: "marktplatz" })
+      .getByText("Bleibt beim Shop")
+      .waitFor();
     await capture(page, "business-payouts");
     await openArea(page, shop, "overview");
     await list(page, "Fällige Auszahlungen an Partner")
-      .getByText(/^10,00\s€$/)
+      .getByText("0", { exact: true })
       .waitFor();
     await list(page, "Fällige Rückgaben")
       .getByText("0", { exact: true })
