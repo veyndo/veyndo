@@ -624,7 +624,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/action_space.rs](../crates/host/src/action_space.rs) | Deterministic HATEOAS ActionSpace compiler replacing hardcoded task fallbacks across HTTP, SDK, CLI, and MCP. |
 | [crates/host/src/agent_surface.rs](../crates/host/src/agent_surface.rs) | Agent-surface views, interruptible resumable runs, saved workspaces and host capability adaptation (H01–H04). |
 | [crates/host/src/agreement.rs](../crates/host/src/agreement.rs) | Version-pinned agreements that survive business-model upgrades and gate retirement of superseded providers (N06). |
-| [crates/host/src/autonomous.rs](../crates/host/src/autonomous.rs) | Autonomous agent development, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06). |
+| [crates/host/src/autonomous.rs](../crates/host/src/autonomous.rs) | Autonomous agent development, goal-based tool discovery, portable handover of models and client distribution (F01–F08, N08, K05–K06). |
 | [crates/host/src/business_package.rs](../crates/host/src/business_package.rs) | A business as files that a Git repository can hold: one head that names every unit with its digest, one file per unit |
 | [crates/host/src/capability_contract.rs](../crates/host/src/capability_contract.rs) | Unified machine-readable capability contracts, swappability checks and automatic dependency resolution feeding TaskSpec and ProjectSpec without business-model hardcoding. |
 | [crates/host/src/composition.rs](../crates/host/src/composition.rs) | Recursive business-model compiler with isolated sub-model instances, cycle detection, unit checks and order-invariant digests (N05). |

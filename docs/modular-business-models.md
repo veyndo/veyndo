@@ -507,12 +507,12 @@ An agent calls `commerce.tools.discover`, for example with `{"q": "metering"}`, 
 
 `GET /api/merchant/commerce/release/status` returns the number of templates, operations and modules and the state of the release checks: `Unverified` while evidence is missing, `Verified` only with complete evidence for the running commit, and `409` with `Blocked` when evidence was changed or belongs to another commit.
 
-### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
+### Model handover (`handover/export` & `handover/import`)
 
 This is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business). It moves models with their real terms to another installation or team and gets no new features. To offer a model to the other shops of the same installation, [share it](shared-capabilities.md).
 
-- `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests. Only published content leaves the shop: a profile that differs from the published model answers `409`.
-- `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.
+- `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`) and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests. The bundle holds models only, no record, token or key of the shop (`containsSecrets: false`, `syntheticDataStripped: true`). Nobody looks at the values a model states: read a bundle before you pass it on. Only published content leaves the shop: a profile that differs from the published model answers `409`.
+- `POST /api/merchant/commerce/handover/import` refuses a bundle that states `containsSecrets: true`, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.
 
 ## How it is built
 
