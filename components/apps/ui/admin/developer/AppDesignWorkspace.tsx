@@ -187,7 +187,8 @@ export default function AppDesignWorkspace({
         </p>
       )}
       <div
-        className={`app-canvas-layout ${agentOpen || (properties && !overview && !comparing) ? "with-inspector" : ""}`}
+        // Without a view there is no canvas to stand beside; the proposal takes the whole width.
+        className={`app-canvas-layout ${target.views?.length && (agentOpen || (properties && !overview && !comparing)) ? "with-inspector" : ""}`}
         style={panels.style}
       >
         <section className="app-canvas-main">
