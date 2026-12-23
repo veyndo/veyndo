@@ -455,6 +455,8 @@ def verify_history(shop, agreement):
 def verify_places(shop):
     """A place an agent reserves in the kernel is taken for shoppers too, until the reservation ends."""
     public, room = {"x-tenant": shop.tenant}, f"room-{shop.suffix}"
+    # A reserved place belongs to a cart.
+    shopper, another = ({**public, "sw-context-token": req("/store-api/checkout/cart", {}, headers=public)["token"]} for _ in range(2))
     req("/api/merchant/commerce/capacity/pools", {"resourceKey": room, "totalCapacity": 3, "unit": "room"}, headers=shop.owner)
     shop.setup(mandates=[shop.mandate("m-chief", "chief")])
     window = {"slotStartSecs": 4_000_000_000, "slotEndSecs": 4_000_086_400}
@@ -464,9 +466,9 @@ def verify_places(shop):
     taken = {"startsAt": window["slotStartSecs"], "endsAt": window["slotEndSecs"], "quantity": 2}
     assert seen() == [taken], seen()
     booked = {"resourceKey": room, "startsAt": taken["startsAt"], "endsAt": taken["endsAt"], "quantity": 1}
-    own = req("/store-api/commerce/capacity/reserve", booked, headers=public)
+    own = req("/store-api/commerce/capacity/reserve", booked, headers=shopper)
     assert sorted(seen(), key=lambda one: one["quantity"]) == [{**taken, "quantity": 1}, taken], (own, seen())
-    req("/store-api/commerce/capacity/reserve", booked, headers=public, expected=409)
+    req("/store-api/commerce/capacity/reserve", booked, headers=another, expected=409)
     assert shop.rows("kernel_allocations", f"id='{held['id']}' AND state='held'") == 1
     shop.value(f"UPDATE kernel_allocations SET expires_at=now()-interval '1 second' WHERE tenant=:'shop' AND id='{held['id']}';")
     assert seen() == [{**taken, "quantity": 1}], seen()
@@ -474,9 +476,9 @@ def verify_places(shop):
     # Two bookings that follow each other take one place, so a longer window over both still finds one.
     hour, whole = 3_600, {"startsAt": 4_200_000_000, "endsAt": 4_200_086_400}
     for start in (whole["startsAt"] + 8 * hour, whole["startsAt"] + 14 * hour):
-        req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "startsAt": start, "endsAt": start + hour, "quantity": 2}, headers=public)
-    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 2, **whole}, headers=public, expected=409)
-    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 1, **whole}, headers=public)
+        req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "startsAt": start, "endsAt": start + hour, "quantity": 2}, headers=shopper)
+    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 2, **whole}, headers=another, expected=409)
+    req("/store-api/commerce/capacity/reserve", {"resourceKey": room, "quantity": 1, **whole}, headers=another)
     check("M a window has as many free places as its busiest moment leaves")
 
 

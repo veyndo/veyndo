@@ -21,6 +21,7 @@ BODY_METHODS = {'POST', 'PUT', 'PATCH'}
 NO_BODY = {
     'POST /api/auth/handoff': 'issues a handoff ticket for the session',
     'POST /api/knowledge/reindex': 'queues the shop reindex',
+    'POST /api/merchant/commerce/authority/take-over': 'gives the records of the shop their agreements',
     'POST /api/merchant/supply/proposal': 'computes the reorder proposal of the shop',
     'POST /api/search/order': 'lists orders like the GET form',
     'POST /channel-preview/end': 'ends the preview cookie',

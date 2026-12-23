@@ -179,11 +179,17 @@ def written_rule():
     for profile in (dearer, unknown):
         answer = req(EXPORT, {"profile": profile, "operatorApproved": True}, headers=owner, expected=409)
         assert "is not published in this shop" in answer["errors"][0]["detail"], answer
-    # A model that exists only as a prerelease is read on every channel until a release replaces it.
+    # A prerelease is sold on no channel until the settings name it; a release is sold without that.
     early = req(COMPILE, publication(model("early", "1.0.0-beta.1")), headers=owner)
-    assert set(plan_digests("early", owner, public).values()) == {early["planDigest"]}
+    for channel in CHANNELS:
+        answer = req(f"/api/merchant/commerce/tasks/early/{channel}", headers=owner, expected=400)
+        assert "Unknown business-model profile" in answer["errors"][0]["detail"], answer
     released = req(COMPILE, publication(model("early", "0.9.0", capability="pricing.metering")), headers=owner)
     assert set(plan_digests("early", owner, public).values()) == {released["planDigest"]}
+    settings = req("/api/merchant/commerce", headers=owner)
+    settings["data"]["activeBusinessModels"] = [{"id": "early", "version": "1.0.0-beta.1"}]
+    req("/api/merchant/commerce", settings, headers=owner, method="PUT")
+    assert set(plan_digests("early", owner, public).values()) == {early["planDigest"]}
     check("INV3 Every digest follows the written rule for small, large and negative numbers and for text; an export hands over published content only")
 
 

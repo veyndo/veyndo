@@ -612,7 +612,8 @@ with artifact_path('business-simulator.log').open('w') as log:
 
         # What a run listed stays in its sandbox: a release neither offers nor takes it.
         listed = sql(f"SELECT id FROM products WHERE tenant='{stage}' AND id LIKE 'sim\\_%' ORDER BY id LIMIT 1")
-        assert call(f'/api/environments/{stage}/diff', headers=live)['changes'] == []
+        changes = call(f'/api/environments/{stage}/diff', headers=live)['changes']
+        assert changes == [], [change['key'] for change in changes]
         unknown = call(f'/api/environments/{stage}/release', {'approve': True, 'selections': [{'key': f'product:{listed}', 'digest': '0' * 64}]}, live, 400)
         assert 'Unknown change' in json.dumps(unknown), unknown
         print('PASS nothing a simulated business listed or opened can be released to the live shop', flush=True)
