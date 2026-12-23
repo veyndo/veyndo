@@ -84,6 +84,7 @@ const PLACES: &[&str] = &[
     "developers",
     "environments",
     "users",
+    "mandates",
 ];
 /// The schema of the presentation context saved with a run.
 pub fn context_schema() -> Value {

@@ -104,7 +104,7 @@ impl PgKernelStore {
     }
 
     /// Adds a principal; `false` when its ID or its party already has one, which stays as it is.
-    async fn add_principal(
+    pub(super) async fn add_principal(
         conn: &mut PgConnection,
         principal: &Principal,
     ) -> Result<bool, KernelError> {
@@ -150,19 +150,34 @@ impl PgKernelStore {
         tenant: &str,
         principal_id: &str,
     ) -> Result<Option<String>, KernelError> {
+        Ok(self
+            .principal(tenant, principal_id)
+            .await?
+            .map(|principal| principal.party_ref))
+    }
+
+    /// A principal by its id, as the shop registered it.
+    pub async fn principal(
+        &self,
+        tenant: &str,
+        principal_id: &str,
+    ) -> Result<Option<Principal>, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
-        let party = sqlx::query_scalar!(
-            r#"SELECT party_ref AS "party_ref!" FROM public.kernel_principals WHERE tenant = $1 AND id = $2"#,
+        let principal = sqlx::query_as!(
+            Principal,
+            r#"SELECT tenant AS "tenant!", id AS "id!", party_ref AS "party_ref!", display_kind AS "display_kind!",
+                      active AS "active!", revision AS "revision!"
+               FROM public.kernel_principals WHERE tenant = $1 AND id = $2"#,
             tenant,
             principal_id
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query party of principal failed: {e}")))?;
+        .map_err(|e| KernelError::internal(format!("query principal failed: {e}")))?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit principal read failed: {e}")))?;
-        Ok(party)
+        Ok(principal)
     }
 
     /// Whether every one of these allocations exists and is held by the principal.

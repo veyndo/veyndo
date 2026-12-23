@@ -10,7 +10,7 @@ export default defineStudioExtension({
       icon: "eye",
       // Whoever may read one of the lists can keep a view of it; the server decides per list and column.
       rights: { any: ["orders.read", "customers.read", "catalog.read"] },
-      memberViews: true,
+      openViews: true,
       component: lazy(() => import("./SavedViewsRoute")),
     },
   ],

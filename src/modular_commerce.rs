@@ -48,7 +48,7 @@ use veyndo_kernel::obligation_dag::{
 };
 use veyndo_kernel::principal::{Mandate as KernelMandate, Principal as KernelPrincipal};
 use veyndo_kernel::references::{impersonal, reference};
-use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::store::{MandateSaving, PgKernelStore};
 use veyndo_kernel::terms::{
     PositionAmount, PositionPrice, PublishedPrice, StatedTerms, TermsPosition, UsageTariff,
     check_published,
@@ -84,6 +84,7 @@ mod due_days;
 mod duties;
 pub(crate) mod figures;
 mod listing;
+mod mandates;
 mod metering;
 mod offers;
 mod plans;
@@ -3208,6 +3209,7 @@ async fn eis_setup_http(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let caller_principal = eis_access::merchant(&h, None, None, "setup")?.principal;
+    let by = mandates::setup_by(&h, &caller_principal);
     let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
     let registry = host_kernel_registry();
 
@@ -3238,15 +3240,17 @@ async fn eis_setup_http(
         } else {
             p.party_ref.clone()
         };
+        let principal = KernelPrincipal {
+            tenant: t.clone(),
+            id: resolved_id,
+            party_ref: resolved_party,
+            display_kind: p.display_kind.clone(),
+            active: p.active,
+            revision: 1,
+        };
+        mandates::admit_principal(&store, by, &principal).await?;
         store
-            .upsert_principal(&KernelPrincipal {
-                tenant: t.clone(),
-                id: resolved_id,
-                party_ref: resolved_party,
-                display_kind: p.display_kind.clone(),
-                active: p.active,
-                revision: 1,
-            })
+            .upsert_principal(&principal)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -3257,22 +3261,27 @@ async fn eis_setup_http(
         } else {
             m.principal_id.clone()
         };
+        let mandate = KernelMandate {
+            tenant: t.clone(),
+            id: m.id.clone(),
+            principal_id: resolved_pid,
+            role: m.role.clone(),
+            allowed_actions: m.allowed_actions.clone(),
+            delegated_from: m.delegated_from.clone(),
+            approval_threshold_minor: m.approval_threshold_minor,
+            budget_ceiling_minor: m.budget_ceiling_minor,
+            budget_unit: m.budget_unit.clone(),
+            spent_minor: 0,
+            expires_at_epoch_secs: m.expires_at_epoch_secs,
+            active: m.active,
+            revision: 1,
+        };
+        let saving = MandateSaving {
+            by,
+            ..MandateSaving::default()
+        };
         store
-            .upsert_mandate(&KernelMandate {
-                tenant: t.clone(),
-                id: m.id.clone(),
-                principal_id: resolved_pid,
-                role: m.role.clone(),
-                allowed_actions: m.allowed_actions.clone(),
-                delegated_from: m.delegated_from.clone(),
-                approval_threshold_minor: m.approval_threshold_minor,
-                budget_ceiling_minor: m.budget_ceiling_minor,
-                budget_unit: m.budget_unit.clone(),
-                spent_minor: 0,
-                expires_at_epoch_secs: m.expires_at_epoch_secs,
-                active: m.active,
-                revision: 1,
-            })
+            .save_mandate(&mandate, saving)
             .await
             .map_err(map_kernel_err)?;
     }
@@ -4324,6 +4333,7 @@ pub(crate) fn router() -> Router<App> {
     core_router()
         .merge(records_router())
         .merge(surface_and_eis_router())
+        .merge(mandates::router())
         .merge(crate::modular_commerce_v4::router())
         .merge(crate::glass_ops::router())
 }

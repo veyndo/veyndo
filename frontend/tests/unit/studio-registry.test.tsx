@@ -59,6 +59,7 @@ const formerRights: Record<Tab, string[]> = {
   environments: ["environments.read"],
   shopHealth: ["overview.read"],
   users: ["team.manage"],
+  mandates: ["settings.write"],
   commerce: ["settings.read"],
   savedViews: ["orders.read", "customers.read", "catalog.read"],
 };
@@ -110,7 +111,14 @@ const formerGroups: [string, Tab[]][] = [
   ["experiences", ["design", "storyfronts", "channels", "automation", "apps"]],
   [
     "workspace",
-    ["developers", "environments", "shopHealth", "users", "commerce"],
+    [
+      "developers",
+      "environments",
+      "shopHealth",
+      "users",
+      "mandates",
+      "commerce",
+    ],
   ],
 ];
 

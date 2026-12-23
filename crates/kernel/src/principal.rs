@@ -100,6 +100,36 @@ impl Mandate {
         Ok(())
     }
 
+    /// The first term in which `next` lets its holder do more than this mandate does, if there is one.
+    ///
+    /// No limit is wider than any limit. A limit in another unit and another origin cannot be compared, so both count
+    /// as wider.
+    pub fn widened_by(&self, next: &Self) -> Option<&'static str> {
+        let above = |before: Option<i64>, after: Option<i64>| match (before, after) {
+            (Some(before), Some(after)) => after > before,
+            (Some(_), None) => true,
+            (None, _) => false,
+        };
+        let everything = self.allowed_actions.contains("*");
+        if next.active && !self.active {
+            Some("active")
+        } else if !everything && !next.allowed_actions.is_subset(&self.allowed_actions) {
+            Some("allowedActions")
+        } else if above(self.budget_ceiling_minor, next.budget_ceiling_minor)
+            || (self.budget_ceiling_minor.is_some() && self.budget_unit != next.budget_unit)
+        {
+            Some("budgetCeilingMinor")
+        } else if above(self.approval_threshold_minor, next.approval_threshold_minor) {
+            Some("approvalThresholdMinor")
+        } else if above(self.expires_at_epoch_secs, next.expires_at_epoch_secs) {
+            Some("expiresAtEpochSecs")
+        } else if self.delegated_from.is_some() && self.delegated_from != next.delegated_from {
+            Some("delegatedFrom")
+        } else {
+            None
+        }
+    }
+
     /// The threshold this amount exceeds, if another person has to approve it.
     pub fn exceeded_threshold(&self, amount_minor: i64) -> Option<i64> {
         self.approval_threshold_minor
@@ -234,6 +264,70 @@ mod tests {
         }
         assert_eq!(m.exceeded_threshold(100), None);
         assert_eq!(m.exceeded_threshold(101), Some(100));
+    }
+
+    #[test]
+    fn a_mandate_is_widened_by_every_term_that_permits_more_and_by_none_that_permits_less() {
+        let before = Mandate {
+            delegated_from: Some("origin".into()),
+            ..mandate(Some(50_000), Some("EUR"), 40_000)
+        };
+        let widened = |change: &dyn Fn(&mut Mandate)| {
+            let mut next = before.clone();
+            change(&mut next);
+            before.widened_by(&next)
+        };
+        let narrower: [&dyn Fn(&mut Mandate); 7] = [
+            &|_| {},
+            &|m| m.budget_ceiling_minor = Some(0),
+            &|m| m.approval_threshold_minor = Some(99),
+            &|m| m.expires_at_epoch_secs = Some(9),
+            &|m| m.active = false,
+            &|m| m.allowed_actions.clear(),
+            &|m| m.spent_minor = 0,
+        ];
+        for change in narrower {
+            assert_eq!(widened(change), None);
+        }
+        let wider: [(&str, &dyn Fn(&mut Mandate)); 9] = [
+            ("budgetCeilingMinor", &|m| {
+                m.budget_ceiling_minor = Some(50_001);
+            }),
+            ("budgetCeilingMinor", &|m| m.budget_ceiling_minor = None),
+            ("budgetCeilingMinor", &|m| {
+                m.budget_unit = Some("JPY".into())
+            }),
+            ("approvalThresholdMinor", &|m| {
+                m.approval_threshold_minor = Some(101);
+            }),
+            ("approvalThresholdMinor", &|m| {
+                m.approval_threshold_minor = None;
+            }),
+            ("expiresAtEpochSecs", &|m| m.expires_at_epoch_secs = None),
+            ("allowedActions", &|m| {
+                m.allowed_actions.insert("accept_amendment".into());
+            }),
+            ("allowedActions", &|m| {
+                m.allowed_actions = BTreeSet::from(["*".into()]);
+            }),
+            ("delegatedFrom", &|m| m.delegated_from = None),
+        ];
+        for (term, change) in wider {
+            assert_eq!(widened(change), Some(term));
+        }
+        let revoked = Mandate {
+            active: false,
+            ..before.clone()
+        };
+        assert_eq!(revoked.widened_by(&before), Some("active"));
+        let unlimited = Mandate {
+            allowed_actions: BTreeSet::from(["*".into()]),
+            approval_threshold_minor: None,
+            expires_at_epoch_secs: None,
+            ..mandate(None, None, 0)
+        };
+        assert_eq!(unlimited.widened_by(&before), None);
+        assert_eq!(before.widened_by(&unlimited), Some("allowedActions"));
     }
 
     #[test]

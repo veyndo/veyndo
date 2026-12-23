@@ -16,7 +16,7 @@ Files and their individual responsibilities are listed in [the generated source 
 
 ## Studio registration
 
-[`studio-extension.ts`](studio-extension.ts) declares the `savedViews` route for [the registry](../../../../../frontend/src/admin/shell/registry/README.md). `memberViews` lets the address name a view the member saved.
+[`studio-extension.ts`](studio-extension.ts) declares the `savedViews` route for [the registry](../../../../../frontend/src/admin/shell/registry/README.md). `openViews` lets the address name a view the member saved.
 
 ## Verification
 

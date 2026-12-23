@@ -3,6 +3,11 @@ import {
   minorUnitDigits,
   type ApiRoutePath,
 } from "../../../../../frontend/src/kit/api";
+import {
+  localTime,
+  minorAmount,
+  typedAmount,
+} from "../../../../../frontend/src/shared/money/typed-values";
 
 export type RecordKind =
   | "rentals"
@@ -193,27 +198,6 @@ export const offerRoute = (offer: Offer): ApiRoutePath | undefined =>
 export type EnteredShare = { partyId: string; role: string; amount: string };
 export type Entered = Record<string, string | boolean | EnteredShare[]>;
 
-const plain = (minor: number, digits: number) =>
-  (minor / 10 ** digits).toFixed(digits);
-
-/** An exact amount in the minor unit; more digits than the currency has are refused, not rounded. */
-export function minorAmount(text: string, digits: number): number | undefined {
-  const typed = text.trim().replace(",", ".");
-  if (!/^\d{1,13}(\.\d+)?$/.test(typed)) return;
-  const [whole, fraction = ""] = typed.split(".");
-  if (fraction.length > digits) return;
-  const minor = Number(whole + fraction.padEnd(digits, "0"));
-  return Number.isSafeInteger(minor) ? minor : undefined;
-}
-
-/** The local time of a moment in the form a date and time input takes. */
-function localTime(seconds: number) {
-  const at = new Date(seconds * 1000);
-  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
-
 /** The currency of a money field: its own, or the one entered next to it. */
 export const currencyOf = (field: OfferField, entered: Entered) =>
   field.currency ??
@@ -237,7 +221,7 @@ export function presets(offer: Offer): Entered {
       if (field.entry === "money")
         return [
           field.name,
-          plain(
+          typedAmount(
             Number(value),
             minorUnitDigits(field.currency ?? String(currency?.value ?? "")),
           ),

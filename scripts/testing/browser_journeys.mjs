@@ -1837,6 +1837,7 @@ const defaultNavigation = {
         "Staging & Veröffentlichungen",
         "Shop-Zustand",
         "Team & Zugang",
+        "Mandate & Budgets",
         "Einstellungen",
       ],
     ],
@@ -2309,6 +2310,108 @@ await journey("saved-view", "de-DE", async (watcher) => {
     );
     assert.equal((await rental("Bagger 7")).state, "returned");
     assert.equal((await rental("Kran 2")).state, "handed_over");
+  });
+});
+
+// 24c. Mandates: a limit is given, stops a second bill, and rises only after the person saw what changes. Whoever
+// administers mandates widens every one but their own.
+await journey("mandate-editor", "de-DE", async (watcher) => {
+  const shop = shops["mandates"];
+  const path = "/api/merchant/commerce/mandates";
+  const stored = async (name) =>
+    (await api(watcher, shop, path)).elements.find(
+      ({ principalId }) => principalId === shop.members[name].user,
+    );
+  const bill = async (periodKey) => {
+    const response = await watcher.request.post(
+      `${base}/api/merchant/commerce/metering/rate`,
+      {
+        headers: {
+          Authorization: `Bearer ${shop.members.billing.token}`,
+          "x-tenant": shop.id,
+        },
+        data: { subscriptionId: "Zähler 4711", periodKey },
+      },
+    );
+    return response.status();
+  };
+  const dialog = (page) => page.getByRole("dialog");
+  const term = (page, name) =>
+    dialog(page).getByRole("row").filter({ hasText: name });
+
+  await asMember("mandates", "owner", async (page) => {
+    await studioNavigation(page, "Mandate & Budgets").click();
+    await page.getByRole("button", { name: "Mandat erteilen" }).click();
+    await page
+      .getByRole("combobox", { name: /^Wer/ })
+      .selectOption({ label: "Journey billing" });
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("100");
+    await page.getByRole("checkbox", { name: "Eine Verbrauchsperiode abrechnen" }).check();
+    await capture(page, "mandate-form");
+    await page.getByRole("button", { name: "Mandat prüfen" }).click();
+    await term(page, "Grenze insgesamt").getByText("100,00 €").waitFor();
+    assert.equal(await stored("billing"), undefined, "The check saves nothing");
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByRole("heading", { name: "Journey billing" }).waitFor();
+    await page.getByText("0,00 € von 100,00 € genutzt, 100,00 € frei").waitFor();
+    await page.getByText("Noch wurde nichts ausgegeben.").waitFor();
+  });
+  // Two bills of 60 EUR do not fit under 100 EUR.
+  assert.equal(await bill("2026-10"), 200);
+  assert.equal(await bill("2026-11"), 403);
+
+  await asMember("mandates", "owner", async (page) => {
+    await openArea(page, shop, "mandates");
+    await page.getByText("60,00 € von 100,00 € genutzt, 40,00 € frei").waitFor();
+    await capture(page, "mandates");
+    await page.getByRole("button", { name: "Journey billing" }).click();
+    const uses = page.getByRole("region", { name: "Wofür es genutzt wurde" });
+    await uses.getByText("Eine Verbrauchsperiode abrechnen").waitFor();
+    assert.equal(await uses.getByText("60,00 €").count(), 1);
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("150");
+    await page.getByRole("button", { name: "Änderung prüfen" }).click();
+    const limit = term(page, "Grenze insgesamt");
+    await limit.getByText("100,00 €").waitFor();
+    await limit.getByText("150,00 €").waitFor();
+    await dialog(page)
+      .getByText("Bisher genutzt: 60,00 €. Nach der Änderung sind 90,00 € frei.")
+      .waitFor();
+    await dialog(page)
+      .getByText("Damit kann Journey billing mehr ausgeben als bisher.")
+      .waitFor();
+    assert.equal(
+      await dialog(page).getByRole("rowheader").count(),
+      1,
+      "Only what changes is compared",
+    );
+    await capture(page, "mandate-review");
+    assert.equal((await stored("billing")).budgetCeilingMinor, 10000);
+    await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    await page.getByText("60,00 € von 150,00 € genutzt, 90,00 € frei").waitFor();
+  });
+  assert.equal(await bill("2026-11"), 200);
+  assert.equal((await stored("billing")).leftMinor, 3000);
+
+  // The colleague in the office may administer mandates, their own only downwards.
+  await asMember("mandates", "office", async (page) => {
+    await openArea(page, shop, "mandates&view=m-office");
+    await page.getByText(/^Deine eigenen Rechte beruhen auf diesem Mandat/).waitFor();
+    const save = async (limit) => {
+      await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill(limit);
+      await page.getByRole("button", { name: "Änderung prüfen" }).click();
+      await dialog(page).getByRole("button", { name: "Speichern" }).click();
+    };
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await save("500");
+    await page
+      .getByText("Damit hättest du mehr Rechte als bisher. Eine andere Person muss das speichern.")
+      .waitFor();
+    await capture(page, "mandate-own");
+    assert.equal((await stored("office")).budgetCeilingMinor, 5000);
+    await save("20");
+    await page.getByText("0,00 € von 20,00 € genutzt, 20,00 € frei").waitFor();
+    assert.equal((await stored("office")).budgetCeilingMinor, 2000);
   });
 });
 

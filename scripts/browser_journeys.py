@@ -28,7 +28,8 @@ import centre (upload, validation, confirmed publication), moving a category by 
 and drop, offer sections placed from the published model in the designer, released and
 used by a shopper, a rented machine that is returned and a partner's payout that is released from
 their lists, a list described in a sentence (recorded model answer) that is saved, shared with a role and stays
-right when a right or a model is gone, and the Studio navigation of a retail, rental, energy, marketplace and
+right when a right or a model is gone, a mandate that is given, used up and raised after its new limit was shown,
+and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
 
@@ -97,7 +98,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'views', 'deployed')
+            'imports', 'tree', 'offers', 'records', 'views', 'mandates', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -374,6 +375,24 @@ def members(shop):
             'viewer': member(shop, 'viewer'), 'clerk': member(shop, 'clerk')}
 
 
+def spenders(shop):
+    """Two metered periods of 60 EUR each, a colleague who bills them and one who administers mandates under a mandate of their own."""
+    owner, path = merchant(shop), '/api/merchant/commerce/'
+    usage_agreement(call, owner, 'Zähler 4711', {'unit': 'kWh', 'minorPerUnit': 100})
+    for period in ('2026-10', '2026-11'):
+        call(path + 'metering/record', {'subscriptionId': 'Zähler 4711', 'periodKey': period, 'meterUnit': 'kWh', 'externalEventId': period,
+                                        'source': 'journey', 'quantity': 60}, owner)
+    people = {}
+    for role, rights in (('billing', ['orders.read', 'orders.write']), ('office', ['settings.read', 'settings.write'])):
+        call(f'/api/workspace/roles/{role}', {'revision': 0, 'data': {'name': {'en-GB': role, 'de-DE': role}, 'active': True, 'permissions': rights}}, owner, 'PUT')
+        people[role] = member(shop, role)
+        session = call('/api/auth/login', {key: people[role][key] for key in ('email', 'password')})
+        people[role].update(token=session['token'], user=session['user']['id'])
+    call(path + 'mandates/m-office', {'revision': 0, 'principalId': people['office']['user'], 'allowedActions': ['commit_agreement'],
+                                      'budgetCeilingMinor': 5000, 'budgetUnit': 'EUR', 'active': True}, owner, 'PUT')
+    return {'members': {**people, 'owner': {key: shop[key] for key in ('id', 'email', 'password')}}}
+
+
 def machines_out(shop):
     """A machine whose return was due a moment ago and one that is due in a week, both handed over under a published model."""
     records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
@@ -518,6 +537,7 @@ try:
         shops[label]['members'] = business(shops[label], profiles, activate=label != 'nav-retail')
     shops['records'].update(prepare('business-records', lambda: rented_machine(shops['records'])) or {})
     shops['views'].update(prepare('saved-view', lambda: machines_out(shops['views'])) or {})
+    shops['mandates'].update(prepare('mandate-editor', lambda: spenders(shops['mandates'])) or {})
     shops['offers']['stage'] = prepare('offer-sections', lambda: published_offer(shops['offers']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
@@ -543,7 +563,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

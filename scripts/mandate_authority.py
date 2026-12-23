@@ -10,6 +10,7 @@ from testing.kernel_replay import differences, rebuild
 from testing.usage_agreement import usage_agreement
 
 EIS = "/api/merchant/commerce/eis"
+MANDATES = "/api/merchant/commerce/mandates"
 SHOP = "/store-api/commerce/eis"
 PASSWORD = "Synthetic-mandate-password-2026!"
 ROLE = "mandate_agent"
@@ -41,8 +42,8 @@ class Shop:
             offers=[{"id": "offer-m", "modelLockId": "mandate-plan@1.0.0", "offerVersion": 1,
                      "parameters": {"priceMinor": 10000, "taxBps": 0, "currency": "EUR"}, "active": True}])
 
-    def member(self, name):
-        invited = req("/api/workspace/invitations", {"role": ROLE, "email": f"mandate-{name}-{self.suffix}@example.test"}, headers=self.owner)
+    def member(self, name, role=ROLE):
+        invited = req("/api/workspace/invitations", {"role": role, "email": f"mandate-{name}-{self.suffix}@example.test"}, headers=self.owner)
         made = req("/api/auth/accept", {"name": f"Mandate {name.title()}", "password": PASSWORD, "invitationToken": invited["token"]})
         return {"x-tenant": self.tenant, "Authorization": "Bearer " + made["token"]}
 
@@ -435,6 +436,117 @@ def verify_every_route(shop, agreement):
     check("M23 one key closes one period; another period stays open instead of closing without a posting")
 
 
+def verify_editor(shop):
+    """The mandate editor: how every mandate stands, changes from the revision a person read, and nobody widens what their own rights rest on."""
+    req("/api/workspace/roles/mandate_editor", {"revision": 0, "data": {
+        "name": {"en-GB": "Mandate editor"}, "permissions": ["settings.read", "settings.write", "orders.read", "orders.write"], "active": True}},
+        headers=shop.owner, method="PUT")
+    editor = shop.member("editor", "mandate_editor")
+    shop.id["editor"] = shop.space(editor)["actor"]
+    day = int(time.time()) + 86400
+
+    def page(who):
+        return req(MANDATES, headers=who)
+
+    def standing(mid, who=editor):
+        return next(one for one in page(who)["elements"] if one["id"] == mid)
+
+    def save(who, mid, holder, revision, expected=200, **terms):
+        answer = req(f"{MANDATES}/{mid}", {
+            "revision": revision, "principalId": shop.id.get(holder, holder), "allowedActions": ["commit_agreement", "request_quote"], "active": True, **terms},
+            headers=who, method="PUT", expected=(200, 400, 403, 404, 409))
+        problem = answer.get("errors", [{}])[0]
+        assert int(problem.get("status", 200)) == expected, (mid, expected, answer)
+        return problem if problem else answer
+
+    shop.setup(mandates=[shop.mandate("m-chief", "chief")])
+    for refused in (shop.agent, shop.chief):
+        req(MANDATES, headers=refused, expected=403)
+        req(f"{MANDATES}/m-chief", headers=refused, expected=403)
+        req(f"{MANDATES}/m-new", {"revision": 0, "principalId": shop.id["agent"], "allowedActions": ["*"], "active": True}, headers=refused, method="PUT", expected=403)
+    req(MANDATES, headers=shop.customer, expected=(401, 403))
+    seen = page(editor)
+    people = {one["principalId"]: one.get("name") for one in seen["holders"]}
+    assert people[shop.id["chief"]] == "Mandate Chief" and people["operator"] is None and seen["you"] == shop.id["editor"], seen["holders"]
+    assert "@example.test" not in json.dumps(seen), "the list names people and no address"
+    assert {a["verb"] for a in seen["actions"]} >= {"commit_agreement", "close_billing_period", "approve_mandate_action"}, seen["actions"]
+    check("M26 only settings.write opens the mandates; the people are named without their address")
+
+    # The newcomer has no principal yet; the editor names them by the shop's member id.
+    newcomer = shop.member("newcomer")
+    shop.id["newcomer"] = shop.space(newcomer)["actor"]
+    made = save(editor, "m-new", "newcomer", 0, budgetCeilingMinor=30000, budgetUnit="EUR", approvalThresholdMinor=15000, expiresAtEpochSecs=day)
+    assert (made["revision"], made["spentMinor"], made["leftMinor"], made["approvalAboveMinor"], made.get("ended")) == (1, 0, 30000, 15000, None), made
+    both = sorted([shop.id["agent"], shop.id["chief"]])
+    assert made["approvers"] == both, made
+    offer = {"offerId": "offer-m", "offerVersion": 1, "valuationInput": {"selectionKey": "offer-m", "unitMinor": 10000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "EUR"}}
+    quoted = shop.run(newcomer, "request_quote", offer)["quote"]["id"]
+    shop.run(newcomer, "commit_agreement", {"quoteId": quoted})
+    detail = req(f"{MANDATES}/m-new", headers=editor)
+    assert detail["mandate"]["leftMinor"] == 20000 and [(u["verb"], u["amountMinor"], u["subject"]) for u in detail["uses"]] == [("commit_agreement", 10000, f"quote:{quoted}")], detail
+    assert detail["uses"][0].get("approverPrincipalId") is None and detail["nextCursor"] is None, detail
+    req(f"{MANDATES}/m-new?after=unknown", headers=editor, expected=400)
+    req(f"{MANDATES}/m-none", headers=editor, expected=404)
+    check("M27 a mandate given in the editor binds money at once and shows what is left and what it was used for")
+
+    # Who approves needs the mandate and the right.
+    shop.value(f"UPDATE memberships SET permissions='[\"orders.read\"]' WHERE tenant=:'shop' AND user_id='{shop.id['chief']}';")
+    assert standing("m-new")["approvers"] == [shop.id["agent"]]
+    shop.value(f"UPDATE memberships SET permissions='null' WHERE tenant=:'shop' AND user_id='{shop.id['chief']}';")
+    assert standing("m-new")["approvers"] == both
+    check("M28 the approvers of a mandate are the people whose mandate and right let them approve")
+
+    revision = detail["mandate"]["revision"]
+    raised = save(editor, "m-new", "newcomer", revision, budgetCeilingMinor=50000, budgetUnit="EUR")
+    assert (raised["leftMinor"], raised["spentMinor"], raised["revision"]) == (40000, 10000, revision + 1), raised
+    save(editor, "m-new", "newcomer", revision, 409, budgetCeilingMinor=1, budgetUnit="EUR")
+    save(editor, "m-new", "newcomer", 0, 409, budgetCeilingMinor=1, budgetUnit="EUR")
+    save(editor, "m-new", "chief", revision + 1, 409, budgetCeilingMinor=1, budgetUnit="EUR")
+    assert standing("m-new")["budgetCeilingMinor"] == 50000
+    for wrong in ({"allowedActions": []}, {"allowedActions": ["spend_everything"]}, {"budgetCeilingMinor": -1, "budgetUnit": "EUR"}, {"budgetCeilingMinor": 5},
+                  {"budgetCeilingMinor": 5, "budgetUnit": "euro"}, {"delegatedFrom": "m-none"}, {"delegatedFrom": "m-new"}, {"spentMinor": 0}):
+        req(f"{MANDATES}/m-new", {"revision": revision + 1, "principalId": shop.id["newcomer"], "allowedActions": ["*"], "active": True, **wrong}, headers=editor, method="PUT", expected=(400, 422))
+    save(editor, "m-lost", "nobody", 0, 400)
+    check("M29 a change names the revision it was made from, and terms the kernel cannot hold are refused")
+
+    # The editor's own mandate comes from somebody else and rests on another person's.
+    person = {"id": shop.id["editor"], "partyRef": f"party:{shop.id['editor']}", "displayKind": "person", "active": True}
+    unnamed = req(f"{EIS}/setup", {"mandates": [shop.mandate("m-editor", "editor")]}, headers=shop.owner, expected=400)
+    assert "does not exist" in unnamed["errors"][0]["detail"], unnamed
+    shop.setup(principals=[person], mandates=[shop.mandate("m-origin", "chief", budgetCeilingMinor=90000, budgetUnit="EUR"),
+                         shop.mandate("m-editor", "editor", allowedActions=["commit_agreement"], delegatedFrom="m-origin", budgetCeilingMinor=20000, budgetUnit="EUR", approvalThresholdMinor=5000)])
+    own = {"allowedActions": ["commit_agreement"], "delegatedFrom": "m-origin", "budgetCeilingMinor": 20000, "budgetUnit": "EUR", "approvalThresholdMinor": 5000}
+    mine = standing("m-editor")
+    assert mine["own"] and standing("m-origin")["own"] and not standing("m-new")["own"], mine
+    wider = {"budgetCeilingMinor": 20001}, {"approvalThresholdMinor": None}, {"allowedActions": ["*"]}, {"delegatedFrom": None}
+    for more in wider:
+        assert "nobody widens their own mandate" in save(editor, "m-editor", "editor", mine["revision"], 403, **{**own, **more})["detail"]
+    save(editor, "m-origin", "chief", standing("m-origin")["revision"], 403, allowedActions=["*"], budgetCeilingMinor=90001, budgetUnit="EUR")
+    save(editor, "m-second", "editor", 0, 403)
+    unchanged = standing("m-editor")
+    assert (unchanged["revision"], unchanged["budgetCeilingMinor"]) == (mine["revision"], 20000), unchanged
+    # The setup route follows the same rule for everybody who does not run the team.
+    for body in ({"mandates": [shop.mandate("m-editor", "editor", **{**own, "budgetCeilingMinor": 20001})]}, {"mandates": [shop.mandate("m-second", "editor")]}):
+        req(f"{EIS}/setup", body, headers=editor, expected=403)
+    shop.setup(principals=[{**person, "active": False}])
+    assert standing("m-editor")["ended"] == "holder"
+    req(f"{EIS}/setup", {"principals": [{"id": "@self", "partyRef": "@self", "displayKind": "person", "active": True}]}, headers=editor, expected=403)
+    shop.setup(principals=[person])
+    check("M30 nobody widens their own mandate or one it rests on, in the editor or through the setup")
+
+    lower = save(editor, "m-editor", "editor", mine["revision"], **{**own, "budgetCeilingMinor": 10000})
+    save(editor, "m-editor", "editor", lower["revision"], 403, **own)
+    ended = save(editor, "m-editor", "editor", lower["revision"], **{**own, "budgetCeilingMinor": 10000, "active": False})
+    assert ended["ended"] == "revoked", ended
+    save(editor, "m-editor", "editor", ended["revision"], 403, **{**own, "budgetCeilingMinor": 10000})
+    save(shop.owner, "m-editor", "editor", ended["revision"], **{**own, "budgetCeilingMinor": 40000})
+    expired = save(editor, "m-new", "newcomer", standing("m-new")["revision"], expiresAtEpochSecs=1)
+    assert expired["ended"] == "expired", expired
+    save(editor, "m-origin", "chief", standing("m-origin")["revision"], allowedActions=["*"], budgetCeilingMinor=90000, budgetUnit="EUR", active=False)
+    assert standing("m-editor")["ended"] == "origin"
+    check("M31 a person may narrow and end their own mandate; another one widens it, and an ended one says why")
+
+
 def verify_history(shop, agreement):
     """The sums follow from the history alone, which names nobody."""
     report = rebuild(shop.tenant)
@@ -470,6 +582,7 @@ def main():
     verify_effects_and_periods(shop, amended)
     verify_approving_commands(shop, amended)
     verify_every_route(shop, amended)
+    verify_editor(shop)
     verify_history(shop, amended)
     verify_other_shop(shop)
     print(json.dumps({"passed": len(checks), "checks": checks}, indent=2))

@@ -505,6 +505,7 @@ describe("saved views", () => {
     expect(studioRegistry.view("savedViews", "due_today")).toBe("due_today");
     expect(studioRegistry.view("savedViews", NEW_VIEW)).toBe(NEW_VIEW);
     expect(studioRegistry.view("savedViews", "<b>")).toBeUndefined();
+    expect(studioRegistry.view("mandates", "m:Lena.2")).toBe("m:Lena.2");
     expect(studioRegistry.view("orders", "due_today")).toBeUndefined();
     expect(studioRegistry.canOpen("savedViews", ["pos.use"], "x")).toBe(false);
   });

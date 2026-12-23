@@ -57,8 +57,8 @@ export type StudioRoute<Id extends string = string> = {
   requires?: RouteRequirement;
   business?: BusinessPlacement;
   views?: StudioRouteView[];
-  /** The route also opens views members name themselves; it says so when one is not there. */
-  memberViews?: boolean;
+  /** The route also opens views it does not list, such as a member's own list or one record; it says so when one is not there. */
+  openViews?: boolean;
   /** Code-split view; it reads the Studio context itself. */
   component: LazyExoticComponent<ComponentType>;
 };

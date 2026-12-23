@@ -25,6 +25,7 @@ const order = [
   "environments",
   "health",
   "team",
+  "mandates",
   "settings",
   "reports",
   "extensibility",

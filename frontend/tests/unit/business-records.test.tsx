@@ -17,7 +17,6 @@ import { clearPinnedView } from "../../src/shared/grid/pinned-view";
 import RecordDirectory from "../../../components/orders/ui/admin/modular/RecordDirectory";
 import { openRecords } from "../../../components/orders/ui/admin/modular/record-view";
 import {
-  minorAmount,
   offerRoute,
   presets,
   recordStates,
@@ -25,6 +24,7 @@ import {
   type Offer,
   type RecordKind,
 } from "../../../components/orders/ui/admin/modular/record-lists";
+import { minorAmount } from "../../src/shared/money/typed-values";
 
 const handBack: Offer = {
   id: "return_clean",

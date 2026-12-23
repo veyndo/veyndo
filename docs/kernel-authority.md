@@ -11,8 +11,25 @@ The code is in `crates/kernel/src/store/authority.rs` and
 
 ## What a mandate holds
 
-You create mandates with `POST /api/merchant/commerce/eis/setup` (permission
-`settings.write`).
+In Studio, open **Mandates & budgets**. It needs the permission `settings.write`.
+For each mandate it shows who holds it, what it permits, how much is used and left, until
+when it holds, from which amount another person approves and who can do that now.
+
+1. Choose **Give a mandate**, or open one and choose **Change**.
+2. Choose the actions. Those that bind money stand apart from the others.
+3. Check the change. The dialog shows each changed term before and after, what is used and
+   what a new limit leaves. Nothing is saved before you confirm.
+
+The same data has an API:
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/merchant/commerce/mandates` | Every mandate with its state, the people and actions to choose from |
+| `GET /api/merchant/commerce/mandates/{id}` | One mandate and what it was used for, newest first |
+| `PUT /api/merchant/commerce/mandates/{id}` | Creates it (`revision` 0) or replaces its terms from the revision you read |
+
+`POST /api/merchant/commerce/eis/setup` creates mandates together with other kernel records,
+for example from a script.
 
 | Field | Meaning |
 | --- | --- |
@@ -31,6 +48,13 @@ You create mandates with `POST /api/merchant/commerce/eis/setup` (permission
   delegated mandate permits nothing.
 - **One unit.** A ceiling counts one currency. An action in another currency is
   refused under that mandate.
+- **Nobody widens their own mandate.** This covers the mandates a person holds and every
+  mandate those rest on. More actions, a higher or removed limit, another currency, a later
+  end, a higher approval amount, another origin or putting it in force again need another
+  person with `settings.write`.
+  Anyone may narrow or end their own.
+- **A change starts from what the person saw.** If someone else saved the mandate
+  meanwhile, the answer is `409` and nothing changes.
 
 ## Which actions count
 
@@ -154,10 +178,15 @@ against PostgreSQL by `scripts/mandate_authority.py` and
 
 ## Limits
 
-- Whoever has `settings.write` administers mandates and can therefore change their
-  own. They can also act in the name of another principal and then approve that
-  action as themselves. Give an agent `orders.write` without `settings.write`.
+- Whoever has `settings.write` administers the mandates of everyone else. They can also act
+  in the name of another principal and then approve that action as themselves. Give an agent
+  `orders.write` without `settings.write`.
+- On the setup route, creating or widening one's own mandate needs `team.manage`. The owner
+  uses it to give the first mandate.
+- The history keeps every version of a mandate, but not who saved it.
+- A mandate also holds for the agents and keys of the person who has it.
+- An approval amount without a limit counts alike in every currency.
 - A change that cancels an obligation counts nothing, also when the obligation was
   worth money to the side that accepts.
 - Approvals recorded as free text in a mandate by an earlier release no longer count.
-- Mandates have no editor in Studio yet. Use the setup route.
+- There is no MCP tool that changes mandates.

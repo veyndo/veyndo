@@ -418,6 +418,15 @@ pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
     verbs
 }
 
+/// The verbs that bind money: only they count against the limit of a mandate and can need an approval.
+pub const MONEY_VERBS: [&str; 5] = [
+    "commit_agreement",
+    "propose_amendment",
+    "accept_amendment",
+    "submit_attestation",
+    "close_billing_period",
+];
+
 /// Normalize verb name aliases (`commerce.eis.<verb>`, `eis.<verb>`, `<verb>`) or return None if unknown.
 pub fn normalize_eis_verb_name(raw: &str) -> Option<&'static str> {
     let stripped = raw
@@ -2497,6 +2506,28 @@ mod tests {
             edges,
             mandate,
         }
+    }
+
+    /// The editor of mandates says which actions a limit counts; that list is the one the kernel reserves for.
+    #[test]
+    fn money_verbs_are_the_ones_that_begin_a_limited_action() {
+        let sources = [include_str!("eis.rs"), include_str!("eis/authority.rs")];
+        let begun: std::collections::BTreeSet<&str> = sources
+            .iter()
+            .flat_map(|source| source.split(".begin_action(").skip(1))
+            .filter_map(|call| {
+                call.split_once("&scope.principal_id, \"")?
+                    .1
+                    .split('"')
+                    .next()
+            })
+            .collect();
+        assert_eq!(begun, MONEY_VERBS.into_iter().collect());
+        assert!(
+            MONEY_VERBS
+                .iter()
+                .all(|verb| all_eis_verbs().iter().any(|known| known.verb == *verb))
+        );
     }
 
     #[test]
