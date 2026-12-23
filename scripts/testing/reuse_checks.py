@@ -1,5 +1,7 @@
 """What holds an offer back, and the way of a flow and a business model from one shop to another."""
 import copy
+import hashlib
+import json
 import uuid
 
 from testing.reuse_shops import BASE, CARD, decided, held
@@ -132,6 +134,9 @@ def flow_story(north, south, server, person, indexed, passed):
     mine = next(f['data'] for f in there['flows'] if f['id'] == taken['targetId'])
     # The value the person chose is an input of this shop now, under a name of its own.
     assert mine['active'] is False and mine['pipeline']['nodes'][0]['condition']['values'] == ['input:customerGroup:group_business'], mine
+    # The record of its origin names the definition as this shop stores it.
+    raw = json.dumps(mine, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    assert taken['targetDigest'] == hashlib.sha256(raw.encode()).hexdigest(), taken
     assert {i['id']: i['data'] for i in there['inputs']} == {'group_business': {'kind': 'customerGroup', 'value': 'business'}}, there['inputs']
     assert taken['targetId'] not in {f['id'] for f in south.call('/api/automation')['flows']}, 'The flow reached the live shop'
     assert south.take(made['id'], made['digest'], {'group': 'business'})['replayed'] is True
