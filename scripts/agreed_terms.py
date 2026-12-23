@@ -17,7 +17,8 @@ from testing import payment_terms
 from testing.database import psql, target
 from testing.eis_contract_suite import make_wit_component_wat
 from testing.runtime import ROOT, serve, stop
-from testing.usage_agreement import COMMERCE, bind, publish_tariff
+from testing.published_sale import COMMERCE
+from testing.usage_agreement import bind, publish_tariff
 
 SUFFIX = uuid.uuid4().hex[:10]
 EIS = COMMERCE + 'eis/'
@@ -93,6 +94,10 @@ class Shop:
         self.calls += 1
         return request(EIS + 'execute', {'verb': verb, 'args': args}, {**self.auth, 'Idempotency-Key': f'terms-{verb}-{self.calls}'}, expected)
 
+    def setup(self, definitions):
+        """Publish parties, models and offers of the shop."""
+        return request(EIS + 'setup', definitions, self.auth)
+
     def measure(self, subscription, period, units):
         request(COMMERCE + 'metering/record', {'subscriptionId': subscription, 'externalEventId': f'{subscription}-{period}', 'source': 'meter-1',
                 'meterUnit': 'reading', 'quantity': units, 'periodKey': period}, self.auth)
@@ -139,12 +144,16 @@ class Shop:
             'x-commerce-total-minor': str(minor(cart['price']['totalPrice'])), 'x-commerce-currency': 'EUR'})
 
 
-def metered_plan(shop, sku, plan, version, per_unit):
+def metered_plan(shop, sku, plan, version, per_unit, period=None):
     """Publish a version of the plan, and the cart line that buys it."""
-    publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': per_unit}, version, product=sku)
+    publish_tariff(request, shop.auth, plan, {**READING, 'minorPerUnit': per_unit}, version, product=sku, period=period)
+    return metered_line(shop, sku, plan, version)
+
+
+def metered_line(shop, sku, plan, version='1.0.0'):
     return {'referencedId': sku, 'quantity': 1, 'offer': {
         'offerId': f'offer:{plan}@{version}', 'offerVersion': 1, 'lineId': 'usage-billing:usage-meter',
-        'subject': {'tenant': shop.tenant, 'source': 'orders', 'resourceType': 'meter', 'id': 'water', 'version': '1'},
+        'subject': {'tenant': shop.tenant, 'source': 'orders', 'resourceType': 'meter', 'id': f'meter-{plan}', 'version': '1'},
         'commitment': {'kind': 'process_usage'},
         'charge': {'kind': 'metered', 'unit': 'reading', 'included': 1000, 'timing': 'arrears'}}}
 

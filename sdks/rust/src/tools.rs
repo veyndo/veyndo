@@ -393,20 +393,39 @@ impl Tool for MerchantLegalRequestsInput {
     type Output = MerchantLegalRequestsOutput;
 }
 
+/// Part of the `merchant.legal.review` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantLegalReviewInputPositionsItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+}
+
 /// Input of `merchant.legal.review`: Review consumer request with revision and audit note
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantLegalReviewInput {
+    /// Whether the goods that had left are back already.
+    #[serde(
+        rename = "goodsReceived",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub goods_received: Option<bool>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "note")]
     pub note: String,
-    /// Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.
+    /// Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.
     #[serde(
         rename = "orderReference",
         default,
         skip_serializing_if = "Option::is_none"
     )]
     pub order_reference: Option<String>,
+    /// Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.
+    #[serde(rename = "positions", default, skip_serializing_if = "Option::is_none")]
+    pub positions: Option<Vec<MerchantLegalReviewInputPositionsItem>>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]
@@ -1809,6 +1828,9 @@ impl Tool for CommerceCapacityPoolSaveInput {
 /// Input of `commerce.capacity.reserve`: Atomically reserve a non-overlapping time window capacity allocation with row locking
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceCapacityReserveInput {
+    /// The open cart the time is held for; without a cart and an order the shop blocks the time itself.
+    #[serde(rename = "cartId", default, skip_serializing_if = "Option::is_none")]
+    pub cart_id: Option<String>,
     #[serde(rename = "endsAt")]
     pub ends_at: i64,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
@@ -3693,6 +3715,13 @@ impl Tool for MerchantOrderInput {
 pub struct MerchantOrderTransitionInput {
     #[serde(rename = "action", default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
+    /// With kind payment and state refunded: what the shop paid back itself, without a payment provider.
+    #[serde(
+        rename = "amountMinor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub amount_minor: Option<i64>,
     #[serde(
         rename = "deliveryIndex",
         default,
@@ -3709,6 +3738,9 @@ pub struct MerchantOrderTransitionInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub request_key: Option<String>,
+    /// With kind return and state received: the withdrawal whose goods are back.
+    #[serde(rename = "returnId", default, skip_serializing_if = "Option::is_none")]
+    pub return_id: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "state")]
@@ -4241,6 +4273,13 @@ pub struct CommerceModelsCompileInputComposeProfilesItemTariffsValue {
 /// Part of the `commerce.models.compile` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceModelsCompileInputComposeProfilesItem {
+    /// How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.
+    #[serde(
+        rename = "billingPeriods",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub billing_periods: Option<BTreeMap<String, String>>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "products", default, skip_serializing_if = "Option::is_none")]
@@ -4256,6 +4295,17 @@ pub struct CommerceModelsCompileInputComposeProfilesItem {
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `commerce.models.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceModelsCompileInputRelationsItem {
+    #[serde(rename = "from")]
+    pub from_: String,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "to")]
+    pub to: String,
 }
 
 /// Input of `commerce.models.compile`: Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL
@@ -4279,6 +4329,9 @@ pub struct CommerceModelsCompileInput {
         skip_serializing_if = "Option::is_none"
     )]
     pub preview_only: Option<bool>,
+    /// How the parts of the composition follow each other, by their ids. With depends_on the obligations of 'to' become ready once every obligation of 'from' is satisfied; parallel states that they do not wait for each other.
+    #[serde(rename = "relations", default, skip_serializing_if = "Option::is_none")]
+    pub relations: Option<Vec<CommerceModelsCompileInputRelationsItem>>,
     /// Bind publication to the reviewed preview.
     #[serde(
         rename = "reviewedDigest",
@@ -4320,6 +4373,221 @@ pub struct CommerceModelsCompileOutput {
 impl Tool for CommerceModelsCompileInput {
     const NAME: &'static str = "commerce.models.compile";
     type Output = CommerceModelsCompileOutput;
+}
+
+/// Input of `commerce.offers.list`: List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersListInput {}
+
+/// Part of the `commerce.offers.list` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersListOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersListInput {
+    const NAME: &'static str = "commerce.offers.list";
+    type Output = CommerceOffersListOutput;
+}
+
+/// Part of the `commerce.offers.revise` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersReviseInputAccessTermsValue {
+    #[serde(rename = "days", default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<i64>,
+    #[serde(rename = "maxUses", default, skip_serializing_if = "Option::is_none")]
+    pub max_uses: Option<i64>,
+}
+
+/// Input of `commerce.offers.revise`: Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersReviseInput {
+    /// How long access of a line runs and how often it can be used.
+    #[serde(
+        rename = "accessTerms",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub access_terms: Option<BTreeMap<String, CommerceOffersReviseInputAccessTermsValue>>,
+    #[serde(rename = "currency", default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    /// The version commerce.offers.list shows on sale; left out for a withdrawn offer.
+    #[serde(
+        rename = "expectedVersion",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expected_version: Option<i64>,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+    /// The product, by ID or number, whose price a line is sold for.
+    #[serde(
+        rename = "priceProducts",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub price_products: Option<BTreeMap<String, String>>,
+    #[serde(rename = "taxBps", default, skip_serializing_if = "Option::is_none")]
+    pub tax_bps: Option<i64>,
+    /// The price of one unit the offer states itself, in minor units; what its products cost together must equal it.
+    #[serde(rename = "unitMinor", default, skip_serializing_if = "Option::is_none")]
+    pub unit_minor: Option<i64>,
+}
+
+/// Part of the `commerce.offers.revise` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersReviseOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersReviseInput {
+    const NAME: &'static str = "commerce.offers.revise";
+    type Output = CommerceOffersReviseOutput;
+}
+
+/// Input of `commerce.offers.withdraw`: End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersWithdrawInput {
+    #[serde(
+        rename = "expectedVersion",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expected_version: Option<i64>,
+    #[serde(rename = "offerId")]
+    pub offer_id: String,
+}
+
+/// Part of the `commerce.offers.withdraw` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceOffersWithdrawOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceOffersWithdrawInput {
+    const NAME: &'static str = "commerce.offers.withdraw";
+    type Output = CommerceOffersWithdrawOutput;
+}
+
+/// Input of `commerce.authority.check`: Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthorityCheckInput {}
+
+/// Part of the `commerce.authority.check` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthorityCheckOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceAuthorityCheckInput {
+    const NAME: &'static str = "commerce.authority.check";
+    type Output = CommerceAuthorityCheckOutput;
+}
+
+/// Input of `commerce.authority.take_over`: Give records an earlier release stored their agreements and allocations, as far as an order explains them
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthorityTakeOverInput {}
+
+/// Part of the `commerce.authority.take_over` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthorityTakeOverOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceAuthorityTakeOverInput {
+    const NAME: &'static str = "commerce.authority.take_over";
+    type Output = CommerceAuthorityTakeOverOutput;
+}
+
+/// Input of `commerce.authority.switch`: Switch on that the shop writes on agreements only, once nothing is missing, or switch it off
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthoritySwitchInput {
+    /// true needs an empty list in commerce.authority.check.
+    #[serde(rename = "strict")]
+    pub strict: bool,
+}
+
+/// Part of the `commerce.authority.switch` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceAuthoritySwitchOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceAuthoritySwitchInput {
+    const NAME: &'static str = "commerce.authority.switch";
+    type Output = CommerceAuthoritySwitchOutput;
 }
 
 /// Input of `commerce.agreements.bind`: Bind an immutable version-pinned commercial agreement in PostgreSQL
@@ -4420,8 +4688,8 @@ pub struct CommerceEntitlementsGrantInput {
     pub max_uses: Option<i64>,
     #[serde(rename = "orderId")]
     pub order_id: String,
-    #[serde(rename = "paid")]
-    pub paid: bool,
+    #[serde(rename = "paid", default, skip_serializing_if = "Option::is_none")]
+    pub paid: Option<bool>,
     #[serde(rename = "subjectId")]
     pub subject_id: String,
     /// Fields the contract leaves open.
@@ -5238,6 +5506,12 @@ pub struct AutomationCatalogOutput {
     pub conditions: Vec<String>,
     #[serde(rename = "events")]
     pub events: Vec<String>,
+    #[serde(
+        rename = "fieldKinds",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub field_kinds: Option<Value>,
     #[serde(rename = "fields", default, skip_serializing_if = "Option::is_none")]
     pub fields: Option<Vec<String>>,
     #[serde(
@@ -5247,17 +5521,11 @@ pub struct AutomationCatalogOutput {
     )]
     pub flow_catalog_version: Option<i64>,
     #[serde(
-        rename = "kernelBridge",
+        rename = "inputKinds",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub kernel_bridge: Option<Value>,
-    #[serde(
-        rename = "kernelLifecycleEvents",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub kernel_lifecycle_events: Option<Vec<Value>>,
+    pub input_kinds: Option<Vec<String>>,
     #[serde(
         rename = "pipelineContract",
         default,
@@ -5282,7 +5550,7 @@ impl Tool for AutomationCatalogInput {
     type Output = AutomationCatalogOutput;
 }
 
-/// Input of `automation.list`: Read own rule, promotion and flow definitions and jobs
+/// Input of `automation.list`: Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationListInput {
     /// Only this definition of the kind; read it before proposing a change
@@ -5296,10 +5564,14 @@ pub struct AutomationListInput {
 /// Part of the `automation.list` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationListOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5318,7 +5590,7 @@ impl Tool for AutomationListInput {
     type Output = AutomationListOutput;
 }
 
-/// Input of `automation.save`: Revision-bound rule, promotion, channel or Flow write
+/// Input of `automation.save`: Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationSaveInput {
     #[serde(rename = "data")]
@@ -5340,10 +5612,14 @@ pub struct AutomationSaveInput {
 /// Part of the `automation.save` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationSaveOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5374,10 +5650,14 @@ pub struct AutomationDependenciesInput {
 /// Part of the `automation.dependencies` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationDependenciesOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5410,10 +5690,14 @@ pub struct AutomationDeleteInput {
 /// Part of the `automation.delete` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationDeleteOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5442,10 +5726,14 @@ pub struct AutomationPreviewInput {
 /// Part of the `automation.preview` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationPreviewOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5474,10 +5762,14 @@ pub struct AutomationImportInput {
 /// Part of the `automation.import` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationImportOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -5514,10 +5806,14 @@ pub struct AutomationCompareHistoryInput {
 /// Part of the `automation.compare_history` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AutomationCompareHistoryOutput {
+    #[serde(rename = "data", default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
     #[serde(rename = "flows", default, skip_serializing_if = "Option::is_none")]
     pub flows: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Vec<Value>>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<Value>>,
     #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
@@ -9436,6 +9732,8 @@ pub struct KnowledgeGraphOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9472,6 +9770,8 @@ pub struct KnowledgeSearchOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9508,6 +9808,8 @@ pub struct KnowledgeExternalOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9544,6 +9846,8 @@ pub struct KnowledgeProductOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9586,6 +9890,8 @@ pub struct KnowledgeWorkspaceOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9626,6 +9932,8 @@ pub struct KnowledgePreviewOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9664,6 +9972,8 @@ pub struct KnowledgeDomainSearchOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9700,6 +10010,8 @@ pub struct KnowledgeSourceDetailOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9763,6 +10075,8 @@ pub struct KnowledgeSourceCreateOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9826,6 +10140,8 @@ pub struct KnowledgeSourceEditOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9872,6 +10188,8 @@ pub struct KnowledgeSourceVisibilityOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -9914,6 +10232,8 @@ pub struct KnowledgeSourceArchiveOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11132,6 +11452,8 @@ pub struct KnowledgeBehaviorOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11168,6 +11490,8 @@ pub struct KnowledgeBehaviorJourneyOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11182,6 +11506,200 @@ pub struct KnowledgeBehaviorJourneyOutput {
 impl Tool for KnowledgeBehaviorJourneyInput {
     const NAME: &'static str = "knowledge.behavior.journey";
     type Output = KnowledgeBehaviorJourneyOutput;
+}
+
+/// Input of `knowledge.goals`: List the shop's goals with their limits, deadline and what their kernel budget has left
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalsInput {}
+
+/// Part of the `knowledge.goals` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalsOutput {
+    #[serde(rename = "claims", default, skip_serializing_if = "Option::is_none")]
+    pub claims: Option<Vec<Value>>,
+    #[serde(rename = "documents", default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    #[serde(
+        rename = "experiments",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for KnowledgeGoalsInput {
+    const NAME: &'static str = "knowledge.goals";
+    type Output = KnowledgeGoalsOutput;
+}
+
+/// Part of the `knowledge.goal.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCreateInputGoalBudget {
+    /// Leave out for the shop's currency
+    #[serde(rename = "currency", default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    /// What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000
+    #[serde(rename = "stepMinor", default, skip_serializing_if = "Option::is_none")]
+    pub step_minor: Option<i64>,
+    /// Everything the goal may put at stake, in minor units: 500 euros are 50000
+    #[serde(rename = "totalMinor")]
+    pub total_minor: i64,
+}
+
+/// Part of the `knowledge.goal.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCreateInputGoalLimits {
+    /// The highest share of orders whose payment failed, in basis points: 8 percent is 800
+    #[serde(
+        rename = "failedCheckoutsMaxBps",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub failed_checkouts_max_bps: Option<i64>,
+    /// The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800
+    #[serde(
+        rename = "marginMinBps",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub margin_min_bps: Option<i64>,
+    /// A share is judged from this many orders on; 20 if left out
+    #[serde(
+        rename = "minimumOrders",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub minimum_orders: Option<i64>,
+    /// The highest refunded share of the captured amount, in basis points: 8 percent is 800
+    #[serde(
+        rename = "refundRateMaxBps",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub refund_rate_max_bps: Option<i64>,
+}
+
+/// Part of the `knowledge.goal.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCreateInputGoal {
+    /// What the merchant is ready to risk
+    #[serde(rename = "budget")]
+    pub budget: KnowledgeGoalCreateInputGoalBudget,
+    /// The sales channel; leave out for the current one
+    #[serde(rename = "channel", default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
+    /// The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds
+    #[serde(rename = "deadline")]
+    pub deadline: String,
+    /// At least one limit. A run that breaks one stops by itself
+    #[serde(rename = "limits")]
+    pub limits: KnowledgeGoalCreateInputGoalLimits,
+    /// netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order
+    #[serde(rename = "measure", default, skip_serializing_if = "Option::is_none")]
+    pub measure: Option<String>,
+    /// The goal in the merchant's own words
+    #[serde(rename = "title")]
+    pub title: String,
+    /// How long a published layout is watched; 7 if left out
+    #[serde(rename = "watchDays", default, skip_serializing_if = "Option::is_none")]
+    pub watch_days: Option<i64>,
+}
+
+/// Input of `knowledge.goal.create`: State a goal with limits, a budget and a deadline; experiments of the goal run within them
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCreateInput {
+    #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
+    pub approve: Option<bool>,
+    /// What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.
+    #[serde(rename = "goal")]
+    pub goal: KnowledgeGoalCreateInputGoal,
+    /// A UUID you choose, so that a repeated request states the goal once; leave it out otherwise
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+}
+
+/// Part of the `knowledge.goal.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCreateOutput {
+    #[serde(rename = "claims", default, skip_serializing_if = "Option::is_none")]
+    pub claims: Option<Vec<Value>>,
+    #[serde(rename = "documents", default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    #[serde(
+        rename = "experiments",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for KnowledgeGoalCreateInput {
+    const NAME: &'static str = "knowledge.goal.create";
+    type Output = KnowledgeGoalCreateOutput;
+}
+
+/// Input of `knowledge.goal.close`: Close a goal: its running experiments stop and its budget ends
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCloseInput {
+    #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
+    pub approve: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+}
+
+/// Part of the `knowledge.goal.close` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGoalCloseOutput {
+    #[serde(rename = "claims", default, skip_serializing_if = "Option::is_none")]
+    pub claims: Option<Vec<Value>>,
+    #[serde(rename = "documents", default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    #[serde(
+        rename = "experiments",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for KnowledgeGoalCloseInput {
+    const NAME: &'static str = "knowledge.goal.close";
+    type Output = KnowledgeGoalCloseOutput;
 }
 
 /// Input of `knowledge.experiments`: List immutable preregistered controlled experiments
@@ -11201,6 +11719,8 @@ pub struct KnowledgeExperimentsOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11224,6 +11744,8 @@ pub struct KnowledgeExperimentCreateInput {
     pub approve: Option<bool>,
     #[serde(rename = "design", default, skip_serializing_if = "Option::is_none")]
     pub design: Option<Value>,
+    #[serde(rename = "goalId", default, skip_serializing_if = "Option::is_none")]
+    pub goal_id: Option<String>,
 }
 
 /// Part of the `knowledge.experiment.create` contract.
@@ -11239,6 +11761,8 @@ pub struct KnowledgeExperimentCreateOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11258,6 +11782,12 @@ impl Tool for KnowledgeExperimentCreateInput {
 /// Input of `knowledge.experiment.start`: Approve starting a registered channel experiment
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeExperimentStartInput {
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
     #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
     pub approve: Option<bool>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
@@ -11279,6 +11809,8 @@ pub struct KnowledgeExperimentStartOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11319,6 +11851,8 @@ pub struct KnowledgeExperimentStopOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11359,6 +11893,8 @@ pub struct KnowledgeExperimentFinishOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11375,9 +11911,12 @@ impl Tool for KnowledgeExperimentFinishInput {
     type Output = KnowledgeExperimentFinishOutput;
 }
 
-/// Input of `knowledge.experiment.suggest`: Prefill an experiment preregistration from the shop's live payment figures; saves nothing
+/// Input of `knowledge.experiment.suggest`: Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct KnowledgeExperimentSuggestInput {}
+pub struct KnowledgeExperimentSuggestInput {
+    #[serde(rename = "goalId", default, skip_serializing_if = "Option::is_none")]
+    pub goal_id: Option<String>,
+}
 
 /// Part of the `knowledge.experiment.suggest` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -11392,6 +11931,8 @@ pub struct KnowledgeExperimentSuggestOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11408,7 +11949,55 @@ impl Tool for KnowledgeExperimentSuggestInput {
     type Output = KnowledgeExperimentSuggestOutput;
 }
 
-/// Input of `knowledge.experiment.report`: Read delayed live-cash outcomes with conservative final-only inference
+/// Input of `knowledge.experiment.publish`: Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeExperimentPublishInput {
+    #[serde(
+        rename = "approvalDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_digest: Option<String>,
+    #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
+    pub approve: Option<bool>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+}
+
+/// Part of the `knowledge.experiment.publish` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeExperimentPublishOutput {
+    #[serde(rename = "claims", default, skip_serializing_if = "Option::is_none")]
+    pub claims: Option<Vec<Value>>,
+    #[serde(rename = "documents", default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    #[serde(
+        rename = "experiments",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for KnowledgeExperimentPublishInput {
+    const NAME: &'static str = "knowledge.experiment.publish";
+    type Output = KnowledgeExperimentPublishOutput;
+}
+
+/// Input of `knowledge.experiment.report`: Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeExperimentReportInput {
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
@@ -11428,6 +12017,8 @@ pub struct KnowledgeExperimentReportOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11464,6 +12055,8 @@ pub struct KnowledgeAutonomyApplyOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11504,6 +12097,8 @@ pub struct KnowledgeAutonomyRevertOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11537,6 +12132,8 @@ pub struct KnowledgeAutonomyStatusOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11573,6 +12170,8 @@ pub struct KnowledgeClaimsOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11631,6 +12230,8 @@ pub struct KnowledgeClaimProposeOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11673,6 +12274,8 @@ pub struct KnowledgeClaimReviewOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11715,6 +12318,8 @@ pub struct KnowledgeExtractOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -11762,6 +12367,8 @@ pub struct KnowledgeCompileOutput {
         skip_serializing_if = "Option::is_none"
     )]
     pub experiments: Option<Vec<Value>>,
+    #[serde(rename = "goals", default, skip_serializing_if = "Option::is_none")]
+    pub goals: Option<Vec<Value>>,
     #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
@@ -13700,7 +14307,7 @@ pub struct CommerceEisProposeAmendmentInput {
     pub delta_ledger: Option<Value>,
     #[serde(rename = "reason")]
     pub reason: String,
-    /// New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.
+    /// New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.
     #[serde(rename = "terms", default, skip_serializing_if = "Option::is_none")]
     pub terms: Option<Value>,
 }
@@ -14316,6 +14923,12 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.order.review", "orders", false),
     ("merchant.order.complete", "orders", false),
     ("commerce.models.compile", "orders", false),
+    ("commerce.offers.list", "orders", true),
+    ("commerce.offers.revise", "orders", false),
+    ("commerce.offers.withdraw", "orders", false),
+    ("commerce.authority.check", "orders", true),
+    ("commerce.authority.take_over", "orders", false),
+    ("commerce.authority.switch", "orders", false),
     ("commerce.agreements.bind", "orders", false),
     ("commerce.agreements.settle", "orders", false),
     ("commerce.entitlements.grant", "orders", false),
@@ -14439,12 +15052,16 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.agents.control", "intelligence", false),
     ("knowledge.behavior", "intelligence", true),
     ("knowledge.behavior.journey", "intelligence", false),
+    ("knowledge.goals", "intelligence", true),
+    ("knowledge.goal.create", "intelligence", false),
+    ("knowledge.goal.close", "intelligence", false),
     ("knowledge.experiments", "intelligence", true),
     ("knowledge.experiment.create", "intelligence", false),
     ("knowledge.experiment.start", "intelligence", false),
     ("knowledge.experiment.stop", "intelligence", false),
     ("knowledge.experiment.finish", "intelligence", false),
     ("knowledge.experiment.suggest", "intelligence", true),
+    ("knowledge.experiment.publish", "intelligence", false),
     ("knowledge.experiment.report", "intelligence", true),
     ("knowledge.autonomy.apply", "intelligence", false),
     ("knowledge.autonomy.revert", "intelligence", false),

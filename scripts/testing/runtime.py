@@ -18,6 +18,13 @@ def artifact_path(name):
     return path
 
 
+def free_port():
+    """A loopback port nobody listens on, so two checkouts can run the same suite at once without reaching each other's server."""
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        return probe.getsockname()[1]
+
+
 RUST_SOURCES = ('src', 'components', 'crates', 'extensions/services', 'fixtures/demo')
 
 

@@ -1,6 +1,8 @@
 //! Rule comparison on bounded, tenant-owned frozen Flow order inputs; it never reads current commerce data.
+use crate::domain::inputs::without_value;
 use crate::domain::rule_comparison::{digest, evaluate};
 use crate::domain::rules;
+use crate::store::inputs;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_app_model::declarations::identifier;
@@ -45,6 +47,9 @@ pub async fn compare(a: &State, t: &str, v: Value) -> Result<Value> {
     let baseline: rules::Condition =
         serde_json::from_value(row.condition.clone()).map_err(|_| bad("Invalid saved rule"))?;
     baseline.validate(0)?;
+    // Both are asked with the values the shop gives their inputs now.
+    let baseline_here = with_values(a, t, &baseline).await?;
+    let candidate_here = with_values(a, t, &input.condition).await?;
     // Existing (tenant,flow,event_id) index bounds the sample. Never fetch current carts,
     // products/customers/references or dispatch any Flow action during comparison.
     let rows = sqlx::query!("SELECT id,event_id,CASE WHEN octet_length(definition::text)<=262144 THEN definition ELSE NULL END AS snapshot FROM flow_jobs WHERE tenant=$1 AND flow=$2 ORDER BY event_id DESC LIMIT $3", t, &input.flow_id, i64::from(input.limit)).fetch_all(&a.db).await?;
@@ -53,7 +58,7 @@ pub async fn compare(a: &State, t: &str, v: Value) -> Result<Value> {
         .map(|r| {
             let snapshot: Option<Value> = r.snapshot.clone();
             let mut result = match snapshot {
-                Some(d) => evaluate(t, &d, &baseline, &input.condition),
+                Some(d) => evaluate(t, &d, &baseline_here, &candidate_here),
                 None => json!({"status":"unavailable","reason":"snapshot_too_large"}),
             };
             merge(
@@ -76,6 +81,16 @@ pub async fn compare(a: &State, t: &str, v: Value) -> Result<Value> {
         "sampled":results.len(),"evaluated":evaluated,"changed":changed,
         "unavailable":results.len()-evaluated,"results":results}),
     )
+}
+
+/// The condition with the values of the shop in place of its named inputs.
+async fn with_values(a: &State, t: &str, condition: &rules::Condition) -> Result<rules::Condition> {
+    let mut written = json!(condition);
+    let missing = inputs::resolve(&mut *a.db.begin().await?, t, &mut written).await?;
+    if !missing.is_empty() {
+        return Err(bad(without_value(&missing)));
+    }
+    serde_json::from_value(written).map_err(|_| bad("Invalid rule comparison"))
 }
 
 /// Whether one sampled event was evaluated and how its match changed.

@@ -3,17 +3,18 @@ use crate::types::flow::{knowledge_event, valid_app_event};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
-use veyndo_flow_graph::catalog::EVENTS;
+use veyndo_flow_graph::catalog::{AGREEMENT_EVENTS, EVENTS};
 
 /// Whether an event kind can start a flow at all.
 pub fn projected(kind: &str) -> bool {
     EVENTS.contains(&kind) || valid_app_event(kind)
 }
 
-/// Whether an event without an order still starts flows: app, knowledge and product events.
+/// Whether an event without an order still starts flows: app, knowledge, product and agreement events.
 pub fn orderless(kind: &str) -> bool {
     valid_app_event(kind)
         || knowledge_event(kind)
+        || AGREEMENT_EVENTS.contains(&kind)
         || ["product.created", "product.updated"].contains(&kind)
 }
 
@@ -178,6 +179,8 @@ mod tests {
         assert!(!projected("unknown.event"));
         assert!(orderless("app.reviews.submitted"));
         assert!(orderless("product.updated"));
+        assert!(projected("obligation.overdue") && orderless("obligation.overdue"));
+        assert!(!projected("kernel.eis.commit_agreement"));
         assert!(!orderless("order.placed"));
     }
 

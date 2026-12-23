@@ -1,4 +1,5 @@
--- One page of access rights with the model of the order each belongs to. An active right whose time is over is expired.
+-- One page of access rights with the model of the order each belongs to. An active right whose time is over is expired;
+-- one that waits comes with what its order says about the payment.
 -- `$8` reads the newest ones in their order; any other list finds its matches first and orders them.
 WITH matching AS MATERIALIZED (
   (SELECT e.id, (-1000000*extract(epoch FROM e.created_at))::bigint AS place
@@ -29,7 +30,9 @@ WITH matching AS MATERIALIZED (
 SELECT e.id, e.order_id, e.subject_id, e.holder_id,
        CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS "state!",
        e.valid_from, e.valid_until, e.max_uses, e.used_count, e.revision,
-       extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?", l.place AS "place!"
+       extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?", l.place AS "place!",
+       CASE WHEN e.state='pending' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money')
+         FROM orders s WHERE s.tenant=$1 AND s.id=e.order_id) END AS "awaited?"
 FROM listed l
 JOIN order_entitlements e ON e.tenant=$1 AND e.id=l.id
 LEFT JOIN LATERAL (

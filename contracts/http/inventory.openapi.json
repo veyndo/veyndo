@@ -529,6 +529,10 @@
       },
       "CommerceCapacityReserveInput": {
         "properties": {
+          "cartId": {
+            "description": "The open cart the time is held for; without a cart and an order the shop blocks the time itself.",
+            "type": "string"
+          },
           "endsAt": {
             "type": "integer"
           },

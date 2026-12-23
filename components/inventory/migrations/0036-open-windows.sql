@@ -9,4 +9,4 @@ DO $$ DECLARE broken text; BEGIN
   LOOP EXECUTE format('DROP INDEX public.%I', broken); END LOOP;
 END $$;
 -- veyndo:step
-CREATE INDEX CONCURRENTLY IF NOT EXISTS capacity_allocations_open ON public.capacity_allocations USING btree (tenant, resource_key, ends_at, starts_at) INCLUDE (id, quantity) WHERE (state <> 'released'::text);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS capacity_allocations_open ON public.capacity_allocations USING btree (tenant, resource_key, ends_at, starts_at) INCLUDE (id, quantity, order_id, expires_at) WHERE (state <> 'released'::text);

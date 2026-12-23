@@ -21,6 +21,31 @@
         "userId"
       ]
     },
+    "agreement.committed.v1.json": {
+      "properties": {
+        "agreementId": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "modelVersion": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "agreementId",
+        "modelId",
+        "modelVersion",
+        "orderId"
+      ]
+    },
     "ai.autonomy.reverted.v1.json": {
       "properties": {
         "actor": {
@@ -706,6 +731,26 @@
         "customerId"
       ]
     },
+    "customer.guest_erased.v1.json": {
+      "properties": {
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor",
+        "orderIds"
+      ]
+    },
     "customer.updated.v1.json": {
       "properties": {
         "active": {
@@ -862,6 +907,47 @@
         "documentId",
         "kind",
         "orderId"
+      ]
+    },
+    "entitlement.changed.v1.json": {
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "entitlementId": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "subjectId": {
+          "type": "string"
+        },
+        "usedCount": {
+          "type": "integer"
+        },
+        "validUntil": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "change",
+        "entitlementId",
+        "orderId",
+        "revision",
+        "state",
+        "subjectId",
+        "usedCount",
+        "validUntil"
       ]
     },
     "frontend.configured.v1.json": {
@@ -1362,6 +1448,94 @@
         "scopes"
       ]
     },
+    "obligation.overdue.v1.json": {
+      "properties": {
+        "agreementId": {
+          "type": "string"
+        },
+        "creditor": {
+          "type": "string"
+        },
+        "debtor": {
+          "type": "string"
+        },
+        "dueAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nodeKey": {
+          "type": "string"
+        },
+        "obligationId": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "agreementId",
+        "creditor",
+        "debtor",
+        "dueAt",
+        "nodeKey",
+        "obligationId",
+        "orderId",
+        "step"
+      ]
+    },
+    "obligation.satisfied.v1.json": {
+      "properties": {
+        "agreementId": {
+          "type": "string"
+        },
+        "creditor": {
+          "type": "string"
+        },
+        "debtor": {
+          "type": "string"
+        },
+        "dueAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nodeKey": {
+          "type": "string"
+        },
+        "obligationId": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "agreementId",
+        "creditor",
+        "debtor",
+        "dueAt",
+        "nodeKey",
+        "obligationId",
+        "orderId",
+        "step"
+      ]
+    },
     "order.custom_fields_changed.v1.json": {
       "properties": {
         "custom": {},
@@ -1414,6 +1588,40 @@
       "required": [
         "orderId",
         "totalMinor"
+      ]
+    },
+    "order.return_changed.v1.json": {
+      "properties": {
+        "coming": {},
+        "orderId": {
+          "type": "string"
+        },
+        "positions": {},
+        "refundMinor": {
+          "type": "integer"
+        },
+        "returnId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "whole": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "coming",
+        "orderId",
+        "positions",
+        "refundMinor",
+        "returnId",
+        "revision",
+        "state",
+        "whole"
       ]
     },
     "order.state_changed.v1.json": {
@@ -1539,6 +1747,48 @@
         "provider",
         "realMoneyCharged",
         "state"
+      ]
+    },
+    "payment.clarification_required.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "environment",
+        "jobId",
+        "operation",
+        "orderId",
+        "provider"
       ]
     },
     "payment.dispute.created.v1.json": {
@@ -1936,6 +2186,32 @@
         "state"
       ]
     },
+    "payout.released.v1.json": {
+      "properties": {
+        "currency": {
+          "type": "string"
+        },
+        "last": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "partyId": {
+          "type": "string"
+        },
+        "releasedMinor": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "currency",
+        "last",
+        "orderId",
+        "partyId",
+        "releasedMinor"
+      ]
+    },
     "pos.customer_selected.v1.json": {
       "properties": {
         "cartId": {
@@ -2198,6 +2474,74 @@
       },
       "required": [
         "version"
+      ]
+    },
+    "rental.handed_over.v1.json": {
+      "properties": {
+        "depositCapturedMinor": {
+          "type": "integer"
+        },
+        "depositMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "rentalId": {
+          "type": "string"
+        },
+        "resourceKey": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "depositCapturedMinor",
+        "depositMinor",
+        "orderId",
+        "rentalId",
+        "resourceKey",
+        "revision",
+        "state"
+      ]
+    },
+    "rental.returned.v1.json": {
+      "properties": {
+        "depositCapturedMinor": {
+          "type": "integer"
+        },
+        "depositMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "rentalId": {
+          "type": "string"
+        },
+        "resourceKey": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "depositCapturedMinor",
+        "depositMinor",
+        "orderId",
+        "rentalId",
+        "resourceKey",
+        "revision",
+        "state"
       ]
     },
     "risk.approved.v1.json": {
@@ -3104,6 +3448,46 @@
         "deleted",
         "id",
         "revision"
+      ]
+    },
+    "usage.period_closed.v1.json": {
+      "properties": {
+        "agreementId": {
+          "type": "string"
+        },
+        "closedBy": {
+          "type": "string"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "periodKey": {
+          "type": "string"
+        },
+        "totalMinor": {
+          "type": "integer"
+        },
+        "units": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "agreementId",
+        "closedBy",
+        "currency",
+        "orderId",
+        "periodKey",
+        "totalMinor",
+        "units"
       ]
     },
     "variant.custom_fields_changed.v1.json": {

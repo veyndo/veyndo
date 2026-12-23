@@ -3,6 +3,7 @@
 
 import json, os, pathlib, secrets, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
 from testing.database import psql
+from testing.runtime import free_port
 
 root = pathlib.Path(__file__).resolve().parents[1]
 name = "platform_setup_" + uuid.uuid4().hex[:12]
@@ -33,6 +34,7 @@ for key in ['DATABASE_RUNTIME_URL','DATABASE_TENANT_URL','DATABASE_LISTENER_URL'
     env.pop(key,None)
 u = urllib.parse.urlsplit(env["DATABASE_URL"])
 env["DATABASE_URL"] = urllib.parse.urlunsplit(u._replace(path="/" + name))
+own = free_port()
 env.update(
     BOOTSTRAP_MODE="migrate",
     SEED_DEMO="false",
@@ -41,7 +43,7 @@ env.update(
     PLATFORM_ADMIN_EMAIL="operator-" + uuid.uuid4().hex[:10] + "@example.test",
     PLATFORM_ADMIN_PASSWORD=secrets.token_urlsafe(27),
     PLATFORM_ADMIN_NAME="Synthetic Operator",
-    BIND_ADDR="127.0.0.1:8792",
+    BIND_ADDR=f"127.0.0.1:{own}",
     OLLAMA_URL="http://127.0.0.1:1",
 )
 legacy_token = env.pop("MERCHANT_TOKEN")
@@ -119,7 +121,7 @@ try:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    base = "http://127.0.0.1:8792"
+    base = f"http://127.0.0.1:{own}"
 
     def req(path, body=None, token="", expected=200):
         request = urllib.request.Request(

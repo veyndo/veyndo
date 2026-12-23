@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH job AS MATERIALIZED (SELECT state FROM flow_jobs WHERE id=$2 FOR SHARE)\n         UPDATE flow_steps SET state='completed',finished_at=now(),\n           result=CASE WHEN (SELECT state FROM job)<>'cancelled' THEN $1::jsonb END WHERE job=$2 AND node=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c98fdfa3fb0dd960343b9aa8cd9b21f44f5cb6590351d267f4cf59e6e98f8f8e"
+}

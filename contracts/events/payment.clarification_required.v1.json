@@ -1,0 +1,64 @@
+{
+  "$id": "payment.clarification_required.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look at the provider's own records. `jobId` names the operation in the shop's payment records.",
+  "properties": {
+    "amountMinor": {
+      "type": "integer"
+    },
+    "attemptId": {
+      "type": "string"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "currencyScale": {
+      "type": "integer"
+    },
+    "environment": {
+      "type": "string"
+    },
+    "jobId": {
+      "type": "string"
+    },
+    "operation": {
+      "type": "string"
+    },
+    "orderId": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "amountMinor",
+    "attemptId",
+    "currency",
+    "currencyScale",
+    "environment",
+    "jobId",
+    "operation",
+    "orderId",
+    "provider"
+  ],
+  "title": "payment.clarification_required",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps"
+    ],
+    "kind": "payment.clarification_required",
+    "producers": [
+      {
+        "component": "payments",
+        "crate": "veyndo-payments",
+        "source": "rust",
+        "type": "ClarificationRequired"
+      }
+    ],
+    "version": 1
+  }
+}

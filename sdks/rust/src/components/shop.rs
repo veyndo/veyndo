@@ -310,20 +310,6 @@ impl ShopApi<'_> {
             )
             .await
     }
-    /// `POST /api/merchant/commerce/optimization/evaluate` · permission `orders.read`
-    pub async fn post_merchant_commerce_optimization_evaluate(
-        &self,
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
-        self.client
-            .request(
-                Method::POST,
-                "/api/merchant/commerce/optimization/evaluate",
-                &[],
-                options,
-            )
-            .await
-    }
     /// `POST /api/merchant/commerce/specs/compile` · permission `settings.read`
     pub async fn post_merchant_commerce_specs_compile(
         &self,

@@ -65,6 +65,30 @@ cannot add money again or change its immutable amount. Browser callbacks cannot
 supply capture amounts or select captures: they request native reconciliation, and
 merchant commands own collection and refund allocation.
 
+### Operations without a result
+
+When the provider does not answer, nobody knows whether money moved. The shop then sends nothing a second time. It
+asks the provider about the original operation, with growing pauses, and one of three things happens:
+
+- The provider confirms it: the capture or refund is booked once, under the provider's receipt.
+- The provider reports that it did not take place or refused it: the operation ends as failed. One that never
+  arrived is sent again with its original key, not before a minute has passed.
+- The provider says nothing for 24 hours, or works on it for more than 14 days: a person decides.
+
+**Payments → Unclear** lists these operations, first the ones that wait for a decision; the dashboard names them
+too, and the event `payment.clarification_required` reports each one once to flows, webhooks and apps. **Ask the
+provider now** repeats the question. **Did not take place** closes the operation as failed after you checked the
+provider account; its amount is free again. That an operation *did* take place is only ever taken from the
+provider's own receipt. Both need `payments.manage` and are also available as `GET /api/payments/unclear` and
+`POST /api/payments/unclear/{id}` with `{"decision": "ask" | "not_executed", "approve": true}`.
+
+Refunds made in the provider's own dashboard are booked with the next receipt of the payment, for PayPal, Stripe
+and private providers alike. They settle the refund an order still owes in the same way as one started in Veyndo
+([withdrawals, returns and refunds](merchant-operations.md#withdrawals-returns-and-refunds)).
+
+Evidence submissions, the revocation of a saved method and risk checks move no money. They are repeated with their
+key and stay uncertain for review when the provider keeps silent.
+
 The ledger uses the payment attempt, job and receipt-claim tables of the `payments`
 component; there is no parallel financial ledger and no table per payment. The
 capture budget and state-transition decisions are proved in Lean

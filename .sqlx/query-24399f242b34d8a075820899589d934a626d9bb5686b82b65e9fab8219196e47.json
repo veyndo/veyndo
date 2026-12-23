@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE capacity_allocations SET state='released', visitor=NULL\n           WHERE tenant=$1 AND id=$2 AND state <> 'released'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24399f242b34d8a075820899589d934a626d9bb5686b82b65e9fab8219196e47"
+}

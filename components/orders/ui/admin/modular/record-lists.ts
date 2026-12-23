@@ -124,6 +124,8 @@ export type UsageRow = Listed & {
   positions: RatedPosition[] | null;
   /** Whether the agreement states a tariff; without one the period cannot be billed. */
   priced: boolean;
+  /** Who closed the period: the shop itself when it was over, or a member. */
+  closedBy: "shop" | "member" | null;
   totalMinor: number | null;
   currency: string | null;
 };

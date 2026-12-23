@@ -17,7 +17,7 @@ WITH contacts AS (
       'customerGroup',coalesce(data->>'customerGroup','consumer'),
       'active',false,'revision',null,'guest',true,'createdAt',created_at::text,
       'billingAddress',data->'billingAddress','shippingAddress',data->'shippingAddress') AS contact
-  FROM orders o WHERE tenant=$1 AND data->'orderCustomer'->>'guest'='true'
+  FROM orders o WHERE tenant=$1 AND data->'orderCustomer'->>'guest'='true' AND data->'orderCustomer'->>'erasedAt' IS NULL
 
     AND NOT EXISTS(SELECT 1 FROM customers c WHERE c.tenant=o.tenant AND c.email=o.data->'orderCustomer'->>'email')
   ORDER BY email,created_at DESC,id DESC) latest

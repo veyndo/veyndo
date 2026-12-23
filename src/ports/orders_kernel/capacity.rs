@@ -1,26 +1,38 @@
 //! Time windows of a shared resource: every booking is a kernel allocation first and a row of the inventory's window table second.
+//! An order books its windows, the shop blocks some itself, and a visitor holds one for their cart until they order or the hold ends.
 use super::kernel_error;
 use super::{MERCHANT, ensure_merchant};
 use sqlx::PgConnection;
 use std::collections::BTreeSet;
+use veyndo_core::party::PartyRef;
 use veyndo_core::{Result, bad, conflict};
-use veyndo_inventory::store::allocations::{self as windows, AllocationRow, CapacityPoolRow};
+use veyndo_inventory::store::allocations::{
+    self as windows, AllocationRow, CapacityPoolRow, CartHold, NewWindow,
+};
 use veyndo_kernel::allocation::{ResourcePool, ResourceRef, TimeWindow};
 use veyndo_kernel::references::reference;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::validity::{HOLD, PER_HOLDER, PER_VISITOR};
 use veyndo_orders::store::commerce_models::list_rentals_for_order;
 
-/// How long a window stays held when nobody commits it to an agreement. Never shorter than the window itself.
-const HOLD_SECS: i64 = 365 * 86_400;
 /// How the kernel starts its answer when a pool has no place left. A merchant reads the words of the window table.
 const POOL_FULL: &str = "insufficient pool";
 
-/// One booking to make.
+/// Who a window is held for before there is an order.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Holder<'a> {
+    pub cart: &'a str,
+    /// A digest that stands for the visitor over all their carts.
+    pub visitor: Option<&'a str>,
+}
+
+/// One booking to make. Without an order and a holder the shop blocks the time itself.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Booking<'a> {
     pub id: &'a str,
     pub resource_key: &'a str,
     pub order: Option<&'a str>,
+    pub holder: Option<Holder<'a>>,
     pub starts_at: i64,
     pub ends_at: i64,
     pub quantity: i32,
@@ -45,19 +57,42 @@ pub(crate) fn kernel_pool(tenant: &str, row: &CapacityPoolRow) -> ResourcePool {
     }
 }
 
-async fn hold(conn: &mut PgConnection, tenant: &str, booking: &Booking<'_>) -> Result<()> {
+/// How long the kernel holds a booking that no agreement commits. A cart gets one day; what the shop blocks or an order
+/// without an agreement keeps is held at least until the window is over.
+fn seconds(booking: &Booking<'_>, ends: Option<i64>) -> i64 {
+    let now = chrono::Utc::now().timestamp();
+    match (ends, booking.holder) {
+        (Some(ends), _) => ends.saturating_sub(now).max(1),
+        (None, Some(_)) => HOLD.max_secs,
+        (None, None) => booking.ends_at.saturating_sub(now).max(HOLD.max_secs),
+    }
+}
+
+async fn hold(
+    conn: &mut PgConnection,
+    tenant: &str,
+    booking: &Booking<'_>,
+    ends: Option<i64>,
+) -> Result<()> {
     let window = TimeWindow::new(booking.starts_at, booking.ends_at).map_err(kernel_error)?;
-    let left = booking
-        .ends_at
-        .saturating_sub(chrono::Utc::now().timestamp());
+    let holder = match booking.holder {
+        Some(holder) => {
+            let party = PartyRef::cart(tenant, holder.cart).reference();
+            PgKernelStore::party_principal_in_conn(&mut *conn, tenant, &party, "guest")
+                .await
+                .map_err(kernel_error)?
+                .id
+        }
+        None => MERCHANT.to_string(),
+    };
     PgKernelStore::reserve_allocation_with_id_in_conn(
         conn,
         tenant,
         booking.id,
         &pool_id(booking.resource_key),
-        MERCHANT,
+        &holder,
         i64::from(booking.quantity),
-        HOLD_SECS.max(left),
+        seconds(booking, ends),
         Some(window),
         booking.id,
     )
@@ -70,6 +105,70 @@ async fn hold(conn: &mut PgConnection, tenant: &str, booking: &Booking<'_>) -> R
             kernel_error(error)
         }
     })
+}
+
+/// Refuses one more hold for a cart or visitor that holds as much as the shop allows.
+async fn admit_holder(
+    conn: &mut PgConnection,
+    tenant: &str,
+    holder: &Holder<'_>,
+    units: i64,
+) -> Result<()> {
+    windows::lock_count(&mut *conn, tenant, &format!("cart:{}", holder.cart)).await?;
+    let held = windows::held_for_cart(&mut *conn, tenant, holder.cart).await?;
+    PER_HOLDER
+        .admit(held.windows, held.units, units)
+        .map_err(kernel_error)?;
+    if let Some(visitor) = holder.visitor {
+        windows::lock_count(&mut *conn, tenant, &format!("visitor:{visitor}")).await?;
+        let held = windows::held_for_visitor(&mut *conn, tenant, visitor).await?;
+        PER_VISITOR
+            .admit(held.windows, held.units, units)
+            .map_err(kernel_error)?;
+    }
+    Ok(())
+}
+
+async fn release(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<usize> {
+    let mut released = 0;
+    for id in ids {
+        PgKernelStore::release_allocation_in_conn(&mut *conn, tenant, id)
+            .await
+            .map_err(kernel_error)?;
+        released += usize::from(windows::release_window(&mut *conn, tenant, id).await?);
+    }
+    Ok(released)
+}
+
+/// Release the holds of a resource that are over, in the kernel and in the window table.
+pub(crate) async fn release_ended(
+    conn: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<usize> {
+    let ended = windows::ended_holds(&mut *conn, tenant, resource_key).await?;
+    release(conn, tenant, &ended).await
+}
+
+/// Release what a cart holds and no order took: one window, or all of them when the cart ends.
+pub(crate) async fn release_cart(
+    conn: &mut PgConnection,
+    tenant: &str,
+    cart: &str,
+    id: Option<&str>,
+) -> Result<usize> {
+    let held = windows::holds_of_carts(&mut *conn, tenant, &[cart.to_string()], id).await?;
+    release(conn, tenant, &held).await
+}
+
+/// Release everything these carts hold and no order took, when all of them end at once.
+pub(crate) async fn release_carts(
+    conn: &mut PgConnection,
+    tenant: &str,
+    carts: &[String],
+) -> Result<usize> {
+    let held = windows::holds_of_carts(&mut *conn, tenant, carts, None).await?;
+    release(conn, tenant, &held).await
 }
 
 /// Hold in the kernel what only the window table knows: bookings from an earlier release that overlap this window.
@@ -93,14 +192,24 @@ async fn take_over(
                 id: &row.id,
                 resource_key,
                 order: row.order_id.as_deref(),
+                holder: None,
                 starts_at: row.starts_at,
                 ends_at: row.ends_at,
                 quantity: row.quantity,
             },
+            row.expires_at,
         )
         .await?;
     }
     Ok(())
+}
+
+/// Hold in the kernel every running or coming booking of a resource.
+pub(crate) async fn adopt(conn: &mut PgConnection, tenant: &str, resource_key: &str) -> Result<()> {
+    open_pool(&mut *conn, tenant, resource_key).await?;
+    release_ended(&mut *conn, tenant, resource_key).await?;
+    let now = chrono::Utc::now().timestamp();
+    take_over(conn, tenant, resource_key, (now, i64::MAX)).await
 }
 
 /// Lock the kernel pool of a resource, creating it from the inventory's row when it is older than the kernel.
@@ -121,33 +230,45 @@ pub(crate) async fn book(
     booking: &Booking<'_>,
 ) -> Result<AllocationRow> {
     let window = (booking.starts_at, booking.ends_at);
-    TimeWindow::new(window.0, window.1).map_err(kernel_error)?;
+    TimeWindow::bookable(window.0, window.1).map_err(kernel_error)?;
     // The caller may choose the ID, and the kernel keeps it. What an earlier release booked stays as it is.
     reference("id", booking.id).map_err(kernel_error)?;
+    if let Some(holder) = &booking.holder {
+        admit_holder(&mut *conn, tenant, holder, i64::from(booking.quantity)).await?;
+    }
     open_pool(&mut *conn, tenant, booking.resource_key).await?;
+    release_ended(&mut *conn, tenant, booking.resource_key).await?;
     take_over(&mut *conn, tenant, booking.resource_key, window).await?;
-    hold(&mut *conn, tenant, booking).await?;
+    hold(&mut *conn, tenant, booking, None).await?;
     windows::reserve_window(
         conn,
         tenant,
-        booking.id,
-        booking.resource_key,
-        booking.order,
-        booking.starts_at,
-        booking.ends_at,
-        booking.quantity,
+        &NewWindow {
+            id: booking.id,
+            resource_key: booking.resource_key,
+            order_id: booking.order,
+            hold: booking.holder.map(|holder| CartHold {
+                cart: holder.cart,
+                visitor: holder.visitor,
+                seconds: HOLD.max_secs,
+            }),
+            starts_at: booking.starts_at,
+            ends_at: booking.ends_at,
+            quantity: booking.quantity,
+        },
     )
     .await
 }
 
-/// Give a window that was booked before the order to the order.
+/// Give a window to an order: the one its cart holds, or for the merchant (`cart` is none) one the shop blocked itself.
 pub(crate) async fn attach(
     conn: &mut PgConnection,
     tenant: &str,
     allocation: &str,
     order: &str,
+    cart: Option<&str>,
 ) -> Result<AllocationRow> {
-    let row = windows::attach_order(&mut *conn, tenant, allocation, order).await?;
+    let row = windows::attach_order(&mut *conn, tenant, allocation, order, cart).await?;
     open_pool(&mut *conn, tenant, &row.resource_key).await?;
     take_over(
         conn,
@@ -175,12 +296,10 @@ pub(super) async fn release_order(
         .filter(|rental| rental.state != "reserved")
         .filter_map(|rental| rental.allocation_id)
         .collect();
-    let mut released = 0;
-    for window in held.iter().filter(|window| !out.contains(&window.id)) {
-        PgKernelStore::release_allocation_in_conn(&mut *conn, tenant, &window.id)
-            .await
-            .map_err(kernel_error)?;
-        released += usize::from(windows::release_window(&mut *conn, tenant, &window.id).await?);
-    }
-    Ok(released)
+    let given_back: Vec<String> = held
+        .into_iter()
+        .map(|window| window.id)
+        .filter(|id| !out.contains(id))
+        .collect();
+    release(conn, tenant, &given_back).await
 }

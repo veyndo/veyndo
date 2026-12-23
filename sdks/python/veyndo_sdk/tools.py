@@ -233,6 +233,13 @@ class MerchantLegalRequestsOutput:
 
 
 @dataclass
+class MerchantLegalReviewInputPositionsItem:
+    """Part of the `MerchantLegalReviewInputPositionsItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+
+
+@dataclass
 class MerchantLegalReviewInput:
     """Input of the `merchant.legal.review` tool contract."""
     TOOL: ClassVar[str] = "merchant.legal.review"
@@ -240,7 +247,9 @@ class MerchantLegalReviewInput:
     note: str = field(metadata={"json": "note"})
     revision: int = field(metadata={"json": "revision"})
     state: str = field(metadata={"json": "state"})
+    goods_received: Optional[bool] = field(default=None, metadata={"json": "goodsReceived"})
     order_reference: Optional[str] = field(default=None, metadata={"json": "orderReference"})
+    positions: Optional[list[MerchantLegalReviewInputPositionsItem]] = field(default=None, metadata={"json": "positions"})
 
 
 @dataclass
@@ -993,6 +1002,7 @@ class CommerceCapacityReserveInput:
     quantity: int = field(metadata={"json": "quantity"})
     resource_key: str = field(metadata={"json": "resourceKey"})
     starts_at: int = field(metadata={"json": "startsAt"})
+    cart_id: Optional[str] = field(default=None, metadata={"json": "cartId"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     order_id: Optional[str] = field(default=None, metadata={"json": "orderId"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -1948,12 +1958,14 @@ class MerchantOrderTransitionInput:
     """Input of the `merchant.order.transition` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.transition"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["order", "payment", "delivery"] = field(metadata={"json": "kind"})
+    kind: Literal["order", "payment", "delivery", "return"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
     state: str = field(metadata={"json": "state"})
     action: Optional[str] = field(default=None, metadata={"json": "action"})
+    amount_minor: Optional[int] = field(default=None, metadata={"json": "amountMinor"})
     delivery_index: Optional[int] = field(default=None, metadata={"json": "deliveryIndex"})
     request_key: Optional[str] = field(default=None, metadata={"json": "requestKey"})
+    return_id: Optional[str] = field(default=None, metadata={"json": "returnId"})
     tracking_code: Optional[str] = field(default=None, metadata={"json": "trackingCode"})
     tracking_url: Optional[str] = field(default=None, metadata={"json": "trackingUrl"})
 
@@ -2203,10 +2215,19 @@ class CommerceModelsCompileInputComposeProfilesItem:
     """Part of the `CommerceModelsCompileInputComposeProfilesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
     version: str = field(metadata={"json": "version"})
+    billing_periods: Optional[dict[str, Literal["day", "week", "month", "quarter", "year"]]] = field(default=None, metadata={"json": "billingPeriods"})
     products: Optional[dict[str, str]] = field(default=None, metadata={"json": "products"})
     resources: Optional[list[CommerceModelsCompileInputComposeProfilesItemResourcesItem]] = field(default=None, metadata={"json": "resources"})
     tariffs: Optional[dict[str, CommerceModelsCompileInputComposeProfilesItemTariffsValue]] = field(default=None, metadata={"json": "tariffs"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceModelsCompileInputRelationsItem:
+    """Part of the `CommerceModelsCompileInputRelationsItem` tool contract."""
+    from_: str = field(metadata={"json": "from"})
+    kind: Literal["depends_on", "parallel"] = field(metadata={"json": "kind"})
+    to: str = field(metadata={"json": "to"})
 
 
 @dataclass
@@ -2218,6 +2239,7 @@ class CommerceModelsCompileInput:
     bind_apps: Optional[list[CommerceModelsCompileInputBindAppsItem]] = field(default=None, metadata={"json": "bindApps"})
     compose_profiles: Optional[list[CommerceModelsCompileInputComposeProfilesItem]] = field(default=None, metadata={"json": "composeProfiles"})
     preview_only: Optional[bool] = field(default=None, metadata={"json": "previewOnly"})
+    relations: Optional[list[CommerceModelsCompileInputRelationsItem]] = field(default=None, metadata={"json": "relations"})
     reviewed_digest: Optional[str] = field(default=None, metadata={"json": "reviewedDigest"})
     version_req: Optional[str] = field(default=None, metadata={"json": "versionReq"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
@@ -2226,6 +2248,128 @@ class CommerceModelsCompileInput:
 @dataclass
 class CommerceModelsCompileOutput:
     """Part of the `CommerceModelsCompileOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceOffersListInput:
+    """Input of the `commerce.offers.list` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.list"
+    pass
+
+
+@dataclass
+class CommerceOffersListOutput:
+    """Part of the `CommerceOffersListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceOffersReviseInputAccessTermsValue:
+    """Part of the `CommerceOffersReviseInputAccessTermsValue` tool contract."""
+    days: Optional[int] = field(default=None, metadata={"json": "days"})
+    max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
+
+
+@dataclass
+class CommerceOffersReviseInput:
+    """Input of the `commerce.offers.revise` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.revise"
+    offer_id: str = field(metadata={"json": "offerId"})
+    access_terms: Optional[dict[str, CommerceOffersReviseInputAccessTermsValue]] = field(default=None, metadata={"json": "accessTerms"})
+    currency: Optional[str] = field(default=None, metadata={"json": "currency"})
+    expected_version: Optional[int] = field(default=None, metadata={"json": "expectedVersion"})
+    price_products: Optional[dict[str, str]] = field(default=None, metadata={"json": "priceProducts"})
+    tax_bps: Optional[int] = field(default=None, metadata={"json": "taxBps"})
+    unit_minor: Optional[int] = field(default=None, metadata={"json": "unitMinor"})
+
+
+@dataclass
+class CommerceOffersReviseOutput:
+    """Part of the `CommerceOffersReviseOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceOffersWithdrawInput:
+    """Input of the `commerce.offers.withdraw` tool contract."""
+    TOOL: ClassVar[str] = "commerce.offers.withdraw"
+    offer_id: str = field(metadata={"json": "offerId"})
+    expected_version: Optional[int] = field(default=None, metadata={"json": "expectedVersion"})
+
+
+@dataclass
+class CommerceOffersWithdrawOutput:
+    """Part of the `CommerceOffersWithdrawOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthorityCheckInput:
+    """Input of the `commerce.authority.check` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.check"
+    pass
+
+
+@dataclass
+class CommerceAuthorityCheckOutput:
+    """Part of the `CommerceAuthorityCheckOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthorityTakeOverInput:
+    """Input of the `commerce.authority.take_over` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.take_over"
+    pass
+
+
+@dataclass
+class CommerceAuthorityTakeOverOutput:
+    """Part of the `CommerceAuthorityTakeOverOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAuthoritySwitchInput:
+    """Input of the `commerce.authority.switch` tool contract."""
+    TOOL: ClassVar[str] = "commerce.authority.switch"
+    strict: bool = field(metadata={"json": "strict"})
+
+
+@dataclass
+class CommerceAuthoritySwitchOutput:
+    """Part of the `CommerceAuthoritySwitchOutput` tool contract."""
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
@@ -2284,9 +2428,9 @@ class CommerceEntitlementsGrantInput:
     TOOL: ClassVar[str] = "commerce.entitlements.grant"
     holder_id: str = field(metadata={"json": "holderId"})
     order_id: str = field(metadata={"json": "orderId"})
-    paid: bool = field(metadata={"json": "paid"})
     subject_id: str = field(metadata={"json": "subjectId"})
     max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
+    paid: Optional[bool] = field(default=None, metadata={"json": "paid"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -2690,10 +2834,10 @@ class AutomationCatalogOutput:
     action_facts: Optional[list[Any]] = field(default=None, metadata={"json": "actionFacts"})
     apps: Optional[list[Any]] = field(default=None, metadata={"json": "apps"})
     complete_upstream_condition_catalog: Optional[bool] = field(default=None, metadata={"json": "completeUpstreamConditionCatalog"})
+    field_kinds: Optional[Any] = field(default=None, metadata={"json": "fieldKinds"})
     fields_: Optional[list[str]] = field(default=None, metadata={"json": "fields"})
     flow_catalog_version: Optional[int] = field(default=None, metadata={"json": "flowCatalogVersion"})
-    kernel_bridge: Optional[Any] = field(default=None, metadata={"json": "kernelBridge"})
-    kernel_lifecycle_events: Optional[list[Any]] = field(default=None, metadata={"json": "kernelLifecycleEvents"})
+    input_kinds: Optional[list[str]] = field(default=None, metadata={"json": "inputKinds"})
     pipeline_contract: Optional[Any] = field(default=None, metadata={"json": "pipelineContract"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
     upstream: Optional[str] = field(default=None, metadata={"json": "upstream"})
@@ -2711,8 +2855,10 @@ class AutomationListInput:
 @dataclass
 class AutomationListOutput:
     """Part of the `AutomationListOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2726,7 +2872,7 @@ class AutomationSaveInput:
     TOOL: ClassVar[str] = "automation.save"
     data: Any = field(metadata={"json": "data"})
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
     validate_only: Optional[bool] = field(default=None, metadata={"json": "validateOnly"})
 
@@ -2734,8 +2880,10 @@ class AutomationSaveInput:
 @dataclass
 class AutomationSaveOutput:
     """Part of the `AutomationSaveOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2748,14 +2896,16 @@ class AutomationDependenciesInput:
     """Input of the `automation.dependencies` tool contract."""
     TOOL: ClassVar[str] = "automation.dependencies"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
 
 
 @dataclass
 class AutomationDependenciesOutput:
     """Part of the `AutomationDependenciesOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2768,15 +2918,17 @@ class AutomationDeleteInput:
     """Input of the `automation.delete` tool contract."""
     TOOL: ClassVar[str] = "automation.delete"
     id: str = field(metadata={"json": "id"})
-    kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+    kind: Literal["rules", "flows", "promotions", "channels", "inputs"] = field(metadata={"json": "kind"})
     revision: int = field(metadata={"json": "revision"})
 
 
 @dataclass
 class AutomationDeleteOutput:
     """Part of the `AutomationDeleteOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2794,8 +2946,10 @@ class AutomationPreviewInput:
 @dataclass
 class AutomationPreviewOutput:
     """Part of the `AutomationPreviewOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2813,8 +2967,10 @@ class AutomationImportInput:
 @dataclass
 class AutomationImportOutput:
     """Part of the `AutomationImportOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -2836,8 +2992,10 @@ class AutomationCompareHistoryInput:
 @dataclass
 class AutomationCompareHistoryOutput:
     """Part of the `AutomationCompareHistoryOutput` tool contract."""
+    data: Optional[Any] = field(default=None, metadata={"json": "data"})
     flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+    inputs: Optional[list[Any]] = field(default=None, metadata={"json": "inputs"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
@@ -4731,6 +4889,7 @@ class KnowledgeGraphOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4750,6 +4909,7 @@ class KnowledgeSearchOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4769,6 +4929,7 @@ class KnowledgeExternalOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4788,6 +4949,7 @@ class KnowledgeProductOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4810,6 +4972,7 @@ class KnowledgeWorkspaceOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4831,6 +4994,7 @@ class KnowledgePreviewOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4851,6 +5015,7 @@ class KnowledgeDomainSearchOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4870,6 +5035,7 @@ class KnowledgeSourceDetailOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4903,6 +5069,7 @@ class KnowledgeSourceCreateOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4936,6 +5103,7 @@ class KnowledgeSourceEditOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4958,6 +5126,7 @@ class KnowledgeSourceVisibilityOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -4980,6 +5149,7 @@ class KnowledgeSourceArchiveOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5642,6 +5812,7 @@ class KnowledgeBehaviorOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5661,6 +5832,100 @@ class KnowledgeBehaviorJourneyOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class KnowledgeGoalsInput:
+    """Input of the `knowledge.goals` tool contract."""
+    TOOL: ClassVar[str] = "knowledge.goals"
+    pass
+
+
+@dataclass
+class KnowledgeGoalsOutput:
+    """Part of the `KnowledgeGoalsOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class KnowledgeGoalCreateInputGoalBudget:
+    """Part of the `KnowledgeGoalCreateInputGoalBudget` tool contract."""
+    total_minor: int = field(metadata={"json": "totalMinor"})
+    currency: Optional[str] = field(default=None, metadata={"json": "currency"})
+    step_minor: Optional[int] = field(default=None, metadata={"json": "stepMinor"})
+
+
+@dataclass
+class KnowledgeGoalCreateInputGoalLimits:
+    """Part of the `KnowledgeGoalCreateInputGoalLimits` tool contract."""
+    failed_checkouts_max_bps: Optional[int] = field(default=None, metadata={"json": "failedCheckoutsMaxBps"})
+    margin_min_bps: Optional[int] = field(default=None, metadata={"json": "marginMinBps"})
+    minimum_orders: Optional[int] = field(default=None, metadata={"json": "minimumOrders"})
+    refund_rate_max_bps: Optional[int] = field(default=None, metadata={"json": "refundRateMaxBps"})
+
+
+@dataclass
+class KnowledgeGoalCreateInputGoal:
+    """Part of the `KnowledgeGoalCreateInputGoal` tool contract."""
+    budget: KnowledgeGoalCreateInputGoalBudget = field(metadata={"json": "budget"})
+    deadline: str = field(metadata={"json": "deadline"})
+    limits: KnowledgeGoalCreateInputGoalLimits = field(metadata={"json": "limits"})
+    title: str = field(metadata={"json": "title"})
+    channel: Optional[str] = field(default=None, metadata={"json": "channel"})
+    measure: Optional[Literal["netRevenue", "paidOrders"]] = field(default=None, metadata={"json": "measure"})
+    watch_days: Optional[int] = field(default=None, metadata={"json": "watchDays"})
+
+
+@dataclass
+class KnowledgeGoalCreateInput:
+    """Input of the `knowledge.goal.create` tool contract."""
+    TOOL: ClassVar[str] = "knowledge.goal.create"
+    goal: KnowledgeGoalCreateInputGoal = field(metadata={"json": "goal"})
+    approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+
+
+@dataclass
+class KnowledgeGoalCreateOutput:
+    """Part of the `KnowledgeGoalCreateOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class KnowledgeGoalCloseInput:
+    """Input of the `knowledge.goal.close` tool contract."""
+    TOOL: ClassVar[str] = "knowledge.goal.close"
+    approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class KnowledgeGoalCloseOutput:
+    """Part of the `KnowledgeGoalCloseOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5680,6 +5945,7 @@ class KnowledgeExperimentsOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5692,6 +5958,7 @@ class KnowledgeExperimentCreateInput:
     TOOL: ClassVar[str] = "knowledge.experiment.create"
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     design: Optional[Any] = field(default=None, metadata={"json": "design"})
+    goal_id: Optional[str] = field(default=None, metadata={"json": "goalId"})
 
 
 @dataclass
@@ -5700,6 +5967,7 @@ class KnowledgeExperimentCreateOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5710,6 +5978,7 @@ class KnowledgeExperimentCreateOutput:
 class KnowledgeExperimentStartInput:
     """Input of the `knowledge.experiment.start` tool contract."""
     TOOL: ClassVar[str] = "knowledge.experiment.start"
+    approval_digest: Optional[str] = field(default=None, metadata={"json": "approvalDigest"})
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
@@ -5721,6 +5990,7 @@ class KnowledgeExperimentStartOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5742,6 +6012,7 @@ class KnowledgeExperimentStopOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5763,6 +6034,7 @@ class KnowledgeExperimentFinishOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5773,7 +6045,7 @@ class KnowledgeExperimentFinishOutput:
 class KnowledgeExperimentSuggestInput:
     """Input of the `knowledge.experiment.suggest` tool contract."""
     TOOL: ClassVar[str] = "knowledge.experiment.suggest"
-    pass
+    goal_id: Optional[str] = field(default=None, metadata={"json": "goalId"})
 
 
 @dataclass
@@ -5782,6 +6054,30 @@ class KnowledgeExperimentSuggestOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class KnowledgeExperimentPublishInput:
+    """Input of the `knowledge.experiment.publish` tool contract."""
+    TOOL: ClassVar[str] = "knowledge.experiment.publish"
+    approval_digest: Optional[str] = field(default=None, metadata={"json": "approvalDigest"})
+    approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class KnowledgeExperimentPublishOutput:
+    """Part of the `KnowledgeExperimentPublishOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5801,6 +6097,7 @@ class KnowledgeExperimentReportOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5820,6 +6117,7 @@ class KnowledgeAutonomyApplyOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5841,6 +6139,7 @@ class KnowledgeAutonomyRevertOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5860,6 +6159,7 @@ class KnowledgeAutonomyStatusOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5879,6 +6179,7 @@ class KnowledgeClaimsOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5905,6 +6206,7 @@ class KnowledgeClaimProposeOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5927,6 +6229,7 @@ class KnowledgeClaimReviewOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5949,6 +6252,7 @@ class KnowledgeExtractOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5976,6 +6280,7 @@ class KnowledgeCompileOutput:
     claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
     documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
     experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    goals: Optional[list[Any]] = field(default=None, metadata={"json": "goals"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
@@ -5986,7 +6291,7 @@ class KnowledgeCompileOutput:
 class MerchantHistoryInput:
     """Input of the `merchant.history` tool contract."""
     TOOL: ClassVar[str] = "merchant.history"
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     before: Optional[int] = field(default=None, metadata={"json": "before"})
 
@@ -6006,7 +6311,7 @@ class MerchantHistoryOutput:
 class MerchantHistoryVersionInput:
     """Input of the `merchant.history.version` tool contract."""
     TOOL: ClassVar[str] = "merchant.history.version"
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     version: int = field(metadata={"json": "version"})
 
@@ -6027,7 +6332,7 @@ class MerchantHistoryRestoreInput:
     """Input of the `merchant.history.restore` tool contract."""
     TOOL: ClassVar[str] = "merchant.history.restore"
     approve: Literal[true] = field(metadata={"json": "approve"})
-    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
+    entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "input", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
     side: Literal["before", "after"] = field(metadata={"json": "side"})
@@ -7454,6 +7759,12 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.order.review": {"component": "orders", "read_only": False, "input": MerchantOrderReviewInput, "description": "Prepare an actor-private authoritative native order quote"},
     "merchant.order.complete": {"component": "orders", "read_only": False, "input": MerchantOrderCompleteInput, "description": "Explicit idempotent admin order checkout bound to reviewed revision and exact total"},
     "commerce.models.compile": {"component": "orders", "read_only": False, "input": CommerceModelsCompileInput, "description": "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL"},
+    "commerce.offers.list": {"component": "orders", "read_only": True, "input": CommerceOffersListInput, "description": "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it"},
+    "commerce.offers.revise": {"component": "orders", "read_only": False, "input": CommerceOffersReviseInput, "description": "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version"},
+    "commerce.offers.withdraw": {"component": "orders", "read_only": False, "input": CommerceOffersWithdrawInput, "description": "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are"},
+    "commerce.authority.check": {"component": "orders", "read_only": True, "input": CommerceAuthorityCheckInput, "description": "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none"},
+    "commerce.authority.take_over": {"component": "orders", "read_only": False, "input": CommerceAuthorityTakeOverInput, "description": "Give records an earlier release stored their agreements and allocations, as far as an order explains them"},
+    "commerce.authority.switch": {"component": "orders", "read_only": False, "input": CommerceAuthoritySwitchInput, "description": "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off"},
     "commerce.agreements.bind": {"component": "orders", "read_only": False, "input": CommerceAgreementsBindInput, "description": "Bind an immutable version-pinned commercial agreement in PostgreSQL"},
     "commerce.agreements.settle": {"component": "orders", "read_only": False, "input": CommerceAgreementsSettleInput, "description": "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS"},
     "commerce.entitlements.grant": {"component": "orders", "read_only": False, "input": CommerceEntitlementsGrantInput, "description": "Grant a time- or quota-bounded digital entitlement bound to an order and holder"},
@@ -7474,8 +7785,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected"},
     "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},
-    "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions and jobs"},
-    "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel or Flow write"},
+    "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs"},
+    "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only"},
     "automation.dependencies": {"component": "marketing", "read_only": False, "input": AutomationDependenciesInput, "description": "Inspect tenant-owned references and durable uses before deletion"},
     "automation.delete": {"component": "marketing", "read_only": False, "input": AutomationDeleteInput, "description": "Revision-bound deletion of unused tenant configuration"},
     "automation.preview": {"component": "marketing", "read_only": False, "input": AutomationPreviewInput, "description": "Evaluate a rule against an authoritative cart without effects"},
@@ -7577,13 +7888,17 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.agents.control": {"component": "intelligence", "read_only": False, "input": MerchantAgentsControlInput, "description": "Explicitly stop or re-enable shop agents with current revision"},
     "knowledge.behavior": {"component": "intelligence", "read_only": True, "input": KnowledgeBehaviorInput, "description": "Read consent-bound traffic, browser, destination and product knowledge projections"},
     "knowledge.behavior.journey": {"component": "intelligence", "read_only": False, "input": KnowledgeBehaviorJourneyInput, "description": "Read a private bounded customer or guest journey with PII permission"},
+    "knowledge.goals": {"component": "intelligence", "read_only": True, "input": KnowledgeGoalsInput, "description": "List the shop's goals with their limits, deadline and what their kernel budget has left"},
+    "knowledge.goal.create": {"component": "intelligence", "read_only": False, "input": KnowledgeGoalCreateInput, "description": "State a goal with limits, a budget and a deadline; experiments of the goal run within them"},
+    "knowledge.goal.close": {"component": "intelligence", "read_only": False, "input": KnowledgeGoalCloseInput, "description": "Close a goal: its running experiments stop and its budget ends"},
     "knowledge.experiments": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentsInput, "description": "List immutable preregistered controlled experiments"},
     "knowledge.experiment.create": {"component": "intelligence", "read_only": False, "input": KnowledgeExperimentCreateInput, "description": "Register a bounded consent-required fixed-horizon experiment"},
     "knowledge.experiment.start": {"component": "intelligence", "read_only": False, "input": KnowledgeExperimentStartInput, "description": "Approve starting a registered channel experiment"},
     "knowledge.experiment.stop": {"component": "intelligence", "read_only": False, "input": KnowledgeExperimentStopInput, "description": "Stop early; invalidate causal final readout"},
     "knowledge.experiment.finish": {"component": "intelligence", "read_only": False, "input": KnowledgeExperimentFinishInput, "description": "Close enrollment after the preregistered horizon"},
-    "knowledge.experiment.suggest": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentSuggestInput, "description": "Prefill an experiment preregistration from the shop's live payment figures; saves nothing"},
-    "knowledge.experiment.report": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentReportInput, "description": "Read delayed live-cash outcomes with conservative final-only inference"},
+    "knowledge.experiment.suggest": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentSuggestInput, "description": "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing"},
+    "knowledge.experiment.publish": {"component": "intelligence", "read_only": False, "input": KnowledgeExperimentPublishInput, "description": "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks"},
+    "knowledge.experiment.report": {"component": "intelligence", "read_only": True, "input": KnowledgeExperimentReportInput, "description": "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions"},
     "knowledge.autonomy.apply": {"component": "intelligence", "read_only": False, "input": KnowledgeAutonomyApplyInput, "description": "Apply a price-only proposal within explicit current merchant policy and daily budget"},
     "knowledge.autonomy.revert": {"component": "intelligence", "read_only": False, "input": KnowledgeAutonomyRevertInput, "description": "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built"},
     "knowledge.autonomy.status": {"component": "intelligence", "read_only": True, "input": KnowledgeAutonomyStatusInput, "description": "Read the price autopilot level, daily limits and today's use"},

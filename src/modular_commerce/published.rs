@@ -1,6 +1,6 @@
 //! The business models a shop published, read back with the parts they were published with. Every reader of stored models goes through here, so a part released later changes none of them.
 use super::order_store::StoredModelDefinition;
-use super::{Result, bad};
+use super::{Result, bad, internal};
 use semver::{Version, VersionReq};
 use std::collections::BTreeSet;
 use veyndo_host::composition::{ModelDefinition, ModelEntry, ModelRegistry};
@@ -32,7 +32,7 @@ pub(super) fn published_definitions(
     rows.iter()
         .map(|row| {
             let mut def: ModelDefinition =
-                serde_json::from_value(row.definition.clone()).map_err(|e| bad(e.to_string()))?;
+                serde_json::from_value(row.definition.clone()).map_err(internal)?;
             for entry in &mut def.entries {
                 if let ModelEntry::SubModel {
                     model_id, version, ..

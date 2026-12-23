@@ -11093,6 +11093,153 @@
         ]
       }
     },
+    "/api/merchant/commerce/authority": {
+      "get": {
+        "operationId": "getMerchantCommerceAuthority",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putMerchantCommerceAuthority",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/authority/take-over": {
+      "post": {
+        "operationId": "postMerchantCommerceAuthorityTakeOver",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/capabilities/validate": {
       "post": {
         "operationId": "postMerchantCommerceCapabilitiesValidate",
@@ -13605,6 +13752,155 @@
         ]
       }
     },
+    "/api/merchant/commerce/offers": {
+      "get": {
+        "operationId": "getMerchantCommerceOffers",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/offers/revise": {
+      "post": {
+        "operationId": "postMerchantCommerceOffersRevise",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/offers/withdraw": {
+      "post": {
+        "operationId": "postMerchantCommerceOffersWithdraw",
+        "tags": [
+          "orders"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/ops/psp/webhook": {
       "post": {
         "operationId": "postMerchantCommerceOpsPspWebhook",
@@ -13742,59 +14038,6 @@
         },
         "x-veyndo-source": "src/glass_ops.rs",
         "x-veyndo-permission": "settings.read",
-        "security": [
-          {
-            "personalSession": []
-          },
-          {
-            "integrationKey": []
-          }
-        ]
-      }
-    },
-    "/api/merchant/commerce/optimization/evaluate": {
-      "post": {
-        "operationId": "postMerchantCommerceOptimizationEvaluate",
-        "tags": [
-          "shop"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Tenant"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Failure envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          }
-        },
-        "x-veyndo-source": "src/modular_commerce_v4.rs",
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "x-veyndo-permission": "orders.read",
         "security": [
           {
             "personalSession": []
@@ -21622,6 +21865,110 @@
         ]
       }
     },
+    "/api/payments/unclear": {
+      "get": {
+        "operationId": "getPaymentsUnclear",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/payments/routes.rs",
+        "x-veyndo-permission": "payments.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/payments/unclear/{id}": {
+      "post": {
+        "operationId": "postPaymentsUnclearById",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/payments/routes.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/payments/{id}/details": {
       "get": {
         "operationId": "getPaymentsByIdDetails",
@@ -26578,6 +26925,50 @@
         "x-veyndo-source": "src/assets/mod.rs"
       }
     },
+    "/store-api/account/erasure": {
+      "post": {
+        "operationId": "postStoreAccountErasure",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/accounts/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/account/login": {
       "post": {
         "operationId": "postStoreAccountLogin",
@@ -29024,6 +29415,50 @@
           }
         },
         "x-veyndo-source": "src/checkout/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/commerce/capacity/release": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityRelease",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -32208,6 +32643,10 @@
       "MerchantLegalReviewInput": {
         "additionalProperties": false,
         "properties": {
+          "goodsReceived": {
+            "description": "Whether the goods that had left are back already.",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -32215,8 +32654,31 @@
             "type": "string"
           },
           "orderReference": {
-            "description": "Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.",
+            "description": "Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.",
             "type": "string"
+          },
+          "positions": {
+            "description": "Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
           },
           "revision": {
             "type": "integer"
@@ -32273,6 +32735,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -32333,6 +32796,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -32402,6 +32866,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -33614,6 +34079,9 @@
             },
             "type": "array"
           },
+          "fieldKinds": {
+            "type": "object"
+          },
           "fields": {
             "items": {
               "type": "string"
@@ -33624,12 +34092,9 @@
             "minimum": 1,
             "type": "integer"
           },
-          "kernelBridge": {
-            "type": "object"
-          },
-          "kernelLifecycleEvents": {
+          "inputKinds": {
             "items": {
-              "type": "object"
+              "type": "string"
             },
             "type": "array"
           },
@@ -33690,11 +34155,17 @@
       },
       "AutomationListOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -33726,7 +34197,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           },
@@ -33748,11 +34220,17 @@
       },
       "AutomationSaveOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -33781,7 +34259,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           }
@@ -33794,11 +34273,17 @@
       },
       "AutomationDependenciesOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -33827,7 +34312,8 @@
               "rules",
               "flows",
               "promotions",
-              "channels"
+              "channels",
+              "inputs"
             ],
             "type": "string"
           },
@@ -33845,11 +34331,17 @@
       },
       "AutomationDeleteOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -33881,11 +34373,17 @@
       },
       "AutomationPreviewOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -33917,11 +34415,17 @@
       },
       "AutomationImportOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -34683,6 +35187,11 @@
           "action": {
             "type": "string"
           },
+          "amountMinor": {
+            "description": "With kind payment and state refunded: what the shop paid back itself, without a payment provider.",
+            "minimum": 1,
+            "type": "integer"
+          },
           "deliveryIndex": {
             "minimum": 0,
             "type": "integer"
@@ -34694,11 +35203,16 @@
             "enum": [
               "order",
               "payment",
-              "delivery"
+              "delivery",
+              "return"
             ],
             "type": "string"
           },
           "requestKey": {
+            "type": "string"
+          },
+          "returnId": {
+            "description": "With kind return and state received: the withdrawal whose goods are back.",
             "type": "string"
           },
           "revision": {
@@ -36083,6 +36597,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36114,6 +36631,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -36149,6 +36669,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36179,6 +36702,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -36221,6 +36747,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -36267,6 +36796,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36310,6 +36842,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36340,6 +36875,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -36431,6 +36969,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36520,6 +37061,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36566,6 +37110,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -36606,6 +37153,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -39918,6 +40468,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -39952,6 +40505,225 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalsInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeGoalsOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalCreateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "goal": {
+            "additionalProperties": false,
+            "description": "What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.",
+            "properties": {
+              "budget": {
+                "additionalProperties": false,
+                "description": "What the merchant is ready to risk",
+                "properties": {
+                  "currency": {
+                    "description": "Leave out for the shop's currency",
+                    "maxLength": 3,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "stepMinor": {
+                    "description": "What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "description": "Everything the goal may put at stake, in minor units: 500 euros are 50000",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "channel": {
+                "description": "The sales channel; leave out for the current one",
+                "type": "string"
+              },
+              "deadline": {
+                "description": "The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds",
+                "maxLength": 10,
+                "minLength": 10,
+                "type": "string"
+              },
+              "limits": {
+                "additionalProperties": false,
+                "description": "At least one limit. A run that breaks one stops by itself",
+                "properties": {
+                  "failedCheckoutsMaxBps": {
+                    "description": "The highest share of orders whose payment failed, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "marginMinBps": {
+                    "description": "The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "minimumOrders": {
+                    "description": "A share is judged from this many orders on; 20 if left out",
+                    "maximum": 1000,
+                    "minimum": 5,
+                    "type": "integer"
+                  },
+                  "refundRateMaxBps": {
+                    "description": "The highest refunded share of the captured amount, in basis points: 8 percent is 800",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "measure": {
+                "description": "netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order",
+                "enum": [
+                  "netRevenue",
+                  "paidOrders"
+                ],
+                "type": "string"
+              },
+              "title": {
+                "description": "The goal in the merchant's own words",
+                "maxLength": 600,
+                "minLength": 1,
+                "type": "string"
+              },
+              "watchDays": {
+                "description": "How long a published layout is watched; 7 if left out",
+                "maximum": 30,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "title",
+              "limits",
+              "budget",
+              "deadline"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "description": "A UUID you choose, so that a repeated request states the goal once; leave it out otherwise",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "type": "object"
+      },
+      "KnowledgeGoalCreateOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeGoalCloseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeGoalCloseOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -39967,6 +40739,7 @@
       "KnowledgeExperimentsInput": {
         "additionalProperties": false,
         "properties": {},
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentsOutput": {
@@ -39978,6 +40751,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40000,8 +40776,12 @@
           },
           "design": {
             "type": "object"
+          },
+          "goalId": {
+            "type": "string"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentCreateOutput": {
@@ -40013,6 +40793,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40030,6 +40813,9 @@
       "KnowledgeExperimentStartInput": {
         "additionalProperties": false,
         "properties": {
+          "approvalDigest": {
+            "type": "string"
+          },
           "approve": {
             "type": "boolean"
           },
@@ -40040,6 +40826,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentStartOutput": {
@@ -40051,6 +40838,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40078,6 +40868,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentStopOutput": {
@@ -40089,6 +40880,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40116,6 +40910,7 @@
             "type": "integer"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentFinishOutput": {
@@ -40127,6 +40922,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40143,7 +40941,12 @@
       },
       "KnowledgeExperimentSuggestInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "goalId": {
+            "type": "string"
+          }
+        },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentSuggestOutput": {
@@ -40155,6 +40958,54 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExperimentPublishInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalDigest": {
+            "type": "string"
+          },
+          "approve": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "KnowledgeExperimentPublishOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40176,6 +41027,7 @@
             "type": "string"
           }
         },
+        "required": [],
         "type": "object"
       },
       "KnowledgeExperimentReportOutput": {
@@ -40187,6 +41039,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40275,6 +41130,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -40315,6 +41173,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -40341,6 +41202,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40373,6 +41237,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40448,6 +41315,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -40494,6 +41364,9 @@
           "experiments": {
             "type": "array"
           },
+          "goals": {
+            "type": "array"
+          },
           "id": {
             "type": "string"
           },
@@ -40533,6 +41406,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -40585,6 +41461,9 @@
             "type": "array"
           },
           "experiments": {
+            "type": "array"
+          },
+          "goals": {
             "type": "array"
           },
           "id": {
@@ -48456,11 +49335,17 @@
       },
       "AutomationCompareHistoryOutput": {
         "properties": {
+          "data": {
+            "type": "object"
+          },
           "flows": {
             "type": "array"
           },
           "id": {
             "type": "string"
+          },
+          "inputs": {
+            "type": "array"
           },
           "items": {
             "type": "array"
@@ -48553,6 +49438,20 @@
           "composeProfiles": {
             "items": {
               "properties": {
+                "billingPeriods": {
+                  "additionalProperties": {
+                    "enum": [
+                      "day",
+                      "week",
+                      "month",
+                      "quarter",
+                      "year"
+                    ],
+                    "type": "string"
+                  },
+                  "description": "How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.",
+                  "type": "object"
+                },
                 "id": {
                   "type": "string"
                 },
@@ -48654,6 +49553,35 @@
             "description": "Preview a composition and its four generated task plans without publishing.",
             "type": "boolean"
           },
+          "relations": {
+            "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "depends_on",
+                    "parallel"
+                  ],
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "maxItems": 256,
+            "type": "array"
+          },
           "reviewedDigest": {
             "description": "Bind publication to the reviewed preview.",
             "type": "string"
@@ -48673,6 +49601,234 @@
         "type": "object"
       },
       "CommerceModelsCompileOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceOffersListInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "CommerceOffersListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceOffersReviseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "accessTerms": {
+            "additionalProperties": {
+              "additionalProperties": false,
+              "properties": {
+                "days": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "maxUses": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "description": "How long access of a line runs and how often it can be used.",
+            "type": "object"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "description": "The version commerce.offers.list shows on sale; left out for a withdrawn offer.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "priceProducts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The product, by ID or number, whose price a line is sold for.",
+            "type": "object"
+          },
+          "taxBps": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unitMinor": {
+            "description": "The price of one unit the offer states itself, in minor units; what its products cost together must equal it.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersReviseOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceOffersWithdrawInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offerId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "type": "object"
+      },
+      "CommerceOffersWithdrawOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceAuthorityCheckInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "CommerceAuthorityCheckOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceAuthorityTakeOverInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "CommerceAuthorityTakeOverOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceAuthoritySwitchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "strict": {
+            "description": "true needs an empty list in commerce.authority.check.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "strict"
+        ],
+        "type": "object"
+      },
+      "CommerceAuthoritySwitchOutput": {
         "properties": {
           "id": {
             "type": "string"
@@ -48832,6 +49988,10 @@
       },
       "CommerceCapacityReserveInput": {
         "properties": {
+          "cartId": {
+            "description": "The open cart the time is held for; without a cart and an order the shop blocks the time itself.",
+            "type": "string"
+          },
           "endsAt": {
             "type": "integer"
           },
@@ -48940,8 +50100,7 @@
         "required": [
           "orderId",
           "subjectId",
-          "holderId",
-          "paid"
+          "holderId"
         ],
         "type": "object"
       },
@@ -49967,7 +51126,7 @@
             "type": "string"
           },
           "terms": {
-            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
             "type": [
               "object",
               "null"
@@ -53051,7 +54210,7 @@
     },
     {
       "name": "automation.list",
-      "description": "Read own rule, promotion and flow definitions and jobs",
+      "description": "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/AutomationListInput"
@@ -53086,7 +54245,7 @@
     },
     {
       "name": "automation.save",
-      "description": "Revision-bound rule, promotion, channel or Flow write",
+      "description": "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/AutomationSaveInput"
@@ -56432,6 +57591,116 @@
       }
     },
     {
+      "name": "knowledge.goals",
+      "description": "List the shop's goals with their limits, deadline and what their kernel budget has left",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalsInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalsOutput"
+      }
+    },
+    {
+      "name": "knowledge.goal.create",
+      "description": "State a goal with limits, a budget and a deadline; experiments of the goal run within them",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalCreateInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "knowledge.goal.close",
+          "kind": "compensatable"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalCreateOutput"
+      }
+    },
+    {
+      "name": "knowledge.goal.close",
+      "description": "Close a goal: its running experiments stop and its budget ends",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeGoalCloseInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "event"
+        ],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGoalCloseOutput"
+      }
+    },
+    {
       "name": "knowledge.experiments",
       "description": "List immutable preregistered controlled experiments",
       "readOnly": true,
@@ -56624,7 +57893,7 @@
     },
     {
       "name": "knowledge.experiment.suggest",
-      "description": "Prefill an experiment preregistration from the shop's live payment figures; saves nothing",
+      "description": "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/KnowledgeExperimentSuggestInput"
@@ -56659,8 +57928,49 @@
       }
     },
     {
+      "name": "knowledge.experiment.publish",
+      "description": "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/KnowledgeExperimentPublishInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "experiment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "publication",
+          "event"
+        ],
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.goal.create",
+          "knowledge.experiment.finish"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentPublishOutput"
+      }
+    },
+    {
       "name": "knowledge.experiment.report",
-      "description": "Read delayed live-cash outcomes with conservative final-only inference",
+      "description": "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/KnowledgeExperimentReportInput"
@@ -60603,6 +61913,222 @@
       },
       "output": {
         "$ref": "#/components/schemas/CommerceModelsCompileOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.list",
+      "description": "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersListInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersListOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.revise",
+      "description": "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersReviseInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersReviseOutput"
+      }
+    },
+    {
+      "name": "commerce.offers.withdraw",
+      "description": "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceOffersWithdrawInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "quote",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "by": "commerce.offers.revise",
+          "kind": "compensatable"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceOffersWithdrawOutput"
+      }
+    },
+    {
+      "name": "commerce.authority.check",
+      "description": "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/CommerceAuthorityCheckInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceAuthorityCheckOutput"
+      }
+    },
+    {
+      "name": "commerce.authority.take_over",
+      "description": "Give records an earlier release stored their agreements and allocations, as far as an order explains them",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceAuthorityTakeOverInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "product"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceAuthorityTakeOverOutput"
+      }
+    },
+    {
+      "name": "commerce.authority.switch",
+      "description": "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceAuthoritySwitchInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceAuthoritySwitchOutput"
       }
     },
     {

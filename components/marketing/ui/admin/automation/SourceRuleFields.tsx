@@ -4,6 +4,7 @@ import CustomFieldCondition from "./CustomFieldCondition";
 import type { ReactNode } from "react";
 import { useAutomationText } from "../../../../../frontend/src/shared/i18n/automation-i18n";
 import type { SourceDefinition } from "./source-rules";
+import ShopValue, { ShopValueList, ValueCaption } from "./ShopValue";
 export default function SourceRuleFields({
   definition,
   config,
@@ -42,7 +43,7 @@ export default function SourceRuleFields({
       {Object.values(definition.config?.fields ?? {})
         .filter(() => config.operator !== "empty")
         .map((field) => (
-          <label key={field.name}>
+          <ValueCaption key={field.name} value={config[field.name]}>
             {a(field.name)}
             {config.operator === "between" &&
             ["date", "datetime"].includes(field.type) ? (
@@ -88,42 +89,40 @@ export default function SourceRuleFields({
                 ))}
               </select>
             ) : field.type.includes("multi") || field.type === "tagged" ? (
-              <input
-                value={(config[field.name] ?? []).join(", ")}
-                onChange={(e) =>
-                  set(
-                    field.name,
-                    e.target.value
-                      .split(",")
-                      .map((s) => s.trim())
-                      .filter(Boolean),
-                  )
-                }
+              <ShopValueList
+                label={a(field.name)}
+                values={config[field.name] ?? []}
+                onChange={(values) => set(field.name, values)}
               />
             ) : (
-              <input
-                type={
-                  ["int", "float"].includes(field.type)
-                    ? "number"
-                    : field.type === "date"
-                      ? "date"
-                      : field.type === "datetime"
-                        ? "datetime-local"
-                        : "text"
-                }
-                step={field.type === "int" ? 1 : "any"}
-                value={config[field.name] ?? ""}
-                onChange={(e) =>
-                  set(
-                    field.name,
+              <ShopValue
+                value={config[field.name]}
+                onReplace={() => set(field.name, "")}
+              >
+                <input
+                  type={
                     ["int", "float"].includes(field.type)
-                      ? Number(e.target.value)
-                      : e.target.value,
-                  )
-                }
-              />
+                      ? "number"
+                      : field.type === "date"
+                        ? "date"
+                        : field.type === "datetime"
+                          ? "datetime-local"
+                          : "text"
+                  }
+                  step={field.type === "int" ? 1 : "any"}
+                  value={config[field.name] ?? ""}
+                  onChange={(e) =>
+                    set(
+                      field.name,
+                      ["int", "float"].includes(field.type)
+                        ? Number(e.target.value)
+                        : e.target.value,
+                    )
+                  }
+                />
+              </ShopValue>
             )}
-          </label>
+          </ValueCaption>
         ))}
       {["cartGoodsCount", "cartGoodsPrice", "cartLineItemGoodsTotal"].includes(
         definition.type,

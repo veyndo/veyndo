@@ -22,6 +22,7 @@ use veyndo_orders::domain::kernel_steps::{
 };
 use veyndo_orders::ports::{mirror_of, order_of};
 use veyndo_orders::store::commerce_models::get_agreement;
+use veyndo_orders::store::deadlines::{Moments, moments};
 use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
 use veyndo_payments::service::payout_provider;
@@ -55,6 +56,8 @@ struct Duty {
     waits_for: Vec<String>,
     /// When an open step is due: by its record, such as the end of a rental, else by the date the agreement states.
     due_at: Option<i64>,
+    /// When the shop marked the step overdue. It stays after the step is done.
+    overdue_at: Option<i64>,
     record: Option<RecordName>,
     actions: Vec<Offer>,
 }
@@ -271,10 +274,14 @@ impl Steps<'_> {
     }
 }
 
-fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>) -> Vec<Duty> {
+fn duties(
+    projection: &AgreementProjection,
+    moments: &BTreeMap<String, Moments>,
+    records: &Records,
+    steps: &Steps<'_>,
+) -> Vec<Duty> {
     let claimed = claimed_records(&projection.attestations);
     let nodes = &projection.obligations;
-    let agreed_dates = &projection.agreed.due_dates;
     let record_of = |id: &str, node: &ObligationNode| {
         claimed.get(id).or_else(|| {
             let line = line_of(node)?;
@@ -300,6 +307,7 @@ fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>
                 .filter(|edge| open.get(edge.from_node.as_str()) == Some(&true))
                 .map(|edge| edge.from_node.clone())
                 .collect();
+            let agreed = moments.get(&node.node_key).cloned().unwrap_or_default();
             Duty {
                 node_key: node.node_key.clone(),
                 type_uri: node.type_uri.clone(),
@@ -307,13 +315,11 @@ fn duties(projection: &AgreementProjection, records: &Records, steps: &Steps<'_>
                 debtor: node.debtor_party.clone(),
                 creditor: node.creditor_party.clone(),
                 waits_for,
-                due_at: is_open(node.state)
-                    .then(|| {
-                        record
-                            .and_then(|record| records.due(&node.type_uri, record))
-                            .or_else(|| agreed_dates.get(&node.node_key).copied())
-                    })
-                    .flatten(),
+                due_at: record
+                    .and_then(|record| records.due(&node.type_uri, record))
+                    .or(agreed.due_at)
+                    .filter(|_| is_open(node.state)),
+                overdue_at: agreed.overdue_at,
                 record: kind
                     .zip(record)
                     .and_then(|(kind, record)| records.name(kind, record)),
@@ -366,6 +372,7 @@ async fn read(
         );
     let (settings, _) = super::shop_settings(&a.core, tenant).await?;
     let active = ActiveModels::read(&mut *conn, tenant, &settings.active_business_models).await?;
+    let moments = moments(&mut *conn, tenant, &agreement.id).await?;
     let records = Records::read(conn, tenant, order, &active, h).await?;
     let may = member(h);
     let steps = Steps {
@@ -391,7 +398,7 @@ async fn read(
         agreed: true,
         model: active.model_name(Some(&agreement.model_lock_id)),
         open,
-        obligations: duties(&projection, &records, &steps),
+        obligations: duties(&projection, &moments, &records, &steps),
         create,
         withheld,
     })

@@ -1,5 +1,6 @@
 //! Native PayPal Orders v2 sandbox wire adapter; credentials never enter prompts or browser responses.
 use crate::adapter::{account, base, environment};
+use crate::refunds;
 use axum::http::StatusCode;
 use serde_json::Value;
 use serde_json::json;
@@ -27,7 +28,7 @@ async fn access(a: &State, t: &str) -> Result<String> {
         .await
         .map_err(|_| {
             Error(
-                StatusCode::BAD_GATEWAY,
+                StatusCode::SERVICE_UNAVAILABLE,
                 "PayPal authentication unavailable".into(),
             )
         })?;
@@ -36,7 +37,7 @@ async fn access(a: &State, t: &str) -> Result<String> {
         .await
         .map_err(|_| bad("Invalid PayPal authentication response"))?;
     v["access_token"].as_str().map(str::to_string).ok_or(Error(
-        StatusCode::BAD_GATEWAY,
+        StatusCode::SERVICE_UNAVAILABLE,
         "PayPal credentials rejected".into(),
     ))
 }
@@ -68,20 +69,51 @@ pub async fn wire(
     if let Some(body) = body {
         req = req.json(body);
     }
-    let r = req.send().await.map_err(|_| {
+    let r = req.send().await.map_err(|e| {
+        // Without a connection the request never left the shop.
+        let status = if e.is_connect() {
+            StatusCode::SERVICE_UNAVAILABLE
+        } else {
+            StatusCode::BAD_GATEWAY
+        };
         Error(
-            StatusCode::BAD_GATEWAY,
-            "PayPal request uncertain; worker will reconcile/retry with the same request id".into(),
+            status,
+            "PayPal request uncertain; the worker asks PayPal about it".into(),
         )
     })?;
     let status = r.status();
     if !status.is_success() {
         return Err(Error(
-            StatusCode::BAD_GATEWAY,
+            refusal(status),
             format!("PayPal rejected operation ({})", status.as_u16()),
         ));
     }
-    http_limits::json_body(r).await
+    // The operation can have taken place even when its answer is unreadable.
+    http_limits::json_body(r)
+        .await
+        .map_err(|e| Error(StatusCode::BAD_GATEWAY, e.1))
+}
+
+/// What a PayPal status says about the operation: refused, not accepted for processing, or unknown. A conflict means
+/// that the same request is still being processed.
+fn refusal(status: StatusCode) -> StatusCode {
+    match status {
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => {
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+        StatusCode::REQUEST_TIMEOUT | StatusCode::CONFLICT => StatusCode::BAD_GATEWAY,
+        status if status.is_client_error() => StatusCode::UNPROCESSABLE_ENTITY,
+        _ => StatusCode::BAD_GATEWAY,
+    }
+}
+
+/// A failed look before the operation: the operation itself was not sent.
+fn before(e: Error) -> Error {
+    if e.0 == StatusCode::BAD_GATEWAY {
+        Error(StatusCode::SERVICE_UNAVAILABLE, e.1)
+    } else {
+        e
+    }
 }
 /// Executes a payment operation on the PayPal Orders API and returns its evidence.
 pub async fn execute(a: &State, p: &Attempt, op: &str, key: &str, input: &Value) -> Result<Value> {
@@ -120,8 +152,13 @@ pub async fn execute(a: &State, p: &Attempt, op: &str, key: &str, input: &Value)
                 return Err(bad("Invalid provider order ID"));
             }
             let path = format!("/v2/checkout/orders/{id}");
-            let current = wire(a, &p.tenant, reqwest::Method::GET, &path, key, None).await?;
-            if op == "reconcile" || current["status"] == "COMPLETED" {
+            let current = wire(a, &p.tenant, reqwest::Method::GET, &path, key, None)
+                .await
+                .map_err(before)?;
+            if op == "reconcile" {
+                return Ok(refunds::answered(current, &input["effect"]));
+            }
+            if current["status"] == "COMPLETED" {
                 return Ok(current);
             }
             if current["status"] != "APPROVED" {
@@ -169,7 +206,8 @@ pub async fn execute(a: &State, p: &Attempt, op: &str, key: &str, input: &Value)
                 reqwest::Method::POST,
                 &format!("/v2/payments/captures/{id}/refund"),
                 key,
-                Some(&json!({"amount":{"currency_code":p.currency,"value":format_amount(amount,&p.currency)?}})),
+                // The custom ID names this refund in every later answer of PayPal.
+                Some(&json!({"amount":{"currency_code":p.currency,"value":format_amount(amount,&p.currency)?},"custom_id":key})),
             )
             .await
         }

@@ -215,7 +215,8 @@ uses those names when saving and matching flows. The same catalog is
 available over `GET /api/automation/catalog` and `automation.catalog` in MCP.
 Version 1 preserves the existing ordered arrays of 50 triggers and 20
 pipeline actions. Core rejects an unsupported action in a queued Flow
-and records the failure.
+and records the failure. Version 2 added disputes and subscriptions,
+version 3 [what an order still owes](automation.md#what-an-order-still-owes).
 
 The isolated test used the new Core with the independent preview process.
 Both returned the same rule decisions on real cart inputs. After stopping

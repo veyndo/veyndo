@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_billing_schedule\n            SET attempts = attempts + 1, last_error = $4,\n                available_at = now() + make_interval(secs => ($5::bigint)::double precision)\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3 AND attempts = $6\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a6aea8774d71b19e7a9959f29834efe4bf4250e73d10927bd4c2deb3acd7633"
+}

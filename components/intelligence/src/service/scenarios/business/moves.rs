@@ -307,7 +307,27 @@ impl Turn<'_, '_> {
         self.id(&format!("{name}-calendar"))
     }
 
+    /// The model a product with a calendar is sold under.
+    fn model(&self, name: &str) -> String {
+        self.id(&format!("{name}-period"))
+    }
+
+    /// What a product with a calendar sells: a period of it at the price of the product.
+    fn period_offer(&self, name: &str) -> Value {
+        let model = self.model(name);
+        json!({"rootId":model,"versionReq":"=1.0.0","definitions":[{"id":model,"version":"1.0.0",
+            "parameters":{"priceProducts":{"valueType":"object","required":true},"commitments":{"valueType":"array","required":true}},
+            "values":{"priceProducts":{"period":self.id(name)},
+                "commitments":[{"lineId":"period","commitment":"reserve_window","charge":"once","resourceType":"capacity_window","resourceKey":self.calendar(name),"requiresSlot":true}]},
+            "entries":[{"kind":"capability","entryId":"period","capability":"orders.fulfilment","version":"^1.0.0"}],"exports":["period"]}]})
+    }
+
     async fn open_calendar(&mut self, role: Role, name: &str) -> Outcome {
+        // The calendar comes last: where it exists, the product is on sale by the period.
+        let offer = self.period_offer(name);
+        self.desk
+            .post(role, &format!("{COMMERCE}/models/compile"), offer, &[])
+            .await?;
         let key = self.calendar(name);
         let body = json!({"resourceKey":key,"totalCapacity":1,"unit":"piece"});
         self.desk
@@ -548,8 +568,8 @@ impl Turn<'_, '_> {
             return json!({"referencedId":offer.id,"quantity":quantity});
         };
         let start = self.calendar_start + self.world.orders.len() as i64 * 7 * DAY;
-        json!({"referencedId":offer.id,"quantity":1,"offer":{"lineId":"period","offerId":offer.id,"offerVersion":1,
-            "subject":{"tenant":self.desk.shop().tenant,"source":"inventory","resourceType":"resource","id":calendar,"version":"1"},
+        json!({"referencedId":offer.id,"quantity":1,"offer":{"lineId":"period","offerId":format!("offer:{}", self.model(&offer.name)),"offerVersion":1,
+            "subject":{"tenant":self.desk.shop().tenant,"source":"inventory","resourceType":"window","id":calendar,"version":"1"},
             "commitment":{"kind":"reserve_window"},"charge":{"kind":"once"},
             "term":{"startEpochSecs":start,"endEpochSecs":start + 3 * DAY}}})
     }

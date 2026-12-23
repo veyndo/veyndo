@@ -2,6 +2,83 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.entitlements.grant": {
+    holderId: string;
+    maxUses?: number;
+    orderId: string;
+    paid?: boolean;
+    subjectId: string;
+  } & Record<string, JsonValue>;
+  "commerce.entitlements.transition": {
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
+    id: string;
+    newValidUntil?: number;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.create": {
+    allocationId?: string;
+    depositMinor: number;
+    endsAt?: number;
+    orderId: string;
+    resourceKey: string;
+    startsAt?: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.transition": {
+    action: "handover" | "return_clean" | "claim_damage" | "close";
+    damageMinor?: number;
+    id: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.metering.record": {
+    externalEventId: string;
+    meterUnit: string;
+    periodKey: string;
+    quantity: number;
+    source: string;
+    subscriptionId: string;
+  } & Record<string, JsonValue>;
+  "commerce.metering.rate": {
+    approvalDigest?: string | null;
+    periodKey: string;
+    subscriptionId: string;
+  };
+  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
+    string,
+    JsonValue
+  >;
+  "commerce.splits.release": {
+    orderId: string;
+    partyId: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.splits.refund": {
+    orderId: string;
+    refundMinor: number;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.records.list": {
+    after?: string;
+    direction?: "asc" | "desc";
+    due?: "overdue" | "today" | "tomorrow" | "week";
+    endsBefore?: number;
+    endsFrom?: number;
+    kind:
+      | "rentals"
+      | "entitlements"
+      | "reservations"
+      | "pools"
+      | "usage"
+      | "splits"
+      | "agreements";
+    limit?: number;
+    model?: string;
+    order?: string;
+    query?: string;
+    risk?: string;
+    sort?: "created" | "start" | "end";
+    state?: string;
+    zone?: string;
+  };
   "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
     string,
     JsonValue
@@ -10,60 +87,4 @@ export interface Inputs21 {
     channel: "agent" | "storefront" | "admin" | "embed";
     profileId: string;
   } & Record<string, JsonValue>;
-  "commerce.tools.discover": { q?: string };
-  "commerce.eis.inspect_project_lock": JsonValue;
-  "commerce.eis.discover_offers": { modelId?: string | null };
-  "commerce.eis.inspect_action_space": { agreementId?: string | null };
-  "commerce.eis.read_ledger_statement": {
-    accountId?: string | null;
-    agreementId?: string | null;
-  };
-  "commerce.eis.reserve_allocation": {
-    poolId: string;
-    quantity: number;
-    slotEndSecs?: number | null;
-    slotStartSecs?: number | null;
-    ttlSeconds: number;
-  };
-  "commerce.eis.request_quote": {
-    offerId: string;
-    offerVersion: number;
-    ttlSeconds?: number | null;
-    valuationInput: {
-      context?: JsonValue;
-      currency: string;
-      quantity: number;
-      selectionKey: string;
-      taxBps: number;
-      timeEpochSecs: number;
-      unitMinor: number;
-      usageUnits: number;
-    } & Record<string, JsonValue>;
-    valuationPortId?: string | null;
-  };
-  "commerce.eis.commit_agreement": {
-    allocationIds?: Array<string>;
-    approvalDigest?: string | null;
-    buyerAccountId?: string | null;
-    ledgerTransaction?: JsonValue | null;
-    partyIds?: Array<string>;
-    quoteId: string;
-    sellerAccountId?: string | null;
-    skipInitialLedger?: boolean | null;
-  };
-  "commerce.eis.propose_amendment": {
-    agreementId: string;
-    amendmentId?: string | null;
-    approvalDigest?: string | null;
-    deltaDag?: JsonValue | null;
-    deltaLedger?: JsonValue | null;
-    reason: string;
-    terms?: JsonValue | null;
-  };
-  "commerce.eis.accept_amendment": {
-    agreementId: string;
-    amendmentId: string;
-    approvalDigest?: string | null;
-    proposalDigest: string;
-  };
 }

@@ -124,6 +124,10 @@ export type Backlogs = {
   }[];
   flows: { oldestDueSeconds: number | null };
   appDeliveries: { oldestDueSeconds: number | null };
+  due: Record<
+    "billingPeriods" | "overdueMarks",
+    { due: number; oldestSeconds: number | null; failing: number }
+  >;
 };
 export type PublicCache = {
   enabled: boolean;

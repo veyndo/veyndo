@@ -1,5 +1,6 @@
 //! Independently deployable worker roles; leases and durable receipts coordinate replicas.
 use crate::foundation::App;
+use crate::ports::orders_kernel::buyer_names;
 use crate::{agent_runs, assets, cognition, outbox, payments, runtime_config, translations};
 use std::env;
 use std::sync::Arc;
@@ -17,8 +18,8 @@ pub(crate) fn app_enabled(role: &str) -> bool {
         .expect("APP_WORKER_ENABLED accepts true or false only with PROCESS_ROLE=all")
 }
 
-/// Memory-worker projections: the storefront listing, product feeds, the overview order totals
-/// and the compaction of completed carts.
+/// Memory-worker projections: the storefront listing, product feeds, the overview order totals,
+/// what agreements made due and the compaction of completed carts.
 fn start_projections(a: &App) {
     if crate::project::process_includes("catalog") {
         // The storefront listing projection follows committed product changes and order sales.
@@ -63,6 +64,63 @@ fn start_projections(a: &App) {
             },
         ));
     }
+    if crate::project::process_includes("orders") {
+        // Billing periods that are over are closed and late obligations marked, one shop after the other.
+        let due = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut ticks = work_signal::subscribe();
+            let mut turns = crate::modular_commerce::due::Turns::default();
+            loop {
+                ticks.tick().await;
+                match turns.once(&due).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => eprintln!("due work status={}", e.0.as_u16()),
+                }
+            }
+        });
+    }
+    if crate::project::process_includes("inventory") {
+        // A hold that is over counts for nobody already; this frees it in the kernel as well.
+        let holds = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            loop {
+                let more = crate::modular_commerce::holds::release_ended_once(&holds)
+                    .await
+                    .unwrap_or_else(|e| {
+                        eprintln!("ended holds status={}", e.0.as_u16());
+                        false
+                    });
+                if !more {
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                }
+            }
+        });
+    }
+    if crate::project::process_includes("orders") {
+        // Agreements of an earlier release that name their buyer in words get the buyer's reference. An older
+        // process can still write such words while a release is rolled out, so the pass runs again once a day.
+        let keeper = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut position = buyer_names::Position::default();
+            loop {
+                let wait = match buyer_names::once(&keeper.db, position.clone()).await {
+                    Ok(Some(next)) => {
+                        position = next;
+                        std::time::Duration::from_millis(200)
+                    }
+                    Ok(None) => {
+                        position = buyer_names::Position::default();
+                        std::time::Duration::from_secs(24 * 60 * 60)
+                    }
+                    Err(e) => {
+                        eprintln!("buyer references status={}", e.0.as_u16());
+                        std::time::Duration::from_secs(60)
+                    }
+                };
+                tokio::time::sleep(wait).await;
+            }
+        });
+    }
     if crate::project::process_includes("checkout") {
         // Completed carts drop their order copy in bounded batches (the order row keeps it); the
         // cursor restarts from the oldest cart after an idle pause or a restart.
@@ -100,6 +158,22 @@ fn select_app_lane(role: &str, value: Option<&str>) -> Option<bool> {
     }
 }
 
+/// Judges the limits of the autopilot and of experiments. They are safety rules, so their lane waits for no agent run
+/// and for no slot the runs share. Both guards rate-limit themselves per process and use one connection at a time.
+fn guard_limits(a: App) {
+    veyndo::tenant_scope::spawn(async move {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            if let Err(e) = cognition::autonomy_revert::guard_once(&a).await {
+                eprintln!("autopilot guard status={}", e.0.as_u16());
+            }
+            if let Err(e) = cognition::experiments::auto_once(&a).await {
+                eprintln!("experiment automation status={}", e.0.as_u16());
+            }
+        }
+    });
+}
+
 pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers> {
     assert!(
         [
@@ -129,16 +203,10 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("agent worker status={}", e.0.as_u16()),
                     }
-                    // The autopilot guard shares this lane; it rate-limits itself per process.
-                    if let Err(e) = cognition::autonomy_revert::guard_once(&worker).await {
-                        eprintln!("autopilot guard status={}", e.0.as_u16());
-                    }
-                    if let Err(e) = cognition::experiments::auto_once(&worker).await {
-                        eprintln!("experiment automation status={}", e.0.as_u16());
-                    }
                 }
             });
         }
+        guard_limits(a.clone());
     }
     if ["all", "translation-worker"].contains(&role) && crate::project::process_includes("catalog")
     {

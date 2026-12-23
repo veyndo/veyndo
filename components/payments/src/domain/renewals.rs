@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad};
+use veyndo_orders::domain::returns::agreed_parcels;
 
 /// The signup attempt's provider context fields a renewal keeps.
 #[derive(Deserialize, Serialize, Default)]
@@ -50,8 +51,6 @@ struct Signup {
     #[serde(deserialize_with = "lenient")]
     payment: SignupPayment,
     #[serde(deserialize_with = "lenient")]
-    deliveries: Vec<Value>,
-    #[serde(deserialize_with = "lenient")]
     transactions: Vec<Value>,
     #[serde(deserialize_with = "lenient")]
     obligations: Vec<Value>,
@@ -84,6 +83,7 @@ fn renewed(obligations: Vec<Value>, order: &str) -> Vec<Value> {
 }
 
 /// The renewal order document: same lines, prices, taxes and addresses as the signup, a new identity, a pending payment and an agreement of its own.
+/// What was withdrawn from the signup order stays with that order: a renewal sends every line again.
 pub fn order(
     signup: &Value,
     (id, number): (&str, &str),
@@ -96,8 +96,7 @@ pub fn order(
     }
     let s: Signup = view(signup);
     let mut o = signup.clone();
-    let deliveries: Vec<Value> = s
-        .deliveries
+    let deliveries: Vec<Value> = agreed_parcels(signup)?
         .into_iter()
         .map(|mut d| {
             if let Some(fields) = d.as_object_mut() {
@@ -135,6 +134,7 @@ pub fn order(
             "documents",
             "history",
             "modularCommerce",
+            "returns",
         ] {
             fields.remove(key);
         }
@@ -221,6 +221,22 @@ mod tests {
         assert_eq!(o["subscription"], json!({"id":"sub","sequence":2}));
         assert_eq!(ordered_products(&o), vec![("box".to_owned(), 2)]);
         assert!(order(&json!(null), ("o", "n"), "a", ("s", 2), "t").is_err());
+    }
+
+    #[test]
+    fn a_renewal_sends_what_was_withdrawn_from_the_signup_order_again() {
+        let signup = json!({"id":"o1","state":"in_progress","revision":3,
+            "lineItems":[{"referencedId":"box","quantity":2}],
+            "deliveries":[{"id":"p","state":"shipped","trackingCode":"T1","positions":[{"id":"box","quantity":1}],"shippingCosts":4.9},
+                {"id":"w:0","state":"withdrawn","positions":[{"id":"box","quantity":1}],"shippingCosts":0.0}],
+            "returns":[{"id":"w","state":"received","whole":false,"positions":[{"id":"box","quantity":1}],"refundMinor":1000}],
+            "payment":{"provider":"example","state":"partially_refunded"}});
+        let o = order(&signup, ("o2", "RAC-o2"), "a2", ("sub", 2), "t").unwrap();
+        assert!(o.get("returns").is_none());
+        assert_eq!(
+            o["deliveries"],
+            json!([{"id":"p","state":"open","positions":[{"id":"box","quantity":2}],"shippingCosts":4.9}])
+        );
     }
 
     #[test]

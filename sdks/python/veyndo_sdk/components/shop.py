@@ -178,11 +178,6 @@ class ShopApi:
         """`POST /api/merchant/commerce/capabilities/validate`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/capabilities/validate", {}, body=body, query=query, headers=headers)
 
-    def post_merchant_commerce_optimization_evaluate(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
-            headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /api/merchant/commerce/optimization/evaluate`. Permission `orders.read`."""
-        return self._transport.request("POST", "/api/merchant/commerce/optimization/evaluate", {}, body=body, query=query, headers=headers)
-
     def post_merchant_commerce_specs_compile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/specs/compile`. Permission `settings.read`."""

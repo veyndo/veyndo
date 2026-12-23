@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH before AS (SELECT variant FROM exposures WHERE tenant=$1 AND session=$2)\n        INSERT INTO exposures AS seen(tenant,session,variant,propensity) VALUES($1,$2,$3,$4)\n        ON CONFLICT(tenant,session) DO UPDATE SET variant=excluded.variant,propensity=excluded.propensity,\n         rewarded=seen.rewarded AND seen.variant=excluded.variant,\n         rewarded_order=CASE WHEN seen.variant=excluded.variant THEN seen.rewarded_order END\n        RETURNING coalesce((SELECT variant FROM before)<>$3,true) AS \"viewed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "viewed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "0bb7e0a303b12cc5c59c2b08ca5e3f20fcb192cfe68b2eb29eac45307f279c44"
+}

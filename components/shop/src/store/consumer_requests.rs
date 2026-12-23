@@ -4,10 +4,11 @@ use crate::types::cart::StoredCart;
 use crate::types::events::{ConsumerRequestReviewed, ConsumerRequested};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context;
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash, uid};
 use veyndo_identity::domain::credentials::email;
 
 #[derive(Deserialize)]
@@ -48,7 +49,7 @@ pub async fn create(a: &State, c: &StoredCart, v: Intake) -> Result<Value> {
         return Err(bad("Contract reference required"));
     }
     let id = hash(&format!("{}:{}:{}", c.tenant, c.id, v.request_key));
-    let data = json!({"name":v.name,"email":v.email,"reference":v.reference,"message":v.message,"receivedAt":chrono::Utc::now().to_rfc3339(),"identityVerified":false,"automaticRefund":false,"locale":c.data.locale});
+    let mut data = json!({"name":v.name,"email":v.email,"reference":v.reference,"message":v.message,"receivedAt":chrono::Utc::now().to_rfc3339(),"identityVerified":false,"automaticRefund":false,"locale":c.data.locale});
     let mut tx = a.db.begin().await?;
     // Cart lock serializes rate admission and retry; a reference is a declaration, never an order-access grant.
     crate::ports::dependants()?
@@ -75,8 +76,22 @@ pub async fn create(a: &State, c: &StoredCart, v: Intake) -> Result<Value> {
             "Consumer request limit reached".into(),
         ));
     }
+    // Only the mailbox a guest names can tell that it is theirs, so the link goes there and nowhere else.
+    let confirmation =
+        (v.kind == "erase" && c.data.customer_id.is_none()).then(|| format!("{}{}", uid(), uid()));
+    let stored = match &confirmation {
+        Some(secret) => with(&data, json!({ "confirmation": hash(secret) }))?,
+        None => data.clone(),
+    };
     sqlx::query!("INSERT INTO consumer_requests(tenant,id,cart_id,channel_id,kind,data) VALUES($1,$2,$3,$4,$5,$6)",
-      c.tenant, id, c.id, c.data.sales_channel, v.kind, data).execute(&mut *tx).await?;
+      c.tenant, id, c.id, c.data.sales_channel, v.kind, stored).execute(&mut *tx).await?;
+    let answer = data.clone();
+    if let Some(secret) = confirmation {
+        merge(
+            &mut data,
+            json!({ "confirmUrl": confirm_url(&c.tenant, &id, &secret) }),
+        )?;
+    }
     let requested = ConsumerRequested {
         request_id: &id,
         sales_channel_id: &c.data.sales_channel,
@@ -86,7 +101,96 @@ pub async fn create(a: &State, c: &StoredCart, v: Intake) -> Result<Value> {
     let kind = format!("consumer.{}.requested", v.kind);
     veyndo_core::events::emit_as(&mut *tx, &c.tenant, &kind, &requested).await?;
     tx.commit().await?;
-    Ok(json!({"id":id,"kind":v.kind,"data":data,"state":"received"}))
+    Ok(json!({"id":id,"kind":v.kind,"data":answer,"state":"received"}))
+}
+
+/// A document with further fields.
+fn with(data: &Value, fields: Value) -> Result<Value> {
+    let mut document = data.clone();
+    merge(&mut document, fields)?;
+    Ok(document)
+}
+
+/// The page of the shop where a guest confirms their erasure. The secret stands behind the `#`, which browsers keep to
+/// themselves.
+fn confirm_url(shop: &str, request: &str, secret: &str) -> String {
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct Links {
+        storefront_url: String,
+    }
+    let links: Links = view(&veyndo_core::host_names::links(shop));
+    format!("{}#privacy-erase/{request}/{secret}", links.storefront_url)
+}
+
+/// How long the link to confirm an erasure works.
+const CONFIRMATION_DAYS: i32 = 7;
+
+/// Proves the address of an erasure request with the secret sent to it, and returns that address. Every other case has
+/// the same answer.
+pub async fn confirm(
+    conn: &mut PgConnection,
+    t: &str,
+    id: &str,
+    confirmation: &str,
+) -> Result<String> {
+    sqlx::query_scalar!(
+        r#"UPDATE consumer_requests SET data=(data-'confirmation')||'{"identityVerified":true}',revision=revision+1
+           WHERE tenant=$1 AND id=$2 AND kind='erase' AND data->>'confirmation'=$3 AND created_at>now()-make_interval(days=>$4)
+           RETURNING lower(btrim(data->>'email')) AS "email!""#,
+        t,
+        id,
+        hash(confirmation),
+        CONFIRMATION_DAYS
+    )
+    .fetch_optional(conn)
+    .await?
+    .ok_or(Error(
+        StatusCode::NOT_FOUND,
+        "This confirmation link was used already or has expired".into(),
+    ))
+}
+
+/// Closes a request its guest confirmed themselves.
+pub async fn complete(conn: &mut PgConnection, t: &str, id: &str) -> Result<()> {
+    let revision = sqlx::query_scalar!(
+        "UPDATE consumer_requests SET state='completed',revision=revision+1,data=data||jsonb_build_object('reviewedAt',now()::text,'reviewedBy','guest') WHERE tenant=$1 AND id=$2 RETURNING revision",
+        t,
+        id
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    sqlx::query!("INSERT INTO consumer_request_reviews(tenant,request_id,revision,actor,state,note) VALUES($1,$2,$3,'guest','completed','confirmed by mail')", t, id, revision)
+        .execute(&mut *conn)
+        .await?;
+    let reviewed = ConsumerRequestReviewed {
+        request_id: id,
+        state: "completed",
+        revision,
+    };
+    veyndo_core::events::emit(conn, t, &reviewed).await?;
+    Ok(())
+}
+
+/// Removes who filed the requests of an address and what they wrote; that a request was filed and how it ended stays.
+/// A withdrawal stays whole: it is part of the records of its order.
+pub async fn forget(conn: &mut PgConnection, t: &str, email: &str) -> Result<()> {
+    let requests = sqlx::query_scalar!(
+        r#"UPDATE consumer_requests SET data=(data-'confirmation'-'reviewNote')||jsonb_build_object('name',null,'email',null,'reference','','message',null,'erasedAt',now()::text),revision=revision+1
+           WHERE tenant=$1 AND kind<>'withdrawal' AND lower(btrim(data->>'email'))=lower($2) RETURNING id"#,
+        t,
+        email
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "UPDATE consumer_request_reviews SET note='' WHERE tenant=$1 AND request_id=ANY($2)",
+        t,
+        &requests
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// The receipt as its holder may read it, bound to the cart and channel that filed it.
@@ -99,7 +203,7 @@ pub async fn receipt(a: &State, c: &StoredCart, id: &str) -> Result<Value> {
 pub async fn list(a: &State, t: &str) -> Result<Value> {
     let rs = sqlx::query_as!(
         ListedRequest,
-        "SELECT id,kind,data,state,revision,channel_id FROM consumer_requests WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 100",
+        r#"SELECT id,kind,data-'confirmation' AS "data!",state,revision,channel_id FROM consumer_requests WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 100"#,
         t
     )
     .fetch_all(&a.db)
@@ -132,6 +236,40 @@ struct ReviewInput {
     /// The order a withdrawal is about, by number or id. The reviewer matches it; what the buyer wrote is not trusted.
     #[serde(deserialize_with = "lenient")]
     order_reference: Option<String>,
+    /// The withdrawn pieces of single articles. Without them an accepted withdrawal covers the whole order.
+    positions: Option<Value>,
+    /// Whether the goods that had left are back already.
+    #[serde(deserialize_with = "lenient")]
+    goods_received: Option<bool>,
+}
+
+/// Pieces of one article a withdrawal covers.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Position {
+    id: String,
+    quantity: u64,
+}
+
+/// The named pieces of a withdrawal. Anything unreadable is refused, so that it never counts as the whole order.
+fn named(positions: Option<&Value>) -> Result<Vec<(String, u64)>> {
+    let Some(positions) = positions.filter(|value| !value.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let refused = || bad("Name withdrawn articles with their id and pieces");
+    let named: Vec<Position> = serde_json::from_value(positions.clone()).map_err(|_| refused())?;
+    if named.is_empty()
+        || named.len() > 100
+        || named
+            .iter()
+            .any(|part| part.id.is_empty() || part.quantity == 0)
+    {
+        return Err(refused());
+    }
+    Ok(named
+        .into_iter()
+        .map(|part| (part.id, part.quantity))
+        .collect())
 }
 
 /// Whether a review names the order of a withdrawal, so that it also changes that order.
@@ -165,6 +303,10 @@ pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value)
         .as_deref()
         .map(str::trim)
         .filter(|reference| !reference.is_empty());
+    let positions = named(input.positions.as_ref())?;
+    if order_reference.is_none() && (!positions.is_empty() || input.goods_received == Some(true)) {
+        return Err(bad("Withdrawn articles need the order they belong to"));
+    }
     let linked_before = linked_order(&mut tx, t, id).await?;
     let accepted_for = linked_before
         .as_ref()
@@ -196,6 +338,8 @@ pub async fn review(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value)
             order_reference,
             state,
             reviewer,
+            positions: &positions,
+            goods_received: input.goods_received == Some(true),
         };
         let linked = link(&mut tx, h, t, review).await?;
         if accepted_for.is_some_and(|order| order != linked.id) {
@@ -292,4 +436,20 @@ struct PublicData {
 /// Internal review notes and reviewer identities never leave the merchant boundary.
 fn public_data(v: &Value) -> Value {
     json!(view::<PublicData>(v))
+}
+
+/// The orders withdrawals of the last `days` days were matched with, except rejected withdrawals.
+pub async fn withdrawn_orders(
+    e: impl sqlx::PgExecutor<'_>,
+    tenant: &str,
+    days: i32,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT data->>'orderId' AS "order!" FROM consumer_requests
+           WHERE tenant=$1 AND kind='withdrawal' AND state<>'rejected' AND data->>'orderId' IS NOT NULL AND created_at>=now()-make_interval(days=>$2)"#,
+        tenant,
+        days
+    )
+    .fetch_all(e)
+    .await?)
 }

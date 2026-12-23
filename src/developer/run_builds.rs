@@ -157,7 +157,7 @@ pub(crate) async fn take_back(
     run: Resting<'_>,
 ) -> Result<TakenBack> {
     let host = platform(a);
-    let done = async {
+    let taken = async {
         let mut tx = a.db.begin_privileged().await?;
         let taken = released_build::take_back_tx(&host, &mut tx, h, live, build).await?;
         let taken = match taken {
@@ -172,9 +172,7 @@ pub(crate) async fn take_back(
         let at = agent_runs::now(&mut *tx).await?;
         agent_runs::annotate(&mut tx, run, REVERTED, &json!(at)).await?;
         tx.commit().await?;
-        // As after every change of packages, the price rules of the shop follow the apps that are on.
-        crate::apps::settle(a, live).await?;
         Ok(taken)
     };
-    scoped(Scope::System, done).await
+    scoped(Scope::System, taken).await
 }

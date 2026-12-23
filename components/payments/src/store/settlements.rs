@@ -107,7 +107,7 @@ pub async fn admit(
                 return Err(conflict("Capture changed its native requested amount"));
             }
             claim(tx, p, "capture-job", key, id).await?;
-            sqlx::query!("UPDATE payment_jobs SET state='succeeded',response=$1,error=NULL,lease_until=NULL WHERE tenant=$2 AND attempt_id=$3 AND id=$4 AND state IN ('queued','running','uncertain')", v, p.tenant, p.id, key).execute(&mut **tx).await?;
+            sqlx::query!("UPDATE payment_jobs SET state='succeeded',response=$1,error=NULL,lease_until=NULL WHERE tenant=$2 AND attempt_id=$3 AND id=$4 AND state<>'succeeded'", v, p.tenant, p.id, key).execute(&mut **tx).await?;
         }
         receipts.insert(
             id.into(),

@@ -4,6 +4,7 @@ mod client;
 pub mod config;
 pub mod delegated;
 pub mod disputes;
+pub mod effects;
 pub mod failure;
 mod form;
 pub mod intents;

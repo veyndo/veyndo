@@ -181,7 +181,8 @@ pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Of
     for step in ACCESS_STEPS {
         let usable = has_use_left(row.used_count, row.max_uses)
             && is_valid_at(row.valid_from, row.valid_until, now);
-        if access_after(&row.state, step).is_none() || (step == "redeem" && !usable) {
+        let locked = matches!(step, "activate" | "renew") && !row.unlocked();
+        if access_after(&row.state, step).is_none() || locked || (step == "redeem" && !usable) {
             continue;
         }
         let fields = if step == "renew" {

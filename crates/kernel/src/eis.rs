@@ -32,11 +32,13 @@ mod authority;
 #[cfg(feature = "postgres")]
 pub mod buyer;
 #[cfg(feature = "postgres")]
+pub mod caller;
+#[cfg(feature = "postgres")]
 mod rules;
-#[cfg(all(feature = "postgres", feature = "wasm"))]
-pub use rules::register_wasm_evaluator_persistent;
 #[cfg(feature = "postgres")]
 pub use rules::{SharedRegistry, agreed_rule, published_rule, sync_and_collect_evaluators};
+#[cfg(all(feature = "postgres", feature = "wasm"))]
+pub use rules::{register_wasm_evaluator_persistent, store_wasm_evaluator_in_conn};
 
 /// Static descriptor of a canonical EIS v1 verb and its JSON Schema contract.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -282,7 +284,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "reason": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": ["string", "null"] },
                     "deltaDag": { "type": ["object", "null"] },
-                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms." },
+                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms." },
                     "deltaLedger": { "type": ["object", "null"] },
                     "approvalDigest": { "type": ["string", "null"] }
                 },
@@ -490,7 +492,7 @@ fn evaluate_mandate_permission(
 }
 
 /// Parameters that name the unit price of an offer; without one of them any other `*Minor` amount counts.
-const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
+pub const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
 
 /// The tax rate a parameter set states, under the name offers use or the one the retail blueprint declares.
 fn published_tax_bps(params: &BTreeMap<String, Value>) -> Option<i64> {
@@ -1687,6 +1689,7 @@ pub async fn execute_eis_verb(
         raw_operation,
         args,
         idempotency,
+        caller::Caller::default(),
     )
     .await
     .map(|(receipt, _)| receipt)
@@ -1694,7 +1697,8 @@ pub async fn execute_eis_verb(
 
 /// Fail-closed Ring-0 PostgreSQL EIS dispatcher returning both the receipt and real phase durations.
 #[cfg(feature = "postgres")]
-struct EisExecState {
+struct EisExecState<'a> {
+    caller: caller::Caller<'a>,
     revision: i64,
     affected_ids: Vec<String>,
     events: Vec<String>,
@@ -1713,7 +1717,7 @@ async fn eis_exec_discovery_verb(
     evaluators: &[EvaluatorSummary],
     canonical_verb: &str,
     args: Value,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "inspect_project_lock" => {
@@ -1805,6 +1809,7 @@ async fn eis_exec_discovery_verb(
                 &mut txs,
             )
             .await?;
+            st.caller.withhold(&mut accounts, &mut txs);
             if let Some(acc_filter) = parsed.account_id.as_deref() {
                 accounts.retain(|a| a.id == acc_filter);
             }
@@ -1824,6 +1829,7 @@ async fn eis_exec_discovery_verb(
                 "accounts": accounts,
                 "transactions": txs,
                 "conservedNetByUnit": net_by_unit,
+                "withheld": st.caller.withheld_accounts,
             }))
         }
     }
@@ -1836,7 +1842,7 @@ async fn eis_exec_commit_agreement(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: CommitAgreementArgs = parse_typed_args("commit_agreement", args)?;
     let quote = store.get_quote(&scope.tenant, &parsed.quote_id).await?;
@@ -1928,6 +1934,9 @@ async fn eis_exec_commit_agreement(
     let mut action = store
         .begin_action(&scope.tenant, &scope.principal_id, "commit_agreement")
         .await?;
+    st.caller
+        .admits(action.conn(), &quote.currency, Some(quote.total_minor))
+        .await?;
     for account in &accounts {
         PgKernelStore::ensure_ledger_account_in_conn(action.conn(), account).await?;
     }
@@ -1944,6 +1953,9 @@ async fn eis_exec_commit_agreement(
     )
     .await?;
     authority::same_commitment(&agr, &quote, scope)?;
+    st.caller
+        .acted(action.conn(), scope, &agr.id, "commit_agreement", idem_str)
+        .await?;
     let binding = Binding {
         subject: &subject,
         amount_minor,
@@ -1971,7 +1983,7 @@ async fn eis_exec_binding_verb(
     canonical_verb: &str,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "reserve_allocation" => {
@@ -1980,7 +1992,7 @@ async fn eis_exec_binding_verb(
                 .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let window = match (parsed.slot_start_secs, parsed.slot_end_secs) {
-                (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
+                (Some(s), Some(e)) => Some(TimeWindow::bookable(s, e)?),
                 (None, None) => None,
                 _ => {
                     return Err(KernelError::validation(
@@ -1989,7 +2001,8 @@ async fn eis_exec_binding_verb(
                 }
             };
             let alloc = store
-                .reserve_allocation(
+                .reserve_allocation_within(
+                    buyer::hold_limit(scope),
                     &scope.tenant,
                     &parsed.pool_id,
                     &scope.principal_id,
@@ -2069,7 +2082,7 @@ async fn eis_exec_close_billing_period(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: CloseBillingPeriodArgs = parse_typed_args("close_billing_period", args)?;
     let find_rule = |rule: &VersionedPortId| rules::agreed_rule(registry, &scope.tenant, rule);
@@ -2091,6 +2104,7 @@ async fn eis_exec_close_billing_period(
                 holder: "counterparty",
             },
             idempotency_key: idem_str,
+            actor: &scope.principal_id,
         },
         &find_rule,
     )
@@ -2134,7 +2148,7 @@ async fn eis_exec_execution_verb(
     canonical_verb: &str,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "submit_attestation" => {
@@ -2227,6 +2241,7 @@ pub async fn execute_eis_verb_traced(
     raw_operation: &str,
     mut args: Value,
     idempotency: IdempotencyKey,
+    caller: caller::Caller<'_>,
 ) -> Result<(OperationReceipt, EisExecutionTrace), KernelError> {
     if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
         return Err(KernelError::unauthorized("tenant and principalId required"));
@@ -2257,18 +2272,15 @@ pub async fn execute_eis_verb_traced(
     let idem_str = if idempotency.0.trim().is_empty() {
         format!("read-{}", uuid::Uuid::new_v4())
     } else {
-        buyer::own_key(&scope, &idempotency.0)?
+        buyer::own_key(
+            &scope,
+            caller.person.map(|person| person.reference),
+            &idempotency.0,
+        )?
     };
     let args = buyer::admit(store, registry, &scope, &evaluators, canonical_verb, args).await?;
 
-    let mut st = EisExecState {
-        revision: 1,
-        affected_ids: Vec::new(),
-        events: vec![format!("kernel.{canonical_verb}")],
-        external_status: None,
-        agreement_hint: None,
-        exec_trace: EisExecutionTrace::default(),
-    };
+    let mut st = EisExecState::of(caller, canonical_verb);
     let verb_started = std::time::Instant::now();
     let result_json = match canonical_verb {
         "inspect_project_lock"

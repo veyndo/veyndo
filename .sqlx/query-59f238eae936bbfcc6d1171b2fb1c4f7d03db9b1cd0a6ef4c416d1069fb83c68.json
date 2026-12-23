@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM capacity_allocations\n           WHERE tenant=$1 AND cart_id=ANY($2) AND state <> 'released' AND order_id IS NULL AND ($3::text IS NULL OR id=$3)\n           ORDER BY resource_key, id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "59f238eae936bbfcc6d1171b2fb1c4f7d03db9b1cd0a6ef4c416d1069fb83c68"
+}

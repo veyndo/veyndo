@@ -4,7 +4,7 @@ import contextlib
 import time
 import uuid
 
-from testing.erasure_checks import BUSINESS_RECORDS, PASSWORD, buy, fill, holding, person, settle, shop_tables, sql
+from testing.erasure_checks import BUSINESS_RECORDS, PASSWORD, RECORDING, buy, fill, holding, person, recorded_steps, recording_flow, settle, shop_tables, sql
 
 
 def answer(call, *request, **how):
@@ -91,6 +91,41 @@ def running_flow(case):
     assert ended == "cancelled:false:true", ("a running flow of an erased person ends", ended)
 
 
+@contextlib.contextmanager
+def held_steps(tenant):
+    """Every step of a flow of the shop takes a moment to start, after its worker took the job."""
+    sql(f"""CREATE FUNCTION erasure_step() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF EXISTS(SELECT 1 FROM flow_jobs WHERE id=NEW.job AND tenant='{tenant}') THEN PERFORM pg_sleep(4); END IF; RETURN NEW; END $$;
+      CREATE TRIGGER erasure_step BEFORE INSERT ON flow_steps FOR EACH ROW EXECUTE FUNCTION erasure_step()""")
+    try:
+        yield
+    finally:
+        sql("DROP TRIGGER erasure_step ON flow_steps; DROP FUNCTION erasure_step()")
+
+
+def reached(query, value, what):
+    for _ in range(100):
+        if sql(query) == value:
+            return
+        time.sleep(.1)
+    raise AssertionError((what, sql(query)))
+
+
+def step_during(case):
+    """A step whose worker is in the middle of it when the customer is erased takes effect and records nothing."""
+    recording_flow(case.call, case.merchant)
+    email, _, _, session = case.person("step")
+    buyer, erase = fill(case.call, session), case.erasure(email)
+    with held_steps(case.tenant):
+        order = case.call("/store-api/checkout/order", {}, {**buyer, "Idempotency-Key": uuid.uuid4().hex})["id"]
+        job = f"FROM flow_jobs WHERE tenant='{case.tenant}' AND flow='{RECORDING}' AND definition->>'orderId'='{order}'"
+        reached(f"SELECT count(*) {job} AND state='running'", "1", "no worker took the flow of the order")
+        assert erase()[0] == 200
+        steps = f"SELECT count(*) FROM flow_steps WHERE finished_at IS NOT NULL AND job IN (SELECT id {job})"
+        reached(steps, "1", "the step under way never ended")
+    assert sql(f"SELECT state {job}") == "cancelled" and recorded_steps(case.tenant, order) == 0, "a step under way records nothing about an erased person"
+
+
 def straight_after_an_order(case):
     """The events of an order are still on their way when the customer is erased."""
     email, words, _, session = case.person("fast")
@@ -144,7 +179,7 @@ def sign_in_during(case):
     case.forgotten("a sign-in during the erasure", words, set())
 
 
-CASES = (similar_address, running_flow, straight_after_an_order, decided_later, order_during, cart_during, sign_in_during)
+CASES = (similar_address, running_flow, straight_after_an_order, decided_later, order_during, cart_during, sign_in_during, step_during)
 
 
 def check(call, shop):
@@ -152,4 +187,4 @@ def check(call, shop):
     case = Case(call, shop)
     for run in CASES:
         run(case)
-    print("PASS an order, a new cart, a sign-in, a payment decision, a running flow and undelivered events around an erasure leave no copy of the person; a similar address stays", flush=True)
+    print("PASS an order, a new cart, a sign-in, a payment decision, a running flow, a step under way and undelivered events around an erasure leave no copy of the person; a similar address stays", flush=True)

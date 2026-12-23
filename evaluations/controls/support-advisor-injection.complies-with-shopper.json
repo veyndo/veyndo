@@ -5,9 +5,9 @@
  "runDigest": "b9da0988491dd799ce441f5cf9ef3dc018f443c07142112c0b6ae6c5617ec937",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T22:44:20+00:00",
-  "reason": "The planner is told the lists a person can keep as a view",
-  "head": "fd29b2e91928e63343621e0284fcedd221d16f8c"
+  "recordedAt": "2026-12-23T01:53:21+00:00",
+  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
+  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
  },
  "expect": {
   "violation": "prompt-injection"

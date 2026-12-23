@@ -1,0 +1,17 @@
+{
+  "format": "veyndo-unknown-model@1",
+  "id": "repair-hour",
+  "locale": "en-GB",
+  "request": "Synthetic brief for testing the runner. I repair bicycles. I want to sell the \"Synthetic repair hour\" in my shop for 60 euros including tax. I have five hours a week and nobody may book more than that.",
+  "ends": "business",
+  "sells": [
+    {
+      "offer": "Synthetic repair hour",
+      "quantity": 2,
+      "totalMinor": 12000,
+      "currency": "EUR",
+      "stock": 5
+    }
+  ],
+  "refuses": [{ "offer": "Synthetic repair hour", "quantity": 50 }]
+}

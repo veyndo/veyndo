@@ -1,5 +1,6 @@
 //! The terms an agreement carries: model, price rule, positions, currency, tax basis and due rule. They are fixed when it
 //! is committed; only an accepted amendment replaces them, for periods that begin afterwards.
+use crate::billing::{BillingTerms, published_interval};
 use crate::binding::ModelLock;
 use crate::obligation_dag::ObligationNode;
 use crate::traits::{KernelError, ValuationPort, VersionedPortId};
@@ -111,6 +112,9 @@ pub struct AgreementTerms {
     /// Due rule by obligation key. An obligation without one has no agreed due date.
     #[serde(default)]
     pub due: BTreeMap<String, DueRule>,
+    /// When metered usage is billed. Without it the merchant closes each period.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing: Option<BillingTerms>,
 }
 
 /// What the caller of a commit knows beyond model and quote. Everything left out follows from those two, and a due rule
@@ -148,6 +152,9 @@ pub struct TermsChange {
     pub currency: Option<TermsCurrency>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tax_basis: Option<TaxBasis>,
+    /// The billing interval of an agreement that has none yet, or how long its later periods stay open.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing: Option<BillingTerms>,
 }
 
 /// Terms in force for a period: `seq` 0 are the terms of the commit, later ones came from that amendment.
@@ -307,9 +314,17 @@ pub fn published_due(node: &ObligationNode) -> Result<Option<DueRule>, KernelErr
 
 /// Refuse a model whose obligations publish a tariff or due rule nobody could agree on.
 pub fn check_published(nodes: &[ObligationNode]) -> Result<(), KernelError> {
+    let mut interval = None;
     for node in nodes {
         published_tariff(node)?;
         published_due(node)?;
+        if let Some(stated) = published_interval(node, true)?
+            && *interval.get_or_insert(stated) != stated
+        {
+            return Err(KernelError::validation(
+                "the metered lines of a model are billed in one interval",
+            ));
+        }
     }
     Ok(())
 }
@@ -399,6 +414,7 @@ impl AgreementTerms {
         };
         let mut due = BTreeMap::new();
         let mut metered = false;
+        let mut billing = None;
         for node in &lock.definition.obligations {
             if let Some(rule) = published_due(node)? {
                 due.insert(node.node_key.clone(), rule);
@@ -417,6 +433,7 @@ impl AgreementTerms {
                 )));
             }
             metered = true;
+            billing = billing.or(published_interval(node, false)?.map(BillingTerms::every));
             // A line that costs an amount today and a tariff per period is taxed alike in both.
             let tax_bps = positions
                 .iter()
@@ -465,6 +482,7 @@ impl AgreementTerms {
             tax_basis: stated.tax_basis.unwrap_or(quote.tax_basis),
             positions,
             due,
+            billing,
         };
         terms.validate()?;
         Ok(terms)
@@ -489,7 +507,16 @@ impl AgreementTerms {
             (None, Some(stated)) => stated.clone(),
             (None, None) => return Err(missing("the currency")),
         };
-        let terms = Self {
+        let agreed = current.and_then(|terms| terms.billing);
+        if let (Some(agreed), Some(stated)) = (agreed, change.billing)
+            && agreed.interval != stated.interval
+        {
+            // Prices are per period, so another interval would bill a running period at the price of a longer one.
+            return Err(KernelError::validation(
+                "an agreement keeps its billing interval; agree on a new one instead",
+            ));
+        }
+        let mut terms = Self {
             model,
             price_rule: price_rule.ok_or_else(|| missing("the price rule"))?,
             currency,
@@ -504,7 +531,11 @@ impl AgreementTerms {
                 .ok_or_else(|| missing("its positions"))?,
             // Existing obligations keep the due date they were opened with.
             due: current.map(|terms| terms.due.clone()).unwrap_or_default(),
+            billing: change.billing.or(agreed),
         };
+        if change.billing.is_none() && !terms.has_tariff() {
+            terms.billing = None;
+        }
         terms.validate()?;
         Ok(terms)
     }
@@ -564,6 +595,12 @@ impl AgreementTerms {
                     return refuse(format!("position '{}' has no quantity", position.key));
                 }
                 PositionPrice::Amount(_) => {}
+            }
+        }
+        if let Some(billing) = &self.billing {
+            billing.validate()?;
+            if !self.has_tariff() {
+                return refuse("a billing interval needs a tariff it bills".into());
             }
         }
         if let Some((key, _)) = self
@@ -847,7 +884,7 @@ impl TermsChange {
 }
 
 /// Days from 1970-01-01 to a date of the proleptic Gregorian calendar.
-fn days_from_epoch(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days_from_epoch(year: i64, month: i64, day: i64) -> i64 {
     let shifted = if month <= 2 { year - 1 } else { year };
     let era = shifted.div_euclid(400);
     let year_of_era = shifted.rem_euclid(400);

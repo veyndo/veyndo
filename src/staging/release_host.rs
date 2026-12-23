@@ -86,8 +86,13 @@ impl ReleaseHost for Releases<'_> {
     ) -> PortFuture<'a, Value> {
         Box::pin(apps::install_tx(tx, t, manifest))
     }
-    fn settle_apps<'a>(&'a self, t: &'a str) -> PortFuture<'a, ()> {
-        Box::pin(apps::settle(self.0, t))
+    fn settle_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        app: &'a str,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(apps::price_rules::settle(tx, t, app))
     }
     fn save_record<'a, 'c: 'a>(
         &'a self,

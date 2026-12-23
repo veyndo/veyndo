@@ -293,11 +293,15 @@ pub(crate) struct CustomerFilter {
 pub(crate) struct OrderTransitionInput {
     id: String,
     revision: i64,
-    /// `order`, `payment` or `delivery`.
+    /// `order`, `payment`, `delivery` or `return`.
     kind: String,
     state: String,
     action: Option<String>,
     delivery_index: Option<i32>,
+    /// With `payment` and `refunded`: what the shop paid back itself, without a payment provider.
+    amount_minor: Option<i64>,
+    /// With `return` and `received`: the withdrawal whose goods are back.
+    return_id: Option<String>,
     request_key: Option<String>,
     tracking_code: Option<String>,
     tracking_url: Option<String>,

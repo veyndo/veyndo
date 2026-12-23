@@ -105,7 +105,19 @@ pub async fn apply(
     Ok(amount)
 }
 
-async fn finish_native(
+/// The shop's own refund job behind a provider refund, with the amount it asked for: named by its request key, or by
+/// the reference the provider gave while the refund was pending.
+pub async fn native_job(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    p: &Attempt,
+    key: Option<&str>,
+    remote: &str,
+) -> Result<Option<(String, Option<i64>)>> {
+    Ok(sqlx::query!(r#"SELECT id,(request->>'amountMinor')::bigint AS amount FROM payment_jobs j WHERE tenant=$1 AND attempt_id=$2 AND operation='refund' AND (id=$3 OR EXISTS(SELECT 1 FROM payment_refunds r WHERE r.tenant=j.tenant AND r.job_id=j.id AND r.provider_id=$4))"#, p.tenant, p.id, key, remote).fetch_optional(&mut **tx).await?.map(|row| (row.id, row.amount)))
+}
+
+/// Marks a refund job as done with the provider's reference.
+pub async fn finish_native(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     p: &Attempt,
     key: &str,
@@ -113,7 +125,7 @@ async fn finish_native(
     amount: i64,
     capture: &str,
 ) -> Result<()> {
-    sqlx::query!("UPDATE payment_jobs SET state='succeeded',response=$1,error=NULL,lease_until=NULL WHERE tenant=$2 AND attempt_id=$3 AND id=$4 AND operation='refund' AND state IN ('queued','running','uncertain')", json!({"confirmed":true,"refund":{"id":id,"amountMinor":amount,"currency":p.currency,"captureId":capture}}), p.tenant, p.id, key).execute(&mut **tx).await?;
+    sqlx::query!("UPDATE payment_jobs SET state='succeeded',response=$1,error=NULL,lease_until=NULL WHERE tenant=$2 AND attempt_id=$3 AND id=$4 AND operation='refund' AND state<>'succeeded'", json!({"confirmed":true,"refund":{"id":id,"amountMinor":amount,"currency":p.currency,"captureId":capture}}), p.tenant, p.id, key).execute(&mut **tx).await?;
     Ok(())
 }
 

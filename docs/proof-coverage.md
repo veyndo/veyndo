@@ -6,7 +6,7 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.4 % of the Rust source files are unproved.
+95.5 % of the Rust source files are unproved.
 
 ## In numbers
 
@@ -14,11 +14,11 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | --- | ---: | ---: | --- |
 | **Proved rules** | 76 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
 | **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
-| Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 86 | 3.9 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| Rule files | 8 | 0.3 % | The files that contain the proved rules |
+| Reviewed callers | 86 | 3.8 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 2123 | 95.4 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2226 | 100 % | |
+| **Unproved files** | 2189 | 95.5 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2292 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -44,12 +44,12 @@ rounding still has to be argued by tests rather than by the type.
 | --- | ---: | ---: | ---: | ---: |
 | Money primitives and discounts | 18 | 6 | 12 | 2 |
 | Cart and prices | 13 | 3 | 10 | 2 |
-| Checkout, delivery and orders | 42 | 6 | 36 | 4 |
+| Checkout, delivery and orders | 47 | 7 | 40 | 4 |
 | Promotions | 1 | 0 | 1 | 1 |
-| Payments and refunds | 52 | 3 | 49 | 2 |
+| Payments and refunds | 54 | 3 | 51 | 2 |
 | Currencies and taxes | 16 | 1 | 15 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **147** | **20** | **127** | **15** |
+| **Money path in total** | **154** | **21** | **133** | **15** |
 
 The money path is also checked by tests that are not shown here: the
 differential comparison against the original PHP price calculation and the
@@ -105,7 +105,7 @@ that call it.
 | `carrier_booking_admissible` | An open eligible parcel admits an empty or identical carrier intent, never another occupied booking. | 2: `carrier_booking_exact`, `carrier_booking_occupied_denied` | `components/shipping/src/domain/booking.rs` |
 | `completion_admissible` | No comment in the source | 2: `completion_safe`, `completion_exact` | `components/orders/src/domain/order_workflow.rs` |
 | `delivery_split_admissible` | Package splitting moves a strict positive subset of an open, nonterminal allocation. | 3: `delivery_split_exact`, `delivery_split_closed_denied`, `delivery_split_all_denied` | `components/shipping/src/domain/split.rs`, `components/orders/src/domain/order_workflow.rs` |
-| `download_admissible` | No comment in the source | 3: `download_blocked_denied`, `download_payment_required`, `download_exact` | `components/orders/src/http/downloads.rs` |
+| `download_admissible` | No comment in the source | 3: `download_blocked_denied`, `download_payment_required`, `download_exact` | `components/orders/src/domain/access_unlock.rs` |
 | `manual_payment_admissible` | No comment in the source | 2: `manual_payment_safe`, `manual_payment_exact` | `components/orders/src/domain/order_transitions.rs` |
 | `order_edit_admissible` | No comment in the source | 3: `terminal_edit_denied`, `order_edit_exact`, `order_run_fulfilment_denied` | `components/orders/src/domain/order_workflow.rs` |
 | `order_transition_admissible` | An order moves only along a listed edge of its machine into a listed state, never out of a terminal state. | 7: `order_transition_exact`, `order_transition_terminal_denied`, `order_step_listed`, `order_run_listed`, `order_step_terminal`, `order_run_terminal_absorbing`, `order_run_terminal_final` | `components/orders/src/domain/order_workflow.rs` |

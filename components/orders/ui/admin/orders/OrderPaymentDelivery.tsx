@@ -55,7 +55,10 @@ export default function OrderPaymentDelivery({
       <p>{o(order.payment.provider)}</p>
       {rights.includes("orders.write") &&
         actions
-          .filter((a: OrderAction) => a.kind === "payment")
+          .filter(
+            (a: OrderAction) =>
+              a.kind === "payment" && a.amountMinor === undefined,
+          )
           .map((a: OrderAction) => (
             <Button
               key={a.id}

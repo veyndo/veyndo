@@ -9,9 +9,10 @@ mod catalog;
 pub(crate) mod checkout;
 mod checkout_policy;
 mod customers;
+mod goals;
 mod identity;
 pub(crate) mod inference;
-mod inventory;
+pub(crate) mod inventory;
 mod marketing;
 pub(crate) mod orders_kernel;
 mod payments;
@@ -34,6 +35,7 @@ pub(crate) fn install() {
     veyndo_cognition::ports::install(Box::new(inference::Host));
     veyndo_identity::ports::install_scope(Box::new(identity::Scope));
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
+    veyndo_catalog::ports::install_stock_books(Box::new(inventory::Books));
     veyndo_orders::ports::install_reservations(Box::new(inventory::Inventory));
     veyndo_payments::ports::install_reservations(Box::new(inventory::Inventory));
     if crate::project::process_includes("shipping") {
@@ -54,6 +56,9 @@ pub(crate) fn install() {
     ));
     if crate::project::process_includes("marketing") {
         veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));
+    }
+    if crate::project::process_includes("intelligence") {
+        veyndo_intelligence::ports::install_budgets(Box::new(goals::Goals));
     }
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
     #[cfg(feature = "b2b")]

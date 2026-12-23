@@ -6,6 +6,7 @@ import {
 import { getLocale } from "./i18n";
 import { configurationErrors } from "./configuration-errors-i18n";
 import { appSwapErrors, appUpgradeErrors } from "./app-upgrade-errors-i18n";
+import { appStudioErrors } from "./app-studio-errors-i18n";
 import { appCapabilityWords } from "./app-capability-i18n";
 import { appCapabilityErrors } from "./app-capability-errors-i18n";
 import { lifecycleValidationErrors } from "./native-lifecycle-i18n";
@@ -15,6 +16,7 @@ import {
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
 import { recordErrors } from "./record-errors-i18n";
+import { offerErrors } from "./offer-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
   "Both sides changed the same place; a person decides which value stays": [
@@ -78,6 +80,7 @@ const messages: Record<string, readonly string[]> = {
   ...modelErrors,
   ...paymentErrors,
   ...recordErrors,
+  ...offerErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
   ...appUpgradeErrors,
@@ -292,6 +295,12 @@ const messages: Record<string, readonly string[]> = {
     "Cette quantité n’est plus disponible. Choisissez une autre quantité ou variante.",
     "Esta cantidad ya no está disponible. Elige otra cantidad o variante.",
   ],
+  "This confirmation link was used already or has expired": [
+    "This link was used already or is older than seven days. File the request again to get a new one.",
+    "Dieser Link wurde schon benutzt oder ist älter als sieben Tage. Stelle die Anfrage erneut, um einen neuen zu bekommen.",
+    "Ce lien a déjà été utilisé ou date de plus de sept jours. Renouvelez la demande pour en recevoir un nouveau.",
+    "Este enlace ya se ha usado o tiene más de siete días. Presenta la solicitud de nuevo para recibir otro.",
+  ],
   "Cart revision changed; reload before editing": [
     "The cart has changed. Refresh it before continuing.",
     "Der Warenkorb hat sich geändert. Lade ihn vor dem Fortfahren neu.",
@@ -395,6 +404,7 @@ export function responseError(
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
           : ((messages[detail] ??
+              appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??
               (problem?.kind === "conflict" &&
                 appSwapErrors[problem.pointer ?? ""])) ||
               (fallback[String(status)] ?? fallback[500]))[i];

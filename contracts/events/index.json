@@ -20,6 +20,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An agreement was committed on a published model version, by a purchase or by the merchant; `orderId` is empty for one that belongs to no order.",
+      "file": "agreement.committed.v1.json",
+      "kind": "agreement.committed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "Autonomous price changes were reverted, by the merchant or automatically.",
@@ -575,6 +592,22 @@
         "audit",
         "apps"
       ],
+      "description": "A guest was erased from the shop's records; their orders stay and refer to nobody else.",
+      "file": "customer.guest_erased.v1.json",
+      "kind": "customer.guest_erased",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "A merchant updated a customer's profile, group or activity.",
       "file": "customer.updated.v1.json",
       "kind": "customer.updated",
@@ -663,6 +696,23 @@
       "description": "A receipt (invoice, delivery note, cancellation) was issued for an order. | A carrier app stored a shipping or return document for a package of an order.",
       "file": "document.created.v1.json",
       "kind": "document.created",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An access right was granted, used, renewed, suspended or revoked. Its holder is not published.",
+      "file": "entitlement.changed.v1.json",
+      "kind": "entitlement.changed",
       "producers": [
         "orders"
       ],
@@ -795,7 +845,7 @@
         "flows",
         "cognition"
       ],
-      "description": "An experiment was saved or moved by an operation (start, stop, finish). | Experiment automation decided a settled experiment: the treatment was `published` or `kept`.",
+      "description": "An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself. | A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`. After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.",
       "file": "intelligence.experiment.changed.v1.json",
       "kind": "intelligence.experiment.changed",
       "producers": [
@@ -813,7 +863,7 @@
         "flows",
         "cognition"
       ],
-      "description": "A mature experiment readout was recorded for its channel.",
+      "description": "The result of an experiment was recorded for its channel, or changed after a publication.",
       "file": "intelligence.experiment.result.v1.json",
       "kind": "intelligence.experiment.result",
       "producers": [
@@ -1045,6 +1095,40 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.overdue.v1.json",
+      "kind": "obligation.overdue",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.satisfied.v1.json",
+      "kind": "obligation.satisfied",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "The custom field values of a order or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
@@ -1073,6 +1157,22 @@
       "producers": [
         "apps",
         "checkout"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.",
+      "file": "order.return_changed.v1.json",
+      "kind": "order.return_changed",
+      "producers": [
+        "orders"
       ],
       "sources": [
         "rust"
@@ -1138,6 +1238,22 @@
       "description": "The payment ledger recorded a provider state for an attempt; `payment.captured` marks the first capture. `order` is the order snapshot without the cart token.",
       "file": "payment.captured.v1.json",
       "kind": "payment.captured",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look at the provider's own records. `jobId` names the operation in the shop's payment records.",
+      "file": "payment.clarification_required.v1.json",
+      "kind": "payment.clarification_required",
       "producers": [
         "payments"
       ],
@@ -1293,6 +1409,23 @@
       "description": "The payment ledger recorded a provider state for an attempt; `payment.captured` marks the first capture. `order` is the order snapshot without the cart token.",
       "file": "payment.updated.v1.json",
       "kind": "payment.updated",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits.",
+      "file": "payout.released.v1.json",
+      "kind": "payout.released",
       "producers": [
         "payments"
       ],
@@ -1466,6 +1599,40 @@
       "kind": "projection.knowledge.requested",
       "producers": [
         "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.handed_over.v1.json",
+      "kind": "rental.handed_over",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.returned.v1.json",
+      "kind": "rental.returned",
+      "producers": [
+        "orders"
       ],
       "sources": [
         "rust"
@@ -1754,6 +1921,23 @@
       ],
       "sources": [
         "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A billing period of an agreement was closed and billed; `closedBy` is `shop` when it ended and nobody had closed it, else `member`.",
+      "file": "usage.period_closed.v1.json",
+      "kind": "usage.period_closed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
       ],
       "version": 1
     },

@@ -26,7 +26,7 @@ impl TaxBasis {
 
 /// Side-effect-free input passed identically to both native Rust and isolated Wasm ValuationPorts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ValuationInput {
     pub selection_key: String,
     pub unit_minor: i64,

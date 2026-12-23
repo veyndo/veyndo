@@ -106,7 +106,7 @@
         "es": "Recibe una propuesta de experimento a partir de los pagos de tu tienda, inícialo una vez y termina, se evalúa y decide solo. Un diseño demostrado puede adoptarse automáticamente; sin prueba, la tienda queda como está."
       },
       "buildsOn": "Preregistered layout experiments with consent-bound assignment and payment-ledger readout",
-      "guide": "docs/knowledge-workspace.md#experiments-that-run-themselves",
+      "guide": "docs/knowledge-workspace.md#goals-and-experiments",
       "evidence": "docs/evidence/self-running-experiments-2026-11-18.md"
     },
     {

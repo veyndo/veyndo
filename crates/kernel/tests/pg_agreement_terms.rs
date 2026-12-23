@@ -208,6 +208,7 @@ impl Shop {
                     buyer: side("receivable"),
                     seller: side("revenue"),
                     idempotency_key: key,
+                    actor: "p-clerk",
                 },
                 &native_rule,
             )

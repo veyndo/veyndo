@@ -1,8 +1,9 @@
 //! Optimistic cart mutations and quantity normalization.
 use crate::cart_price::Quotes;
 use crate::cart_price::cart_json;
+use crate::cart_storage::load_cart;
 use crate::foundation::App;
-use crate::{agent_runs, apps, legal};
+use crate::{agent_runs, apps, legal, modular_commerce};
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
@@ -14,8 +15,25 @@ use veyndo_checkout::store::cart_edit::{self, Edit};
 use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
+use veyndo_shop::domain::cart_lines;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
+
+/// The lines a client sent for its whole cart: without a price, each with the offer it was added with, and what is new of
+/// an offer as the shop sells it.
+pub(crate) async fn sent_lines(a: &App, h: &RequestContext, items: &Value) -> Result<Vec<Item>> {
+    let lines = cart_lines::read(items)?;
+    let cart = load_cart(a, h).await?;
+    known_lines(a, &cart, lines).await
+}
+
+/// The same for lines that are read already, also those of an agent protocol that names products and quantities only: what
+/// the cart holds as a part of an offer stays that part.
+pub(crate) async fn known_lines(a: &App, cart: &StoredCart, lines: Vec<Item>) -> Result<Vec<Item>> {
+    let lines = cart_lines::keep_offers(&cart.data.items, lines);
+    modular_commerce::sale::check(a, &cart.tenant, &cart.data.items, &lines).await?;
+    Ok(lines)
+}
 
 pub(crate) async fn set_items(
     a: &App,
@@ -223,8 +241,10 @@ impl veyndo_checkout::ports::CartEdits for Edits<'_> {
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         cart: &'a StoredCart,
+        removed: &'a [String],
     ) -> veyndo_core::PortFuture<'a, ()> {
         Box::pin(async move {
+            modular_commerce::holds::leave_cart(tx, &cart.tenant, &cart.id, removed).await?;
             if let Some(before) = take(&self.before) {
                 apps::configuration_events(tx, cart, &before).await?;
             }

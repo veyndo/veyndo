@@ -88,7 +88,7 @@ pub async fn snapshot(
             }
         }
     }
-    for kind in ["rule", "promotion", "flow", "channel"] {
+    for kind in ["rule", "promotion", "flow", "input", "channel"] {
         for (id, data) in db::units(tx, t, kind).await? {
             result.insert(format!("{kind}:{id}"), data);
         }

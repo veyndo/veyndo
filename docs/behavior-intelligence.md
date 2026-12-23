@@ -151,6 +151,15 @@ browser bundle. Invalid tokens or unassigned country codes remain unknown. This
 optional ingress has been tested with synthetic requests, not configured on public
 hosting by this change.
 
+## Signals for experiments
+
+`knowledge.experiment.suggest` counts six observations of the last 30 days: contexts that viewed
+a product and put nothing in a cart, contexts with a cart and no checkout, contexts that asked
+a product question, closed payments, refunds and withdrawals, and failed runs with synthetic
+customers. The first three come from the observations of this page and are empty without consent
+or with statistics turned off; the suggestion says which. See
+[goals and experiments](knowledge-workspace.md#goals-and-experiments).
+
 ## Owners and verification
 
 - `components/intelligence/src/{domain/behavior_input,http/behavior_capture,service/behavior,store/behavior,store/behavior_policies}.rs` and the host adapter `src/cognition/behavior/` own native admission, minimal observations, reports, private drilldown and retention.

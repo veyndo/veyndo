@@ -118,6 +118,8 @@ def verify_dtc_strangler_over_http(scratch_url):
     srv_env = {
         **os.environ,
         "DATABASE_URL": scratch_url,
+        # The runner's variables name its own database; the suite below reads and writes this one.
+        "TEST_DATABASE": scratch_url.rsplit("/", 1)[1],
         "BASE_URL": base,
         "BIND_ADDR": f"127.0.0.1:{port}",
         "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential",

@@ -299,7 +299,7 @@ with (ROOT / 'artifacts/scenarios.log').open('w') as log:
             mode['hold'] = None
             for _ in range(100):
                 # Wait specifically for the checkout stock lock (purchase_products.rs), not the earlier configuration recheck snapshot lock (staging.rs).
-                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT p.id,p.active,%FROM products p%FOR UPDATE OF p%'")
+                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT p.id,p.active,%FROM products p%FOR NO KEY UPDATE OF p%'")
                 if int(waiting) > 0:
                     break
                 time.sleep(.05)

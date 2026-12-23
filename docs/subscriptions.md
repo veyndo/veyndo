@@ -107,7 +107,9 @@ to refund part of a period uses the ordinary refund on the cycle's order.
 
 A paused subscription is not renewed; resuming makes it active again (its next charge is
 due if the period already ended). Cancellation at period end keeps it active until then
-and charges nothing further; cancelling now voids open cycles. A payment already
+and charges nothing further; cancelling now voids open cycles. An accepted
+[withdrawal](merchant-operations.md#withdrawals-returns-and-refunds) of the whole signup order cancels the
+subscription at once; the withdrawal of single pieces changes no renewal. A payment already
 submitted to the provider still reconciles in the ledger. Commands carry the
 subscription's revision; a stale revision gets a conflict.
 

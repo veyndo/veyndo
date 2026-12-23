@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The net payment of every assigned cart after refunds, until the end of the settlement period; $4 reads a private sandbox.\nSELECT x.arm,x.baseline,coalesce(p.net_minor,0)::bigint AS \"net_minor!\",coalesce(p.invalid_currency,false) AS \"invalid_currency!\"\nFROM intelligence_assignments x\nJOIN intelligence_experiments e ON e.tenant=x.tenant AND e.id=x.experiment_id\nLEFT JOIN LATERAL (\n SELECT sum(greatest(paid.captured_minor-paid.refunded_minor,0)) FILTER(WHERE paid.currency=$3) AS net_minor,bool_or(paid.currency<>$3) AS invalid_currency\n FROM orders o CROSS JOIN LATERAL intelligence_order_payment(o.tenant,o.id,$4) paid\n WHERE o.tenant=x.tenant AND o.cart_id=x.cart_id AND o.created_at>=x.created_at\n AND o.created_at<=e.ends_at+((e.data->>'settlementDays')::integer*interval '1 day')\n AND paid.captured_minor IS NOT NULL AND paid.confirmed_at>=x.created_at\n AND paid.confirmed_at<=e.ends_at+((e.data->>'settlementDays')::integer*interval '1 day')\n) p ON true\nWHERE x.tenant=$1 AND x.experiment_id=$2 ORDER BY x.cart_id LIMIT 10000\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "arm",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "intelligence_assignments",
+            "name": "arm"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "baseline",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "intelligence_assignments",
+            "name": "baseline"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "net_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "invalid_currency!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "9d04b822c0bd4db695d7bfd0c5d35388f5b3bd1acb36da604f52b92273caece6"
+}

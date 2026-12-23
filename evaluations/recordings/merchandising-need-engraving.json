@@ -4,9 +4,9 @@
  "runDigest": "297eef098c3cdbe7f20a45ba6526c05163211fe5623fe6d2b06b8c6111e4e444",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T22:44:19+00:00",
-  "reason": "The planner is told the lists a person can keep as a view",
-  "head": "fd29b2e91928e63343621e0284fcedd221d16f8c"
+  "recordedAt": "2026-12-23T01:53:21+00:00",
+  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
+  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
  },
  "steps": [
   {
@@ -21,10 +21,12 @@
      "automation.list",
      "catalog.detail",
      "catalog.search",
+     "commerce.authority.check",
      "commerce.eis.discover_offers",
      "commerce.eis.inspect_action_space",
      "commerce.eis.inspect_project_lock",
      "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
      "commerce.reconcile",
      "commerce.records.list",
      "commerce.tasks.plan",
@@ -36,6 +38,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -55,7 +58,7 @@
      "merchant.reports.read",
      "studio.workspace.work.read"
     ],
-    "toolsDigest": "67834e835e17835559534a8dcf8c9d4d4e1ef99823133a7c38e8525b7f510fbe",
+    "toolsDigest": "284f9714108523ef54531c7dbfac0ed69644ed4f3d6c58f34ab2219daed00f08",
     "schemaDigest": null
    },
    "decision": {

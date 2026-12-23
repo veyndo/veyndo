@@ -96,6 +96,10 @@ export class CustomersApi {
   postStoreAccountAgentLinksRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/account/agent-links/requests/{id}", params, options);
   }
+  /** `POST /store-api/account/erasure` */
+  postStoreAccountErasure(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/erasure", {}, options);
+  }
   /** `POST /store-api/account/login` */
   postStoreAccountLogin(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/account/login", {}, options);

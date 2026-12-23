@@ -1,10 +1,12 @@
 //! Where an order is in its life, for records that promise something more or hand something over.
 use crate::domain::order_workflow::finishes;
+use crate::domain::returns::wholly_withdrawn;
 use crate::domain::shown_facts::shown;
 use crate::service::transitions::accepted_machine;
 use crate::store::machine::machine_conn;
 use crate::store::order_mutation::lock_data;
 use crate::types::order_document::OrderControl;
+use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::document::view;
 use veyndo_core::{Result, conflict};
@@ -16,7 +18,8 @@ pub enum OrderStage {
     Running,
     /// It is done: a new promise would stay open for good.
     Finished,
-    /// It was cancelled or its payment ended: its windows are free again and its books are closed.
+    /// It was cancelled, its payment ended or its whole contract was withdrawn: its windows are free again, and only what
+    /// left comes back.
     Ended,
 }
 
@@ -50,7 +53,7 @@ pub async fn stage(
     let Some(document) = lock_data(&mut *conn, tenant, order).await? else {
         return Ok(None);
     };
-    if shown(&document).ended {
+    if over(&document) {
         return Ok(Some(OrderStage::Ended));
     }
     let (machine, revision) = machine_conn(conn, tenant).await?;
@@ -65,9 +68,28 @@ pub async fn stage(
     ))
 }
 
+/// Whether nothing leaves the order any more. A withdrawn one still waits for its goods or its money.
+fn over(document: &Value) -> bool {
+    shown(document).ended || wholly_withdrawn(document)
+}
+
 #[cfg(test)]
 mod tests {
     use super::OrderStage::{Ended, Finished, Running};
+    use super::over;
+    use serde_json::json;
+
+    #[test]
+    fn a_wholly_withdrawn_order_is_over_before_its_money_is_back() {
+        for (state, whole, ended) in [
+            ("placed", true, true),
+            ("placed", false, false),
+            ("cancelled", false, true),
+        ] {
+            let order = json!({"state":state,"payment":{"state":"captured"},"returns":[{"id":"w","state":"received","whole":whole}]});
+            assert_eq!(over(&order), ended, "{order}");
+        }
+    }
 
     #[test]
     fn a_finished_order_promises_nothing_more_and_an_ended_one_gives_nothing_out() {

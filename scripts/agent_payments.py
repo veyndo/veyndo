@@ -6,6 +6,7 @@ Synthetic keys and tokens only; the fixture provider moves no money."""
 from testing.app_approval import consent
 from testing.database import psql
 from testing import delegated_provider
+from testing.runtime import free_port
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 import base64, hashlib, json, os, pathlib, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
@@ -45,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
 
 fixture = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=fixture.serve_forever, daemon=True).start()
-PORT = 8796
+PORT = free_port()
 base = f'http://127.0.0.1:{PORT}'
 cfg = {'url': f'http://127.0.0.1:{fixture.server_address[1]}', 'token': secret, 'environment': 'contract-fixture',
        'approvalOrigins': ['https://provider.example.test']}

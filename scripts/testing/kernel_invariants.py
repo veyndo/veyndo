@@ -31,7 +31,9 @@ EXPECTED_KERNEL_TABLES = sorted([
     "kernel_offers",
     "kernel_quotes",
     "kernel_agreements",
+    "kernel_agreement_acts",
     "kernel_agreement_terms",
+    "kernel_billing_schedule",
     "kernel_amendments",
     "kernel_obligations",
     "kernel_obligation_edges",
@@ -169,20 +171,22 @@ def verify_empty_host_http_and_tables(scratch_url):
 
 
 def verify_replay_of_every_tenant(scratch_url):
-    """The operator command rebuilds every tenant the suites wrote; the one a test edited by hand must fail."""
+    """The operator command rebuilds every tenant the suites wrote; the two that tests edited by hand must fail."""
     binary = ROOT / "target/debug/veyndo-kernel"
     env = {**os.environ, "DATABASE_URL": scratch_url}
     query = "SELECT DISTINCT tenant FROM kernel_principals ORDER BY tenant"
     tenants = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", query], capture=True).stdout.split()
     assert len(tenants) >= 8, tenants
-    differing = []
+    differing = {}
     for tenant in tenants:
         run = run_cmd([str(binary), "--replay", tenant], env=env, capture=True, check=False)
         report = json.loads(run.stdout)
         assert (run.returncode == 0) == report["matches"], (tenant, run.returncode, report)
         if not report["matches"]:
-            differing.append((tenant, report["differences"]))
-    assert len(differing) == 1 and differing[0][0].startswith("replay-"), differing
+            differing[tenant[:-len("-00000000-0000-0000-0000-000000000000")]] = report["differences"]
+    assert set(differing) == {"replay", "terms-none"}, differing
+    # One test takes the terms of an agreement away; nothing else of that tenant may differ.
+    assert [(row["entityKind"], row["field"]) for row in differing["terms-none"]] == [("agreement", "terms")], differing["terms-none"]
     absent = run_cmd([str(binary), "--replay", "no-such-tenant"], env=env, capture=True, check=False)
     assert absent.returncode == 1, "a replay that saw no row must not count as a match"
     return len(tenants)
@@ -232,6 +236,10 @@ def main():
                 "pg_authority",
                 "--test",
                 "pg_state_history",
+                "--test",
+                "pg_deadlines",
+                "--test",
+                "pg_agreement_terms",
                 "--",
                 "--nocapture",
             ],
@@ -239,9 +247,11 @@ def main():
         )
         print("PASS pg_invariants: 32-way last-allocation race, workerless TTL, RLS, triggers, A3 crash recovery")
         print("PASS pg_authority: one limit under parallel actions, delegated limits, single-use approvals by another person")
-        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy")
+        print("PASS pg_state_history: replay from events, evidence modes, idempotent postings and closes, peak occupancy, references in place of words")
+        print("PASS pg_agreement_terms: terms fixed at commit, changed only by an accepted amendment for later periods")
+        print("PASS pg_deadlines: one worker per billing period, nothing lost by a stop, retries, last period, overdue marks")
         tenants = verify_replay_of_every_tenant(scratch_url)
-        print(f"PASS replay: {tenants} tenants rebuilt from their history; only the edited one differs")
+        print(f"PASS replay: {tenants} tenants rebuilt from their history; only the two edited ones differ")
     finally:
         drop_temp_db(psql_bin, admin_url, db_name)
 

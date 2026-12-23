@@ -395,7 +395,9 @@ def chargeback_loop(email, attempt, first):
     webhook(attempt, 'dispute')
     claimed = until(lambda: (lambda a: a if a['claim'] and a['claim'].get('status') == 'submitted' else None)(assessment(attempt)), 'guarantee claim')
     assert claimed['outcome'] == 'chargeback' and claimed['claim']['amountMinor'] == first['amount_minor']
-    assert shield.of(first['id'], 'claim') and shield.of(first['id'], 'feedback')
+    assert shield.of(first['id'], 'claim')
+    # The claim and the feedback are two jobs of one dispute; either may run first.
+    until(lambda: shield.of(first['id'], 'feedback'), 'chargeback feedback')
     assert outbox('risk.chargeback', attempt) == 1 and outbox('risk.claim_submitted', attempt) == 1
     payments.dispute(attempt, first['amount_minor'], status='lost')
     payments.disputes[attempt][0]['reason'] = 'fraudulent'

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consumer_requests SET data=(data-'confirmation')||'{\"identityVerified\":true}',revision=revision+1\n           WHERE tenant=$1 AND id=$2 AND kind='erase' AND data->>'confirmation'=$3 AND created_at>now()-make_interval(days=>$4)\n           RETURNING lower(btrim(data->>'email')) AS \"email!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4fef38d2b8c2d96e9d8758e87baffaa7d0ef54b879d853a37c9cc99218a29fd8"
+}

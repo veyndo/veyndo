@@ -1,0 +1,172 @@
+/** Why the shop refuses an offer in the cart, a reserved time or a change to an offer, and what the buyer or merchant does next. */
+const differs = [
+  "This item no longer matches the offer of the shop. Remove it from the cart and add the offer again.",
+  "Dieser Artikel stimmt nicht mit dem Angebot des Shops überein. Entferne ihn aus dem Warenkorb und lege das Angebot erneut hinein.",
+  "Cet article ne correspond plus à l’offre de la boutique. Retirez-le du panier et ajoutez à nouveau l’offre.",
+  "Este artículo ya no coincide con la oferta de la tienda. Quítalo de la cesta y vuelve a añadir la oferta.",
+] as const;
+const anotherTime = [
+  "The reservation of this time has ended or differs from the one in the cart. Reserve the time again.",
+  "Die Reservierung dieser Zeit ist abgelaufen oder weicht vom Warenkorb ab. Reserviere die Zeit erneut.",
+  "La réservation de ce créneau a expiré ou diffère de celle du panier. Réservez à nouveau le créneau.",
+  "La reserva de este horario ha caducado o no coincide con la de la cesta. Vuelve a reservar el horario.",
+] as const;
+const tooMany = [
+  "You have reserved as many times as one cart can hold. Order or release one first.",
+  "Du hast so viele Zeiten reserviert, wie ein Warenkorb halten kann. Bestelle oder löse zuerst eine davon.",
+  "Vous avez réservé autant de créneaux qu’un panier peut en garder. Commandez-en ou libérez-en un d’abord.",
+  "Has reservado todos los horarios que admite una cesta. Pide o libera uno primero.",
+] as const;
+
+export const offerErrors: Record<string, readonly string[]> = {
+  "This shop does not sell this offer": [
+    "This shop does not sell this offer. Remove it from the cart.",
+    "Dieser Shop verkauft dieses Angebot nicht. Entferne es aus dem Warenkorb.",
+    "Cette boutique ne vend pas cette offre. Retirez-la du panier.",
+    "Esta tienda no vende esta oferta. Quítala de la cesta.",
+  ],
+  "This offer is no longer sold; take it out of the cart": [
+    "This offer is no longer sold. Remove it from the cart.",
+    "Dieses Angebot wird nicht mehr verkauft. Entferne es aus dem Warenkorb.",
+    "Cette offre n’est plus en vente. Retirez-la du panier.",
+    "Esta oferta ya no se vende. Quítala de la cesta.",
+  ],
+  "This offer has changed since it was put in the cart; take it out and add it again":
+    [
+      "This offer has changed since you put it in the cart. Remove it and add it again to see the current price and terms.",
+      "Dieses Angebot hat sich geändert, seit es im Warenkorb liegt. Entferne es und lege es erneut hinein, um Preis und Bedingungen von heute zu sehen.",
+      "Cette offre a changé depuis son ajout au panier. Retirez-la et ajoutez-la à nouveau pour voir le prix et les conditions actuels.",
+      "Esta oferta ha cambiado desde que la pusiste en la cesta. Quítala y añádela de nuevo para ver el precio y las condiciones actuales.",
+    ],
+  "This offer cannot be bought yet because the shop has not priced all of its parts":
+    [
+      "This offer cannot be bought yet. The shop has to name a price for each of its parts.",
+      "Dieses Angebot ist noch nicht kaufbar. Der Shop muss für jeden Teil einen Preis festlegen.",
+      "Cette offre n’est pas encore disponible à l’achat. La boutique doit fixer un prix pour chacune de ses parties.",
+      "Esta oferta aún no se puede comprar. La tienda debe fijar un precio para cada una de sus partes.",
+    ],
+  "This item differs from the published offer; take it out of the cart and add the offer again":
+    differs,
+  "The product of this item does not belong to the published offer; take it out of the cart and add the offer again":
+    differs,
+  "The shop sets how long this part of the offer runs; take the offer out of the cart and add it again":
+    differs,
+  "The price in the cart differs from the published price of this offer": [
+    "The price in the cart differs from the published price of this offer. Remove it from the cart and add it again.",
+    "Der Preis im Warenkorb weicht vom veröffentlichten Preis dieses Angebots ab. Entferne es aus dem Warenkorb und lege es erneut hinein.",
+    "Le prix du panier diffère du prix publié de cette offre. Retirez-la du panier et ajoutez-la à nouveau.",
+    "El precio de la cesta no coincide con el precio publicado de esta oferta. Quítala de la cesta y vuelve a añadirla.",
+  ],
+  "This offer needs a time; choose one before adding it to the cart": [
+    "This offer is booked for a time. Choose one before you add it to the cart.",
+    "Dieses Angebot wird für eine Zeit gebucht. Wähle sie, bevor du es in den Warenkorb legst.",
+    "Cette offre se réserve pour un créneau. Choisissez-en un avant de l’ajouter au panier.",
+    "Esta oferta se reserva para un horario. Elígelo antes de añadirla a la cesta.",
+  ],
+  "Reserve the time of this offer before ordering it": [
+    "Reserve the time of this offer before you order it.",
+    "Reserviere die Zeit dieses Angebots, bevor du es bestellst.",
+    "Réservez le créneau de cette offre avant de la commander.",
+    "Reserva el horario de esta oferta antes de pedirla.",
+  ],
+  "The time of this offer differs from the reserved one; reserve the time again":
+    anotherTime,
+  "The reservation of this time has ended or belongs to another cart; reserve the time again":
+    anotherTime,
+  "This offer is sold as a whole; add all of its parts in the same quantity": [
+    "This offer is sold as a whole. Put all of its parts in the cart in the same quantity.",
+    "Dieses Angebot gibt es nur als Ganzes. Lege alle Teile in derselben Menge in den Warenkorb.",
+    "Cette offre se vend en un seul lot. Ajoutez toutes ses parties au panier en même quantité.",
+    "Esta oferta solo se vende completa. Añade todas sus partes a la cesta en la misma cantidad.",
+  ],
+  "This offer is ordered on its own; order the other items separately": [
+    "This offer is ordered on its own. Order the other items separately.",
+    "Dieses Angebot wird einzeln bestellt. Bestelle die anderen Artikel getrennt.",
+    "Cette offre se commande seule. Commandez les autres articles séparément.",
+    "Esta oferta se pide por separado. Pide los demás artículos aparte.",
+  ],
+  "This offer is not sold in the currency of the cart": [
+    "This offer is not sold in the currency of your cart. Choose another currency.",
+    "Dieses Angebot gibt es nicht in der Währung deines Warenkorbs. Wähle eine andere Währung.",
+    "Cette offre n’est pas vendue dans la devise de votre panier. Choisissez une autre devise.",
+    "Esta oferta no se vende en la moneda de tu cesta. Elige otra moneda.",
+  ],
+  "Open a cart first; a reserved time belongs to it": [
+    "A reserved time belongs to a cart. Open a cart and reserve the time again.",
+    "Eine reservierte Zeit gehört zu einem Warenkorb. Öffne einen Warenkorb und reserviere die Zeit erneut.",
+    "Un créneau réservé appartient à un panier. Ouvrez un panier et réservez à nouveau.",
+    "Un horario reservado pertenece a una cesta. Abre una cesta y reserva de nuevo.",
+  ],
+  "This cart is not open any more; start a new one": [
+    "This cart is already ordered or closed. Start a new one.",
+    "Dieser Warenkorb ist bereits bestellt oder geschlossen. Beginne einen neuen.",
+    "Ce panier est déjà commandé ou fermé. Commencez-en un nouveau.",
+    "Esta cesta ya está pedida o cerrada. Empieza una nueva.",
+  ],
+  "One cart or buyer can hold 20 reservations and 100 places at a time; order or release one first":
+    tooMany,
+  "One visitor can hold 60 reservations and 300 places at a time; order or release one first":
+    tooMany,
+  "This offer is withdrawn; put it on sale again before agreeing on it": [
+    "This offer is withdrawn. Put it on sale again before you agree on it.",
+    "Dieses Angebot ist zurückgezogen. Verkaufe es wieder, bevor du es vereinbarst.",
+    "Cette offre est retirée. Remettez-la en vente avant de la convenir.",
+    "Esta oferta está retirada. Vuelve a ponerla a la venta antes de acordarla.",
+  ],
+  "This offer has changed; reload it first": [
+    "Somebody changed this offer in the meantime. The list shows the current version now; check it and try again.",
+    "Jemand hat dieses Angebot inzwischen geändert. Die Liste zeigt jetzt die aktuelle Version; prüfe sie und versuche es erneut.",
+    "Cette offre a été modifiée entre-temps. La liste affiche maintenant la version actuelle ; vérifiez-la et réessayez.",
+    "Alguien ha cambiado esta oferta mientras tanto. La lista muestra ahora la versión actual; revísala e inténtalo de nuevo.",
+  ],
+  "The new version changes nothing": [
+    "Nothing has changed. Choose another product or other access terms.",
+    "Es wurde nichts geändert. Wähle ein anderes Produkt oder andere Zugangsbedingungen.",
+    "Rien n’a changé. Choisissez un autre produit ou d’autres conditions d’accès.",
+    "No ha cambiado nada. Elige otro producto u otras condiciones de acceso.",
+  ],
+  "This order is not paid yet; its access rights start with the payment": [
+    "This order is not paid yet. Its access rights start with the payment.",
+    "Diese Bestellung ist noch nicht bezahlt. Ihre Zugangsrechte beginnen mit der Zahlung.",
+    "Cette commande n’est pas encore payée. Ses droits d’accès commencent avec le paiement.",
+    "Este pedido aún no está pagado. Sus derechos de acceso empiezan con el pago.",
+  ],
+  "Nothing covers this record yet: place the order or bind an agreement with this reference first":
+    [
+      "No order or agreement has this reference yet. Place the order or create an agreement with this reference first.",
+      "Zu dieser Referenz gibt es weder Bestellung noch Vereinbarung. Lege zuerst die Bestellung oder eine Vereinbarung mit dieser Referenz an.",
+      "Aucune commande ni aucun accord ne porte cette référence. Créez d’abord la commande ou un accord avec cette référence.",
+      "Aún no hay ningún pedido ni acuerdo con esta referencia. Crea primero el pedido o un acuerdo con esta referencia.",
+    ],
+  "Some records of this shop have no agreement yet; take them over first": [
+    "Some records have no agreement yet. Take them over first or complete them by hand.",
+    "Einige Einträge haben noch keine Vereinbarung. Übernimm sie zuerst oder ergänze sie von Hand.",
+    "Certaines entrées n’ont pas encore d’accord. Reprenez-les d’abord ou complétez-les à la main.",
+    "Algunos registros aún no tienen acuerdo. Regístralos primero o complétalos a mano.",
+  ],
+  "This server writes on agreements only; a shop cannot switch that off": [
+    "The operator of this server requires an agreement for every record. This cannot be switched off per shop.",
+    "Der Betreiber dieses Servers verlangt für jeden Eintrag eine Vereinbarung. Das lässt sich pro Shop nicht abschalten.",
+    "L’exploitant de ce serveur exige un accord pour chaque entrée. Ce réglage ne se désactive pas par boutique.",
+    "El operador de este servidor exige un acuerdo para cada registro. No se puede desactivar por tienda.",
+  ],
+  "Goods are taken and given back by orders only; place or cancel an order instead":
+    [
+      "Only orders take goods out of stock and put them back. Cancel the order, or change the stock of the product.",
+      "Nur Bestellungen entnehmen Ware und geben sie zurück. Storniere die Bestellung oder ändere den Bestand des Produkts.",
+      "Seules les commandes prélèvent et rendent des articles. Annulez la commande ou modifiez le stock du produit.",
+      "Solo los pedidos retiran y devuelven existencias. Cancela el pedido o cambia las existencias del producto.",
+    ],
+  "This order holds these goods in another quantity already": [
+    "This order already holds another quantity of this product. Check the order and its returns.",
+    "Diese Bestellung hält bereits eine andere Menge dieses Produkts. Prüfe die Bestellung und ihre Retouren.",
+    "Cette commande retient déjà une autre quantité de ce produit. Vérifiez la commande et ses retours.",
+    "Este pedido ya retiene otra cantidad de este producto. Revisa el pedido y sus devoluciones.",
+  ],
+  "A time must lie between the years 1970 and 9999, given in seconds": [
+    "Choose a date between the years 1970 and 9999.",
+    "Wähle ein Datum zwischen den Jahren 1970 und 9999.",
+    "Choisissez une date entre les années 1970 et 9999.",
+    "Elige una fecha entre los años 1970 y 9999.",
+  ],
+};

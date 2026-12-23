@@ -71,11 +71,22 @@ def verify(call, owner):
                    {**headers, 'Idempotency-Key': uuid.uuid4().hex}, expected)
         return out['result']['quote']['totalMinor'] if expected == 200 else out['errors'][0]['detail']
 
+    # The name of an app's rule is taken before and after the app is there: nobody registers other code under it.
+    foreign = {'portId': rule, 'version': '1.0.0', 'sourceWat': FIFTH, 'unitSchema': {}}
+
+    def taken():
+        for path, body in (('evaluators', foreign), ('setup', {'evaluators': [foreign]})):
+            refused = call('/api/merchant/commerce/eis/' + path, body, shop, 409)['errors'][0]['detail']
+            assert 'belong to installed apps' in refused, refused
+
+    taken()
+    assert rules(shop) == {}, rules(shop)
     install(m)
+    taken()
     assert rules(shop) == {(rule, '1.0.0'): 'active'} and rules(other) == {}, (rules(shop), rules(other))
     assert quote(shop) == 4500
     assert quote(other, expected=400).endswith('is not registered')
-    print('PASS an installed price rule answers a kernel quote of its shop and is unknown in another shop')
+    print('PASS an installed price rule answers a kernel quote of its shop and is unknown in another shop, and its name cannot be registered by hand')
 
     def switch(active):
         installed = next(p for p in call('/api/apps', None, shop)['packages'] if p['id'] == m['id'])

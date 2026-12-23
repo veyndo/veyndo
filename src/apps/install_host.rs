@@ -2,7 +2,6 @@
 use super::{Manifest, price_rules, swap_check};
 use veyndo_app_platform::domain::package_swap::{Change, Offer};
 use veyndo_app_platform::ports::{CommerceInstall, RuleFuture};
-use veyndo_runtime::scoped_pool::ScopedPool;
 /// Installation reaches marketing and payments only through this host.
 pub(crate) struct CommerceHost;
 pub(crate) static COMMERCE: CommerceHost = CommerceHost;
@@ -26,8 +25,13 @@ impl CommerceInstall for CommerceHost {
             crate::payments::install_methods(tx, t, m).await
         })
     }
-    fn settle<'a>(&'a self, db: &'a ScopedPool, t: &'a str) -> RuleFuture<'a> {
-        Box::pin(price_rules::settle(db, t))
+    fn settle<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        app: &'a str,
+    ) -> RuleFuture<'a> {
+        Box::pin(price_rules::settle(tx, t, app))
     }
     fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change> {
         swap_check::changes(old, new)

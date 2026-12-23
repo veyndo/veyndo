@@ -30,6 +30,7 @@ import NeedVerdict, {
 } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
 import DescribedViewCard from "../../../../components/studio/ui/admin/views/DescribedViewCard";
 import type { DescribedView } from "../../../../components/studio/ui/admin/views/view-model";
+import { GoalReview } from "../../../../components/intelligence/ui/admin/intelligence/GoalTerms";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -161,6 +162,9 @@ export default function ProposalCard({
             operation={factsIndex[step.name]}
             known={!factsReady || step.name in factsIndex}
           />
+          {step.name === "knowledge.goal.create" && (
+            <GoalReview value={step.arguments_json} />
+          )}
           <details>
             <summary>{step.name}</summary>
             <pre>{step.arguments_json}</pre>

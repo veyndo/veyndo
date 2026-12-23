@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../src/kit/query";
 import { minorUnitDigits } from "../../src/kit/api";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import { offerErrors } from "../../src/shared/i18n/offer-errors-i18n";
 import { recordErrors } from "../../src/shared/i18n/record-errors-i18n";
 import { clearPinnedView } from "../../src/shared/grid/pinned-view";
 import RecordDirectory from "../../../components/orders/ui/admin/modular/RecordDirectory";
@@ -288,6 +289,37 @@ describe("a step on a record", () => {
   });
 
   it.each([
+    ["en-GB", "Report damage", "Confirm"],
+    ["de-DE", "Schaden erfassen", "Bestätigen"],
+    ["es-ES", "Registrar daño", "Confirmar"],
+    ["fr-FR", "Signaler un dommage", "Confirmer"],
+  ])(
+    "records damage without a deposit in %s and asks for no amount",
+    async (locale, step, confirm) => {
+      localStorage.setItem("rac-locale", locale);
+      const request = show("rentals", (_path, body) =>
+        body
+          ? {}
+          : page("rentals", [
+              {
+                ...rental("r-1", [{ ...damaged, fields: [] }]),
+                depositMinor: 0,
+              },
+            ]),
+      );
+      const dialog = await open(new RegExp(`^${step}`));
+      expect(within(dialog).queryByRole("textbox")).toBeNull();
+      fireEvent.click(button(confirm));
+      await waitFor(() =>
+        expect(request).toHaveBeenCalledWith(
+          "/api/merchant/commerce/rentals/transition",
+          { id: "r-1", revision: 2, action: "claim_damage" },
+        ),
+      );
+    },
+  );
+
+  it.each([
     [409, "Nothing was recorded", true],
     [400, "Nothing was recorded", false],
     [500, "The answer did not arrive. The step may have been recorded.", false],
@@ -450,7 +482,12 @@ describe("payouts", () => {
 
 describe("the other lists", () => {
   it("withholds amounts of metered periods and shows what is not billed yet", async () => {
-    const usage = (periodKey: string, state: string, priced = true) => ({
+    const usage = (
+      periodKey: string,
+      state: string,
+      priced = true,
+      closedBy: string | null = null,
+    ) => ({
       subscriptionId: "meter-7",
       periodKey,
       state,
@@ -459,6 +496,7 @@ describe("the other lists", () => {
       meters: [{ source: "main", unit: "kWh", units: 150 }],
       positions: null,
       priced,
+      closedBy,
       totalMinor: null,
       currency: null,
       model: null,
@@ -468,15 +506,19 @@ describe("the other lists", () => {
       page(
         "usage",
         [
-          usage("2026-11", "rated"),
+          usage("2026-11", "rated", true, "shop"),
           usage("2026-12", "open"),
           usage("2026-10", "open", false),
+          usage("2026-09", "rated", true, "member"),
         ],
         { withheld: ["amounts"] },
       ),
     );
-    await waitFor(() => expect(screen.getAllByText("150")).toHaveLength(3));
-    const [rated, open, unpriced] = screen.getAllByRole("row").slice(1);
+    await waitFor(() => expect(screen.getAllByText("150")).toHaveLength(4));
+    const [rated, open, unpriced, byHand] = screen.getAllByRole("row").slice(1);
+    expect(rated).toHaveTextContent("Closed by the shop itself");
+    expect(byHand).toHaveTextContent("Closed by a member");
+    expect(open).not.toHaveTextContent("Closed by");
     expect(rated).toHaveTextContent("Not visible to your role");
     expect(open).toHaveTextContent("Not billed yet");
     expect(unpriced).toHaveTextContent("No tariff agreed");
@@ -738,8 +780,23 @@ describe("words", () => {
     ]
       .map((file) => readFileSync(resolve(root, file), "utf8"))
       .join("\n");
-    for (const refusal of Object.keys(recordErrors))
-      expect(server, refusal).toContain(`"${refusal}"`);
+    // How much a cart may hold is filled into one sentence.
+    const written = (refusal: string) =>
+      refusal
+        .replace(/^One (cart or buyer|visitor) can hold/, "{} can hold")
+        .replace(/\b\d+ (reservations|places)/g, "{} $1");
+    for (const refusal of Object.keys({ ...recordErrors, ...offerErrors }))
+      expect(server, refusal).toContain(`"${written(refusal)}"`);
+    // And every reason for which a published offer is not sold has its words.
+    const sale = readFileSync(
+      resolve(root, "src/modular_commerce/sale.rs"),
+      "utf8",
+    );
+    const reasons = [...sale.matchAll(/const \w+: &str =\s*"([^"]+)";/g)].map(
+      ([, reason]) => reason,
+    );
+    expect(reasons.length).toBeGreaterThan(10);
+    expect(reasons.filter((reason) => !(reason! in offerErrors))).toEqual([]);
   });
 
   it.each(["en", "de", "fr", "es"])(

@@ -74,6 +74,9 @@ function Role({
           ) : (
             <small>{t("nothing")}</small>
           )}
+          {review.judgedBy === "model" && standpoint.state === "failed" && (
+            <p>{t("objection")}</p>
+          )}
           <details>
             <summary>{t("evidence")}</summary>
             <pre>{JSON.stringify(review.evidence, null, 2)}</pre>

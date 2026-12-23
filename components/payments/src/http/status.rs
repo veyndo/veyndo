@@ -63,6 +63,23 @@ pub async fn job_status(
         .await?
         .ok_or(Error(StatusCode::NOT_FOUND, "Payment job not found".into()))?;
     Ok(Json(
-        json!({"id":r.id,"state":r.state,"error":r.error,"payment":read(&a,&t,&r.attempt_id).await?}),
+        json!({"id":r.id,"state":r.state,"asking":r.asking,"error":r.error,"payment":read(&a,&t,&r.attempt_id).await?}),
+    ))
+}
+
+/// The payment operations of the shop nobody knows the result of.
+pub async fn unclear(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
+    Ok(Json(crate::service::unclear::list(&a, &h).await?))
+}
+
+/// A person has the provider asked again or records that an operation did not take place.
+pub async fn clarify(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        crate::service::unclear::clarify(&a, &h, &id, &v).await?,
     ))
 }

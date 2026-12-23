@@ -5,6 +5,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from testing import published_sale
 from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 COMMERCE = '/api/merchant/commerce'
@@ -45,6 +46,14 @@ class Shop:
         self.id = made['workspace']
         self.owner = {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['token']}
         self.public = {'x-tenant': self.id}
+        self.sellers = {}
+
+    def call(self, path, body, auth, expected=200):
+        return self.req(path, body, headers=auth, expected=expected)
+
+    def visitor(self):
+        """A visitor of the storefront with an open cart."""
+        return {**self.public, 'sw-context-token': self.req('/store-api/checkout/cart', {}, headers=self.public)['token']}
 
     def key(self, *permissions):
         made = self.req('/api/workspace/integrations', {'name': 'records', 'permissions': list(permissions), 'expiresInDays': 1}, headers=self.owner)
@@ -69,11 +78,11 @@ class Shop:
             place[last] = value
         return self.post(STEPS[offer['operation']], body, headers=headers, expected=expected)
 
-    def product(self, label):
+    def product(self, label, number=None):
         sku = str(uuid.uuid4())
         self.req('/api/merchant/products', {
             'id': sku, 'revision': 0,
-            'catalog': {'active': True, 'parentId': None, 'productNumber': f'REC-{sku[:8]}', 'options': {}, 'categoryIds': []},
+            'catalog': {'active': True, 'parentId': None, 'productNumber': number or f'REC-{sku[:8]}', 'options': {}, 'categoryIds': []},
             'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                          'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
             'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, headers=self.owner)
@@ -81,46 +90,48 @@ class Shop:
 
     def publish(self, model, sku, resource):
         """A published model that rents one resource out."""
-        body = {'rootId': model, 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
-            {'id': 'rental', 'version': '1.0.0', 'products': {'asset-loan': sku}, 'resources': [{'lineId': 'asset-loan', 'resourceKey': resource}]}]}
-        preview = self.post('/models/compile', {**body, 'previewOnly': True})
-        self.post('/models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']})
-        return preview['offerPlan']['lines'][0]
+        return published_sale.publish(self.call, self.owner, model, [published_sale.part(published_sale.LOAN, sku, resource)])
+
+    def cover(self, reference, sold):
+        """An agreement for a reference of another system, so that records can name it."""
+        return published_sale.bind(self.call, self.owner, reference, sold)
+
+    def seller(self, profile):
+        """The product that sells a line of a built-in model beyond goods; there is one, because its number names the line."""
+        if profile not in self.sellers:
+            self.sellers[profile] = self.product(profile, number=published_sale.number(profile))
+        return self.sellers[profile]
 
     def activate(self, *models):
         settings = self.req('/api/merchant/commerce', headers=self.owner)
         settings['data']['activeBusinessModels'] = [{'id': model, 'version': '1.0.0'} for model in models]
         self.req('/api/merchant/commerce', settings, headers=self.owner, method='PUT')
 
-    def order(self, item, key):
-        cart = self.req('/store-api/checkout/cart', {}, headers=self.public)
-        buyer = {**self.public, 'sw-context-token': cart['token']}
+    def order(self, items, key):
+        """`items` are cart lines, or make them for the visitor whose cart holds their times."""
+        buyer = self.visitor()
+        items = items(buyer) if callable(items) else items
         policy = self.req('/store-api/legal', headers=buyer)
         self.req('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, headers=buyer, method='PUT')
-        cart = self.req('/store-api/checkout/cart/line-item', {'items': [item]}, headers=buyer)
+        cart = self.req('/store-api/checkout/cart/line-item', {'items': items}, headers=buyer)
         chosen = {**cart['checkout'], 'customerEmail': f'{key}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
         cart = self.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, headers=buyer, method='PUT')
         return self.req('/store-api/checkout/order', {}, headers={
             **buyer, 'Idempotency-Key': key, 'x-commerce-cart-revision': str(cart['revision']),
             'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})['id']
 
-    def rent(self, model, line, sku, resource, term):
+    def rent(self, sold, term):
         """Books the window and orders it under the published model, as the storefront does."""
-        held = self.req('/store-api/commerce/capacity/reserve', {'resourceKey': resource, 'startsAt': term[0], 'endsAt': term[1], 'quantity': 1}, headers=self.public)
-        return self.order({'referencedId': sku, 'quantity': 1, 'offer': {
-            'lineId': line['lineId'], 'offerId': f'offer:{model}@1.0.0', 'offerVersion': 1,
-            'subject': {'tenant': self.id, 'source': 'inventory', 'resourceType': 'capacity_window', 'id': 'alloc:' + held['id'], 'version': '1'},
-            'commitment': {'kind': 'loan_and_return'}, 'charge': {'kind': 'once'},
-            'term': {'startEpochSecs': term[0], 'endEpochSecs': term[1]}}}, f'{model}-order')
+        return self.order(lambda buyer: published_sale.cart_lines(self.call, buyer, self.id, sold, term), f"{sold['modelId']}-order")
 
+    def shared(self):
+        """An order of the marketplace: a partner delivers, and its price is divided."""
+        items = published_sale.builtin_lines(self.id, published_sale.MARKET, self.product('Partner goods'), self.seller(published_sale.MARKET))
+        return self.order(items, f'shared-{uuid.uuid4().hex[:6]}')
 
-    def promise(self, code, **commitment):
-        """An order whose one line promises something beyond goods, outside any business model."""
-        name = f'{code}-{uuid.uuid4().hex[:6]}'
-        return self.order({'referencedId': self.product(name), 'quantity': 1, 'offer': {
-            'lineId': 'line', 'offerId': 'promise', 'offerVersion': 1,
-            'subject': {'tenant': self.id, 'source': 'inventory', 'resourceType': 'resource', 'id': name, 'version': '1'},
-            'commitment': commitment or {'kind': 'custom', 'code': code}, 'charge': {'kind': 'once'}}}, name)
+    def metered(self):
+        """An order of the bundled usage model, which names no tariff."""
+        return self.order([published_sale.builtin_line(self.id, published_sale.USAGE, self.seller(published_sale.USAGE))], f'metered-{uuid.uuid4().hex[:6]}')
 
     def owed(self, order, headers=None):
         """What an order owes, by the key of the obligation, next to the whole answer."""
@@ -159,9 +170,8 @@ def verify(req, sql, check):
     for model in (tools, boats):
         sku, resource = shop.product(model), f'{model}-pool'
         shop.post('/capacity/pools', {'resourceKey': resource, 'totalCapacity': 5, 'unit': 'device'})
-        line = shop.publish(model, sku, resource)
-        orders[model] = shop.rent(model, line, sku, resource, (now - 3 * day, now - day))
-    goods = shop.order({'referencedId': shop.product('Plain goods'), 'quantity': 1}, 'plain-goods-order')
+        orders[model] = shop.rent(shop.publish(model, sku, resource), (now - 3 * day, now - day))
+    goods = shop.order([{'referencedId': shop.product('Plain goods'), 'quantity': 1}], 'plain-goods-order')
 
     # The checkout made one rental per model; the merchant records 29 more for one and two more for the other.
     def add(order, n, target=shop, **more):
@@ -171,6 +181,10 @@ def verify(req, sql, check):
     for n in range(2):
         add(orders[boats], n)
     add(goods, 0)
+    # A record names an order or a reference the merchant bound an agreement for.
+    refused = other.post('/rentals', {'id': 'nobody', 'orderId': 'foreign-order', 'resourceKey': 'loan', 'depositMinor': 0}, expected=409)
+    assert refused['errors'][0]['detail'].startswith('Nothing covers this record yet'), refused
+    other.cover('foreign-order', other.publish(f'theirs-{tag}', other.product('Their tools'), 'loan'))
     for n in range(4):
         add('foreign-order', n, target=other)
 
@@ -368,12 +382,13 @@ def verify_times(shop, order, now, check):
     assert window['total'] == 1 and window['elements'][0]['orderId'] == order, window
     refused = shop.run(add(), values, expected=409)
     assert refused['errors'][0]['detail'] == 'Insufficient capacity for requested time window', refused
+    visitor = shop.visitor()
     # The window belongs to the rental: given back on its own it would be booked twice.
     assert window['elements'][0]['actions'] == [], window
     held = shop.post('/capacity/release', {'id': window['elements'][0]['id']}, expected=409)
     assert held['errors'][0]['detail'].startswith(f'Order {order} holds this window'), held
     assert shop.records('reservations', query=machine)['elements'][0]['state'] == 'committed'
-    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=shop.public, expected=409)
+    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=visitor, expected=409)
     assert shop.records('rentals', query=machine)['total'] == 1, 'a refused rental leaves no record'
 
     # Without a deposit the member still says that the machine came back damaged.
@@ -384,7 +399,7 @@ def verify_times(shop, order, now, check):
         assert offer['fields'] == [], offer
         shop.run(offer)
     assert rental()['state'] == 'closed' and rental()['depositCapturedMinor'] == 0
-    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=shop.public)
+    shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': machine, 'quantity': 1, **term}, headers=visitor)
     check('A rental added for a time takes its place in the pool and gives it back; damage is recorded with or without a deposit')
 
 
@@ -413,7 +428,7 @@ def verify_refunded_payouts(shop, check):
     def account(order, party):
         return shop.balances(order).get(f'acct:party:{party}:EUR', 0)
     assert waiting() == (0, 0)
-    order = shop.promise('split_settlement')
+    order = shop.shared()
     divide(shop, order, [('north', 7000), ('platform', 2000), ('south', 1000)])
     assert waiting() == (3, 10000)
     parts = refund(order, 3333)
@@ -431,7 +446,7 @@ def verify_refunded_payouts(shop, check):
 
     # An account collects a partner's shares of all orders, so every order here has its own partners.
     # Refunded in full, nothing waits: no step is offered and none is accepted.
-    order = shop.promise('split_settlement')
+    order = shop.shared()
     divide(shop, order, [('east', 7000), ('platform', 3000)])
     refund(order, 10000)
     row = split(order)
@@ -442,7 +457,7 @@ def verify_refunded_payouts(shop, check):
     check('A payout is what refunds left of a share; list, dashboard figure and ledger name the same amount')
 
     # Two shares of one partner are one payout.
-    order = shop.promise('split_settlement')
+    order = shop.shared()
     divide(shop, order, [('west', 6000), ('platform', 3000), ('west', 1000)])
     assert [offered(share) for share in split(order)['shares']] == [['release'], ['release'], []], split(order)
     assert release(order, 'west') == 7000 and account(order, 'west') == 0
@@ -454,10 +469,13 @@ def verify_refunded_payouts(shop, check):
 def verify_division(shop, check):
     """An order is divided once, and its payout obligation ends with the payouts."""
     clerk = shop.key('orders.read', 'orders.write')
-    order = shop.promise('split_settlement')
+    order = shop.shared()
     first = divide(shop, order, [('north', 1500), ('platform', 1000)])
     assert divide(shop, order, [('north', 1500), ('platform', 1000)])['revision'] == first['revision'], 'the same split again changes nothing'
-    for reference in (order, f'outside-{order[:6]}'):
+    outside = f'outside-{order[:6]}'
+    partners = published_sale.shared_part(shop.product('Outside goods'), shop.product('Outside share'))
+    shop.cover(outside, published_sale.publish(shop.call, shop.owner, f'partners-{order[:6]}', [partners]))
+    for reference in (order, outside):
         divide(shop, reference, [('north', 1500), ('platform', 1000)])
         for other in ([('south', 1500), ('platform', 1000)], [('north', 1400), ('platform', 1100)], [('north', 2500)]):
             refused = divide(shop, reference, other, expected=409)
@@ -493,7 +511,7 @@ def verify_division(shop, check):
     shop.run(next(one for one in shop.owed(order)[1]['settlement_1_pay_out']['actions'] if one['id'] == 'settle'))
     assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied'
     # A business that divides nothing here keeps the obligation by hand; the panel offers to record the split.
-    order = shop.promise('split_settlement')
+    order = shop.shared()
     assert shop.owed(order)[1]['settlement_1_pay_out']['actions'] == []
     for step in ('settlement_1_split', 'settlement_1_pay_out'):
         settle(shop.owner, 200, step)
@@ -503,10 +521,8 @@ def verify_division(shop, check):
 
 def verify_metered(shop, check):
     """A period is billed with the tariff of its agreement: the step asks for no price, and usage no agreement prices offers no bill."""
-    def call(path, body, auth):
-        return shop.req(path, body, headers=auth)
-    usage_agreement(call, shop.owner, 'meter-1', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2})
-    loose = shop.promise('meter_usage', kind='process_usage')
+    usage_agreement(shop.call, shop.owner, 'meter-1', {'unit': 'kWh', 'baseMinor': 100, 'includedUnits': 10, 'minorPerUnit': 2})
+    loose = shop.metered()
     for subscription in ('meter-1', loose):
         shop.post('/metering/record', {'subscriptionId': subscription, 'externalEventId': 'one', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': 50, 'periodKey': '2026-11'})
 
@@ -587,6 +603,8 @@ def verify_access_and_usage(shop, order, model, now):
 
     for n, units in enumerate((40, 2)):
         shop.post('/metering/record', {'subscriptionId': order, 'externalEventId': f'read-{n}', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': units, 'periodKey': '2026-11'})
+    reading = {'unit': 'kWh', 'minorPerUnit': 2}
+    usage_agreement(shop.call, shop.owner, 'loose', reading)
     shop.post('/metering/record', {'subscriptionId': 'loose', 'externalEventId': 'read', 'source': 'gateway', 'meterUnit': 'kWh', 'quantity': 7, 'periodKey': '2026-12'})
     listed = pages(shop, 'usage', 1)
     assert [(row['periodKey'], row['subscriptionId'], row['totalUnits']) for row in listed] == [('2026-12', 'loose', 7), ('2026-11', order, 42)], listed

@@ -14,12 +14,14 @@
         "channel_metrics",
         "channel_metrics_hourly",
         "custom_types",
+        "kernel_agreement_acts",
         "kernel_agreement_names",
         "kernel_agreement_terms",
         "kernel_agreements",
         "kernel_allocations",
         "kernel_amendments",
         "kernel_attestations",
+        "kernel_billing_schedule",
         "kernel_evaluator_registry",
         "kernel_ledger_accounts",
         "kernel_ledger_entries",
@@ -342,7 +344,8 @@
       ],
       "foreign_tables": {
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)",
-        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)"
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)",
+        "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -415,6 +418,7 @@
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_state_events": "read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)",
         "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
       },
       "glob_imports": 0,
@@ -703,6 +707,7 @@
       "tables": [
         "business_model_agreements",
         "business_model_definitions",
+        "commerce_write_authority",
         "company_logos",
         "company_overrides",
         "order_activity",
@@ -731,7 +736,10 @@
         "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_billing_schedule": "read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)",
+        "kernel_meter_readings": "read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)",
         "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
+        "kernel_state_events": "read: how many billing periods of an agreement are closed, for rules and flows (owed_facts.rs)",
         "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
@@ -848,6 +856,7 @@
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
+        "kernel_outbox_effects": "read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },
@@ -933,6 +942,7 @@
         "components/marketing"
       ],
       "tables": [
+        "automation_inputs",
         "channel_previews",
         "commerce_flows",
         "commerce_promotions",
@@ -1370,6 +1380,7 @@
         "failed_builds",
         "intelligence_assignments",
         "intelligence_experiments",
+        "intelligence_goals",
         "knowledge_chunk_lexemes",
         "knowledge_chunks",
         "knowledge_documents",
@@ -1414,8 +1425,8 @@
         "order_projection_state": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_total_deltas": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
-        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
-        "payment_attempts": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
+        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence; goal limits and shop signals count orders with their decided payment (behavior.rs, experiment_figures.sql, experiments_report.sql, observations.rs, overview.sql, product_reads.rs, signals.rs, signals_behavior.sql)",
+        "payment_attempts": "read: experiment reports, goal limits, shop signals and suggestions join the payment attempts of the orders in one statement (experiment_figures.sql, experiments.rs, experiments_report.sql, signals.rs)",
         "product_reviews": "read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)",
         "products": "read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)"
       },

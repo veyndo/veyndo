@@ -80,11 +80,14 @@ export type ConsumerRequest = {
   revision: number;
   salesChannelId: string;
   data: {
-    name: string;
-    email: string;
+    /** `null` once the person was erased. */
+    name: string | null;
+    email: string | null;
     reference: string;
-    message: string;
+    message: string | null;
     receivedAt: string;
+    /** The person opened the link sent to their address. */
+    identityVerified?: boolean;
     reviewNote?: string;
     /** The order a reviewed withdrawal was matched with. */
     orderId?: string;

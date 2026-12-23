@@ -196,11 +196,21 @@ export interface MerchantLegalRequestsOutput {
 }
 
 /** Input of `merchant.legal.review`. */
+export interface MerchantLegalReviewInputPositionsItem {
+  "id": string;
+  "quantity": number;
+}
+
+/** Input of `merchant.legal.review`. */
 export interface MerchantLegalReviewInput {
+  /** Whether the goods that had left are back already. */
+  "goodsReceived"?: boolean;
   "id": string;
   "note": string;
-  /** Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid. */
+  /** Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of. */
   "orderReference"?: string;
+  /** Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order. */
+  "positions"?: Array<MerchantLegalReviewInputPositionsItem>;
   "revision": number;
   "state": string;
 }
@@ -852,6 +862,8 @@ export interface CommerceCapacityPoolSaveOutput {
 
 /** Input of `commerce.capacity.reserve`. */
 export interface CommerceCapacityReserveInput {
+  /** The open cart the time is held for; without a cart and an order the shop blocks the time itself. */
+  "cartId"?: string;
   "endsAt": number;
   "id"?: string;
   "orderId"?: string;
@@ -1687,10 +1699,14 @@ export interface MerchantOrderOutput {
 /** Input of `merchant.order.transition`. */
 export interface MerchantOrderTransitionInput {
   "action"?: string;
+  /** With kind payment and state refunded: what the shop paid back itself, without a payment provider. */
+  "amountMinor"?: number;
   "deliveryIndex"?: number;
   "id": string;
-  "kind": "order" | "payment" | "delivery";
+  "kind": "order" | "payment" | "delivery" | "return";
   "requestKey"?: string;
+  /** With kind return and state received: the withdrawal whose goods are back. */
+  "returnId"?: string;
   "revision": number;
   "state": string;
   "trackingCode"?: string;
@@ -1920,6 +1936,8 @@ export interface CommerceModelsCompileInputComposeProfilesItemTariffsValue {
 
 /** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInputComposeProfilesItem {
+  /** How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them. */
+  "billingPeriods"?: { [key: string]: "day" | "week" | "month" | "quarter" | "year" };
   "id": string;
   "products"?: { [key: string]: string };
   "resources"?: Array<CommerceModelsCompileInputComposeProfilesItemResourcesItem>;
@@ -1930,6 +1948,13 @@ export interface CommerceModelsCompileInputComposeProfilesItem {
 }
 
 /** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInputRelationsItem {
+  "from": string;
+  "kind": "depends_on" | "parallel";
+  "to": string;
+}
+
+/** Input of `commerce.models.compile`. */
 export interface CommerceModelsCompileInput {
   /** Installed apps whose actions this model may use. Apps left out take no part in it. */
   "bindApps"?: Array<CommerceModelsCompileInputBindAppsItem>;
@@ -1937,6 +1962,8 @@ export interface CommerceModelsCompileInput {
   "definitions": Array<JsonValue>;
   /** Preview a composition and its four generated task plans without publishing. */
   "previewOnly"?: boolean;
+  /** How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other. */
+  "relations"?: Array<CommerceModelsCompileInputRelationsItem>;
   /** Bind publication to the reviewed preview. */
   "reviewedDigest"?: string;
   "rootId": string;
@@ -1946,6 +1973,111 @@ export interface CommerceModelsCompileInput {
 
 /** Output of `commerce.models.compile`. */
 export interface CommerceModelsCompileOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.list`. */
+export interface CommerceOffersListInput {
+}
+
+/** Output of `commerce.offers.list`. */
+export interface CommerceOffersListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.revise`. */
+export interface CommerceOffersReviseInputAccessTermsValue {
+  "days"?: number;
+  "maxUses"?: number;
+}
+
+/** Input of `commerce.offers.revise`. */
+export interface CommerceOffersReviseInput {
+  /** How long access of a line runs and how often it can be used. */
+  "accessTerms"?: { [key: string]: CommerceOffersReviseInputAccessTermsValue };
+  "currency"?: string;
+  /** The version commerce.offers.list shows on sale; left out for a withdrawn offer. */
+  "expectedVersion"?: number;
+  "offerId": string;
+  /** The product, by ID or number, whose price a line is sold for. */
+  "priceProducts"?: { [key: string]: string };
+  "taxBps"?: number;
+  /** The price of one unit the offer states itself, in minor units; what its products cost together must equal it. */
+  "unitMinor"?: number;
+}
+
+/** Output of `commerce.offers.revise`. */
+export interface CommerceOffersReviseOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.offers.withdraw`. */
+export interface CommerceOffersWithdrawInput {
+  "expectedVersion"?: number;
+  "offerId": string;
+}
+
+/** Output of `commerce.offers.withdraw`. */
+export interface CommerceOffersWithdrawOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.check`. */
+export interface CommerceAuthorityCheckInput {
+}
+
+/** Output of `commerce.authority.check`. */
+export interface CommerceAuthorityCheckOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.take_over`. */
+export interface CommerceAuthorityTakeOverInput {
+}
+
+/** Output of `commerce.authority.take_over`. */
+export interface CommerceAuthorityTakeOverOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.authority.switch`. */
+export interface CommerceAuthoritySwitchInput {
+  /** true needs an empty list in commerce.authority.check. */
+  "strict": boolean;
+}
+
+/** Output of `commerce.authority.switch`. */
+export interface CommerceAuthoritySwitchOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -2000,7 +2132,7 @@ export interface CommerceEntitlementsGrantInput {
   "holderId": string;
   "maxUses"?: number;
   "orderId": string;
-  "paid": boolean;
+  "paid"?: boolean;
   "subjectId": string;
   [key: string]: unknown;
 }
@@ -2360,10 +2492,10 @@ export interface AutomationCatalogOutput {
   "completeUpstreamConditionCatalog"?: boolean;
   "conditions": Array<string>;
   "events": Array<string>;
+  "fieldKinds"?: JsonValue;
   "fields"?: Array<string>;
   "flowCatalogVersion"?: number;
-  "kernelBridge"?: JsonValue;
-  "kernelLifecycleEvents"?: Array<JsonValue>;
+  "inputKinds"?: Array<string>;
   "pipelineContract"?: JsonValue;
   "rules"?: Array<JsonValue>;
   "sourceActions": Array<JsonValue>;
@@ -2382,8 +2514,10 @@ export interface AutomationListInput {
 
 /** Output of `automation.list`. */
 export interface AutomationListOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2395,15 +2529,17 @@ export interface AutomationListOutput {
 export interface AutomationSaveInput {
   "data": JsonValue;
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
   "revision": number;
   "validateOnly"?: boolean;
 }
 
 /** Output of `automation.save`. */
 export interface AutomationSaveOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2414,13 +2550,15 @@ export interface AutomationSaveOutput {
 /** Input of `automation.dependencies`. */
 export interface AutomationDependenciesInput {
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
 }
 
 /** Output of `automation.dependencies`. */
 export interface AutomationDependenciesOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2431,14 +2569,16 @@ export interface AutomationDependenciesOutput {
 /** Input of `automation.delete`. */
 export interface AutomationDeleteInput {
   "id": string;
-  "kind": "rules" | "flows" | "promotions" | "channels";
+  "kind": "rules" | "flows" | "promotions" | "channels" | "inputs";
   "revision": number;
 }
 
 /** Output of `automation.delete`. */
 export interface AutomationDeleteOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2453,8 +2593,10 @@ export interface AutomationPreviewInput {
 
 /** Output of `automation.preview`. */
 export interface AutomationPreviewOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2469,8 +2611,10 @@ export interface AutomationImportInput {
 
 /** Output of `automation.import`. */
 export interface AutomationImportOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -2489,8 +2633,10 @@ export interface AutomationCompareHistoryInput {
 
 /** Output of `automation.compare_history`. */
 export interface AutomationCompareHistoryOutput {
+  "data"?: JsonValue;
   "flows"?: Array<JsonValue>;
   "id"?: string;
+  "inputs"?: Array<JsonValue>;
   "items"?: Array<JsonValue>;
   "revision"?: number;
   "rules"?: Array<JsonValue>;
@@ -4160,6 +4306,7 @@ export interface KnowledgeGraphOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4176,6 +4323,7 @@ export interface KnowledgeSearchOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4192,6 +4340,7 @@ export interface KnowledgeExternalOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4208,6 +4357,7 @@ export interface KnowledgeProductOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4227,6 +4377,7 @@ export interface KnowledgeWorkspaceOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4245,6 +4396,7 @@ export interface KnowledgePreviewOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4262,6 +4414,7 @@ export interface KnowledgeDomainSearchOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4278,6 +4431,7 @@ export interface KnowledgeSourceDetailOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4307,6 +4461,7 @@ export interface KnowledgeSourceCreateOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4336,6 +4491,7 @@ export interface KnowledgeSourceEditOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4355,6 +4511,7 @@ export interface KnowledgeSourceVisibilityOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4374,6 +4531,7 @@ export interface KnowledgeSourceArchiveOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4947,6 +5105,7 @@ export interface KnowledgeBehaviorOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4963,6 +5122,103 @@ export interface KnowledgeBehaviorJourneyOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goals`. */
+export interface KnowledgeGoalsInput {
+}
+
+/** Output of `knowledge.goals`. */
+export interface KnowledgeGoalsOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoalBudget {
+  /** Leave out for the shop's currency */
+  "currency"?: string;
+  /** What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000 */
+  "stepMinor"?: number;
+  /** Everything the goal may put at stake, in minor units: 500 euros are 50000 */
+  "totalMinor": number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoalLimits {
+  /** The highest share of orders whose payment failed, in basis points: 8 percent is 800 */
+  "failedCheckoutsMaxBps"?: number;
+  /** The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800 */
+  "marginMinBps"?: number;
+  /** A share is judged from this many orders on; 20 if left out */
+  "minimumOrders"?: number;
+  /** The highest refunded share of the captured amount, in basis points: 8 percent is 800 */
+  "refundRateMaxBps"?: number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInputGoal {
+  /** What the merchant is ready to risk */
+  "budget": KnowledgeGoalCreateInputGoalBudget;
+  /** The sales channel; leave out for the current one */
+  "channel"?: string;
+  /** The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds */
+  "deadline": string;
+  /** At least one limit. A run that breaks one stops by itself */
+  "limits": KnowledgeGoalCreateInputGoalLimits;
+  /** netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order */
+  "measure"?: "netRevenue" | "paidOrders";
+  /** The goal in the merchant's own words */
+  "title": string;
+  /** How long a published layout is watched; 7 if left out */
+  "watchDays"?: number;
+}
+
+/** Input of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateInput {
+  "approve"?: boolean;
+  /** What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one. */
+  "goal": KnowledgeGoalCreateInputGoal;
+  /** A UUID you choose, so that a repeated request states the goal once; leave it out otherwise */
+  "id"?: string;
+}
+
+/** Output of `knowledge.goal.create`. */
+export interface KnowledgeGoalCreateOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.goal.close`. */
+export interface KnowledgeGoalCloseInput {
+  "approve"?: boolean;
+  "id"?: string;
+  "revision"?: number;
+}
+
+/** Output of `knowledge.goal.close`. */
+export interface KnowledgeGoalCloseOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4978,6 +5234,7 @@ export interface KnowledgeExperimentsOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -4988,6 +5245,7 @@ export interface KnowledgeExperimentsOutput {
 export interface KnowledgeExperimentCreateInput {
   "approve"?: boolean;
   "design"?: JsonValue;
+  "goalId"?: string;
 }
 
 /** Output of `knowledge.experiment.create`. */
@@ -4995,6 +5253,7 @@ export interface KnowledgeExperimentCreateOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5003,6 +5262,7 @@ export interface KnowledgeExperimentCreateOutput {
 
 /** Input of `knowledge.experiment.start`. */
 export interface KnowledgeExperimentStartInput {
+  "approvalDigest"?: string;
   "approve"?: boolean;
   "id"?: string;
   "revision"?: number;
@@ -5013,6 +5273,7 @@ export interface KnowledgeExperimentStartOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5031,6 +5292,7 @@ export interface KnowledgeExperimentStopOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5049,6 +5311,7 @@ export interface KnowledgeExperimentFinishOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5057,6 +5320,7 @@ export interface KnowledgeExperimentFinishOutput {
 
 /** Input of `knowledge.experiment.suggest`. */
 export interface KnowledgeExperimentSuggestInput {
+  "goalId"?: string;
 }
 
 /** Output of `knowledge.experiment.suggest`. */
@@ -5064,6 +5328,27 @@ export interface KnowledgeExperimentSuggestOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `knowledge.experiment.publish`. */
+export interface KnowledgeExperimentPublishInput {
+  "approvalDigest"?: string;
+  "approve"?: boolean;
+  "id"?: string;
+  "revision"?: number;
+}
+
+/** Output of `knowledge.experiment.publish`. */
+export interface KnowledgeExperimentPublishOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5080,6 +5365,7 @@ export interface KnowledgeExperimentReportOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5096,6 +5382,7 @@ export interface KnowledgeAutonomyApplyOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5114,6 +5401,7 @@ export interface KnowledgeAutonomyRevertOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5129,6 +5417,7 @@ export interface KnowledgeAutonomyStatusOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5145,6 +5434,7 @@ export interface KnowledgeClaimsOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5168,6 +5458,7 @@ export interface KnowledgeClaimProposeOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5187,6 +5478,7 @@ export interface KnowledgeClaimReviewOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5206,6 +5498,7 @@ export interface KnowledgeExtractOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5229,6 +5522,7 @@ export interface KnowledgeCompileOutput {
   "claims"?: Array<JsonValue>;
   "documents"?: Array<JsonValue>;
   "experiments"?: Array<JsonValue>;
+  "goals"?: Array<JsonValue>;
   "id"?: string;
   "items"?: Array<JsonValue>;
   "status"?: string;
@@ -5238,7 +5532,7 @@ export interface KnowledgeCompileOutput {
 /** Input of `merchant.history`. */
 export interface MerchantHistoryInput {
   "before"?: number;
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
 }
 
@@ -5254,7 +5548,7 @@ export interface MerchantHistoryOutput {
 
 /** Input of `merchant.history.version`. */
 export interface MerchantHistoryVersionInput {
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
   "version": number;
 }
@@ -5272,7 +5566,7 @@ export interface MerchantHistoryVersionOutput {
 /** Input of `merchant.history.restore`. */
 export interface MerchantHistoryRestoreInput {
   "approve": true;
-  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
+  "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "input" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
   "revision": number;
   "side": "before" | "after";
@@ -6170,7 +6464,7 @@ export interface CommerceEisProposeAmendmentInput {
   "deltaDag"?: JsonValue | null;
   "deltaLedger"?: JsonValue | null;
   "reason": string;
-  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms. */
+  /** New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms. */
   "terms"?: JsonValue | null;
 }
 
@@ -6532,6 +6826,12 @@ export interface ToolInputs {
   "merchant.order.review": MerchantOrderReviewInput;
   "merchant.order.complete": MerchantOrderCompleteInput;
   "commerce.models.compile": CommerceModelsCompileInput;
+  "commerce.offers.list": CommerceOffersListInput;
+  "commerce.offers.revise": CommerceOffersReviseInput;
+  "commerce.offers.withdraw": CommerceOffersWithdrawInput;
+  "commerce.authority.check": CommerceAuthorityCheckInput;
+  "commerce.authority.take_over": CommerceAuthorityTakeOverInput;
+  "commerce.authority.switch": CommerceAuthoritySwitchInput;
   "commerce.agreements.bind": CommerceAgreementsBindInput;
   "commerce.agreements.settle": CommerceAgreementsSettleInput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantInput;
@@ -6655,12 +6955,16 @@ export interface ToolInputs {
   "merchant.agents.control": MerchantAgentsControlInput;
   "knowledge.behavior": KnowledgeBehaviorInput;
   "knowledge.behavior.journey": KnowledgeBehaviorJourneyInput;
+  "knowledge.goals": KnowledgeGoalsInput;
+  "knowledge.goal.create": KnowledgeGoalCreateInput;
+  "knowledge.goal.close": KnowledgeGoalCloseInput;
   "knowledge.experiments": KnowledgeExperimentsInput;
   "knowledge.experiment.create": KnowledgeExperimentCreateInput;
   "knowledge.experiment.start": KnowledgeExperimentStartInput;
   "knowledge.experiment.stop": KnowledgeExperimentStopInput;
   "knowledge.experiment.finish": KnowledgeExperimentFinishInput;
   "knowledge.experiment.suggest": KnowledgeExperimentSuggestInput;
+  "knowledge.experiment.publish": KnowledgeExperimentPublishInput;
   "knowledge.experiment.report": KnowledgeExperimentReportInput;
   "knowledge.autonomy.apply": KnowledgeAutonomyApplyInput;
   "knowledge.autonomy.revert": KnowledgeAutonomyRevertInput;
@@ -6809,6 +7113,12 @@ export interface ToolOutputs {
   "merchant.order.review": MerchantOrderReviewOutput;
   "merchant.order.complete": MerchantOrderCompleteOutput;
   "commerce.models.compile": CommerceModelsCompileOutput;
+  "commerce.offers.list": CommerceOffersListOutput;
+  "commerce.offers.revise": CommerceOffersReviseOutput;
+  "commerce.offers.withdraw": CommerceOffersWithdrawOutput;
+  "commerce.authority.check": CommerceAuthorityCheckOutput;
+  "commerce.authority.take_over": CommerceAuthorityTakeOverOutput;
+  "commerce.authority.switch": CommerceAuthoritySwitchOutput;
   "commerce.agreements.bind": CommerceAgreementsBindOutput;
   "commerce.agreements.settle": CommerceAgreementsSettleOutput;
   "commerce.entitlements.grant": CommerceEntitlementsGrantOutput;
@@ -6932,12 +7242,16 @@ export interface ToolOutputs {
   "merchant.agents.control": MerchantAgentsControlOutput;
   "knowledge.behavior": KnowledgeBehaviorOutput;
   "knowledge.behavior.journey": KnowledgeBehaviorJourneyOutput;
+  "knowledge.goals": KnowledgeGoalsOutput;
+  "knowledge.goal.create": KnowledgeGoalCreateOutput;
+  "knowledge.goal.close": KnowledgeGoalCloseOutput;
   "knowledge.experiments": KnowledgeExperimentsOutput;
   "knowledge.experiment.create": KnowledgeExperimentCreateOutput;
   "knowledge.experiment.start": KnowledgeExperimentStartOutput;
   "knowledge.experiment.stop": KnowledgeExperimentStopOutput;
   "knowledge.experiment.finish": KnowledgeExperimentFinishOutput;
   "knowledge.experiment.suggest": KnowledgeExperimentSuggestOutput;
+  "knowledge.experiment.publish": KnowledgeExperimentPublishOutput;
   "knowledge.experiment.report": KnowledgeExperimentReportOutput;
   "knowledge.autonomy.apply": KnowledgeAutonomyApplyOutput;
   "knowledge.autonomy.revert": KnowledgeAutonomyRevertOutput;
@@ -7088,6 +7402,12 @@ export const toolCatalog = {
   "merchant.order.review": { component: "orders", readOnly: false, description: "Prepare an actor-private authoritative native order quote" },
   "merchant.order.complete": { component: "orders", readOnly: false, description: "Explicit idempotent admin order checkout bound to reviewed revision and exact total" },
   "commerce.models.compile": { component: "orders", readOnly: false, description: "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL" },
+  "commerce.offers.list": { component: "orders", readOnly: true, description: "List the offers of the shop with the version on sale, its prices and terms by line, and the versions before it" },
+  "commerce.offers.revise": { component: "orders", readOnly: false, description: "Publish the next version of an offer with other prices or access terms, or put a withdrawn offer back on sale; quotes and agreements keep their version" },
+  "commerce.offers.withdraw": { component: "orders", readOnly: false, description: "End the sale of an offer; quotes on it stay valid until they lapse and agreements stay as they are" },
+  "commerce.authority.check": { component: "orders", readOnly: true, description: "Tell whether the shop writes rights, reservations, readings and payouts on agreements only, and list the records that have none" },
+  "commerce.authority.take_over": { component: "orders", readOnly: false, description: "Give records an earlier release stored their agreements and allocations, as far as an order explains them" },
+  "commerce.authority.switch": { component: "orders", readOnly: false, description: "Switch on that the shop writes on agreements only, once nothing is missing, or switch it off" },
   "commerce.agreements.bind": { component: "orders", readOnly: false, description: "Bind an immutable version-pinned commercial agreement in PostgreSQL" },
   "commerce.agreements.settle": { component: "orders", readOnly: false, description: "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS" },
   "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },
@@ -7108,8 +7428,8 @@ export const toolCatalog = {
   "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
-  "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions and jobs" },
-  "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel or Flow write" },
+  "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs" },
+  "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only" },
   "automation.dependencies": { component: "marketing", readOnly: false, description: "Inspect tenant-owned references and durable uses before deletion" },
   "automation.delete": { component: "marketing", readOnly: false, description: "Revision-bound deletion of unused tenant configuration" },
   "automation.preview": { component: "marketing", readOnly: false, description: "Evaluate a rule against an authoritative cart without effects" },
@@ -7211,13 +7531,17 @@ export const toolCatalog = {
   "merchant.agents.control": { component: "intelligence", readOnly: false, description: "Explicitly stop or re-enable shop agents with current revision" },
   "knowledge.behavior": { component: "intelligence", readOnly: true, description: "Read consent-bound traffic, browser, destination and product knowledge projections" },
   "knowledge.behavior.journey": { component: "intelligence", readOnly: false, description: "Read a private bounded customer or guest journey with PII permission" },
+  "knowledge.goals": { component: "intelligence", readOnly: true, description: "List the shop's goals with their limits, deadline and what their kernel budget has left" },
+  "knowledge.goal.create": { component: "intelligence", readOnly: false, description: "State a goal with limits, a budget and a deadline; experiments of the goal run within them" },
+  "knowledge.goal.close": { component: "intelligence", readOnly: false, description: "Close a goal: its running experiments stop and its budget ends" },
   "knowledge.experiments": { component: "intelligence", readOnly: true, description: "List immutable preregistered controlled experiments" },
   "knowledge.experiment.create": { component: "intelligence", readOnly: false, description: "Register a bounded consent-required fixed-horizon experiment" },
   "knowledge.experiment.start": { component: "intelligence", readOnly: false, description: "Approve starting a registered channel experiment" },
   "knowledge.experiment.stop": { component: "intelligence", readOnly: false, description: "Stop early; invalidate causal final readout" },
   "knowledge.experiment.finish": { component: "intelligence", readOnly: false, description: "Close enrollment after the preregistered horizon" },
-  "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Prefill an experiment preregistration from the shop's live payment figures; saves nothing" },
-  "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read delayed live-cash outcomes with conservative final-only inference" },
+  "knowledge.experiment.suggest": { component: "intelligence", readOnly: true, description: "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing" },
+  "knowledge.experiment.publish": { component: "intelligence", readOnly: false, description: "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks" },
+  "knowledge.experiment.report": { component: "intelligence", readOnly: true, description: "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions" },
   "knowledge.autonomy.apply": { component: "intelligence", readOnly: false, description: "Apply a price-only proposal within explicit current merchant policy and daily budget" },
   "knowledge.autonomy.revert": { component: "intelligence", readOnly: false, description: "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built" },
   "knowledge.autonomy.status": { component: "intelligence", readOnly: true, description: "Read the price autopilot level, daily limits and today's use" },

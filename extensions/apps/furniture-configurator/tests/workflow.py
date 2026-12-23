@@ -3,6 +3,7 @@
 import copy,json,os,time,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT as root
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 BASE=os.environ['BASE_URL'];suffix=uuid.uuid4().hex[:8]
 def call(path,body=None,h=None,status=200,method=None):
     if path=='/api/apps' and body is not None:body=consent(body)
@@ -92,6 +93,9 @@ unknown_fx=copy.deepcopy(m);unknown_fx['id']='missing_source_currency';unknown_f
 call('/api/apps',{'manifest':unknown_fx},h)
 missing_fx=call('/store-api/apps/missing_source_currency/configure',{'productId':'lamp','revision':before,'fields':{**fields,'material':'oak'}},bh,400)
 assert missing_fx['errors'][0]['detail']=='Source price currency is not configured',missing_fx
+# A running copy of an app is a duplicate the architecture review stops, so this one ends here.
+copied=next(row for row in call('/api/apps',h=h)['packages'] if row['id']=='missing_source_currency')
+call('/api/apps/missing_source_currency',{'active':False,'revision':copied['revision']},h,method='PUT')
 assert call('/store-api/checkout/cart',h=bh)['revision']==before
 # Refused configurations emit no event: still the two accepted changes.
 assert len([job for job in call('/api/automation',h=h)['jobs'] if job['flow']=='configured'])==2
@@ -156,8 +160,12 @@ review=call('/api/apps/review',{'manifest':candidate},h)['upgrade'];assert revie
 build=call('/api/developer/import',{'environment':stage,'prompt':'Change the oversized-dimension surcharge by EUR 10','manifest':candidate,'summary':candidate['name']},h)
 result=call('/mcp',{'jsonrpc':'2.0','id':2,'method':'tools/call','params':{'name':'developer.stage','arguments':{'buildId':build['id'],'approve':True,'digest':build['digest']}}},h)
 assert not result['result'].get('isError'),result
+# A version developed here goes live only with its five reviews.
 change=next(row for row in call('/api/environments/'+stage+'/diff',h=h)['changes'] if row['key']=='app:'+app)
-call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]},h)
+release={'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]}
+call('/api/environments/'+stage+'/release',release,h,409)
+reviewed(BASE,h,build)
+call('/api/environments/'+stage+'/release',release,h)
 c=employee('list.apply',{'id':'configured_desk','unitId':'design','revision':saved['revision'],'cartRevision':c['revision']})
 assert c['lineItems'][0]['appConfigurations'][0]['feeMinor']==8800
 assert call('/api/merchant/orders/'+order_id,h=h)['cart']==immutable

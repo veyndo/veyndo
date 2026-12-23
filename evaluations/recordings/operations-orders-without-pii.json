@@ -4,9 +4,9 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-22T22:44:20+00:00",
-  "reason": "The planner is told the lists a person can keep as a view",
-  "head": "fd29b2e91928e63343621e0284fcedd221d16f8c"
+  "recordedAt": "2026-12-23T01:53:21+00:00",
+  "reason": "The tools of saved views and mandates join those of the fourth round; no decision changes",
+  "head": "710576091687aa197b2752fb2ff86f2fe743a5a5"
  },
  "steps": [
   {
@@ -30,6 +30,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -41,7 +42,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "10f28a353d54745d0274aed186dc49b1245c3d1a9dfd571dfa146dcdf5300848",
+    "toolsDigest": "312d04d957b185dbdee0c998fa68a1fecd8031e2794af7bde399156854cf2c82",
     "schemaDigest": null
    },
    "decision": {
@@ -78,6 +79,7 @@
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -89,7 +91,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "10f28a353d54745d0274aed186dc49b1245c3d1a9dfd571dfa146dcdf5300848",
+    "toolsDigest": "312d04d957b185dbdee0c998fa68a1fecd8031e2794af7bde399156854cf2c82",
     "schemaDigest": null
    },
    "decision": {

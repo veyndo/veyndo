@@ -90,7 +90,6 @@ pub async fn run(a: &Platform, h: &RequestContext, v: Value) -> Result<Value> {
     let result = install_preview(a.rules, a.commerce, &mut tx, &environment, m).await?;
     environments::extend_preview(&mut tx, &environment).await?;
     tx.commit().await?;
-    a.commerce.settle(&a.db, &environment).await?;
     let installed: Installed = view(&result);
     Ok(
         json!({"environment":environment,"app":installed.id,"version":installed.version,"digest":installed.digest,"private":true,"expiresInSeconds":3600,"releaseAllowed":false}),

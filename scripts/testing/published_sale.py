@@ -1,0 +1,133 @@
+"""Publishes what a shop sells and builds the cart lines that buy it, as the merchant and the storefront do.
+
+`call(path, body, headers)` is the request function of the suite; it returns the decoded answer. An offer composed of built-in
+models is sold as a whole; a built-in model alone is sold by the shop without publishing it, at the price of the product that
+carries the name of its line.
+"""
+COMMERCE = '/api/merchant/commerce/'
+HOLDS = '/store-api/commerce/capacity/'
+# Profile, its line, what it promises and the subject the line stands for.
+GOODS, ACCESS, SLOT, LOAN = 'physical-goods', 'digital-access', 'booking-capacity', 'rental'
+USAGE, MARKET, SERVICE = 'usage-billing', 'marketplace', 'services'
+LINES = {GOODS: 'goods-delivery', ACCESS: 'digital-unlock', SLOT: 'capacity-slot', LOAN: 'asset-loan', USAGE: 'usage-meter',
+         SERVICE: 'service-milestone', 'subscription': 'sub-access', 'membership-access': 'member-tier-access', 'negotiated-deal': 'negotiated-quote'}
+PLAIN = {'deliver', 'grant_access', 'reserve_window', 'loan_and_return'}
+
+
+def _answers(expected):
+    """Only a refusal is announced to the request function, so that one without this argument can be used too."""
+    return {} if expected == 200 else {'expected': expected}
+
+
+def part(profile, product, resource=None, tariff=None):
+    """One built-in model of a composition: the product that prices its line and the pool it books."""
+    line = LINES[profile]
+    made = {'id': profile, 'version': '1.0.0', 'products': {line: product}}
+    if resource:
+        made['resources'] = [{'lineId': line, 'resourceKey': resource}]
+    if tariff:
+        made['tariffs'] = {line: tariff}
+    return made
+
+
+def shared_part(goods, service):
+    """The marketplace model of a composition: a partner delivers and the price is divided."""
+    return {'id': MARKET, 'version': '1.0.0', 'products': {'partner-delivery': goods, 'partner-split': service}}
+
+
+def publish(call, auth, model, parts, version='1.0.0'):
+    """Review and publish a composition; returns its plan and digest."""
+    body = {'rootId': model, 'versionReq': '=' + version, 'definitions': [], 'composeProfiles': parts}
+    preview = call(COMMERCE + 'models/compile', {**body, 'previewOnly': True}, auth)
+    published = call(COMMERCE + 'models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, auth)
+    return {**published, 'id': f'offer:{model}@{version}', 'modelId': model, 'offerPlan': preview['offerPlan'], 'parts': parts}
+
+
+def bind(call, auth, reference, sold, version='1.0.0', expected=200, **more):
+    """An agreement the merchant binds by hand; records that name `reference` are written on it."""
+    return call(COMMERCE + 'agreements', {
+        'agreementId': reference, 'modelId': sold['modelId'], 'modelVersion': version, 'compiledDigest': sold['digest'],
+        'openObligations': len(sold['offerPlan']['lines']), **more}, auth, **_answers(expected))
+
+
+def hold(call, buyer, resource, window, quantity=1, expected=200):
+    """Hold a window for the cart of `buyer`."""
+    return call(HOLDS + 'reserve', {'resourceKey': resource, 'startsAt': window[0], 'endsAt': window[1], 'quantity': quantity}, buyer, **_answers(expected))
+
+
+def _charge(line):
+    kind = line['charge']
+    if kind == 'recurring':
+        return {'kind': 'recurring', 'period': line['period'], 'timing': line['timing']}
+    if kind == 'milestone':
+        return {'kind': 'milestone', 'schedule': 'acceptance'}
+    if kind == 'usage':
+        tariff = line.get('tariff') or {}
+        return {'kind': 'metered', 'unit': tariff['unit'], 'included': tariff.get('includedUnits', 0), 'timing': line['timing']}
+    return {'kind': 'once'}
+
+
+def _subject(tenant, model, line, product, held):
+    kind, key = line['resourceType'], line.get('resourceKey')
+    source, resource, name = {
+        'catalog_product': ('catalog', 'product', product),
+        'capacity_window': ('inventory', 'window', f'alloc:{held}' if held else key or model),
+        'entitlement': ('orders', 'entitlement', key or f"ent-{model}-{line['lineId']}"),
+        'meter': ('orders', 'meter', key or f'meter-{model}'),
+        'service_milestone': ('orders', 'service_milestone', key or line['lineId']),
+        'agreement': ('orders', 'agreement', key or f'agr-{model}'),
+    }[kind]
+    return {'tenant': tenant, 'source': source, 'resourceType': resource, 'id': name, 'version': '1'}
+
+
+def cart_line(tenant, offer, model, line, product, version=1, window=None, held=None, quantity=1):
+    """The cart line that buys one line of an offer."""
+    promise = line['commitment']
+    commitment = {'kind': promise} if promise in PLAIN else {'kind': 'process_usage'} if promise == 'meter_usage' else {'kind': 'custom', 'code': promise}
+    stated = {'lineId': line['lineId'], 'offerId': offer, 'offerVersion': version, 'subject': _subject(tenant, model, line, product, held),
+              'commitment': commitment, 'charge': _charge(line)}
+    if window:
+        stated['term'] = {'startEpochSecs': window[0], 'endEpochSecs': window[1]}
+    return {'referencedId': product, 'quantity': quantity, 'offer': stated}
+
+
+def cart_lines(call, buyer, tenant, sold, window=None, version=1, quantity=1):
+    """Every line of a composition for the cart of `buyer`; the times it books are held for that cart first."""
+    products = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one['products'].items()}
+    items = []
+    for line in sold['offerPlan']['lines']:
+        timed = line['resourceType'] == 'capacity_window'
+        held = hold(call, buyer, line['resourceKey'], window, quantity)['id'] if timed else None
+        items.append(cart_line(tenant, sold['id'], sold['modelId'], line, products[line['lineId']], version, window if timed else None, held, quantity))
+    return items
+
+
+BUILTIN = {
+    GOODS: [('goods-delivery', 'deliver', 'catalog_product')], ACCESS: [('digital-unlock', 'grant_access', 'entitlement')],
+    SLOT: [('capacity-slot', 'reserve_window', 'capacity_window')], LOAN: [('asset-loan', 'loan_and_return', 'capacity_window')],
+    USAGE: [('usage-meter', 'meter_usage', 'meter')], SERVICE: [('service-milestone', 'provide_service', 'service_milestone')],
+    MARKET: [('partner-delivery', 'deliver', 'catalog_product'), ('partner-split', 'split_settlement', 'agreement')],
+}
+# The product number that sells a line of a built-in model other than goods.
+NUMBERS = {ACCESS: f'ent-{ACCESS}-digital-unlock', USAGE: f'meter-{USAGE}', SERVICE: LINES[SERVICE], MARKET: f'agr-{MARKET}'}
+
+
+def builtin_lines(tenant, profile, *products, window=None, **more):
+    """The cart lines of a built-in model the shop sells as it is, one product per line; see `number` for lines other than goods."""
+    items = []
+    for (name, promise, kind), product in zip(BUILTIN[profile], products, strict=True):
+        usage = {'charge': 'usage', 'timing': 'arrears', 'tariff': {'unit': 'unit'}}
+        charge = {'meter_usage': usage, 'provide_service': {'charge': 'milestone'}}.get(promise, {'charge': 'once'})
+        line = {'lineId': name, 'commitment': promise, 'resourceType': kind, **charge}
+        items.append(cart_line(tenant, f'offer:{profile}', profile, line, product, window=window, **more))
+    return items
+
+
+def builtin_line(tenant, profile, product, window=None, **more):
+    """The only cart line of a built-in model."""
+    return builtin_lines(tenant, profile, product, window=window, **more)[0]
+
+
+def number(profile):
+    """The product number that sells the line of a built-in model."""
+    return NUMBERS.get(profile, profile)

@@ -2,6 +2,7 @@
 //! merged by the shared document merge, a place both sides changed waits for a person, and a changed definition
 //! whose starting version is unknown is refused.
 use crate::domain::configuration_kinds::document;
+use crate::domain::inputs::{self, Inputs};
 use crate::domain::rules::Condition;
 use crate::store::configuration_writes::definition;
 use crate::types::flow::Flow;
@@ -100,7 +101,8 @@ struct Rule {
 
 /// Whether merged parts still form one working definition; everything else is checked by the save.
 fn valid(kind: DocumentKind, data: &Value) -> bool {
-    let of = |data: &Value| data.clone();
+    // A stored definition names the values of its shop; a stand-in takes their place for the check.
+    let of = |data: &Value| inputs::filled(data, &Inputs::new());
     match kind {
         DocumentKind::Flow => {
             serde_json::from_value::<Flow>(of(data)).is_ok_and(|f| f.validate().is_ok())

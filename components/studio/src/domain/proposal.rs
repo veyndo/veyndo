@@ -66,8 +66,11 @@ pub struct Step {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<Value>,
 }
+/// A goal belongs to the shop it is stated in, so it needs no private workspace.
+pub const GOAL: &str = "knowledge.goal.create";
 /// The native operations reviewed work may run.
 pub const NATIVE: &[&str] = &[
+    GOAL,
     "merchant.product.create",
     "merchant.product.save",
     "merchant.category.create",

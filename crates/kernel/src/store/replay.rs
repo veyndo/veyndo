@@ -186,6 +186,45 @@ async fn approval_page(
     )
 }
 
+/// The versions of the offers, each under its name in the history.
+async fn offer_page(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: Option<&str>,
+    after: &str,
+) -> Result<Vec<Pair>, sqlx::Error> {
+    sqlx::query_as!(
+        Pair,
+        r#"
+        WITH versions AS (
+            SELECT CASE WHEN t.offer_version = 1 THEN t.id ELSE t.id || '|v' || t.offer_version END AS id, to_jsonb(t) AS row
+            FROM public.kernel_offers t
+            WHERE t.tenant = $1 AND ($2::text IS NULL OR (t.id, t.offer_version) = (
+                SELECT g.offer_id, g.offer_version FROM public.kernel_agreements g WHERE g.tenant = $1 AND g.id = $2))
+        ), ids AS (
+            SELECT id FROM versions WHERE id > $3
+            UNION SELECT e.entity_id FROM public.kernel_state_events e
+            WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id > $3 AND $2::text IS NULL
+            ORDER BY 1 LIMIT $4
+        )
+        SELECT ids.id AS "id!", (SELECT versions.row FROM versions WHERE versions.id = ids.id) AS stored,
+               (SELECT to_jsonb(jsonb_populate_record(NULL::public.kernel_offers, jsonb_object_agg(f.key, f.value ORDER BY e.seq)))
+                FROM public.kernel_state_events e CROSS JOIN LATERAL jsonb_each(e.payload) f
+                WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id = ids.id HAVING count(*) > 0) AS replayed,
+               false AS "settled!",
+               (SELECT count(*) FROM public.kernel_state_events e
+                WHERE e.tenant = $1 AND e.entity_kind = 'offer' AND e.entity_id = ids.id) AS "events!"
+        FROM ids ORDER BY ids.id
+        "#,
+        tenant,
+        agreement,
+        after,
+        PAGE
+    )
+    .fetch_all(conn)
+    .await
+}
+
 async fn page(
     conn: &mut PgConnection,
     kind: EntityKind,
@@ -252,17 +291,7 @@ async fn page(
             "false",
             ""
         ),
-        EntityKind::Offer => page!(
-            conn,
-            tenant,
-            agreement,
-            after,
-            "offer",
-            "kernel_offers",
-            "t.id = (SELECT g.offer_id FROM public.kernel_agreements g WHERE g.tenant = $1 AND g.id = $2)",
-            "false",
-            ""
-        ),
+        EntityKind::Offer => offer_page(conn, tenant, agreement, after).await,
         EntityKind::Quote => page!(
             conn,
             tenant,

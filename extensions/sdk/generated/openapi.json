@@ -617,6 +617,10 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "goodsReceived": {
+                                "description": "Whether the goods that had left are back already.",
+                                "type": "boolean"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -624,8 +628,31 @@
                                 "type": "string"
                               },
                               "orderReference": {
-                                "description": "Order number or id a withdrawal is about. Completing it cancels the order, or opens the return and refund of what was shipped and paid.",
+                                "description": "Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.",
                                 "type": "string"
+                              },
+                              "positions": {
+                                "description": "Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "quantity"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 100,
+                                "minItems": 1,
+                                "type": "array"
                               },
                               "revision": {
                                 "type": "integer"
@@ -699,6 +726,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -775,6 +803,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -860,6 +889,7 @@
                                   "rule",
                                   "flow",
                                   "promotion",
+                                  "input",
                                   "channel",
                                   "source",
                                   "b2bCompany",
@@ -2355,7 +2385,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               },
@@ -2423,7 +2454,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               }
@@ -2482,7 +2514,8 @@
                                   "rules",
                                   "flows",
                                   "promotions",
-                                  "channels"
+                                  "channels",
+                                  "inputs"
                                 ],
                                 "type": "string"
                               },
@@ -3351,6 +3384,11 @@
                               "action": {
                                 "type": "string"
                               },
+                              "amountMinor": {
+                                "description": "With kind payment and state refunded: what the shop paid back itself, without a payment provider.",
+                                "minimum": 1,
+                                "type": "integer"
+                              },
                               "deliveryIndex": {
                                 "minimum": 0,
                                 "type": "integer"
@@ -3362,11 +3400,16 @@
                                 "enum": [
                                   "order",
                                   "payment",
-                                  "delivery"
+                                  "delivery",
+                                  "return"
                                 ],
                                 "type": "string"
                               },
                               "requestKey": {
+                                "type": "string"
+                              },
+                              "returnId": {
+                                "description": "With kind return and state received: the withdrawal whose goods are back.",
                                 "type": "string"
                               },
                               "revision": {
@@ -8568,11 +8611,261 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "knowledge.goals"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.goal.create"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "goal": {
+                                "additionalProperties": false,
+                                "description": "What the shop should reach with controlled layout experiments, what must not get worse, what may be risked and until when. Ask for a limit, an amount or a date the merchant did not state; never invent one.",
+                                "properties": {
+                                  "budget": {
+                                    "additionalProperties": false,
+                                    "description": "What the merchant is ready to risk",
+                                    "properties": {
+                                      "currency": {
+                                        "description": "Leave out for the shop's currency",
+                                        "maxLength": 3,
+                                        "minLength": 3,
+                                        "type": "string"
+                                      },
+                                      "stepMinor": {
+                                        "description": "What one start or one publication reserves, and what a tested layout may fall short; half of the total if left out, in minor units: 500 euros are 50000",
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "totalMinor": {
+                                        "description": "Everything the goal may put at stake, in minor units: 500 euros are 50000",
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "totalMinor"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "channel": {
+                                    "description": "The sales channel; leave out for the current one",
+                                    "type": "string"
+                                  },
+                                  "deadline": {
+                                    "description": "The last day as YYYY-MM-DD. A run needs one to four weeks and at least 14 more days for refunds",
+                                    "maxLength": 10,
+                                    "minLength": 10,
+                                    "type": "string"
+                                  },
+                                  "limits": {
+                                    "additionalProperties": false,
+                                    "description": "At least one limit. A run that breaks one stops by itself",
+                                    "properties": {
+                                      "failedCheckoutsMaxBps": {
+                                        "description": "The highest share of orders whose payment failed, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "marginMinBps": {
+                                        "description": "The lowest margin after unit costs; needs unit costs in the price guardrails, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "minimumOrders": {
+                                        "description": "A share is judged from this many orders on; 20 if left out",
+                                        "maximum": 1000,
+                                        "minimum": 5,
+                                        "type": "integer"
+                                      },
+                                      "refundRateMaxBps": {
+                                        "description": "The highest refunded share of the captured amount, in basis points: 8 percent is 800",
+                                        "maximum": 10000,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "measure": {
+                                    "description": "netRevenue: payments minus refunds per visitor. paidOrders: visitors with a paid order",
+                                    "enum": [
+                                      "netRevenue",
+                                      "paidOrders"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "description": "The goal in the merchant's own words",
+                                    "maxLength": 600,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "watchDays": {
+                                    "description": "How long a published layout is watched; 7 if left out",
+                                    "maximum": 30,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "limits",
+                                  "budget",
+                                  "deadline"
+                                ],
+                                "type": "object"
+                              },
+                              "id": {
+                                "description": "A UUID you choose, so that a repeated request states the goal once; leave it out otherwise",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "goal"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.goal.close"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "knowledge.experiments"
                           },
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {},
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8620,8 +8913,12 @@
                               },
                               "design": {
                                 "type": "object"
+                              },
+                              "goalId": {
+                                "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8664,6 +8961,9 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "approvalDigest": {
+                                "type": "string"
+                              },
                               "approve": {
                                 "type": "boolean"
                               },
@@ -8674,6 +8974,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8726,6 +9027,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8778,6 +9080,7 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8819,7 +9122,68 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "goalId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "knowledge.experiment.publish"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approvalDigest": {
+                                "type": "string"
+                              },
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -8866,6 +9230,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           }
                         }
@@ -18339,6 +18704,20 @@
                               "composeProfiles": {
                                 "items": {
                                   "properties": {
+                                    "billingPeriods": {
+                                      "additionalProperties": {
+                                        "enum": [
+                                          "day",
+                                          "week",
+                                          "month",
+                                          "quarter",
+                                          "year"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "description": "How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.",
+                                      "type": "object"
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -18440,6 +18819,35 @@
                                 "description": "Preview a composition and its four generated task plans without publishing.",
                                 "type": "boolean"
                               },
+                              "relations": {
+                                "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "depends_on",
+                                        "parallel"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "to": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "from",
+                                    "to"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 256,
+                                "type": "array"
+                              },
                               "reviewedDigest": {
                                 "description": "Bind publication to the reviewed preview.",
                                 "type": "string"
@@ -18455,6 +18863,330 @@
                             "required": [
                               "rootId",
                               "definitions"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.list"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.revise"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accessTerms": {
+                                "additionalProperties": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "days": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "maxUses": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "description": "How long access of a line runs and how often it can be used.",
+                                "type": "object"
+                              },
+                              "currency": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              },
+                              "expectedVersion": {
+                                "description": "The version commerce.offers.list shows on sale; left out for a withdrawn offer.",
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "offerId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "priceProducts": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "The product, by ID or number, whose price a line is sold for.",
+                                "type": "object"
+                              },
+                              "taxBps": {
+                                "maximum": 10000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "unitMinor": {
+                                "description": "The price of one unit the offer states itself, in minor units; what its products cost together must equal it.",
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "offerId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.offers.withdraw"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "expectedVersion": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "offerId": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "offerId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.authority.check"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.authority.take_over"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "commerce.authority.switch"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "strict": {
+                                "description": "true needs an empty list in commerce.authority.check.",
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "strict"
                             ],
                             "type": "object"
                           }
@@ -18682,6 +19414,10 @@
                           },
                           "arguments": {
                             "properties": {
+                              "cartId": {
+                                "description": "The open cart the time is held for; without a cart and an order the shop blocks the time itself.",
+                                "type": "string"
+                              },
                               "endsAt": {
                                 "type": "integer"
                               },
@@ -18822,8 +19558,7 @@
                             "required": [
                               "orderId",
                               "subjectId",
-                              "holderId",
-                              "paid"
+                              "holderId"
                             ],
                             "type": "object"
                           }
@@ -20169,7 +20904,7 @@
                                 "type": "string"
                               },
                               "terms": {
-                                "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; currency only for an agreement without terms.",
+                                "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
                                 "type": [
                                   "object",
                                   "null"
@@ -21881,6 +22616,9 @@
                 },
                 "type": "array"
               },
+              "fieldKinds": {
+                "type": "object"
+              },
               "fields": {
                 "items": {
                   "type": "string"
@@ -21891,12 +22629,9 @@
                 "minimum": 1,
                 "type": "integer"
               },
-              "kernelBridge": {
-                "type": "object"
-              },
-              "kernelLifecycleEvents": {
+              "inputKinds": {
                 "items": {
-                  "type": "object"
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -21936,11 +22671,17 @@
           },
           "automation.list": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21960,11 +22701,17 @@
           },
           "automation.save": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -21984,11 +22731,17 @@
           },
           "automation.dependencies": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -22008,11 +22761,17 @@
           },
           "automation.delete": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -22032,11 +22791,17 @@
           },
           "automation.preview": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -22056,11 +22821,17 @@
           },
           "automation.import": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -23356,6 +24127,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23377,6 +24151,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23402,6 +24179,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23423,6 +24203,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23448,6 +24231,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23469,6 +24255,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23494,6 +24283,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23515,6 +24307,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23540,6 +24335,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23561,6 +24359,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -23586,6 +24387,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -23607,6 +24411,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25165,6 +25972,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25186,6 +25996,87 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goals": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goal.create": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.goal.close": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25211,6 +26102,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25232,6 +26126,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25257,6 +26154,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25278,6 +26178,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25303,6 +26206,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25326,6 +26232,35 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.publish": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25347,6 +26282,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25417,6 +26355,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25438,6 +26379,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25463,6 +26407,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25484,6 +26431,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25509,6 +26459,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25530,6 +26483,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -25555,6 +26511,9 @@
               "experiments": {
                 "type": "array"
               },
+              "goals": {
+                "type": "array"
+              },
               "id": {
                 "type": "string"
               },
@@ -25576,6 +26535,9 @@
                 "type": "array"
               },
               "experiments": {
+                "type": "array"
+              },
+              "goals": {
                 "type": "array"
               },
               "id": {
@@ -28078,11 +29040,17 @@
           },
           "automation.compare_history": {
             "properties": {
+              "data": {
+                "type": "object"
+              },
               "flows": {
                 "type": "array"
               },
               "id": {
                 "type": "string"
+              },
+              "inputs": {
+                "type": "array"
               },
               "items": {
                 "type": "array"
@@ -28128,6 +29096,132 @@
             "type": "object"
           },
           "commerce.models.compile": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.offers.list": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.offers.revise": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.offers.withdraw": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.authority.check": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.authority.take_over": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.authority.switch": {
             "properties": {
               "id": {
                 "type": "string"

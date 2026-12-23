@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM (\n             SELECT condition AS data FROM commerce_rules WHERE tenant=$1 UNION ALL SELECT data FROM commerce_flows WHERE tenant=$1\n           ) definition\n           WHERE jsonb_path_exists(definition.data,'$.** ? (@ == $id)',jsonb_build_object('id',$2::text))\n              OR EXISTS(SELECT 1 FROM automation_inputs i WHERE i.tenant=$1 AND i.data->>'value'=$2::text\n                 AND jsonb_path_exists(definition.data,'$.** ? (@ == $id)',jsonb_build_object('id','input:'||(i.data->>'kind')||':'||i.id)))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4e3c71124d16c420287162a7e96d47ef1b532f201077bdd4a124aeaa21ef8d6c"
+}

@@ -140,10 +140,6 @@ export class ShopApi {
   postMerchantCommerceCapabilitiesValidate(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/capabilities/validate", {}, options);
   }
-  /** `POST /api/merchant/commerce/optimization/evaluate` · permission `orders.read` */
-  postMerchantCommerceOptimizationEvaluate(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/optimization/evaluate", {}, options);
-  }
   /** `POST /api/merchant/commerce/specs/compile` · permission `settings.read` */
   postMerchantCommerceSpecsCompile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/specs/compile", {}, options);

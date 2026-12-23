@@ -29,7 +29,8 @@ and drop, offer sections placed from the published model in the designer, releas
 used by a shopper, a rented machine that is returned and a partner's payout that is released from
 their lists, a list described in a sentence (recorded model answer) that is saved, shared with a role and stays
 right when a right or a model is gone, a mandate that is given, used up and raised after its new limit was shown,
-a tiered usage tariff from its form to the billed periods, and the Studio navigation of a retail, rental, energy, marketplace and
+a tiered usage tariff from its form to the billed periods, a flow built in the Flow Builder that reacts to an open
+obligation of an order and names a customer group of the shop, and the Studio navigation of a retail, rental, energy, marketplace and
 hybrid business as owner, viewer and a custom role without `payments.read`, before and
 after a reload.
 
@@ -77,7 +78,7 @@ from testing.database import psql
 from testing.native_tools import response as native_response
 from testing.need_development import extension
 from testing.runtime import ROOT, artifact_path, browser_driver, serve, stop
-from testing.usage_agreement import usage_agreement
+from testing.usage_agreement import bind, publish_tariff
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
@@ -98,7 +99,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'records', 'views', 'mandates', 'tariff', 'deployed')
+            'imports', 'tree', 'offers', 'records', 'views', 'mandates', 'tariff', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -351,10 +352,11 @@ def business(shop, profiles, activate=True):
     start = int(time.time()) + 86400
     call(path + 'capacity/reserve', {'resourceKey': 'Bagger 7', 'startsAt': start, 'endsAt': start + 86400, 'quantity': 1},
          owner)
-    period = {'subscriptionId': 'Zähler 4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    period = {'subscriptionId': 'zähler-4711', 'periodKey': '2026-12', 'meterUnit': 'kWh'}
+    plan = publish_tariff(call, owner, 'usage-plan', {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
+    for reference in (period['subscriptionId'], 'journey-order'):
+        bind(call, owner, reference, 'usage-plan', plan)
     call(path + 'metering/record', {**period, 'externalEventId': 'read-1', 'source': 'journey', 'quantity': 150}, owner)
-    usage_agreement(call, owner, period['subscriptionId'],
-                    {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 100, 'minorPerUnit': 5})
     call(path + 'metering/rate', {key: period[key] for key in ('subscriptionId', 'periodKey')}, owner)
     share = {'role': 'executor', 'obligationId': 'goods'}
     call(path + 'splits', {'orderId': 'journey-order', 'split': {
@@ -413,11 +415,12 @@ def rented_machine(shop):
     """An ordered machine that should be back already, thirty later rentals, a divided payment and a provider that pays partners."""
     records, now, day = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), int(time.time()), 86400
     records.post('/capacity/pools', {'resourceKey': 'Bagger 7', 'totalCapacity': 2, 'unit': 'device'})
-    line = records.publish('machine-hire', 'bag', 'Bagger 7')
+    hire = records.publish('machine-hire', 'bag', 'Bagger 7')
     records.activate('machine-hire', 'marketplace')
-    order = records.rent('machine-hire', line, 'bag', 'Bagger 7', (now - 3 * day, now - day))
+    order = records.rent(hire, (now - 3 * day, now - day))
     rental = records.records('rentals')['elements'][0]
     records.run(rental['actions'][0])
+    records.cover('later-orders', hire)
     for number in range(30):
         records.post('/rentals', {'id': f'later-{number:02}', 'orderId': 'later-orders', 'resourceKey': 'Rüttelplatte', 'depositMinor': 0,
                                   'startsAt': now + 9 * day, 'endsAt': now + 10 * day})
@@ -563,7 +566,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, a rental returned and a payout released from their lists, a saved view from a sentence with its lost parts, a mandate given and raised, a usage tariff from its form to the billed periods, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

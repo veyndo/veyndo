@@ -28,10 +28,13 @@ pub async fn start(a: &State, job: &str, node: &str) -> Result<()> {
     Ok(())
 }
 
-/// Records the node's result.
+/// Records the node's result. A job that ended meanwhile, because its customer was erased, keeps none; the lock on the
+/// job makes an erasure that is on its way finish first or clear the result afterwards.
 pub async fn complete(a: &State, job: &str, node: &str, result: &Value) -> Result<()> {
     sqlx::query!(
-        "UPDATE flow_steps SET state='completed',result=$1,finished_at=now() WHERE job=$2 AND node=$3",
+        "WITH job AS MATERIALIZED (SELECT state FROM flow_jobs WHERE id=$2 FOR SHARE)
+         UPDATE flow_steps SET state='completed',finished_at=now(),
+           result=CASE WHEN (SELECT state FROM job)<>'cancelled' THEN $1::jsonb END WHERE job=$2 AND node=$3",
         result,
         job,
         node
@@ -41,10 +44,12 @@ pub async fn complete(a: &State, job: &str, node: &str, result: &Value) -> Resul
     Ok(())
 }
 
-/// Records the node's failure.
+/// Records the node's failure, with its reason under the same rule as a result.
 pub async fn fail(a: &State, job: &str, node: &str, error: &str) -> Result<()> {
     sqlx::query!(
-        "UPDATE flow_steps SET state='failed',error=$1,finished_at=now() WHERE job=$2 AND node=$3",
+        "WITH job AS MATERIALIZED (SELECT state FROM flow_jobs WHERE id=$2 FOR SHARE)
+         UPDATE flow_steps SET state='failed',finished_at=now(),
+           error=CASE WHEN (SELECT state FROM job)<>'cancelled' THEN $1::text END WHERE job=$2 AND node=$3",
         error,
         job,
         node

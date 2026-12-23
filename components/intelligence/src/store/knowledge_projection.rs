@@ -170,7 +170,7 @@ pub async fn experiments(
     only: Option<&str>,
 ) -> Result<()> {
     let rows = sqlx::query!(
-        "SELECT id,data,state,withdrawn,final_report FROM intelligence_experiments WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY id",
+        r#"SELECT e.id,e.data,e.state,e.withdrawn,coalesce(e.final_report,'{}'::jsonb)||coalesce(r.data,'{}'::jsonb) AS "report!" FROM intelligence_experiments e LEFT JOIN knowledge_relations r ON r.tenant=e.tenant AND r.kind='EXPERIMENT_RESULT' AND r.source_id=e.id AND r.target_id=e.channel WHERE e.tenant=$1 AND ($2::text IS NULL OR e.id=$2) ORDER BY e.id"#,
         t,
         only
     )
@@ -183,7 +183,7 @@ pub async fn experiments(
             design: &row.data,
             state: &row.state,
             withdrawn: row.withdrawn,
-            report: row.final_report.as_ref(),
+            report: Some(&row.report),
         });
         if settle(tx, t, OriginKind::Experiment, &row.id, projected).await? {
             current.push(row.id);
