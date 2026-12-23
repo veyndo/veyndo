@@ -249,31 +249,33 @@ function GoalCard({
       actions={<Badge tone={open ? "accent" : "neutral"}>{t(state)}</Badge>}
     >
       <GoalTerms goal={goal} />
-      <div className="autopilot-meter">
-        <span>
-          {t("budgetUsed", {
-            reserved: amount(budget.reservedMinor),
-            total: amount(budget.totalMinor),
-            step: amount(budget.stepMinor),
-          })}
-        </span>
-        <i aria-hidden="true">
-          <b
-            style={{
-              width: `${Math.min(100, (budget.reservedMinor / Math.max(1, budget.totalMinor)) * 100)}%`,
-            }}
-          />
-        </i>
-      </div>
-      {open && !budget.usable && <Notice>{t("budgetSpent")}</Notice>}
-      {row.state === "open" && (
-        <Stack direction="row" align="center" wrap>
-          <Button type="button" disabled={disabled} onClick={onClose}>
-            {t("goalClose")}
-          </Button>
-          <small>{t("goalCloseHint")}</small>
-        </Stack>
-      )}
+      <Stack gap="4">
+        <div className="autopilot-meter">
+          <span>
+            {t("budgetUsed", {
+              reserved: amount(budget.reservedMinor),
+              total: amount(budget.totalMinor),
+              step: amount(budget.stepMinor),
+            })}
+          </span>
+          <i aria-hidden="true">
+            <b
+              style={{
+                width: `${Math.min(100, (budget.reservedMinor / Math.max(1, budget.totalMinor)) * 100)}%`,
+              }}
+            />
+          </i>
+        </div>
+        {open && !budget.usable && <Notice>{t("budgetSpent")}</Notice>}
+        {row.state === "open" && (
+          <Stack direction="row" align="center" wrap>
+            <Button type="button" disabled={disabled} onClick={onClose}>
+              {t("goalClose")}
+            </Button>
+            <small>{t("goalCloseHint")}</small>
+          </Stack>
+        )}
+      </Stack>
     </Card>
   );
 }
