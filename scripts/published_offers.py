@@ -93,14 +93,15 @@ def passed(text):
     print('PASS', text, flush=True)
 
 
-def product(label, stock=50, price=25.0, number=None, headers=AH):
+def product(label, stock=50, price=25.0, number=None, headers=AH, german=None):
     sku = str(uuid.uuid4())
+    texts = {'en': label, **({'de': german} if german else {})}
     call('/api/merchant/products', {
         'id': sku, 'revision': 0,
         'catalog': {'active': True, 'parentId': None, 'productNumber': number or 'PUB-' + sku[:8], 'options': {}, 'categoryIds': []},
         'commerce': {'price': price, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                      'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-        'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, headers)
+        'extra': {}, 'translations': {locale: {'name': name, 'description': name} for locale, name in texts.items()}}, headers)
     return sku
 
 
@@ -430,7 +431,7 @@ def texts_refused(parts):
 
 def named_offer():
     """An offer has a name and a description per content language; a sale keeps the name its buyer read."""
-    parts = [published_sale.part(SLOT, product('Bench'), 'bench'), published_sale.part(ACCESS, product('Course access'))]
+    parts = [published_sale.part(SLOT, product('Bench', german='Werkbank'), 'bench'), published_sale.part(ACCESS, product('Course access'))]
     call(COMMERCE + 'capacity/pools', {'resourceKey': 'bench', 'totalCapacity': 1, 'unit': 'slot'}, AH)
     texts_refused(parts)
     sold = published_sale.publish(call, AH, NAMED, parts, texts=TEXTS)
@@ -448,12 +449,17 @@ def named_offer():
     german, late = Customer('de-DE'), Customer('de-DE')
     german.put(*studio(sold, german, (1_000, 2_000)))
     late.put(*studio(sold, late, (2_000, 3_000)))
-    labels = ['Werkstatttag – Bench', 'Werkstatttag – Course access']
+    labels = ['Werkstatttag – Werkbank', 'Werkstatttag – Course access']
     assert [line['label'] for line in german.cart['lineItems']] == labels, german.cart['lineItems']
     order = german.bought(SIMULATED)
     terms = agreement(order)
     renamed = call(COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 1, 'translations': {'de': {'name': 'Tag an der Werkbank'}}}, {**AH, 'x-commerce-locale': 'de-DE'})['offer']
     assert (renamed['version'], renamed['name'], renamed['translations']['en']) == (2, 'Tag an der Werkbank', TEXTS['en']), renamed
+    # The merchant reads what each line sells by the name of the product in their language, else in the main one.
+    assert [line['productName'] for line in renamed['lines']] == ['Werkbank', 'Course access'], renamed['lines']
+    for locale, names in (('en-GB', ['Bench', 'Course access']), ('de-DE', ['Werkbank', 'Course access']), ('fr-FR', ['Bench', 'Course access'])):
+        [listed] = [one for one in call(COMMERCE + 'offers', headers={**AH, 'x-commerce-locale': locale})['offers'] if one['id'] == offer]
+        assert [line['productName'] for line in listed['lines']] == names, (locale, listed['lines'])
     refused(400, 'The new version changes nothing', COMMERCE + 'offers/revise', {'offerId': offer, 'expectedVersion': 2, 'translations': {'de': {'name': 'Tag an der Werkbank'}}}, AH)
     assert shown(NAMED, 'de-DE', at=1)[0] == 'Tag an der Werkbank'
     status, value = late.ready().order()
