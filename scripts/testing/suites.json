@@ -91,6 +91,7 @@
     "services",
     "agentic_scenarios",
     "business_simulator",
+    "simulated_year",
     "providers",
     "webhook_delivery",
     "app_surfaces",
@@ -186,6 +187,7 @@
     "testing/glass_proposal_suite"
   ],
   "manual": [
-    "unknown_models"
+    "unknown_models",
+    "simulated_year_full"
   ]
 }

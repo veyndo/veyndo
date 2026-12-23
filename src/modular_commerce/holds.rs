@@ -250,6 +250,18 @@ pub(crate) async fn cancel_cart(a: &App, t: &str, cart: &str) -> Result<u64> {
     Ok(cancelled)
 }
 
+/// Cancel the open cart of a token together with everything it holds. A cart that was ordered or cancelled stays as it is.
+pub(crate) async fn give_up_cart(a: &App, t: &str, token: &str) -> Result<()> {
+    let mut tx = a.core.db.begin().await?;
+    if let Some(cart) = carts::lock_by_token(&mut tx, t, token).await?
+        && carts::cancel_open(&mut tx, t, &cart.id).await? > 0
+    {
+        capacity::release_cart(&mut tx, t, &cart.id, None).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 /// Free what was held longer than a cart may hold it, for one shop or for all the shared workers serve. Availability
 /// ignores such a hold already; this brings the kernel in line. A resource that fails waits for the next round and stops no
 /// other. Whether there may be more to free.

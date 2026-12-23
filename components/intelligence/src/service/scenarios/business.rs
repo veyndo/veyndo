@@ -3,6 +3,7 @@ use super::super::agent_runs::{enqueue, stop};
 use super::{admit, catalogue, identifier};
 use crate::ports::AgentHost;
 use crate::store::product_reads::scenario_runs;
+use crate::store::simulated_year;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -11,7 +12,6 @@ use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash};
 use veyndo_identity::allowed;
 use veyndo_identity::service::simulated_members as members;
 mod decide;
-mod desk;
 mod moves;
 mod plan;
 mod run;
@@ -71,6 +71,7 @@ pub async fn end<H: AgentHost>(host: &H, h: &RequestContext, group: &str) -> Res
         let state = stop(a, h, &row.id).await?;
         // A request that is under way finishes; the next one finds no credential.
         members::end(a, &t, &row.id).await?;
+        simulated_year::forget_work(&a.db, &t, &row.id).await?;
         runs.push(json!({"taskId":row.id,"state":state}));
     }
     Ok(json!({"id":group,"runs":runs,"synthetic":true}))
@@ -78,7 +79,12 @@ pub async fn end<H: AgentHost>(host: &H, h: &RequestContext, group: &str) -> Res
 
 /// Whether a stored run request plays a business rather than a customer.
 pub fn plays(request: &Value) -> bool {
-    view::<Stored>(request).scenario.kind.as_deref() == Some("business")
+    kind(request).as_deref() == Some("business")
+}
+
+/// The kind of scenario a stored run request plays; customer cohorts name none.
+pub fn kind(request: &Value) -> Option<String> {
+    view::<Stored>(request).scenario.kind
 }
 
 /// The kind of a stored scenario.

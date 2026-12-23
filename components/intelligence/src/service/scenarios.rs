@@ -1,4 +1,4 @@
-//! The simulator of a private sandbox: fictional shoppers, whole businesses with several roles, and scripted attacks. All of them reuse native task authority and checkpoints.
+//! The simulator of a private sandbox: fictional shoppers, whole businesses with several roles, a year of an offer in virtual time, and scripted attacks. All of them reuse native task authority and checkpoints.
 use super::agent_runs::{enqueue, operate};
 use crate::ports::AgentHost;
 use crate::store::product_reads::{ScenarioRun, private_sandbox, scenario_runs};
@@ -13,14 +13,17 @@ use veyndo_shop::domain::geography::catalogue;
 mod attack_store;
 mod business;
 mod catalogue;
+mod checkout;
+mod desk;
 mod evidence;
 mod journey;
 mod probes;
 mod readiness;
 mod shopper;
 mod source;
-/// The scenario operations.
-pub const CAPABILITIES: &[(&str, &str)] = &[
+mod year;
+/// The operations on shoppers, businesses and attacks; a simulated year has its own.
+const CAPABILITIES: &[(&str, &str)] = &[
     (
         "merchant.scenario.create",
         "Run a bounded fictional customer cohort in a private sandbox",
@@ -58,6 +61,10 @@ pub const CAPABILITIES: &[(&str, &str)] = &[
         "Run scripted cart and checkout attacks against a private sandbox",
     ),
 ];
+/// Every operation of the simulator.
+pub fn capabilities() -> impl Iterator<Item = (&'static str, &'static str)> {
+    CAPABILITIES.iter().chain(year::CAPABILITIES).copied()
+}
 /// Whether the caller holds every right a customer simulation needs.
 pub fn visible(h: &RequestContext) -> bool {
     h.principal.app.is_none()
@@ -75,7 +82,7 @@ pub fn visible(h: &RequestContext) -> bool {
 }
 /// The input schema of a scenario operation.
 pub fn schema(name: &str) -> Option<Value> {
-    if !CAPABILITIES.iter().any(|(n, _)| *n == name) {
+    if !capabilities().any(|(n, _)| n == name) {
         return None;
     }
     let profile = json!({"type":"object","required":["id","name","goal","budgetMinor","locale","country"],"additionalProperties":false,"properties":{
@@ -91,6 +98,7 @@ pub fn schema(name: &str) -> Option<Value> {
             "inference":{"type":"object","properties":{"provider":{"type":"string","enum":["platform","ollama","openai","anthropic"]},"model":{"type":["string","null"],"maxLength":128}},"required":["provider"],"additionalProperties":false}}})
         }
         "merchant.scenario.business" => business::schema(),
+        name if year::schema(name).is_some() => return year::schema(name),
         "merchant.scenario.status" | "merchant.scenario.stop" => {
             json!({"type":"object","required":["id"],"additionalProperties":false,"properties":{"id":{"type":"string","minLength":1,"maxLength":40}}})
         }
@@ -110,13 +118,15 @@ pub async fn execute<H: AgentHost>(
 ) -> Result<Value> {
     if business::plays(request) {
         Box::pin(business::execute(host, t, id, h, request)).await
+    } else if year::plays(request) {
+        Box::pin(year::execute(host, t, id, h, request)).await
     } else {
         Box::pin(journey::execute(host, t, id, h, request)).await
     }
 }
 /// Whether a run pays for each model call when it makes it, instead of once when it is queued. Fixed rules make none.
 pub fn pays_per_call(request: &Value) -> bool {
-    business::plays(request)
+    business::plays(request) || year::plays(request)
 }
 /// Admits a scenario caller in a private sandbox and returns the sandbox.
 pub async fn admit(a: &State, h: &RequestContext) -> Result<String> {
@@ -183,6 +193,9 @@ pub async fn invoke<H: AgentHost>(
     let input: ScenarioOperation = view(v);
     if name == "merchant.scenario.business" {
         return business::create(host, h, v).await;
+    }
+    if year::schema(name).is_some() {
+        return Box::pin(year::invoke(host, h, &t, name, v)).await;
     }
     if name == "merchant.scenario.stop" {
         return business::end(host, h, input.id.as_deref().unwrap_or("")).await;
@@ -273,8 +286,11 @@ pub async fn invoke<H: AgentHost>(
     if rows.is_empty() {
         return Err(Error(StatusCode::NOT_FOUND, "Scenario not found".into()));
     }
-    // A business changes the sandbox it plays in, so its result is not compared with the configuration.
-    let configured = !rows.iter().any(|row| business::plays(&row.run_request));
+    // A business changes the sandbox it plays in and a year guards its own variant, so neither is compared with the
+    // configuration of today.
+    let configured = !rows
+        .iter()
+        .any(|row| business::kind(&row.run_request).is_some());
     let mut runs = Vec::new();
     for row in rows {
         runs.push(Box::pin(operate(a, h, "merchant.run.status", &json!({"id":row.id}))).await?);
@@ -322,7 +338,7 @@ async fn list<H: AgentHost>(
         let r = &row.run_request;
         let s = view::<ScenarioRequest>(r).scenario;
         if seen.insert(s.group.as_str().unwrap_or("").to_owned()) {
-            items.push(json!({"id":s.group,"kind":if business::plays(r) {"business"} else {"customers"},"title":s.title,"members":s.members,"updatedAt":row.updated_text}));
+            items.push(json!({"id":s.group,"kind":business::kind(r).unwrap_or_else(|| "customers".into()),"title":s.title,"members":s.members,"updatedAt":row.updated_text}));
         }
     }
     let settings = catalogue::settings(a, h, t).await?;

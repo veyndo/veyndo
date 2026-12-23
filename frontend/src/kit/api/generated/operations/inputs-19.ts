@@ -2,6 +2,81 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
+  "b2b.company": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.company.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.unit.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.member.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.contexts": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
   "b2b.select": {
     cartRevision?: number;
     companyId?: string;
@@ -109,17 +184,4 @@ export interface Inputs19 {
     rootId: string;
     versionReq?: string;
   } & Record<string, JsonValue>;
-  "commerce.offers.list": JsonValue;
-  "commerce.offers.revise": {
-    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
-    currency?: string;
-    expectedVersion?: number;
-    offerId: string;
-    priceProducts?: Record<string, string>;
-    taxBps?: number;
-    unitMinor?: number;
-  };
-  "commerce.offers.withdraw": { expectedVersion?: number; offerId: string };
-  "commerce.authority.check": JsonValue;
-  "commerce.authority.take_over": JsonValue;
 }

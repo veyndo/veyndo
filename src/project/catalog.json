@@ -387,7 +387,7 @@
         }
       ]
     },
-    "contractHash": "252e7f3192a95743cdb1d34ae6b3515ccadaba35d9afd2a55945d7dae4f08d24",
+    "contractHash": "c40ee45f287b556ca3c1bb33266118288a40b9a626b42f939e5a139434444994",
     "events": [
       "b2b.approval_decided.v1.json",
       "b2b.approval_requested.v1.json",
@@ -402,7 +402,8 @@
     ],
     "id": "procurement.approval",
     "migrations": [
-      "components/b2b/migrations/0001-baseline.sql"
+      "components/b2b/migrations/0001-baseline.sql",
+      "components/b2b/migrations/0039-economic-defaults.sql"
     ],
     "operations": {
       "b2b.approval.decide": {
@@ -697,7 +698,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "71eeb3387a65f9ef8aadd2a17d05c93f705e470e30cf0c968b4e9d69c40fdd34",
+    "sourceHash": "b7108803c91011aee22bc7fb68b6b476987aaf8e62bc08e5071140265ad45ea7",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1332,7 +1333,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "74e76b994dcc421df39ce59d711c5cd6134895d7d88a326d92c4a50edf8db882",
+    "sourceHash": "1f089e39e27b0f08e8424b2c91f47c216b5082f1bcaf63ddc08c4ba4f10badfd",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1382,7 +1383,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "5136bf5710a1f619770626fb2eb0807e36b3de3b85729ea710429f0eebb3b6b5",
+    "contractHash": "a87a0a3a13e61bed12e3685adaa8b60e855bb56074efb90fe92b13e4da3b44b7",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1401,12 +1402,13 @@
       "components/core/migrations/0029-kernel-deadlines.sql",
       "components/core/migrations/0030-offer-versions.sql",
       "components/core/migrations/0031-kernel-aftermath.sql",
-      "components/core/migrations/0033-agreements-by-model.sql"
+      "components/core/migrations/0033-agreements-by-model.sql",
+      "components/core/migrations/0039-economic-time.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "bee3b4a879cb13978ab04cc0e26dba8ec816c0f8d977deecf65e4ac85932ced4",
+    "sourceHash": "88ff0fa29e1ffc7f6199c3120ba6b9a12d37a49b2e6dea97870eae741ef7a2fa",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1446,6 +1448,7 @@
       "projections",
       "read_context_versions",
       "resource_leases",
+      "sandbox_clocks",
       "shop_environments",
       "tenant_ai_usage",
       "tenant_rate_limits",
@@ -1677,7 +1680,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "a938fac49496cc8f9788274130d5d43a5609c620b1ce59c492ce0f242ecbf3a6",
+    "sourceHash": "2a21c62c92d88a3559e001d83a25ea626cad2ed989262b6294c7daf269c2f738",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2012,7 +2015,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "a4b45cce2f3e437a8f4f087b61f8db1a18fcc37ee9daaa349e3b179d944976d1",
+    "sourceHash": "da457ac9268eac358518586c1ee6e8cdd3a9ded2899dac818c6e7163ec9e5ffc",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2267,7 +2270,7 @@
         }
       ]
     },
-    "contractHash": "d1e03eac007ab0389bcc0be76e66cd604b19aa171d0b8d9ec8895f5c2c55979a",
+    "contractHash": "d0b21fd7b84c957a0d7829d98e4dfbf0217c96aa986ea20bdaa22a1b46622398",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2295,7 +2298,8 @@
       "components/intelligence/migrations/0026-paused-agent-runs.sql",
       "components/intelligence/migrations/0028-failed-builds.sql",
       "components/intelligence/migrations/0032-goals.sql",
-      "components/intelligence/migrations/0033-index-error-deltas.sql"
+      "components/intelligence/migrations/0033-index-error-deltas.sql",
+      "components/intelligence/migrations/0039-simulated-bookings.sql"
     ],
     "operations": {
       "knowledge.autonomy.apply": {
@@ -2813,6 +2817,23 @@
         "requiresApproval": false,
         "schemaHash": "b669f76a545fbccd089141527d5f9bc91714e7b21635e6fae99d832356359eb6"
       },
+      "merchant.scenario.clock.set": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "requiresApproval": true,
+        "schemaHash": "72f601f03f820018010ec2ca69caf60c3a622aa8f3be2620608456b53315c045"
+      },
       "merchant.scenario.create": {
         "hasOutput": true,
         "permissions": [
@@ -2927,6 +2948,72 @@
         ],
         "requiresApproval": true,
         "schemaHash": "7c1b04c830f2a0d82d0e3b4feca1deee8e86215018e54ae91756c9229d94fca9"
+      },
+      "merchant.scenario.year": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "963b2f75ac0d70e6cf3073f684096b6c3e0e38ee24e4740616c37307e544b058"
+      },
+      "merchant.scenario.year.compare": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year.plan"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "791c0a9817ce54bdce9ad143bd876bbd58daedf770a6ca4f0dda9db4cbfebfbd"
+      },
+      "merchant.scenario.year.evidence": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.year"
+        ],
+        "requiresApproval": false,
+        "schemaHash": "be075258abc1818153ecdec2e481ca4cebf4431d7e1f829d251eeae6e6d91a41"
+      },
+      "merchant.scenario.year.plan": {
+        "hasOutput": true,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "requiresApproval": false,
+        "schemaHash": "411d9ddf1f25352ddc5b102a9b0b2d959224b5ec907a0b2c9e30e20d7aa51368"
       }
     },
     "ports": [
@@ -2957,10 +3044,15 @@
       "POST /api/agent/runs/{id}/pause",
       "POST /api/agent/runs/{id}/resume",
       "POST /api/agent/scenario-businesses",
+      "POST /api/agent/scenario-clock",
       "GET /api/agent/scenario-probes",
       "POST /api/agent/scenario-probes",
       "GET /api/agent/scenario-readiness",
       "POST /api/agent/scenario-stock",
+      "GET /api/agent/scenario-years",
+      "POST /api/agent/scenario-years",
+      "GET /api/agent/scenario-years/{id}/comparison",
+      "GET /api/agent/scenario-years/{id}/evidence",
       "GET /api/agent/scenarios",
       "POST /api/agent/scenarios",
       "GET /api/agent/scenarios/{id}",
@@ -3004,7 +3096,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "ab8d966c0c07a65ba9e84fb3264f6c6d1764a905ff67e31e73636b08e9f20175",
+    "sourceHash": "23bf5a143da9af9b663cd549dad0e0baafba2c3059f7f65ed3cc0134ba1da2cb",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3046,6 +3138,7 @@
       "semantic_products",
       "session_signal_events",
       "session_signals",
+      "simulated_bookings",
       "tasks",
       "vector_index_queue"
     ],
@@ -3093,7 +3186,7 @@
         }
       ]
     },
-    "contractHash": "8ff81837f345905ba0a00b4985d1e528de590624851efeba3bbf9c2669ee3894",
+    "contractHash": "3556916c0ae085a42de3f3ce36737a8f1ad17a9dc0c396ef5acefc7f477715ec",
     "events": [
       "product.updated.v1.json"
     ],
@@ -3102,7 +3195,8 @@
       "components/inventory/migrations/0001-baseline.sql",
       "components/inventory/migrations/0017-capacity-allocations.sql",
       "components/inventory/migrations/0026-record-pages.sql",
-      "components/inventory/migrations/0030-capacity-holds.sql"
+      "components/inventory/migrations/0030-capacity-holds.sql",
+      "components/inventory/migrations/0039-economic-defaults.sql"
     ],
     "operations": {
       "commerce.capacity.pool.save": {
@@ -3145,7 +3239,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "ec1ce203659cdff6aabd7dbedd7c2ec2878088d6d5b8e43b82298120d4627aaa",
+    "sourceHash": "d3a9d5532d0f14fcef2b8fb0fca2c1417e44958b424f207e29215e4577908a17",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3324,7 +3418,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "61e0bbe4e2ac32bc261294cfa7aee0534e6554ad7085fef60f741851b34a7862",
+    "sourceHash": "105b3c403f7da30d149b253cc5f6cf8ed71d79e87bdeabe1b534ece421c8cb60",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3402,7 +3496,7 @@
         }
       ]
     },
-    "contractHash": "16f87db596dc1a50bddfd853a8df67b56944791d9f03c0ffc7ccde273c0d4ab0",
+    "contractHash": "bf2353212fd6c30b832db99d308064b4d007d67abc2691e8eed67d3403003383",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3433,7 +3527,8 @@
       "components/orders/migrations/0024-orders-state-index.sql",
       "components/orders/migrations/0026-record-pages.sql",
       "components/orders/migrations/0028-published-model-versions.sql",
-      "components/orders/migrations/0030-write-authority.sql"
+      "components/orders/migrations/0030-write-authority.sql",
+      "components/orders/migrations/0039-economic-defaults.sql"
     ],
     "operations": {
       "commerce.agreements.bind": {
@@ -3771,7 +3866,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "bdf387622bc99a4ae68006316ed4af5622327ee054d99d9390c50daf86929c43",
+    "sourceHash": "6f8d614907c29fa78b62d2798e12deb17bd4a8a26e9e673c1bd0d3a87a0e1f4a",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3866,7 +3961,7 @@
         }
       ]
     },
-    "contractHash": "bbf3812fd3bbdc2b802ef69566f8bbeb1df4d51ad7f7a0e30b7464fc691f791f",
+    "contractHash": "c8e284361e5b76e2ef467b1120bdf982aa7b587ea5a8ae8be423379959282c60",
     "events": [
       "payment.captured.v1.json",
       "payment.clarification_required.v1.json",
@@ -3901,7 +3996,8 @@
       "components/payments/migrations/0011-risk.sql",
       "components/payments/migrations/0019-settlement-splits.sql",
       "components/payments/migrations/0026-split-pages.sql",
-      "components/payments/migrations/0031-unclear-effects.sql"
+      "components/payments/migrations/0031-unclear-effects.sql",
+      "components/payments/migrations/0039-economic-defaults.sql"
     ],
     "operations": {
       "checkout.payment.instructions": {
@@ -4062,7 +4158,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "6811f7c16e55db3b0cab7e6c5ce36db46a21cf254a14b0fdaab5fa9d85ccfb9a",
+    "sourceHash": "666de9a0b1dd749bae09495772ac82f38d97f204dd455eebce38a781352efe84",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4420,14 +4516,15 @@
         }
       ]
     },
-    "contractHash": "08268e6099dfc789efbdfbfc954e7d6883c77faf738a01eb026e6467376b4592",
+    "contractHash": "68559f504dbda2b975d6870f26e177c729581c7720f9ab58ee4bdb109547a4ff",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
       "components/pricing/migrations/0001-baseline.sql",
       "components/pricing/migrations/0016-usage-metering.sql",
       "components/pricing/migrations/0022-immutable-ratings.sql",
-      "components/pricing/migrations/0027-usage-period-pages.sql"
+      "components/pricing/migrations/0027-usage-period-pages.sql",
+      "components/pricing/migrations/0039-economic-defaults.sql"
     ],
     "operations": {
       "commerce.metering.rate": {
@@ -4647,7 +4744,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "b1a801d182ea6a558ff7f30e26f73271c7e861a7a9369afcd386d58ca2d696a4",
+    "sourceHash": "71a1aad40b4d8c3ae9cce2acad8159df74ffa2a351657985d12a63a8cb8dbea3",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -4712,7 +4809,7 @@
     "routes": [
       "GET /store-api/countries"
     ],
-    "sourceHash": "bac6153bf11eb15c183e9ade1717f8528dafe0828fa178e52252a6cccd2f2105",
+    "sourceHash": "39cbff0144d3e9f8853566c26fcb68ef7e976068cdf5216d29523319450ee76b",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -5219,7 +5316,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "3eb95dd2f2971effcb9de9e03c65dad9174a0a4eb4651de7374851a396c576bd",
+    "sourceHash": "1a0930711ebb0164e91bcda591012a107f4b815af316675ebe93ae6588758968",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

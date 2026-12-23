@@ -2,6 +2,32 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs16 {
+  "pos.catalog": {
+    after?: string;
+    barcode?: string;
+    cartToken?: string;
+    channelId: string;
+    query?: string;
+  };
+  "pos.context": { channelId: string };
+  "pos.detail": {
+    after?: string;
+    cartToken?: string;
+    channelId: string;
+    productId: string;
+  };
+  "pos.currency": {
+    cartToken: string;
+    channelId: string;
+    currency: string;
+    revision: number;
+  };
+  "pos.coupons": {
+    cartToken: string;
+    channelId: string;
+    codes: Array<string>;
+    revision: number;
+  };
   "pos.create": { channelId: string };
   "pos.cart": { cartToken: string; channelId: string };
   "pos.replace": {
@@ -32,65 +58,4 @@ export interface Inputs16 {
     totalMinor: string;
   };
   "pos.held": { channelId: string };
-  "pos.sales": { channelId: string };
-  "b2b.company.create": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.settings.save": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.configuration": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.requisition.import": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
 }

@@ -7662,6 +7662,379 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.scenario.year"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "assumptions": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "high": {
+                                      "type": "integer"
+                                    },
+                                    "low": {
+                                      "type": "integer"
+                                    },
+                                    "name": {
+                                      "enum": [
+                                        "customers",
+                                        "bookingsPerCustomer",
+                                        "leadDays",
+                                        "bookedDays",
+                                        "usagePerDay",
+                                        "leavers",
+                                        "latePayers",
+                                        "paymentDelay",
+                                        "lateReturns",
+                                        "returnDelay"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "source": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "kind": {
+                                          "enum": [
+                                            "example",
+                                            "stated",
+                                            "measured"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "maxLength": 300,
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "unit": {
+                                      "enum": [
+                                        "people",
+                                        "bookings",
+                                        "days",
+                                        "unitsPerDay",
+                                        "percent"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "value",
+                                    "unit",
+                                    "low",
+                                    "high",
+                                    "source"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 10,
+                                "minItems": 10,
+                                "type": "array"
+                              },
+                              "days": {
+                                "maximum": 366,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "offer": {
+                                "maxLength": 200,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "requestId": {
+                                "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "seed": {
+                                "maximum": 4294967295,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "startDate": {
+                                "maxLength": 10,
+                                "minLength": 10,
+                                "type": "string"
+                              },
+                              "title": {
+                                "maxLength": 100,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "requestId",
+                              "title",
+                              "offer",
+                              "startDate",
+                              "days",
+                              "seed",
+                              "assumptions"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.scenario.year.plan"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.scenario.year.evidence"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "after": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "figure": {
+                                "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "id": {
+                                "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.scenario.year.compare"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "otherId": {
+                                "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "otherShop": {
+                                "maxLength": 64,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "otherShop",
+                              "otherId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.scenario.clock.set"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "at": {
+                                "description": "Seconds since 1970",
+                                "maximum": 4102444799,
+                                "minimum": 1577836800,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "at"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.apps.search"
                           },
                           "arguments": {
@@ -25005,6 +25378,226 @@
             "type": "object"
           },
           "merchant.scenario.probe": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.year": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.year.plan": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.year.evidence": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.year.compare": {
+            "properties": {
+              "elements": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "hasMore": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.clock.set": {
             "properties": {
               "elements": {
                 "items": {

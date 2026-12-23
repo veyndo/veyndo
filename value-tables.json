@@ -571,6 +571,7 @@
       "semantic_products",
       "session_signal_events",
       "session_signals",
+      "simulated_bookings",
       "tasks",
       "vector_index_queue"
     ],

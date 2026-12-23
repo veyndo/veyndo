@@ -2,6 +2,51 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs14 {
+  "merchant.site.apply": { approve: boolean; taskId: string };
+  "merchant.site.edit": {
+    breakpoint?: "base" | "tablet" | "mobile";
+    id: string;
+    instruction: string;
+    language?: string;
+    mode?: "edit" | "create";
+    revision: number;
+    selection?: Array<string>;
+    variants?: number;
+  };
+  "merchant.site.commands": {
+    commands: Array<JsonValue>;
+    decision?: { accepted?: Array<string>; rejected?: Array<string> } & Record<
+      string,
+      JsonValue
+    >;
+    id: string;
+    revision: number;
+    taskId?: string;
+  };
+  "merchant.reports.read": {
+    channel?: string | null;
+    channelType?: "all" | "storefront" | "headless" | "marketplace" | "pos";
+    compare?: boolean;
+    currency?: string | null;
+    from?: string | null;
+    interval?: "auto" | "day" | "week" | "month" | "year";
+    period?:
+      | "today"
+      | "yesterday"
+      | "week"
+      | "last7"
+      | "last30"
+      | "last90"
+      | "month"
+      | "lastMonth"
+      | "year"
+      | "lastYear"
+      | "all"
+      | "custom";
+    timezone?: string;
+    to?: string | null;
+  };
+  "studio.workspace.work.read": JsonValue;
   "studio.workspace.read": JsonValue;
   "studio.workspace.save": { data: JsonValue; revision: number };
   "merchant.import.inspect": {
@@ -74,58 +119,4 @@ export interface Inputs14 {
     shippingAddress?: JsonValue | null;
   };
   "merchant.order.context": { channelId: string; locale?: string };
-  "merchant.order.review": {
-    channelId: string;
-    checkout: JsonValue;
-    codes?: Array<string>;
-    currency: string;
-    customerId: string;
-    items: Array<{ id: string; quantity: number }>;
-    locale: string;
-  };
-  "merchant.order.complete": {
-    approve: boolean;
-    cartToken: string;
-    channelId: string;
-    customerAcknowledgement: boolean;
-    digitalImmediate: boolean;
-    locale: string;
-    policyVersion: string;
-    requestKey: string;
-    revision: number;
-    terms: boolean;
-    totalMinor: string;
-  };
-  "merchant.catalog.context": JsonValue;
-  "merchant.catalog.prepare": {
-    count: number;
-    inference?: {
-      model?: string | null;
-      provider?: "platform" | "ollama" | "openai" | "anthropic";
-    } | null;
-    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
-    shopDomain?: string;
-    source: string;
-  };
-  "merchant.catalog.save": {
-    approve: boolean;
-    currency: string;
-    demo: boolean;
-    draft: {
-      description: string;
-      imageUrl?: string;
-      name: string;
-      price: number;
-      productNumber?: string;
-      source?: {
-        externalId: string;
-        provider: "shopify_csv" | "shop_mcp";
-        url?: string;
-      };
-    };
-    id: string;
-    mainLocale: string;
-    settingsRevision: number;
-    taxRate: number;
-  };
 }

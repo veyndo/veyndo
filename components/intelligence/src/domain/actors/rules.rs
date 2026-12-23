@@ -24,7 +24,7 @@ impl Draw {
     }
 
     /// A number below `count`; zero when there is nothing to choose from.
-    fn below(&mut self, count: u64) -> u64 {
+    pub fn below(&mut self, count: u64) -> u64 {
         if count == 0 { 0 } else { self.next() % count }
     }
 

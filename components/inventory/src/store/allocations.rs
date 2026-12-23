@@ -373,6 +373,23 @@ pub async fn held_by_order(
     .await?)
 }
 
+/// When the last booking of a resource that lies ahead or is under way ends; nothing when it is free from now on.
+pub async fn last_end(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resource_key: &str,
+) -> Result<Option<i64>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT max(ends_at) FROM capacity_allocations
+         WHERE tenant=$1 AND resource_key=$2 AND state<>'released' AND ends_at>extract(epoch FROM economic_now())::bigint
+           AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at>economic_now())",
+        tenant,
+        resource_key
+    )
+    .fetch_one(tx)
+    .await?)
+}
+
 /// List current allocations for a capacity resource in chronological order.
 pub async fn list_for_resource(
     tx: &mut PgConnection,

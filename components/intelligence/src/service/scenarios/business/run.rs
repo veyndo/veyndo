@@ -4,9 +4,10 @@ use super::super::super::agent_runs::CURRENT;
 use super::super::super::models::choice;
 use super::super::super::run_journal as checkpoint;
 use super::super::admit;
+use super::super::checkout::Purchase;
+use super::super::desk::{Answer, Call, Desk, Problem, Shop};
 use super::decide::{self, Decided, Decision};
-use super::desk::{Answer, Call, Desk, Problem, Shop};
-use super::moves::{Change, Done, Purchase, Sessions, Turn};
+use super::moves::{Change, Done, Sessions, Turn};
 use super::plan::Plan;
 use crate::domain::actors::roles::{Operation, Role};
 use crate::domain::actors::rules::{Choice, Draw};
@@ -20,8 +21,6 @@ use std::time::Instant;
 use veyndo_core::document::{lenient, lenient_list, view};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, economic_time, hash};
 use veyndo_identity::service::simulated_members as members;
-use veyndo_shop::domain::geography::catalogue;
-use veyndo_shop::service::read_cache::settings as shop_settings;
 
 /// The checkpoint the run projection reads its steps from.
 const STATE: &str = "scenario-state";
@@ -469,32 +468,7 @@ async fn fence<H: AgentHost>(host: &H, t: &str, id: &str, index: usize) -> Resul
 
 /// The first state of a run: an empty business and the buyer's way to pay.
 async fn begin<H: AgentHost>(host: &H, t: &str, plan: &Plan) -> Result<RunState> {
-    let (settings, _) = shop_settings(host.models().core, t, &plan.channel).await?;
-    let purchase = settings
-        .countries
-        .iter()
-        .find_map(|country| {
-            let payment = settings.payments.iter().find(|p| {
-                p.active && p.mode == "simulated" && !p.business_only && p.available_in(country)
-            })?;
-            let shipping = settings
-                .shipping
-                .iter()
-                .find(|s| s.active && s.countries.contains(country))?;
-            let region = catalogue(&settings.country_definitions)
-                .into_iter()
-                .find(|c| c.code == *country)
-                .and_then(|c| c.states.first().map(|s| s.code.clone()));
-            Some(Purchase {
-                payment: payment.id.clone(),
-                shipping: shipping.id.clone(),
-                country: country.clone(),
-                region: region.unwrap_or_default(),
-            })
-        })
-        .ok_or(conflict(
-            "Enable a simulated payment and a shipping method for one country before simulating a business",
-        ))?;
+    let purchase = Purchase::first(host.models().core, t, &plan.channel).await?;
     let now = economic_time::seconds(&host.models().core.db, t).await?;
     let today = now.div_euclid(86_400) * 86_400;
     Ok(RunState {

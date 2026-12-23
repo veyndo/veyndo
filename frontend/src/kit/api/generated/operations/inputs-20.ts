@@ -2,6 +2,19 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs20 {
+  "commerce.offers.list": JsonValue;
+  "commerce.offers.revise": {
+    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
+    currency?: string;
+    expectedVersion?: number;
+    offerId: string;
+    priceProducts?: Record<string, string>;
+    taxBps?: number;
+    unitMinor?: number;
+  };
+  "commerce.offers.withdraw": { expectedVersion?: number; offerId: string };
+  "commerce.authority.check": JsonValue;
+  "commerce.authority.take_over": JsonValue;
   "commerce.authority.switch": { strict: boolean };
   "commerce.agreements.bind": {
     agreementId?: string;
@@ -37,37 +50,4 @@ export interface Inputs20 {
     paid?: boolean;
     subjectId: string;
   } & Record<string, JsonValue>;
-  "commerce.entitlements.transition": {
-    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
-    id: string;
-    newValidUntil?: number;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    endsAt?: number;
-    orderId: string;
-    resourceKey: string;
-    startsAt?: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.transition": {
-    action: "handover" | "return_clean" | "claim_damage" | "close";
-    damageMinor?: number;
-    id: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.metering.record": {
-    externalEventId: string;
-    meterUnit: string;
-    periodKey: string;
-    quantity: number;
-    source: string;
-    subscriptionId: string;
-  } & Record<string, JsonValue>;
-  "commerce.metering.rate": {
-    approvalDigest?: string | null;
-    periodKey: string;
-    subscriptionId: string;
-  };
 }

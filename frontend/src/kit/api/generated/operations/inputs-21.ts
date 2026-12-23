@@ -2,6 +2,39 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
+  "commerce.entitlements.transition": {
+    action: "activate" | "redeem" | "renew" | "suspend" | "revoke";
+    id: string;
+    newValidUntil?: number;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.create": {
+    allocationId?: string;
+    depositMinor: number;
+    endsAt?: number;
+    orderId: string;
+    resourceKey: string;
+    startsAt?: number;
+  } & Record<string, JsonValue>;
+  "commerce.rentals.transition": {
+    action: "handover" | "return_clean" | "claim_damage" | "close";
+    damageMinor?: number;
+    id: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.metering.record": {
+    externalEventId: string;
+    meterUnit: string;
+    periodKey: string;
+    quantity: number;
+    source: string;
+    subscriptionId: string;
+  } & Record<string, JsonValue>;
+  "commerce.metering.rate": {
+    approvalDigest?: string | null;
+    periodKey: string;
+    subscriptionId: string;
+  };
   "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
     string,
     JsonValue
@@ -42,18 +75,4 @@ export interface Inputs21 {
     profileId: string;
   } & Record<string, JsonValue>;
   "commerce.tools.discover": { q?: string };
-  "commerce.eis.inspect_project_lock": JsonValue;
-  "commerce.eis.discover_offers": { modelId?: string | null };
-  "commerce.eis.inspect_action_space": { agreementId?: string | null };
-  "commerce.eis.read_ledger_statement": {
-    accountId?: string | null;
-    agreementId?: string | null;
-  };
-  "commerce.eis.reserve_allocation": {
-    poolId: string;
-    quantity: number;
-    slotEndSecs?: number | null;
-    slotStartSecs?: number | null;
-    ttlSeconds: number;
-  };
 }

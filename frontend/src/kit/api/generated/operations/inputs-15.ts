@@ -2,6 +2,60 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs15 {
+  "merchant.order.review": {
+    channelId: string;
+    checkout: JsonValue;
+    codes?: Array<string>;
+    currency: string;
+    customerId: string;
+    items: Array<{ id: string; quantity: number }>;
+    locale: string;
+  };
+  "merchant.order.complete": {
+    approve: boolean;
+    cartToken: string;
+    channelId: string;
+    customerAcknowledgement: boolean;
+    digitalImmediate: boolean;
+    locale: string;
+    policyVersion: string;
+    requestKey: string;
+    revision: number;
+    terms: boolean;
+    totalMinor: string;
+  };
+  "merchant.catalog.context": JsonValue;
+  "merchant.catalog.prepare": {
+    count: number;
+    inference?: {
+      model?: string | null;
+      provider?: "platform" | "ollama" | "openai" | "anthropic";
+    } | null;
+    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
+    shopDomain?: string;
+    source: string;
+  };
+  "merchant.catalog.save": {
+    approve: boolean;
+    currency: string;
+    demo: boolean;
+    draft: {
+      description: string;
+      imageUrl?: string;
+      name: string;
+      price: number;
+      productNumber?: string;
+      source?: {
+        externalId: string;
+        provider: "shopify_csv" | "shop_mcp";
+        url?: string;
+      };
+    };
+    id: string;
+    mainLocale: string;
+    settingsRevision: number;
+    taxRate: number;
+  };
   "pos.customers": { barcode?: string; channelId: string; query?: string };
   "pos.customer": {
     cartToken: string;
@@ -19,30 +73,4 @@ export interface Inputs15 {
   "pos.channels": JsonValue;
   "pos.payment": { cartToken: string; channelId: string };
   "pos.reconcile": { cartToken: string; channelId: string; requestKey: string };
-  "pos.catalog": {
-    after?: string;
-    barcode?: string;
-    cartToken?: string;
-    channelId: string;
-    query?: string;
-  };
-  "pos.context": { channelId: string };
-  "pos.detail": {
-    after?: string;
-    cartToken?: string;
-    channelId: string;
-    productId: string;
-  };
-  "pos.currency": {
-    cartToken: string;
-    channelId: string;
-    currency: string;
-    revision: number;
-  };
-  "pos.coupons": {
-    cartToken: string;
-    channelId: string;
-    codes: Array<string>;
-    revision: number;
-  };
 }

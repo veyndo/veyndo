@@ -1648,6 +1648,83 @@ await journey("business-simulation", "de-DE", async (page) => {
   );
 });
 
+// 14c. Simulated year: a merchant states assumptions, runs an offer through two weeks of the
+//      sandbox's own time, opens a figure and compares the result with a sandbox of one machine.
+await journey("simulated-year", "de-DE", async (page) => {
+  const shop = shops.years;
+  await signIn(page, shop, "environments");
+  await page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Staging & Veröffentlichungen" })
+    .selectOption({ label: "Sechs Maschinen" });
+  const sandbox = await sandboxId(page, shop, "Sechs Maschinen");
+  await studioNavigation(page, "Shopwissen").click();
+  await page.getByRole("button", { name: "Kundensimulator" }).click();
+  await page.getByRole("tab", { name: "Ein Jahr" }).click();
+  await page.getByLabel("Titel").fill("Zwei Wochen");
+  await page.getByLabel("Erster Tag").fill("2031-01-06");
+  await page.getByLabel("Tage", { exact: true }).fill("14");
+  await page.getByLabel("Startwert").fill("7");
+  for (const [name, value] of [
+    ["Kunden", 6],
+    ["Buchungen je Kunde", 2],
+    ["Dauer einer Buchung im Mittel", 7],
+    ["Vorlauf der Buchung im Mittel", 4],
+  ])
+    for (const column of ["Niedrig", "Wert"])
+      await page
+        .getByLabel(`${name}: ${column}`, { exact: true })
+        .fill(String(value));
+  await capture(page, "simulated-year-assumptions");
+  await page.getByRole("button", { name: "Jahr starten" }).click();
+  await page
+    .getByText("Berechnet aus den Aufzeichnungen des Shops")
+    .waitFor({ timeout: 300000 });
+  await page.getByText("Startwert 7, Variante").waitFor();
+  const [run] = (await api(page, shop, "/api/agent/scenarios", {}, sandbox))
+    .scenarios;
+  assert.equal(run.kind, "year");
+  const behind = await api(
+    page,
+    shop,
+    `/api/agent/scenario-years/${run.id}/evidence?figure=ordered`,
+    {},
+    sandbox,
+  );
+  const ordered = page.getByRole("row", { name: /^Bestellungen / });
+  assert.equal(
+    await ordered.getByRole("cell").first().innerText(),
+    String(behind.total),
+  );
+  // The figure opens exactly the bookings it was counted from.
+  await ordered.getByRole("button").click();
+  const records = page
+    .getByRole("heading", { name: "Aufzeichnungen hinter „Bestellungen“" })
+    .locator("xpath=ancestor::section[1]")
+    .locator("ol > li");
+  await records.first().waitFor();
+  assert.equal(await records.count(), behind.total);
+  await capture(page, "simulated-year-records");
+  // The same customers came to the sandbox with one machine; there the shop had to refuse more of them.
+  await page
+    .getByLabel("Frühere Jahre")
+    .last()
+    .selectOption({ label: "Eine Maschine · Ein Monat" });
+  await page.getByText(/In beide kamen dieselben Kunden\./).waitFor();
+  const refused = page
+    .getByRole("row", { name: /^Abgelehnt, weil nichts frei war/ })
+    .last();
+  assert.match(await refused.getByRole("cell").last().innerText(), /^\+\d+$/);
+  await refused.scrollIntoViewIfNeeded();
+  await capture(page, "simulated-year-comparison");
+  const orders = await api(page, shop, "/api/merchant/orders");
+  assert.equal(
+    orders.total ?? orders.elements.length,
+    0,
+    "The live shop has no order",
+  );
+});
+
 // 15. Onboarding: the AI proposes a fictional sample catalogue (local model fixture),
 //     the merchant reviews it and creates it in a private sandbox, never live.
 await journey("ai-sample-catalogue", "de-DE", async (page) => {

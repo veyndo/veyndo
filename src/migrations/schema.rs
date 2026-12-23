@@ -397,6 +397,10 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/orders/migrations/0039-economic-defaults.sql"),
     ),
     (
+        "intelligence/0039-simulated-bookings",
+        include_str!("../../components/intelligence/migrations/0039-simulated-bookings.sql"),
+    ),
+    (
         "payments/0039-economic-defaults",
         include_str!("../../components/payments/migrations/0039-economic-defaults.sql"),
     ),

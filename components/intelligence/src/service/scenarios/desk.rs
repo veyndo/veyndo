@@ -13,6 +13,9 @@ use veyndo_identity::service::simulated_members::{self as members, Assignment};
 /// The name of the credential that only reads orders, so that the run sees what a step changed.
 const READER: &str = "reader";
 
+/// How often a request is sent while the shop is too busy to take it.
+const ATTEMPTS: usize = 2;
+
 /// The shop a run plays in.
 pub struct Shop {
     /// The private sandbox.
@@ -78,6 +81,7 @@ pub struct Desk<'a> {
     run: &'a str,
     keys: BTreeMap<&'static str, String>,
     calls: Vec<Call>,
+    attempts: usize,
 }
 
 impl<'a> Desk<'a> {
@@ -98,6 +102,7 @@ impl<'a> Desk<'a> {
             run,
             keys: BTreeMap::new(),
             calls: Vec::new(),
+            attempts: ATTEMPTS,
         };
         let staff = roles.iter().map(|role| (role.name(), role.rights()));
         let reader: (&'static str, Option<&'static [&'static str]>) =
@@ -118,6 +123,13 @@ impl<'a> Desk<'a> {
             };
         }
         Ok(desk)
+    }
+
+    /// Sends a request that often, a second apart, while the shop is too busy. A run that has all night gives way to the
+    /// visitors of the shop instead of giving up.
+    pub fn patient(mut self, attempts: usize) -> Self {
+        self.attempts = attempts;
+        self
     }
 
     /// Ends the credentials of this desk. Another worker that took the run over has its own, which stay.
@@ -236,7 +248,7 @@ impl<'a> Desk<'a> {
         });
     }
 
-    /// Sends one request; a shop that is briefly busy is asked once more.
+    /// Sends one request; a shop that is busy is asked again.
     async fn send(
         &self,
         who: &str,
@@ -256,7 +268,7 @@ impl<'a> Desk<'a> {
         for (name, value) in extra {
             headers.push((name, (*value).to_owned()));
         }
-        for attempt in 0..2 {
+        for attempt in 1..=self.attempts {
             let request = DoorRequest {
                 method,
                 path: path.into(),
@@ -267,7 +279,7 @@ impl<'a> Desk<'a> {
                 status: error.0.as_u16(),
                 detail: error.1.chars().take(300).collect(),
             })?;
-            if attempt == 0 && matches!(answer.status, 429 | 503) {
+            if attempt < self.attempts && matches!(answer.status, 429 | 503) {
                 tokio::time::sleep(Duration::from_secs(1)).await;
                 continue;
             }
