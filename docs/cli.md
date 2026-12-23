@@ -300,7 +300,8 @@ line per entry with `app logs --follow`).
 
 `--server`, `VEYNDO_SERVER` or the value stored at login, in this order. Without any of
 them a command stops and says how to name one. Plain HTTP is accepted only for loopback addresses
-(`http://127.0.0.1:8080`, `http://shop.localhost:3000`).
+(`http://127.0.0.1:8080`, `http://[::1]:8080`, `http://shop.localhost:3000`). An address with a user name,
+a query or a fragment is refused.
 
 ## Development and tests
 

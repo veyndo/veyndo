@@ -244,6 +244,12 @@ pub fn normalize_server(server: &str) -> Outcome<String> {
         Failure::usage(format!("Server must be an http(s) origin, got {server:?}"))
     })?;
     let authority = rest.split('/').next().unwrap_or_default();
+    // Each of these signs can show one host and reach another. The address is not repeated: it may hold a password.
+    if authority.contains(['@', '\\']) || rest.contains(['?', '#']) {
+        return Err(Failure::usage(
+            "Server must be an http(s) origin without a user name, query or fragment",
+        ));
+    }
     // The address of an IPv6 host stands in brackets and has colons of its own.
     let host = match authority.split_once(']') {
         Some((address, port)) if address.starts_with('[') => {
@@ -293,6 +299,24 @@ mod tests {
         assert!(normalize_server("http://api.example.test").is_err());
         assert!(normalize_server("api.example.test").is_err());
         assert!(normalize_server("ftp://x").is_err());
+    }
+
+    #[test]
+    fn a_server_address_reaches_the_host_it_shows() {
+        for address in [
+            "http://localhost:8080@api.example.test",
+            "http://127.0.0.1:1@api.example.test/v1",
+            "http://[::1]:8080@api.example.test",
+            "http://api.example.test?.localhost",
+            "http://api.example.test#.localhost",
+            "http://api.example.test\\.localhost",
+            "https://user:hidden-word@api.example.test",
+            "https://api.example.test/v1?key=hidden-word",
+        ] {
+            let refused = normalize_server(address).unwrap_err();
+            assert_eq!(refused.exit as u8, Exit::Usage as u8, "{address}");
+            assert!(!refused.to_string().contains("hidden-word"));
+        }
     }
 
     #[test]
