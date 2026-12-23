@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO public.sandbox_clocks (tenant, stands_at) VALUES ($1, 'epoch'::timestamptz + $2::bigint * interval '1 microsecond')\n         ON CONFLICT (tenant) DO UPDATE SET stands_at = EXCLUDED.stands_at, set_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9dce40d2ac48d666a323e387f26cc0a9776cd011f68fadf881d00c5d4ddfcbe3"
+}

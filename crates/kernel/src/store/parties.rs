@@ -189,7 +189,7 @@ impl PgKernelStore {
             r#"SELECT count(*) AS "windows!", COALESCE(sum(quantity), 0)::bigint AS "units!"
                FROM public.kernel_allocations
                WHERE tenant = $1 AND holder_principal_id = $2 AND state = 'held' AND agreement_id IS NULL
-                 AND (expires_at IS NULL OR expires_at > now()) AND idempotency_key <> $3"#,
+                 AND (expires_at IS NULL OR expires_at > (SELECT public.economic_now())) AND idempotency_key <> $3"#,
             tenant,
             principal_id,
             idempotency_key

@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use veyndo_core::record_page::{NO_MODEL, RecordFilter, RecordPage};
 use veyndo_core::request_context::RequestContext;
-use veyndo_core::{Result, bad, uid};
+use veyndo_core::{Result, bad, economic_time, uid};
 use veyndo_identity::permit;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
@@ -444,8 +444,9 @@ async fn read(
         }
         Kind::Entitlements => {
             let page = orders::entitlements(&mut *conn, tenant, filter).await?;
+            let now = economic_time::seconds(&mut *conn, tenant).await?;
             let model = |r: &orders::EntitlementRecord| active.model_name(r.model_lock.as_deref());
-            let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r));
+            let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r, now));
             (Elements::Entitlements(list), total, next)
         }
         Kind::Reservations => {

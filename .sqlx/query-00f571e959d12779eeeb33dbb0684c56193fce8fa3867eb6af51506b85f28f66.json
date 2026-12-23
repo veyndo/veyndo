@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.resource_key, a.order_id, a.starts_at, a.ends_at, a.quantity, a.state, a.expires_at\n           FROM (SELECT resource_key FROM capacity_pools WHERE tenant=$1\n                 ORDER BY updated_at DESC, resource_key ASC LIMIT 25) p\n           CROSS JOIN LATERAL (\n             SELECT id, resource_key, order_id, starts_at, ends_at, quantity, state,\n                    CASE WHEN order_id IS NULL THEN EXTRACT(EPOCH FROM expires_at)::bigint END AS expires_at\n             FROM capacity_allocations\n             WHERE tenant=$1 AND resource_key=p.resource_key AND state='committed'\n               AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))\n             ORDER BY starts_at DESC LIMIT 25) a\n           ORDER BY a.starts_at DESC, a.id ASC LIMIT 25",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "starts_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ends_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "expires_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "00f571e959d12779eeeb33dbb0684c56193fce8fa3867eb6af51506b85f28f66"
+}

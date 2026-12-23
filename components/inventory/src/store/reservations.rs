@@ -18,7 +18,7 @@ pub async fn allocate(
 pub async fn release(tx: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
     // Persisted quantities only; releasing twice yields no changes.
     let released = sqlx::query!(
-        "UPDATE order_inventory_reservations SET released_at=now() WHERE tenant=$1 AND order_id=$2 AND released_at IS NULL RETURNING product_id,quantity",
+        "UPDATE order_inventory_reservations SET released_at=economic_now() WHERE tenant=$1 AND order_id=$2 AND released_at IS NULL RETURNING product_id,quantity",
         tenant,
         order
     )
@@ -52,7 +52,7 @@ pub async fn release_part(
              ORDER BY r.product_id FOR UPDATE OF r)
            UPDATE order_inventory_reservations r
            SET quantity=CASE WHEN held.part<held.quantity THEN held.quantity-held.part ELSE r.quantity END,
-               released_at=CASE WHEN held.part<held.quantity THEN NULL ELSE now() END
+               released_at=CASE WHEN held.part<held.quantity THEN NULL ELSE economic_now() END
            FROM held WHERE r.tenant=$1 AND r.order_id=$2 AND r.product_id=held.product_id
            RETURNING r.product_id,held.part AS "part!""#,
         tenant,

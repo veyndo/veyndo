@@ -23,7 +23,7 @@ pub async fn rule_facts(
     tenant: &str,
     id: Option<&str>,
 ) -> Result<Option<RuleCustomer>> {
-    Ok(sqlx::query_as!(RuleCustomer, "SELECT active,email,group_name,customer_number,profile,automation,company,extract(year FROM age(current_date,(profile->>'birthday')::date))::double precision AS age,abs(current_date-first_login::date)::double precision AS first_days,abs(current_date-last_login::date)::double precision AS last_days FROM customers WHERE tenant=$1 AND id=$2", tenant, id)
+    Ok(sqlx::query_as!(RuleCustomer, "SELECT active,email,group_name,customer_number,profile,automation,company,extract(year FROM age(economic_now()::date,(profile->>'birthday')::date))::double precision AS age,abs(current_date-first_login::date)::double precision AS first_days,abs(current_date-last_login::date)::double precision AS last_days FROM customers WHERE tenant=$1 AND id=$2", tenant, id)
         .fetch_optional(conn)
         .await?)
 }

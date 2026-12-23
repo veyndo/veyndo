@@ -1,4 +1,5 @@
 //! Tests that kill the mutants `cargo-mutants` found surviving in checkout `domain/`: exact quote amounts for consumer and business carts, tiers, list/regulation/reference prices, app fees, and the review and tax-line rules.
+use chrono::NaiveDate;
 use serde_json::{Value, json};
 use veyndo_checkout::domain::cart_quote::{normalized_quantity, quote};
 use veyndo_checkout::domain::quote_view::digital;
@@ -210,7 +211,7 @@ fn foreign_rates_convert_fixed_currency_and_regulation_prices() {
         json!({"regulation_price":119.0,
         "extra":{"currencyPrices":{"EUR":{"price":"119.00"},"XXX":{"price":"119.00"}}}}),
     );
-    let abroad = tax_products(&[p], &selection, &settings()).unwrap();
+    let abroad = tax_products(&[p], &selection, &settings(), NaiveDate::default()).unwrap();
     assert_eq!(
         abroad[0].regulation_price,
         Some(veyndo_pricing::decimal::Decimal::integer(120))

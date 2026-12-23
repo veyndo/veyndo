@@ -285,8 +285,8 @@ async fn look_up(a: &App, tenant: &str, effect: &str) -> Result<OutboxEffect> {
 }
 
 /// One step of the payment worker: an effect whose payment job has ended takes over its result.
-pub(crate) async fn settle_one(a: &App) -> Result<bool> {
-    let Some((tenant, effect)) = kernel_effects::ended(&a.core.db, ADAPTER).await? else {
+pub(crate) async fn settle_one(a: &App, shop: Option<&str>) -> Result<bool> {
+    let Some((tenant, effect)) = kernel_effects::ended(&a.core.db, ADAPTER, shop).await? else {
         return Ok(false);
     };
     let settled = scoped(Scope::Tenant(tenant.clone()), look_up(a, &tenant, &effect)).await?;

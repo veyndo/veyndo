@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
-use veyndo_core::{Error, Result, StatusCode, uid};
+use veyndo_core::{Error, Result, StatusCode, economic_time, uid};
 use veyndo_inventory::store::record_lists::{ReservationRecord, reservations};
 use veyndo_kernel::binding::AgreementProjection;
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
@@ -183,6 +183,8 @@ struct Steps<'a> {
     revision: i64,
     /// Whether the member may read splits, and so tell whether the order has one.
     splits: bool,
+    /// The time of the shop.
+    now: i64,
 }
 
 impl Steps<'_> {
@@ -220,7 +222,7 @@ impl Steps<'_> {
                     .records
                     .access
                     .get(id)
-                    .map(|row| offers::entitlement(self.member, row))
+                    .map(|row| offers::entitlement(self.member, row, self.now))
                     .unwrap_or_default()
                     .into_iter()
                     .filter(|offer| offer.id == "activate")
@@ -372,6 +374,7 @@ async fn read(
     let (settings, _) = super::shop_settings(&a.core, tenant).await?;
     let active = ActiveModels::read(&mut *conn, tenant, &settings.active_business_models).await?;
     let moments = moments(&mut *conn, tenant, &agreement.id).await?;
+    let now = economic_time::seconds(&mut *conn, tenant).await?;
     let records = Records::read(conn, tenant, order, &active, h).await?;
     let may = member(h);
     let steps = Steps {
@@ -385,6 +388,7 @@ async fn read(
         },
         revision,
         splits,
+        now,
     };
     let open = open_count(&projection.obligations);
     let create = if open == 0 {

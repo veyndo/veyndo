@@ -506,7 +506,7 @@ impl Turn<'_, '_> {
             .offer(&quote.offer)
             .cloned()
             .ok_or(Problem::missing("offer"))?;
-        let until = chrono::Utc::now() + chrono::Duration::days(7);
+        let until = self.desk.now().await? + chrono::Duration::days(7);
         let body = json!({"id":quote.id,"revision":quote.revision,"message":"Simulated offer",
             "data":{"lines":[{"id":product.id,"quantity":quote.quantity,"grossMinor":unit_minor}],"validUntil":until.to_rfc3339()}});
         let answer = self

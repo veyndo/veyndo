@@ -165,9 +165,9 @@ pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
     offers.list()
 }
 
-pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Offer> {
+/// `now` is the time of the shop: an access right that is over cannot be used.
+pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord, now: i64) -> Vec<Offer> {
     let mut offers = Offers::new(member);
-    let now = chrono::Utc::now().timestamp();
     for step in ACCESS_STEPS {
         let usable = has_use_left(row.used_count, row.max_uses)
             && is_valid_at(row.valid_from, row.valid_until, now);

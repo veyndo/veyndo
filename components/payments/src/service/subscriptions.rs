@@ -10,7 +10,9 @@ use chrono::{DateTime, Datelike, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash, uid};
+use veyndo_core::{
+    Error, RequestContext, Result, State, StatusCode, bad, conflict, economic_time, hash, uid,
+};
 use veyndo_identity::{merchant, permit};
 use veyndo_orders::domain::returns::wholly_withdrawn;
 use veyndo_orders::service::withdrawals;
@@ -134,7 +136,7 @@ pub async fn on_saved(
         return Ok(());
     };
     let plan = row.plan();
-    let now = Utc::now();
+    let now = economic_time::now(&mut **tx, &p.tenant).await?;
     let (status, end, trial) = if plan.trial_days > 0 {
         let end = now + chrono::Duration::days(plan.trial_days.into());
         ("trialing", end, Some(rfc(end)))
@@ -212,12 +214,13 @@ async fn charge(
     let attempt = uid();
     let prefix = veyndo_orders::store::company::order_prefix(tx, &s.tenant).await?;
     let number = veyndo_orders::domain::company_model::order_number(&prefix, &order_id);
+    let now = economic_time::now(&mut **tx, &s.tenant).await?;
     let document = renewals::order(
         &signup,
         (&order_id, &number),
         &attempt,
         (&s.id, sequence),
-        &rfc(Utc::now()),
+        &rfc(now),
     )?;
     let key = format!("subscription:{}:{sequence}:{try_number}", s.id);
     let cart = store::order_cart(tx, &s.tenant, &s.initial_order_id).await?;
@@ -277,15 +280,16 @@ struct ChargeResult {
     decline_code: Option<String>,
 }
 
-/// One unit of subscription work: settle a charged cycle, retry a due one, or open the next period. Returns whether work was done.
-pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
+/// One unit of subscription work: settle a charged cycle, retry a due one, or open the next period. `shop` narrows it to one
+/// shop; without it the work of every shop is taken but of those that keep their own time. Returns whether work was done.
+pub async fn once(renewals: &dyn Renewals, a: &State, shop: Option<&str>) -> Result<bool> {
     let mut tx = a.db.begin().await?;
-    if let Some(c) = store::lock_open(&mut tx).await? {
+    if let Some(c) = store::lock_open(&mut tx, shop).await? {
         settle(renewals, &mut tx, c).await?;
         tx.commit().await?;
         return Ok(true);
     }
-    let Some(s) = store::lock_due(&mut tx).await? else {
+    let Some(s) = store::lock_due(&mut tx, shop).await? else {
         tx.commit().await?;
         return Ok(false);
     };
@@ -593,7 +597,8 @@ async fn fail(
     code: Option<&str>,
     snapshot: &Snapshot,
 ) -> Result<()> {
-    match rules::retry_at(Utc::now(), &snapshot.retry_days, attempts) {
+    let now = economic_time::now(&mut **tx, &s.tenant).await?;
+    match rules::retry_at(now, &snapshot.retry_days, attempts) {
         Some(at) => {
             store::update_cycle(
                 tx,

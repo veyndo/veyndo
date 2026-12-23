@@ -313,10 +313,12 @@ impl PgKernelStore {
         )
         .await?;
         let usage = Self::period_usage(&mut *conn, close).await?;
-        let now = sqlx::query_scalar!(r#"SELECT EXTRACT(EPOCH FROM now())::bigint AS "now!""#)
-            .fetch_one(&mut *conn)
-            .await
-            .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        let now = sqlx::query_scalar!(
+            r#"SELECT EXTRACT(EPOCH FROM public.economic_now())::bigint AS "now!""#
+        )
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
         let rule = rules(&terms.price_rule)?;
         let rated = terms.rate(close.period_key, &usage, rule.as_ref(), now)?;
         let bill = PeriodBill {

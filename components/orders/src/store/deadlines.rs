@@ -18,8 +18,8 @@ macro_rules! late {
                 + "AND placed.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$') "
                 + "CROSS JOIN LATERAL (SELECT o.due_at + CASE WHEN o.type_uri = $1 THEN interval '1 day' "
                 + "ELSE interval '0' END AS since) turn "
-                + "WHERE o.state = 'ready' AND o.due_at <= now() AND o.overdue_at IS NULL "
-                + "AND turn.since <= now() AND (o.type_uri <> $1 "
+                + "WHERE o.state = 'ready' AND o.due_at <= (SELECT economic_now()) AND o.overdue_at IS NULL "
+                + "AND turn.since <= (SELECT economic_now()) AND (o.type_uri <> $1 "
                 + "OR COALESCE(placed.data->'payment'->>'state', '') <> 'authorized') AND "
                 + $scope
                 + ") "
@@ -29,11 +29,12 @@ macro_rules! late {
     };
 }
 
-/// The first shop after `after` in name order with a late obligation, so that shops take turns.
+/// The first shop after `after` in name order with a late obligation, so that shops take turns. A shop that keeps its own
+/// time marks its obligations itself.
 pub async fn shop_with_late(conn: &mut PgConnection, after: &str) -> Result<Option<String>> {
     Ok(late!(
         query_scalar,
-        "o.tenant > $2",
+        "o.tenant > $2 AND NOT keeps_own_time(o.tenant)",
         "SELECT min(tenant) AS \"tenant?\" FROM late",
         CAPTURE_PAYMENT,
         after
@@ -121,21 +122,23 @@ pub struct Backlog {
     pub overdue_marks: Waiting,
 }
 
-/// Count what is due and not done. `tenant` narrows it to one shop; without it the caller reads across shops.
+/// Count what is due and not done. `tenant` narrows it to one shop; without it the caller reads across
+/// the shops the shared workers serve.
 pub async fn backlog(conn: &mut PgConnection, tenant: Option<&str>) -> Result<Backlog> {
     let periods = sqlx::query!(
-        r#"SELECT count(*) AS "due!", extract(epoch FROM now() - min(close_at))::bigint AS "oldest?",
+        r#"SELECT count(*) AS "due!", extract(epoch FROM economic_now() - min(close_at))::bigint AS "oldest?",
                   count(*) FILTER (WHERE attempts >= 3) AS "failing!",
                   (array_agg(last_error ORDER BY close_at) FILTER (WHERE last_error IS NOT NULL))[1] AS "error?"
-           FROM kernel_billing_schedule WHERE close_at <= now() AND ($1::text IS NULL OR tenant = $1)"#,
+           FROM kernel_billing_schedule WHERE close_at <= economic_now()
+             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) ELSE tenant = $1 END"#,
         tenant
     )
     .fetch_one(&mut *conn)
     .await?;
     let marks = late!(
         query,
-        "($2::text IS NULL OR o.tenant = $2)",
-        "SELECT count(*) AS \"due!\", extract(epoch FROM now() - min(since))::bigint AS \"oldest?\" FROM late",
+        "CASE WHEN $2::text IS NULL THEN NOT keeps_own_time(o.tenant) ELSE o.tenant = $2 END",
+        "SELECT count(*) AS \"due!\", extract(epoch FROM economic_now() - min(since))::bigint AS \"oldest?\" FROM late",
         CAPTURE_PAYMENT,
         tenant
     )

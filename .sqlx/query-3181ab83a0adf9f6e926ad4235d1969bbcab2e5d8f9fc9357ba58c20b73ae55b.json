@@ -1,0 +1,110 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE capacity_allocations\n           SET order_id = $3, visitor = NULL\n           WHERE tenant = $1 AND id = $2 AND state <> 'released'\n             AND (order_id = $3 OR (order_id IS NULL AND (expires_at IS NULL OR expires_at > (SELECT economic_now()))\n                  AND CASE WHEN $4::text IS NULL THEN cart_id IS NULL\n                           ELSE cart_id = $4 OR (cart_id IS NULL AND expires_at IS NOT NULL) END))\n           RETURNING id, resource_key, order_id, starts_at, ends_at, quantity, state, NULL::bigint AS expires_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "starts_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ends_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "expires_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "3181ab83a0adf9f6e926ad4235d1969bbcab2e5d8f9fc9357ba58c20b73ae55b"
+}

@@ -16,7 +16,7 @@ pub async fn customer_orders(
     tenant: &str,
     customer: Option<&str>,
 ) -> Result<CustomerOrders> {
-    Ok(sqlx::query_as!(CustomerOrders, r#"SELECT count(*) AS "count!",coalesce(sum((data->'cart'->'price'->>'totalPrice')::numeric),0)::double precision AS "amount!",abs(current_date-max(created_at)::date)::double precision AS days FROM orders WHERE tenant=$1 AND data->'orderCustomer'->>'customerId'=$2"#, tenant, customer)
+    Ok(sqlx::query_as!(CustomerOrders, r#"SELECT count(*) AS "count!",coalesce(sum((data->'cart'->'price'->>'totalPrice')::numeric),0)::double precision AS "amount!",abs(economic_now()::date-max(created_at)::date)::double precision AS days FROM orders WHERE tenant=$1 AND data->'orderCustomer'->>'customerId'=$2"#, tenant, customer)
         .fetch_one(conn)
         .await?)
 }

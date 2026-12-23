@@ -250,11 +250,12 @@ pub(crate) async fn cancel_cart(a: &App, t: &str, cart: &str) -> Result<u64> {
     Ok(cancelled)
 }
 
-/// Free what was held longer than a cart may hold it, for all shops. Availability ignores such a hold already; this brings
-/// the kernel in line. A resource that fails waits for the next round and stops no other. Whether there may be more to free.
-pub(crate) async fn release_ended_once(a: &veyndo_core::State) -> Result<bool> {
+/// Free what was held longer than a cart may hold it, for one shop or for all the shared workers serve. Availability
+/// ignores such a hold already; this brings the kernel in line. A resource that fails waits for the next round and stops no
+/// other. Whether there may be more to free.
+pub(crate) async fn release_ended_once(a: &veyndo_core::State, shop: Option<&str>) -> Result<bool> {
     let mut conn = a.db.begin().await?;
-    let ended = windows::resources_with_ended_holds(&mut conn, RESOURCES_PER_ROUND).await?;
+    let ended = windows::resources_with_ended_holds(&mut conn, shop, RESOURCES_PER_ROUND).await?;
     conn.commit().await?;
     let full = i64::try_from(ended.len()).is_ok_and(|found| found == RESOURCES_PER_ROUND);
     let mut freed = false;

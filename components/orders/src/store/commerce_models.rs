@@ -1,11 +1,10 @@
 //! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
 use crate::domain::record_steps::{access_after, has_use_left, is_valid_at, rental_after};
 use crate::types::events::{EntitlementChanged, ModelCompiled, RentalMoved};
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict, economic_time};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -377,6 +376,7 @@ pub async fn activate_waiting(
     tenant: &str,
     id: &str,
 ) -> Result<StoredEntitlement> {
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
     Ok(sqlx::query_as!(
         StoredEntitlement,
         r#"UPDATE order_entitlements
@@ -387,7 +387,7 @@ pub async fn activate_waiting(
            RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision"#,
         tenant,
         id,
-        Utc::now().timestamp()
+        now
     )
     .fetch_one(tx)
     .await?)
@@ -419,8 +419,9 @@ pub async fn transition_entitlement(
     let next_state = access_after(&cur.state, action)
         .ok_or_else(|| conflict("Invalid entitlement state transition"))?;
     let (mut next_uses, mut next_until) = (cur.used_count, cur.valid_until);
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
     match action {
-        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, Utc::now().timestamp()) => {
+        "redeem" if !is_valid_at(cur.valid_from, cur.valid_until, now) => {
             return Err(conflict("Entitlement is not active at this time"));
         }
         "redeem" if !has_use_left(cur.used_count, cur.max_uses) => {
@@ -511,7 +512,7 @@ pub async fn list_entitlements_for_customer(
     Ok(sqlx::query_as!(
         OwnedEntitlement,
         r#"SELECT e.id, e.order_id, e.subject_id,
-                  CASE WHEN e.state='active' AND e.valid_until <= extract(epoch FROM now())::bigint THEN 'expired' ELSE e.state END AS "state!",
+                  CASE WHEN e.state='active' AND e.valid_until <= extract(epoch FROM economic_now())::bigint THEN 'expired' ELSE e.state END AS "state!",
                   e.valid_from, e.valid_until, e.max_uses, e.used_count
            FROM order_entitlements e
            WHERE e.tenant=$1 AND (

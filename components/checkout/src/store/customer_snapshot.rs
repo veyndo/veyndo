@@ -44,7 +44,7 @@ pub async fn snapshot(
     let billing_id = uid();
     let shipping_id = uid();
     let date: String = sqlx::query_scalar!(
-        r#"SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "now!""#
+        r#"SELECT to_char(economic_now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "now!""#
     )
     .fetch_one(conn)
     .await?;

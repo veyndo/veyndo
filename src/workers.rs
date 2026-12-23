@@ -84,7 +84,7 @@ fn start_projections(a: &App) {
         let holds = a.clone();
         veyndo::tenant_scope::spawn(async move {
             loop {
-                let more = crate::modular_commerce::holds::release_ended_once(&holds)
+                let more = crate::modular_commerce::holds::release_ended_once(&holds, None)
                     .await
                     .unwrap_or_else(|e| {
                         eprintln!("ended holds status={}", e.0.as_u16());

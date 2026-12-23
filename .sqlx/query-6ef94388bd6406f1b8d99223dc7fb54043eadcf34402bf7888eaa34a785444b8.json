@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"due!\", extract(epoch FROM economic_now() - min(close_at))::bigint AS \"oldest?\",\n                  count(*) FILTER (WHERE attempts >= 3) AS \"failing!\",\n                  (array_agg(last_error ORDER BY close_at) FILTER (WHERE last_error IS NOT NULL))[1] AS \"error?\"\n           FROM kernel_billing_schedule WHERE close_at <= economic_now()\n             AND CASE WHEN $1::text IS NULL THEN NOT keeps_own_time(tenant) ELSE tenant = $1 END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "oldest?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "failing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "error?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "6ef94388bd6406f1b8d99223dc7fb54043eadcf34402bf7888eaa34a785444b8"
+}

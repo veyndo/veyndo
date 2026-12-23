@@ -1,12 +1,13 @@
 //! Where a simulated role sits: its credential, its shop context and the requests it sends through the shop's front door.
 use crate::domain::actors::roles::Role;
 use crate::ports::{AgentHost, DoorAnswer, DoorRequest, ShopDoor};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::Duration;
 use veyndo_core::document::{lenient, lenient_list, view};
-use veyndo_core::{RequestContext, Result, State};
+use veyndo_core::{RequestContext, Result, State, economic_time};
 use veyndo_identity::service::simulated_members::{self as members, Assignment};
 
 /// The name of the credential that only reads orders, so that the run sees what a step changed.
@@ -71,6 +72,7 @@ pub type Answer = std::result::Result<Value, Problem>;
 
 /// The credentials of a run and its way into the shop.
 pub struct Desk<'a> {
+    state: State,
     door: Box<dyn ShopDoor>,
     shop: &'a Shop,
     run: &'a str,
@@ -90,6 +92,7 @@ impl<'a> Desk<'a> {
     ) -> Result<Desk<'a>> {
         let a: &State = host.models().core;
         let mut desk = Desk {
+            state: a.clone(),
             door: host.door(),
             shop,
             run,
@@ -136,6 +139,13 @@ impl<'a> Desk<'a> {
     /// The shop the run plays in.
     pub fn shop(&self) -> &Shop {
         self.shop
+    }
+
+    /// The day and hour in the shop.
+    pub async fn now(&self) -> std::result::Result<DateTime<Utc>, Problem> {
+        economic_time::now(&self.state.db, &self.shop.tenant)
+            .await
+            .map_err(|_| Problem::missing("time"))
     }
 
     /// The requests since the last time somebody asked.

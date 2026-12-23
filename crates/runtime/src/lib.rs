@@ -9,3 +9,5 @@ pub mod scoped_pool;
 pub mod store;
 pub mod tenant_scope;
 pub mod trace;
+
+pub use store::economic_time;

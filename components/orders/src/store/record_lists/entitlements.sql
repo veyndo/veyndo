@@ -4,7 +4,7 @@ SELECT e.id, e.order_id, e.subject_id, e.holder_id, e.shown_state AS "state!", e
        e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS "created_at!", o.model_lock_id AS "model_lock?",
        CASE WHEN e.state='pending' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money')
          FROM orders s WHERE s.tenant=e.tenant AND s.id=e.order_id) END AS "awaited?"
-FROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE state END AS shown_state
+FROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM economic_now())::bigint THEN 'expired' ELSE state END AS shown_state
       FROM order_entitlements WHERE tenant=$1) e
 LEFT JOIN LATERAL (
   SELECT k.model_lock_id FROM kernel_agreements k

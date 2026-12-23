@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH late AS (SELECT o.tenant, o.id, turn.since FROM kernel_obligations o JOIN kernel_agreements a ON a.tenant = o.tenant AND a.id = o.agreement_id LEFT JOIN orders placed ON placed.tenant = o.tenant AND placed.id = substring(a.idempotency_key FROM '^checkout:order:(.+)$') CROSS JOIN LATERAL (SELECT o.due_at + CASE WHEN o.type_uri = $1 THEN interval '1 day' ELSE interval '0' END AS since) turn WHERE o.state = 'ready' AND o.due_at <= (SELECT economic_now()) AND o.overdue_at IS NULL AND turn.since <= (SELECT economic_now()) AND (o.type_uri <> $1 OR COALESCE(placed.data->'payment'->>'state', '') <> 'authorized') AND CASE WHEN $2::text IS NULL THEN NOT keeps_own_time(o.tenant) ELSE o.tenant = $2 END) SELECT count(*) AS \"due!\", extract(epoch FROM economic_now() - min(since))::bigint AS \"oldest?\" FROM late",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "oldest?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "f7a20a9981d23c987a3be72d08d10fc5558a0b5c5c401956f3f899e28e9d0986"
+}

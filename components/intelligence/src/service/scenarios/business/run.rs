@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::Instant;
 use veyndo_core::document::{lenient, lenient_list, view};
-use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, hash};
+use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, economic_time, hash};
 use veyndo_identity::service::simulated_members as members;
 use veyndo_shop::domain::geography::catalogue;
 use veyndo_shop::service::read_cache::settings as shop_settings;
@@ -495,7 +495,8 @@ async fn begin<H: AgentHost>(host: &H, t: &str, plan: &Plan) -> Result<RunState>
         .ok_or(conflict(
             "Enable a simulated payment and a shipping method for one country before simulating a business",
         ))?;
-    let today = chrono::Utc::now().timestamp().div_euclid(86_400) * 86_400;
+    let now = economic_time::seconds(&host.models().core.db, t).await?;
+    let today = now.div_euclid(86_400) * 86_400;
     Ok(RunState {
         world: World::new(plan.business, plan.roles.clone()),
         sessions: Sessions::default(),

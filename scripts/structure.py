@@ -35,6 +35,9 @@ subprocess.run(['python3', 'scripts/components.py'], cwd=root, check=True)
 # Every table that carries money, rights, stock or obligations names the function that writes the kernel with it.
 subprocess.run(['python3', 'scripts/testing/value_tables_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/value_tables.py'], cwd=root, check=True)
+# Economic code asks one clock, so that a sandbox with a clock of its own runs through a year of its business.
+subprocess.run(['python3', 'scripts/testing/economic_time_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/economic_time.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/typed_inputs.py'], cwd=root, check=True)
 print(f'PASS {len(files)} Rust modules: responsibility documented; main <=120; every WAT example documented')
 

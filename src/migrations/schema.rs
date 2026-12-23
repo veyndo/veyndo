@@ -376,4 +376,28 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "studio/0033-release-manifests",
         include_str!("../../components/studio/migrations/0033-release-manifests.sql"),
     ),
+    (
+        "core/0039-economic-time",
+        include_str!("../../components/core/migrations/0039-economic-time.sql"),
+    ),
+    (
+        "pricing/0039-economic-defaults",
+        include_str!("../../components/pricing/migrations/0039-economic-defaults.sql"),
+    ),
+    (
+        "inventory/0039-economic-defaults",
+        include_str!("../../components/inventory/migrations/0039-economic-defaults.sql"),
+    ),
+    (
+        "b2b/0039-economic-defaults",
+        include_str!("../../components/b2b/migrations/0039-economic-defaults.sql"),
+    ),
+    (
+        "orders/0039-economic-defaults",
+        include_str!("../../components/orders/migrations/0039-economic-defaults.sql"),
+    ),
+    (
+        "payments/0039-economic-defaults",
+        include_str!("../../components/payments/migrations/0039-economic-defaults.sql"),
+    ),
 ];

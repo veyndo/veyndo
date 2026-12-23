@@ -507,6 +507,7 @@
       "projections",
       "read_context_versions",
       "resource_leases",
+      "sandbox_clocks",
       "shop_environments",
       "tenant_ai_usage",
       "tenant_rate_limits",
