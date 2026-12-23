@@ -88,7 +88,8 @@ def main():
     gateways, publisher = [Gateway(), Gateway()], files.Publisher('werkstatt', '2026')
     with tempfile.TemporaryDirectory() as folder:
         source = Installation('writing', '88' * 32, APP_SERVICES=gateways[0].services())
-        target = public('renewing', '99' * 32, folder, APP_SERVICES=gateways[1].services(),
+        # The storefront of a shop is reached by its id here, not by a domain of its own.
+        target = public('renewing', '99' * 32, folder, SHOP_DOMAIN_SUFFIX='', APP_SERVICES=gateways[1].services(),
                         APP_PUBLISHERS=json.dumps({publisher.name: {publisher.key_id: publisher.public}}))
         try:
             with ThreadPoolExecutor(max_workers=2) as pool:

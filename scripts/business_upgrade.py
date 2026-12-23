@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import release_take_back
-from business_package import OWN, apart, at_rest, reason, untouched
+from business_package import OWN, apart, at_rest, cli, mcp, reason, untouched
 from release_take_back import look, open_places, pointer, take, units
 from shop_move import digest_of, told
 from testing import business_files as files
@@ -287,9 +287,23 @@ def by_unit(target, packages, products, publisher):
     passed('A price waits also when only the publisher changed it; without the signed version from before every difference waits')
     heir = Heir(target, f'chosen-{MARK}', products)
     heir.take(first, heir.review(first))
-    done = heir.upgrade(dearer, heir.sandbox, decisions=choice(of={place: {'/price_decimal': 'ai'}}))
-    assert set(done['written']) == {place, RULE} and target.sql(f"SELECT price_decimal FROM products WHERE tenant='{heir.sandbox}' AND id='{products[0]}'") == '65', done
-    passed('With the choice for the new price the version arrives; what left the package stays in the shop')
+    decisions, sandbox = choice(of={place: {'/price_decimal': 'ai'}}), heir.sandbox
+    agent = {'id': sandbox, 'files': dearer}
+    assert mcp(target, heir.shop, 'merchant.package.review', {**agent, 'decisions': decisions}) == heir.look(dearer, sandbox, decisions=decisions)
+    before = at_rest(target)
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text in dearer.items():
+            (Path(folder) / name).parent.mkdir(exist_ok=True)
+            (Path(folder) / name).write_text(text)
+        here = (folder, '--sandbox', sandbox)
+        shown = cli(target, heir.shop, 'package', 'check', *here, code=7)
+        assert {one['key'] for one in shown['units'] if one['state'] == 'waits'} == {place}, shown['units']
+        told = cli(target, heir.shop, 'package', 'import', *here, '--yes', code=7)
+        assert f'{place}#/price_decimal' in told and '--other  werkstatt: 65' in told, told
+        untouched(target, before, 'a place the client was not told about')
+        done = cli(target, heir.shop, 'package', 'import', *here, '--other', f'{place}#/price_decimal', '--yes')
+    assert set(done['written']) == {place, RULE} and target.sql(f"SELECT price_decimal FROM products WHERE tenant='{sandbox}' AND id='{products[0]}'") == '65', done
+    passed('With the choice for the new price the version arrives through the command-line client; what left the package stays in the shop')
 
 
 def moves_on(target, third, heir, taken, folder):

@@ -320,10 +320,16 @@ def verify_app(shop):
     assert unit(review, 'app:workshop_notes')['facts']['losses'] == [{'entity': 'notes', 'field': 'colour', 'records': 2}] and 'blocked' not in review, review
     record('fourth', colour='green')
     assert pointer(take(shop, release, 409, seen=review['digest'], **back)) == f'/release/looked/{release}'
-    take(shop, release, **back)
+    taken = take(shop, release, **back)
     assert version() == '1.1.0' and sorted(rows()) == sorted([*before, 'fourth', 'third']) and 'colour' not in rows()['second'] and rows()['second']['place'] == 'Attic', rows()
     business_release.verify(shop)
-    check('An app goes back with its records; values that would be lost are counted and go only when a person says so, and only the ones the person saw')
+    # The version that comes back has one field more than every record has now. A record nobody touched is no place that waits.
+    again = look(shop, taken['id'])
+    assert again['open'] == 0 and 'blocked' not in again and unit(again, 'app:workshop_notes')['state'] == 'back', again
+    take(shop, taken['id'])
+    assert version() == '1.2.0' and {row['colour'] for row in rows().values()} == {'blue', 'red', 'green', None} and rows()['second']['place'] == 'Attic', rows()
+    business_release.verify(shop)
+    check('An app goes back with its records and comes back with them; values that would be lost are counted and go only when a person says so, and only the ones the person saw')
 
 
 def verify_later_release(shop):
@@ -487,7 +493,7 @@ def verify_once(shop):
             return refused.args[0][1]
     with ThreadPoolExecutor(4) as pool:
         answers = sorted(map(str, pool.map(one, range(4))))
-    assert answers == ['409', '409', '409', f'{release}~1'], answers
+    assert answers == sorted(['409', '409', '409', f'{release}~1']), answers
     assert sql(f"SELECT count(*) FROM release_manifests WHERE tenant='{shop.id}' AND id LIKE '{release}~%'") == '1'
     old = uuid.uuid4().hex
     sql(f"INSERT INTO shop_releases(id,live_tenant,environment,selections,actor) VALUES('{old}','{shop.id}','{stage.id}','[]','suite')")
